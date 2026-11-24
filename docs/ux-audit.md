@@ -578,3 +578,10 @@ Open items from 5j, closed:
 Tests: Go all pass, vitest 181, Playwright 112. Two of my new tests failed on their own wording (a text match that also hit the Taken by header, a label that hit two fields) and were fixed.
 Open: the owner view was not opened by eye, only the manager's (same role rules in code); a payment on a past day was not seen by eye with several rows; a night auditor may want a time of day, not whole days.
 
+### Round 5l: Messages as Lan, front desk (2026-11-25)
+Persona row: answer guests; front desk replies; unread first; main action Reply.
+Visual gate before (Neo, with guest messages inserted into the dev database): the list said "unread", so a guest whose question was opened but not answered would drop out of the front desk lists and be lost; an answered guest still showed "1 unread"; no time on a thread; the conversation opened in a hand-built card under the list, not the side panel; no booking context when answering.
+Fixes, each test first: a guest waits when the last message is theirs, whether read or not (unit tests; the lists on Calendar and Arrivals use the same rule); waiting guests come first, the one waiting longest on top, with a "Needs reply" badge and the time; the conversation opens in the side panel with the code, the dates, an Open booking link and a pinned Send reply; Ctrl+Enter sends and a toast confirms; link and message layout fixed after looking in Neo (link was the browser's blue).
+Tests: vitest 182, Playwright 114 pass. Seen in Neo as Lan: list order and badge, the open panel with the typed reply.
+Open: no canned replies or templates (early check-in, parking), no SMS or WhatsApp, the list shows the last message only, phone and tablet not seen by eye, owner view of Payments with several rows not seen by eye (round 5k open item), time of day in Payments left as whole days on purpose.
+

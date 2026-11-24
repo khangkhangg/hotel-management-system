@@ -869,5 +869,8 @@
 	"payments.vsBefore": "the period before {amount}",
 	"payments.listRange": "Payments {range}",
 	"payments.emptyRange": "No payments in these days.",
-	"payments.countOne": "1 payment"
+	"payments.countOne": "1 payment",
+	"messages.needsReply": "Needs reply",
+	"messages.openBooking": "Open booking",
+	"messages.sendHint": "Ctrl+Enter sends"
 }

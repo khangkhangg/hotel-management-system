@@ -4,13 +4,13 @@
 	import { t } from '#lib/i18n.ts';
 	import Section from '#lib/ui/Section.svelte';
 
-	// Guests who wrote and have not been answered. Answering them is the front desk's job, so they show where the desk works.
-	type Thread = { reservationId: string; guest: string; last: string; lastAt: string; unread: number };
+	// Guests whose last message has no answer yet. Reading it does not answer it, so it stays here until the desk replies. Answering them is the front desk's job, so they show where the desk works.
+	type Thread = { reservationId: string; guest: string; last: string; lastSender: string; lastAt: string };
 	const SHOWN = 3;
 	let waiting = $state<Thread[]>([]);
 	$effect(() => {
 		api.get<Thread[]>('/api/messages')
-			.then((l) => (waiting = l.filter((x) => x.unread > 0)))
+			.then((l) => (waiting = l.filter((x) => x.lastSender === 'guest')))
 			.catch(() => (waiting = []));
 	});
 </script>
