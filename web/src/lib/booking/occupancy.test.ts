@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { averageOccupancy, nightlyOccupancy } from './occupancy.ts';
-import type { Stay } from './types.ts';
+import { averageOccupancy, nightlyOccupancy, occupancyFor } from './occupancy.ts';
+import type { Room, Stay } from './types.ts';
 
 const stay = (from: string, to: string, status: Stay['status'] = 'confirmed') => ({ id: from + to + status, from, to, status }) as Stay;
 
@@ -20,3 +20,11 @@ test('the average is room nights booked over room nights on sale, and is zero fo
 	expect(averageOccupancy(rows)).toBe(13); // 1 of 8, rounded
 	expect(averageOccupancy(nightlyOccupancy([], 0, ['2026-11-24']))).toBe(0);
 });
+
+test('occupancy for one room type counts only its stays and its rooms', () => {
+	const rooms = [{ id: 'r1', roomTypeId: 'deluxe' }, { id: 'r2', roomTypeId: 'deluxe' }, { id: 'r3', roomTypeId: 'suite' }] as Room[];
+	const stays = [{ ...stay('2026-11-24', '2026-11-25'), roomTypeId: 'deluxe' }, { ...stay('2026-11-24', '2026-11-25'), roomTypeId: 'suite' }] as Stay[];
+	expect(occupancyFor(stays, rooms, 'deluxe', ['2026-11-24'])).toEqual([{ date: '2026-11-24', booked: 1, total: 2, percent: 50 }]);
+	expect(occupancyFor(stays, rooms, 'suite', ['2026-11-24'])[0].percent).toBe(100);
+});
+

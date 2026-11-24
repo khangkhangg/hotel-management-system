@@ -4,13 +4,16 @@
 	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
 	import { foldRuns } from '#lib/booking/runs.ts';
-	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
+	import { averageOccupancy, occupancyFor } from '#lib/booking/occupancy.ts';
+	import type { CalendarData, RatePlan, RoomType } from '#lib/booking/types.ts';
 	import { weekend } from '#lib/booking/span.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -38,6 +41,33 @@
 	const currency = $derived(session.currency);
 
 	const days = rangeDays(today, DAYS);
+
+	// Revenue sets a price knowing how full those nights are, and whether suggestions are waiting. See docs/personas.md.
+	let calendar = $state<CalendarData | null>(null);
+	let suggestionCount = $state(0);
+	$effect(() => {
+		api.get<CalendarData>(`/api/calendar?from=${today}&to=${addDays(today, DAYS)}`)
+			.then((c) => (calendar = c))
+			.catch(() => (calendar = null));
+		api.get<unknown[]>('/api/price-suggestions?days=30')
+			.then((l) => (suggestionCount = l.length))
+			.catch(() => (suggestionCount = 0));
+	});
+	const planType = $derived(plans.find((p) => p.id === plan)?.roomTypeId ?? '');
+	const booked = $derived(calendar && planType ? occupancyFor(calendar.stays, calendar.rooms, planType, days) : []);
+	const bookedFor = (from: string, n: number) => {
+		const span = rangeDays(from, n);
+		return `${averageOccupancy(booked.filter((x) => span.includes(x.date)))}%`;
+	};
+	const rulesText = (r: Rate) => [r.minNights > 1 ? t('rates.minNights', { n: r.minNights }) : '', r.closed ? t('rates.closed') : '', r.closedToArrival ? t('rates.cta') : '', r.closedToDeparture ? t('rates.ctd') : '', r.suspicious ? t('rates.check') : ''].filter(Boolean).join(' ');
+	type Run = { from: string; to: string; n: number; value: Rate | null };
+	const columns = [
+		{ id: 'dates', label: t('rates.date'), value: (r: Run) => (r.n === 1 ? `${weekday(r.from)} ${formatDay(r.from)}` : t('rates.range', { from: `${weekday(r.from)} ${formatDay(r.from)}`, to: `${weekday(r.to)} ${formatDay(r.to)}`, n: r.n })), priority: 'main' as const },
+		{ id: 'price', label: t('rates.price'), value: (r: Run) => (r.value ? formatMoney(r.value.price, currency) : '–'), priority: 'status' as const, align: 'end' as const },
+		{ id: 'booked', label: t('rates.booked'), value: (r: Run) => bookedFor(r.from, r.n), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'rules', label: t('rates.rules'), value: (r: Run) => (r.value ? rulesText(r.value) : ''), priority: 'extra' as const }
+	];
+
 	// The effect of the change is said before it is saved: how many nights, at what price, and what the first night costs now.
 	const effectLine = $derived.by(() => {
 		const cents = parseMoney(price, currency);
@@ -49,7 +79,9 @@
 	});
 	const byDate = $derived(Object.fromEntries(rates.map((r) => [r.date, r])));
 	const rulesOf = (r: Rate) => [r.minNights, r.closed, r.closedToArrival, r.closedToDeparture, r.suspicious].join();
-	const runs = $derived(foldRuns(days, (d) => byDate[d] ?? null, (a, b) => (a && b ? a.price === b.price && rulesOf(a) === rulesOf(b) : a === b)));
+	// A row ends where the price, the rules or how full the night is changes, so "Booked" is true for every date in the row.
+	const pct = $derived(Object.fromEntries(booked.map((x) => [x.date, x.percent])));
+	const runs = $derived(foldRuns(days, (d) => ({ r: byDate[d] ?? null, p: pct[d] ?? 0 }), (a, b) => a.p === b.p && (a.r && b.r ? a.r.price === b.r.price && rulesOf(a.r) === rulesOf(b.r) : a.r === b.r)).map((x) => ({ ...x, value: x.value.r })));
 
 	$effect(() => {
 		Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')])
@@ -117,40 +149,25 @@
 {#if plans.length === 0}
 	<p class="muted">{t('rates.noPlans')} <a href="/rate-plans">{t('rate-plans.title')}</a></p>
 {:else}
-	<div class="pick"><Select label={t('booking.ratePlan')} options={plans.map((p) => ({ id: p.id, label: planLabel(p) }))} bind:value={plan} /></div>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -- a scrolling table must be reachable by keyboard -->
-	<div class="table-scroll" role="region" aria-label={t('rates.title')} tabindex="0">
-		<table class="data-table">
-			<thead>
-				<tr>
-					<th scope="col">{t('rates.date')}</th>
-					<th scope="col" class="num">{t('rates.price')}</th>
-					<th scope="col">{t('rates.rules')}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each runs as run (run.from)}
-					{@const r = run.value}
-					<tr>
-						<th scope="row">{run.n === 1 ? `${weekday(run.from)} ${formatDay(run.from)}` : t('rates.range', { from: `${weekday(run.from)} ${formatDay(run.from)}`, to: `${weekday(run.to)} ${formatDay(run.to)}`, n: run.n })}</th>
-						<td class="num">{r ? formatMoney(r.price, currency) : '–'}</td>
-						<td>
-							{#if !r}<span class="muted">{t('rates.none')}</span>
-							{:else}
-								<span class="muted">
-									{r.minNights > 1 ? t('rates.minNights', { n: r.minNights }) : ''}
-									{r.closed ? t('rates.closed') : ''}
-									{r.closedToArrival ? t('rates.cta') : ''}
-									{r.closedToDeparture ? t('rates.ctd') : ''}
-									{r.suspicious ? t('rates.check') : ''}
-								</span>
-							{/if}
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+	<Choice label={t('booking.ratePlan')} options={plans.map((p) => ({ id: p.id, label: planLabel(p) }))} value={plan} onchange={(id) => (plan = id)} />
+	{#if suggestionCount}
+		<p class="muted">{t(suggestionCount === 1 ? 'rates.suggestionsWaiting.one' : 'rates.suggestionsWaiting', { n: suggestionCount })} <a href="/pricing">{t('rates.seeSuggestions')}</a></p>
+	{/if}
+	<DataTable label={t('rates.title')} rows={runs} {columns} rowKey={(r) => r.from}>
+		{#snippet cell(run, column)}
+			{#if column.id === 'dates'}
+				<strong>{column.value(run)}</strong>
+			{:else if column.id === 'rules'}
+				{#if run.value}
+					<span class="muted">{rulesText(run.value)}</span>
+				{:else}
+					<span class="muted">{t('rates.none')}</span>
+				{/if}
+			{:else}
+				{column.value(run)}
+			{/if}
+		{/snippet}
+	</DataTable>
 {/if}
 
 <SidePanel title={t('rates.set')} bind:open dirty={price.trim() !== ''}>
@@ -188,9 +205,6 @@
 </SidePanel>
 
 <style>
-	.pick {
-		max-inline-size: var(--form-width);
-	}
 	.quick {
 		display: flex;
 		flex-wrap: wrap;
@@ -200,6 +214,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-section);
+	}
+	.muted a {
+		color: var(--color-action-ink);
 	}
 	.hint {
 		margin: 0;

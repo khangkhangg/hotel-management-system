@@ -477,3 +477,12 @@ Manager: keeps today's operations (what is stuck, arrivals and leaving with name
 Tests: occupancy helper (3), attention audience (2), skeleton and stat tile loading (2), occupancy bars (2), all written first. The alert order test passed before the change, so it guards the order but did not fail first.
 Not yet checked against the personas file: every other screen. Revenue's home (Rates) still lacks how full the nights are.
 
+### Round 5d: Rates as Rita, revenue (2026-11-24)
+Persona row: answers for room revenue; decides prices, sales rules and which suggestions to accept; needs to be told how full the nights are and what is waiting. Home screen order from docs/personas.md section 3: prices by date with weekdays, how full the nights are, suggestions waiting.
+Visual gate before: fail on the persona. The screen showed prices only, and one row for 30 nights, so "Booked 3%" was an average that hid the busy nights.
+Four questions: price table (value high, now carries Booked and rules); rate plan picker (Choice, two options, no dropdown); suggestions line (new, links to Price suggestions, 44 waiting in the seed); Set rates panel (unchanged, checked earlier). Space: the table uses the shared DataTable, rows 52px, nothing decorative.
+Fixes: a row now ends where price, rules or how full the night is changes, so Booked is true for every date in the row (Tue to Wed 25%, Thu 0%, Fri to Sat 25%, rest 0%); the "See them" link used the browser's visited purple, now the action colour.
+Design system rules: Table pass (shared DataTable, numbers right aligned); Avoid 12 pass (no dropdown for 2 options); Always 8 pass (Booked says what it is out of by its header and the nights it covers); Loading: page stays empty until data arrives in dev, no skeleton yet (open).
+Tests: occupancyFor (test first); vitest 172, Playwright 92 pass. The row split has no unit test of its own, it is checked by eye in Neo.
+Open: no skeleton while Rates loads; phone and tablet not checked by eye.
+

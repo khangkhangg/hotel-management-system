@@ -826,5 +826,9 @@
 	"overview.nextNote": "Friday and Saturday are in bold. A low bar on a weekend is where a price change helps.",
 	"overview.recent": "Recent changes",
 	"overview.seeAll": "See all activity",
-	"overview.noRecent": "Nothing has changed yet."
+	"overview.noRecent": "Nothing has changed yet.",
+	"rates.booked": "Booked",
+	"rates.suggestionsWaiting": "{n} price suggestions are waiting.",
+	"rates.suggestionsWaiting.one": "1 price suggestion is waiting.",
+	"rates.seeSuggestions": "See them"
 }

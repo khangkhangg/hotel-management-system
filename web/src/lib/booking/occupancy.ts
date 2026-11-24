@@ -1,4 +1,4 @@
-import type { Stay } from './types.ts';
+import type { Room, Stay } from './types.ts';
 
 export type Night = { date: string; booked: number; total: number; percent: number };
 
@@ -16,3 +16,13 @@ export function averageOccupancy(nights: Night[]): number {
 	const total = nights.reduce((a, n) => a + n.total, 0);
 	return total ? Math.round((nights.reduce((a, n) => a + n.booked, 0) * 100) / total) : 0;
 }
+
+/** Occupancy of one room type: its own stays over its own rooms. */
+export function occupancyFor(stays: Stay[], rooms: Room[], roomTypeId: string, nights: string[]): Night[] {
+	return nightlyOccupancy(
+		stays.filter((s) => s.roomTypeId === roomTypeId),
+		rooms.filter((r) => r.roomTypeId === roomTypeId).length,
+		nights
+	);
+}
+
