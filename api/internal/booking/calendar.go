@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/rooms"
 )
@@ -49,6 +50,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		Total         int64      `json:"total"`
 		Currency      string     `json:"currency"`
 		Source        string     `json:"source"`
+		Balance       *int64     `json:"balance,omitempty"`
 	}
 	out := struct {
 		Rooms []roomRow `json:"rooms"`
@@ -88,7 +90,24 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 			}
 			out.Stays = append(out.Stays, s)
 		}
-		return st.Err()
+		if err := st.Err(); err != nil {
+			return err
+		}
+		// The desk settles today's arrivals and the guests in the house, so those carry what is still owed.
+		today, _, err := HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
+		if err != nil {
+			return err
+		}
+		for i, s := range out.Stays {
+			if s.Status == "checked_in" || ((s.Status == "confirmed" || s.Status == "pending") && s.From == today.Format(day)) {
+				b, _, err := folio.Balance(r.Context(), tx, a.OrgID, a.PropertyID, s.ReservationID, h.Clock())
+				if err != nil {
+					return err
+				}
+				out.Stays[i].Balance = &b
+			}
+		}
+		return nil
 	})
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusOK, out)
