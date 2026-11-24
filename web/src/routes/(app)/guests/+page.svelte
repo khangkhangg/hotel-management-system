@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
@@ -9,6 +10,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -51,6 +53,7 @@
 	};
 
 	// Revenue sees names only, so the API sends no contact details and the columns stay out.
+	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const canContact = $derived(session.effectiveRole !== 'revenue');
 	const columns = $derived([
 		{ id: 'name', label: t('guests.name'), value: (g: Guest) => g.name, priority: 'main' as const },
@@ -66,7 +69,7 @@
 <svelte:head><title>{t('guests.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('guests.title')} note={t('guests.note')} />
-<SearchBox label={t('guests.search')} bind:value={q} onsearch={search} />
+<SearchBox focus label={t('guests.search')} bind:value={q} onsearch={search} />
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 {#if loaded}
@@ -80,34 +83,53 @@
 
 <SidePanel title={profile?.guest.name ?? t('guests.title')} bind:open>
 	{#if profile}
-		{#if profile.guest.email}<p class="muted">{profile.guest.email}</p>{/if}
-		{#if profile.guest.phone}<p class="muted">{profile.guest.phone}</p>{/if}
-		{#if profile.guest.notes}<p class="muted">{profile.guest.notes}</p>{/if}
-		<h3>{t('guests.stays')}</h3>
-		{#if profile.stays.length === 0}
-			<p class="muted">{t('guests.noStays')}</p>
-		{:else}
-			<ul class="stays">
-				{#each profile.stays as s (s.id)}
-					<li>
-						<a href="/calendar?reservation={s.id}">{s.code}</a>
-						<span>{formatDay(s.from)} to {formatDay(s.to)}</span>
-						<StatusBadge tone={s.status === 'checked_out' ? 'neutral' : 'info'}>{word(s.status)}</StatusBadge>
-						<span class="muted">{formatMoney(s.total, s.currency)}</span>
-					</li>
-				{/each}
-			</ul>
+		{#if profile.guest.email || profile.guest.phone}
+			<PanelSection title={t('guests.contact')}>
+				<ul class="contact">
+					{#if profile.guest.email}<li><a href="mailto:{profile.guest.email}">{profile.guest.email}</a></li>{/if}
+					{#if profile.guest.phone}<li><a href="tel:{profile.guest.phone.replace(/[^+\d]/g, '')}">{profile.guest.phone}</a></li>{/if}
+				</ul>
+			</PanelSection>
 		{/if}
+		{#if profile.guest.notes}
+			<PanelSection title={t('guests.notes')}><p class="muted">{profile.guest.notes}</p></PanelSection>
+		{/if}
+		<PanelSection title={t('guests.stays')}>
+			{#if profile.stays.length === 0}
+				<p class="muted">{t('guests.noStays')}</p>
+			{:else}
+				<ul class="stays">
+					{#each profile.stays as s (s.id)}
+						<li>
+							<a href="/calendar?reservation={s.id}">{s.code}</a>
+							<span>{formatDay(s.from)} to {formatDay(s.to)}</span>
+							<StatusBadge tone={s.status === 'checked_out' ? 'neutral' : 'info'}>{word(s.status)}</StatusBadge>
+							<span class="muted">{formatMoney(s.total, s.currency)}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</PanelSection>
 	{/if}
+	{#snippet actions()}
+		{#if canBook && profile}<Button onclick={() => goto(`/calendar?guest=${profile!.guest.id}`)}>{t('guests.bookAgain')}</Button>{/if}
+	{/snippet}
 </SidePanel>
 
 <style>
-	h3,
 	p {
 		margin: 0;
 	}
-	h3 {
-		font: var(--font-heading);
+	.contact {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+	.contact a {
+		color: var(--color-action-ink);
 	}
 	.stays {
 		list-style: none;

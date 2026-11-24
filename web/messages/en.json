@@ -853,5 +853,8 @@
 	"arrivals.notReady": "{state}",
 	"booking.intoRoom": "Goes into room {number} if it is ready.",
 	"booking.roomArrival": "Room {n} arrival",
-	"booking.roomDeparture": "Room {n} departure"
+	"booking.roomDeparture": "Room {n} departure",
+	"guests.contact": "Contact",
+	"guests.notes": "Notes",
+	"guests.bookAgain": "Book again"
 }

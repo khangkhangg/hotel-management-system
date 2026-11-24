@@ -3,11 +3,16 @@
 	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
 
-	type Props = { label: string; value?: string; placeholder?: string; delay?: number; onsearch?: (value: string) => void };
-	let { label, value = $bindable(''), placeholder, delay = 250, onsearch }: Props = $props();
+	type Props = { label: string; value?: string; placeholder?: string; delay?: number; focus?: boolean; onsearch?: (value: string) => void };
+	let { label, value = $bindable(''), placeholder, delay = 250, focus = false, onsearch }: Props = $props();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	// The list updates when the person pauses, not on every key.
+	// Screens whose first job is to find something take focus, so typing starts the search.
+	const focusOnLoad = (node: HTMLInputElement) => {
+		if (focus) node.focus();
+	};
+
 	function change(next: string) {
 		value = next;
 		clearTimeout(timer);
@@ -17,7 +22,7 @@
 
 <div class="search" role="search">
 	<span class="glyph"><Icon name="search" /></span>
-	<input type="search" aria-label={label} placeholder={placeholder ?? label} {value} oninput={(event) => change(event.currentTarget.value)} />
+	<input type="search" use:focusOnLoad aria-label={label} placeholder={placeholder ?? label} {value} oninput={(event) => change(event.currentTarget.value)} />
 	{#if value}
 		<span class="clear"><Button variant="quiet" icon="close" iconOnly onclick={() => change('')}>{t('search.clear')}</Button></span>
 	{/if}

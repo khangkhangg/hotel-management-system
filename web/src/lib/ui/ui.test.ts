@@ -531,3 +531,8 @@ describe('OccupancyBars', () => {
 	});
 });
 
+
+test('a search box asked to take focus has it on load, so typing finds a guest at once', () => {
+	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
+	expect(screen.getByRole('searchbox', { name: 'Search guests' })).toHaveFocus();
+});

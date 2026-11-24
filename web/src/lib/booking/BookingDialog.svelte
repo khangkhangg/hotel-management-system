@@ -14,8 +14,8 @@
 	import type { BookingLine, RatePlan, RoomType } from './types.ts';
 
 	// `to`, `roomId` and `roomTypeId` come from nights dragged across a room's row on the calendar.
-	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; roomNumber?: string; onsaved: (reservationId: string) => void };
-	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', roomNumber = '', onsaved }: Props = $props();
+	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; roomNumber?: string; guest?: { name: string; email?: string; phone?: string }; onsaved: (reservationId: string) => void };
+	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', roomNumber = '', guest, onsaved }: Props = $props();
 
 	const MAX_ROOMS = 10;
 	const blank = (roomType = ''): BookingLine => ({ from: '', to: '', roomType, ratePlan: '', adults: '2', children: '0', quote: null, error: '' });
@@ -41,7 +41,10 @@
 			arrival = from;
 			departure = to || addDays(from, 1);
 			lines = [blank(roomTypeId)];
-			name = email = phone = message = '';
+			name = guest?.name ?? '';
+			email = guest?.email ?? '';
+			phone = guest?.phone ?? '';
+			message = '';
 		}
 	});
 

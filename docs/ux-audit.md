@@ -542,3 +542,12 @@ Checked and left as they are:
 Tests: Go all pass, vitest 180, Playwright 102.
 Open: a group drag assigns only the first room; the shared dates do not carry into a room that already has its own; not seen by eye: phone and tablet, the red ghost for past nights.
 
+### Round 5i: Guests as Lan, front desk (2026-11-24)
+Persona row: Guests exists to find a guest and see their stays; front desk needs to find a guest fast; the main action is to open a guest. Revenue sees names only.
+Visual gate before (Neo, Lan): the search box is first but not focused, so finding a guest took a click first; the panel was plain muted text with a bare "Stays" heading, no sections, no pinned action; email and phone were not links, so calling or writing meant copying; a returning guest could not be booked again from here.
+Four questions: search (value high, was one click short); list (name, email, phone: value fine, space fine at 52px rows); panel contact (value high, was not actionable); panel stays (value high, kept); "Book again" (value high, was missing).
+Fixes, each test first: the search takes focus on arrival (unit test and Playwright); the panel has Contact and Stays sections (Notes when there are some), mailto and tel links, and a pinned Book again that opens the Calendar's New booking with the guest's name, email and phone filled in (Playwright). Revenue gets no contact and no Book again, as before.
+Design system rules: Detail 1 pass after the fix (main action pinned in the panel footer); Form sections pass; Always 1 pass (the search is first and ready).
+Tests: vitest 181, Playwright 104 pass.
+Open: the list cannot tell two guests with the same name apart (no last stay or stay count column, needs the API); a stay in the panel opens the calendar, not the booking panel; revenue's sidebar has no Guests link although personas.md lists names-only access for revenue (a test for revenue on /guests found no guest rows, so the persona row or the navigation is wrong and needs a decision); phone and tablet not seen by eye.
+

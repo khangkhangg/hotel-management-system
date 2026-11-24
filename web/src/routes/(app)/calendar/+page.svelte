@@ -27,6 +27,7 @@
 	let loaded = $state(false);
 	let newOpen = $state(false);
 	let newFrom = $state(today);
+	let newGuest = $state<{ name: string; email?: string; phone?: string } | undefined>(undefined);
 	let newTo = $state('');
 	let newRoom = $state('');
 
@@ -51,7 +52,21 @@
 	});
 
 	const open = (id: string | null) => goto(id ? `?reservation=${id}` : page.url.pathname);
+	// "Book again" on the Guests screen arrives as ?guest=<id>: the booking starts from that guest's details.
+	$effect(() => {
+		const id = page.url.searchParams.get('guest');
+		if (!id) return;
+		api.get<{ guest: { name: string; email?: string; phone?: string } }>(`/api/guests/${id}`)
+			.then((p) => {
+				newGuest = p.guest;
+				newBooking(today);
+			})
+			.catch((e) => (message = errorText(e)))
+			.finally(() => goto(page.url.pathname, { replaceState: true }));
+	});
+
 	function newBooking(from: string, to = '', room = '') {
+		if (!room && !to && newGuest && from !== today) newGuest = undefined;
 		newFrom = from;
 		newTo = to;
 		newRoom = room;
@@ -111,7 +126,7 @@
 {/if}
 
 <ReservationPanel id={panelId} onclose={() => open(null)} onchange={load} />
-<BookingDialog bind:open={newOpen} from={newFrom} to={newTo} roomId={newRoom} roomTypeId={data.rooms.find((r) => r.id === newRoom)?.roomTypeId ?? ''} roomNumber={data.rooms.find((r) => r.id === newRoom)?.number ?? ''} onsaved={(id) => (load(), open(id))} />
+<BookingDialog bind:open={newOpen} from={newFrom} to={newTo} roomId={newRoom} roomTypeId={data.rooms.find((r) => r.id === newRoom)?.roomTypeId ?? ''} roomNumber={data.rooms.find((r) => r.id === newRoom)?.number ?? ''} guest={newGuest} onsaved={(id) => (load(), open(id))} />
 
 <style>
 	.tray {
