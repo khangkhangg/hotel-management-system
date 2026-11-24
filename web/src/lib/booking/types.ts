@@ -81,4 +81,4 @@ export type Alert = {
 
 export type Quote = { nights: number; total: number; currency: string; available: boolean };
 /** One room of a new booking. The guests and dates are shared by the whole booking. */
-export type BookingLine = { roomType: string; ratePlan: string; adults: string; children: string; quote: Quote | null; error: string };
+export type BookingLine = { /** Empty means the room follows the booking's dates. */ from: string; to: string; roomType: string; ratePlan: string; adults: string; children: string; quote: Quote | null; error: string };

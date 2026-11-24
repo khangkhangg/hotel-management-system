@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
@@ -21,6 +22,10 @@
 		try {
 			threads = await api.get<Thread[]>('/api/messages');
 			loaded = true;
+			// A link from the front desk's lists opens that guest's thread.
+			const want = page.url.searchParams.get('reservation');
+			const th = want && !open ? threads.find((x) => x.reservationId === want) : undefined;
+			if (th) await select(th);
 		} catch (e) {
 			message = errorText(e);
 		}

@@ -20,7 +20,7 @@
 		<ul>
 			{#each waiting.slice(0, SHOWN) as th (th.reservationId)}
 				<li>
-					<a href="/messages"><span class="who"><strong>{th.guest}</strong><span class="said">{th.last}</span></span><span class="when">{formatWhen(th.lastAt)}</span></a>
+					<a href="/messages?reservation={encodeURIComponent(th.reservationId)}"><span class="who"><strong>{th.guest}</strong><span class="said">{th.last}</span></span><span class="when">{formatWhen(th.lastAt)}</span></a>
 				</li>
 			{/each}
 		</ul>

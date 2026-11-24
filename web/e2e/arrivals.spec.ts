@@ -50,3 +50,13 @@ test('guests who wrote and wait for an answer show on Arrivals and the Calendar'
 	await expect(page.getByRole('heading', { name: 'Arriving today' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /Guests waiting for an answer/ })).toHaveCount(0);
 });
+
+test('a link from the front desk lists opens the message thread of that guest', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	const id = '11111111-1111-4111-8111-111111111111';
+	await page.route('**/api/messages', (r) => r.fulfill({ json: [{ reservationId: id, code: 'ABC123', guest: 'Ben Carter', last: 'Is there parking?', lastSender: 'guest', lastAt: '2026-11-24T08:00:00Z', unread: 1 }] }));
+	await page.route(`**/api/reservations/${id}/messages`, (r) => r.fulfill({ json: [{ sender: 'guest', body: 'Is there parking?', createdAt: '2026-11-24T08:00:00Z' }] }));
+	await page.goto(`/messages?reservation=${id}`);
+	await expect(page.getByText('Is there parking?').last()).toBeVisible();
+	await expect(page.getByRole('textbox')).toBeVisible();
+});

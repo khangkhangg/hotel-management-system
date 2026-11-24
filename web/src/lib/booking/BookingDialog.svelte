@@ -18,7 +18,7 @@
 	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', roomNumber = '', onsaved }: Props = $props();
 
 	const MAX_ROOMS = 10;
-	const blank = (roomType = ''): BookingLine => ({ roomType, ratePlan: '', adults: '2', children: '0', quote: null, error: '' });
+	const blank = (roomType = ''): BookingLine => ({ from: '', to: '', roomType, ratePlan: '', adults: '2', children: '0', quote: null, error: '' });
 
 	let types = $state<RoomType[]>([]);
 	let plans = $state<RatePlan[]>([]);
@@ -55,7 +55,7 @@
 		try {
 			const res = await api.post<{ id: string }>('/api/reservations', {
 				guest: { name, email, phone },
-				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: arrival, to: departure, adults: +l.adults, children: +l.children || 0 }))
+				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: l.from || arrival, to: l.to || departure, adults: +l.adults, children: +l.children || 0 }))
 			});
 			open = false;
 			// Booked on a room's row: the booking takes that room if it is ready, and says so if it is not.

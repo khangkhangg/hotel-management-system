@@ -122,6 +122,32 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 	if err := tx.QueryRow(ctx, `select coalesce(sum(price), 0) from reservation_night where reservation_room_id = $1`, rrID).Scan(&before); err != nil {
 		return Rescheduled{}, err
 	}
+	// A night the guest already holds keeps the price it was sold at; only new nights take today's rate.
+	held := map[string]int64{}
+	rows, err := tx.Query(ctx, `select date, price from reservation_night where reservation_room_id = $1`, rrID)
+	if err != nil {
+		return Rescheduled{}, err
+	}
+	for rows.Next() {
+		var d time.Time
+		var p int64
+		if err := rows.Scan(&d, &p); err != nil {
+			rows.Close()
+			return Rescheduled{}, err
+		}
+		held[d.Format(day)] = p
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return Rescheduled{}, err
+	}
+	total = 0
+	for i, n := range priced {
+		if p, ok := held[n.Date.Format(day)]; ok {
+			priced[i].Price = p
+		}
+		total += priced[i].Price
+	}
 	if _, err := tx.Exec(ctx, `delete from reservation_night where reservation_room_id = $1`, rrID); err != nil {
 		return Rescheduled{}, err
 	}

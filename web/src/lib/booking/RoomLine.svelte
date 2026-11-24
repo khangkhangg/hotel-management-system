@@ -11,6 +11,9 @@
 	type Props = { line: BookingLine; number: number; arrival: string; departure: string; types: RoomType[]; plans: RatePlan[]; onremove?: () => void };
 	let { line = $bindable(), number, arrival, departure, types, plans, onremove }: Props = $props();
 
+	// A room added to a group can have its own dates; until it does, it follows the booking's.
+	const a = $derived(line.from || arrival);
+	const d = $derived(line.to || departure);
 	const plansOfType = $derived(plans.filter((p) => p.roomTypeId === line.roomType));
 	$effect(() => {
 		if (!line.roomType && types.length) line.roomType = types[0].id;
@@ -20,7 +23,7 @@
 	});
 
 	$effect(() => {
-		const query = { arrival, departure, roomType: line.roomType, ratePlan: line.ratePlan, adults: line.adults, children: line.children };
+		const query = { arrival: a, departure: d, roomType: line.roomType, ratePlan: line.ratePlan, adults: line.adults, children: line.children };
 		line.quote = null;
 		line.error = '';
 		if (!query.roomType || !query.ratePlan || query.departure <= query.arrival || !(+query.adults >= 1)) return;
@@ -35,13 +38,19 @@
 
 <div class="line">
 	{#if onremove}
-		<div class="head">
+		<div class="head" class:sep={number > 1}>
 			<strong>{t('booking.roomN', { n: number })}</strong>
 			<Button variant="quiet" onclick={onremove}>{t('booking.removeRoom', { n: number })}</Button>
 		</div>
 	{/if}
 	<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={line.roomType} onchange={(id) => (line.roomType = id)} />
 	<Choice label={t('booking.ratePlan')} options={plansOfType.map((x) => ({ id: x.id, label: x.name }))} value={line.ratePlan} onchange={(id) => (line.ratePlan = id)} />
+	{#if number > 1}
+		<FormGrid>
+			<Field label={t('booking.roomArrival', { n: number })} type="date" bind:value={() => a, (v) => (line.from = v)} />
+			<Field label={t('booking.roomDeparture', { n: number })} type="date" bind:value={() => d, (v) => (line.to = v)} />
+		</FormGrid>
+	{/if}
 	<FormGrid>
 		<Field label={t('booking.adults')} inputmode="numeric" bind:value={line.adults} />
 		<Field label={t('booking.children')} inputmode="numeric" bind:value={line.children} />
@@ -52,7 +61,11 @@
 	.line {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap-related);
+		gap: var(--gap-group);
+	}
+	.sep {
+		padding-block-start: var(--gap-group);
+		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 	.head {
 		display: flex;

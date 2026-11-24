@@ -851,5 +851,7 @@
 	"arrivals.settle": "Settle",
 	"arrivals.leaves": "Leaves {date}",
 	"arrivals.notReady": "{state}",
-	"booking.intoRoom": "Goes into room {number} if it is ready."
+	"booking.intoRoom": "Goes into room {number} if it is ready.",
+	"booking.roomArrival": "Room {n} arrival",
+	"booking.roomDeparture": "Room {n} departure"
 }

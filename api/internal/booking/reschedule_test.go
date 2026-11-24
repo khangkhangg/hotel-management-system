@@ -86,3 +86,19 @@ func TestRescheduleNeedsALiveBookingAndThePermission(t *testing.T) {
 	h.desk.Do("POST", "/api/reservations/"+a.ID+"/cancel", &h.property, "").Want(t, 204)
 	h.reschedule(h.desk, a.ID, "2026-12-20", "2026-12-22", "").Want(t, 409)
 }
+
+// A night the guest already holds keeps the price it was sold at. Only new nights are priced at today's rate.
+func TestRescheduleKeepsThePriceOfNightsThatStay(t *testing.T) {
+	h := newHotel(t, 1)
+	a := newID(t, h.book(h.desk, "2026-12-10", "2026-12-12", "").Want(t, 201))
+	// The rate goes up after the sale.
+	h.mgr.Do("PUT", "/api/rates", &h.property, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-14","price":15000}`, h.ratePlan)).Want(t, 200)
+	r := h.reschedule(h.desk, a.ID, "2026-12-10", "2026-12-13", "").Want(t, 200)
+	var out struct{ Total, PreviousTotal int64 }
+	if err := json.Unmarshal([]byte(r.Body), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.PreviousTotal != 20000 || out.Total != 35000 {
+		t.Fatalf("total %d from %d, want 35000 from 20000 (two nights kept at 10000, one new at 15000)", out.Total, out.PreviousTotal)
+	}
+}

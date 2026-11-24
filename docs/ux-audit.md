@@ -529,3 +529,16 @@ Seen in Neo as Lan: Arrivals (balance column, single main action, order) and a l
 
 Open: all rooms of a group booking share dates, and a drag assigns only the first room; a stay cannot be dragged to another room type; the price is worked out again for every night, so a kept night is charged at today's rate; the drag preview does not mark days in the past (the server refuses them with a message); guest messages open the Messages screen, not the thread; the Calendar grid starts below the first screen on a 924px window because of the alerts above it; no-show and cancel are not on the Arrivals row; Rates/Staff/other screens are still unchecked against personas.md.
 
+### Round 5h: the open items from 5g (2026-11-24)
+Fixed, each test first:
+- Price of kept nights: a reschedule now keeps the sold price of every night the guest already holds and prices only new nights at today's rate (Go test failed with 45000 against 35000, passes now).
+- Past nights: the drag ghost turns red and a message says "Those nights are in the past." (Playwright, failed first). The end of a stay already in the house can still change.
+- Group dates: each room after the first has its own arrival and departure, empty meaning "same as the booking" (Playwright, failed first). Seen in Neo: a divider and a larger gap now separate the rooms and the fields of a room; before, Room 2's heading read like another field.
+- Guest messages: each row opens that guest's thread in Messages (unit test for the link, Playwright for the page, which fails without the change and passes with it).
+Checked and left as they are:
+- No-show and cancel on Arrivals: Cancel and No-show are one click away in the booking panel (a row opens it), and the no-show alert in the attention list offers "Mark as no-show" directly once it is late (seen in Neo). A third button on every row would crowd the main action.
+- Drag to another room type: not built. A different type means a different rate plan and a different price, and the plan cannot be chosen by a drag. The panel shows the room type; to change it the desk cancels and books again, or uses the existing move in the API later.
+- Calendar grid below the first screen: measured at 924px high, the attention rows and Bookings without a room take 460px and four of six rooms show. The desk's order (alerts, unassigned, grid) is what personas.md asks for, so it stays. A compact alert list is a possible later change.
+Tests: Go all pass, vitest 180, Playwright 102.
+Open: a group drag assigns only the first room; the shared dates do not carry into a room that already has its own; not seen by eye: phone and tablet, the red ghost for past nights.
+

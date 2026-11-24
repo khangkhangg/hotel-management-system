@@ -63,6 +63,10 @@
 	});
 	const clash = $derived(!!preview && stays.some((s) => live(s) && s.roomId === preview.room && s.id !== preview.id && s.from < preview.span.to && preview.span.from < s.to));
 
+	// Nights before today cannot be booked or moved to. The end of a stay already in the house can still change.
+	const past = $derived(!!preview && !!drag && drag.kind !== 'end' && preview.span.from < today);
+	const refusal = $derived(past ? 'Those nights are in the past.' : clash ? 'That room is already booked on those nights.' : '');
+
 	function startCreate(e: PointerEvent, room: string, i: number) {
 		if (e.button !== 0) return;
 		drag = { kind: 'create', room, a: i, b: i };
@@ -91,11 +95,11 @@
 	function up() {
 		const d = drag;
 		const p = preview;
-		const bad = clash;
+		const bad = refusal;
 		drag = null;
 		if (!d || !p) return;
 		if (d.kind === 'create') {
-			if (bad) toasts.show('That room is already booked on those nights.');
+			if (bad) toasts.show(bad);
 			else onbook(p.room, p.span);
 			return;
 		}
@@ -103,7 +107,7 @@
 		if (p.span.from === s.from && p.span.to === s.to && p.room === s.roomId) return; // not moved: it was a click
 		justDragged = true;
 		setTimeout(() => (justDragged = false));
-		if (bad) toasts.show('That room is already booked on those nights.');
+		if (bad) toasts.show(bad);
 		else onchange(s, p.span, p.room);
 	}
 	function key(e: KeyboardEvent, s: Stay) {
@@ -183,7 +187,7 @@
 					{#if preview && preview.room === room.id}
 						{@const gp = overlapColumns(days, preview.span.from, preview.span.to)}
 						{#if gp}
-							<div class="ghost" class:bad={clash} style="grid-column: {gp.start + 2} / span {gp.span}" aria-hidden="true">{nightsOf(preview.span)} {nightsOf(preview.span) === 1 ? 'night' : 'nights'}</div>
+							<div class="ghost" class:bad={!!refusal} style="grid-column: {gp.start + 2} / span {gp.span}" aria-hidden="true">{nightsOf(preview.span)} {nightsOf(preview.span) === 1 ? 'night' : 'nights'}</div>
 						{/if}
 					{/if}
 				</div>

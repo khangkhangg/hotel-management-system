@@ -112,3 +112,27 @@ test('the booking panel changes the departure without dragging, and says what it
 	await panel.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText(/Stay changed\. Total \$240\.00, was \$120\.00\./)).toBeVisible();
 });
+
+test('nights in the past cannot be booked by dragging, and the grid says why', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/calendar');
+	await page.getByRole('button', { name: 'Earlier week' }).click();
+	await expect(page.getByRole('group', { name: 'Room 101' })).toBeVisible();
+	await dragBook(page, '101', 2, 3);
+	await expect(page.getByText('Those nights are in the past.')).toBeVisible();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a room added to a group can have its own dates', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/calendar');
+	await page.getByRole('button', { name: 'New booking', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'New booking' });
+	await dialog.getByLabel('Guest name').fill('Group Dates');
+	await dialog.getByRole('button', { name: 'Add another room' }).click();
+	const departure = await dialog.getByLabel('Departure', { exact: true }).inputValue();
+	const later = new Date(Date.parse(departure) + 86400000).toISOString().slice(0, 10);
+	await dialog.getByLabel('Room 2 departure').fill(later);
+	await expect(dialog.getByText(/Room 1: 1 night, \$/)).toBeVisible();
+	await expect(dialog.getByText(/Room 2: 2 nights, \$/)).toBeVisible();
+});
