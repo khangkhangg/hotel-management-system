@@ -19,8 +19,8 @@
 	import Thread from './Thread.svelte';
 	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
 
-	type Props = { id: string | null; onclose: () => void; onchange?: () => void };
-	let { id, onclose, onchange }: Props = $props();
+	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
+	let { id, onclose, onchange, startTab = 'booking' }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
@@ -47,7 +47,10 @@
 
 	$effect(() => {
 		open = id !== null;
-		if (id) load(id);
+		if (id) {
+			tab = startTab;
+			load(id);
+		}
 		else (res = null), (folio = null);
 	});
 

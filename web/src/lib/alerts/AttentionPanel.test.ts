@@ -25,3 +25,10 @@ test('for everyone else it lists every alert, as before', async () => {
 	render(AttentionPanel, {});
 	expect(await screen.findByText('Ana has no room.')).toBeInTheDocument();
 });
+
+test('a screen that already shows some kinds of alert can leave them out', async () => {
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : [alert('1', 'front_desk', 'Ana has no room.'), alert('2', 'front_desk', 'Ben has not paid.')]));
+	render(AttentionPanel, { exclude: ['k1'] });
+	expect(await screen.findByText('Ben has not paid.')).toBeInTheDocument();
+	expect(screen.queryByText('Ana has no room.')).not.toBeInTheDocument();
+});

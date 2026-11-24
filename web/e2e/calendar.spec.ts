@@ -33,6 +33,7 @@ test('dragging across free nights opens New booking for those nights and that ro
 	const arrival = await dialog.getByLabel('Arrival').inputValue();
 	const departure = await dialog.getByLabel('Departure').inputValue();
 	expect(nights(arrival, departure)).toBe(2);
+	await expect(dialog.getByText(/Goes into room 101/)).toBeVisible();
 });
 
 test('a booking dragged onto a room lands in it, then its ends and body change the dates and the room', async ({ page }) => {

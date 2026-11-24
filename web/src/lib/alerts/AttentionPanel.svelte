@@ -9,11 +9,13 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	let { onchange, audience = 'all', title }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string } = $props();
+	let { onchange, audience = 'all', title, exclude = [] }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[] } = $props();
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
-	const shown = $derived(audience === 'decisions' ? alerts.filter((a) => a.targetRole === 'owner' || a.targetRole === 'manager') : alerts);
-	const others = $derived(alerts.length - shown.length);
+	// A screen that already shows some kinds of alert as its own rows leaves them out here.
+	const wanted = $derived(alerts.filter((a) => !exclude.includes(a.checkKind)));
+	const shown = $derived(audience === 'decisions' ? wanted.filter((a) => a.targetRole === 'owner' || a.targetRole === 'manager') : wanted);
+	const others = $derived(wanted.length - shown.length);
 	let lastRun = $state<string | null>(null);
 	let loaded = $state(false);
 	let message = $state('');

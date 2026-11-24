@@ -8,7 +8,7 @@ async function loginAs(page: Page, email: string) {
 
 test('the attention panel offers a fix, shows what it will change, and applies it', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/calendar');
 	const panel = page.getByRole('region', { name: 'Needs attention' });
 	const card = panel.getByRole('listitem').filter({ hasText: 'Ana Reyes arrives today and has no room number.' });
 	await expect(card).toBeVisible({ timeout: 8000 });
@@ -17,6 +17,7 @@ test('the attention panel offers a fix, shows what it will change, and applies i
 	await expect(dialog.getByText(/Ana Reyes gets room 10\d/)).toBeVisible();
 	await dialog.getByRole('button', { name: /^Assign room/ }).click();
 	await expect(card).toHaveCount(0, { timeout: 8000 });
+	await page.goto('/arrivals');
 	const row = page.getByRole('row', { name: /Ana Reyes/ });
 	await expect(row).toContainText(/10\d/);
 	await expect(row.getByRole('button', { name: 'Check in' })).toBeVisible();
@@ -30,7 +31,8 @@ test('arrivals lets the front desk check a guest in from the list', async ({ pag
 	await expect(row).toBeVisible();
 	if (await row.getByRole('button', { name: 'Check in' }).count()) {
 		await row.getByRole('button', { name: 'Check in' }).click();
-		await expect(page.getByRole('row', { name: /Ana Reyes/ })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Arriving today' }).getByRole('row', { name: /Ana Reyes/ })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'In the house' }).getByRole('row', { name: /Ana Reyes/ })).toHaveCount(1);
 	}
 });
 

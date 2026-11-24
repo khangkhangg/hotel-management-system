@@ -15,6 +15,8 @@ export type Stay = {
 	total: number;
 	currency: string;
 	source: string;
+	/** What is still owed. Only on stays the desk settles today: arrivals and guests in the house. */
+	balance?: number;
 };
 export type CalendarData = { rooms: Room[]; stays: Stay[] };
 export type RoomType = { id: string; name: string; baseGuests: number; maxGuests: number; rooms: number };

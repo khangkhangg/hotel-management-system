@@ -14,8 +14,8 @@
 	import type { BookingLine, RatePlan, RoomType } from './types.ts';
 
 	// `to`, `roomId` and `roomTypeId` come from nights dragged across a room's row on the calendar.
-	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; onsaved: (reservationId: string) => void };
-	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', onsaved }: Props = $props();
+	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; roomNumber?: string; onsaved: (reservationId: string) => void };
+	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', roomNumber = '', onsaved }: Props = $props();
 
 	const MAX_ROOMS = 10;
 	const blank = (roomType = ''): BookingLine => ({ roomType, ratePlan: '', adults: '2', children: '0', quote: null, error: '' });
@@ -79,6 +79,7 @@
 			</FormGrid>
 		</PanelSection>
 		<PanelSection title={t('booking.sectionRooms')}>
+			{#if roomNumber}<p class="hint">{t('booking.intoRoom', { number: roomNumber })}</p>{/if}
 			{#each lines as line, i (i)}
 				<RoomLine bind:line={lines[i]} number={i + 1} {arrival} {departure} {types} {plans} onremove={lines.length > 1 ? () => (lines = lines.filter((_, j) => j !== i)) : undefined} />
 			{/each}
@@ -130,5 +131,8 @@
 	}
 	p {
 		margin: 0;
+	}
+	.hint {
+		color: var(--color-text-muted);
 	}
 </style>

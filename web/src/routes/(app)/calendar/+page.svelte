@@ -6,6 +6,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
+	import GuestMessages from '#lib/booking/GuestMessages.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
 	import type { Span } from '#lib/booking/drag.ts';
@@ -100,6 +101,8 @@
 	</section>
 {/if}
 
+<GuestMessages />
+
 {#if loaded && data.rooms.length === 0}
 	<p class="muted">{t('calendar.empty')}</p>
 {:else}
@@ -108,7 +111,7 @@
 {/if}
 
 <ReservationPanel id={panelId} onclose={() => open(null)} onchange={load} />
-<BookingDialog bind:open={newOpen} from={newFrom} to={newTo} roomId={newRoom} roomTypeId={data.rooms.find((r) => r.id === newRoom)?.roomTypeId ?? ''} onsaved={(id) => (load(), open(id))} />
+<BookingDialog bind:open={newOpen} from={newFrom} to={newTo} roomId={newRoom} roomTypeId={data.rooms.find((r) => r.id === newRoom)?.roomTypeId ?? ''} roomNumber={data.rooms.find((r) => r.id === newRoom)?.number ?? ''} onsaved={(id) => (load(), open(id))} />
 
 <style>
 	.tray {

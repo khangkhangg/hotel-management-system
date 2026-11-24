@@ -506,3 +506,26 @@ Design system rules: Always 1 pass after the fix (the thing the person came for 
 Tests: vitest 173, Playwright 93 pass.
 Open: the table shows Total, not the balance still to pay (calendar data has no balance, needs an API change); the main button is Assign room until a room exists, then Check in, so the one-minute flow with payment is still three steps; the three alerts repeat Snooze and Dismiss; phone and tablet not checked by eye.
 
+### Round 5g: Calendar and Arrivals built for the front desk's duties (2026-11-24)
+Persona row (docs/personas.md): Lan and Mai answer for each arriving guest getting a room, paying and checking in in under a minute, and each leaving guest settling. They decide which room, whether to take a payment now, whether to refuse a walk-in. They must be told who arrives with no room or an unpaid balance, whether a room is clean, and new messages from guests.
+
+Calendar, what the desk can do now (it could do none of the changes before, see round 5f):
+- Book: drag across free nights in a room's row (ghost shows "3 nights", red when the room is taken), or click one night. New booking opens with those dates and says which room it goes into. The booking takes that room if it is ready, and a toast says if it is not.
+- Change: drag a stay's ends to add or drop nights, drag the body to move it in time or to another room of the same type. The toast says the new total and the old one, and has Undo. Esc cancels a drag.
+- Without a pointer: Alt and arrow keys move a stay a day, Shift and arrow keys change its last night, and the booking panel has "Change dates or room" (this is also the path on touch, where bars are tapped, not dragged).
+- Group: New booking takes up to 10 rooms, each with its own type, plan and guests, one price per room and a total.
+- Guests waiting for an answer show above the grid, with what they wrote.
+- A guest in the house can only be shortened or extended (arrival and room stay); a stay that left or was cancelled cannot change.
+Bug found on the way: every stay bar was as wide as its guest's name, not its nights, because the hover card wrapper was an inline box. Bars now fill their nights.
+
+Arrivals, what the desk can do now: New booking for a walk-in; each row shows the balance ("$240.00 due" in amber, "Paid"); the row's main button follows the guest (Assign room, then Check in, with Take payment beside it while money is owed); leaving guests get Settle then Check out; a third list, In the house, shows who stays and when they leave; a room that is not clean shows a "not ready" badge; guest messages are listed. Alerts the table already covers (no room, unpaid arrival or departure, room not ready) are no longer repeated below it. Empty Leaving and In the house lists are hidden, because the header count already says none.
+
+API: POST /api/reservations/{id}/reschedule (dates, optional room of the same type) gives back the old nights, takes the new ones, reprices, checks the rate rules and the room in one transaction. Calendar stays carry a balance for today's arrivals and guests in the house.
+
+Four questions: drag and resize (value high, was missing); the three alerts on Arrivals (value low, space high, duplicated the table, removed); empty groups on Arrivals (value low, removed); the balance column (value high, was missing).
+Design system rules: Always 1 pass (the thing the person came for is first on Arrivals); Always 8 pass (a balance says what it is owed); Touch partly (rows 44px, bars cannot be dragged by touch, taps and the panel form do the work); Detail 1 pass (main action follows the state).
+Tests, all written first and seen to fail: reschedule API (5, one mutation check: not giving back the old nights fails 2), balance on the calendar, drag rules (4), clean-room label, guest messages (2), alert exclusion, Playwright calendar (4) and arrivals (2). vitest 180, Playwright 99, Go all packages pass.
+Seen in Neo as Lan: Arrivals (balance column, single main action, order) and a live drag in room 101 (ghost "3 nights", New booking at Nov 26 to 29, $360.00). Not seen by eye: the Leaving today list and the Settle button (the seed has nobody leaving), the "not ready" badge, drag with a dirty or blocked room, phone and tablet.
+
+Open: all rooms of a group booking share dates, and a drag assigns only the first room; a stay cannot be dragged to another room type; the price is worked out again for every night, so a kept night is charged at today's rate; the drag preview does not mark days in the past (the server refuses them with a message); guest messages open the Messages screen, not the thread; the Calendar grid starts below the first screen on a 924px window because of the alerts above it; no-show and cancel are not on the Arrivals row; Rates/Staff/other screens are still unchecked against personas.md.
+
