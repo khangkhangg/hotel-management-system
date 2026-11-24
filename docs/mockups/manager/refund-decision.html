@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager: Refund decision</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.stage{min-height:34rem}textarea.input{min-height:5rem;font:inherit}</style></head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav">
+<a class="on" href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a href="week.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+<a href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a>
+<a href="money-close.html"><span class="ico">&#36;</span>Money</a>
+</nav>
+</aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel</span></div>
+<main class="main stage">
+<div class="head"><div><h1>Today</h1><p class="muted">Journey M2. The panel opens from the first decision.</p></div></div>
+<section class="card flush">
+<table><tr class="hot"><td><b>Refund $60.00, Eli Tran</b></td><td class="act"><span class="badge warn">Waiting</span></td></tr></table>
+</section>
+
+<div class="scrim"></div>
+<aside class="panel">
+<div class="phead"><h2>Refund $60.00</h2><span class="muted">Asked by Lan today at 11:05</span></div>
+<div class="pbody">
+<dl class="kv">
+<dt>Guest</dt><dd>Eli Tran, room 201 Suite</dd>
+<dt>Payment</dt><dd>Card ending 4417, $170.00 on 23 Nov</dd>
+<dt>Reason</dt><dd>Air conditioning broke, guest could not sleep</dd>
+<dt>Issue</dt><dd>Linked, open for 1 day</dd>
+</dl>
+<div class="sec"><h3>Limits for the manager role</h3>
+<dl class="kv"><dt>Up to</dt><dd>$200.00 per refund</dd><dt>This refund</dt><dd>Inside your limit</dd><dt>Above</dt><dd>The owner decides</dd></dl>
+</div>
+<div class="field"><label>Note (required to reject)</label><textarea class="input" placeholder="Why the refund is refused"></textarea></div>
+</div>
+<div class="pfoot"><button class="btn">Reject</button><button class="btn primary">Approve refund</button></div>
+</aside>
+</main>
+</div>
+</div>
+</body></html>

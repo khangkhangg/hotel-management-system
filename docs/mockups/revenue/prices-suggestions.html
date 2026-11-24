@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Revenue: Prices, suggestions</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tabs a{color:inherit;text-decoration:none}input[type=checkbox]{inline-size:var(--size-checkbox);block-size:var(--size-checkbox);accent-color:var(--color-action)}.up{color:var(--color-trend-up)}.down{color:var(--color-trend-down)}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel <span class="role">Revenue</span></div>
+<nav class="nav">
+<a class="on" href="prices-rates.html"><span class="ico">&#36;</span>Prices</a>
+<a href="calendar-readonly.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-reviews.html"><span class="ico">&#9993;</span>Inbox</a>
+</nav></aside>
+<div>
+<div class="top"><div class="search">Search a date, plan or channel <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Rita Le</span></div>
+<main class="main">
+<div class="head"><div><h1>Prices</h1><p class="muted">Suggestions for Deluxe, Flexible plan, USD. Journey R3.</p></div></div>
+<div class="tabs"><span><a href="prices-rates.html">Rates</a></span><span><a href="prices-plans.html">Plans</a></span><span class="on">Suggestions</span><span><a href="prices-rules.html">Rules</a></span><span><a href="prices-promos.html">Promos</a></span><span><a href="prices-channels.html">Channels</a></span></div>
+<div class="note">Guard rail: Apply keeps every price between the minimum rate $90 and the maximum rate $180. A suggestion outside them is skipped and listed.</div>
+<section class="card flush">
+<table>
+<tr><th></th><th>Date</th><th class="act">Now</th><th class="act">Suggested</th><th class="act">Change</th><th class="act">Booked</th><th>Reason</th><th class="act"></th></tr>
+<tr><td><input type="checkbox" checked aria-label="Sun 29 Nov"></td><td><b>Sun 29 Nov</b></td><td class="num">$120</td><td class="num strong">$135</td><td class="num up">+$15</td><td class="num">78%</td><td class="muted">Booked 78%, competitors at $135</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" aria-label="Wed 25 Nov"></td><td><b>Wed 25 Nov</b></td><td class="num">$120</td><td class="num strong">$125</td><td class="num up">+$5</td><td class="num">71%</td><td class="muted">Booked 71%, competitors at $128</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" checked aria-label="Fri 27 Nov"></td><td><b>Fri 27 Nov</b></td><td class="num">$120</td><td class="num strong">$135</td><td class="num up">+$15</td><td class="num">60%</td><td class="muted">Weekend, booked 60%, competitors at $139</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" checked aria-label="Sat 28 Nov"></td><td><b>Sat 28 Nov</b></td><td class="num">$120</td><td class="num strong">$135</td><td class="num up">+$15</td><td class="num">64%</td><td class="muted">Weekend, booked 64%, competitors at $139</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" aria-label="Tue 1 Dec"></td><td><b>Tue 1 Dec</b></td><td class="num">$120</td><td class="num strong">$105</td><td class="num down">-$15</td><td class="num">18%</td><td class="muted">Booked 18%, competitors at $104</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" aria-label="Fri 4 Dec"></td><td><b>Fri 4 Dec</b></td><td class="num">$135</td><td class="num strong">$145</td><td class="num up">+$10</td><td class="num">48%</td><td class="muted">Booked 48%, competitors at $145</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" aria-label="Wed 9 Dec"></td><td><b>Wed 9 Dec</b></td><td class="num">$120</td><td class="num strong">$105</td><td class="num down">-$15</td><td class="num">12%</td><td class="muted">Booked 12%, competitors at $102</td><td class="act"><button class="btn">Apply</button></td></tr>
+<tr><td><input type="checkbox" aria-label="Wed 23 Dec"></td><td><b>Wed 23 Dec</b></td><td class="num">$150</td><td class="num strong">$165</td><td class="num up">+$15</td><td class="num">61%</td><td class="muted">Booked 61%, competitors at $169</td><td class="act"><button class="btn">Apply</button></td></tr>
+</table>
+</section>
+<div class="row between"><span class="muted">8 of 44 shown, by date. 3 checked.</span><button class="btn primary">Apply the checked (3)</button></div>
+</main>
+</div>
+</div>
+</body></html>

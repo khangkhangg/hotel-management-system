@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Front desk: Stay panel</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.stage{min-height:720px}.panel .tabs{padding:0 20px}.seg.full{display:flex;inline-size:100%}.seg.full span{flex:1;text-align:center}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span><nav class="nav"><a class="on" href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="stage">
+<div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November. Morning shift.</p></div></div>
+<section class="card flush"><table><tr class="hot"><td><b>Ana Reyes</b><div class="muted">Arrives today, no room</div></td><td class="act"><button class="btn">Assign 101 and check in</button></td></tr><tr class="hot"><td><b>Ben Carter</b><div class="muted">Owes $240.00, arrives 14:00</div></td><td class="act"><button class="btn">Take payment and check in</button></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Stay panel">
+<div class="phead"><div class="row between"><h2>Ana Reyes</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div><div class="row"><span class="badge info">Arriving today</span><span class="muted">BK-4821 &middot; Direct</span><span class="strong num">$190.00 due</span></div><div class="timeline"><span class="s done">Booked 12 Nov</span><span class="s now">Arrives 25 Nov</span><span class="s">Leaves 27 Nov</span></div></div>
+<div class="tabs"><span class="on">Stay</span><span>Money</span><span>Messages</span><span>Documents</span><span>History</span></div>
+<div class="panbody">
+<section class="sec"><h3>Stay</h3><dl class="kv"><dt>Room</dt><dd>Not assigned, 101 Deluxe suggested</dd><dt>Dates</dt><dd>Wed 25 to Fri 27 November, 2 nights</dd><dt>Guests</dt><dd>2 adults</dd><dt>Rate</dt><dd>$95.00 per night, flexible</dd><dt>Request</dt><dd>High floor, quiet room</dd></dl></section>
+<section class="sec"><h3>Latest note</h3><p class="muted" style="margin:0">Arriving on a night flight, asked for a late arrival. Lan Vo, 12 Nov.</p></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto" aria-label="More actions">&#8943;</button><button class="btn">Message guest</button><button class="btn primary">Assign 101 and check in</button></div>
+</aside></div>
+<p class="muted">Journeys F3, F4. The footer button follows the stay.</p>
+</main></div></div></body></html>

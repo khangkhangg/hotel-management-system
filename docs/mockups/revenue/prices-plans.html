@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Revenue: Prices, rate plans</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tabs a{color:inherit;text-decoration:none}.stage{min-block-size:46rem}input[type=radio]{accent-color:var(--color-action)}
+.later{background:var(--color-surface-muted);border:var(--border-width) dashed var(--color-border-button);border-radius:var(--radius-card);padding:var(--pad-card);color:var(--color-text-muted);display:flex;flex-direction:column;gap:var(--gap-tight)}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel <span class="role">Revenue</span></div>
+<nav class="nav">
+<a class="on" href="prices-rates.html"><span class="ico">&#36;</span>Prices</a>
+<a href="calendar-readonly.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-reviews.html"><span class="ico">&#9993;</span>Inbox</a>
+</nav></aside>
+<div>
+<div class="top"><div class="search">Search a date, plan or channel <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Rita Le</span></div>
+<div class="stage">
+<div class="main">
+<div class="head"><div><h1>Prices</h1><p class="muted">Rate plans decide the terms a room is sold under. Journey O5.</p></div><button class="btn primary">New rate plan</button></div>
+<div class="tabs"><span><a href="prices-rates.html">Rates</a></span><span class="on">Plans</span><span><a href="prices-suggestions.html">Suggestions</a></span><span><a href="prices-rules.html">Rules</a></span><span><a href="prices-promos.html">Promos</a></span><span><a href="prices-channels.html">Channels</a></span></div>
+<section class="card flush">
+<table>
+<tr><th>Plan</th><th>Room type</th><th>Meal plan</th><th>Cancellation rule</th><th>Deposit rule</th><th>Status</th></tr>
+<tr><td><b>Flexible</b></td><td>Deluxe, Suite</td><td>Room only</td><td>Free until 2 days before, then 1 night</td><td>None</td><td><span class="badge ok">Active</span></td></tr>
+<tr><td><b>Non-refundable</b></td><td>Deluxe, Suite</td><td>Room only</td><td>Not refundable</td><td>Full amount at booking</td><td><span class="badge ok">Active</span></td></tr>
+<tr><td><b>Bed and breakfast</b></td><td>Deluxe</td><td>Breakfast for 2</td><td>Free until 3 days before</td><td>1 night at booking</td><td><span class="badge ok">Active</span></td></tr>
+<tr><td><b>Suite weekend</b></td><td>Suite</td><td>Breakfast for 2</td><td>Free until 7 days before</td><td>1 night at booking</td><td><span class="badge">Paused</span></td></tr>
+</table>
+</section>
+<section class="later"><div class="row"><b>Derived rates</b><span class="badge">Later</span></div><span>Here a plan will take its price from another, for example Non-refundable 10% under Flexible, so one change updates both.</span></section>
+</div>
+<div class="scrim"></div>
+<aside class="panel">
+<div class="phead"><h2>New rate plan</h2><span class="muted">Journey O5</span></div>
+<div class="pbody">
+<section class="sec"><h3>Plan</h3>
+<div class="field"><label for="n">Name</label><input class="input" id="n" value="Early bird"></div>
+<div class="field"><label>Room type</label><div class="seg"><span class="on">Deluxe</span><span>Suite</span><span>Both</span></div></div>
+<div class="field"><label>Meal plan</label><div class="seg"><span class="on">Room only</span><span>Breakfast for 2</span></div></div></section>
+<section class="sec"><h3>Cancellation rule</h3>
+<label class="row"><input type="radio" name="c"> Free until 2 days before</label>
+<label class="row"><input type="radio" name="c" checked> Free until 7 days before</label>
+<label class="row"><input type="radio" name="c"> Not refundable</label></section>
+<section class="sec"><h3>Deposit rule</h3><div class="seg"><span>None</span><span class="on">1 night</span><span>Full amount</span></div></section>
+</div>
+<div class="pfoot"><a class="btn" href="prices-plans.html">Cancel</a><a class="btn primary" href="prices-plans.html">Save rate plan</a></div>
+</aside>
+</div>
+</div>
+</div>
+</body></html>

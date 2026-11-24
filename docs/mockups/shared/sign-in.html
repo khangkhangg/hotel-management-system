@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.wrap{max-width:var(--form-width);margin:var(--space-8) auto;display:flex;flex-direction:column;gap:var(--gap-section);padding:0 var(--space-4)}.or{text-align:center;color:var(--color-text-muted);font:var(--font-caption)}.code{letter-spacing:.5em;text-align:center;font-size:var(--font-size-lg)}</style></head>
+<body><div class="wrap">
+<div class="brand">Sample Hotel</div>
+<section class="card"><div class="cardhead"><h2>Sign in</h2></div>
+<div class="field"><label for="e">Email</label><input id="e" class="input" type="email" value="lan.vo@samplehotel.com"></div>
+<div class="field"><label for="p">Password</label><input id="p" class="input" type="password" value="password123"></div>
+<div class="row between"><span></span><a href="#">Forgot password?</a></div>
+<button class="btn primary big block">Sign in</button>
+<div class="or">or</div>
+<button class="btn big block">Continue with Google</button>
+</section>
+<section class="card"><div class="cardhead"><h2>Enter your code</h2><span class="muted">Step 2 of 2</span></div>
+<p class="muted">Open your authenticator app and type the 6 digit code for Sample Hotel.</p>
+<div class="field"><label for="c">6 digit code</label><input id="c" class="input code" inputmode="numeric" value="482 917"></div>
+<button class="btn primary big block">Verify</button>
+<a href="#" class="muted">Use a backup code instead</a>
+</section></div></body></html>

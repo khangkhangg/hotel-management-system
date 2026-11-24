@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Revenue: Prices, yield rules</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tabs a{color:inherit;text-decoration:none}.off td{color:var(--color-text-muted)}.up{color:var(--color-trend-up)}.down{color:var(--color-trend-down)}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel <span class="role">Revenue</span></div>
+<nav class="nav">
+<a class="on" href="prices-rates.html"><span class="ico">&#36;</span>Prices</a>
+<a href="calendar-readonly.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-reviews.html"><span class="ico">&#9993;</span>Inbox</a>
+</nav></aside>
+<div>
+<div class="top"><div class="search">Search a date, plan or channel <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Rita Le</span></div>
+<main class="main">
+<div class="head"><div><h1>Prices</h1><p class="muted">Rules change prices for you when rooms fill or stay empty. Journey O5.</p></div><button class="btn primary">New rule</button></div>
+<div class="tabs"><span><a href="prices-rates.html">Rates</a></span><span><a href="prices-plans.html">Plans</a></span><span><a href="prices-suggestions.html">Suggestions</a></span><span class="on">Rules</span><span><a href="prices-promos.html">Promos</a></span><span><a href="prices-channels.html">Channels</a></span></div>
+<section class="card flush">
+<div class="list" style="padding:0 var(--space-4)">
+<div class="row between"><span><b>When booked is over 80% for the next 7 days, raise by 10%, never above $180.</b></span><span class="row"><span class="seg"><span class="on">On</span><span>Off</span></span><button class="btn quiet">Edit</button></span></div>
+<div class="row between"><span><b>When booked is under 30% for the next 14 days, lower by 10%, never below $90.</b></span><span class="row"><span class="seg"><span>On</span><span class="on">Off</span></span><button class="btn quiet">Edit</button></span></div>
+<div class="row between"><span><b>When a night is 2 days away and still empty, lower by 15%, never below $80.</b></span><span class="row"><span class="seg"><span>On</span><span class="on">Off</span></span><button class="btn quiet">Edit</button></span></div>
+</div>
+</section>
+<section class="card flush">
+<div class="cardhead" style="padding:var(--space-4) var(--space-4) 0"><h2>What would change</h2><span class="muted">Preview of the next run tonight at 02:00. Rules that are off do not run.</span></div>
+<table>
+<tr><th>Rule</th><th>Night</th><th class="act">Now</th><th class="act">After</th><th>Why</th></tr>
+<tr><td>1, on</td><td><b>Thu 26 Nov</b></td><td class="num">$120</td><td class="num strong up">$132</td><td class="muted">Booked 84%</td></tr>
+<tr class="off"><td>2, off</td><td>Mon 30 Nov</td><td class="num">$120</td><td class="num down">$108</td><td>Booked 22%</td></tr>
+<tr class="off"><td>2, off</td><td>Tue 1 Dec</td><td class="num">$120</td><td class="num down">$108</td><td>Booked 18%</td></tr>
+<tr class="off"><td>2, off</td><td>Wed 2 Dec</td><td class="num">$120</td><td class="num down">$108</td><td>Booked 20%</td></tr>
+<tr class="off"><td>2, off</td><td>Thu 3 Dec</td><td class="num">$120</td><td class="num down">$108</td><td>Booked 25%</td></tr>
+</table>
+</section>
+</main>
+</div>
+</div>
+</body></html>

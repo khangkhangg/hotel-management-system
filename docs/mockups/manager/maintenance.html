@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager: Maintenance</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.stage{min-height:36rem}.photo{border:2px dashed var(--color-border-input);border-radius:var(--radius-control);padding:var(--space-6);text-align:center;color:var(--color-text-muted)}</style></head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav">
+<a href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a href="week.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+<a class="on" href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a>
+<a href="money-close.html"><span class="ico">&#36;</span>Money</a>
+</nav>
+</aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel</span></div>
+<main class="main stage">
+<div class="head"><div><h1>Rooms</h1><p class="muted">Journey M4.</p></div><button class="btn primary">Report an issue</button></div>
+<div class="tabs"><span><a href="rooms-board.html">Board</a></span><span class="on">Maintenance</span></div>
+
+<section class="card flush">
+<table>
+<tr><th>Room</th><th>Issue</th><th>Priority</th><th>Assigned to</th><th>Blocks room</th><th class="act">Age</th></tr>
+<tr class="hot"><td><b>104</b></td><td>Leak under sink</td><td><span class="badge bad">High</span></td><td>Hung</td><td>Yes, to 27 Nov</td><td class="act muted">3 days</td></tr>
+<tr><td><b>201</b></td><td>Air conditioning does not cool</td><td><span class="badge warn">Medium</span></td><td>Hung</td><td>No</td><td class="act muted">1 day</td></tr>
+<tr><td><b>103</b></td><td>Bedside lamp flickers</td><td><span class="badge">Low</span></td><td class="muted">Not assigned</td><td>No</td><td class="act muted">5 hours</td></tr>
+</table>
+</section>
+
+<div class="scrim"></div>
+<aside class="panel">
+<div class="phead"><h2>Update issue, room 201</h2><span class="muted">Opened by Eli Tran's complaint</span></div>
+<div class="pbody">
+<div class="field"><label>Room</label><select class="input"><option>201 Suite</option></select></div>
+<div class="field"><label>What is wrong</label><input class="input" value="Air conditioning does not cool"></div>
+<div class="grid2">
+<div class="field"><label>Priority</label><div class="seg"><span>Low</span><span class="on">Medium</span><span>High</span></div></div>
+<div class="field"><label>Assigned to</label><select class="input"><option>Hung</option><option>Tuan</option></select></div>
+</div>
+<div class="field"><label>Blocks the room from sale</label><div class="seg"><span class="on">No</span><span>Yes</span></div></div>
+<div class="grid2">
+<div class="field"><label>From</label><input class="input" value="25 Nov 2026"></div>
+<div class="field"><label>Until</label><input class="input" value="26 Nov 2026"></div>
+</div>
+<div class="field"><label>Photo</label><div class="photo">Add a photo</div></div>
+</div>
+<div class="pfoot"><button class="btn quiet">Cancel</button><button class="btn primary">Save issue</button></div>
+</aside>
+</main>
+</div>
+</div>
+<p class="muted" style="font-size:var(--font-size-xs);padding:0 24px">Mockup caption: journey M4, create or update an issue.</p>
+</body></html>

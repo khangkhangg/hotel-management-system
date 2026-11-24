@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Front desk: Money, End of day</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.list>*{padding-inline:16px}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span><nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a class="on" href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="head"><h1>Money</h1></div>
+<div class="tabs"><span>Today</span><span class="on">End of day</span><span>Folios</span><span>Invoices</span></div>
+<div class="row"><div class="field"><label for="f">From</label><input class="input" id="f" value="25 Nov 2026" style="inline-size:10rem"></div><div class="field"><label for="t">To</label><input class="input" id="t" value="25 Nov 2026" style="inline-size:10rem"></div></div>
+<section class="card flush"><div class="cardhead" style="padding:16px 16px 0"><h2>Expected and counted</h2></div><table><tr><th>Method</th><th class="act">Expected</th><th class="act">Counted</th><th class="act">Difference</th></tr>
+<tr><td>Cash</td><td class="act">$210.00</td><td class="act"><input class="input num" aria-label="Counted cash" value="205.00" style="inline-size:8rem;text-align:end"></td><td class="act strong" style="color:var(--color-status-danger-fg)">-$5.00</td></tr>
+<tr><td>Card terminal</td><td class="act">$355.00</td><td class="act">$355.00</td><td class="act">$0.00</td></tr>
+<tr><td>Bank transfer</td><td class="act">$120.00</td><td class="act">$120.00</td><td class="act">$0.00</td></tr></table></section>
+<div class="grid2"><section class="card"><div class="cardhead"><h2>Payments by person</h2></div><div class="list"><div class="row between"><span>Lan Vo, 3 payments</span><span class="num">$365.00</span></div><div class="row between"><span>Mai Tran, 2 payments</span><span class="num">$320.00</span></div></div></section>
+<section class="card"><div class="cardhead"><h2>Close the day</h2></div><div class="field"><label for="d">Note about the $5.00 difference</label><input class="input" id="d" value="Change given twice at 10:15"></div><button class="btn primary big">Close the day</button><p class="note" style="margin:0">Closing locks the payments of 25 November. A manager can reopen the day.</p></section></div>
+<p class="muted">Journey F14.</p>
+</main></div></div></body></html>

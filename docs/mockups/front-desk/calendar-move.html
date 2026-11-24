@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Front desk: Calendar, move to a dearer room</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.cal>:nth-child(15n+2):not(.h){background:var(--color-action-wash)}.cal>:nth-child(15n+4):not(.h),.cal>:nth-child(15n+5):not(.h),.cal>:nth-child(15n+11):not(.h),.cal>:nth-child(15n+12):not(.h){background:var(--color-surface-muted)}.cal.f .bar:not(.u){opacity:.35}.cal .bar{font-size:12px}.scrim{z-index:2}.dlg{position:absolute;inset-inline:0;margin:auto;inset-block-start:100px;inline-size:460px;max-inline-size:90%;z-index:3;box-shadow:var(--shadow-float)}.toast{display:flex;align-items:center;justify-content:space-between;gap:16px;max-inline-size:520px;padding:12px 16px;border-radius:12px;background:var(--color-ink);color:var(--color-text-inverse);box-shadow:var(--shadow-float)}.toast .btn{color:var(--color-text-inverse);border-color:var(--color-text-inverse)}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span><nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a class="on" href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="stage" style="min-height:420px">
+<div class="cal">
+<div class="h"></div>
+<div class="h today">Wed<br>25</div>
+<div class="h">Thu<br>26</div>
+<div class="h wknd">Fri<br>27</div>
+<div class="h wknd">Sat<br>28</div>
+<div class="h">Sun<br>29</div>
+<div class="h">Mon<br>30</div>
+<div class="h">Tue<br>1 Dec</div>
+<div class="h">Wed<br>2</div>
+<div class="h">Thu<br>3</div>
+<div class="h wknd">Fri<br>4</div>
+<div class="h wknd">Sat<br>5</div>
+<div class="h">Sun<br>6</div>
+<div class="h">Mon<br>7</div>
+<div class="h">Tue<br>8</div>
+<div class="rm">101</div>
+<div></div>
+<div></div>
+<div></div>
+<div><span class="bar confirmed" style="inline-size:calc(3 * 100% - 4px)">Hal Ortiz</span></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div class="rm">102</div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div><span class="bar pending" style="inline-size:calc(2 * 100% - 4px)">Gus Lee</span></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div class="rm">103</div>
+<div><span class="bar in" style="inline-size:calc(2 * 100% - 4px)">Fay Nguyen</span></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div><span class="bar ghost" style="inline-size:calc(2 * 100% - 4px)">Gus Lee</span></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div class="rm">104</div>
+<div><span class="bar confirmed" style="inline-size:calc(2 * 100% - 4px)">Dara Pham</span></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+<div></div>
+</div>
+<div class="scrim"></div>
+<div class="card dlg" role="dialog" aria-labelledby="mv">
+<h2 id="mv">Move Gus Lee to room 103?</h2>
+<p class="muted" style="margin:0">Room 103 costs $20.00 more per night.</p>
+<table><tr><td>Now, room 102</td><td>2 nights at $95.00</td><td class="num">$190.00</td></tr><tr><td>New, room 103</td><td>2 nights at $115.00</td><td class="num strong">$230.00</td></tr></table>
+<div class="row"><button class="btn primary">Continue with new price</button><button class="btn">Keep old price</button><button class="btn quiet">Cancel</button></div>
+</div></div>
+<p class="muted" style="margin:0">After confirming, the toast stays for 5 seconds.</p>
+<div class="toast" role="status"><span>Gus Lee moved to room 103. New total $230.00.</span><button class="btn quiet">Undo</button></div>
+<p class="muted">Journey F7.</p>
+</main></div></div></body></html>

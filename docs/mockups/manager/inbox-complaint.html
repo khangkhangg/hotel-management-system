@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager: Inbox, complaint</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.split{display:grid;grid-template-columns:20rem 1fr;gap:var(--space-4);align-items:start}
+.msg{padding:var(--space-3);border-radius:var(--radius-control);max-inline-size:90%}
+.msg.guest{background:var(--color-surface-muted)}
+.msg.staff{background:var(--color-action-wash);align-self:flex-end}
+textarea.input{min-height:6rem;font:inherit}
+</style></head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav">
+<a href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a href="week.html"><span class="ico">&#9638;</span>Calendar</a>
+<a class="on" href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+<a href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a>
+<a href="money-close.html"><span class="ico">&#36;</span>Money</a>
+</nav>
+</aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel</span></div>
+<main class="main">
+<div class="head"><div><h1>Inbox</h1><p class="muted">Journey M4.</p></div></div>
+<div class="split">
+<section class="card flush">
+<div class="tabs"><span class="on">Needs reply</span><span>All</span></div>
+<div class="list" style="padding:0 16px">
+<div class="row between"><span><b>Eli Tran</b><br><span class="muted">Air conditioning broke</span></span><span class="badge warn">3 h</span></div>
+<div class="row between"><span><b>Cy Dao</b><br><span class="muted">Early check-in?</span></span><span class="badge">40 min</span></div>
+</div></section>
+
+<section class="card">
+<div class="cardhead"><h2>Eli Tran</h2><span class="badge warn">In the house</span></div>
+<dl class="kv"><dt>Stay</dt><dd>23 to 25 Nov, 2 nights</dd><dt>Room</dt><dd>201 Suite</dd><dt>Balance</dt><dd class="num">$0.00 paid</dd></dl>
+<div class="stack">
+<div class="msg guest">The air conditioning has not worked since last night. It was too hot to sleep.</div>
+<div class="msg staff">Sorry, Eli. Hung is on his way to look at it now. (Lan, 08:40)</div>
+<div class="msg guest">Still hot at 11. I would like some money back.</div>
+</div>
+<div class="sec"><h3>Reply</h3>
+<div class="field"><label>Template</label><select class="input"><option>Apology and refund offered</option><option>Apology, fix on the way</option></select></div>
+<textarea class="input" aria-label="Reply">Dear Eli, we are sorry about the heat. We offer a refund of $60.00 for last night.</textarea>
+<div class="row between"><span class="muted">Ctrl+Enter sends</span><button class="btn primary">Send reply</button></div>
+</div>
+<div class="sec"><h3>Actions for this complaint</h3>
+<div class="row">
+<a class="btn" href="maintenance.html">Create issue</a>
+<div class="field"><label>Refund amount (USD)</label><input class="input" style="inline-size:8rem" value="60.00"></div>
+<button class="btn">Offer refund</button>
+</div></div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</body></html>

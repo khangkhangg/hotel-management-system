@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Front desk: Walk-in</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.stage{min-height:720px}.panel .tabs{padding:0 20px}.seg.full{display:flex;inline-size:100%}.seg.full span{flex:1;text-align:center}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span><nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a class="on" href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="stage">
+<div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November. Morning shift.</p></div></div>
+<section class="card flush"><table><tr class="hot"><td><b>Ana Reyes</b><div class="muted">Arrives today, no room</div></td><td class="act"><button class="btn">Assign 101 and check in</button></td></tr><tr class="hot"><td><b>Ben Carter</b><div class="muted">Owes $240.00, arrives 14:00</div></td><td class="act"><button class="btn">Take payment and check in</button></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="New walk-in">
+<div class="phead"><div class="row between"><h2>Walk-in</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div><p class="muted" style="margin:0">Wed 25 November, check in today</p></div>
+<div class="panbody">
+<section class="sec"><h3>Who</h3><div class="grid2"><div class="field"><label for="n">Guest name</label><input class="input" id="n" value="Tom Becker"></div><div class="field"><label for="p">Phone</label><input class="input" id="p" value="+84 90 555 0142"></div></div></section>
+<section class="sec"><h3>Room</h3><div class="seg" role="group" aria-label="Room type"><span class="on">Deluxe $95.00</span><span>Suite $140.00</span></div><p class="muted" style="margin:0">Room 104 is ready and picked for you.</p>
+<div class="row"><span class="muted">Nights</span><div class="seg" role="group" aria-label="Nights"><span aria-label="Fewer nights">&minus;</span><span class="on">2</span><span aria-label="More nights">+</span></div><span class="spacer"></span><span class="strong num">$190.00 total</span></div></section>
+<section class="sec"><h3>Pay now (optional)</h3><div class="seg full" role="group" aria-label="Payment method"><span>Cash</span><span class="on">Card terminal</span><span>Bank transfer</span><span>Other</span></div>
+<div class="field" style="inline-size:10rem"><label for="a">Amount</label><input class="input num" id="a" value="190.00"></div></section>
+</div>
+<div class="pfoot"><button class="btn">Cancel</button><button class="btn primary">Book and check in</button></div>
+</aside></div>
+<p class="muted">Journey F5.</p>
+</main></div></div></body></html>

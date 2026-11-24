@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guest: Choose a room</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>body{font-size:16px}.cap{color:var(--color-text-muted);font-size:14px;padding:12px 24px;margin:0}.wrap{max-width:1000px;margin:0 auto;padding:0 24px 24px;display:flex;flex-direction:column;gap:20px}.pair{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}.desk{flex:1;min-inline-size:480px;display:flex;flex-direction:column;gap:16px}.ph{background:var(--palette-photo-1);border-radius:12px;min-block-size:72px;inline-size:100%}.ph2{background:var(--palette-photo-2)}.opt{display:grid;grid-template-columns:140px 1fr auto;gap:16px;align-items:center}.phone{font-size:16px;margin:0}.phone .muted,.phone .note,.phone .badge,.phone .field label{font-size:16px}</style></head>
+<body>
+<p class="cap">Journey G1, step 1: choose dates and room. Replaces the old booking form.</p>
+<div class="wrap"><div class="pair">
+<div class="desk">
+<div class="top"><b>Sample Hotel</b><span class="spacer"></span><a href="#">Manage my booking</a></div>
+<div class="card"><h2>Your stay</h2>
+<div class="grid2"><div class="field"><label>Check in</label><div class="input">Wed 25 Nov 2026</div></div><div class="field"><label>Check out</label><div class="input">Fri 27 Nov 2026</div></div></div>
+<div class="field"><label>Guests</label><div class="input">2 adults</div></div></div>
+<div class="card"><div class="opt"><div class="ph"></div><div><h2>Deluxe room</h2><p class="muted">King bed, city view, 28 m2</p><p class="muted">Free cancellation until 23 Nov, 14:00. After that you pay the first night.</p></div><div><div class="num strong">$118.00</div><div class="muted num">per night</div><div class="muted num">$259.60 total with taxes</div><button class="btn primary">Choose</button></div></div></div>
+<div class="card"><div class="opt"><div class="ph ph2"></div><div><h2>Suite</h2><p class="muted">King bed, living area, 42 m2</p><p class="muted">Free cancellation until 24 Nov, 14:00. After that you pay the full stay.</p></div><div><div class="num strong">$165.00</div><div class="muted num">per night</div><div class="muted num">$363.00 total with taxes</div><button class="btn primary">Choose</button></div></div></div>
+</div>
+<div class="phone">
+<div class="top"><b>Sample Hotel</b></div>
+<div class="main">
+<div class="card"><div class="row between"><span class="strong">25 to 27 Nov</span><span class="muted">2 adults</span></div></div>
+<div class="card flush"><div class="ph"></div><div style="padding:16px;display:flex;flex-direction:column;gap:8px"><h2>Deluxe room</h2><p class="muted">Free cancellation until 23 Nov, 14:00. After that you pay the first night.</p><div class="row between"><span class="num strong">$118.00 a night</span><span class="muted num">$259.60 total</span></div><button class="btn primary big block">Choose</button></div></div>
+<div class="card flush"><div class="ph ph2"></div><div style="padding:16px;display:flex;flex-direction:column;gap:8px"><h2>Suite</h2><p class="muted">Free cancellation until 24 Nov, 14:00. After that you pay the full stay.</p><div class="row between"><span class="num strong">$165.00 a night</span><span class="muted num">$363.00 total</span></div><button class="btn primary big block">Choose</button></div></div>
+<p class="muted">Totals include 10% tax.</p>
+</div></div>
+</div></div>
+</body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner: Setup, Staff</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tabs a{color:inherit;text-decoration:none}</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Owner</span>
+<nav class="nav">
+<a href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a href="#"><span class="ico">&#9638;</span>Calendar</a>
+<a href="money.html"><span class="ico">&#36;</span>Money</a>
+<a href="prices-summary.html"><span class="ico">&#164;</span>Prices</a>
+<a class="on" href="setup-checklist.html"><span class="ico">&#9776;</span>Setup</a>
+</nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room<span class="kbd">/</span></div><span class="spacer"></span><a class="btn quiet" href="properties.html">Sample Hotel &#9662;</a><span class="muted">Linh Tran</span></div>
+<main class="main">
+<div class="head"><div><h1>Setup</h1><p class="muted">Staff. 7 people, 1 invited.</p></div></div>
+<div class="tabs"><span><a href="setup-checklist.html">Checklist</a></span><span class="on">Staff</span><span><a href="setup-activity.html">Activity</a></span><span><a href="setup-site.html">Booking site</a></span></div>
+<div class="grid2">
+<section class="card flush"><table>
+<tr><th>Person</th><th>Role</th><th>Last sign-in</th><th>Status</th><th></th></tr>
+<tr><td><b>Linh Tran</b></td><td>Owner</td><td class="muted">Today 07:42</td><td><span class="badge ok">Active</span></td><td></td></tr>
+<tr><td><b>Daniel Ho</b></td><td>Manager</td><td class="muted">Today 06:58</td><td><span class="badge ok">Active</span></td><td class="act"><button class="btn quiet">Deactivate</button></td></tr>
+<tr><td><b>Lan Vo</b></td><td>Front desk</td><td class="muted">Today 06:02</td><td><span class="badge ok">Active</span></td><td class="act"><button class="btn quiet">Deactivate</button></td></tr>
+<tr><td><b>Mai Pham</b></td><td>Front desk</td><td class="muted">24 Nov 22:15</td><td><span class="badge ok">Active</span></td><td class="act"><button class="btn quiet">Deactivate</button></td></tr>
+<tr><td><b>Rita Le</b></td><td>Revenue</td><td class="muted">23 Nov 16:40</td><td><span class="badge ok">Active</span></td><td class="act"><button class="btn quiet">Deactivate</button></td></tr>
+<tr><td><b>Tuan Nguyen</b></td><td>Housekeeping</td><td class="muted">Today 05:30</td><td><span class="badge ok">Active</span></td><td class="act"><button class="btn quiet">Deactivate</button></td></tr>
+<tr><td><b>Hoa Bui</b></td><td>Front desk</td><td class="muted">Never</td><td><span class="badge info">Invited</span></td><td class="act"><button class="btn quiet">Resend</button></td></tr>
+</table></section>
+<section class="card"><div class="cardhead"><h2>Invite someone</h2></div>
+<div class="field"><label>Email</label><div class="input">name@samplehotel.example</div></div>
+<div class="field"><label>Role</label><div class="input">Front desk</div></div>
+<button class="btn primary">Send invite</button></section></div>
+<div class="note"><b>Deactivate Mai Pham?</b> She loses access at once. Her past work stays in Activity. <button class="btn">Cancel</button> <button class="btn">Deactivate</button></div>
+<section class="card flush"><div class="cardhead" style="padding:16px 16px 0"><h2>What each role can do</h2><span class="muted">Read only</span></div><table>
+<tr><th></th><th>Owner</th><th>Manager</th><th>Front desk</th><th>Revenue</th><th>Housekeeping</th></tr>
+<tr><td>Approve refunds</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Take payments</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Change prices</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Manage staff</td><td>Yes</td><td>View</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Edit booking site</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Clean rooms</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td></tr>
+</table></section>
+<p class="muted">Journey O4. Mockup only.</p>
+</main></div></div></body></html>

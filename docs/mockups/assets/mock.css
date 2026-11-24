@@ -58,7 +58,7 @@ table { inline-size: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 12px; font-weight: 600; color: var(--color-text-subtle); background: var(--color-surface-muted); padding: 10px 12px; }
 td { padding: 10px 12px; border-top: 1px solid var(--color-divider); vertical-align: middle; }
 td.act, th.act { text-align: right; white-space: nowrap; }
-tr.hot td:first-child { box-shadow: inset 3px 0 0 var(--color-status-warning-dot); }
+tr.hot td { background: color-mix(in srgb, var(--color-status-warning-bg) 45%, var(--color-surface)); }
 .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--color-surface-muted); gap: 2px; }
 .seg span { padding: 6px 14px; border-radius: 10px; font-weight: 600; color: var(--color-text-muted); }
 .seg span.on { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
