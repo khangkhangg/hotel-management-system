@@ -439,3 +439,24 @@ func TestThePaymentsDayFollowsThePropertysTimeZone(t *testing.T) {
 	h.desk.Do("GET", "/api/payments?from=2026-11-24&to=2026-11-25", &h.prop, "").Want(t, 200, `"amount":5000`)
 	h.desk.Do("GET", "/api/payments?from=2026-11-23&to=2026-11-24", &h.prop, "").Want(t, 200, `"payments":[]`)
 }
+
+// The cash-up question: who took each payment.
+func TestThePaymentListSaysWhoTookEachPayment(t *testing.T) {
+	h := newHotel(t)
+	res := h.reservation()
+	f := h.folio(h.desk, res).FolioID
+	h.desk.Do("POST", "/api/folios/"+f+"/payments", &h.prop, `{"method":"cash","amount":5000}`).Want(t, 201)
+	body := h.desk.Do("GET", "/api/payments?from=2026-11-23&to=2026-11-24", &h.prop, "").Want(t, 200).Body
+	var out struct {
+		Payments []struct {
+			TakenBy string `json:"takenBy"`
+		} `json:"payments"`
+	}
+	if err := json.Unmarshal([]byte(body), &out); err != nil {
+		t.Fatal(err)
+	}
+	want := "Person " + strings.TrimSuffix(strings.TrimPrefix(h.desk.Email, "p"), "@hotel.com")
+	if len(out.Payments) != 1 || out.Payments[0].TakenBy != want {
+		t.Fatalf("payments = %+v, want one taken by %q", out.Payments, want)
+	}
+}

@@ -19,3 +19,61 @@ test('a manager keeps the refund list even when it is empty, because refunds are
 	await page.goto('/payments');
 	await expect(page.getByRole('heading', { name: 'Refunds waiting' })).toBeVisible();
 });
+
+test('the desk can look at several days, for a cash-up that crosses midnight', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.goto('/payments');
+	await expect(page.getByText('Taken today', { exact: true })).toBeVisible();
+	const from = page.getByLabel('From');
+	const today = await from.inputValue();
+	const earlier = new Date(Date.parse(today) - 2 * 86400000).toISOString().slice(0, 10);
+	await from.fill(earlier);
+	await expect(page.getByText('Taken today', { exact: true })).toHaveCount(0);
+	await expect(page.getByText(/^Taken [A-Z][a-z]{2} \d+/)).toBeVisible();
+	await expect(page.getByText(/the period before/)).toBeVisible();
+	// Who owes is a question about today, so it goes away with the range.
+	await expect(page.getByText('Still to collect')).toHaveCount(0);
+});
+
+test('each payment says who took it', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.route(/\/api\/payments\?/, (r) =>
+		r.fulfill({
+			json: { payments: [{ id: 'p1', reservationId: 'r1', code: 'ABC123', guestName: 'Ana Reyes', method: 'cash', amount: 5000, status: 'paid', currency: 'USD', createdAt: '2026-11-25T08:30:00Z', takenBy: 'Mai Tran' }], pendingRefunds: [], totals: { cash: 5000 } }
+		})
+	);
+	await page.goto('/payments');
+	const row = page.getByRole('row', { name: /Ana Reyes/ });
+	await expect(row).toContainText('Mai Tran');
+	await expect(page.getByText(/1 payment ·/)).toBeVisible();
+});
+
+test('the method tiles say which days they cover, not "today", when the range is wider', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.route(/\/api\/payments\?/, (r) => r.fulfill({ json: { payments: [], pendingRefunds: [], totals: { cash: 5000 } } }));
+	await page.goto('/payments');
+	await expect(page.getByText('today', { exact: true })).toBeVisible();
+	const from = page.getByLabel('From');
+	const today = await from.inputValue();
+	await from.fill(new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10));
+	await expect(page.getByText('today', { exact: true })).toHaveCount(0);
+});
+
+test('for a manager the refunds waiting come before the money taken, because they are the decision', async ({ page }) => {
+	await loginAs(page, 'daniel@hotel.com');
+	await page.goto('/payments');
+	const refunds = await page.getByRole('heading', { name: 'Refunds waiting' }).boundingBox();
+	const taken = await page.getByText('Taken today', { exact: true }).boundingBox();
+	expect(refunds!.y).toBeLessThan(taken!.y);
+});
+
+test('on a tablet the From and To days sit side by side and nothing scrolls sideways', async ({ page }) => {
+	await page.setViewportSize({ width: 768, height: 1000 });
+	await loginAs(page, 'lan@hotel.com');
+	await page.goto('/payments');
+	const from = await page.getByLabel('From').boundingBox();
+	const to = await page.getByLabel('To', { exact: true }).boundingBox();
+	expect(Math.abs(from!.y - to!.y)).toBeLessThan(2);
+	const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+	expect(wide).toBe(false);
+});

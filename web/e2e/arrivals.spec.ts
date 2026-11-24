@@ -60,3 +60,21 @@ test('a link from the front desk lists opens the message thread of that guest', 
 	await expect(page.getByText('Is there parking?').last()).toBeVisible();
 	await expect(page.getByRole('textbox')).toBeVisible();
 });
+
+test('the payment method switch has room for its words', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.goto('/arrivals');
+	await page.getByRole('button', { name: /Ana Reyes|Walk In Guest/ }).first().click();
+	const panel = page.getByRole('dialog');
+	await panel.getByRole('button', { name: /^Money/ }).click();
+	const boxes: { x: number; w: number; label: string }[] = [];
+	for (const name of ['Cash', 'Card terminal', 'Bank transfer', 'Other']) {
+		const b = await panel.getByRole('radio', { name }).or(panel.getByRole('button', { name, exact: true })).first().boundingBox();
+		boxes.push({ x: b!.x, w: b!.width, label: name });
+	}
+	for (let i = 1; i < boxes.length; i++) expect(boxes[i].x, `${boxes[i].label} starts after ${boxes[i - 1].label} ends`).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].w - 1);
+	// A word fits in its own button.
+	const card = panel.getByText('Card terminal', { exact: true }).first();
+	const scroll = await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+	expect(scroll).toBe(true);
+});

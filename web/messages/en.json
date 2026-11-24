@@ -861,5 +861,13 @@
 	"payments.owedOne": "1 guest here today",
 	"payments.owedMany": "{n} guests here today",
 	"payments.seeWhoOwes": "See who owes",
-	"payments.noteDesk": "What was taken today, and what guests still owe."
+	"payments.noteDesk": "What was taken today, and what guests still owe.",
+	"payments.from": "From",
+	"payments.to": "To",
+	"payments.takenBy": "Taken by",
+	"payments.takenRange": "Taken {range}",
+	"payments.vsBefore": "the period before {amount}",
+	"payments.listRange": "Payments {range}",
+	"payments.emptyRange": "No payments in these days.",
+	"payments.countOne": "1 payment"
 }

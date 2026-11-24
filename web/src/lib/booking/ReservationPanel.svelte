@@ -261,8 +261,8 @@
 
 			{#if folio.balance > 0}
 			<PanelSection title={t('panel.takePayment')}>
-				<form id="payment-form" class="take" onsubmit={takePayment}>
-					<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
+				<form id="payment-form" class="take pay-form" onsubmit={takePayment}>
+					<div class="method"><Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} /></div>
 					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
 					<Field label={t('panel.note')} bind:value={note} />
 				</form>
@@ -399,6 +399,12 @@
 		align-items: center;
 		gap: var(--gap-related);
 		font: var(--font-body);
+	}
+	.take.pay-form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.method {
+		grid-column: 1 / -1;
 	}
 	.take {
 		display: grid;

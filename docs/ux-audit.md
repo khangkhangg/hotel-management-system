@@ -562,3 +562,19 @@ Design system rules: Always 1 pass (the money question comes first for this role
 Tests: vitest 181, Playwright 106 pass. Seen in Neo as Lan: Still to collect $240.00 for 1 guest, Taken today $0.00, no refund card.
 Open: no per-method breakdown or who took each payment for the shift (the API does not return the staff member); the list of payments taken is only today, so a cash-up that spans midnight cannot be done here; phone and tablet not seen by eye; manager and owner Payments not re-checked by eye this round.
 
+### Round 5k: Payments re-run in Neo, and its open items (2026-11-25)
+Why this round: round 5j was checked in Neo but the tab opened in a background window, so it was not seen. Neo's tabs open in the background and cannot be brought to the front, so this session is named "payments check" (its own tab group) and every step is in the transcript with a screenshot.
+
+Re-run as Lan, front desk, with a real $100 cash payment taken through the UI (Arrivals, Ana Reyes, Money tab, Take payment):
+- Found by eye, not by any test before: in the Money tab the payment Method switch was squeezed beside Amount and Note, so "Card terminal", "Bank transfer" and "Other" overlapped. The switch now has its own full-width row (Playwright, failed first: the word did not fit its button).
+- Still to collect fell from $240.00 to $140.00 after the payment; Taken today $100.00; a Cash tile $100.00; the table shows Ana Reyes, $100.00, Cash, Taken by Lan Vo, time, Paid.
+- Copy: "1 payments" is now "1 payment" (failed first). The Cash tile said "today" over a wider range; it now says the days (failed first).
+Open items from 5j, closed:
+- Who took each payment: the API list returns takenBy (Go test failed first), and the table has a Taken by column.
+- Cash-up across midnight: From and To days; the headline, the list title and the comparison ("the period before") follow the range; Still to collect shows for today only (Playwright, failed first). Seen in Neo: Taken Nov 24 to Nov 25, $100.00, 1 payment.
+- Per-method breakdown: the method tiles already existed; they now carry the range.
+- Phone and tablet: checked by eye with the page embedded at 390 and 768 wide. No sideways scroll (375 inside 390), bottom bar on the phone. At tablet width From and To stacked; they now sit side by side (Playwright, failed first on the old layout).
+- Manager and owner: seen as manager. Persona row says deciders see Refunds waiting first; the screen led with the money tiles. Refunds now come first for manager and owner, and stay below for the desk (Playwright, failed first).
+Tests: Go all pass, vitest 181, Playwright 112. Two of my new tests failed on their own wording (a text match that also hit the Taken by header, a label that hit two fields) and were fixed.
+Open: the owner view was not opened by eye, only the manager's (same role rules in code); a payment on a past day was not seen by eye with several rows; a night auditor may want a time of day, not whole days.
+

@@ -469,6 +469,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		Status        string    `json:"status"`
 		Currency      string    `json:"currency"`
 		CreatedAt     time.Time `json:"createdAt"`
+		TakenBy       string    `json:"takenBy"`
 	}
 	type waiting struct {
 		ID            uuid.UUID `json:"id"`
@@ -486,8 +487,9 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 	}{Payments: []pay{}, PendingRefunds: []waiting{}, Totals: map[string]int64{}}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
-			`select p.id, r.id, r.code, g.name, p.method, p.amount, p.status, f.currency, p.created_at
+			`select p.id, r.id, r.code, g.name, p.method, p.amount, p.status, f.currency, p.created_at, coalesce(u.name, '')
 			 from payment p join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
+			 left join app_user u on u.id = p.taken_by
 			 join property pr on pr.id = f.property_id
 			 where f.property_id = $1
 			   and p.created_at >= ($2::date::timestamp at time zone pr.time_zone) and p.created_at < ($3::date::timestamp at time zone pr.time_zone)
@@ -497,7 +499,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		}
 		for rows.Next() {
 			var x pay
-			if err := rows.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Method, &x.Amount, &x.Status, &x.Currency, &x.CreatedAt); err != nil {
+			if err := rows.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Method, &x.Amount, &x.Status, &x.Currency, &x.CreatedAt, &x.TakenBy); err != nil {
 				rows.Close()
 				return err
 			}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { addDays } from '#lib/booking/dates.ts';
+	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { CalendarData } from '#lib/booking/types.ts';
 	import { goto } from '$app/navigation';
@@ -9,14 +9,20 @@
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; status: string; currency: string; createdAt: string };
+	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; status: string; currency: string; createdAt: string; takenBy: string };
 	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; currency: string };
 
 	const today = session.today;
+	// The day, or the days, being looked at. A cash-up that crosses midnight is two days.
+	let from = $state(today);
+	let to = $state(today);
+	const isToday = $derived(from === today && to === today);
+	const range = $derived(from === to ? formatDay(from) : `${formatDay(from)} to ${formatDay(to)}`);
 	let data = $state<{ payments: Pay[]; pendingRefunds: Waiting[]; totals: Record<string, number> }>({ payments: [], pendingRefunds: [], totals: {} });
 	let loaded = $state(false);
 	let yesterday = $state<number | null>(null);
@@ -25,15 +31,20 @@
 	let message = $state('');
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
 	const currency = $derived(data.payments[0]?.currency ?? 'USD');
+	const count = $derived(t(data.payments.length === 1 ? 'payments.countOne' : 'payments.count', { n: data.payments.length }));
 	const total = $derived(Object.values(data.totals).reduce((a, b) => a + b, 0));
 	const canApprove = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 
 	async function load() {
 		try {
-			data = await api.get(`/api/payments?from=${today}&to=${addDays(today, 1)}`);
+			const first = from;
+			const last = to;
+			if (last < first) return;
+			const days = daysBetween(first, last) + 1;
+			data = await api.get(`/api/payments?from=${first}&to=${addDays(last, 1)}`);
 			loaded = true;
 			// The headline number says what it is compared with.
-			const before = await api.get<typeof data>(`/api/payments?from=${addDays(today, -1)}&to=${today}`);
+			const before = await api.get<typeof data>(`/api/payments?from=${addDays(first, -days)}&to=${first}`);
 			yesterday = Object.values(before.totals).reduce((a, b) => a + b, 0);
 			const cal = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
@@ -66,30 +77,25 @@
 		{ id: 'guest', label: t('arrivals.guest'), value: (p: Pay) => p.guestName, priority: 'main' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (p: Pay) => formatMoney(p.amount, p.currency), priority: 'status' as const, align: 'end' as const },
 		{ id: 'method', label: t('panel.method'), value: (p: Pay) => `${methodWords[p.method] ?? p.method} · ${p.code}`, priority: 'detail' as const },
+		{ id: 'by', label: t('payments.takenBy'), value: (p: Pay) => p.takenBy, priority: 'detail' as const },
 		{ id: 'time', label: t('payments.time'), value: (p: Pay) => time(p.createdAt), priority: 'extra' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (p: Pay) => word(p.status), priority: 'extra' as const }
 	];
-	const time = (iso: string) => new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(new Date(iso));
+	const time = (iso: string) => new Intl.DateTimeFormat('en', isToday ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 </script>
 
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-<div class="tiles">
-		{#if owed}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
-	<StatTile label={t('payments.takenToday')} value={formatMoney(total, currency)} note={yesterday === null ? t('payments.count', { n: data.payments.length }) : `${t('payments.count', { n: data.payments.length })} · ${t('payments.vsYesterday', { amount: formatMoney(yesterday, currency) })}`} />
-	{#each Object.entries(data.totals) as [method, amount] (method)}
-		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={t('payments.today')} />
-	{/each}
+<div class="range">
+	<Field label={t('payments.from')} type="date" bind:value={from} />
+	<Field label={t('payments.to')} type="date" bind:value={to} />
 </div>
 
-{#if owed && owed.guests}<p class="muted"><a href="/arrivals">{t('payments.seeWhoOwes')}</a></p>{/if}
-
-{#if loaded}
-	{#if canApprove || data.pendingRefunds.length}
-		<Section title={t('payments.waiting')}>
+<!-- Refunds are the decision for the people who decide them, so they come first. For the desk they are only news. -->
+{#snippet refunds()}
+	<Section title={t('payments.waiting')}>
 		<DataTable flush label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
@@ -106,10 +112,25 @@
 			{#snippet empty()}<p class="muted">{t('payments.noRefunds')}</p>{/snippet}
 		</DataTable>
 	</Section>
-		{/if}
+{/snippet}
+{#if loaded && canApprove}{@render refunds()}{/if}
+{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-	<Section title={t('payments.list')}>
-		<DataTable flush label={t('payments.list')} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
+<div class="tiles">
+		{#if owed && isToday}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
+	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} />
+	{#each Object.entries(data.totals) as [method, amount] (method)}
+		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={isToday ? t('payments.today') : range} />
+	{/each}
+</div>
+
+{#if isToday && owed && owed.guests}<p class="muted"><a href="/arrivals">{t('payments.seeWhoOwes')}</a></p>{/if}
+
+{#if loaded}
+	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}
+
+	<Section title={isToday ? t('payments.list') : t('payments.listRange', { range })}>
+		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
 			{#snippet cell(p, column)}
 				{#if column.id === 'status'}
 					<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{column.value(p)}</StatusBadge>
@@ -117,7 +138,7 @@
 					{column.value(p)}
 				{/if}
 			{/snippet}
-			{#snippet empty()}<p class="muted">{t('payments.empty')}</p>{/snippet}
+			{#snippet empty()}<p class="muted">{isToday ? t('payments.empty') : t('payments.emptyRange')}</p>{/snippet}
 		</DataTable>
 	</Section>
 {/if}
@@ -127,6 +148,11 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
 		gap: var(--gap-group);
+	}
+	.range {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
+		gap: var(--gap-related);
 	}
 	.muted a {
 		color: var(--color-action-ink);
