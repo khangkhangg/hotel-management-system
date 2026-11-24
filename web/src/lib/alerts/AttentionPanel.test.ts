@@ -1,0 +1,27 @@
+import { render, screen } from '@testing-library/svelte';
+import { expect, test, vi } from 'vitest';
+import AttentionPanel from './AttentionPanel.svelte';
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get }, errorText: (e: unknown) => String(e) }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+
+const alert = (id: string, role: string, text: string) => ({ id, checkKind: 'k' + id, severity: 'warning', reason: { text }, action: null, targetRole: role });
+
+test('for the owner it lists only what needs a decision, and counts the rest as the team\'s', async () => {
+	get.mockImplementation(async (path: string) =>
+		path.endsWith('/status')
+			? { lastRun: null }
+			: [alert('1', 'owner', 'A refund waits for you.'), alert('2', 'front_desk', 'Ana has no room.'), alert('3', 'front_desk', 'Ben has not paid.')]
+	);
+	render(AttentionPanel, { audience: 'decisions' });
+	expect(await screen.findByText('A refund waits for you.')).toBeInTheDocument();
+	expect(screen.queryByText('Ana has no room.')).not.toBeInTheDocument();
+	expect(screen.getByText('2 tasks are with the team.')).toBeInTheDocument();
+});
+
+test('for everyone else it lists every alert, as before', async () => {
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : [alert('2', 'front_desk', 'Ana has no room.')]));
+	render(AttentionPanel, {});
+	expect(await screen.findByText('Ana has no room.')).toBeInTheDocument();
+});

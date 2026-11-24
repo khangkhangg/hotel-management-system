@@ -814,5 +814,17 @@
 	"panel.paidInFull": "Paid in full",
 	"booking.sectionStay": "Stay",
 	"booking.sectionGuest": "Guest",
-	"booking.sectionPrice": "Price"
+	"booking.sectionPrice": "Price",
+	"attention.withTeam": "{n} tasks are with the team.",
+	"attention.withTeam.one": "1 task is with the team.",
+	"overview.decisionTitle": "Needs your decision",
+	"overview.monthTitle": "How the month is going",
+	"overview.pastOccupancy": "Occupancy, last 14 nights",
+	"overview.aheadOccupancy": "Booked, next 14 nights",
+	"overview.roomNights": "{booked} of {total} room nights",
+	"overview.nextNights": "Next 14 nights",
+	"overview.nextNote": "Friday and Saturday are in bold. A low bar on a weekend is where a price change helps.",
+	"overview.recent": "Recent changes",
+	"overview.seeAll": "See all activity",
+	"overview.noRecent": "Nothing has changed yet."
 }

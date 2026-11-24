@@ -80,7 +80,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(r.Context(),
 			`select a.id, a.check_kind, a.subject_type, a.subject_id, a.severity, a.reason, a.suggested_action, a.status, a.target_role, a.opened_at from alert a
 			 where a.property_id = $1 and a.status = 'open' and `+visible+`
-			 order by case a.severity when 'urgent' then 0 when 'warning' then 1 else 2 end, a.opened_at`, a.PropertyID, string(a.Role))
+			 order by case a.severity when 'urgent' then 0 when 'warning' then 1 else 2 end, a.opened_at, a.check_kind, a.id`, a.PropertyID, string(a.Role))
 		if err != nil {
 			return err
 		}

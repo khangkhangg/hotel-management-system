@@ -614,3 +614,18 @@ func TestAChannelThatStopsSyncingAlertsAManagerUntilItWorksAgain(t *testing.T) {
 		t.Fatal("a switched-off channel alerts")
 	}
 }
+
+// Two alerts that open in the same run keep one order, so the list does not shuffle between loads.
+func TestAlertsOpenedTogetherKeepOneOrder(t *testing.T) {
+	h := newHotel(t, 2)
+	h.book("2026-11-23", "2026-11-25")
+	h.run()
+	want := []string{"unassigned_arrival", "unpaid_arrival"}
+	for i := 0; i < 5; i++ {
+		got := h.kinds(h.desk)
+		if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+			t.Fatalf("load %d: %v", i, got)
+		}
+	}
+}
+

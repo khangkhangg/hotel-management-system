@@ -461,3 +461,19 @@ Promo codes, Set rates, Price suggestions, Channels: Form 3 sections pass, Form 
 Copy (no-ai-slop): "The first night is $120.00 now" repeated "now", now "Currently $120.00"; column "Now to suggested" now "Now and suggested". ai-design-check: no findings.
 Playwright is run only as a regression suite after Neo; it is not evidence for any rule above.
 
+### Round 5c: personas first, then Overview (2026-11-24)
+New: docs/personas.md. Each persona now has what they answer for, what they decide, what they must be told and what they do not do. Each screen has a purpose, the roles that use it and the responsibility it serves. Section 3 says what each home screen must show, in order. The audit skill reads it first.
+
+Overview as Linh (owner). Persona row: answers for profit and for no surprises; decides refunds, access, pricing and brand; needs to be told how the month compares, how full the next weeks are and what staff changed.
+Purpose before: the screen was one front-desk dashboard for everyone. Visual gate before: fail on the persona, not on the look. Evidence: "Needs attention" listed front-desk chores ("Assign room 101"), arrivals and dirty rooms took the space, and nothing showed the weeks ahead.
+Four questions per area:
+1. Needs attention - value was low for her (chores), so it now lists only decisions (alerts for the owner or manager) and counts the rest in one line ("2 tasks are with the team.").
+2. Arriving and leaving lists, dirty rooms - value low for an owner, space high. They stay for the manager and leave the owner's screen.
+3. Go-to cards - duplicated the sidebar. Removed for everyone.
+4. Missing and added: how the month is going (money against last month, occupancy over the last 14 nights, booked for the next 14 nights, refunds waiting), the next 14 nights as bars with Friday and Saturday in bold, and recent changes by staff (system events left out).
+Design system rules: Cards 2 pass (16px radius, 16px padding, no shadow, measured); Always 1 pass (decisions first); Always 8 pass (every number says what it is out of); Loading pass after fix (stat tiles and lists hold their place while loading); no card in a card fixed (the month tiles no longer sit in a section card); Avoid 5 amended (the 28px stat figure is counted apart, reason in the doc).
+Also fixed on the way: the two alerts changed order between loads (equal opened-at time), now ordered by kind and id; the guest and Overview refresh no longer depend on chance.
+Manager: keeps today's operations (what is stuck, arrivals and leaving with names, rooms in house, occupancy, dirty rooms), as the personas file says.
+Tests: occupancy helper (3), attention audience (2), skeleton and stat tile loading (2), occupancy bars (2), all written first. The alert order test passed before the change, so it guards the order but did not fail first.
+Not yet checked against the personas file: every other screen. Revenue's home (Rates) still lacks how full the nights are.
+

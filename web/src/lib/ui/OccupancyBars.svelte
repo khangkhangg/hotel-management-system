@@ -1,0 +1,58 @@
+<script lang="ts">
+	import { formatDay, weekday } from '#lib/booking/dates.ts';
+	import type { Night } from '#lib/booking/occupancy.ts';
+
+	// One bar per night, as tall as the share of rooms held. Friday and Saturday are marked, because that is where a gap costs most.
+	let { nights, label }: { nights: Night[]; label: string } = $props();
+	const weekend = (date: string) => ['Fri', 'Sat'].includes(weekday(date));
+</script>
+
+<ul class="bars" aria-label={label}>
+	{#each nights as n (n.date)}
+		<li aria-label={`${weekday(n.date)} ${formatDay(n.date)}: ${n.percent} percent, ${n.booked} of ${n.total} rooms`} data-weekend={weekend(n.date) ? 'true' : undefined}>
+			<span class="track" aria-hidden="true"><span class="bar" style="--pct: {n.percent}"></span></span>
+			<span class="day" aria-hidden="true">{weekday(n.date).slice(0, 1)}</span>
+			<span class="num" aria-hidden="true">{n.date.slice(8)}</span>
+		</li>
+	{/each}
+</ul>
+
+<style>
+	.bars {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		gap: var(--gap-tight);
+	}
+	li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--gap-tight);
+		font: var(--font-caption);
+		color: var(--color-text-muted);
+	}
+	li[data-weekend='true'] {
+		color: var(--color-text);
+		font-weight: var(--font-weight-semibold);
+	}
+	.track {
+		display: flex;
+		align-items: flex-end;
+		inline-size: 100%;
+		block-size: var(--field-min);
+		border-radius: var(--radius-md);
+		background: var(--color-surface-muted);
+		overflow: hidden;
+	}
+	.bar {
+		display: block;
+		inline-size: 100%;
+		block-size: calc(var(--pct) * 1%);
+		min-block-size: var(--space-1);
+		background: var(--color-action);
+	}
+</style>

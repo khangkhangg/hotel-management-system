@@ -17,6 +17,8 @@ import SearchBox from './SearchBox.svelte';
 import FilterChips from './FilterChips.svelte';
 import EmptyState from './EmptyState.svelte';
 import Choice from './Choice.svelte';
+import SkeletonRows from './SkeletonRows.svelte';
+import OccupancyBars from './OccupancyBars.svelte';
 import Toaster from './Toaster.svelte';
 import { toasts } from './toast.svelte.ts';
 import DataTable from './DataTable.svelte';
@@ -490,6 +492,42 @@ describe('Choice', () => {
 		expect(screen.getByText('Flexible')).toBeInTheDocument();
 		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 		expect(screen.queryByRole('button')).not.toBeInTheDocument();
+	});
+});
+
+describe('Loading', () => {
+	test('a stat tile that is loading holds its place and says it is loading', () => {
+		render(StatTile, { label: 'In house', value: '0', note: 'tonight', loading: true });
+		expect(screen.getByText('In house')).toBeInTheDocument();
+		expect(screen.queryByText('0')).not.toBeInTheDocument();
+		expect(screen.getByText('Loading')).toBeInTheDocument();
+	});
+
+	test('skeleton rows take the shape of the list and are announced once', () => {
+		const { container } = render(SkeletonRows, { rows: 3 });
+		expect(container.querySelectorAll('.bar')).toHaveLength(3);
+		expect(screen.getAllByText('Loading')).toHaveLength(1);
+	});
+});
+
+describe('OccupancyBars', () => {
+	const nights = [
+		{ date: '2026-11-26', booked: 1, total: 4, percent: 25 },
+		{ date: '2026-11-27', booked: 4, total: 4, percent: 100 }
+	];
+
+	test('gives each night a bar and says its figures in words', () => {
+		render(OccupancyBars, { label: 'Next 14 nights', nights });
+		const list = screen.getByRole('list', { name: 'Next 14 nights' });
+		expect(list.querySelectorAll('li')).toHaveLength(2);
+		expect(screen.getByLabelText('Fri Nov 27: 100 percent, 4 of 4 rooms')).toBeInTheDocument();
+	});
+
+	test('marks the weekend nights so a gap on a Friday stands out', () => {
+		const { container } = render(OccupancyBars, { label: 'Next 14 nights', nights });
+		const items = container.querySelectorAll('li');
+		expect(items[0]).not.toHaveAttribute('data-weekend');
+		expect(items[1]).toHaveAttribute('data-weekend', 'true');
 	});
 });
 

@@ -9,8 +9,11 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	let { onchange }: { onchange?: () => void } = $props();
+	let { onchange, audience = 'all', title }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string } = $props();
 	let alerts = $state<Alert[]>([]);
+	// The owner's list holds only what needs a decision. The team's chores are one line.
+	const shown = $derived(audience === 'decisions' ? alerts.filter((a) => a.targetRole === 'owner' || a.targetRole === 'manager') : alerts);
+	const others = $derived(alerts.length - shown.length);
 	let lastRun = $state<string | null>(null);
 	let loaded = $state(false);
 	let message = $state('');
@@ -61,14 +64,14 @@
 </script>
 
 <section class="panel" aria-label={t('attention.title')}>
-	<h2>{t('attention.title')}</h2>
+	<h2>{title ?? t('attention.title')}</h2>
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-	{#if loaded && alerts.length === 0}
+	{#if loaded && shown.length === 0}
 		<p class="muted">{t('attention.none')}{lastRun ? ` ${t('attention.checked', { time: time(lastRun) })}` : ''}</p>
 	{:else}
 		<ul>
-			{#each alerts as a (a.id)}
+			{#each shown as a (a.id)}
 				<li class={a.severity}>
 					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{a.reason.text}</span></p>
 					<p class="row">
@@ -80,6 +83,7 @@
 			{/each}
 		</ul>
 	{/if}
+	{#if others}<p class="muted">{t(others === 1 ? 'attention.withTeam.one' : 'attention.withTeam', { n: others })}</p>{/if}
 </section>
 
 <Dialog title={confirming?.action?.label ?? ''} bind:open={confirmOpen}>

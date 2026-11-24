@@ -139,7 +139,7 @@ Front desk uses a desktop and sometimes an iPad at the desk. Housekeeping uses a
 2. Full-width inputs for short values.
 3. A form stacked above or below a list.
 4. Modal dialogs that hold forms.
-5. More than 3 text sizes on one screen.
+5. More than 3 text sizes on one screen. The figure inside a stat tile (28px) is counted apart, so a screen has body, caption and heading sizes plus that one figure (changed 2026-11-24: a dashboard needs a large number).
 6. Colour as the only way to tell states apart.
 7. Icons without text for any action that is not universal (close, search, menu).
 8. Tooltips that hold information needed to finish a task.

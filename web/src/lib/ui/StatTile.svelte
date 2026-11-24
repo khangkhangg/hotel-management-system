@@ -1,12 +1,16 @@
 <script lang="ts">
-	type Props = { label: string; value: string; unit?: string; note?: string; tone?: 'plain' | 'up' | 'down' };
-	let { label, value, unit = '', note = '', tone = 'plain' }: Props = $props();
+	type Props = { label: string; value: string; unit?: string; note?: string; tone?: 'plain' | 'up' | 'down'; loading?: boolean };
+	let { label, value, unit = '', note = '', tone = 'plain', loading = false }: Props = $props();
 </script>
 
 <div class="tile">
 	<div class="label" data-line>{label}</div>
-	<div class="value" data-line>{value}<span class="unit">{unit}</span></div>
-	{#if note}<div class="note {tone}" data-line>{note}</div>{/if}
+	{#if loading}
+		<div class="value" data-line aria-busy="true"><span class="visually-hidden">Loading</span><span class="placeholder" aria-hidden="true"></span></div>
+	{:else}
+		<div class="value" data-line>{value}<span class="unit">{unit}</span></div>
+		{#if note}<div class="note {tone}" data-line>{note}</div>{/if}
+	{/if}
 </div>
 
 <style>
@@ -29,6 +33,13 @@
 	.value {
 		font: var(--font-display);
 		font-variant-numeric: tabular-nums;
+	}
+	.placeholder {
+		display: inline-block;
+		inline-size: 40%;
+		block-size: var(--font-size-xl);
+		border-radius: var(--radius-control);
+		background: var(--color-surface-muted);
 	}
 	.unit {
 		color: var(--color-text-muted);
