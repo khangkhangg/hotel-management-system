@@ -493,3 +493,16 @@ Design system rules: Layout pass (attention, then work, then grid); Touch pass (
 Tests: CalendarGrid label test first; vitest 173, Playwright 92 pass.
 Open: both alerts carry the same "Needs action" badge (badge spam, shared AttentionPanel, also on Overview); Friday and Saturday are not marked in the grid; the seed has no dirty room, so the dirty label was not seen by eye; phone and tablet not checked by eye.
 
+### Round 5f: Calendar editing review, then Arrivals as Lan (2026-11-24)
+Calendar, can the desk book and change stays on the grid? Checked in code and in Neo as Lan.
+- Book: only by clicking a day header (opens New booking on that day, one night) or the New booking button. Clicking an empty cell does nothing. No drag across days or rooms.
+- Change dates: not possible. There is no drag, no resize handle (0 draggable elements, 0 handles) and the API has no date-change endpoint. The only move endpoint changes room type and rate plan.
+- Several guests or ranges: the API takes a list of rooms per booking, but the dialog sends one room with one date range. A group booking needs one booking per room.
+- Verdict: fail for the front desk persona (book in under a minute, change a stay without leaving the grid). Not built yet. It needs an API to change dates and availability check, a drag and resize UI that also works by keyboard and touch, and a multi-room booking form. Waiting for a decision.
+
+Arrivals as Lan. Persona row: check in under a minute; first thing shown is arrivals with no room or unpaid balance; main action is Check in.
+Visual gate before: three alerts about one guest (nine buttons) sat above the table, so the people were at y=458. Four questions: alerts (value high, space high, duplicates the table); table (value high, was second). Fix: the lists come first and the alerts follow (e2e test first, failed 449 against 163, passes now).
+Design system rules: Always 1 pass after the fix (the thing the person came for is first); Table pass (shared DataTable).
+Tests: vitest 173, Playwright 93 pass.
+Open: the table shows Total, not the balance still to pay (calendar data has no balance, needs an API change); the main button is Assign room until a room exists, then Check in, so the one-minute flow with payment is still three steps; the three alerts repeat Snooze and Dismiss; phone and tablet not checked by eye.
+

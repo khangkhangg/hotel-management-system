@@ -63,8 +63,6 @@
 <PageHeader title={t('arrivals.title')} note={t('arrivals.note', { arrivals: arrivals.length, departures: departures.length, inHouse: inHouse.length })} />
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-<AttentionPanel onchange={load} />
-
 {#each [{ key: 'arrivals', rows: arrivals }, { key: 'departures', rows: departures }] as group (group.key)}
 	<section class="stack-tight" aria-label={t(`arrivals.${group.key}`)}>
 		<h2>{t(`arrivals.${group.key}`)}</h2>
@@ -92,6 +90,9 @@
 		</DataTable>
 	</section>
 {/each}
+
+<!-- The people come first; the alerts below are about the same guests. -->
+<AttentionPanel onchange={load} />
 
 <ReservationPanel id={panelId} onclose={() => open(null)} onchange={load} />
 

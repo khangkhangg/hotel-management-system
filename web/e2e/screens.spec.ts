@@ -34,6 +34,14 @@ test('arrivals lets the front desk check a guest in from the list', async ({ pag
 	}
 });
 
+test('arrivals lists the people before the alerts about them', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/arrivals');
+	const list = await page.getByRole('heading', { name: 'Arriving today' }).boundingBox();
+	const alerts = await page.getByRole('heading', { name: 'Needs attention' }).boundingBox();
+	expect(list!.y).toBeLessThan(alerts!.y);
+});
+
 test('guests can be searched and opened', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/guests');
