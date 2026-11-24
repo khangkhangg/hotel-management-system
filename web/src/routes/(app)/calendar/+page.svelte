@@ -8,7 +8,10 @@
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
+	import type { Span } from '#lib/booking/drag.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -23,6 +26,8 @@
 	let loaded = $state(false);
 	let newOpen = $state(false);
 	let newFrom = $state(today);
+	let newTo = $state('');
+	let newRoom = $state('');
 
 	const days = $derived(rangeDays(start, DAYS));
 	const panelId = $derived(page.url.searchParams.get('reservation'));
@@ -45,9 +50,24 @@
 	});
 
 	const open = (id: string | null) => goto(id ? `?reservation=${id}` : page.url.pathname);
-	function newBooking(from: string) {
+	function newBooking(from: string, to = '', room = '') {
 		newFrom = from;
+		newTo = to;
+		newRoom = room;
 		newOpen = true;
+	}
+
+	// A stay dragged to new dates or another room, or moved with the keyboard. The server checks the nights, the rules and the room.
+	async function change(s: Stay, span: Span, roomId: string, undoing = false) {
+		message = '';
+		try {
+			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId });
+			const price = r.total === r.previousTotal ? '' : ` Total ${formatMoney(r.total, s.currency)}, was ${formatMoney(r.previousTotal, s.currency)}.`;
+			toasts.show(`${s.guestName}: ${formatDay(span.from)} to ${formatDay(span.to)}.${price}`, undoing ? {} : { undo: { label: 'Undo', run: () => change(s, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
+		} catch (e) {
+			toasts.show(errorText(e));
+		}
+		await load();
 	}
 </script>
 
@@ -83,11 +103,12 @@
 {#if loaded && data.rooms.length === 0}
 	<p class="muted">{t('calendar.empty')}</p>
 {:else}
-	<CalendarGrid {days} rooms={data.rooms} stays={data.stays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={newBooking} />
+	<CalendarGrid {days} rooms={data.rooms} stays={data.stays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
+	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
 {/if}
 
 <ReservationPanel id={panelId} onclose={() => open(null)} onchange={load} />
-<BookingDialog bind:open={newOpen} from={newFrom} onsaved={(id) => (load(), open(id))} />
+<BookingDialog bind:open={newOpen} from={newFrom} to={newTo} roomId={newRoom} roomTypeId={data.rooms.find((r) => r.id === newRoom)?.roomTypeId ?? ''} onsaved={(id) => (load(), open(id))} />
 
 <style>
 	.tray {

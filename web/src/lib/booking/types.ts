@@ -76,3 +76,7 @@ export type Alert = {
 	action: { kind: string; label: string; changes?: string[]; params?: Record<string, unknown> } | null;
 	targetRole: string;
 };
+
+export type Quote = { nights: number; total: number; currency: string; available: boolean };
+/** One room of a new booking. The guests and dates are shared by the whole booking. */
+export type BookingLine = { roomType: string; ratePlan: string; adults: string; children: string; quote: Quote | null; error: string };

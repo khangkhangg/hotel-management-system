@@ -9,6 +9,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
@@ -16,7 +17,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import CancelRisk from './CancelRisk.svelte';
 	import Thread from './Thread.svelte';
-	import type { Folio, Reservation, Room } from './types.ts';
+	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void };
 	let { id, onclose, onchange }: Props = $props();
@@ -54,6 +55,7 @@
 		message = '';
 		try {
 			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
+			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
 			folio = await api.get<Folio>(`/api/reservations/${reservation}/folio`);
 			// The usual payment is what is still owed, so it starts filled in.
 			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
@@ -63,6 +65,21 @@
 			version++;
 		} catch (e) {
 			message = errorText(e);
+		}
+	}
+
+	// Dates and room of each room of the booking, for the form that changes them without dragging on the calendar.
+	let edit = $state<Record<string, { from: string; to: string; room: string }>>({});
+	async function changeStay(room: ReservationRoom) {
+		message = '';
+		const f = edit[room.id];
+		try {
+			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${id}/reschedule`, { reservationRoomId: room.id, from: f.from, to: f.to, roomId: f.room || undefined });
+			toasts.show(r.total === r.previousTotal ? t('panel.stayChanged') : t('panel.stayChangedPrice', { total: money(r.total), was: money(r.previousTotal) }));
+			await load(id!);
+			onchange?.();
+		} catch (err) {
+			message = errorText(err);
 		}
 	}
 
@@ -181,6 +198,21 @@
 							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
 						</div>
 						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
+					{/if}
+					{#if (res.status === 'confirmed' || res.status === 'pending' || res.status === 'checked_in') && edit[room.id]}
+						<details>
+							<summary>{t('panel.changeStay')}</summary>
+							<form class="change" onsubmit={(ev) => { ev.preventDefault(); changeStay(room); }}>
+								<FormGrid>
+									{#if res.status !== 'checked_in'}<Field label={t('booking.arrival')} type="date" bind:value={edit[room.id].from} />{/if}
+									<Field label={t('booking.departure')} type="date" bind:value={edit[room.id].to} />
+								</FormGrid>
+								{#if room.roomId && res.status !== 'checked_in'}
+									<Select label={t('panel.chooseRoom')} options={typeRooms(room.roomTypeId)} bind:value={edit[room.id].room} />
+								{/if}
+								<div><Button type="submit" variant="secondary">{t('panel.saveStay')}</Button></div>
+							</form>
+						</details>
 					{/if}
 				</PanelSection>
 			{/each}
@@ -324,6 +356,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	.change {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		padding-block-start: var(--space-2);
 	}
 	.muted {
 		color: var(--color-text-muted);

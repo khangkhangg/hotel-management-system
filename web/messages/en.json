@@ -112,6 +112,11 @@
 	"calendar.unassigned": "Bookings without a room",
 	"calendar.empty": "No rooms are set up yet. Add room types and rooms under Rooms first.",
 	"booking.new": "New booking",
+	"booking.sectionRooms": "Rooms",
+	"booking.roomN": "Room {n}",
+	"booking.removeRoom": "Remove room {n}",
+	"booking.addRoom": "Add another room",
+	"booking.total": "Total {amount}",
 	"booking.arrival": "Arrival",
 	"booking.departure": "Departure",
 	"booking.roomType": "Room type",
@@ -680,6 +685,7 @@
 	"activity.person": "Staff member",
 	"activity.noMatch": "Nothing matches. Clear a filter or search for something else.",
 	"calendar.unassignedHint": "Pick a booking to give it a room.",
+	"calendar.dragHint": "Drag across free nights to book. Drag a stay to move it, or drag its ends to change the nights. Alt and arrow keys move a stay, Shift and arrow keys change its last night.",
 	"payments.list": "Payments today",
 	"payments.noRefunds": "No refunds are waiting for a decision.",
 	"rates.range": "{from} to {to}, {n} nights",
@@ -830,5 +836,9 @@
 	"rates.booked": "Booked",
 	"rates.suggestionsWaiting": "{n} price suggestions are waiting.",
 	"rates.suggestionsWaiting.one": "1 price suggestion is waiting.",
-	"rates.seeSuggestions": "See them"
+	"rates.seeSuggestions": "See them",
+	"panel.changeStay": "Change dates or room",
+	"panel.saveStay": "Save changes",
+	"panel.stayChanged": "Stay changed.",
+	"panel.stayChangedPrice": "Stay changed. Total {total}, was {was}."
 }

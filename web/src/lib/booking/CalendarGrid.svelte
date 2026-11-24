@@ -1,11 +1,25 @@
 <script lang="ts">
-	import { formatDay, overlapColumns, weekday } from './dates.ts';
+	import { formatDay, overlapColumns, weekday, type Placement } from './dates.ts';
+	import { cellsToSpan, resizeEdge, shift, type Span } from './drag.ts';
 	import { formatMoney } from './money.ts';
 	import HoverCard from '#lib/ui/HoverCard.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import type { Room, Stay } from './types.ts';
 
-	type Props = { days: string[]; rooms: Room[]; stays: Stay[]; today: string; unread: string[]; onpick: (stay: Stay) => void; onday: (date: string) => void };
-	let { days, rooms, stays, today, unread, onpick, onday }: Props = $props();
+	type Props = {
+		days: string[];
+		rooms: Room[];
+		stays: Stay[];
+		today: string;
+		unread: string[];
+		onpick: (stay: Stay) => void;
+		onday: (date: string) => void;
+		/** Free nights were dragged across (or one was clicked) in a room's row. */
+		onbook: (roomId: string, span: Span) => void;
+		/** A stay was dropped on new dates or another room, or moved with the keyboard. */
+		onchange: (stay: Stay, span: Span, roomId: string) => void;
+	};
+	let { days, rooms, stays, today, unread, onpick, onday, onbook, onchange }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
@@ -13,6 +27,7 @@
 	const byRoom = $derived(
 		Object.fromEntries(rooms.map((r) => [r.id, stays.filter((s) => s.roomId === r.id).map((s) => ({ s, p: overlapColumns(days, s.from, s.to) })).filter((x) => x.p)]))
 	);
+
 	const groups = $derived(
 		rooms.reduce<{ name: string; rooms: Room[] }[]>((out, r) => {
 			const g = out.find((x) => x.name === r.roomTypeName);
@@ -21,25 +36,112 @@
 			return out;
 		}, [])
 	);
+
+	// Dragging. A stay that is booked or in the house can change; one that has left or been cancelled cannot.
+	type Drag = { kind: 'create'; room: string; a: number; b: number } | { kind: 'move' | 'start' | 'end'; stay: Stay; origin: number; day: number; room: string };
+	let drag = $state<Drag | null>(null);
+	let justDragged = false;
+	let scroller: HTMLElement;
+
+	const live = (s: Stay) => s.status === 'pending' || s.status === 'confirmed' || s.status === 'checked_in';
+	const spanOf = (s: Stay): Span => ({ from: s.from, to: s.to });
+	const nightsOf = (s: Span) => Math.round((Date.parse(s.to) - Date.parse(s.from)) / 86400000);
+
+	function dayAt(x: number) {
+		const r = scroller.querySelector('.head .day')!.getBoundingClientRect();
+		return Math.max(0, Math.min(days.length - 1, Math.floor((x - r.left) / r.width)));
+	}
+	const roomAt = (x: number, y: number) => (document.elementsFromPoint(x, y).find((el) => el.matches('.row[data-room]')) as HTMLElement | undefined)?.dataset.room;
+	const sameType = (a: string, stay: Stay) => rooms.find((r) => r.id === a)?.roomTypeId === stay.roomTypeId;
+
+	const preview = $derived.by(() => {
+		if (!drag) return null;
+		if (drag.kind === 'create') return { room: drag.room, span: cellsToSpan(days, drag.a, drag.b), id: '' };
+		const base = spanOf(drag.stay);
+		const by = drag.day - drag.origin;
+		return { room: drag.room, span: drag.kind === 'move' ? shift(base, by) : resizeEdge(base, drag.kind, by), id: drag.stay.id };
+	});
+	const clash = $derived(!!preview && stays.some((s) => live(s) && s.roomId === preview.room && s.id !== preview.id && s.from < preview.span.to && preview.span.from < s.to));
+
+	function startCreate(e: PointerEvent, room: string, i: number) {
+		if (e.button !== 0) return;
+		drag = { kind: 'create', room, a: i, b: i };
+	}
+	function startBar(e: PointerEvent, s: Stay, p: Placement) {
+		// Touch scrolls the grid, so a tap opens the booking and the panel changes the dates.
+		if (e.button !== 0 || e.pointerType === 'touch' || !live(s) || !s.roomId) return;
+		const edge = (e.target as HTMLElement).dataset?.edge;
+		const kind = edge === 'start' && !p.cutLeft ? 'start' : edge === 'end' && !p.cutRight ? 'end' : 'move';
+		if (s.status === 'checked_in' && kind !== 'end') return; // a guest in the house keeps the arrival day and the room
+		const d = dayAt(e.clientX);
+		drag = { kind, stay: s, origin: d, day: d, room: s.roomId };
+		e.preventDefault();
+	}
+	function move(e: PointerEvent) {
+		if (!drag) return;
+		const d = dayAt(e.clientX);
+		if (drag.kind === 'create') {
+			if (d !== drag.b) drag = { ...drag, b: d };
+			return;
+		}
+		const r = roomAt(e.clientX, e.clientY);
+		const room = drag.kind === 'move' && r && sameType(r, drag.stay) ? r : drag.room;
+		if (d !== drag.day || room !== drag.room) drag = { ...drag, day: d, room };
+	}
+	function up() {
+		const d = drag;
+		const p = preview;
+		const bad = clash;
+		drag = null;
+		if (!d || !p) return;
+		if (d.kind === 'create') {
+			if (bad) toasts.show('That room is already booked on those nights.');
+			else onbook(p.room, p.span);
+			return;
+		}
+		const s = d.stay;
+		if (p.span.from === s.from && p.span.to === s.to && p.room === s.roomId) return; // not moved: it was a click
+		justDragged = true;
+		setTimeout(() => (justDragged = false));
+		if (bad) toasts.show('That room is already booked on those nights.');
+		else onchange(s, p.span, p.room);
+	}
+	function key(e: KeyboardEvent, s: Stay) {
+		const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+		if (!dir || !live(s) || !s.roomId) return;
+		if (e.altKey && s.status !== 'checked_in') {
+			e.preventDefault();
+			onchange(s, shift(spanOf(s), dir), s.roomId);
+		} else if (e.shiftKey) {
+			e.preventDefault();
+			onchange(s, resizeEdge(spanOf(s), 'end', dir), s.roomId);
+		}
+	}
 </script>
 
+<svelte:window onpointermove={move} onpointerup={up} onpointercancel={() => (drag = null)} onkeydown={(e) => e.key === 'Escape' && (drag = null)} />
+
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- a scrolling grid must be reachable by keyboard -->
-<div class="scroll" role="region" aria-label="Calendar" tabindex="0">
+<div class="scroll" class:busy={!!drag} role="region" aria-label="Calendar" tabindex="0" bind:this={scroller}>
 	<div class="grid" style="--days: {days.length}">
 		<div class="row head">
 			<div class="label"></div>
 			{#each days as d (d)}
 				<button type="button" class="day" class:today={d === today} onclick={() => onday(d)} aria-label="{weekday(d)} {formatDay(d)}, new booking">
-					<span>{weekday(d)}</span> <strong>{formatDay(d)}</strong>
+					<span>{weekday(d)}</span>
+					<strong>{formatDay(d)}</strong>
 				</button>
 			{/each}
 		</div>
 		{#each groups as g (g.name)}
 			<div class="group">{g.name}</div>
 			{#each g.rooms as room (room.id)}
-				<div class="row" role="group" aria-label="Room {room.number}">
+				<div class="row" role="group" aria-label="Room {room.number}" data-room={room.id}>
 					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty">{room.status.replace('_', ' ')}</small>{/if}</div>
-					{#each days as d, i (d)}<div class="cell" class:today={d === today} style="grid-column: {i + 2}"></div>{/each}
+					{#each days as d, i (d)}
+						<!-- svelte-ignore a11y_no_static_element_interactions -- booking by pointer is a shortcut; the day buttons and New booking do the same by keyboard -->
+						<div class="cell" class:today={d === today} style="grid-column: {i + 2}" onpointerdown={(e) => startCreate(e, room.id, i)}></div>
+					{/each}
 					{#each byRoom[room.id] ?? [] as { s, p } (s.id)}
 						{#if p}
 							<div class="slot" style="grid-column: {p.start + 2} / span {p.span}">
@@ -56,15 +158,34 @@
 									note={unread.includes(s.reservationId) ? 'New team notes' : undefined}
 								>
 									{#snippet trigger(attrs)}
-										<button type="button" class="bar {s.status}" class:cutLeft={p.cutLeft} class:cutRight={p.cutRight} {...attrs} onclick={() => onpick(s)}>
+										<button
+											type="button"
+											class="bar {s.status}"
+											class:cutLeft={p.cutLeft}
+											class:cutRight={p.cutRight}
+											class:editable={live(s)}
+											class:dragging={drag && drag.kind !== 'create' && drag.stay.id === s.id}
+											{...attrs}
+											onclick={() => !justDragged && onpick(s)}
+											onpointerdown={(e) => startBar(e, s, p)}
+											onkeydown={(e) => key(e, s)}
+										>
+											{#if live(s) && !p.cutLeft && s.status !== 'checked_in'}<span class="grip start" data-edge="start" aria-hidden="true"></span>{/if}
 											<span class="name">{s.guestName}</span>
 											{#if unread.includes(s.reservationId)}<span class="dot" role="img" aria-label="New team notes"></span>{/if}
+											{#if live(s) && !p.cutRight}<span class="grip end" data-edge="end" aria-hidden="true"></span>{/if}
 										</button>
 									{/snippet}
 								</HoverCard>
 							</div>
 						{/if}
 					{/each}
+					{#if preview && preview.room === room.id}
+						{@const gp = overlapColumns(days, preview.span.from, preview.span.to)}
+						{#if gp}
+							<div class="ghost" class:bad={clash} style="grid-column: {gp.start + 2} / span {gp.span}" aria-hidden="true">{nightsOf(preview.span)} {nightsOf(preview.span) === 1 ? 'night' : 'nights'}</div>
+						{/if}
+					{/if}
 				</div>
 			{/each}
 		{/each}
@@ -77,6 +198,10 @@
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: var(--color-surface);
+	}
+	.scroll.busy {
+		cursor: grabbing;
+		user-select: none;
 	}
 	.grid {
 		min-inline-size: calc(var(--calendar-room-col) + var(--days) * var(--calendar-day-col));
@@ -134,6 +259,7 @@
 	.cell {
 		grid-row: 1;
 		border-inline-start: var(--border-width) solid var(--color-divider);
+		cursor: cell;
 	}
 	.today {
 		background: var(--color-action-wash);
@@ -150,11 +276,14 @@
 		padding: var(--space-1);
 		display: flex;
 	}
-	.slot :global(.hovercard),
-	.slot :global(span) {
+	/* The hover card wraps the bar in an inline box; the bar has to fill all the nights of the stay. */
+	.slot :global(.anchor) {
+		flex: 1;
+		display: flex;
 		min-inline-size: 0;
 	}
 	.bar {
+		position: relative;
 		flex: 1;
 		min-inline-size: 0;
 		display: flex;
@@ -169,6 +298,12 @@
 		cursor: pointer;
 		background: var(--color-status-info-bg);
 		color: var(--color-status-info-fg);
+	}
+	.bar.editable {
+		cursor: grab;
+	}
+	.bar.dragging {
+		opacity: 0.4;
 	}
 	.bar.checked_in {
 		background: var(--color-status-success-bg);
@@ -194,6 +329,51 @@
 	.bar:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: var(--border-width-strong);
+	}
+	.grip {
+		position: absolute;
+		inset-block: 0;
+		inline-size: var(--space-2);
+		cursor: ew-resize;
+	}
+	.grip.start {
+		inset-inline-start: 0;
+	}
+	.grip.end {
+		inset-inline-end: 0;
+	}
+	.grip::after {
+		content: '';
+		position: absolute;
+		inset-block: var(--space-2);
+		inset-inline-start: calc(50% - var(--border-width-strong) / 2);
+		inline-size: var(--border-width-strong);
+		background: currentColor;
+		opacity: 0;
+	}
+	@media (hover: hover) {
+		.bar:hover .grip::after {
+			opacity: 0.5;
+		}
+	}
+	.ghost {
+		grid-row: 1;
+		z-index: var(--layer-raised);
+		margin: var(--space-1);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: var(--border-width-strong) dashed var(--color-action);
+		border-radius: var(--radius-sm);
+		background: var(--color-action-wash);
+		color: var(--color-action-ink);
+		font: var(--font-caption);
+		pointer-events: none;
+	}
+	.ghost.bad {
+		border-color: var(--color-status-danger-dot);
+		background: var(--color-status-danger-bg);
+		color: var(--color-status-danger-fg);
 	}
 	.name {
 		overflow: hidden;

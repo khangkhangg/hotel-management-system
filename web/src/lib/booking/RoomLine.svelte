@@ -1,0 +1,63 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import { t } from '#lib/i18n.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import type { BookingLine, Quote, RatePlan, RoomType } from './types.ts';
+
+	// One room of a booking: its type, its rate plan and its guests. It asks for its own price whenever the dates or its choices change.
+	type Props = { line: BookingLine; number: number; arrival: string; departure: string; types: RoomType[]; plans: RatePlan[]; onremove?: () => void };
+	let { line = $bindable(), number, arrival, departure, types, plans, onremove }: Props = $props();
+
+	const plansOfType = $derived(plans.filter((p) => p.roomTypeId === line.roomType));
+	$effect(() => {
+		if (!line.roomType && types.length) line.roomType = types[0].id;
+	});
+	$effect(() => {
+		if (!plansOfType.some((p) => p.id === line.ratePlan)) line.ratePlan = plansOfType[0]?.id ?? '';
+	});
+
+	$effect(() => {
+		const query = { arrival, departure, roomType: line.roomType, ratePlan: line.ratePlan, adults: line.adults, children: line.children };
+		line.quote = null;
+		line.error = '';
+		if (!query.roomType || !query.ratePlan || query.departure <= query.arrival || !(+query.adults >= 1)) return;
+		const params = new URLSearchParams({ roomTypeId: query.roomType, ratePlanId: query.ratePlan, from: query.arrival, to: query.departure, adults: query.adults, children: query.children || '0' });
+		let current = true;
+		api.get<Quote>(`/api/quote?${params}`)
+			.then((q) => current && (line.quote = q))
+			.catch((e) => current && (line.error = errorText(e)));
+		return () => (current = false);
+	});
+</script>
+
+<div class="line">
+	{#if onremove}
+		<div class="head">
+			<strong>{t('booking.roomN', { n: number })}</strong>
+			<Button variant="quiet" onclick={onremove}>{t('booking.removeRoom', { n: number })}</Button>
+		</div>
+	{/if}
+	<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={line.roomType} onchange={(id) => (line.roomType = id)} />
+	<Choice label={t('booking.ratePlan')} options={plansOfType.map((x) => ({ id: x.id, label: x.name }))} value={line.ratePlan} onchange={(id) => (line.ratePlan = id)} />
+	<FormGrid>
+		<Field label={t('booking.adults')} inputmode="numeric" bind:value={line.adults} />
+		<Field label={t('booking.children')} inputmode="numeric" bind:value={line.children} />
+	</FormGrid>
+</div>
+
+<style>
+	.line {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
+</style>
