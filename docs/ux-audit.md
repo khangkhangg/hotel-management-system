@@ -486,3 +486,10 @@ Design system rules: Table pass (shared DataTable, numbers right aligned); Avoid
 Tests: occupancyFor (test first); vitest 172, Playwright 92 pass. The row split has no unit test of its own, it is checked by eye in Neo.
 Open: no skeleton while Rates loads; phone and tablet not checked by eye.
 
+### Round 5e: Calendar as Lan, front desk (2026-11-24)
+Persona row: answers for guests being in the right room and paying; decides room assignment and bookings; needs to be told arrivals with no room or an unpaid balance. Order from docs/personas.md section 3: arrivals with no room or unpaid balance, bookings without a room, the calendar. The screen already follows it (checked in Neo: attention, then bookings without a room, then the grid, today's column marked).
+Four questions: Needs attention (value high, kept); Bookings without a room (value high, kept, chips 44px); grid (value high; the status word "clean" on all 6 rooms was noise, space for no value). Fix: the word shows only when a room is not clean (test first, failed with the label present, passes now).
+Design system rules: Layout pass (attention, then work, then grid); Touch pass (rows and chips 44px, measured); Always 1 pass.
+Tests: CalendarGrid label test first; vitest 173, Playwright 92 pass.
+Open: both alerts carry the same "Needs action" badge (badge spam, shared AttentionPanel, also on Overview); Friday and Saturday are not marked in the grid; the seed has no dirty room, so the dirty label was not seen by eye; phone and tablet not checked by eye.
+

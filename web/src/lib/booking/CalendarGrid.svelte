@@ -38,7 +38,7 @@
 			<div class="group">{g.name}</div>
 			{#each g.rooms as room (room.id)}
 				<div class="row" role="group" aria-label="Room {room.number}">
-					<div class="label"><strong>{room.number}</strong><small class:dirty={room.status !== 'clean'}>{room.status.replace('_', ' ')}</small></div>
+					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty">{room.status.replace('_', ' ')}</small>{/if}</div>
 					{#each days as d, i (d)}<div class="cell" class:today={d === today} style="grid-column: {i + 2}"></div>{/each}
 					{#each byRoom[room.id] ?? [] as { s, p } (s.id)}
 						{#if p}
