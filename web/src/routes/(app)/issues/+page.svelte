@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import type { Room } from '#lib/booking/types.ts';
@@ -17,7 +18,9 @@
 
 	let tickets = $state<Ticket[]>([]);
 	let rooms = $state<Room[]>([]);
+	let types = $state<{ id: string; name: string }[]>([]);
 	let loaded = $state(false);
+	let asked = false;
 	let message = $state('');
 	let open = $state(false);
 	let room = $state('');
@@ -44,8 +47,15 @@
 
 	async function load() {
 		try {
-			[tickets, rooms] = await Promise.all([api.get<Ticket[]>('/api/maintenance-tickets'), api.get<Room[]>('/api/rooms')]);
+			[tickets, rooms, types] = await Promise.all([api.get<Ticket[]>('/api/maintenance-tickets'), api.get<Room[]>('/api/rooms'), api.get<{ id: string; name: string }[]>('/api/room-types')]);
 			room = room || rooms[0]?.id || '';
+			// Coming from a room card, the form opens with that room chosen.
+			const wanted = page.url.searchParams.get('room');
+			if (wanted && canWrite && !asked && rooms.some((r) => r.id === wanted)) {
+				room = wanted;
+				open = true;
+				asked = true;
+			}
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -113,7 +123,7 @@
 
 <SidePanel title={t('issues.new')} bind:open>
 	<form id="ticket-form" class="stack" onsubmit={create}>
-		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number}${r.roomTypeName ? ` (${r.roomTypeName})` : ''}` }))} bind:value={room} />
+		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))} bind:value={room} />
 		<Field label={t('issues.problem')} bind:value={description} />
 		<p class="muted">{t('issues.blockHelp')}</p>
 		<div class="pair">

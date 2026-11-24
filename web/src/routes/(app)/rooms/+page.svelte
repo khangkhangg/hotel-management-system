@@ -4,12 +4,14 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import { cleaningOrder } from '#lib/housekeeping.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean };
 
@@ -52,7 +54,7 @@
 		load();
 	});
 
-	async function run(f: () => Promise<unknown>) {
+	async function run(f: () => Promise<unknown>, done?: string, undo?: () => void) {
 		message = '';
 		try {
 			await f();
@@ -63,7 +65,26 @@
 	}
 	const statusWord = (v: string) => { const w = v.replace('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
 	const count = (v: string) => rooms.filter((r) => r.status === v).length;
-	const setStatus = (r: Room, status: string) => run(() => api.patch(`/api/rooms/${r.id}/status`, { status }));
+	const setStatus = (r: Room, status: string) => {
+		const before = r.status;
+		const said = t('rooms.statusSet', { room: r.number, status: statusWord(status) });
+		return run(
+			() => api.patch(`/api/rooms/${r.id}/status`, { status }),
+			said,
+			() => run(() => api.patch(`/api/rooms/${r.id}/status`, { status: before }), t('rooms.statusSet', { room: r.number, status: statusWord(before) }))
+		);
+	};
+	// Rooms that need work come first, so housekeeping sees the day's job before anything else.
+	const byRoom = (a: Room, b: Room) => a.floor - b.floor || a.number.localeCompare(b.number, undefined, { numeric: true });
+	const rest = $derived(rooms.filter((r) => r.status === 'clean' || r.status === 'out_of_order').sort(byRoom));
+	const columns = [
+		{ id: 'room', label: t('rooms.number'), value: (r: Room) => r.number, priority: 'main' as const },
+		{ id: 'type', label: t('booking.roomType'), value: (r: Room) => types.find((x) => x.id === r.roomTypeId)?.name ?? '', priority: 'detail' as const },
+		{ id: 'floor', label: t('rooms.floorLabel'), value: (r: Room) => String(r.floor), priority: 'extra' as const },
+		{ id: 'status', label: t('arrivals.status'), value: (r: Room) => statusWord(r.status), priority: 'status' as const },
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+	const todo = $derived(rooms.filter((r) => r.status === 'dirty' || r.status === 'inspect').sort((a, b) => a.floor - b.floor || a.number.localeCompare(b.number, undefined, { numeric: true })));
 	const setTask = (task: Task, status: string) => run(() => api.patch(`/api/housekeeping/tasks/${task.id}`, { status }));
 
 	async function addType(event: SubmitEvent) {
@@ -111,33 +132,42 @@
 	</section>
 {/if}
 
-{#if loaded && rooms.length > 0}
-	<p class="muted">{t('rooms.summary', { clean: count('clean'), dirty: count('dirty'), inspect: count('inspect') })}</p>
-{/if}
+{#snippet roomTable(list: Room[], label: string)}
+	<DataTable {label} rows={list} {columns} rowKey={(r) => r.id}>
+		{#snippet cell(r, column)}
+			{#if column.id === 'room'}
+				<strong>{r.number}</strong>
+			{:else if column.id === 'status'}
+				<StatusBadge tone={tones[r.status as keyof typeof tones] ?? 'neutral'}>{statusWord(r.status)}</StatusBadge>
+			{:else if column.id === 'actions'}
+				<span class="actions">
+					{#if r.status === 'dirty' || r.status === 'inspect'}
+						<Button onclick={() => setStatus(r, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>
+					{/if}
+					{#if r.status === 'dirty'}
+						<Button variant="secondary" onclick={() => setStatus(r, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>
+					{/if}
+					{#if r.status === 'clean'}
+						<Button variant="secondary" onclick={() => setStatus(r, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>
+					{/if}
+					<Button variant="quiet" href={`/issues?room=${r.id}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
+				</span>
+			{:else}
+				{column.value(r)}
+			{/if}
+		{/snippet}
+	</DataTable>
+{/snippet}
 
 {#if loaded && rooms.length === 0}
 	<p class="muted">{t('rooms.empty')}</p>
-{:else}
-	{#each byFloor as [floorNo, list] (floorNo)}
-		<section class="stack-tight" aria-label={t('rooms.floor', { floor: floorNo })}>
-			<h2>{t('rooms.floor', { floor: floorNo })}</h2>
-			<ul class="board">
-				{#each list as r (r.id)}
-					<li class="room">
-						<p class="top"><strong>{r.number}</strong><StatusBadge tone={tones[r.status as keyof typeof tones] ?? 'neutral'}>{statusWord(r.status)}</StatusBadge></p>
-						<p class="muted">{r.roomTypeName}</p>
-						{#if r.status !== 'out_of_order'}
-							<p class="row-actions">
-								{#if r.status !== 'clean'}<Button variant="quiet" onclick={() => setStatus(r, 'clean')}>{t('rooms.clean')}</Button>{/if}
-								{#if r.status !== 'dirty'}<Button variant="quiet" onclick={() => setStatus(r, 'dirty')}>{t('rooms.dirty')}</Button>{/if}
-								{#if r.status !== 'inspect'}<Button variant="quiet" onclick={() => setStatus(r, 'inspect')}>{t('rooms.inspect')}</Button>{/if}
-							</p>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/each}
+{:else if loaded}
+	{#if todo.length}
+		<h2>{t('rooms.toClean', { n: todo.length })}</h2>
+	{:else}
+		<p class="muted">{t('rooms.allClean')}</p>
+	{/if}
+	{@render roomTable([...todo, ...rest], t('rooms.title'))}
 {/if}
 
 <SidePanel title={t('rooms.addType')} bind:open={typeOpen}>
@@ -172,16 +202,12 @@
 	p {
 		margin: 0;
 	}
-	.tasks,
-	.board {
+	.tasks {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-	}
-	.tasks {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap-related);
 	}
 	.tasks li {
 		display: flex;
@@ -189,34 +215,20 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: var(--gap-related);
-		padding: var(--space-3);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
+		padding: var(--space-3) 0;
+		border-block-end: var(--border-width) solid var(--color-divider);
 		font: var(--font-body);
 	}
 	.tasks li.done {
 		color: var(--color-text-muted);
 	}
-	.board {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
+	.actions {
+		display: inline-flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: var(--gap-related);
 	}
-	.room {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-tight);
-		padding: var(--space-3);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-	}
-	.top {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: var(--gap-tight);
-		font: var(--font-heading);
+	.muted {
+		color: var(--color-text-muted);
 	}
 </style>

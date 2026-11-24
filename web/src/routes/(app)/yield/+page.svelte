@@ -110,11 +110,12 @@
 			await api.delete(`/api/yield-rules/${r.id}`);
 			removing = null;
 		}, t('yield.removed'));
+	const describe = (r: Rule) => t(r.value === 1 ? `yield.d.${r.kind}.one` : `yield.d.${r.kind}`, { value: r.value, percent: r.percent });
 	const where = (r: Rule) => (r.roomTypeId ? (roomTypes.find((x) => x.id === r.roomTypeId)?.name ?? '') : t('yield.allRooms'));
 	const when = (r: Rule) => (r.from || r.to ? t('yield.window', { from: r.from || '...', to: r.to || '...' }) : t('yield.everyNight'));
 
 	const ruleColumns = [
-		{ id: 'rule', label: t('yield.kind'), value: (r: Rule) => t(`yield.d.${r.kind}`, { value: r.value, percent: r.percent }), priority: 'main' as const },
+		{ id: 'rule', label: t('yield.kind'), value: (r: Rule) => describe(r), priority: 'main' as const },
 		{ id: 'where', label: t('yield.roomType'), value: where, priority: 'detail' as const },
 		{ id: 'when', label: t('yield.col.when'), value: when, priority: 'extra' as const },
 		{ id: 'status', label: t('yield.col.status'), value: (r: Rule) => (r.active ? t('yield.on') : t('yield.off')), priority: 'status' as const },
@@ -142,8 +143,8 @@
 				<StatusBadge tone={r.active ? 'success' : 'neutral'}>{column.value(r)}</StatusBadge>
 			{:else if column.id === 'actions'}
 				<span class="row">
-					<Button variant="secondary" disabled={busy} onclick={() => toggle(r)}>{r.active ? t('yield.switchOff') : t('yield.switchOn')}<span class="visually-hidden"> {column.value(r)}</span></Button>
-					<Button variant="quiet" disabled={busy} onclick={() => (removing = r)}>{t('yield.remove')}<span class="visually-hidden"> {t(`yield.d.${r.kind}`, { value: r.value, percent: r.percent })}</span></Button>
+					<Button variant="secondary" disabled={busy} onclick={() => toggle(r)}>{r.active ? t('yield.switchOff') : t('yield.switchOn')}<span class="visually-hidden"> {describe(r)}</span></Button>
+					<Button variant="quiet" disabled={busy} onclick={() => (removing = r)}>{t('yield.remove')}<span class="visually-hidden"> {describe(r)}</span></Button>
 				</span>
 			{:else if column.id === 'rule'}
 				<strong>{column.value(r)}</strong>
@@ -171,7 +172,7 @@
 {#if removing}
 	{@const target = removing}
 	<Dialog title={t('yield.removeTitle')} open={true} onclose={() => (removing = null)}>
-		<p>{t('yield.removeBody', { rule: t(`yield.d.${target.kind}`, { value: target.value, percent: target.percent }) })}</p>
+		<p>{t('yield.removeBody', { rule: describe(target) })}</p>
 		{#snippet actions()}
 			<Button variant="secondary" disabled={busy} onclick={() => remove(target)}>{t('yield.removeConfirm')}</Button>
 			<Button onclick={() => (removing = null)}>{t('yield.keep')}</Button>

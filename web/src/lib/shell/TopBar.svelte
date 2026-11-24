@@ -77,7 +77,7 @@
 		display: none;
 	}
 	.viewselect {
-		inline-size: var(--card-min);
+		inline-size: var(--field-min);
 		max-inline-size: 40vw;
 	}
 	@media (min-width: 640px) {

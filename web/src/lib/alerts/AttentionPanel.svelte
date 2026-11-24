@@ -4,6 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import type { Alert } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -38,8 +39,10 @@
 	async function run(path: string, body?: unknown) {
 		message = '';
 		try {
+			const done = confirming?.action?.changes?.[0];
 			await api.post(path, body);
 			confirmOpen = false;
+			if (done) toasts.show(done);
 			await load();
 			onchange?.(); // the screen around the panel shows the same bookings, so it reloads too
 		} catch (e) {
@@ -86,7 +89,7 @@
 	</ul>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (confirmOpen = false)}>{t('common.cancel')}</Button>
-		<Button onclick={() => confirming && run(`/api/alerts/${confirming.id}/apply`)}>{t('attention.apply')}</Button>
+		<Button onclick={() => confirming && run(`/api/alerts/${confirming.id}/apply`)}>{confirming?.action?.label ?? t('attention.apply')}</Button>
 	{/snippet}
 </Dialog>
 

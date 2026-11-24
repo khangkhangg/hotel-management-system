@@ -85,7 +85,7 @@
 	<p class="muted">{action || person || search ? t('activity.noMatch') : t('activity.empty')}</p>
 {:else}
 	{#each groups as group (group.day)}
-		<h2 class="day">{group.label}</h2>
+		<h2 class="day">{group.label} <span class="n">({group.items.length})</span></h2>
 		<ol class="list">
 		{#each group.items as entry (entry.id)}
 			<li>
@@ -136,6 +136,10 @@
 	.day {
 		margin: 0;
 		font: var(--font-heading);
+	}
+	.n {
+		color: var(--color-text-muted);
+		font: var(--font-caption);
 	}
 	.count {
 		margin: 0;

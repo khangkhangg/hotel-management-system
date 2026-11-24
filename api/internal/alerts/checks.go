@@ -120,7 +120,7 @@ func assignAction(ctx context.Context, tx pgx.Tx, sc scope, a arrival) (*Action,
 		return nil, err
 	}
 	return &Action{Kind: "assign_room", Label: "Assign room " + number,
-		Changes: []string{fmt.Sprintf("Booking %s gets room %s", a.code, number)},
+		Changes: []string{fmt.Sprintf("%s gets room %s (booking %s)", a.guest, number, a.code)},
 		Params:  map[string]any{"reservationId": a.id, "roomId": id, "roomNumber": number}}, nil
 }
 
@@ -189,7 +189,7 @@ func unpaidArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
 				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
-				Action: openAction("Take payment at check-in", "/arrivals")})
+				Action: openAction("Take payment at check-in", "/arrivals?reservation="+a.id.String())})
 		}
 	}
 	return out, nil

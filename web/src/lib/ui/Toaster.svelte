@@ -61,8 +61,8 @@
 		padding: var(--space-3) var(--space-4);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-control);
-		background: var(--color-ink);
-		color: var(--color-text-inverse);
+		background: var(--color-surface);
+		color: var(--color-text);
 		font: var(--font-body-strong);
 		box-shadow: var(--shadow-float);
 		pointer-events: auto;

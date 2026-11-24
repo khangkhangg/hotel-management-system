@@ -14,8 +14,8 @@ test('the attention panel offers a fix, shows what it will change, and applies i
 	await expect(card).toBeVisible({ timeout: 8000 });
 	await card.getByRole('button', { name: /Assign room/ }).click();
 	const dialog = page.getByRole('dialog', { name: /Assign room/ });
-	await expect(dialog.getByText(/gets room 10\d/)).toBeVisible();
-	await dialog.getByRole('button', { name: 'Do it' }).click();
+	await expect(dialog.getByText(/Ana Reyes gets room 10\d/)).toBeVisible();
+	await dialog.getByRole('button', { name: /^Assign room/ }).click();
 	await expect(card).toHaveCount(0, { timeout: 8000 });
 	const row = page.getByRole('row', { name: /Ana Reyes/ });
 	await expect(row).toContainText(/10\d/);
@@ -60,7 +60,8 @@ test('payments show what was taken today', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('region', { name: 'Bookings without a room' }).getByRole('button', { name: /Ben Carter/ }).click();
-	const panel = page.getByRole('dialog').filter({ has: page.getByText('Activity and team notes') });
+	const panel = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
+	await panel.getByRole('button', { name: 'Money', exact: true }).click();
 	await panel.getByLabel('Amount').fill('50');
 	await panel.getByRole('button', { name: 'Take payment' }).click();
 	await expect(page.getByText('Payment recorded.')).toBeVisible();
@@ -92,19 +93,19 @@ test('a manager sets up a room type and a room; housekeeping works a cleaning ta
 	await dialog.getByLabel('Room type').selectOption({ label: 'Family' });
 	await dialog.getByLabel('Room', { exact: true }).fill('301');
 	await dialog.getByRole('button', { name: 'Create room' }).click();
-	await expect(page.getByText('301')).toBeVisible();
+	await expect(page.getByText('301', { exact: true }).first()).toBeVisible();
 	// Mark it dirty, then housekeeping sees it on the board.
-	const card = page.getByRole('listitem').filter({ hasText: '301' });
-	await card.getByRole('button', { name: 'Dirty' }).click();
+	const card = page.getByRole('row', { name: /301/ });
+	await card.getByRole('button', { name: /^Mark dirty/ }).click();
 	await expect(card).toContainText('Dirty');
 
 	const other = await browser.newContext();
 	const hk = await other.newPage();
 	await loginAs(hk, 'tuan@hotel.com');
 	await hk.goto('/rooms');
-	await expect(hk.getByRole('listitem').filter({ hasText: '301' })).toContainText('Dirty');
-	await hk.getByRole('listitem').filter({ hasText: '301' }).getByRole('button', { name: 'Clean' }).click();
-	await expect(hk.getByRole('listitem').filter({ hasText: '301' })).toContainText('Clean');
+	await expect(hk.getByRole('row', { name: /301/ })).toContainText('Dirty');
+	await hk.getByRole('row', { name: /301/ }).getByRole('button', { name: /^Mark clean/ }).click();
+	await expect(hk.getByRole('row', { name: /301/ })).toContainText('Clean');
 	const text = await hk.locator('main').innerText();
 	for (const secret of ['Ana', 'Ben', 'Reyes', 'Carter', 'example.com', '$']) expect(text, secret).not.toContain(secret);
 	await other.close();

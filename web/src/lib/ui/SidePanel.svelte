@@ -3,16 +3,18 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from './Button.svelte';
 
-	type Props = { title: string; wide?: boolean; open?: boolean; dirty?: boolean; onclose?: () => void; children: Snippet; actions?: Snippet };
-	let { title, wide = false, open = $bindable(false), dirty = false, onclose, children, actions }: Props = $props();
+	type Props = { title: string; wide?: boolean; open?: boolean; dirty?: boolean; onclose?: () => void; children: Snippet; actions?: Snippet; meta?: Snippet };
+	let { title, wide = false, open = $bindable(false), dirty = false, onclose, children, actions, meta }: Props = $props();
 	let dialog = $state<HTMLDialogElement>();
 	let asking = $state(false);
+	let opener: HTMLElement | null = null;
 	const titleId = $props.id();
 
 	// The browser's modal dialog traps focus and closes on Escape, like Dialog.
 	$effect(() => {
 		if (!dialog) return;
 		if (open && !dialog.open) {
+			opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			if (typeof dialog.showModal === 'function') dialog.showModal();
 			else dialog.setAttribute('open', '');
 			// The cursor starts in the first field, not on Close.
@@ -28,6 +30,8 @@
 		asking = false;
 		open = false;
 		onclose?.();
+		// Focus goes back to what opened the panel, so keyboard users keep their place.
+		setTimeout(() => opener?.isConnected && opener.focus(), 0);
 	}
 
 	// Unsaved changes are never thrown away without asking.
@@ -48,7 +52,10 @@
 	}}
 >
 	<header>
-		<h2 id={titleId}>{title}</h2>
+		<div class="titles">
+			<h2 id={titleId}>{title}</h2>
+			{#if meta}<div class="meta">{@render meta()}</div>{/if}
+		</div>
 		<Button variant="quiet" icon="close" iconOnly onclick={request}>{t('common.close')}</Button>
 	</header>
 	{#if asking}
@@ -91,7 +98,7 @@
 	}
 	dialog::backdrop {
 		background: var(--color-ink);
-		opacity: 0.4;
+		opacity: 0.25;
 	}
 	@media (max-width: 640px) {
 		dialog {
@@ -108,9 +115,23 @@
 		padding: var(--pad-card);
 		border-block-end: var(--border-width) solid var(--color-divider);
 	}
+	.titles {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-tight);
+		min-inline-size: 0;
+	}
 	h2 {
 		margin: 0;
 		font: var(--font-heading);
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+		color: var(--color-text-muted);
+		font: var(--font-caption);
 	}
 	.ask {
 		display: flex;
@@ -130,7 +151,7 @@
 		flex: 1 1 auto;
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap-group);
+		gap: var(--gap-section);
 		padding: var(--pad-card);
 		overflow-y: auto;
 	}

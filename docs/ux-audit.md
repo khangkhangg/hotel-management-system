@@ -407,3 +407,35 @@ Still open:
 6. The Staff "Deactivate" sits beside "Reset sign-in". It asks first, so no menu was built.
 7. The shell test at 390px failed once in a full run and passed on rerun (timing).
 
+## Round 5: restart with the visual gate (2026-11-24)
+
+Why: rounds 4 to 4e called screens "pass" on green tests, the checker and the checklist. A person pointed out that the side panel and the experience looked bad and still passed. The audit skill now has a visual gate (section 2b): no screen passes without a written answer from a real screenshot. This round restarts the audit from the shared pieces and the persona journeys, in Neo.
+
+### Booking panel as Lan at 1797px (journey: front desk arrival)
+Purpose: everything for one booking, and the one next step.
+Visual gate before: fail. Two filled buttons, "Check in" lost in the middle, equal-weight stack, three big headings, quiet buttons off the left edge, the booking code in the title. It also broke the design system's Detail rule (facts in two columns, related items in tabs).
+Changes and why:
+1. Header holds the guest name, status badge, code and source - the title says who, the line under it says what state.
+2. Tabs Booking, Money, Notes - the long scroll became three short views.
+3. One filled button, pinned in the footer, that follows the situation: Check in, Check out, Confirm payment, or Take payment on the Money tab with a balance - so the next step is always in the same place.
+4. Facts in two columns with one label width, sections with small quiet labels - the eye reads values down one edge.
+5. Money: amounts line up on the right edge, Balance due is the largest figure, and the Take payment form shows only while something is owed.
+6. Cancel risk has a label and reloads after a payment (it showed "Nothing has been paid yet" after paying). Check in is disabled with a reason until a room is assigned.
+7. The alert "Take payment at check-in" opens that guest's booking, not the Arrivals list, and the room confirm names the guest and says "Assign room 101" instead of "Do it".
+Visual gate after: pass on Booking and Money tabs. Notes tab not looked at.
+Not done: phone width of the new panel not looked at by eye.
+
+### Rooms as Tuan at 1797px (journey: housekeeping morning round)
+Purpose: know which rooms to clean first and keep each room's status true.
+Visual gate before: fail. Eye landed on a muted summary line and six identical cards, two buttons on every card (12 on screen), cards styled by the page, no confirmation, and the room type was blank for every room.
+Changes and why:
+1. One table with the rooms to clean first, headed "To clean (n)" - Tuan sees his work before anything else.
+2. One filled button per row that needs cleaning ("Mark clean"), "Needs inspection" beside it, "Mark dirty" only on clean rooms - the buttons that make sense for that state.
+3. "Report problem" on every row opens Issues with that room chosen - one tap, not a room pick.
+4. Every status change shows a toast with Undo - a stray tap on a phone is reversible.
+5. Room type is read from the room types list (the rooms list does not carry it); Issues does the same, so "101 (undefined)" is gone.
+Visual gate after: pass at desktop width, with a note that "Mark dirty" repeats on every clean row. Phone width not looked at by eye.
+
+### Still to redo with the gate
+Shared pieces (table, toast, header, sidebar, promo and lost-and-found panels), then the journeys of Rita, Linh, Daniel and Ana. Everything marked "pass" before this round without a written gate answer counts as not yet passed.
+

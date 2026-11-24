@@ -27,6 +27,7 @@ test('the owner adds an extra and the front desk puts it on a stay', async ({ pa
 	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: /Eva Lindqvist/ }).first().click();
+	await page.getByRole('button', { name: 'Money', exact: true }).click();
 	await page.getByLabel('How many').fill('2');
 	await page.getByRole('button', { name: 'Add to the stay' }).click();
 	await expect(page.getByText('Extra added to the stay.')).toBeVisible();

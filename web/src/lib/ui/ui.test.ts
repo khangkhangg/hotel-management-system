@@ -269,6 +269,16 @@ describe('SidePanel', () => {
 		await vi.waitFor(() => expect(screen.getByLabelText('Code')).toHaveFocus());
 	});
 
+	test('gives focus back to what opened it when it closes', async () => {
+		const opener = document.createElement('button');
+		document.body.append(opener);
+		opener.focus();
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+		await vi.waitFor(() => expect(opener).toHaveFocus());
+		opener.remove();
+	});
+
 	test('closes at once when nothing was changed', async () => {
 		const onclose = vi.fn();
 		render(SidePanel, { title: 'New promo code', open: true, onclose, children: text('Fields') });

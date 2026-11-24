@@ -91,6 +91,7 @@ type alert struct {
 	Action     *struct {
 		Kind, Label string
 		Changes     []string
+		Params      map[string]any
 	}
 }
 
@@ -141,7 +142,7 @@ func TestAnUnassignedArrivalRaisesOneAlertForTheFrontDeskOnly(t *testing.T) {
 	if len(got) != 1 || got[0].CheckKind != "unassigned_arrival" || !strings.Contains(got[0].Reason.Text, "Mai Pham arrives today") || got[0].Action == nil || got[0].Action.Kind != "assign_room" {
 		t.Fatalf("%+v", got)
 	}
-	if !strings.Contains(got[0].Action.Changes[0], "room 101") {
+	if !strings.Contains(got[0].Action.Changes[0], "Mai Pham gets room 101") {
 		t.Fatalf("the preview does not name the room: %+v", got[0].Action)
 	}
 	if n := len(h.of(h.mgr, "unassigned_arrival")) + len(h.alerts(h.keep)); n != 0 {
@@ -227,6 +228,10 @@ func TestUnpaidArrivalAndDeparture(t *testing.T) {
 	}
 	if !strings.Contains(h.alerts(h.desk)[0].Reason.Text, "100.00 USD") {
 		t.Fatalf("%s", h.alerts(h.desk)[0].Reason.Text)
+	}
+	// The fix opens that guest's booking, not the list, so the desk is one click from taking the money.
+	if a := h.alerts(h.desk)[0].Action; a == nil || a.Params["path"] != "/arrivals?reservation="+res {
+		t.Fatalf("%+v", a)
 	}
 	f := func() string {
 		var v struct{ FolioID string }

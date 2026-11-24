@@ -9,6 +9,8 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Field from '#lib/ui/Field.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import CancelRisk from './CancelRisk.svelte';
@@ -33,6 +35,7 @@
 	let rooms = $state<Room[]>([]);
 	let message = $state('');
 	let cancelling = $state(false);
+	let tab = $state('booking');
 	let pick = $state<Record<string, string>>({});
 	let method = $state('cash');
 	let amount = $state('');
@@ -125,57 +128,72 @@
 	}
 
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${r.status})` }));
+	const word = (v: string) => {
+		const w = v.replace('_', ' ');
+		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
+	};
 	const money = (n: number) => formatMoney(n, res?.currency ?? 'USD');
 	const canMoney = $derived(session.effectiveRole !== 'revenue');
+	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: t('panel.tabMoney') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
 </script>
 
-<SidePanel title={res ? `${res.guest.name} · ${res.code}` : t('panel.loading')} wide bind:open onclose={onclose}>
+<SidePanel title={res ? res.guest.name : t('panel.loading')} wide bind:open onclose={onclose}>
+	{#snippet meta()}
+		{#if res}
+			<StatusBadge tone={tones[res.status]}>{statusWords[res.status]}</StatusBadge>
+			<span>{res.code}</span>
+			<span>{t('panel.source', { source: res.source })}</span>
+		{/if}
+	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-
 	{#if res}
-		<section class="block" aria-label={t('panel.booking')}>
-			<p class="line">
-				<StatusBadge tone={tones[res.status]}>{statusWords[res.status]}</StatusBadge>
-				<span class="muted">{t('panel.source', { source: res.source })}</span>
-			</p>
-			{#if res.guest.email || res.guest.phone}
-				<p class="muted">{res.guest.email ?? ''} {res.guest.phone ?? ''}</p>
-			{/if}
+		<Segmented options={tabs} bind:value={tab} />
+
+		{#if tab === 'booking'}
+			<PanelSection title={t('panel.guest')}>
+				<dl class="facts">
+					{#if res.guest.email}<dt>{t('panel.email')}</dt><dd>{res.guest.email}</dd>{/if}
+					{#if res.guest.phone}<dt>{t('panel.phone')}</dt><dd>{res.guest.phone}</dd>{/if}
+				</dl>
+			</PanelSection>
+
 			{#each res.rooms as room (room.id)}
-				<div class="stay">
-					<p class="head">{room.roomTypeName}, {formatDay(room.from)} to {formatDay(room.to)} ({room.nights.length === 1 ? '1 night' : `${room.nights.length} nights`}), {room.adults} adults{room.children ? `, ${room.children} children` : ''}</p>
-					{#if room.roomNumber}
-						<p class="muted">{t('panel.room', { number: room.roomNumber })}</p>
-					{:else if res.status === 'confirmed' || res.status === 'pending'}
+				<PanelSection title={t('panel.stay')}>
+					<dl class="facts">
+						<dt>{t('panel.dates')}</dt>
+						<dd>{formatDay(room.from)} to {formatDay(room.to)} ({room.nights.length === 1 ? '1 night' : `${room.nights.length} nights`})</dd>
+						<dt>{t('booking.roomType')}</dt>
+						<dd>{room.roomTypeName}</dd>
+						<dt>{t('panel.guests')}</dt>
+						<dd>{room.adults} adults{room.children ? `, ${room.children} children` : ''}</dd>
+						{#if room.roomNumber}
+							<dt>{t('panel.chooseRoom')}</dt>
+							<dd>{t('panel.room', { number: room.roomNumber })}</dd>
+						{/if}
+					</dl>
+					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
 							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...typeRooms(room.roomTypeId)]} bind:value={pick[room.id]} />
 							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
-							{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
 						</div>
+						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
 					{/if}
-				</div>
+				</PanelSection>
 			{/each}
-			{#if (res.status === 'confirmed' || res.status === 'pending') && id}<CancelRisk {id} />{/if}
-			<p class="actions">
-				{#if res.status === 'confirmed'}<Button onclick={() => run('check-in', undefined, t('panel.checkedIn'))}>{t('panel.checkIn')}</Button>{/if}
-				{#if res.status === 'pending'}<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>{/if}
-				{#if res.status === 'checked_in'}<Button onclick={() => run('check-out', undefined, t('panel.checkedOut'))}>{t('panel.checkOut')}</Button>{/if}
-			</p>
-			{#if res.status === 'confirmed' || res.status === 'pending'}
-				<div class="apart">
-					<h3>{t('panel.otherActions')}</h3>
-					<p class="actions">
-						{#if res.status === 'confirmed'}<Button variant="quiet" onclick={() => run('no-show', undefined, t('panel.noShow'))}>{t('panel.noShow')}</Button>{/if}
-						<Button variant="quiet" onclick={() => (cancelling = true)}>{t('panel.cancel')}</Button>
-					</p>
-				</div>
-			{/if}
-		</section>
 
-		{#if folio && canMoney}
-			<section class="block" aria-label={t('panel.folio')}>
-				<h3>{t('panel.folio')}</h3>
-				<table>
+			{#if (res.status === 'confirmed' || res.status === 'pending') && id}<CancelRisk {id} {version} />{/if}
+
+			{#if res.status === 'confirmed' || res.status === 'pending'}
+				<PanelSection title={t('panel.otherActions')}>
+					<div class="row">
+						{#if res.status === 'confirmed'}<Button variant="secondary" onclick={() => run('no-show', undefined, t('panel.noShown'))}>{t('panel.noShow')}</Button>{/if}
+						<Button variant="secondary" onclick={() => (cancelling = true)}>{t('panel.cancel')}</Button>
+					</div>
+				</PanelSection>
+			{/if}
+		{:else if tab === 'money' && folio && canMoney}
+			<PanelSection title={t('panel.folio')}>
+				<table class="lines">
 					<tbody>
 						{#each folio.lines as line (line.id)}
 							<tr><td>{line.description}{line.quantity > 1 ? ` × ${line.quantity}` : ''}</td><td class="num">{money(line.amount)}</td></tr>
@@ -188,94 +206,105 @@
 						<tr class="due"><th scope="row">{t('panel.balance')}</th><td class="num">{money(folio.balance)}</td></tr>
 					</tfoot>
 				</table>
+			</PanelSection>
 
-				{#each folio.payments as p (p.id)}
-					<div class="pay">
-						<span>{methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
-						<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{p.status.replace('_', ' ')}</StatusBadge>
-						{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount), status: r.status })}</small>{/each}
-					</div>
-				{/each}
+			{#if folio.payments.length}
+				<PanelSection title={t('panel.payments')}>
+					{#each folio.payments as p (p.id)}
+						<div class="pay">
+							<span>{methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
+							<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{word(p.status)}</StatusBadge>
+							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount), status: r.status })}</small>{/each}
+						</div>
+					{/each}
+				</PanelSection>
+			{/if}
 
-				{#if extras.length}
-					<form class="take" onsubmit={sellExtra}>
-						<Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} · ${money(x.price)}` }))} bind:value={extraId} />
-						<Field label={t('panel.extraQty')} inputmode="numeric" bind:value={extraQty} />
-						<Button type="submit" variant="secondary" disabled={!Number(extraQty)}>{t('panel.addExtra')}</Button>
-					</form>
-				{/if}
-				<form class="take" onsubmit={takePayment}>
+			{#if folio.balance > 0}
+			<PanelSection title={t('panel.takePayment')}>
+				<form id="payment-form" class="take" onsubmit={takePayment}>
 					<Select label={t('panel.method')} options={methods} bind:value={method} />
 					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
 					<Field label={t('panel.note')} bind:value={note} />
-					<Button type="submit" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
 				</form>
-				{#if folio.payments.length}
-					<details>
-						<summary>{t('panel.refund')}</summary>
-						<Field label={t('panel.refundReason')} bind:value={reason} />
-						<p class="actions">
-							{#each folio.payments as p (p.id)}
-								<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status !== 'rejected').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
-							{/each}
-						</p>
-					</details>
-				{/if}
-			</section>
-		{/if}
+				{#if amount.trim() === ''}<small class="muted">{t('panel.enterAmount')}</small>{/if}
+			</PanelSection>
+			{/if}
 
-		<Thread reservationId={res.id} {version} />
+			{#if extras.length}
+				<PanelSection title={t('panel.extra')}>
+					<form class="take" onsubmit={sellExtra}>
+						<Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} />
+						<Field label={t('panel.extraQty')} inputmode="numeric" bind:value={extraQty} />
+						<Button type="submit" variant="secondary" disabled={!Number(extraQty)}>{t('panel.addExtra')}</Button>
+					</form>
+				</PanelSection>
+			{/if}
+
+			{#if folio.payments.length}
+				<details>
+					<summary>{t('panel.refund')}</summary>
+					<Field label={t('panel.refundReason')} bind:value={reason} />
+					<p class="row">
+						{#each folio.payments as p (p.id)}
+							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status !== 'rejected').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
+						{/each}
+					</p>
+				</details>
+			{/if}
+		{:else}
+			{#if id}<Thread reservationId={res.id} {version} />{/if}
+		{/if}
 	{/if}
+	{#snippet actions()}
+		{#if res}
+			{#if tab === 'money' && folio && folio.balance > 0 && canMoney}
+				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
+			{:else if res.status === 'confirmed'}
+				{@const noRoom = res.rooms.some((r) => !r.roomNumber)}
+				{#if noRoom}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
+				<Button disabled={noRoom} onclick={() => run('check-in', undefined, t('panel.checkedIn'))}>{t('panel.checkIn')}</Button>
+			{:else if res.status === 'pending'}
+				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
+			{:else if res.status === 'checked_in'}
+				<Button onclick={() => run('check-out', undefined, t('panel.checkedOut'))}>{t('panel.checkOut')}</Button>
+			{/if}
+		{/if}
+	{/snippet}
 </SidePanel>
 
 {#if cancelling}
 	<Dialog title={t('panel.cancelTitle')} open={true} onclose={() => (cancelling = false)}>
 		<p>{t('panel.cancelBody')}</p>
 		{#snippet actions()}
-			<Button variant="secondary" onclick={() => { cancelling = false; run('cancel', undefined, t('panel.cancelled')); }}>{t('panel.cancelConfirm')}</Button>
+			<Button
+				variant="secondary"
+				onclick={() => {
+					cancelling = false;
+					run('cancel', undefined, t('panel.cancelled'));
+				}}>{t('panel.cancelConfirm')}</Button
+			>
 			<Button onclick={() => (cancelling = false)}>{t('panel.keepBooking')}</Button>
 		{/snippet}
 	</Dialog>
 {/if}
 
 <style>
-	.block {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
-	}
-	h3 {
-		margin: 0;
-		font: var(--font-heading);
-	}
 	p {
 		margin: 0;
 	}
-	.line,
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--gap-related);
-	}
-	.muted {
-		color: var(--color-text-muted);
+	.facts {
+		display: grid;
+		grid-template-columns: var(--label-width) 1fr;
+		gap: var(--space-2) var(--gap-group);
+		margin: 0;
 		font: var(--font-body);
 	}
-	.head {
-		font: var(--font-control);
+	.facts dt {
+		color: var(--color-text-muted);
 	}
-	.stay {
-		padding: var(--space-3);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-tight);
-	}
-	.apart {
-		padding-block-start: var(--gap-related);
-		border-block-start: var(--border-width) solid var(--color-divider);
+	.facts dd {
+		margin: 0;
 	}
 	.assign {
 		display: grid;
@@ -283,26 +312,37 @@
 		align-items: end;
 		gap: var(--gap-related);
 	}
-	table {
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	.muted {
+		color: var(--color-text-muted);
+		font: var(--font-body);
+	}
+	.lines {
 		inline-size: 100%;
 		border-collapse: collapse;
 		font: var(--font-body);
 	}
-	td,
-	th {
+	.lines td,
+	.lines th {
 		padding: var(--space-1) 0;
 		text-align: start;
 		font-weight: var(--font-weight-regular);
 	}
-	.num {
+	.lines .num {
 		text-align: end;
 		font-variant-numeric: tabular-nums;
 	}
 	tfoot tr:first-child > * {
 		border-block-start: var(--border-width) solid var(--color-divider);
+		padding-block-start: var(--space-2);
 	}
 	.due > * {
-		font: var(--font-control);
+		font: var(--font-heading);
+		padding-block-start: var(--space-2);
 	}
 	.pay {
 		display: flex;

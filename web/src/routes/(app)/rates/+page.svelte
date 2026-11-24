@@ -152,6 +152,7 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="rate-form" disabled={price.trim() === ''}>{t('rates.save')}</Button>
+		{#if price.trim() === ''}<small>{t('rates.needPrice')}</small>{/if}
 	{/snippet}
 </SidePanel>
 

@@ -118,6 +118,7 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="booking-form" disabled={saving || !quote?.available || name.trim() === ''}>{t('booking.create')}</Button>
+		{#if name.trim() === ''}<small>{t('booking.needName')}</small>{:else if !quote?.available}<small>{t('booking.needRoom')}</small>{/if}
 	{/snippet}
 </SidePanel>
 

@@ -6,7 +6,7 @@ async function loginAs(page: Page, email: string) {
 	expect(res.status()).toBe(204);
 }
 
-const panel = (page: Page) => page.getByRole('dialog').filter({ has: page.getByText('Activity and team notes') });
+const panel = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
 
 test('the calendar shows the rooms, the bookings and the ones that still need a room', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
@@ -36,6 +36,7 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	await p.getByRole('button', { name: 'Check in' }).click();
 	await expect(p.getByText('Checked in', { exact: true }).first()).toBeVisible();
 
+	await p.getByRole('button', { name: 'Money', exact: true }).click();
 	await expect(p.getByRole('row', { name: /Balance due/ })).toContainText('$120.00');
 	await p.getByLabel('Amount').fill('120');
 	await p.getByRole('button', { name: 'Take payment' }).click();
@@ -43,6 +44,7 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 
 	await p.getByRole('button', { name: 'Check out' }).click();
 	await expect(page.getByText('Checked out. The room is marked dirty.')).toBeVisible();
+	await p.getByRole('button', { name: 'Notes', exact: true }).click();
 	await expect(p.getByText('checked the guest out')).toBeVisible();
 });
 
@@ -58,7 +60,7 @@ test('a booking cannot be made on a full night, and the form says so before savi
 	for (const name of ['One', 'Two']) {
 		await dialog.getByLabel('Guest name').fill(name);
 		await dialog.getByRole('button', { name: 'Create booking' }).click();
-		await page.getByRole('dialog').filter({ has: page.getByText('Activity and team notes') }).getByRole('button', { name: 'Close' }).click();
+		await page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) }).getByRole('button', { name: 'Close' }).click();
 		await page.getByRole('button', { name: 'New booking', exact: true }).click();
 		await dialog.getByLabel('Room type').selectOption({ label: 'Suite' });
 	}
@@ -82,12 +84,14 @@ test('a note tags a colleague, whose bell count rises, and the thread shows it l
 	await second.getByRole('region', { name: 'Bookings without a room' }).getByRole('button', { name: /Ben Carter/ }).click();
 	await expect(panel(second).getByRole('heading', { name: /Ben Carter/ })).toBeVisible();
 
+	await p.getByRole('button', { name: 'Notes', exact: true }).click();
 	await p.getByLabel('Write a note').fill('Please check the deposit @Dan');
 	await p.getByRole('option', { name: /Daniel Tran/ }).click();
 	await p.getByRole('button', { name: 'Add note' }).click();
 	await expect(p.getByText(/Please check the deposit @Daniel Tran/)).toBeVisible();
 
 	// Without a reload, the second browser sees the note and the bell count.
+	await panel(second).getByRole('button', { name: 'Notes', exact: true }).click();
 	await expect(panel(second).getByText(/Please check the deposit/)).toBeVisible({ timeout: 4000 });
 	await expect(second.getByRole('button', { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 4000 });
 	await panel(second).getByRole('button', { name: 'Mark done' }).click();
