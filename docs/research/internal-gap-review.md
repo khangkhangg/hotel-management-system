@@ -333,3 +333,13 @@ Missing means a grep over `api/internal` and `web/src` found nothing relevant.
 - No browser was opened, so screens I did not read in full may differ from what I describe.
 - The endpoint grep was cut near 250 lines. Rate restrictions (min stay, closed to arrival) and cancellation fees may exist in handlers I did not open.
 - "Missing" is strong evidence for passport, invoice, Zalo, WhatsApp, police and door lock, and weaker for derived rates and fees.
+
+## Corrections after review (2026-11-25)
+
+Checked against code and earlier rounds in this session. These change the table above:
+
+- Rate restrictions exist: the Rates screen and `/api/rates` carry minimum nights, closed, closed to arrival and closed to departure. Revenue "close a night, min stay, closed to arrival" is yes, not partly.
+- Cancellation and no-show fees exist: `folio.penaltyLines` charges the fee the rate plan asks for. "Cancel with fee" and "No-show" are yes.
+- The Calendar drag now covers book, move, resize, room change by drag and keyboard (round 5g and 5h); the audit's "Room change: partly" and "Extend stay" rows are older than that.
+- The Messages screen was rebuilt in round 5l (needs-reply first, side panel, booking context); the audit's Messages rows predate it.
+- Click counts are read from code, not measured.
