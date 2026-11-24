@@ -856,5 +856,10 @@
 	"booking.roomDeparture": "Room {n} departure",
 	"guests.contact": "Contact",
 	"guests.notes": "Notes",
-	"guests.bookAgain": "Book again"
+	"guests.bookAgain": "Book again",
+	"payments.toCollect": "Still to collect",
+	"payments.owedOne": "1 guest here today",
+	"payments.owedMany": "{n} guests here today",
+	"payments.seeWhoOwes": "See who owes",
+	"payments.noteDesk": "What was taken today, and what guests still owe."
 }

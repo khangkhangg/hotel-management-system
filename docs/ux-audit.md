@@ -551,3 +551,14 @@ Design system rules: Detail 1 pass after the fix (main action pinned in the pane
 Tests: vitest 181, Playwright 104 pass.
 Open: the list cannot tell two guests with the same name apart (no last stay or stay count column, needs the API); a stay in the panel opens the calendar, not the booking panel; revenue's sidebar has no Guests link although personas.md lists names-only access for revenue (a test for revenue on /guests found no guest rows, so the persona row or the navigation is wrong and needs a decision); phone and tablet not seen by eye.
 
+### Round 5j: revenue and Guests settled, then Payments as Lan (2026-11-25)
+Revenue and Guests: decided that the navigation is right and the persona row was wrong. Revenue sets prices and channels and never needs a guest list or contact details, so docs/personas.md now lists Guests for owner, manager and front desk only, and names Book again as that screen's second action. A nav test guards that revenue cannot open /guests (it passed at once, so it is a guard, not a failing-first test).
+
+Payments as Lan. Persona row: show money taken and refunds waiting; owner and manager decide refunds; front desk sees what was taken. First thing: refunds waiting, then taken today against yesterday; main action: approve or reject (not Lan's).
+Visual gate before (Neo): three stacked cards, the first of them an empty "Refunds waiting" that Lan cannot act on, a subtitle that talks about refunds, and nothing about what guests still owe, which is the cash-up question.
+Four questions: refunds list for front desk (value low when empty, space high, hidden when empty; shown read-only when there are some); refunds list for manager and owner (value high even when empty, kept); Still to collect (new, value high: what guests here today owe, with a link to Arrivals); taken today with methods and yesterday (kept); subtitle (copy fixed for the desk).
+Fixes, each test first: Still to collect tile and "See who owes" link; empty refunds hidden for front desk, kept for manager (guard); desk subtitle.
+Design system rules: Always 1 pass (the money question comes first for this role); Always 8 pass (each figure says what it is: guests here today, payments and yesterday); Cards pass (tiles equal height, 16px radius).
+Tests: vitest 181, Playwright 106 pass. Seen in Neo as Lan: Still to collect $240.00 for 1 guest, Taken today $0.00, no refund card.
+Open: no per-method breakdown or who took each payment for the shift (the API does not return the staff member); the list of payments taken is only today, so a cash-up that spans midnight cannot be done here; phone and tablet not seen by eye; manager and owner Payments not re-checked by eye this round.
+

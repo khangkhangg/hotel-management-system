@@ -35,7 +35,7 @@ Roles: O owner, M manager, F front desk, R revenue, H housekeeping.
 | Activity | Show who changed what and when, so nothing is a surprise. | O, M | O: be informed of staff changes. | Latest changes, grouped by day | Search and filter |
 | Payments | Show money taken and refunds waiting for a decision. | O, M, F | M and O: decide refunds. F: see what was taken. | Refunds waiting, then taken today against yesterday | Approve or reject |
 | Arrivals | List who arrives and leaves today and take them through check-in and out. | M, F | F: check-in in under a minute. | Arrivals with no room or unpaid balance | Check in |
-| Guests | Find a guest and see their stays. | O, M, F, R (names only) | F: find a guest fast. | Search box | Open a guest |
+| Guests | Find a guest, see their stays, reach them and book them again. | O, M, F | F: find a guest fast, contact them, book a returning guest. | Search box, focused | Open a guest, Book again |
 | Messages | Answer guests. | O, M, F | F: reply. | Unread first | Reply |
 | Issues | Track faults in rooms and block rooms that cannot be sold. | O, M, H | H: report. M: see what is stuck. | Open issues, oldest first | Report a problem |
 | Extras | Define and sell add-ons. | O, M, F | F: sell an extra. | List of extras | Add extra |

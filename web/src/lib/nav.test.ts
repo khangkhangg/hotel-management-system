@@ -64,7 +64,7 @@ describe('more screens', () => {
 	test('a role with no extra screens is still refused the others', () => {
 		expect(allowed('front_desk', '/rates')).toBe(false);
 		expect(allowed('housekeeping', '/guests')).toBe(false);
-		expect(allowed('revenue', '/payments')).toBe(false);
+		expect(allowed('revenue', '/payments')).toBe(false); expect(allowed('revenue', '/guests')).toBe(false); // docs/personas.md: revenue never works from a guest list
 	});
 
 	test('a screen is never in a role menu and in its more list at once', () => {

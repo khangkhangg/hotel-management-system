@@ -2,6 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import type { CalendarData } from '#lib/booking/types.ts';
 	import { goto } from '$app/navigation';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -19,6 +20,8 @@
 	let data = $state<{ payments: Pay[]; pendingRefunds: Waiting[]; totals: Record<string, number> }>({ payments: [], pendingRefunds: [], totals: {} });
 	let loaded = $state(false);
 	let yesterday = $state<number | null>(null);
+	// What guests here today still owe: the front desk's cash-up question, and a way to the people who owe it.
+	let owed = $state<{ amount: number; guests: number; currency: string } | null>(null);
 	let message = $state('');
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
 	const currency = $derived(data.payments[0]?.currency ?? 'USD');
@@ -32,6 +35,9 @@
 			// The headline number says what it is compared with.
 			const before = await api.get<typeof data>(`/api/payments?from=${addDays(today, -1)}&to=${today}`);
 			yesterday = Object.values(before.totals).reduce((a, b) => a + b, 0);
+			const cal = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
+			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
+			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -68,18 +74,22 @@
 
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('payments.title')} note={t('payments.note')} />
+<PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')} />
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 <div class="tiles">
+		{#if owed}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
 	<StatTile label={t('payments.takenToday')} value={formatMoney(total, currency)} note={yesterday === null ? t('payments.count', { n: data.payments.length }) : `${t('payments.count', { n: data.payments.length })} · ${t('payments.vsYesterday', { amount: formatMoney(yesterday, currency) })}`} />
 	{#each Object.entries(data.totals) as [method, amount] (method)}
 		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={t('payments.today')} />
 	{/each}
 </div>
 
+{#if owed && owed.guests}<p class="muted"><a href="/arrivals">{t('payments.seeWhoOwes')}</a></p>{/if}
+
 {#if loaded}
-	<Section title={t('payments.waiting')}>
+	{#if canApprove || data.pendingRefunds.length}
+		<Section title={t('payments.waiting')}>
 		<DataTable flush label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
@@ -96,6 +106,7 @@
 			{#snippet empty()}<p class="muted">{t('payments.noRefunds')}</p>{/snippet}
 		</DataTable>
 	</Section>
+		{/if}
 
 	<Section title={t('payments.list')}>
 		<DataTable flush label={t('payments.list')} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
@@ -116,6 +127,9 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
 		gap: var(--gap-group);
+	}
+	.muted a {
+		color: var(--color-action-ink);
 	}
 	.muted {
 		margin: 0;
