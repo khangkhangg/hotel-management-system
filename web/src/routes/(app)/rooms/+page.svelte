@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -184,7 +185,7 @@
 
 <SidePanel title={t('rooms.addRoom')} bind:open={roomOpen}>
 	<form id="room-form" class="stack" onsubmit={addRoom}>
-		<Select label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} bind:value={roomType} />
+		<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={roomType} onchange={(id) => (roomType = id)} />
 		<Field label={t('rooms.number')} bind:value={number} />
 		<Field label={t('rooms.floorLabel')} inputmode="numeric" bind:value={floor} />
 	</form>

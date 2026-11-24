@@ -439,3 +439,25 @@ Visual gate after: pass at desktop width, with a note that "Mark dirty" repeats 
 ### Still to redo with the gate
 Shared pieces (table, toast, header, sidebar, promo and lost-and-found panels), then the journeys of Rita, Linh, Daniel and Ana. Everything marked "pass" before this round without a written gate answer counts as not yet passed.
 
+### Round 5b: design system rule tables (measured in Neo, 2026-11-24)
+Method: each screen is opened in Neo, measured or inspected in the live page, and checked by rule number against docs/design-system.md. The tables below are the only screens checked this way so far. Every other screen is still "not yet passed".
+
+Shared components, measured on Channels and Rooms:
+| Rule | Result | Evidence |
+| --- | --- | --- |
+| 1 Radius: card 16, control 12, badge full, rows 0 | pass after fix | Section was 8px, now 16px; inputs, selects, buttons 12px; badge 999px; rows 0 |
+| 1 Type scale 12, 14, 16, 20, 28 | pass | sizes on screen 20, 14, 12 |
+| 2 Controls 36px in tables, 44px elsewhere | pass after fix | table buttons now 36px; inputs 44px |
+| 2 Input text 14px on desktop, 16px on touch | pass after fix | desktop inputs measured 16px; new token override at 1024px |
+| 3 List 3 Rows 40 or 52px | pass | 52px plus 1px border |
+| 4 Always 11 Header and content on one left edge | pass | both at 264px |
+| 5 Avoid 5 More than 3 text sizes | fail on Channels before the input fix (20, 16, 14, 12) | now 3 on desktop |
+| 5 Avoid 12 No dropdown for 5 options or fewer | fixed in New booking, Promo codes and the payment method | new shared Choice: buttons up to 5, dropdown above, plain text for one |
+
+Rooms as Tuan: 1 Radius pass, 2 Controls 36px pass, 3 List 8 Group by purpose pass ("To clean (n)" first), 3 List 1 Column order fail (status should follow the main column), Toast pass, Empty state n/a.
+New booking as Lan: Form 1 side panel pass, Form 3 sections (Stay, Guest, Price) fixed, Form 4 defaults pass, Form 6 Save bar and reason on one row fixed, Form 7 effect before saving pass ("1 night, $120.00. Available."), Avoid 12 fixed.
+Booking panel as Lan: Detail 2 two-column facts pass, Detail 3 tabs with counts fixed (Money shows the number of payments; Notes has no count yet), Detail 5 money first fixed (balance due in the header), Detail 1 main action in the header fail by decision (it is pinned in the footer because the panel scrolls; the doc should say so), "Other actions" is outlined buttons, not a More menu (no menu component yet).
+Promo codes, Set rates, Price suggestions, Channels: Form 3 sections pass, Form 7 effect pass on Set rates, Cards 1 no cards for records pass after the table change, Section card CSS now shared, Toast and Empty state pass. Channels still has no step indicator, and Set rates stays in the Rates header without a count.
+Copy (no-ai-slop): "The first night is $120.00 now" repeated "now", now "Currently $120.00"; column "Now to suggested" now "Now and suggested". ai-design-check: no findings.
+Playwright is run only as a regression suite after Neo; it is not evidence for any rule above.
+

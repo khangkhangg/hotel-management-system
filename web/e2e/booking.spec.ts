@@ -53,7 +53,7 @@ test('a booking cannot be made on a full night, and the form says so before savi
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
-	await dialog.getByLabel('Room type').selectOption({ label: 'Suite' });
+	await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Suite' }).click();
 	await dialog.getByLabel('Guest name').fill('Suite Seeker');
 	await expect(dialog.getByText('Available.')).toBeVisible();
 	// Two suites exist: take both, and the third is refused.
@@ -62,7 +62,7 @@ test('a booking cannot be made on a full night, and the form says so before savi
 		await dialog.getByRole('button', { name: 'Create booking' }).click();
 		await page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) }).getByRole('button', { name: 'Close' }).click();
 		await page.getByRole('button', { name: 'New booking', exact: true }).click();
-		await dialog.getByLabel('Room type').selectOption({ label: 'Suite' });
+		await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Suite' }).click();
 	}
 	await dialog.getByLabel('Guest name').fill('Three');
 	await expect(dialog.getByText('No room is left on one of those nights.')).toBeVisible();

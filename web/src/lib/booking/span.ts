@@ -18,3 +18,12 @@ export function lastMonth(today: string) {
 	const [y, m] = prevFrom.split('-').map(Number);
 	return { from: prevFrom, to: addDays(`${y}-${String(m).padStart(2, '0')}-01`, new Date(Date.UTC(y, m, 0)).getUTCDate() - 1) };
 }
+
+/** The Friday and Saturday nights of a weekend, the end day not counted. 'this' is the one still to come, 'next' the one after. */
+export function weekend(today: string, which: 'this' | 'next') {
+	const day = new Date(`${today}T00:00:00Z`).getUTCDay();
+	const friday = day === 6 ? addDays(today, -1) : addDays(today, (5 - day + 7) % 7);
+	const start = which === 'this' ? friday : addDays(friday, 7);
+	return { from: start < today ? today : start, to: addDays(start, 2) };
+}
+

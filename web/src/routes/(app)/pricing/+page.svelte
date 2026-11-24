@@ -6,6 +6,10 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
@@ -29,7 +33,6 @@
 	let cName = $state('');
 	let cPrice = $state('');
 	let message = $state('');
-	let ok = $state('');
 	let busy = $state(false);
 	let loaded = $state(false);
 
@@ -78,12 +81,12 @@
 	});
 
 	async function run(f: () => Promise<void>, done: string) {
-		message = ok = '';
+		message = '';
 		busy = true;
 		try {
 			await f();
 			await load();
-			ok = done;
+			toasts.show(done);
 		} catch (e) {
 			message = errorText(e);
 		} finally {
@@ -91,6 +94,11 @@
 		}
 	}
 
+	const columns = [
+		{ id: 'nights', label: t('pricing.colNights'), value: (g: Group) => g.roomType, priority: 'main' as const },
+		{ id: 'price', label: t('pricing.colPrice'), value: (g: Group) => `${formatMoney(g.current, currency)} → ${formatMoney(g.price, currency)}`, priority: 'status' as const, align: 'end' as const },
+		{ id: 'why', label: t('pricing.colWhy'), value: (g: Group) => g.reasons.join(' '), priority: 'detail' as const }
+	];
 	const apply = () =>
 		run(
 			() => api.post('/api/price-suggestions/apply', { changes: groups.filter((g) => picked[g.key]).flatMap((g) => g.nights.map((s) => ({ ratePlanId: s.ratePlanId, date: s.date, price: s.price }))) }),
@@ -126,83 +134,90 @@
 
 <svelte:head><title>{t('pricing.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('pricing.title')} note={t('pricing.note')} />
+<PageHeader title={t('pricing.title')} note={t('pricing.note')}>
+	{#snippet primary()}{#if loaded && suggestions.length}<Button disabled={busy || !chosen} onclick={apply}>{t('pricing.apply')}{chosen ? ` (${chosen})` : ''}</Button>{/if}{/snippet}
+</PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-{#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}
-	<section class="card">
-		<h2>{t('pricing.suggestions')}</h2>
+	<Section title={t('pricing.suggestions')}>
 		{#if suggestions.length === 0}
 			<p class="muted">{t('pricing.noSuggestions')}</p>
 		{:else}
-			<ul class="rows">
-				{#each groups as g (g.key)}
-					<li>
+			<DataTable flush label={t('pricing.suggestions')} rows={groups} {columns} rowKey={(g) => g.key}>
+				{#snippet cell(g, column)}
+					{#if column.id === 'nights'}
 						<Checkbox label={g.from === g.to ? `${formatDay(g.from)} · ${g.roomType}` : t('pricing.range', { from: formatDay(g.from), to: formatDay(g.to), roomType: g.roomType, count: g.nights.length })} bind:checked={picked[g.key]} />
-						<p><strong>{formatMoney(g.current, currency)}</strong> → <strong>{formatMoney(g.price, currency)}</strong> <span class="muted">{t('pricing.occupancy', { percent: Math.round(g.nights[0].occupancy * 100) })}</span></p>
+					{:else if column.id === 'price'}
+						<strong>{column.value(g)}</strong>
+					{:else}
 						<ul class="reasons">
 							{#each g.reasons as r (r)}<li>{r}</li>{/each}
 						</ul>
-					</li>
-				{/each}
-			</ul>
-			<div class="row"><Button disabled={busy} onclick={apply}>{t('pricing.apply')}{chosen ? ` (${chosen})` : ''}</Button></div>
+					{/if}
+				{/snippet}
+			</DataTable>
 			<p class="muted">{t('pricing.applyNote')}</p>
 		{/if}
-	</section>
+	</Section>
 
-	<section class="card">
-		<h2>{t('pricing.limits')}</h2>
-		<p class="muted">{t('pricing.limitsNote', { currency })}</p>
+	<Section title={t('pricing.limits')} note={t('pricing.limitsNote', { currency })}>
 		{#each roomTypes as rt (rt.id)}
 			<div class="limit">
 				<strong>{rt.name}</strong>
-				<Field label={t('pricing.floor')} inputmode="decimal" bind:value={limits[rt.id].floor} />
-				<Field label={t('pricing.ceiling')} inputmode="decimal" bind:value={limits[rt.id].ceiling} />
-				<div class="row"><Button variant="secondary" disabled={busy} onclick={() => saveLimit(rt)}>{t('common.save')}</Button></div>
+				<FormGrid>
+					<Field label={t('pricing.floor')} inputmode="decimal" bind:value={limits[rt.id].floor} />
+					<Field label={t('pricing.ceiling')} inputmode="decimal" bind:value={limits[rt.id].ceiling} />
+				</FormGrid>
+				<div><Button variant="secondary" disabled={busy} onclick={() => saveLimit(rt)}>{t('common.save')}</Button></div>
 			</div>
 		{/each}
-	</section>
+	</Section>
 
-	<form class="card" onsubmit={addCompetitor}>
-		<h2>{t('pricing.competitors')}</h2>
-		<p class="muted">{t('pricing.competitorsNote')}</p>
-		<Field label={t('pricing.cDate')} type="date" bind:value={cDate} />
-		<Field label={t('pricing.cName')} bind:value={cName} />
-		<Field label={t('pricing.cPrice', { currency })} inputmode="decimal" bind:value={cPrice} />
-		<div class="row"><Button type="submit" disabled={busy}>{t('pricing.addCompetitor')}</Button></div>
+	<Section title={t('pricing.competitors')} note={t('pricing.competitorsNote')}>
+		<form onsubmit={addCompetitor}>
+			<FormGrid>
+				<Field label={t('pricing.cDate')} type="date" bind:value={cDate} />
+				<Field label={t('pricing.cName')} bind:value={cName} />
+				<Field label={t('pricing.cPrice', { currency })} inputmode="decimal" bind:value={cPrice} />
+			</FormGrid>
+			<div class="row"><Button type="submit" disabled={busy}>{t('pricing.addCompetitor')}</Button></div>
+		</form>
 		{#if competitors.length}
 			<ul class="rows">
 				{#each competitors as c (c.id)}
-					<li class="inline">
+					<li>
 						<span>{c.date} · {c.name} · {formatMoney(c.price, currency)}</span>
 						<Button variant="quiet" disabled={busy} onclick={() => removeCompetitor(c)}>{t('yield.remove')}</Button>
 					</li>
 				{/each}
 			</ul>
 		{/if}
-	</form>
+	</Section>
 {/if}
 
 <style>
-	h2 {
-		margin: 0;
-		font: var(--font-heading);
-	}
 	p {
 		margin: 0;
 	}
-	.card {
+	.muted {
+		color: var(--color-text-muted);
+	}
+	.reasons {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+	}
+	.limit {
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-related);
-		max-inline-size: var(--page-width);
-		padding: var(--space-4);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		font: var(--font-body);
+	}
+	.row {
+		padding-block-start: var(--gap-related);
 	}
 	.rows {
 		list-style: none;
@@ -212,35 +227,12 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 	}
-	.rows > li {
+	.rows li {
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		padding: var(--space-3);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-	}
-	.rows > li.inline {
-		flex-direction: row;
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: center;
-	}
-	.reasons {
-		margin: 0;
-		padding-inline-start: var(--space-6);
-	}
-	.limit {
-		display: flex;
-		flex-direction: column;
 		gap: var(--gap-related);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--gap-related);
-	}
-	.muted {
-		color: var(--color-text-muted);
+		font: var(--font-body);
 	}
 </style>

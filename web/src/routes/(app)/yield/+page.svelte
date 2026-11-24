@@ -137,7 +137,7 @@
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 <Section title={t('yield.rules')}>
-	<DataTable label={t('yield.rules')} rows={rules} columns={ruleColumns} rowKey={(r) => r.id} {marked}>
+	<DataTable flush label={t('yield.rules')} rows={rules} columns={ruleColumns} rowKey={(r) => r.id} {marked}>
 		{#snippet cell(r, column)}
 			{#if column.id === 'status'}
 				<StatusBadge tone={r.active ? 'success' : 'neutral'}>{column.value(r)}</StatusBadge>
@@ -158,7 +158,7 @@
 
 <Section title={t('yield.parity')}>
 	<p class="muted">{parity.length === 0 ? t('yield.parityNone') : t('yield.parityNote')}</p>
-	<DataTable label={t('yield.parity')} rows={parity.slice(0, 30)} columns={parityColumns} rowKey={(p) => p.date + p.roomType}>
+	<DataTable flush label={t('yield.parity')} rows={parity.slice(0, 30)} columns={parityColumns} rowKey={(p) => p.date + p.roomType}>
 		{#snippet cell(p, column)}
 			{#if column.id === 'status'}
 				<StatusBadge tone={p.status === 'channel_higher' ? 'neutral' : 'warning'}>{column.value(p)}</StatusBadge>

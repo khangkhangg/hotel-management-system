@@ -10,7 +10,7 @@
 <style>
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
 		align-items: end;
 		gap: var(--gap-related);
 	}

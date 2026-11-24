@@ -15,14 +15,15 @@
 		marked?: string;
 		empty?: Snippet;
 		cell?: Snippet<[T, Column]>;
+		flush?: boolean;
 	};
-	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell }: Props = $props();
+	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false }: Props = $props();
 </script>
 
 {#if rows.length === 0}
 	{#if empty}<div class="empty">{@render empty()}</div>{/if}
 {:else}
-	<div class="wrap">
+	<div class="wrap" data-flush={flush ? 'true' : undefined}>
 		<table aria-label={label}>
 			<thead>
 				<tr>
@@ -69,6 +70,11 @@
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-card);
 		background: var(--color-surface);
+	}
+	.wrap[data-flush='true'] {
+		border: 0;
+		border-radius: 0;
+		background: transparent;
 	}
 	table {
 		inline-size: 100%;
@@ -125,6 +131,12 @@
 	@media (hover: hover) {
 		tbody tr:hover td {
 			background: var(--color-button-quiet-bg-hover);
+		}
+	}
+	@media (min-width: 640px) {
+		td :global(.button.button) {
+			min-block-size: var(--control-height-compact);
+			block-size: var(--control-height-compact);
 		}
 	}
 	.empty {

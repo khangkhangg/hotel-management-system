@@ -42,7 +42,7 @@
 		inline-size: min(var(--form-width), calc(100% - 2 * var(--space-4)));
 		padding: var(--pad-card);
 		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-lg);
+		border-radius: var(--radius-panel);
 		background: var(--color-surface);
 		color: var(--color-text);
 		box-shadow: var(--shadow-float);

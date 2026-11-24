@@ -18,7 +18,7 @@
 		gap: var(--gap-tight);
 		padding: var(--pad-card);
 		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-lg);
+		border-radius: var(--radius-card);
 		background: var(--color-surface);
 		color: var(--color-text);
 	}

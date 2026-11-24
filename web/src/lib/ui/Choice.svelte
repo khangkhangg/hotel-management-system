@@ -1,0 +1,41 @@
+<script lang="ts">
+	import Segmented from './Segmented.svelte';
+	import Select from './Select.svelte';
+
+	type Option = { id: string; label: string };
+	type Props = { label: string; options: Option[]; value: string; onchange: (id: string) => void };
+	let { label, options, value, onchange }: Props = $props();
+	const labelId = $props.id();
+</script>
+
+<!-- Design system, Avoid 12: no dropdown for 5 options or fewer. One option is a fact, not a choice. -->
+{#if options.length > 5}
+	<Select {label} {options} {value} {onchange} />
+{:else}
+	<div class="choice" role="group" aria-labelledby={labelId}>
+		<span id={labelId} class="label">{label}</span>
+		{#if options.length === 1}
+			<span class="fact">{options[0].label}</span>
+		{:else}
+			<Segmented {options} {value} {onchange} />
+		{/if}
+	</div>
+{/if}
+
+<style>
+	.choice {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-tight);
+	}
+	.label {
+		font: var(--font-label);
+		color: var(--color-text-subtle);
+	}
+	.fact {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--control-height);
+		font: var(--font-body);
+	}
+</style>

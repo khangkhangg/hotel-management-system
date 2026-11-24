@@ -15,6 +15,8 @@ import Segmented from './Segmented.svelte';
 import SidePanel from './SidePanel.svelte';
 import SearchBox from './SearchBox.svelte';
 import FilterChips from './FilterChips.svelte';
+import EmptyState from './EmptyState.svelte';
+import Choice from './Choice.svelte';
 import Toaster from './Toaster.svelte';
 import { toasts } from './toast.svelte.ts';
 import DataTable from './DataTable.svelte';
@@ -398,6 +400,11 @@ describe('DataTable', () => {
 		expect(header.querySelector('.visually-hidden')).not.toBeNull();
 	});
 
+	test('a table inside a card drops its own border, so there is no card in a card', () => {
+		const { container } = render(Table, { ...base, flush: true });
+		expect(container.querySelector('.wrap')).toHaveAttribute('data-flush', 'true');
+	});
+
 	test('numbers align to the end', () => {
 		render(Table, base);
 		expect(screen.getByText('120.00').closest('td')).toHaveAttribute('data-align', 'end');
@@ -443,3 +450,46 @@ describe('Toaster', () => {
 		expect(screen.getByText('two')).toBeInTheDocument();
 	});
 });
+
+describe('EmptyState', () => {
+	test('names what belongs here, says what to do, and offers the one action', () => {
+		render(EmptyState, { title: 'No promo codes yet', text: 'A code takes money off a stay.', action: text('New code') });
+		expect(screen.getByRole('heading', { name: 'No promo codes yet' })).toBeInTheDocument();
+		expect(screen.getByText('A code takes money off a stay.')).toBeInTheDocument();
+		expect(screen.getByText('New code')).toBeInTheDocument();
+	});
+
+	test('works without an action', () => {
+		render(EmptyState, { title: 'Nothing here' });
+		expect(screen.getByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+	});
+});
+
+describe('Choice', () => {
+	const few = [
+		{ id: 'a', label: 'Alpha' },
+		{ id: 'b', label: 'Beta' }
+	];
+	const many = Array.from({ length: 6 }, (_, i) => ({ id: `o${i}`, label: `Option ${i}` }));
+
+	test('shows 5 options or fewer as buttons you can see, under a label', async () => {
+		const onchange = vi.fn();
+		render(Choice, { label: 'Room type', options: few, value: 'a', onchange });
+		expect(screen.getByRole('group', { name: 'Room type' })).toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Beta' }));
+		expect(onchange).toHaveBeenCalledWith('b');
+	});
+
+	test('shows more than 5 options as a dropdown', () => {
+		render(Choice, { label: 'Room type', options: many, value: 'o0', onchange: vi.fn() });
+		expect(screen.getByRole('combobox', { name: 'Room type' })).toBeInTheDocument();
+	});
+
+	test('shows a single option as plain text, not a control', () => {
+		render(Choice, { label: 'Rate plan', options: [{ id: 'f', label: 'Flexible' }], value: 'f', onchange: vi.fn() });
+		expect(screen.getByText('Flexible')).toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+		expect(screen.queryByRole('button')).not.toBeInTheDocument();
+	});
+});
+

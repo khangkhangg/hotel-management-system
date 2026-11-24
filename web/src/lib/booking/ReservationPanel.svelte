@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -134,7 +135,7 @@
 	};
 	const money = (n: number) => formatMoney(n, res?.currency ?? 'USD');
 	const canMoney = $derived(session.effectiveRole !== 'revenue');
-	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: t('panel.tabMoney') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
+	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: folio.payments.length ? `${t('panel.tabMoney')} (${folio.payments.length})` : t('panel.tabMoney') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
 </script>
 
 <SidePanel title={res ? res.guest.name : t('panel.loading')} wide bind:open onclose={onclose}>
@@ -143,6 +144,7 @@
 			<StatusBadge tone={tones[res.status]}>{statusWords[res.status]}</StatusBadge>
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: res.source })}</span>
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : t('panel.paidInFull')}</strong>{/if}
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -150,12 +152,14 @@
 		<Segmented options={tabs} bind:value={tab} />
 
 		{#if tab === 'booking'}
-			<PanelSection title={t('panel.guest')}>
+			{#if res.guest.email || res.guest.phone}
+				<PanelSection title={t('panel.guest')}>
 				<dl class="facts">
 					{#if res.guest.email}<dt>{t('panel.email')}</dt><dd>{res.guest.email}</dd>{/if}
 					{#if res.guest.phone}<dt>{t('panel.phone')}</dt><dd>{res.guest.phone}</dd>{/if}
 				</dl>
 			</PanelSection>
+			{/if}
 
 			{#each res.rooms as room (room.id)}
 				<PanelSection title={t('panel.stay')}>
@@ -223,7 +227,7 @@
 			{#if folio.balance > 0}
 			<PanelSection title={t('panel.takePayment')}>
 				<form id="payment-form" class="take" onsubmit={takePayment}>
-					<Select label={t('panel.method')} options={methods} bind:value={method} />
+					<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
 					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
 					<Field label={t('panel.note')} bind:value={note} />
 				</form>
@@ -292,6 +296,10 @@
 <style>
 	p {
 		margin: 0;
+	}
+	.due-line {
+		color: var(--color-text);
+		font: var(--font-body-strong);
 	}
 	.facts {
 		display: grid;

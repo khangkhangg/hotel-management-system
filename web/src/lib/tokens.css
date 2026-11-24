@@ -254,6 +254,13 @@
 	--color-action-wash: var(--brand-wash);
 }
 
+/* Design system, screen sizes: input text is 16px on touch widths so iOS does not zoom, and 14px on desktop. */
+@media (min-width: 1024px) {
+	:root {
+		--font-input: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-sm) var(--font-family);
+	}
+}
+
 /* Density is a per-person setting. Set data-density="compact" on the root. */
 [data-density="compact"] {
 	--row-height: var(--row-height-compact);

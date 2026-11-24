@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { page } from '$app/state';
-	import { addDays, formatDay, rangeDays, weekday } from '#lib/booking/dates.ts';
+	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
 	import { foldRuns } from '#lib/booking/runs.ts';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
+	import { weekend } from '#lib/booking/span.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -23,7 +27,6 @@
 	let plan = $state('');
 	let rates = $state<Rate[]>([]);
 	let message = $state('');
-	let ok = $state('');
 	let open = $state(false);
 	let from = $state(today);
 	let to = $state(addDays(today, 7));
@@ -35,6 +38,15 @@
 	const currency = $derived(session.currency);
 
 	const days = rangeDays(today, DAYS);
+	// The effect of the change is said before it is saved: how many nights, at what price, and what the first night costs now.
+	const effectLine = $derived.by(() => {
+		const cents = parseMoney(price, currency);
+		const n = daysBetween(from, to);
+		if (!cents || n < 1) return '';
+		const now = byDate[from]?.price;
+		const key = n === 1 ? 'rates.effect.one' : 'rates.effect';
+		return t(now ? `${key}Now` : key, { n, price: formatMoney(cents, currency), now: formatMoney(now ?? 0, currency) });
+	});
 	const byDate = $derived(Object.fromEntries(rates.map((r) => [r.date, r])));
 	const rulesOf = (r: Rate) => [r.minNights, r.closed, r.closedToArrival, r.closedToDeparture, r.suspicious].join();
 	const runs = $derived(foldRuns(days, (d) => byDate[d] ?? null, (a, b) => (a && b ? a.price === b.price && rulesOf(a) === rulesOf(b) : a === b)));
@@ -52,6 +64,11 @@
 		if (plan) load();
 	});
 
+	// A weekend is the Friday and Saturday nights, so the person does not work the dates out.
+	function pickWeekend(which: 'this' | 'next') {
+		({ from, to } = weekend(session.today, which));
+	}
+
 	async function load() {
 		try {
 			rates = await api.get<Rate[]>(`/api/rates?ratePlanId=${plan}&from=${today}&to=${addDays(today, DAYS)}`);
@@ -62,7 +79,7 @@
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		message = ok = '';
+		message = '';
 		const cents = parseMoney(price, currency);
 		if (cents === null) {
 			message = t('panel.badAmount');
@@ -80,7 +97,7 @@
 				closedToDeparture
 			});
 			open = false;
-			ok = r.suspicious.length ? t('rates.suspicious', { dates: r.suspicious.map(formatDay).join(', ') }) : t('rates.saved');
+			toasts.show(r.suspicious.length ? t('rates.suspicious', { dates: r.suspicious.map(formatDay).join(', ') }) : t('rates.saved'));
 			await load();
 		} catch (e) {
 			message = errorText(e);
@@ -96,7 +113,6 @@
 </PageHeader>
 
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-{#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if plans.length === 0}
 	<p class="muted">{t('rates.noPlans')} <a href="/rate-plans">{t('rate-plans.title')}</a></p>
@@ -116,7 +132,7 @@
 				{#each runs as run (run.from)}
 					{@const r = run.value}
 					<tr>
-						<th scope="row">{run.n === 1 ? `${weekday(run.from)} ${formatDay(run.from)}` : t('rates.range', { from: formatDay(run.from), to: formatDay(run.to), n: run.n })}</th>
+						<th scope="row">{run.n === 1 ? `${weekday(run.from)} ${formatDay(run.from)}` : t('rates.range', { from: `${weekday(run.from)} ${formatDay(run.from)}`, to: `${weekday(run.to)} ${formatDay(run.to)}`, n: run.n })}</th>
 						<td class="num">{r ? formatMoney(r.price, currency) : '–'}</td>
 						<td>
 							{#if !r}<span class="muted">{t('rates.none')}</span>
@@ -137,22 +153,37 @@
 	</div>
 {/if}
 
-<SidePanel title={t('rates.set')} bind:open>
-	<form id="rate-form" class="stack" onsubmit={save}>
-		<div class="pair">
-			<Field label={t('rates.from')} type="date" bind:value={from} />
-			<Field label={t('rates.to')} type="date" bind:value={to} />
-		</div>
-		<Field label={t('rates.pricePerNight')} inputmode="decimal" bind:value={price} />
-		<Field label={t('rates.minimum')} inputmode="numeric" bind:value={minNights} />
-		<Checkbox label={t('rates.closedLabel')} bind:checked={closed} />
-		<Checkbox label={t('rates.ctaLabel')} bind:checked={closedToArrival} />
-		<Checkbox label={t('rates.ctdLabel')} bind:checked={closedToDeparture} />
+<SidePanel title={t('rates.set')} bind:open dirty={price.trim() !== ''}>
+	<form id="rate-form" onsubmit={save}>
+		<PanelSection title={t('rates.sectionNights')}>
+			<div class="quick">
+				<Button variant="secondary" onclick={() => pickWeekend('this')}>{t('rates.thisWeekend')}</Button>
+				<Button variant="secondary" onclick={() => pickWeekend('next')}>{t('rates.nextWeekend')}</Button>
+			</div>
+			<FormGrid>
+				<Field label={t('rates.from')} type="date" bind:value={from} />
+				<Field label={t('rates.to')} type="date" bind:value={to} />
+			</FormGrid>
+		</PanelSection>
+		<PanelSection title={t('rates.sectionPrice')}>
+			<FormGrid>
+				<Field label={t('rates.pricePerNight')} inputmode="decimal" bind:value={price} />
+			</FormGrid>
+			{#if effectLine}<p class="hint" role="status">{effectLine}</p>{/if}
+		</PanelSection>
+		<PanelSection title={t('rates.sectionRules')}>
+			<FormGrid>
+				<Field label={t('rates.minimum')} inputmode="numeric" bind:value={minNights} />
+			</FormGrid>
+			<Checkbox label={t('rates.closedLabel')} bind:checked={closed} />
+			<Checkbox label={t('rates.ctaLabel')} bind:checked={closedToArrival} />
+			<Checkbox label={t('rates.ctdLabel')} bind:checked={closedToDeparture} />
+		</PanelSection>
 	</form>
 	{#snippet actions()}
+		{#if price.trim() === ''}<small>{t('rates.needPrice')}</small>{/if}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="rate-form" disabled={price.trim() === ''}>{t('rates.save')}</Button>
-		{#if price.trim() === ''}<small>{t('rates.needPrice')}</small>{/if}
 	{/snippet}
 </SidePanel>
 
@@ -160,9 +191,19 @@
 	.pick {
 		max-inline-size: var(--form-width);
 	}
-	.pair {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
+	.quick {
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	#rate-form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-section);
+	}
+	.hint {
+		margin: 0;
+		color: var(--color-text-muted);
+		font: var(--font-body);
 	}
 </style>

@@ -157,11 +157,18 @@
 	}
 	footer {
 		display: flex;
-		flex-wrap: wrap;
+		align-items: center;
 		justify-content: flex-end;
 		gap: var(--gap-related);
 		padding: var(--pad-card);
 		border-block-start: var(--border-width) solid var(--color-divider);
 		background: var(--color-surface);
+	}
+	footer :global(small) {
+		flex: 1 1 0;
+		min-inline-size: 0;
+		margin-inline-end: auto;
+		color: var(--color-text-muted);
+		font: var(--font-body);
 	}
 </style>

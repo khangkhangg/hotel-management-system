@@ -26,7 +26,7 @@
 		box-sizing: border-box;
 		block-size: var(--control-height);
 		padding: var(--space-1);
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
 	}
 	.thumb {
@@ -34,7 +34,7 @@
 		inset-block: var(--space-1);
 		inset-inline-start: var(--space-1);
 		inline-size: calc((100% - 2 * var(--space-1)) / var(--count));
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		box-shadow: var(--shadow-thumb);
 		transform: translateX(calc(var(--index) * 100%));
@@ -45,7 +45,7 @@
 		block-size: var(--control-height-compact);
 		padding-inline: var(--pad-control-x);
 		border: 0;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
 		background: transparent;
 		color: var(--color-text-muted);
 		font: var(--font-label);

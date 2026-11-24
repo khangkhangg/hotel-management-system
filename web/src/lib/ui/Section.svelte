@@ -25,7 +25,7 @@
 		gap: var(--gap-group);
 		padding: var(--space-4);
 		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-card);
 		background: var(--color-surface);
 		font: var(--font-body);
 	}

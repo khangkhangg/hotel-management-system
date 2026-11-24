@@ -7,10 +7,14 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -114,7 +118,7 @@
 <svelte:head><title>{t('promo.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('promo.title')} note={t('promo.note')}>
-	{#snippet primary()}<Button icon="plus" onclick={() => (panel = true)}>{t('promo.new')}</Button>{/snippet}
+	{#snippet primary()}{#if codes.length}<Button icon="plus" onclick={() => (panel = true)}>{t('promo.new')}</Button>{/if}{/snippet}
 </PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
@@ -136,7 +140,9 @@
 		{/if}
 	{/snippet}
 	{#snippet empty()}
-		<p class="muted">{t('promo.none')}</p>
+		<EmptyState title={t('promo.emptyTitle')} text={t('promo.none')}>
+			{#snippet action()}<Button icon="plus" onclick={() => (panel = true)}>{t('promo.new')}</Button>{/snippet}
+		</EmptyState>
 	{/snippet}
 </DataTable>
 
@@ -153,16 +159,28 @@
 
 <SidePanel title={t('promo.new')} bind:open={panel} {dirty} onclose={reset}>
 	<form id="promo-form" onsubmit={add}>
-		<FormGrid>
+		<PanelSection title={t('promo.sectionCode')}>
 			<Field label={t('promo.code')} placeholder="SPRING10" bind:value={code} />
-			<Select label={t('promo.kind')} options={[{ id: 'percent', label: t('promo.kind.percent') }, { id: 'amount', label: t('promo.kind.amount') }]} value={kind} onchange={(id) => (kind = id)} />
-			<Field label={kind === 'percent' ? t('promo.valuePercent') : t('promo.valueAmount', { currency })} inputmode="decimal" bind:value />
+			<FormGrid>
+				<Choice label={t('promo.kind')} options={[{ id: 'percent', label: t('promo.kind.percent') }, { id: 'amount', label: t('promo.kind.amount') }]} value={kind} onchange={(id) => (kind = id)} />
+				<Field label={kind === 'percent' ? t('promo.valuePercent') : t('promo.valueAmount', { currency })} inputmode="decimal" bind:value />
+			</FormGrid>
 			<p class="hint">{example}</p>
-			<Field label={t('promo.minNights')} inputmode="numeric" bind:value={minNights} />
-			<Field label={t('promo.arriveFrom')} type="date" bind:value={arriveFrom} />
-			<Field label={t('promo.arriveTo')} type="date" bind:value={arriveTo} />
-			<Field label={t('promo.maxUses')} inputmode="numeric" bind:value={maxUses} />
-		</FormGrid>
+		</PanelSection>
+		<PanelSection title={t('promo.sectionWhen')}>
+			<FormGrid>
+				<Field label={t('promo.minNights')} inputmode="numeric" bind:value={minNights} />
+			</FormGrid>
+			<FormGrid>
+				<Field label={t('promo.arriveFrom')} type="date" bind:value={arriveFrom} />
+				<Field label={t('promo.arriveTo')} type="date" bind:value={arriveTo} />
+			</FormGrid>
+		</PanelSection>
+		<PanelSection title={t('promo.sectionLimit')}>
+			<FormGrid>
+				<Field label={t('promo.maxUses')} inputmode="numeric" bind:value={maxUses} />
+			</FormGrid>
+		</PanelSection>
 	</form>
 	{#snippet actions()}
 		<Button type="submit" form="promo-form" disabled={busy}>{t('promo.add')}</Button>
@@ -170,6 +188,11 @@
 </SidePanel>
 
 <style>
+	#promo-form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-section);
+	}
 	.row {
 		display: inline-flex;
 		flex-wrap: wrap;
@@ -180,9 +203,5 @@
 		margin: 0;
 		color: var(--color-text-muted);
 		font: var(--font-caption);
-	}
-	.muted {
-		margin: 0 0 var(--gap-related);
-		color: var(--color-text-muted);
 	}
 </style>

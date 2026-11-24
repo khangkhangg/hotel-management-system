@@ -61,7 +61,7 @@ Front desk uses a desktop and sometimes an iPad at the desk. Housekeeping uses a
 
 ### Detail
 
-1. The header holds the name, the status badge and the one main action. Other actions go in a "More" menu.
+1. The header holds the name, the status badge and, for a role that handles money, the balance due. The one main action is pinned in the panel footer, so it stays in view while the panel scrolls (changed 2026-11-24: a panel can be taller than the screen). Other actions go in a "More" menu; until that menu exists they sit in a labelled "Other actions" block.
 2. Facts sit in a two column list of label and value. Labels are quiet, values are normal.
 3. Related items (payments, messages, stays) go in tabs below, each with a count.
 4. A timeline shows who did what and when, newest first.

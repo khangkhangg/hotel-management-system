@@ -6,6 +6,7 @@
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Section from '#lib/ui/Section.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -144,8 +145,7 @@
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
-<section class="card">
-	<h2>{t('channels.step1')}</h2>
+<Section title={t('channels.step1')}>
 		<Select label={t('channels.market')} options={[{ id: '', label: t('channels.market.all') }, ...countries.map((c) => ({ id: c, label: t(`channels.market.${c}`) }))]} value={market} onchange={(id) => (market = id)} />
 	<div class="choices" role="radiogroup" aria-label={t('channels.step1')}>
 		{#each shown as p (p.id)}
@@ -172,11 +172,11 @@
 			{/each}
 		</details>
 		{/if}
-	</section>
+	</Section>
 
 {#if profile}
-	<form class="card" onsubmit={save}>
-		<h2>{t('channels.step2', { name: profile.name })}</h2>
+	<Section title={t('channels.step2', { name: profile.name })}>
+		<form class="stack" onsubmit={save}>
 		{#if !profile.verified}<p class="notice" role="note">{t('channels.unverified')}</p>{/if}
 		{#if !profile.bookings}<p class="notice" role="note">{t('channels.noBookings')}</p>{/if}
 		<ol class="steps">
@@ -198,11 +198,11 @@
 			<p role="status" class="notice" class:success={tested.ok} class:danger={!tested.ok}>{tested.ok ? t('channels.testOk') : t('channels.testFailed', { reason: tested.message ?? '' })}</p>
 		{/if}
 	</form>
+	</Section>
 {/if}
 
 {#if saved}
-	<section class="card">
-		<h2>{t('channels.step3')}</h2>
+	<Section title={t('channels.step3')}>
 		<p class="muted">{t('channels.mappingNote')}</p>
 		<div><Button variant="secondary" disabled={busy} onclick={findMatches}>{t('channels.findMatches')}</Button></div>
 		{#each plans as p (p.id)}
@@ -217,34 +217,21 @@
 			</div>
 		{/each}
 		<div><Button disabled={busy} onclick={saveMatches}>{t('channels.saveMatches')}</Button></div>
-	</section>
+	</Section>
 
-	<section class="card">
-		<h2>{t('channels.step4')}</h2>
+	<Section title={t('channels.step4')}>
 		<Checkbox label={t('channels.enabled')} bind:checked={enabled} />
 		<div class="row">
 			<Button disabled={busy} onclick={() => save()}>{t('common.save')}</Button>
 			<Button variant="secondary" onclick={syncNow} disabled={busy || !enabled}>{t('channels.syncNow')}</Button>
 			<Button variant="quiet" href="/sync-log">{t('channels.openLog')}</Button>
 		</div>
-	</section>
+	</Section>
 {/if}
 
 <style>
-	h2,
 	p {
 		margin: 0;
-	}
-	.card {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
-		max-inline-size: var(--page-width);
-		padding: var(--space-4);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		font: var(--font-body);
 	}
 	.choices {
 		display: grid;
@@ -293,5 +280,10 @@
 	.partners > summary {
 		font: var(--font-heading);
 		cursor: pointer;
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
 	}
 </style>

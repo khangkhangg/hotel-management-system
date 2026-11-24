@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	// One labelled block inside a panel. The label is quiet, so the content leads.
+	// One labelled block inside a panel. The label is one step above the field labels inside it.
 	let { title, children }: { title: string; children: Snippet } = $props();
 </script>
 
@@ -18,7 +18,7 @@
 	}
 	h3 {
 		margin: 0;
-		font: var(--font-label);
-		color: var(--color-text-muted);
+		font: var(--font-body-strong);
+		color: var(--color-text);
 	}
 </style>

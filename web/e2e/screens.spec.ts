@@ -90,7 +90,7 @@ test('a manager sets up a room type and a room; housekeeping works a cleaning ta
 	await page.getByRole('dialog', { name: 'Add room type' }).getByRole('button', { name: 'Create room type' }).click();
 	await page.getByRole('button', { name: 'Add room', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Add room' });
-	await dialog.getByLabel('Room type').selectOption({ label: 'Family' });
+	await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Family' }).click();
 	await dialog.getByLabel('Room', { exact: true }).fill('301');
 	await dialog.getByRole('button', { name: 'Create room' }).click();
 	await expect(page.getByText('301', { exact: true }).first()).toBeVisible();

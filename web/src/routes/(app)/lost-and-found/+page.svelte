@@ -7,6 +7,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -88,7 +89,7 @@
 <svelte:head><title>{t('lost.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('lost.title')} note={t('lost.note')}>
-	{#snippet primary()}{#if canEdit}<Button icon="plus" onclick={() => (adding = true)}>{t('lost.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if canEdit && items.length}<Button icon="plus" onclick={() => (adding = true)}>{t('lost.new')}</Button>{/if}{/snippet}
 </PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
@@ -107,7 +108,9 @@
 		{/if}
 	{/snippet}
 	{#snippet empty()}
-		<p class="muted">{t('lost.none')}</p>
+		<EmptyState title={t('lost.emptyTitle')} text={t('lost.none')}>
+			{#snippet action()}{#if canEdit}<Button icon="plus" onclick={() => (adding = true)}>{t('lost.new')}</Button>{/if}{/snippet}
+		</EmptyState>
 	{/snippet}
 </DataTable>
 
@@ -148,8 +151,4 @@
 {/if}
 
 <style>
-	.muted {
-		margin: 0 0 var(--gap-related);
-		color: var(--color-text-muted);
-	}
 </style>

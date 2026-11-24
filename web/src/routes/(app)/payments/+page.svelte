@@ -80,7 +80,7 @@
 
 {#if loaded}
 	<Section title={t('payments.waiting')}>
-		<DataTable label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id}>
+		<DataTable flush label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
 					{#if canApprove}
@@ -98,7 +98,7 @@
 	</Section>
 
 	<Section title={t('payments.list')}>
-		<DataTable label={t('payments.list')} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
+		<DataTable flush label={t('payments.list')} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
 			{#snippet cell(p, column)}
 				{#if column.id === 'status'}
 					<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{column.value(p)}</StatusBadge>
