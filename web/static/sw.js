@@ -54,19 +54,29 @@ self.addEventListener('fetch', (e) => {
 // The lists are not primed here: the page asks for them again once this worker controls it.
 self.addEventListener('message', (e) => {
 	if (e.data?.type !== 'prime') return;
+	const client = e.source;
 	e.waitUntil(
 		(async () => {
-			for (const u of e.data.urls) {
+			const cache = await caches.open(SHELL);
+			const urls = e.data.urls.filter((u) => {
 				const url = new URL(u);
-				if (!wanted(url) || url.pathname.startsWith('/api/')) continue;
-				try {
-					const cache = await caches.open(SHELL);
-					const res = await fetch(u, { credentials: 'same-origin' });
-					if (res.ok && !res.redirected) await cache.put(u, res);
-				} catch {
-					/* offline already: nothing to prime */
-				}
+				return wanted(url) && !url.pathname.startsWith('/api/');
+			});
+			// a few at a time: a screen is hundreds of small files in development
+			for (let i = 0; i < urls.length; i += 8) {
+				await Promise.all(
+					urls.slice(i, i + 8).map(async (u) => {
+						try {
+							const res = await fetch(u, { credentials: 'same-origin' });
+							if (res.ok && !res.redirected) await cache.put(u, res);
+						} catch {
+							/* offline already: nothing to prime */
+						}
+					})
+				);
 			}
+			// the page waits for this before it says the screen works with no signal
+			client?.postMessage({ type: 'primed' });
 		})()
 	);
 });

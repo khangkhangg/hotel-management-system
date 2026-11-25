@@ -27,12 +27,8 @@ test('housekeeping keeps working with no signal: taps wait, show the count, and 
 		const page = tuan.page;
 		await page.goto('/rooms');
 		await expect(page.getByRole('button', { name: `Start ${room.number}` })).toBeVisible();
-		// the worker is in charge and holds a copy of the lists
-		await page.waitForFunction(async () => {
-			if (!navigator.serviceWorker.controller) return false;
-			const keys = await (await caches.open('hotel-data-v1')).keys();
-			return keys.some((k) => k.url.includes('/api/housekeeping/tasks')) && keys.some((k) => k.url.includes('/api/rooms'));
-		}, undefined, { timeout: 30_000 });
+		// the worker is in charge and holds the files and the lists: the screen says so
+		await expect(page.locator('html[data-offline-ready="true"]')).toBeAttached({ timeout: 60_000 });
 
 		await tuan.ctx.setOffline(true);
 		await expect(page.getByText('Offline. This is the list from your last visit.')).toBeVisible();
