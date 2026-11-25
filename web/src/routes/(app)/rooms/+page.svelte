@@ -146,8 +146,8 @@
 			{:else if column.id === 'actions'}
 				<span class="actions">
 					{#if r.task}
-						{#if r.task.status === 'todo'}<Button variant="secondary" onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-						{#if r.task.status !== 'done'}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.task.status === 'todo'}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.task.status === 'in_progress'}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 					{:else}
 						{#if r.status === 'Dirty' || r.status === 'Inspect'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 						{#if r.status === 'Dirty'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}

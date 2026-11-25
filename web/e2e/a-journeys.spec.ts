@@ -210,6 +210,7 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 	const first = page.getByRole('region', { name: 'Yours' }).getByRole('row').nth(1);
 	await expect(first.getByText('Yours')).toBeVisible();
 	// The housekeeper does the job, so the room is clean again for the specs that follow.
+	await first.getByRole('button', { name: 'Start' }).click();
 	await first.getByRole('button', { name: 'Mark clean' }).click();
 	await expect(first.getByText('Done')).toBeVisible();
 });
