@@ -21,8 +21,9 @@ import (
 // populateDemo gives a hotel that has room types, rooms and prices a working day to look at: arrivals with and
 // without a room, guests in the house, balances owing, a waiting refund, guest messages, dirty rooms, tickets,
 // a lost item and reviews. Every screen can then be judged with data in it. Running it twice changes nothing.
-func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today, now time.Time) error {
+func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner, desk uuid.UUID, today, now time.Time) error {
 	who := audit.WithWho(ctx, audit.Who{UserID: owner, OrgID: org, PropertyID: property, Role: "owner"})
+	deskWho := audit.WithWho(ctx, audit.Who{UserID: desk, OrgID: org, PropertyID: property, Role: "front_desk"})
 	var done bool
 	if err := db.WithOrg(who, pool, org, func(tx pgx.Tx) error {
 		return tx.QueryRow(who, `select exists (select 1 from guest where name = 'Cy Dao')`).Scan(&done)
@@ -53,6 +54,8 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner 
 	}
 	day := func(n int) time.Time { return today.AddDate(0, 0, n) }
 	run := func(f func(tx pgx.Tx) error) error { return db.WithOrg(who, pool, org, f) }
+	// Bookings, payments, refunds, check-ins and check-outs are front desk work, so they are recorded as Lan's. Rooms, tickets and lost items stay with the owner.
+	deskRun := func(f func(tx pgx.Tx) error) error { return db.WithOrg(deskWho, pool, org, f) }
 	roomID := func(tx pgx.Tx, number string) (id uuid.UUID, err error) {
 		err = tx.QueryRow(who, `select id from room where property_id = $1 and number = $2`, property, number).Scan(&id)
 		return
@@ -87,8 +90,8 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner 
 
 	book := func(name, email string, typ, from, nights int) (id uuid.UUID, err error) {
 		p := plans[typ%len(plans)]
-		err = run(func(tx pgx.Tx) error {
-			r, e := booking.Create(who, tx, org, property, booking.CreateInput{
+		err = deskRun(func(tx pgx.Tx) error {
+			r, e := booking.Create(deskWho, tx, org, property, booking.CreateInput{
 				Guest: booking.GuestInput{Name: name, Email: email, Phone: "+84 90 000 0000"},
 				Rooms: []booking.RoomRequest{{RoomTypeID: p.typeID, RatePlanID: p.planID, From: day(from).Format("2006-01-02"), To: day(from + nights).Format("2006-01-02"), Adults: 2}},
 			}, now)
@@ -98,31 +101,31 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner 
 		return
 	}
 	assign := func(id uuid.UUID, number string) error {
-		return run(func(tx pgx.Tx) error {
+		return deskRun(func(tx pgx.Tx) error {
 			rid, err := roomID(tx, number)
 			if err != nil {
 				return err
 			}
-			return booking.Assign(who, tx, property, id, rid, nil, false, "")
+			return booking.Assign(deskWho, tx, property, id, rid, nil, false, "")
 		})
 	}
 	pay := func(id uuid.UUID, method string, percent int64) (payment uuid.UUID, err error) {
-		err = run(func(tx pgx.Tx) error {
-			fid, _, e := folio.Ensure(who, tx, org, property, id, now)
+		err = deskRun(func(tx pgx.Tx) error {
+			fid, _, e := folio.Ensure(deskWho, tx, org, property, id, now)
 			if e != nil {
 				return e
 			}
-			bal, _, e := folio.Balance(who, tx, org, property, id, now)
+			bal, _, e := folio.Balance(deskWho, tx, org, property, id, now)
 			if e != nil {
 				return e
 			}
-			payment, e = folio.AddPayment(who, tx, org, property, fid, owner, method, bal*percent/100, "", now)
+			payment, e = folio.AddPayment(deskWho, tx, org, property, fid, desk, method, bal*percent/100, "", now)
 			return e
 		})
 		return
 	}
 	step := func(f func(ctx context.Context, tx pgx.Tx, org, property, id uuid.UUID, now time.Time) error, id uuid.UUID) error {
-		return run(func(tx pgx.Tx) error { return f(who, tx, org, property, id, now) })
+		return deskRun(func(tx pgx.Tx) error { return f(deskWho, tx, org, property, id, now) })
 	}
 
 	// Arriving today: one with no room and nothing paid, one ready and paid, one with a room that still owes.
@@ -222,11 +225,11 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner 
 		left, leftPay = append(left, id), append(leftPay, p)
 	}
 	// A small refund that was done at once, and a larger one that waits for a manager.
-	if err := run(func(tx pgx.Tx) error {
-		if _, _, err := folio.Refund(who, tx, org, property, leftPay[0], owner, access.FrontDesk, 3000, "extra night charged by mistake", now); err != nil {
+	if err := deskRun(func(tx pgx.Tx) error {
+		if _, _, err := folio.Refund(deskWho, tx, org, property, leftPay[0], desk, access.FrontDesk, 3000, "extra night charged by mistake", now); err != nil {
 			return err
 		}
-		_, _, err := folio.Refund(who, tx, org, property, leftPay[1], owner, access.FrontDesk, 9000, "guest unhappy with the room", now)
+		_, _, err := folio.Refund(deskWho, tx, org, property, leftPay[1], desk, access.FrontDesk, 9000, "guest unhappy with the room", now)
 		return err
 	}); err != nil {
 		return err

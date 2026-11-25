@@ -51,6 +51,10 @@ func Ensure(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uui
 
 // sync rebuilds the automatic room and tax lines from the reservation's nights. Lines people added stay as they are.
 func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservationID uuid.UUID, now time.Time) error {
+	// Two screens asking at once would each delete nothing and each add the nights, so the second waits for the first.
+	if _, err := tx.Exec(ctx, `select 1 from folio where id = $1 for update`, folioID); err != nil {
+		return err
+	}
 	var status string
 	var cancelledAt *time.Time
 	if err := tx.QueryRow(ctx, `select status, cancelled_at from reservation where id = $1`, reservationID).Scan(&status, &cancelledAt); err != nil {

@@ -31,10 +31,15 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 	// The sample hotel is in Ho Chi Minh City, so its day starts seven hours before the UTC day.
 	local := now.In(time.FixedZone("ICT", 7*3600))
 	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-	var owner uuid.UUID
+	var owner, desk uuid.UUID
 	must(db.WithoutOrg(ctx, pool, func(tx pgx.Tx) error {
 		u, err := account.ByEmail(ctx, tx, "owner@hotel.com")
 		owner = u.ID
+		if err != nil {
+			return err
+		}
+		l, err := account.ByEmail(ctx, tx, "lan@hotel.com")
+		desk = l.ID
 		return err
 	}))
 	who := audit.WithWho(ctx, audit.Who{UserID: owner, OrgID: org, PropertyID: property, Role: "owner"})
@@ -93,7 +98,7 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 	book("Ben Carter", "ben@example.com", today.AddDate(0, 0, 3), today.AddDate(0, 0, 5))
 	// HOTEL_DEMO=1 adds a working day on top, so a person can judge every screen with data in it.
 	if os.Getenv("HOTEL_DEMO") == "1" {
-		must(populateDemo(ctx, pool, org, property, owner, today, now))
+		must(populateDemo(ctx, pool, org, property, owner, desk, today, now))
 		fmt.Println("added the demo day")
 	}
 	fmt.Println("seeded the sample hotel")

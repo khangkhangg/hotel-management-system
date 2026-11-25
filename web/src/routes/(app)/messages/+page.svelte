@@ -4,6 +4,7 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
+	import { formatWait } from '#lib/today/today.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -94,7 +95,7 @@
 			{#each sorted as th (th.reservationId)}
 				<li>
 					<button type="button" class:on={open?.reservationId === th.reservationId} aria-pressed={open?.reservationId === th.reservationId} onclick={() => select(th)}>
-						<span class="top"><strong>{th.guest} · {th.code}</strong><span class="when">{formatWhen(th.lastAt)}</span></span>
+						<span class="top"><strong>{th.guest} · {th.code}</strong><span class="when">{waiting(th) ? t('messages.waiting', { wait: formatWait(Math.max(0, Math.floor((Date.now() - new Date(th.lastAt).getTime()) / 60000))) }) : formatWhen(th.lastAt)}</span></span>
 						<span class="said">{th.last}</span>
 						{#if waiting(th)}<span><StatusBadge tone="warning">{t('messages.needsReply')}</StatusBadge></span>{/if}
 					</button>

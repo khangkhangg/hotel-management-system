@@ -3,6 +3,7 @@ package alerts
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,11 +46,27 @@ func Kinds() []string {
 // zeroDecimal lists the currencies whose smallest unit is the whole unit. The web uses the same list.
 var zeroDecimal = map[string]bool{"VND": true, "JPY": true, "KRW": true, "CLP": true, "IDR": true}
 
+// symbols are the currencies the screens write with a sign. The rest get their code and a no-break space, as the web does.
+var symbols = map[string]string{"USD": "$", "EUR": "€", "GBP": "£", "VND": "₫", "JPY": "¥", "KRW": "₩", "AUD": "A$", "CAD": "CA$"}
+
+// money writes an amount the way web/src/lib/booking/money.ts does: $1,240.00, -$15.00, ₫10,000.
 func money(amount int64, currency string) string {
-	if zeroDecimal[currency] {
-		return fmt.Sprintf("%d %s", amount, currency)
+	sign, whole, frac := "", amount, ""
+	if amount < 0 {
+		sign, whole = "-", -amount
 	}
-	return fmt.Sprintf("%d.%02d %s", amount/100, amount%100, currency)
+	if !zeroDecimal[currency] {
+		whole, frac = whole/100, fmt.Sprintf(".%02d", whole%100)
+	}
+	digits := strconv.FormatInt(whole, 10)
+	for i := len(digits) - 3; i > 0; i -= 3 {
+		digits = digits[:i] + "," + digits[i:]
+	}
+	mark, ok := symbols[currency]
+	if !ok {
+		mark = currency + " "
+	}
+	return sign + mark + digits + frac
 }
 
 func clock(hour float64) string {

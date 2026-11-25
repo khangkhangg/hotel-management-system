@@ -921,6 +921,7 @@
 	"payments.emptyRange": "No payments in these days.",
 	"payments.countOne": "1 payment",
 	"messages.needsReply": "Needs reply",
+	"messages.waiting": "Waiting {wait}",
 	"messages.openBooking": "Open booking",
 	"messages.sendHint": "Ctrl+Enter sends"
 }

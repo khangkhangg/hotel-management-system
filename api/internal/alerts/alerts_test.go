@@ -226,7 +226,7 @@ func TestUnpaidArrivalAndDeparture(t *testing.T) {
 	if len(got) != 1 || got[0] != "unpaid_arrival" {
 		t.Fatalf("%v", got)
 	}
-	if !strings.Contains(h.alerts(h.desk)[0].Reason.Text, "100.00 USD") {
+	if !strings.Contains(h.alerts(h.desk)[0].Reason.Text, "$100.00") {
 		t.Fatalf("%s", h.alerts(h.desk)[0].Reason.Text)
 	}
 	// The fix opens that guest's booking, not the list, so the desk is one click from taking the money.
@@ -523,7 +523,7 @@ func TestAmountsInAlertsFollowTheCurrencysDecimals(t *testing.T) {
 	h.assign(res, "101")
 	h.run()
 	got := h.of(h.desk, "unpaid_arrival")
-	if len(got) != 1 || !strings.Contains(got[0].Reason.Text, "10000 VND") || strings.Contains(got[0].Reason.Text, ".00") {
+	if len(got) != 1 || !strings.Contains(got[0].Reason.Text, "₫10,000") || strings.Contains(got[0].Reason.Text, ".00") {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -625,6 +625,22 @@ func TestAlertsOpenedTogetherKeepOneOrder(t *testing.T) {
 		got := h.kinds(h.desk)
 		if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
 			t.Fatalf("load %d: %v", i, got)
+		}
+	}
+}
+
+// Alert text writes money the way the screens do, so one amount never reads two ways.
+func TestMoneyReadsLikeTheScreens(t *testing.T) {
+	for _, c := range []struct {
+		amount int64
+		cur    string
+		want   string
+	}{
+		{24000, "USD", "$240.00"}, {-1500, "USD", "-$15.00"}, {123456750, "EUR", "€1,234,567.50"}, {5, "USD", "$0.05"},
+		{12346, "VND", "₫12,346"}, {24000, "SGD", "SGD 240.00"}, {500, "IDR", "IDR 500"}, {900, "CAD", "CA$9.00"},
+	} {
+		if got := alerts.Money(c.amount, c.cur); got != c.want {
+			t.Errorf("money(%d, %s) = %q, want %q", c.amount, c.cur, got, c.want)
 		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"hotelpms/api/internal/booking"
@@ -47,9 +48,10 @@ func count(t *testing.T, w *testkit.World, q string, args ...any) int {
 
 func TestTheDemoHotelShowsEveryStateAWorkingDayHas(t *testing.T) {
 	w, owner := emptyHotel(t)
+	desk := w.Member(w.OrgA, &w.A1, "front_desk")
 	ctx := context.Background()
 	today := time.Date(2026, 11, 23, 0, 0, 0, 0, time.UTC)
-	testkit.Must(t, populateDemo(ctx, w.Pool, w.OrgA, w.A1, owner.ID, today, w.Now))
+	testkit.Must(t, populateDemo(ctx, w.Pool, w.OrgA, w.A1, owner.ID, desk.ID, today, w.Now))
 
 	for _, c := range []struct {
 		what string
@@ -85,9 +87,28 @@ func TestTheDemoHotelShowsEveryStateAWorkingDayHas(t *testing.T) {
 			t.Errorf("%s: %d, want at least %d", c.what, got, c.min)
 		}
 	}
+	// The front desk's work is recorded as the front desk's. Rooms and tickets stay with the owner.
+	for _, c := range []struct {
+		what string
+		sql  string
+		who  uuid.UUID
+		min  int
+	}{
+		{"payments taken by the front desk", `select count(*) from payment where taken_by = $1`, desk.ID, 3},
+		{"payments taken by anyone else", `select count(*) from payment where taken_by is distinct from $1`, desk.ID, 0},
+		{"refunds asked for by the front desk", `select count(*) from refund where requested_by = $1`, desk.ID, 2},
+		{"bookings made by the front desk", `select count(*) from audit_log where action = 'reservation.created' and actor_user_id = $1`, desk.ID, 10},
+		{"bookings made by the owner", `select count(*) from audit_log where action = 'reservation.created' and actor_user_id = $1`, owner.ID, 0},
+		{"tickets opened by the owner", `select count(*) from maintenance_ticket where created_by = $1`, owner.ID, 3},
+	} {
+		got := count(t, w, c.sql, c.who)
+		if got < c.min || (c.min == 0 && got != 0) {
+			t.Errorf("%s: %d, want %d", c.what, got, c.min)
+		}
+	}
 	// Running it again changes nothing, so a restart never doubles the hotel.
 	before := count(t, w, `select count(*) from reservation`)
-	testkit.Must(t, populateDemo(ctx, w.Pool, w.OrgA, w.A1, owner.ID, today, w.Now))
+	testkit.Must(t, populateDemo(ctx, w.Pool, w.OrgA, w.A1, owner.ID, desk.ID, today, w.Now))
 	if after := count(t, w, `select count(*) from reservation`); after != before {
 		t.Errorf("a second run changed the reservations from %d to %d", before, after)
 	}
