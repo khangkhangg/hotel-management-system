@@ -70,6 +70,17 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 	expect(clipped, 'the label is cut off').toBe(false);
 	const scrolls = await panel.evaluate((el) => el.scrollWidth > el.clientWidth);
 	expect(scrolls, 'the panel scrolls sideways').toBe(false);
+	// Design system, Screen sizes: 44px controls on a phone, and a footer that is one row, not two.
+	for (const name of ['Booking', 'Money', 'Notes']) {
+		const tab = await panel.getByRole('button', { name: new RegExp('^' + name) }).boundingBox();
+		expect(tab!.height, name + ' tab height').toBeGreaterThanOrEqual(44);
+	}
+	const foot = await panel.locator('footer').boundingBox();
+	expect(foot!.height, 'footer height').toBeLessThanOrEqual(80);
+	await expect(panel.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' })).toBeVisible();
+	// Design system, Always 13: a label must not be cut or run into its neighbour. Each choice holds its own words.
+	const cut = await panel.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+	expect(cut, 'choices whose words do not fit').toEqual([]);
 });
 
 test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals row', async ({ page }) => {
@@ -85,6 +96,13 @@ test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals
 	await panel.getByRole('button', { name: 'Cancel booking' }).click();
 	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
 	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
+	// Design system, Toast: the result shows where the eye already is, inside the panel and above its footer.
+	const toast = await page.getByText('Booking cancelled and the room is back on sale.').boundingBox();
+	const frame = await panel.boundingBox();
+	const foot = await panel.locator('footer').boundingBox();
+	expect(toast!.x, 'toast starts inside the panel, toast ' + JSON.stringify(toast) + ' frame ' + JSON.stringify(frame)).toBeGreaterThanOrEqual(frame!.x);
+	expect(toast!.x + toast!.width, 'toast ends inside the panel').toBeLessThanOrEqual(frame!.x + frame!.width);
+	expect(toast!.y + toast!.height, 'toast sits above the footer').toBeLessThanOrEqual(foot!.y);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(panel.getByText('Confirmed', { exact: true })).toBeVisible();
 	await expectWithin(page, 4, 'F12 cancel and undo');

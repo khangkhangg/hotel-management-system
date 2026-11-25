@@ -35,5 +35,18 @@ test('a search with no match says so', async () => {
 	get.mockResolvedValue([]);
 	render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
 	await fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
-	expect(await screen.findByText('No booking found')).toBeInTheDocument();
+	expect(await screen.findByText('No booking found for zzz')).toBeInTheDocument();
+});
+
+test('a result shows the dates the way every other screen does, and the status', async () => {
+	get.mockResolvedValue([hit('r1', 'Ana Reyes', 'ABC123')]);
+	render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
+	await fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'ana' } });
+	expect(await screen.findByText(/ABC123 · Dec 10 to Dec 12/)).toBeInTheDocument();
+	expect(screen.getByText('Confirmed')).toBeInTheDocument();
+});
+
+test('the box says that the slash key opens it', () => {
+	render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
+	expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search guest, code or phone. Press /');
 });

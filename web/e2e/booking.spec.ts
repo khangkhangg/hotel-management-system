@@ -34,7 +34,7 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	await p.getByRole('button', { name: 'Assign room' }).click();
 	await expect(p.getByText('Room 104')).toBeVisible();
 	// The guest settles at check-out, so check in without taking the balance.
-	await p.getByRole('combobox', { name: 'Method' }).selectOption('later');
+	await p.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' }).click();
 	await p.getByRole('button', { name: 'Check in' }).click();
 	await expect(p.getByText('Checked in', { exact: true }).first()).toBeVisible();
 

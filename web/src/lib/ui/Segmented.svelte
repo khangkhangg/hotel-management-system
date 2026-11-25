@@ -24,7 +24,7 @@
 		display: inline-grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 		box-sizing: border-box;
-		block-size: var(--control-height);
+		min-block-size: var(--control-height);
 		padding: var(--space-1);
 		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
@@ -42,8 +42,12 @@
 	}
 	button {
 		position: relative;
-		block-size: var(--control-height-compact);
-		padding-inline: var(--pad-control-x);
+		min-block-size: var(--control-height-compact);
+		padding-inline: var(--space-1);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
 		border: 0;
 		border-radius: var(--radius-md);
 		background: transparent;
@@ -51,7 +55,8 @@
 		font: var(--font-label);
 		font-size: var(--font-size-sm);
 		line-height: var(--line-height-sm);
-		white-space: nowrap;
+		/* Words wrap inside a choice, so five choices still fit a phone and none runs into the next. */
+		overflow-wrap: break-word;
 		cursor: pointer;
 		transition: color var(--duration-fast) var(--ease-out);
 	}
@@ -61,5 +66,14 @@
 	button:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: calc(-1 * var(--border-width-strong));
+	}
+	/* Design system, Screen sizes: controls are 44px on phones and tablets, so a thumb can hit each segment. */
+	@media not all and (min-width: 1024px) {
+		.segmented {
+			min-block-size: calc(var(--control-height) + var(--space-1) * 2);
+		}
+		button {
+			min-block-size: var(--control-height);
+		}
 	}
 </style>

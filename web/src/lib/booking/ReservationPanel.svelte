@@ -107,9 +107,13 @@
 	let chainMethod = $state('cash');
 	const owes = $derived(chainMethod === 'later' ? 0 : owed);
 	const chainMethods = $derived([...methods, { id: 'later', label: t('panel.payLater') }]);
+	// Check-in opens on the arrival day, so a later stay can be roomed and paid ahead but not checked in.
+	const arrival = $derived(res ? res.rooms.map((r) => r.from).sort()[0] : '');
+	const later = $derived(arrival > session.today);
 	const checkInLabel = $derived.by(() => {
 		const assign = toAssign.map((r) => rooms.find((x) => x.id === pick[r.id])?.number).join(' and ');
 		const vars = { rooms: assign, amount: money(owes) };
+		if (later) return assign && owes ? t('panel.laterAssignTake', vars) : assign ? t('panel.laterAssign', vars) : owes ? t('panel.laterTake', vars) : '';
 		if (assign && owes) return t('panel.chainBoth', vars);
 		if (assign) return t('panel.chainAssign', vars);
 		if (owes) return t('panel.chainTake', vars);
@@ -123,8 +127,8 @@
 		try {
 			for (const r of toAssign) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
 			if (owes) await api.post(`/api/folios/${folio!.folioId}/payments`, { method: chainMethod, amount: owes, note: '' });
-			await api.post(`/api/reservations/${id}/check-in`);
-			toasts.show(t('panel.checkedIn'));
+			if (!later) await api.post(`/api/reservations/${id}/check-in`);
+			toasts.show(later ? t('panel.readyForArrival') : t('panel.checkedIn'));
 		} catch (e) {
 			failed = errorText(e);
 		}
@@ -234,14 +238,6 @@
 		<Segmented options={tabs} bind:value={tab} />
 
 		{#if tab === 'booking'}
-			{#if res.guest.email || res.guest.phone}
-				<PanelSection title={t('panel.guest')}>
-				<dl class="facts">
-					{#if res.guest.email}<dt>{t('panel.email')}</dt><dd>{res.guest.email}</dd>{/if}
-					{#if res.guest.phone}<dt>{t('panel.phone')}</dt><dd>{res.guest.phone}</dd>{/if}
-				</dl>
-			</PanelSection>
-			{/if}
 
 			{#each res.rooms as room (room.id)}
 				<PanelSection title={t('panel.stay')}>
@@ -282,6 +278,21 @@
 				</PanelSection>
 			{/each}
 
+			{#if res.status === 'confirmed' && owed}
+				<div class="pay">
+					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
+				</div>
+			{/if}
+
+			{#if res.guest.email || res.guest.phone}
+				<PanelSection title={t('panel.guest')}>
+				<dl class="facts">
+					{#if res.guest.email}<dt>{t('panel.email')}</dt><dd>{res.guest.email}</dd>{/if}
+					{#if res.guest.phone}<dt>{t('panel.phone')}</dt><dd>{res.guest.phone}</dd>{/if}
+				</dl>
+			</PanelSection>
+			{/if}
+
 			{#if (res.status === 'confirmed' || res.status === 'pending') && id}<CancelRisk {id} {version} />{/if}
 
 			{#if res.status === 'confirmed' || res.status === 'pending'}
@@ -297,7 +308,7 @@
 				<table class="lines">
 					<tbody>
 						{#each folio.lines as line (line.id)}
-							<tr><td>{line.description}{line.quantity > 1 ? ` × ${line.quantity}` : ''}</td><td class="num">{money(line.amount)}</td></tr>
+							<tr><td>{line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d))}{line.quantity > 1 ? ` × ${line.quantity}` : ''}</td><td class="num">{money(line.amount)}</td></tr>
 						{/each}
 					</tbody>
 					<tfoot>
@@ -346,6 +357,7 @@
 				<details>
 					<summary>{t('panel.refund')}</summary>
 					<Field label={t('panel.refundReason')} bind:value={reason} />
+				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
 						{#each folio.payments as p (p.id)}
 							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
@@ -364,8 +376,7 @@
 			{:else if res.status === 'confirmed'}
 				{#if unfilled}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
 				<div class="chain">
-					{#if owed}<span class="how"><Select label={t('panel.method')} hideLabel options={chainMethods} bind:value={chainMethod} /></span>{/if}
-					<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>
+					{#if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
 				</div>
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
@@ -377,7 +388,7 @@
 </SidePanel>
 
 {#if cancelling}
-	<Dialog title={t('panel.cancelTitle')} open={true} onclose={() => (cancelling = false)}>
+	<Dialog title={t('panel.cancelTitle', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (cancelling = false)}>
 		<p>{t('panel.cancelBody')}</p>
 		{#snippet actions()}
 			<Button
@@ -430,9 +441,8 @@
 		gap: var(--gap-related);
 		padding-block-start: var(--space-2);
 	}
-	/* The method and the button share a line when they fit and stack when they do not, so the long label is never cut. */
+	/* The long label may wrap on a phone, so the button grows instead of being cut. */
 	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
-	.how { min-inline-size: var(--field-min); }
 	.muted {
 		color: var(--color-text-muted);
 		font: var(--font-body);

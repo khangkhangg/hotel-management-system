@@ -2,15 +2,19 @@
 	import { api } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import { formatDay } from '#lib/booking/dates.ts';
 
 	type Hit = { id: string; guestName: string; code: string; status: string; from: string; to: string };
 	let { onpick, delay }: { onpick: (id: string) => void; delay?: number } = $props();
 	let hits = $state<Hit[]>([]);
 	let asked = $state(false);
+	let query = $state('');
+	const words: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' };
 	let wrap: HTMLDivElement;
 
 	async function search(q: string) {
-		asked = q.trim() !== '';
+		query = q.trim();
+		asked = query !== '';
 		hits = asked ? await api.get<Hit[]>(`/api/reservations?q=${encodeURIComponent(q.trim())}&limit=8`).catch(() => []) : [];
 	}
 	function pick(id: string) {
@@ -38,13 +42,13 @@
 <svelte:window onkeydown={slash} />
 
 <div class="global" bind:this={wrap} onkeydown={enter} role="presentation">
-	<SearchBox landmark={t('search.find')} label={t('search.global')} onsearch={search} {delay} />
+	<SearchBox landmark={t('search.find')} label={t('search.global')} placeholder={t('search.hint')} onsearch={search} {delay} />
 	{#if asked}
 		<ul class="results">
 			{#each hits as h (h.id)}
-				<li><button type="button" onclick={() => pick(h.id)}><span class="who">{h.guestName}</span><span class="meta">{h.code} · {h.from} to {h.to}</span></button></li>
+				<li><button type="button" onclick={() => pick(h.id)}><span class="who">{h.guestName}</span><span class="meta">{h.code} · {formatDay(h.from)} to {formatDay(h.to)}</span><span class="state">{words[h.status] ?? h.status}</span></button></li>
 			{:else}
-				<li class="none">{t('search.none')}</li>
+				<li class="none">{t('search.noneFor', { q: query })}</li>
 			{/each}
 		</ul>
 	{/if}
@@ -52,13 +56,13 @@
 
 <style>
 	.global { position: relative; flex: 1; max-inline-size: var(--form-width); }
-	.results { position: absolute; inset-inline: 0; inset-block-start: 100%; margin: var(--space-1) 0 0; padding: var(--space-1); list-style: none; background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); z-index: var(--layer-header); }
+	.results { position: absolute; inset-inline-start: 0; inline-size: max(100%, var(--form-width)); inset-block-start: 100%; margin: var(--space-1) 0 0; padding: var(--space-1); list-style: none; background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); z-index: var(--layer-header); }
 	button { display: flex; flex-direction: column; inline-size: 100%; padding: var(--space-2) var(--space-3); border: 0; background: none; text-align: start; font: var(--font-body); color: var(--color-text); border-radius: var(--radius-control); cursor: pointer; }
 	button:focus-visible { background: var(--color-action-wash); }
 	@media (hover: hover) {
 		button:hover { background: var(--color-action-wash); }
 	}
 	.who { font: var(--font-control); }
-	.meta, .none { color: var(--color-text-muted); font: var(--font-label); }
+	.meta, .none, .state { color: var(--color-text-muted); font: var(--font-label); }
 	.none { padding: var(--space-2) var(--space-3); }
 </style>

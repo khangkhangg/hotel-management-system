@@ -585,3 +585,74 @@ Fixes, each test first: a guest waits when the last message is theirs, whether r
 Tests: vitest 182, Playwright 114 pass. Seen in Neo as Lan: list order and badge, the open panel with the typed reply.
 Open: no canned replies or templates (early check-in, parking), no SMS or WhatsApp, the list shows the last message only, phone and tablet not seen by eye, owner view of Payments with several rows not seen by eye (round 5k open item), time of day in Payments left as whole days on purpose.
 
+### Round 6: Phase 1 screens as Lan, front desk (2026-11-25)
+Why this round: the Phase 1 work (header search, chained footer, Undo toasts) was checked in Neo for whether it worked, not against the design system. This round checks it against `docs/design-system.md` by rule number, `docs/personas.md` and the philosophy in `docs/target-model.md`, at 1280, 744 and 390. Baseline: vitest 198, Playwright 121, ai-design-check no findings.
+
+#### Stay panel, Booking tab and footer, as Lan at 1280, 744, 390
+Purpose (personas): "Each arriving guest gets a room, pays and checks in in under a minute." Lan decides which room to give and whether to take payment now.
+Visual gate: fail. The eye lands on the dark footer button, which is right, but the body leads with the guest's email and phone, then the stay. Lan's first question is the room. At 390 the footer is two rows (method menu, then button), 160px of an 880px screen, and the body scrolls under it.
+Design system rules:
+- Detail 1 and 5 (money and the decision first): fail. Balance is in the header, but the body starts with Guest contact, not the Stay and room.
+- Avoid 12 (no dropdown for 5 options or fewer): fail. The footer method menu has 5 options.
+- Always 4 and Screen sizes (44px targets on mobile and tablet): fail. Booking, Money and Notes tabs measure 36px at 390 and 744.
+- Form 7 (money effect before saving): partial. The footer says the amount but the method choice is hidden in a menu.
+- Detail 1 ("Other actions" until a menu exists): pass, with no menu yet.
+- Must not 10 (destructive apart from primary): pass. Cancel is in the body, the primary is in the footer.
+- Type scale (at most 3 sizes): pass, 20, 14 and 12 measured. Radius: pass, 12 controls, 999 badges, 8 inside the segmented control (nested radius).
+- Section gaps: pass, 24px between groups measured.
+- Philosophy 2 (the next step is the button): fail for later arrivals. A booking that arrives on a later day got "Assign, take payment and check in". The server refuses check-in before the arrival day, so the chain would take the money and then fail. Severity: wrong action, money moved.
+- Philosophy keyboard (Ctrl+Enter confirms the primary): fail. Not built.
+Findings:
+1. Chain offered check-in for a stay that arrives later (money taken, check-in refused). Cannot use.
+2. Method menu in the footer with 5 options, and a heavy two-row footer on a phone. Slows the task.
+3. Tabs are 36px on touch widths. Slows the task.
+4. Body order puts contact before the room. Slows the task.
+5. No Ctrl+Enter. Slows the task.
+6. "Refund the rest" is disabled with no reason shown. Slows the task.
+Changes:
+1. A stay that arrives later offers "Assign 102", "Take $240.00" or both, never check-in, and says when check-in opens. Why: money must not move for a step the server will refuse.
+2. The payment method moves into a labelled group in the body, "Take payment at check-in", as one row of choices with Pay later; the footer is one button. Why: 5 options are choices to see, and the footer stays one row on a phone.
+3. Segmented tabs are 44px high on touch widths. Why: a thumb target.
+4. The Stay group comes before Guest. Why: the room is the decision.
+5. Ctrl+Enter presses the footer button in every side panel. Why: the front desk works fast on a keyboard.
+6. The disabled refund button says "Write a reason to refund." Why: a disabled control says why.
+
+#### Money tab, as Lan at 1280
+Visual gate: pass with fixes. Blocks are clear (Folio, Payments, Refund).
+Design system rules: Always 5 and format (dates use one formatter): fail, folio lines read "night of 2026-11-25". Status badge (same word and colour everywhere): partial, a refund status is plain muted text while a payment status is a badge.
+Findings: 7. Raw ISO dates in folio lines. Changes: 7. Dates in a folio line show as "Nov 25". Why: one date format on every screen.
+Not done: refund status as a badge (needs a tone for each of four states and a look at the Payments screen, left for the Money screen redesign).
+
+#### Header search, as Lan at 1280, 744, 390
+Purpose: find a guest, a booking or a room (Search 5).
+Visual gate: fail at 744. The box is 231px wide and the results list takes that width, so "ZU896QDQ · 2026-11-25 to 2026-11-27" wraps to two lines.
+Design system rules:
+- Search 2 and 4 (list says what matched; empty result says what was searched): fail. "No booking found" does not repeat the words typed.
+- Always 5 (one date format): fail. Results show 2026-11-25.
+- Screen sizes, Tablet header (search collapses to an icon): fail. It stays a 231px box.
+- Mobile header: pass, no search box on a phone.
+- Keyboard (`/` for search): partly. It works but nothing on screen says so.
+Findings: 8. Raw ISO dates and no status in results. 9. Narrow results list. 10. Empty result does not name the search. 11. The `/` key is not discoverable.
+Changes: 8. Results show "Nov 25 to Nov 27" and the status word. 9. The results list is at least 20rem wide. 10. The empty result reads "No booking found for ana". 11. The placeholder ends with "Press /". Why: the desk finds a booking by phone in 2 seconds.
+Not done: the tablet icon collapse (needs a header layout decision for all roles); arrow keys through the results (Enter opens the first, Tab reaches the rest).
+
+#### Toasts with Undo, as Lan
+Visual gate: fail. After pressing the footer button at the bottom right of the panel, the confirmation appeared at the bottom left of the window, 1200px away from the eye.
+Design system rules: Toast (confirms a finished action, offers Undo): partial. The message is right but far from the action.
+Findings: 12. Toast far from the button just pressed. Changes: 12. While a side panel is open the toast sits inside it, above the footer, full width of the panel. Why: the result and Undo appear where the eye already is.
+
+#### Cancel dialog, as Lan
+Design system rules: Dialog (states the effect and names the choices): partial. Title "Cancel this booking?" names no guest.
+Findings: 13. Changes: 13. The title names the guest: "Cancel Ana Reyes's booking". Why: the desk confirms the right booking.
+Not done (all screens above): the panel footer has no secondary button or three-dot menu yet and "Other actions" stays a block (target model 4.2, Phase 2); the assign button beside the room menu duplicates the footer for a stay that arrives today; the cancel-risk block uses 100px of the Booking tab for a check-in job.
+
+#### Round 6 result, seen in Neo as Lan after the fixes (2026-11-25)
+Screenshots, before and after, are in `docs/audit-shots/round6/`.
+- Stay panel, 1280: the Stay and room group is first, then the payment choice, then Guest. Gaps between groups measured 24px each. The footer is one button. Visual gate: pass. Not fixed and left on purpose: the cancel-risk block is still about 100px tall for a check-in job, and "Other actions" is still a block, not a menu.
+- Stay panel, 744 and 390: found by eye after the first fix: five payment choices ran into each other at 390 ("Card termiBahk transOther"). The choices now wrap their words inside their box. A test checks that no choice's words are cut. Tabs are 44px, the footer is one row of 80px or less. Visual gate: pass.
+- Money tab: the folio line reads "Deluxe, night of Nov 25". Seen by eye.
+- Toast: inside the panel, above the footer, with Undo beside the message. Seen by eye, and a test checks the position.
+- Cancel dialog: "Cancel Ana Reyes's booking". Seen by eye.
+- Header search: results show "Nov 25 to Nov 27" and the status, the list is at least 26rem wide, the box says "Press /". Seen at 744 in a small frame only; the empty-result wording is covered by a unit test and not looked at by eye.
+- Later arrival chain: a unit test proves no money is taken for a check-in the server would refuse. Not looked at by eye, because the test hotel has no booking for a later day.
+Two tests the audit added caught real defects on the way: the token test (a literal 22rem and a media width that is not a breakpoint) and the phone test.

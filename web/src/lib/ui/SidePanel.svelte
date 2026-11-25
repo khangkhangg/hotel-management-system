@@ -25,6 +25,16 @@
 		}
 	});
 
+	// Ctrl or Command + Enter presses the footer's main button, like the front desk's other shortcuts.
+	// A text box keeps Ctrl+Enter for itself (a reply or a note sends with it).
+	function confirmPrimary(event: KeyboardEvent) {
+		if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || (event.target as HTMLElement).tagName === 'TEXTAREA') return;
+		const main = dialog?.querySelector<HTMLButtonElement>('footer .primary:not([disabled])');
+		if (!main) return;
+		event.preventDefault();
+		main.click();
+	}
+
 	function finish() {
 		if (!open) return;
 		asking = false;
@@ -46,6 +56,7 @@
 	bind:this={dialog}
 	aria-labelledby={titleId}
 	onclose={finish}
+	onkeydown={confirmPrimary}
 	oncancel={(event) => {
 		event.preventDefault();
 		request();

@@ -2,22 +2,29 @@
 	import Button from './Button.svelte';
 	import { toasts } from './toast.svelte.ts';
 
-	// In the top layer, so a message is seen above an open side panel and its dimmed page.
-	// An open panel makes the rest of the page inert, so while one is open the region sits inside it, where Undo can be pressed.
+	// In the top layer, so a message is seen above the page. An open panel makes the rest of the page inert, so while one
+	// is open the region becomes a row inside it, just above its footer: it is where the eye already is and Undo can be pressed.
 	let region = $state<HTMLDivElement>();
 	$effect(() => {
 		if (!region || !toasts.items.length) return;
 		const modal = document.querySelector<HTMLDialogElement>('dialog[open]:modal');
-		const home = modal ?? document.body;
-		if (region.parentElement !== home) {
-			const wasOpen = region.matches(':popover-open');
-			home.appendChild(region);
-			if (wasOpen) region.hidePopover?.();
-			modal?.addEventListener('close', () => document.body.appendChild(region!), { once: true });
+		if (modal && region.parentElement !== modal) {
+			if (region.matches(':popover-open')) region.hidePopover();
+			region.removeAttribute('popover');
+			region.dataset.inpanel = '';
+			modal.insertBefore(region, modal.querySelector(':scope > footer'));
+			modal.addEventListener('close', home, { once: true });
 		}
 	});
-	$effect(() => {
+	function home() {
 		if (!region) return;
+		delete region.dataset.inpanel;
+		region.setAttribute('popover', 'manual');
+		document.body.appendChild(region);
+		if (toasts.items.length) region.showPopover?.();
+	}
+	$effect(() => {
+		if (!region || !region.hasAttribute('popover')) return;
 		try {
 			const open = region.matches(':popover-open');
 			if (toasts.items.length && !open) region.showPopover();
@@ -71,6 +78,16 @@
 		.toaster {
 			inset-block-end: var(--space-4);
 		}
+	}
+	.toaster:global([data-inpanel]) {
+		position: static;
+		inset: auto;
+		max-inline-size: none;
+		padding: var(--space-2) var(--space-4);
+		pointer-events: auto;
+	}
+	.toaster:global([data-inpanel]) .toast {
+		inline-size: 100%;
 	}
 	.toast {
 		display: flex;
