@@ -63,6 +63,7 @@
 			// The usual payment is what is still owed, so it starts filled in.
 			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
+		await suggestRooms(res);
 			extras = await api.get<Extra[]>('/api/extras').catch(() => []);
 			extraId = extras[0]?.id ?? '';
 			version++;
@@ -84,6 +85,51 @@
 		} catch (err) {
 			message = errorText(err);
 		}
+	}
+
+	// Offer the first room the server says is free and ready for those nights, so the desk can confirm instead of choosing.
+	async function suggestRooms(r: Reservation) {
+		const used = new Set(Object.values(pick));
+		for (const rr of r.rooms) {
+			if (rr.roomNumber || pick[rr.id]) continue;
+			const free = await api.get<{ id: string }[]>(`/api/reservations/${r.id}/free-rooms?reservationRoomId=${rr.id}`).catch(() => []);
+			const first = free.find((x) => !used.has(x.id));
+			// The desk may have chosen a room while the answer was on its way; their choice wins.
+			if (first && !pick[rr.id]) (pick[rr.id] = first.id), used.add(first.id);
+		}
+	}
+
+	const toAssign = $derived(res ? res.rooms.filter((r) => !r.roomNumber && pick[r.id]) : []);
+	const unfilled = $derived(res ? res.rooms.some((r) => !r.roomNumber && !pick[r.id]) : false);
+	const owed = $derived(session.effectiveRole !== 'revenue' && folio && folio.balance > 0 ? folio.balance : 0);
+	// The footer method also offers Pay later, so a guest can check in and settle at check-out.
+	let chainMethod = $state('cash');
+	const owes = $derived(chainMethod === 'later' ? 0 : owed);
+	const chainMethods = $derived([...methods, { id: 'later', label: t('panel.payLater') }]);
+	const checkInLabel = $derived.by(() => {
+		const assign = toAssign.map((r) => rooms.find((x) => x.id === pick[r.id])?.number).join(' and ');
+		const vars = { rooms: assign, amount: money(owes) };
+		if (assign && owes) return t('panel.chainBoth', vars);
+		if (assign) return t('panel.chainAssign', vars);
+		if (owes) return t('panel.chainTake', vars);
+		return t('panel.checkIn');
+	});
+
+	// Assign, take the balance, then check in. Each step stops the chain when it fails, and the panel
+	// reloads either way so the button shows the step that is left.
+	async function checkInChain() {
+		let failed = '';
+		try {
+			for (const r of toAssign) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
+			if (owes) await api.post(`/api/folios/${folio!.folioId}/payments`, { method: chainMethod, amount: owes, note: '' });
+			await api.post(`/api/reservations/${id}/check-in`);
+			toasts.show(t('panel.checkedIn'));
+		} catch (e) {
+			failed = errorText(e);
+		}
+		await load(id!);
+		message = failed;
+		onchange?.();
 	}
 
 	async function run(path: string, body?: unknown, done = '') {
@@ -300,9 +346,11 @@
 			{#if tab === 'money' && folio && folio.balance > 0 && canMoney}
 				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
-				{@const noRoom = res.rooms.some((r) => !r.roomNumber)}
-				{#if noRoom}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
-				<Button disabled={noRoom} onclick={() => run('check-in', undefined, t('panel.checkedIn'))}>{t('panel.checkIn')}</Button>
+				{#if unfilled}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
+				<div class="chain">
+					{#if owed}<span class="how"><Select label={t('panel.method')} hideLabel options={chainMethods} bind:value={chainMethod} /></span>{/if}
+					<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>
+				</div>
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
 			{:else if res.status === 'checked_in'}
@@ -366,6 +414,9 @@
 		gap: var(--gap-related);
 		padding-block-start: var(--space-2);
 	}
+	/* The method and the button share a line when they fit and stack when they do not, so the long label is never cut. */
+	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
+	.how { min-inline-size: var(--field-min); }
 	.muted {
 		color: var(--color-text-muted);
 		font: var(--font-body);

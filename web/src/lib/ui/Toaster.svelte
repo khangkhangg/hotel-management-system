@@ -44,14 +44,21 @@
 		overflow: visible;
 		inset: auto;
 		position: fixed;
-		inset-inline-end: var(--space-4);
-		inset-block-end: var(--space-4);
+		/* Side panels put their next-step button at the bottom right, so toasts stay clear of that corner:
+		   bottom left on wide screens, above the footer and the bottom bar on phones. */
+		inset-inline-start: var(--space-4);
+		inset-block-end: calc(var(--space-4) + var(--control-height) * 2);
 		z-index: var(--layer-toast);
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-related);
 		max-inline-size: min(var(--form-width), calc(100vw - var(--space-4) * 2));
 		pointer-events: none;
+	}
+	@media (min-width: 640px) {
+		.toaster {
+			inset-block-end: var(--space-4);
+		}
 	}
 	.toast {
 		display: flex;

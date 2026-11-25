@@ -54,7 +54,10 @@
 	.global { position: relative; flex: 1; max-inline-size: var(--form-width); }
 	.results { position: absolute; inset-inline: 0; inset-block-start: 100%; margin: var(--space-1) 0 0; padding: var(--space-1); list-style: none; background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); z-index: var(--layer-header); }
 	button { display: flex; flex-direction: column; inline-size: 100%; padding: var(--space-2) var(--space-3); border: 0; background: none; text-align: start; font: var(--font-body); color: var(--color-text); border-radius: var(--radius-control); cursor: pointer; }
-	button:hover, button:focus-visible { background: var(--color-action-wash); }
+	button:focus-visible { background: var(--color-action-wash); }
+	@media (hover: hover) {
+		button:hover { background: var(--color-action-wash); }
+	}
 	.who { font: var(--font-control); }
 	.meta, .none { color: var(--color-text-muted); font: var(--font-label); }
 	.none { padding: var(--space-2) var(--space-3); }

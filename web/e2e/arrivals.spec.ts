@@ -26,7 +26,7 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	await expect(row).toContainText('$120.00 due');
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Walk In Guest/ });
-	await panel.getByLabel('Room', { exact: true }).selectOption({ index: 1 });
+	// The panel already offers a room that is free and ready for these nights.
 	await panel.getByRole('button', { name: 'Assign room' }).click();
 	await closePanel(page);
 

@@ -33,6 +33,8 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	await p.getByLabel('Room', { exact: true }).selectOption({ label: '104 (clean)' });
 	await p.getByRole('button', { name: 'Assign room' }).click();
 	await expect(p.getByText('Room 104')).toBeVisible();
+	// The guest settles at check-out, so check in without taking the balance.
+	await p.getByRole('combobox', { name: 'Method' }).selectOption('later');
 	await p.getByRole('button', { name: 'Check in' }).click();
 	await expect(p.getByText('Checked in', { exact: true }).first()).toBeVisible();
 

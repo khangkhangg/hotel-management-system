@@ -308,6 +308,7 @@ func mountStay(mux *http.ServeMux, h *handler, d httpx.Deps) {
 		return httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, p)(f))})
 	}
 	mux.HandleFunc("/api/reservations/{id}/assign", post(access.ReservationsEdit, h.assign))
+	mux.HandleFunc("/api/reservations/{id}/free-rooms", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.ReservationsView)(http.HandlerFunc(h.freeRooms)))}))
 	mux.HandleFunc("/api/reservations/{id}/check-in", post(access.CheckIn, h.simple(CheckIn)))
 	mux.HandleFunc("/api/reservations/{id}/check-out", post(access.CheckIn, h.simple(CheckOut)))
 	mux.HandleFunc("/api/reservations/{id}/no-show", post(access.ReservationsEdit, h.simple(NoShow)))

@@ -1,0 +1,109 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { beforeEach, expect, test, vi } from 'vitest';
+import ReservationPanel from './ReservationPanel.svelte';
+
+const get = vi.hoisted(() => vi.fn());
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get, post }, errorText: (e: unknown) => String(e) }));
+
+const stay = (roomId: string | null, roomNumber: string | null) => ({
+	id: 'r1', code: 'ABC12345', status: 'confirmed', total: 24000, currency: 'USD', source: 'direct', createdAt: '2026-11-20T00:00:00Z',
+	guest: { id: 'g1', name: 'Ben Carter', email: 'ben@example.com', phone: '+84 90 000 0000', country: 'VN' },
+	rooms: [{ id: 'rr1', roomTypeId: 't1', roomTypeName: 'Deluxe', roomId, roomNumber, ratePlanId: 'p', from: '2026-11-25', to: '2026-11-27', adults: 2, children: 0, nights: [{}, {}] }]
+});
+const rooms = [
+	{ id: 'a', number: '101', floor: 1, status: 'clean', roomTypeId: 't1', roomTypeName: 'Deluxe' },
+	{ id: 'b', number: '102', floor: 1, status: 'clean', roomTypeId: 't1', roomTypeName: 'Deluxe' }
+];
+const folio = (balance: number) => ({ folioId: 'f1', currency: 'USD', lines: [], payments: [], total: 24000, paid: 24000 - balance, refunded: 0, balance });
+
+function serve(res: ReturnType<typeof stay>, balance: number) {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) return folio(balance);
+		if (path === '/api/rooms') return rooms;
+		if (path.includes('/free-rooms')) return [{ id: 'b', number: '102' }]; // 101 is clean but another stay holds it
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+}
+const calls = () => post.mock.calls.map((c) => c[0] as string);
+
+beforeEach(() => { get.mockReset(); post.mockReset(); post.mockResolvedValue({}); });
+
+test('a stay with no room and nothing owed assigns the first clean room and checks in from one button', async () => {
+	serve(stay(null, null), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/reservations/r1/check-in']));
+});
+
+test('a stay with a room and a balance takes the payment, then checks in', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take $240.00 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/folios/f1/payments', '/api/reservations/r1/check-in']));
+	expect(post.mock.calls[0][1]).toMatchObject({ method: 'cash', amount: 24000 });
+});
+
+test('with no room and a balance, all three steps run in order', async () => {
+	serve(stay(null, null), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102, take $240.00 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/folios/f1/payments', '/api/reservations/r1/check-in']));
+});
+
+test('a payment that fails stops the chain, so the guest is not checked in', async () => {
+	serve(stay('b', '102'), 24000);
+	post.mockRejectedValueOnce(new Error('card declined'));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take $240.00 and check in' }));
+	expect(await screen.findByRole('alert')).toHaveTextContent('card declined');
+	expect(calls()).toEqual(['/api/folios/f1/payments']);
+});
+
+test('a stay that is ready and paid keeps the plain Check in button', async () => {
+	serve(stay('b', '102'), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/check-in']));
+});
+
+test('the footer lets the desk pick how the balance is paid before the chain runs', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.change(await screen.findByRole('combobox', { name: 'Method' }), { target: { value: 'card_terminal' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Take $240.00 and check in' }));
+	await waitFor(() => expect(post.mock.calls[0][1]).toMatchObject({ method: 'card_terminal', amount: 24000 }));
+});
+
+test('choosing Pay later checks in without taking the balance, with or without a room to assign', async () => {
+	serve(stay(null, null), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.change(await screen.findByRole('combobox', { name: 'Method' }), { target: { value: 'later' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Assign 102 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/reservations/r1/check-in']));
+});
+
+test('Pay later on a stay that already has a room offers the plain Check in', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.change(await screen.findByRole('combobox', { name: 'Method' }), { target: { value: 'later' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/check-in']));
+});
+
+test('a room the desk chose is not replaced when the suggestion arrives late', async () => {
+	let release: (v: { id: string; number: string }[]) => void = () => {};
+	const late = new Promise<{ id: string; number: string }[]>((resolve) => (release = resolve));
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation((path: string) => (path.includes('/free-rooms') ? late : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const select = (await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement;
+	await fireEvent.change(select, { target: { value: 'a' } });
+	release([{ id: 'b', number: '102' }]);
+	await new Promise((r) => setTimeout(r, 50));
+	expect(screen.getByRole('button', { name: 'Assign 101 and check in' })).toBeInTheDocument();
+});
