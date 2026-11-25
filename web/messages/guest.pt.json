@@ -122,5 +122,15 @@
 	"guest.cancel.free": "Cancelamento gratuito a qualquer momento",
 	"guest.cancel.first_night": "Sem custo se cancelar com {days} ou mais dias de antecedência. Depois, a primeira noite é cobrada.",
 	"guest.cancel.full": "Sem custo se cancelar com {days} ou mais dias de antecedência. Depois, a estadia completa é cobrada.",
-	"guest.cancel.percent": "Sem custo se cancelar com {days} ou mais dias de antecedência. Depois, {percent}% da estadia é cobrado."
+	"guest.cancel.percent": "Sem custo se cancelar com {days} ou mais dias de antecedência. Depois, {percent}% da estadia é cobrado.",
+	"manage.dates.title": "Change your dates",
+	"manage.dates.intro": "Ask the hotel for other dates. The hotel answers by email, and your booking stays as it is until then.",
+	"manage.dates.from": "New arrival",
+	"manage.dates.to": "New departure",
+	"manage.dates.note": "Note for the hotel (optional)",
+	"manage.dates.send": "Ask for these dates",
+	"manage.dates.waiting": "You asked for {from} to {to}. The hotel has not answered yet.",
+	"manage.dates.sent": "Your request is sent. The hotel will answer by email.",
+	"guest.error.already_asked": "You have asked for new dates already. The hotel will answer soon.",
+	"guest.error.cannot_change": "The dates of this booking can no longer be changed here. Contact the hotel."
 }

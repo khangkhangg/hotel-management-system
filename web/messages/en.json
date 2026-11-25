@@ -985,7 +985,6 @@
 	"inbox.emptyKind": "Nothing of this kind is waiting. Choose All to see the rest.",
 	"inbox.showAll": "Show all",
 	"inbox.loadFailed": "The inbox could not be loaded. {reason}",
-	"inbox.reviewLine": "{rating} out of 5, {name}",
 	"inbox.reply": "Your reply",
 	"inbox.templates": "Reply templates",
 	"inbox.template.received": "Thank you for your message",

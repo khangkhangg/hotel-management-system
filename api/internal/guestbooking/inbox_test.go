@@ -70,7 +70,7 @@ func TestStaffCreateAnIssueFromAThreadAndItIsLinkedToTheStay(t *testing.T) {
 	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
 	res := h.row(t, `select id::text from reservation where code = $1`, m.Code)
 	body := `{"description":"The shower is cold"}`
-	desk.Do("POST", "/api/reservations/"+res+"/issues", h.prop, body).Want(t, 409, "no_room")
+	desk.Do("POST", "/api/reservations/"+res+"/issues", h.prop, body).Want(t, 409, "stay_without_room")
 	h.sql(t, `update reservation_room set room_id = (select id from room limit 1) where reservation_id = $1`, res)
 	keeper.Do("POST", "/api/reservations/"+res+"/issues", h.prop, body).Want(t, 403)
 	desk.Do("POST", "/api/reservations/"+res+"/issues", h.prop, `{"description":""}`).Want(t, 400)
