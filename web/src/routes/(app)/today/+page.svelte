@@ -15,6 +15,8 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import ManagerToday from '#lib/today/ManagerToday.svelte';
+	import { deskChores } from '#lib/today/manager.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	// What the front desk works from today: who needs the desk now, who is still to arrive, who is in the house,
@@ -102,10 +104,13 @@
 </PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-{#if decider}<AttentionPanel onchange={load} />{/if}
+{#if decider}<AttentionPanel onchange={load} exclude={deskChores} title={t('today.decisionsTitle')} />{/if}
 
+{#if decider}
+	<ManagerToday {view} {data} {today} onopen={(id) => open(id)} />
+{:else}
 {#if view.needs.length}
-	<section class="stack-tight" aria-label={t('today.needsTitle', { count: view.needs.length })}>
+	<section class="stack-tight today-list" aria-label={t('today.needsTitle', { count: view.needs.length })}>
 		<h2>{t('today.needsTitle', { count: view.needs.length })}</h2>
 		<DataTable label={t('today.needsTitle', { count: view.needs.length })} rows={view.needs} rowKey={(n) => n.reservationId} columns={needCols} onopen={(n) => go(n)}>
 			{#snippet cell(n, column)}
@@ -122,7 +127,7 @@
 {/if}
 
 {#if view.arriving.length}
-	<section class="stack-tight" aria-label={t('today.arrivingTitle', { count: view.arriving.length })}>
+	<section class="stack-tight today-list" aria-label={t('today.arrivingTitle', { count: view.arriving.length })}>
 		<h2>{t('today.arrivingTitle', { count: view.arriving.length })}</h2>
 		<DataTable label={t('today.arrivingTitle', { count: view.arriving.length })} rows={view.arriving} rowKey={(s) => s.id} columns={stayCols.filter((c) => c.id !== 'status')} onopen={(s) => open(s.reservationId)}>
 			{#snippet cell(s, column)}
@@ -136,7 +141,7 @@
 	</section>
 {/if}
 
-<section class="stack-tight" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
+<section class="stack-tight today-list" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
 	<h2>{t('today.inHouseTitle', { count: view.inHouse.length })}</h2>
 	<DataTable label={t('today.inHouseTitle', { count: view.inHouse.length })} rows={view.inHouse} rowKey={(s) => s.id} columns={stayCols} onopen={(s) => open(s.reservationId)}>
 		{#snippet cell(s, column)}
@@ -173,6 +178,8 @@
 	</Section>
 {/if}
 
+{/if}
+
 <!-- The people come first; the alerts below are about other things than the guests above. -->
 {#if !decider}<AttentionPanel onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
 
@@ -187,5 +194,7 @@
 	.row-actions { display: inline-flex; flex-wrap: wrap; gap: var(--gap-related); justify-content: flex-end; }
 	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
+	/* A guest name stays on one line; the reason column takes the squeeze. */
+	.today-list :global(td[data-priority='main']) { white-space: nowrap; }
 	.collect { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gap-related); }
 </style>

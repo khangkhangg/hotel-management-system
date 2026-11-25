@@ -23,8 +23,8 @@ test('for a manager and an owner Today opens with the decisions, then the guests
 	for (const email of ['daniel@hotel.com', 'owner@hotel.com']) {
 		await loginAs(page, email);
 		await page.goto('/today');
-		const decisions = await page.getByRole('heading', { name: 'Needs attention' }).boundingBox();
-		const guests = await page.getByRole('heading', { name: /^Needs you now/ }).boundingBox();
+		const decisions = await page.getByRole('heading', { name: 'Decisions' }).boundingBox();
+		const guests = await page.getByRole('heading', { name: /^Stuck today/ }).boundingBox();
 		expect(decisions!.y, email + ': decisions above the guest rows').toBeLessThan(guests!.y);
 	}
 });
