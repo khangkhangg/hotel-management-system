@@ -226,7 +226,7 @@ func TestUnpaidArrivalAndDeparture(t *testing.T) {
 	if len(got) != 1 || got[0] != "unpaid_arrival" {
 		t.Fatalf("%v", got)
 	}
-	if !strings.Contains(h.alerts(h.desk)[0].Reason.Text, "100.00 USD") {
+	if !strings.Contains(h.alerts(h.desk)[0].Reason.Text, "$100.00") {
 		t.Fatalf("%s", h.alerts(h.desk)[0].Reason.Text)
 	}
 	// The fix opens that guest's booking, not the list, so the desk is one click from taking the money.
@@ -523,7 +523,7 @@ func TestAmountsInAlertsFollowTheCurrencysDecimals(t *testing.T) {
 	h.assign(res, "101")
 	h.run()
 	got := h.of(h.desk, "unpaid_arrival")
-	if len(got) != 1 || !strings.Contains(got[0].Reason.Text, "10000 VND") || strings.Contains(got[0].Reason.Text, ".00") {
+	if len(got) != 1 || !strings.Contains(got[0].Reason.Text, "₫10,000") || strings.Contains(got[0].Reason.Text, ".00") {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -628,4 +628,3 @@ func TestAlertsOpenedTogetherKeepOneOrder(t *testing.T) {
 		}
 	}
 }
-

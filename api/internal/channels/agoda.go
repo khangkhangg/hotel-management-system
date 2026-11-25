@@ -120,7 +120,7 @@ func (a *Agoda) PushAvailability(ctx context.Context, slots []Slot) error {
 			}
 			if s.ExternalRateID != "" && s.Price > 0 {
 				fmt.Fprintf(&rates, `<update room_id="%s" rateplan_id="%s"><date_values><value>%s</value></date_values><prices currency="%s"><normal default="%s"/></prices></update>`,
-					esc(s.ExternalRoomID), esc(s.ExternalRateID), esc(s.Date), esc(s.Currency), money(s.Price, s.Currency))
+					esc(s.ExternalRoomID), esc(s.ExternalRateID), esc(s.Date), esc(s.Currency), feedAmount(s.Price, s.Currency))
 			}
 		}
 		crit := fmt.Sprintf(`<criteria property_id="%s">`, esc(a.property))

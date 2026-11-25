@@ -134,7 +134,8 @@ test('F7: new dates from the panel can be undone from the toast, in 4 actions', 
 	const panel = page.getByRole('dialog', { name: /Stretch Guest/ });
 	await expect(panel.getByText('(1 night)')).toBeVisible();
 	await panel.getByText('Change dates or room').click();
-	await panel.getByLabel('Departure').fill('2026-11-27');
+	// The sample hotel keeps Ho Chi Minh time (UTC+7), so two days on is counted in that zone.
+	await panel.getByLabel('Departure').fill(new Date(Date.now() + 7 * 3600e3 + 2 * 86400e3).toISOString().slice(0, 10));
 	await panel.getByRole('button', { name: 'Save changes' }).click();
 	await expect(panel.getByText('(2 nights)')).toBeVisible();
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();

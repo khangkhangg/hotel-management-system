@@ -81,7 +81,7 @@ func rateMessage(hotel, partner string, slots []Slot) string {
 			continue
 		}
 		fmt.Fprintf(&b, `<RateAmountMessage><StatusApplicationControl Start="%s" End="%s" InvTypeCode="%s" RatePlanCode="%s"/><Rates><Rate><BaseByGuestAmts><BaseByGuestAmt AmountAfterTax="%s" CurrencyCode="%s"/></BaseByGuestAmts></Rate></Rates></RateAmountMessage>`,
-			esc(s.Date), esc(s.Date), esc(s.ExternalRoomID), esc(s.ExternalRateID), money(s.Price, s.Currency), esc(s.Currency))
+			esc(s.Date), esc(s.Date), esc(s.ExternalRoomID), esc(s.ExternalRateID), feedAmount(s.Price, s.Currency), esc(s.Currency))
 	}
 	if b.Len() == 0 {
 		return ""
@@ -319,7 +319,7 @@ func (e *Expedia) PushAvailability(ctx context.Context, slots []Slot) error {
 		for _, s := range part {
 			plan := ""
 			if s.ExternalRateID != "" && s.Price > 0 {
-				plan = fmt.Sprintf(`<RatePlan id="%s" closed="false"><Rate currency="%s"><PerDay rate="%s"/></Rate></RatePlan>`, esc(s.ExternalRateID), esc(s.Currency), money(s.Price, s.Currency))
+				plan = fmt.Sprintf(`<RatePlan id="%s" closed="false"><Rate currency="%s"><PerDay rate="%s"/></Rate></RatePlan>`, esc(s.ExternalRateID), esc(s.Currency), feedAmount(s.Price, s.Currency))
 			}
 			fmt.Fprintf(&upd, `<AvailRateUpdate><DateRange from="%s" to="%s"/><RoomType id="%s" closed="%t"><Inventory totalInventoryAvailable="%d"/>%s</RoomType></AvailRateUpdate>`,
 				esc(s.Date), esc(s.Date), esc(s.ExternalRoomID), s.Available <= 0, s.Available, plan)

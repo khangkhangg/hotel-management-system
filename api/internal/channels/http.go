@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"hotelpms/api/internal/money"
 )
 
 const (
@@ -205,7 +207,7 @@ func (a *openTravel) PushAvailability(ctx context.Context, slots []Slot) error {
 			avail.WriteString(fmt.Sprintf(`<AvailStatusMessage BookingLimit="%d"><StatusApplicationControl Start="%s" End="%s" InvTypeCode="%s" RatePlanCode="%s"/></AvailStatusMessage>`,
 				s.Available, esc(s.Date), esc(s.Date), esc(s.ExternalRoomID), esc(s.ExternalRateID)))
 			rates.WriteString(fmt.Sprintf(`<RateAmountMessage><StatusApplicationControl Start="%s" End="%s" InvTypeCode="%s" RatePlanCode="%s"/><Rates><Rate><BaseByGuestAmts><BaseByGuestAmt AmountAfterTax="%s" CurrencyCode="%s"/></BaseByGuestAmts></Rate></Rates></RateAmountMessage>`,
-				esc(s.Date), esc(s.Date), esc(s.ExternalRoomID), esc(s.ExternalRateID), money(s.Price, s.Currency), esc(s.Currency)))
+				esc(s.Date), esc(s.Date), esc(s.ExternalRoomID), esc(s.ExternalRateID), feedAmount(s.Price, s.Currency), esc(s.Currency)))
 		}
 		if _, err := a.post(ctx, fmt.Sprintf(`<OTA_HotelAvailNotifRQ xmlns="http://www.opentravel.org/OTA/2003/05" Version="1.0"><AvailStatusMessages HotelCode="%s">%s</AvailStatusMessages></OTA_HotelAvailNotifRQ>`, esc(a.hotel), avail.String())); err != nil {
 			return err
@@ -217,10 +219,8 @@ func (a *openTravel) PushAvailability(ctx context.Context, slots []Slot) error {
 	return nil
 }
 
-var zeroDecimal = map[string]bool{"VND": true, "JPY": true, "KRW": true, "CLP": true, "IDR": true}
-
-func money(minor int64, currency string) string {
-	if zeroDecimal[currency] {
+func feedAmount(minor int64, currency string) string {
+	if money.NoMinorUnit(currency) {
 		return fmt.Sprintf("%d", minor)
 	}
 	return fmt.Sprintf("%d.%02d", minor/100, minor%100)

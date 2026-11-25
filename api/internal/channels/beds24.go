@@ -114,7 +114,7 @@ func (a *beds24) PushAvailability(ctx context.Context, slots []Slot) error {
 			}
 			x := row{From: s.Date, To: s.Date, NumAvail: s.Available}
 			if s.Price > 0 {
-				x.Price1 = json.Number(money(s.Price, s.Currency))
+				x.Price1 = json.Number(feedAmount(s.Price, s.Currency))
 			}
 			r.Calendar = append(r.Calendar, x)
 		}
