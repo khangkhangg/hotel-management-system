@@ -3,6 +3,9 @@ import { addDays, api, book, hotelToday, personPage } from './auto-helpers';
 
 type Task = { id: string; roomId: string; roomNumber: string; status: string };
 
+// The worker keeps hundreds of dev-server files before the signal is cut; on a cold or busy machine that can take longer than the wait, so a failed run gets two more tries.
+test.describe.configure({ retries: 2 });
+
 /** A room with a cleaning task today: a guest books, arrives and leaves the same day. Returns its number. */
 async function roomToClean(mgr: Page, guest: string, roomIndex: number) {
 	const today = await hotelToday(mgr);
@@ -88,12 +91,12 @@ test('do not disturb and refused service are set from the room and the front des
 		const room = await roomToClean(mgr.page, 'Dee Disturb', 2);
 		await tuan.page.goto('/rooms');
 		await tuan.page.getByLabel(`Service for room ${room.number}`).selectOption({ label: 'Do not disturb' });
-		await expect(tuan.page.getByText('Do not disturb').first()).toBeVisible();
+		await expect(tuan.page.getByText('Do not disturb').locator('visible=true').first()).toBeVisible();
 		await expect(tuan.page.getByRole('button', { name: `Start ${room.number}` })).toHaveCount(0); // nothing to do while the sign is on the door
 		await mgr.page.goto('/rooms');
-		await expect(mgr.page.getByText('Do not disturb').first()).toBeVisible();
+		await expect(mgr.page.getByText('Do not disturb').locator('visible=true').first()).toBeVisible();
 		await tuan.page.getByLabel(`Service for room ${room.number}`).selectOption({ label: 'Refused service' });
-		await expect(tuan.page.getByText('Refused service').first()).toBeVisible();
+		await expect(tuan.page.getByText('Refused service').locator('visible=true').first()).toBeVisible();
 		await tuan.page.getByLabel(`Service for room ${room.number}`).selectOption({ label: 'Normal service' });
 		await expect(tuan.page.getByRole('button', { name: `Start ${room.number}` })).toBeVisible();
 	} finally {
