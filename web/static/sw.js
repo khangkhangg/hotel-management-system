@@ -12,10 +12,10 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 const wanted = (url) => url.origin === self.location.origin && (url.pathname.startsWith('/api/') ? LISTS.includes(url.pathname) : true);
 
-// The lists depend on the property the person works in, which travels in a header; the copy is kept per property.
+// The room lists depend on the property the person works in, which travels in a header; their copy is kept per property.
 function keyOf(req) {
 	const url = new URL(req.url);
-	if (url.pathname.startsWith('/api/')) url.searchParams.set('__p', req.headers.get('X-Property-Id') || '');
+	if (url.pathname.startsWith('/api/') && !['/api/me', '/api/properties'].includes(url.pathname)) url.searchParams.set('__p', req.headers.get('X-Property-Id') || '');
 	return url.href;
 }
 

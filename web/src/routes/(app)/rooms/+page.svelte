@@ -123,7 +123,8 @@
 		await run(async () => {
 			await api.post(`/api/rooms/${line.roomId}/inspection`, { failed: missing, note: inspectNote });
 			inspectOpen = false;
-		}, t(passed ? 'inspect.passed' : 'inspect.sentBack', { room: line.number }));
+			toasts.show(t(passed ? 'inspect.passed' : 'inspect.sentBack', { room: line.number }));
+		});
 	}
 
 	async function run(f: () => Promise<unknown>, done?: string, undo?: () => void) {

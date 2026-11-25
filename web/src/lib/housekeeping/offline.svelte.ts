@@ -69,6 +69,8 @@ export async function registerWorker(): Promise<boolean> {
 	try {
 		await navigator.serviceWorker.register('/sw.js');
 		const reg = await navigator.serviceWorker.ready;
+		// the layout asked for these before the worker was in charge, so they are asked for again to be kept
+		await Promise.allSettled([fetch('/api/me'), fetch('/api/properties')]);
 		reg.active?.postMessage({ type: 'prime', urls: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] });
 		return true;
 	} catch {

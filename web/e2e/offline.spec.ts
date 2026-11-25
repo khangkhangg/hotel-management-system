@@ -43,7 +43,7 @@ test('housekeeping keeps working with no signal: taps wait, show the count, and 
 		// closing and opening the screen with no signal still shows the list and what is waiting
 		await page.reload();
 		await expect(page.getByText('Offline, 2 changes waiting')).toBeVisible();
-		await expect(page.getByRole('row', { name: new RegExp(`^${room.number}\\b`) }).or(page.getByText('Done').first())).toBeVisible();
+		await expect(page.getByRole('row', { name: new RegExp(`^${room.number} .*Done`) })).toBeVisible(); // the waiting taps already show on the list
 		expect((await tasks(mgr.page)).find((t) => t.roomNumber === room.number)?.status).toBe('todo'); // nothing reached the server
 
 		await tuan.ctx.setOffline(false);
