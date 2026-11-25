@@ -71,7 +71,12 @@ export async function registerWorker(): Promise<boolean> {
 		const reg = await navigator.serviceWorker.ready;
 		// the layout asked for these before the worker was in charge, so they are asked for again to be kept
 		await Promise.allSettled([fetch('/api/me'), fetch('/api/properties')]);
+		const primed = new Promise<void>((done) => {
+			navigator.serviceWorker.addEventListener('message', (e) => e.data?.type === 'primed' && done());
+			setTimeout(done, 60_000);
+		});
 		reg.active?.postMessage({ type: 'prime', urls: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] });
+		await primed;
 		return true;
 	} catch {
 		return false; // no worker: the screen works online as before

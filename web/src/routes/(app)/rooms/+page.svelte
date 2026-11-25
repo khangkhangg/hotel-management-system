@@ -77,7 +77,12 @@
 	onMount(() => {
 		const stop = offline.start(() => void load());
 		// after the worker is in charge, the lists are asked for once more so it keeps a copy
-		void registerWorker().then((ok) => { if (ok) void load(); });
+		void registerWorker().then(async (ok) => {
+			if (!ok) return;
+			await load();
+			// the files and the lists are kept: from here on a reload with no signal works
+			document.documentElement.dataset.offlineReady = 'true';
+		});
 		return stop;
 	});
 
