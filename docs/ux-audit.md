@@ -656,3 +656,12 @@ Screenshots, before and after, are in `docs/audit-shots/round6/`.
 - Header search: results show "Nov 25 to Nov 27" and the status, the list is at least 26rem wide, the box says "Press /". Seen at 744 in a small frame only; the empty-result wording is covered by a unit test and not looked at by eye.
 - Later arrival chain: a unit test proves no money is taken for a check-in the server would refuse. Not looked at by eye, because the test hotel has no booking for a later day.
 Two tests the audit added caught real defects on the way: the token test (a literal 22rem and a media width that is not a breakpoint) and the phone test.
+
+### Round 7: the demo day, first look as Lan, front desk (2026-11-25)
+Why: `HOTEL_DEMO=1` (see `docs/demo-hotel.md`) fills the hotel with a working day. Screenshots are in `docs/audit-shots/round7/`. This was a first look, not a full audit: Arrivals and Calendar at 1280 only, other roles and widths not yet looked at.
+Findings, in order of harm:
+1. Calendar: the board is not on the first screen. "Needs attention" (5 full-width rows), "Bookings without a room" and "Guests waiting for an answer" push the grid down by about 600px. The same guest appears twice in the alerts (Ana Reyes: no room, and owes $240.00; Cy Dao the same). Philosophy 3 and 5 and design rule 1 (lead with what this role came to do). Fix belongs to phase 2 (Today): one row per guest, the grid first.
+2. Money reads two ways: alerts say "240.00 USD still to pay", the tables say "$240.00 due". Design system, Always 5 (one money format).
+3. "Guests waiting for an answer" shows "Nov 25, 2026, 7:27 PM", not how long they have waited. The desk needs "40 min", not a clock time (target model 4.4).
+4. Arrivals: the row buttons differ by guest (Assign room; Check in with Take payment; Check in alone; Take payment alone). That is correct, since each follows the stay, and it reads clearly. Pass.
+Not done: all three need the Today screen (phase 2) or a change to the alert text in the API; they are listed here so the next round starts from them.
