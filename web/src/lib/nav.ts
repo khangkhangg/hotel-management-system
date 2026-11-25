@@ -22,6 +22,7 @@ const all = {
 	activity: item('activity', 'Activity', 'activity', '/activity'),
 	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
 	messages: item('messages', 'Messages', 'chat', '/messages'),
+	inbox: item('inbox', 'Inbox', 'chat', '/inbox'),
 	today: item('today', 'Today', 'arrivals', '/today'),
 	guests: item('guests', 'Guests', 'guests', '/guests'),
 	bookingSite: item('booking-site', 'Booking site', 'link', '/booking-site'),
@@ -55,16 +56,16 @@ const menus: Record<Role, NavItem[]> = {
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.group, all.reports, all.chainPlans, all.channels, all.bookingSite, all.siteContent, all.branding, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.guests, all.rooms, all.issues, all.rates, all.ratePlans, all.extras],
-	manager: [all.overview, all.guests, all.payments, all.issues, all.rates, all.ratePlans, all.extras, all.reports, all.chainPlans, all.channels, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages],
-	front_desk: [all.lost],
+	owner: [all.overview, all.group, all.reports, all.chainPlans, all.channels, all.bookingSite, all.siteContent, all.branding, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.inbox, all.guests, all.rooms, all.issues, all.rates, all.ratePlans, all.extras],
+	manager: [all.overview, all.guests, all.payments, all.issues, all.rates, all.ratePlans, all.extras, all.reports, all.chainPlans, all.channels, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.inbox],
+	front_desk: [all.inbox, all.lost],
 	revenue: [all.chainPlans, all.yieldRules, all.promoCodes, all.pricing],
 	housekeeping: []
 };
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/', '/group', '/guests', '/rooms', '/issues', '/extras', '/messages', '/lost-and-found']],
+	['hotel', 'Hotel', ['/', '/group', '/guests', '/rooms', '/issues', '/extras', '/messages', '/inbox', '/lost-and-found']],
 	['money', 'Prices and money', ['/payments', '/rates', '/rate-plans', '/chain-plans', '/yield', '/pricing', '/promo-codes', '/reports', '/payouts']],
 	['online', 'Online and guests', ['/channels', '/booking-site', '/site-content', '/branding', '/reviews', '/risk']]
 ];
@@ -89,7 +90,7 @@ const matches = (href: string, path: string) => (href === '/' ? path === '/' : p
 export const allowed = (role: Role, path: string): boolean => [...menus[role], ...more[role]].some((i) => matches(i.href, path));
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-const built = ['/', '/today', '/staff', '/activity', '/calendar', '/guests', '/payments', '/rates', '/rate-plans', '/rooms', '/booking-site', '/issues', '/extras', '/group', '/reports', '/chain-plans', '/channels', '/sync-log', '/branding', '/site-content', '/yield', '/risk', '/promo-codes', '/pricing', '/messages', '/reviews', '/lost-and-found', '/payouts'];
+const built = ['/', '/today', '/staff', '/activity', '/calendar', '/guests', '/payments', '/rates', '/rate-plans', '/rooms', '/booking-site', '/issues', '/extras', '/group', '/reports', '/chain-plans', '/channels', '/sync-log', '/branding', '/site-content', '/yield', '/risk', '/promo-codes', '/pricing', '/messages', '/inbox', '/reviews', '/lost-and-found', '/payouts'];
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 
 // Every screen in the menus is built. A screen added to a menu before it exists is listed here with the milestone that builds it.
