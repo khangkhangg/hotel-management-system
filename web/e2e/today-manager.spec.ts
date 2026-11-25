@@ -32,8 +32,8 @@ for (const email of ['daniel@hotel.com', 'owner@hotel.com']) {
 
 test('the manager sends a room to a housekeeper from the stuck list', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
-	// The plain test hotel has no cleaning task today. The seed already has one arrival with no room, so two dirty rooms cover both guests.
-	const tasks = ['102', '103'].map((n) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, floor: 1, roomType: 'Deluxe', status: 'open', roomStatus: 'dirty', arrivalToday: true, departureToday: false, assignedTo: null as string | null }));
+	// The plain test hotel has no cleaning task today. The seed already has one arrival with no room, so six dirty rooms cover every no-room guest the earlier specs left behind.
+	const tasks = ['102', '103', '104', '105', '106', '107'].map((n) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, floor: 1, roomType: 'Deluxe', status: 'open', roomStatus: 'dirty', arrivalToday: true, departureToday: false, assignedTo: null as string | null }));
 	const patched: { assignedTo?: string }[] = [];
 	// Other specs change the staff, so the housekeeper is stubbed too.
 	await page.route(/\/api\/colleagues\?/, (r) => r.fulfill({ json: [{ id: 'u-tuan', name: 'Tuan Le', role: 'housekeeping' }] }));
@@ -47,12 +47,12 @@ test('the manager sends a room to a housekeeper from the stuck list', async ({ p
 	await withArrival(page, 'Mgr Walkin');
 	await page.goto('/today');
 	const row = page.getByRole('table', { name: /Stuck today/ }).getByRole('row', { name: /Mgr Walkin/ });
-	await expect(row).toContainText(/Room 10[23] is dirty\./);
+	await expect(row).toContainText(/Room 10[2-7] is dirty\./);
 	await row.getByRole('button', { name: 'Send to Tuan Le' }).click();
-	await expect(page.getByText(/Room 10[23] sent to Tuan Le\./)).toBeVisible();
+	await expect(page.getByText(/Room 10[2-7] sent to Tuan Le\./)).toBeVisible();
 	expect(patched).toHaveLength(1);
 	expect(patched[0].assignedTo).toBeTruthy();
-	await expect(page.getByText(/^1 room: 10[23]$/)).toBeVisible();
+	await expect(page.getByText(/^1 room: 10[2-7]$/)).toBeVisible();
 });
 
 test('the old Arrivals address lands on Today for every role', async ({ page }) => {
