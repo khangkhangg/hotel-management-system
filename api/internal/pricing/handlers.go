@@ -35,6 +35,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	}
 	mux.HandleFunc("/api/price-suggestions", one(map[string]http.HandlerFunc{http.MethodGet: h.suggest}))
 	mux.HandleFunc("/api/price-suggestions/apply", one(map[string]http.HandlerFunc{http.MethodPost: h.apply}))
+	mux.HandleFunc("/api/price-grid", one(map[string]http.HandlerFunc{http.MethodGet: h.grid, http.MethodPut: h.putGrid}))
 	mux.HandleFunc("/api/price-limits", one(map[string]http.HandlerFunc{http.MethodGet: h.getLimits, http.MethodPut: h.putLimit}))
 	mux.HandleFunc("/api/competitor-rates", one(map[string]http.HandlerFunc{http.MethodGet: h.listCompetitors, http.MethodPost: h.postCompetitors}))
 	mux.HandleFunc("/api/competitor-rates/{id}", one(map[string]http.HandlerFunc{http.MethodDelete: h.deleteCompetitor}))
@@ -106,6 +107,10 @@ type suggestionOut struct {
 	Occupancy    float64   `json:"occupancy"`
 	Competitor   *int64    `json:"competitor"`
 	Reasons      []string  `json:"reasons"`
+	Held         string    `json:"held"`
+	Sold         int       `json:"sold"`
+	Floor        *int64    `json:"floor"`
+	Ceiling      *int64    `json:"ceiling"`
 }
 
 func (h *handler) suggest(w http.ResponseWriter, r *http.Request) {
@@ -164,16 +169,17 @@ func (h *handler) suggest(w http.ResponseWriter, r *http.Request) {
 			if err := rows.Scan(&s.RatePlanID, &s.RatePlanName, &s.RoomTypeID, &s.RoomType, &s.Date, &date, &s.Current, &total, &taken); err != nil {
 				return err
 			}
-			s.Occupancy = float64(taken) / float64(total)
+			s.Occupancy, s.Sold = float64(taken)/float64(total), taken
 			in := Input{Current: s.Current, Occupancy: s.Occupancy, DaysAhead: int(date.Sub(today).Hours() / 24), Currency: currency}
 			if m, ok := Median(prices[s.Date]); ok {
 				in.Competitor, s.Competitor = &m, &m
 			}
 			if l, ok := limits[s.RoomTypeID]; ok {
 				in.Floor, in.Ceiling = l.floor, l.ceiling
+				s.Floor, s.Ceiling = l.floor, l.ceiling
 			}
 			if sg, ok := Suggest(in); ok {
-				s.Price, s.Reasons = sg.Price, sg.Reasons
+				s.Price, s.Reasons, s.Held = sg.Price, sg.Reasons, sg.Held
 				out = append(out, s)
 			}
 		}

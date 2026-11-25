@@ -102,6 +102,10 @@
 	--calendar-room-col: 7rem;
 	--calendar-day-col: 4.5rem;
 	--calendar-row-height: 2.75rem;
+	--price-name-col: 9rem;
+	--price-day-col: 4.5rem;
+	--layer-sticky: 2;
+	--layer-corner: 3;
 	--drawer-width: 34rem;
 	--field-min: 10rem;
 	--card-min: 18rem;
