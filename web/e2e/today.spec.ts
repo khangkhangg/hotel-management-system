@@ -56,7 +56,7 @@ test('a link from the front desk lists opens the message thread of that guest', 
 	await page.route(`**/api/reservations/${id}/messages`, (r) => r.fulfill({ json: [{ sender: 'guest', body: 'Is there parking?', createdAt: '2026-11-24T08:00:00Z' }] }));
 	await page.goto(`/messages?reservation=${id}`);
 	await expect(page.getByText('Is there parking?').last()).toBeVisible();
-	await expect(page.getByRole('textbox')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Your reply' })).toBeVisible();
 });
 
 test('the payment method switch has room for its words', async ({ page }) => {

@@ -72,7 +72,7 @@
 			{#if column.id === 'name'}
 				<strong>{p.name}</strong>
 			{:else if column.id === 'actions'}
-				<Button variant="quiet" href={`/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
+				<Button variant="quiet" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
 			{:else}
 				{column.value(p)}
 			{/if}

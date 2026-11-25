@@ -27,7 +27,7 @@ test('a manager logs a lost item and marks it returned, and the front desk can o
 test('the owner sees messages, reviews and payouts, all empty for a quiet hotel, and they pass the accessibility check', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
 	for (const [path, text] of [
-		['/messages', 'No guest has written yet.'],
+		['/inbox', 'Nothing is waiting'],
 		['/reviews', 'No guest has reviewed a stay yet.'],
 		['/payouts', 'No online payments in these dates.']
 	]) {

@@ -17,7 +17,7 @@
 	let message = $state('');
 
 	// Where each kind of failure is mended.
-	const where: Record<string, string> = { credentials: '/channels#channel-step2', mapping: '/channels#channel-step3', price: '/rates/grid' };
+	const where: Record<string, string> = { credentials: '/setup/channels#channel-step2', mapping: '/setup/channels#channel-step3', price: '/prices/grid' };
 	const tone = { ok: 'success', error: 'danger', off: 'neutral', never: 'neutral' } as const;
 
 	async function load() {

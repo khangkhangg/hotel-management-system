@@ -6,9 +6,10 @@
 	import { api, ApiError, onUnauthorized, errorText } from '#lib/api.ts';
 	import { drafts, returnTo } from '#lib/draft.ts';
 	import { t } from '#lib/i18n.ts';
-	import { allowed, homeFor, itemsFor, moreGrouped, roleLabels } from '#lib/nav.ts';
+	import { allowed, homeFor, itemsFor, moreGrouped, roleLabels, tabAt, tabsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import BottomBar from '#lib/shell/BottomBar.svelte';
+	import TabBar from '#lib/ui/TabBar.svelte';
 	import Toaster from '#lib/ui/Toaster.svelte';
 	import Sidebar from '#lib/shell/Sidebar.svelte';
 	import TopBar from '#lib/shell/TopBar.svelte';
@@ -28,6 +29,7 @@
 	const expanded = $derived(desktop.current ? !collapsed : overlayOpen);
 	const path = $derived(page.url.pathname);
 	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
+	const tabset = $derived(role ? tabsFor(role, path) : []);
 	const denied = $derived(ready && role !== null && !allowed(role, path) && path !== '/');
 
 	onMount(() => {
@@ -120,6 +122,7 @@
 							<PageHeader title={t('access.denied.title')} note={t('access.denied.help')} />
 							<p><Button href={homeFor(role)}>{t('access.denied.back')}</Button></p>
 						{:else}
+							{#if tabset.length}<TabBar tabs={tabset} value={tabAt(path)?.id ?? ''} label={t(`tabs.${path.split('/')[1]}`)} />{/if}
 							{@render children()}
 						{/if}
 					</div>

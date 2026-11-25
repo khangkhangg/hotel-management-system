@@ -133,7 +133,7 @@
 			{/if}
 		{:else}
 			{#if data.pendingRefunds}
-				<p class="muted"><a href="/payments">{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</a></p>
+				<p class="muted"><a href="/money/payments">{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</a></p>
 			{/if}
 			<form
 				class="count"

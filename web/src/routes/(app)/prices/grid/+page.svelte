@@ -200,7 +200,7 @@
 
 	{#if loaded && rows.length === 0}
 		<EmptyState title={t('priceGrid.title')} text={t('priceGrid.empty')}>
-			{#snippet action()}<Button variant="secondary" href="/rate-plans">{t('priceGrid.emptyAction')}</Button>{/snippet}
+			{#snippet action()}<Button variant="secondary" href="/prices/plans">{t('priceGrid.emptyAction')}</Button>{/snippet}
 		</EmptyState>
 	{:else if view === 'grid'}
 		<Section title={t('priceGrid.gridLabel')} note={t('priceGrid.help')}>

@@ -228,7 +228,7 @@
 		<div class="row">
 			<Button disabled={busy} onclick={() => save()}>{t('common.save')}</Button>
 			<Button variant="secondary" onclick={syncNow} disabled={busy || !enabled}>{t('channels.syncNow')}</Button>
-			<Button variant="quiet" href="/sync-log">{t('channels.openLog')}</Button>
+			<Button variant="quiet" href="/setup/sync-log">{t('channels.openLog')}</Button>
 		</div>
 	</Section>
 {/if}

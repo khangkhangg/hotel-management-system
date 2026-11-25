@@ -7,7 +7,7 @@ test.use({ reducedMotion: 'reduce' });
 test('a revenue manager picks nights on the grid and sees the effect before saving', async ({ page }) => {
 	await page.request.get('/api/test/login?email=rita@hotel.com');
 	await page.goto('/rates/grid');
-	await expect(page.getByRole('heading', { name: 'Prices', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Price grid', level: 1 })).toBeVisible();
 	const edit = page.getByRole('button', { name: 'Edit prices' });
 	await expect(edit).toBeDisabled();
 

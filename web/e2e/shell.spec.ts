@@ -17,7 +17,7 @@ test('front desk does not see Staff, and /staff is refused', async ({ page }) =>
 	await page.goto('/');
 	await expect(page).toHaveURL('/today'); // front desk has no overview, so it lands on its first item
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
-	await expect(mainNav(page).getByRole('link', { name: 'Staff' })).toHaveCount(0);
+	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toHaveCount(0);
 	await page.goto('/staff');
 	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
 });
@@ -25,21 +25,21 @@ test('front desk does not see Staff, and /staff is refused', async ({ page }) =>
 test('owner switches view and the banner returns', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	await page.goto('/');
-	await expect(mainNav(page).getByRole('link', { name: 'Staff' })).toBeVisible();
+	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
 	const view = page.getByRole('combobox', { name: 'Viewing as' });
 	await view.selectOption({ label: 'Front desk' });
 	await expect(page.getByText('Viewing as Front desk').first()).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
-	await expect(mainNav(page).getByRole('link', { name: 'Staff' })).toHaveCount(0);
+	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Back to owner view' }).click();
 	await expect(page.getByText('Viewing as Front desk')).toHaveCount(0);
-	await expect(mainNav(page).getByRole('link', { name: 'Staff' })).toBeVisible();
+	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
 });
 
 test('manager has no Viewing as control', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/');
-	await expect(mainNav(page).getByRole('link', { name: 'Staff' })).toBeVisible();
+	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Viewing as' })).toHaveCount(0);
 });
 
@@ -59,7 +59,7 @@ test('layout per width', async ({ page }) => {
 	const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
 	await expect(bottom).toBeVisible();
 	await expect(bottom.getByText('Today')).toBeVisible();
-	await expect(bottom.getByText('Activity')).toBeVisible();
+	await expect(bottom.getByText('Rooms')).toBeVisible();
 });
 
 test('the tablet rail expands over the page and closes again', async ({ page }) => {
@@ -68,8 +68,8 @@ test('the tablet rail expands over the page and closes again', async ({ page }) 
 	await page.goto('/staff');
 	await page.getByRole('button', { name: 'Expand menu' }).click();
 	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(240);
-	await mainNav(page).getByRole('link', { name: 'Activity' }).click();
-	await expect(page).toHaveURL('/activity');
+	await mainNav(page).getByRole('link', { name: 'Prices' }).click();
+	await expect(page).toHaveURL('/prices/grid');
 	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(68);
 });
 
@@ -158,7 +158,7 @@ test('expired session keeps the typed invite email', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Enter the code we emailed you' })).toBeVisible();
 	await page.getByLabel('Code').fill((await (await page.request.get('/api/test/last-code?email=owner@hotel.com')).text()).trim());
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/staff');
+	await expect(page).toHaveURL('/setup/staff');
 	await expect(page.getByLabel('Email')).toHaveValue('kept@hotel.com');
 });
 
@@ -238,19 +238,19 @@ for (const width of [390, 744, 1280]) {
 	});
 }
 
-test('revenue reaches yield rules and promo codes from the sidebar, with the current one marked', async ({ page }) => {
+test('revenue reaches yield rules and promo codes from the Prices tabs, with the current one marked', async ({ page }) => {
 	await page.request.get('/api/test/login?email=rita@hotel.com');
-	await page.goto('/rates');
-	const more = page.getByRole('navigation', { name: 'More screens' });
-	await expect(more.getByRole('link', { name: 'Promo codes' })).toBeVisible();
-	await more.getByRole('link', { name: 'Yield rules' }).click();
-	await expect(page).toHaveURL('/yield');
-	await expect(more.getByRole('link', { name: 'Yield rules' })).toHaveAttribute('aria-current', 'page');
+	await page.goto('/prices');
+	const tabs = page.getByRole('navigation', { name: 'Prices' });
+	await expect(tabs.getByRole('button', { name: 'Promo codes' })).toBeVisible();
+	await tabs.getByRole('button', { name: 'Yield rules' }).click();
+	await expect(page).toHaveURL('/prices/yield');
+	await expect(tabs.getByRole('button', { name: 'Yield rules' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('housekeeping has no more screens, so the sidebar shows none', async ({ page }) => {
 	await page.request.get('/api/test/login?email=tuan@hotel.com');
 	await page.goto('/rooms');
-	await expect(page.getByRole('navigation', { name: 'More screens' })).toHaveCount(0);
+	await expect(page.getByRole('navigation', { name: 'More' })).toHaveCount(0);
 });
 

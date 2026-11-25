@@ -75,7 +75,7 @@
 	};
 	const buttonText = (n: NeedRow) => (n.open === 'assign' ? t('panel.assign') : n.open === 'checkin' ? t('panel.checkIn') : n.open === 'money' ? t('today.settle') : t('today.reply'));
 	function go(n: NeedRow) {
-		if (n.open === 'reply') goto(`/messages?reservation=${encodeURIComponent(n.reservationId)}`);
+		if (n.open === 'reply') goto(`/inbox?reservation=${encodeURIComponent(n.reservationId)}`);
 		else open(n.reservationId, n.open === 'money' ? 'money' : undefined);
 	}
 
@@ -176,7 +176,7 @@
 
 {#if view.collect.amount > 0}
 	<Section title={t('today.collectTitle')}>
-		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <a href="/payments">{t('today.openPayments')}</a></p>
+		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <a href="/money/payments">{t('today.openPayments')}</a></p>
 	</Section>
 {/if}
 

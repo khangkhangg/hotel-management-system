@@ -1,0 +1,110 @@
+import { expect, test, type Page } from '@playwright/test';
+import { itemsFor, roles, tabsFor } from '../src/lib/nav.ts';
+
+const login: Record<string, string> = {
+	owner: 'owner@hotel.com',
+	manager: 'daniel@hotel.com',
+	front_desk: 'mai@hotel.com',
+	housekeeping: 'tuan@hotel.com',
+	revenue: 'rita@hotel.com'
+};
+const signIn = (page: Page, role: string) => page.request.get(`/api/test/login?email=${login[role]}`);
+
+for (const role of roles) {
+	test(`${role} has at most five items in the main menu, and they are the ones nav.ts lists`, async ({ page }) => {
+		await signIn(page, role);
+		await page.goto(itemsFor(role)[0].href);
+		const links = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link');
+		await expect(links).toHaveCount(itemsFor(role).length);
+		expect(itemsFor(role).length).toBeLessThanOrEqual(5);
+		await expect(links).toHaveText(itemsFor(role).map((i) => i.label));
+	});
+}
+
+const moved: [string, string, string][] = [
+	['owner', '/rates/grid', '/prices/grid'],
+	['owner', '/rates/grid?view=suggestions', '/prices/grid?view=suggestions'],
+	['owner', '/rates', '/prices/rates'],
+	['owner', '/rate-plans', '/prices/plans'],
+	['owner', '/pricing', '/prices/suggestions'],
+	['owner', '/yield', '/prices/yield'],
+	['owner', '/promo-codes', '/prices/promo-codes'],
+	['owner', '/prices', '/prices/grid'],
+	['owner', '/payments', '/money/payments'],
+	['owner', '/end-of-day', '/money/end-of-day'],
+	['owner', '/payouts', '/money/payouts'],
+	['owner', '/reports', '/money/reports'],
+	['owner', '/money', '/money/payments'],
+	['owner', '/staff', '/setup/staff'],
+	['owner', '/activity', '/setup/activity'],
+	['owner', '/booking-site', '/setup/booking-site'],
+	['owner', '/site-content', '/setup/site-content'],
+	['owner', '/branding', '/setup/branding'],
+	['owner', '/channels', '/setup/channels'],
+	['revenue', '/sync-log', '/setup/sync-log'],
+	['owner', '/settings/automations', '/setup/automations'],
+	['owner', '/chain-plans', '/setup/chain-plans'],
+	['owner', '/messages?reservation=abc', '/inbox?reservation=abc'],
+	['owner', '/messages', '/inbox']
+];
+for (const [role, from, to] of moved) {
+	test(`${from} opens ${to}`, async ({ page }) => {
+		await signIn(page, role);
+		await page.goto(from);
+		await expect(page).toHaveURL(to);
+		await expect(page.getByText('You do not have access to this page.')).toHaveCount(0);
+	});
+}
+
+test('Setup shows progress, a done or not done state per row, and a link to each screen', async ({ page }) => {
+	await signIn(page, 'owner');
+	await page.goto('/setup');
+	await expect(page.getByRole('heading', { name: 'Setup', level: 1 })).toBeVisible();
+	await expect(page.getByRole('progressbar')).toBeVisible();
+	await expect(page.getByText(/^\d+ of 6 done$/)).toBeVisible();
+	const rows = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link') });
+	await expect(rows).toHaveCount(6);
+	for (const row of await rows.all()) await expect(row.getByText(/^(Done|Not done)$/)).toBeVisible();
+	await rows.filter({ hasText: 'Invite the people' }).getByRole('link').click();
+	await expect(page).toHaveURL('/setup/staff');
+});
+
+test('a manager sees only the checklist rows it can open', async ({ page }) => {
+	await signIn(page, 'manager');
+	await page.goto('/setup');
+	await expect(page.getByText(/^\d+ of 4 done$/)).toBeVisible();
+	await expect(page.getByText('Payment methods', { exact: true })).toHaveCount(0);
+});
+
+test('revenue lands on its first Setup tab, not the checklist', async ({ page }) => {
+	await signIn(page, 'revenue');
+	await page.goto('/setup');
+	await expect(page).toHaveURL('/setup/channels');
+	await expect(page.getByRole('navigation', { name: 'Setup' }).getByRole('button')).toHaveText(['Channels', 'Sync log', 'Chain plans']);
+});
+
+test('Prices tabs switch screens and mark the open one', async ({ page }) => {
+	await signIn(page, 'owner');
+	await page.goto('/prices');
+	const bar = page.getByRole('navigation', { name: 'Prices' });
+	await expect(bar.getByRole('button')).toHaveText(tabsFor('owner', '/prices').map((t) => t.label));
+	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes'], ['Grid', '/prices/grid']]) {
+		await bar.getByRole('button', { name: label }).click();
+		await expect(page).toHaveURL(url);
+		await expect(bar.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+	}
+});
+
+test('Money tabs follow the role: front desk has two, owner has four', async ({ page }) => {
+	await signIn(page, 'front_desk');
+	await page.goto('/money');
+	const bar = page.getByRole('navigation', { name: 'Money' });
+	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day']);
+	await bar.getByRole('button', { name: 'End of day' }).click();
+	await expect(page).toHaveURL('/money/end-of-day');
+	await page.goto('/money/payouts');
+	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
+	await signIn(page, 'owner');
+	await page.goto('/money');
+	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day', 'Payouts', 'Reports']);
+});

@@ -60,7 +60,7 @@
 
 	onMount(() => {
 		// If the session ran out while an invite was being typed, put it back.
-		const saved = drafts.restore('/staff')['staff-invite'] as { open: boolean; email: string; role: string } | undefined;
+		const saved = drafts.restore('/setup/staff')['staff-invite'] as { open: boolean; email: string; role: string } | undefined;
 		if (saved) ({ open: inviteOpen, email: inviteEmail, role: inviteRole } = saved);
 		const stop = drafts.register('staff-invite', () => ({ open: inviteOpen, email: inviteEmail, role: inviteRole }));
 		load().catch((e) => (message = errorText(e)));

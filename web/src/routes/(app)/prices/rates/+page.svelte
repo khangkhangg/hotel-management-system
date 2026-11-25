@@ -147,11 +147,11 @@
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 {#if plans.length === 0}
-	<p class="muted">{t('rates.noPlans')} <a href="/rate-plans">{t('rate-plans.title')}</a></p>
+	<p class="muted">{t('rates.noPlans')} <a href="/prices/plans">{t('rate-plans.title')}</a></p>
 {:else}
 	<Choice label={t('booking.ratePlan')} options={plans.map((p) => ({ id: p.id, label: planLabel(p) }))} value={plan} onchange={(id) => (plan = id)} />
 	{#if suggestionCount}
-		<p class="muted">{t(suggestionCount === 1 ? 'rates.suggestionsWaiting.one' : 'rates.suggestionsWaiting', { n: suggestionCount })} <a href="/pricing">{t('rates.seeSuggestions')}</a></p>
+		<p class="muted">{t(suggestionCount === 1 ? 'rates.suggestionsWaiting.one' : 'rates.suggestionsWaiting', { n: suggestionCount })} <a href="/prices/suggestions">{t('rates.seeSuggestions')}</a></p>
 	{/if}
 	<DataTable label={t('rates.title')} rows={runs} {columns} rowKey={(r) => r.from}>
 		{#snippet cell(run, column)}

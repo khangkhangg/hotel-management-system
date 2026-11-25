@@ -88,7 +88,6 @@
 
 <PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')} />
 
-<p class="muted"><a href="/end-of-day">{t('endOfDay.link')}</a></p>
 
 <div class="range">
 	<Field label={t('payments.from')} type="date" bind:value={from} />

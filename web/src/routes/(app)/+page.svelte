@@ -124,7 +124,7 @@
 					<li><span><strong>{entry.actor.name || t('activity.system')}</strong> {describeEntry(entry)}</span><span class="muted">{formatWhen(entry.at)}</span></li>
 				{/each}
 			</ul>
-			<a class="more" href="/activity">{t('overview.seeAll')}</a>
+			<a class="more" href="/setup/activity">{t('overview.seeAll')}</a>
 		{/if}
 	</Section>
 {:else}

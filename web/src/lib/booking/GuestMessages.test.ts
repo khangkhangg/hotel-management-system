@@ -13,7 +13,7 @@ test('it lists the guests who wrote and have not been answered, with what they s
 	expect(await screen.findByText('Can we check in early?')).toBeInTheDocument();
 	expect(screen.getByText('Is there parking?')).toBeInTheDocument();
 	expect(screen.queryByText('Thanks')).not.toBeInTheDocument();
-	expect(screen.getByText('Can we check in early?').closest('a')).toHaveAttribute('href', '/messages?reservation=Ana%20Reyes');
+	expect(screen.getByText('Can we check in early?').closest('a')).toHaveAttribute('href', '/inbox?reservation=Ana%20Reyes');
 });
 
 test('it shows nothing when every guest has been answered', async () => {

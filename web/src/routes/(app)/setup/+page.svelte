@@ -1,0 +1,123 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { api } from '#lib/api.ts';
+	import { t } from '#lib/i18n.ts';
+	import { allowed, tabsFor } from '#lib/nav.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+
+	type Row = { id: string; href: string; done: boolean };
+
+	const role = $derived(session.effectiveRole);
+	let checked = $state<Row[] | null>(null);
+
+	const count = (path: string) => api.get<unknown[]>(path).then((r) => r.length);
+	const anyOn = (path: string) => api.get<{ enabled: boolean }[]>(path).then((r) => r.some((x) => x.enabled));
+
+	// shortcut: a check that fails counts as not done, because the row only says what to do next; replace if a wrong "not done" starts to mislead.
+	const ask = (p: Promise<boolean>) => p.catch(() => false);
+
+	async function load() {
+		const [rooms, types, plans, staff, payments, automations, site] = await Promise.all([
+			ask(count('/api/rooms').then((n) => n > 0)),
+			ask(count('/api/room-types').then((n) => n > 0)),
+			ask(count('/api/rate-plans').then((n) => n > 0)),
+			ask(count('/api/staff').then((n) => n > 1)),
+			ask(anyOn('/api/payment-types')),
+			ask(anyOn('/api/automations')),
+			ask(api.get<{ photos: unknown[]; amenities: unknown[] }>('/api/site').then((s) => s.photos.length + s.amenities.length > 0))
+		]);
+		checked = [
+			{ id: 'rooms', href: '/rooms', done: rooms },
+			{ id: 'prices', href: '/prices/plans', done: types && plans },
+			{ id: 'staff', href: '/setup/staff', done: staff },
+			{ id: 'payments', href: '/setup/booking-site', done: payments },
+			{ id: 'automations', href: '/setup/automations', done: automations },
+			{ id: 'site', href: '/setup/site-content', done: site }
+		];
+	}
+
+	onMount(() => {
+		// A role without the checklist (revenue) lands on its first tab.
+		const first = role ? tabsFor(role, '/setup')[0] : undefined;
+		if (first && first.href !== '/setup') goto(first.href, { replaceState: true });
+		else load();
+	});
+
+	// A row shows only when the role can open where it leads.
+	const rows = $derived((checked ?? []).filter((r) => role && allowed(role, r.href)));
+	const done = $derived(rows.filter((r) => r.done).length);
+</script>
+
+<svelte:head><title>{t('setup.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('setup.title')} note={t('setup.note')} />
+
+{#if checked}
+	<p class="progress" id="setup-progress">{t('setup.progress', { done, total: rows.length })}</p>
+	<div class="bar" role="progressbar" aria-labelledby="setup-progress" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>
+		<span style="--share: {rows.length ? done / rows.length : 0}"></span>
+	</div>
+	<ul class="rows">
+		{#each rows as row (row.id)}
+			<li>
+				<div class="what">
+					<strong>{t(`setup.row.${row.id}`)}</strong>
+					<span class="muted">{t(`setup.row.${row.id}.note`)}</span>
+				</div>
+				<StatusBadge tone={row.done ? 'success' : 'warning'}>{row.done ? t('setup.done') : t('setup.todo')}</StatusBadge>
+				<Button variant={row.done ? 'quiet' : 'secondary'} href={row.href}>{t(row.done ? 'setup.open' : 'setup.start')}</Button>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+<style>
+	.progress {
+		margin: 0;
+		font: var(--font-label);
+	}
+	.bar {
+		block-size: var(--space-2);
+		border-radius: var(--radius-full);
+		background: var(--color-surface-muted);
+		overflow: hidden;
+	}
+	.bar span {
+		display: block;
+		block-size: 100%;
+		inline-size: calc(var(--share) * 100%);
+		background: var(--color-status-success-dot);
+	}
+	.rows {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+		padding: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+	}
+	.what {
+		flex: 1 1 var(--hovercard-width);
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+	}
+	.muted {
+		color: var(--color-text-muted);
+		font: var(--font-body);
+	}
+</style>

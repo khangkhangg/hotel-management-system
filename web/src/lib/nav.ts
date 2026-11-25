@@ -2,6 +2,7 @@ import type { IconName } from './ui/Icon.svelte';
 
 export type Role = 'owner' | 'manager' | 'front_desk' | 'revenue' | 'housekeeping';
 export type NavItem = { id: string; label: string; icon: IconName; href: string };
+export type Tab = { id: string; label: string; href: string; roles: Role[] };
 
 export const roleLabels: Record<Role, string> = {
 	owner: 'Owner',
@@ -10,67 +11,52 @@ export const roleLabels: Record<Role, string> = {
 	revenue: 'Revenue',
 	housekeeping: 'Housekeeping'
 };
+
 export const roles = Object.keys(roleLabels) as Role[];
 
 const item = (id: string, label: string, icon: IconName, href: string): NavItem => ({ id, label, icon, href });
 
 const all = {
 	overview: item('overview', 'Overview', 'grid', '/'),
-	reports: item('reports', 'Reports', 'chart', '/reports'),
-	payouts: item('payouts', 'Payouts', 'card', '/payouts'),
-	staff: item('staff', 'Staff', 'users', '/staff'),
-	activity: item('activity', 'Activity', 'activity', '/activity'),
-	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
-	messages: item('messages', 'Messages', 'chat', '/messages'),
-	inbox: item('inbox', 'Inbox', 'chat', '/inbox'),
-	automations: item('automations', 'Automatic actions', 'activity', '/settings/automations'),
-	endOfDay: item('end-of-day', 'End of day', 'file', '/end-of-day'),
-	priceGrid: item('price-grid', 'Price grid', 'tag', '/rates/grid'),
+	group: item('group', 'All properties', 'grid', '/group'),
 	today: item('today', 'Today', 'arrivals', '/today'),
+	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
+	inbox: item('inbox', 'Inbox', 'chat', '/inbox'),
 	guests: item('guests', 'Guests', 'guests', '/guests'),
-	bookingSite: item('booking-site', 'Booking site', 'link', '/booking-site'),
-	payments: item('payments', 'Payments', 'card', '/payments'),
-	rates: item('rates', 'Rates', 'tag', '/rates'),
-	ratePlans: item('rate-plans', 'Rate plans', 'list', '/rate-plans'),
-	channels: item('channels', 'Channels', 'link', '/channels'),
-	syncLog: item('sync-log', 'Sync log', 'file', '/sync-log'),
 	rooms: item('rooms', 'Rooms', 'bed', '/rooms'),
+	prices: item('prices', 'Prices', 'tag', '/prices'),
+	money: item('money', 'Money', 'card', '/money'),
+	setup: item('setup', 'Setup', 'list', '/setup'),
 	issues: item('issues', 'Issues', 'alert', '/issues'),
 	extras: item('extras', 'Extras', 'box', '/extras'),
-	group: item('group', 'All properties', 'grid', '/group'),
-	chainPlans: item('chain-plans', 'Chain plans', 'list', '/chain-plans'),
-	yieldRules: item('yield', 'Yield rules', 'chart', '/yield'),
-	reviewQueue: item('risk', 'Review queue', 'alert', '/risk'),
-	promoCodes: item('promo-codes', 'Promo codes', 'tag', '/promo-codes'),
-	pricing: item('pricing', 'Price suggestions', 'chart', '/pricing'),
+	lost: item('lost-and-found', 'Lost and found', 'box', '/lost-and-found'),
 	reviews: item('reviews', 'Reviews', 'chat', '/reviews'),
-	branding: item('branding', 'Branding', 'tag', '/branding'),
-	siteContent: item('site-content', 'Site content', 'file', '/site-content'),
-	lost: item('lost-and-found', 'Lost and found', 'box', '/lost-and-found')
+	reviewQueue: item('risk', 'Review queue', 'alert', '/risk')
 };
 
 const menus: Record<Role, NavItem[]> = {
-	owner: [all.today, all.calendar, all.payments, all.staff, all.activity],
-	manager: [all.today, all.calendar, all.rooms, all.staff, all.activity],
-	front_desk: [all.today, all.calendar, all.messages, all.guests, all.payments],
-	revenue: [all.priceGrid, all.rates, all.ratePlans, all.channels, all.syncLog],
+	owner: [all.today, all.calendar, all.inbox, all.prices, all.rooms],
+	manager: [all.today, all.calendar, all.inbox, all.prices, all.rooms],
+	front_desk: [all.today, all.calendar, all.inbox, all.guests, all.money],
+	revenue: [all.prices, all.setup],
 	housekeeping: [all.rooms, all.issues, all.lost]
 };
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.group, all.reports, all.chainPlans, all.channels, all.bookingSite, all.siteContent, all.branding, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.inbox, all.endOfDay, all.priceGrid, all.automations, all.guests, all.rooms, all.issues, all.rates, all.ratePlans, all.extras],
-	manager: [all.overview, all.guests, all.payments, all.issues, all.rates, all.ratePlans, all.extras, all.reports, all.chainPlans, all.channels, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.inbox, all.endOfDay, all.priceGrid, all.automations],
-	front_desk: [all.endOfDay, all.inbox, all.lost],
-	revenue: [all.chainPlans, all.yieldRules, all.promoCodes, all.pricing],
+	owner: [all.overview, all.group, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
+	manager: [all.overview, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
+	front_desk: [all.lost],
+	revenue: [],
 	housekeeping: []
 };
+
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/', '/group', '/guests', '/rooms', '/issues', '/extras', '/messages', '/inbox', '/settings/automations', '/lost-and-found']],
-	['money', 'Prices and money', ['/payments', '/end-of-day', '/rates', '/rates/grid', '/rate-plans', '/chain-plans', '/yield', '/pricing', '/promo-codes', '/reports', '/payouts']],
-	['online', 'Online and guests', ['/channels', '/booking-site', '/site-content', '/branding', '/reviews', '/risk']]
+	['hotel', 'Hotel', ['/', '/group', '/guests', '/issues', '/extras', '/lost-and-found']],
+	['feedback', 'Reviews and risk', ['/reviews', '/risk']],
+	['admin', 'Money and setup', ['/money', '/setup']]
 ];
 
 /** The screens outside the five-item menu, grouped by what they are for, so a long list stays easy to scan. */
@@ -81,19 +67,73 @@ export function moreGrouped(role: Role): { id: string; label: string; items: Nav
 		.filter((g) => g.items.length > 0);
 }
 
+const tab = (id: string, label: string, href: string, who: Role[]): Tab => ({ id, label, href, roles: who });
+const om: Role[] = ['owner', 'manager'];
+const omr: Role[] = ['owner', 'manager', 'revenue'];
+
+/** One screen, several tabs. Each tab is open only to the roles that could open that page before the merge. */
+export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
+	'/prices': [
+		tab('grid', 'Grid', '/prices/grid', omr),
+		tab('rates', 'Rates', '/prices/rates', omr),
+		tab('plans', 'Rate plans', '/prices/plans', omr),
+		tab('suggestions', 'Suggestions', '/prices/suggestions', omr),
+		tab('yield', 'Yield rules', '/prices/yield', omr),
+		tab('promo', 'Promo codes', '/prices/promo-codes', omr)
+	],
+	'/money': [
+		tab('payments', 'Payments', '/money/payments', ['owner', 'manager', 'front_desk']),
+		tab('end-of-day', 'End of day', '/money/end-of-day', ['owner', 'manager', 'front_desk']),
+		tab('payouts', 'Payouts', '/money/payouts', om),
+		tab('reports', 'Reports', '/money/reports', om)
+	],
+	'/setup': [
+		tab('checklist', 'Checklist', '/setup', om),
+		tab('staff', 'Staff', '/setup/staff', om),
+		tab('activity', 'Activity', '/setup/activity', om),
+		tab('booking-site', 'Booking site', '/setup/booking-site', ['owner']),
+		tab('site-content', 'Site content', '/setup/site-content', ['owner']),
+		tab('branding', 'Branding', '/setup/branding', ['owner']),
+		tab('channels', 'Channels', '/setup/channels', omr),
+		tab('sync-log', 'Sync log', '/setup/sync-log', ['revenue']),
+		tab('automations', 'Automatic actions', '/setup/automations', om),
+		tab('chain-plans', 'Chain plans', '/setup/chain-plans', omr)
+	]
+};
+
+const matches = (href: string, path: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+
+const screenOf = (path: string) => (Object.keys(tabs) as (keyof typeof tabs)[]).find((s) => matches(s, path));
+
+/** The tabs a role sees on the screen that holds this path, or none when the screen has no tabs. */
+export function tabsFor(role: Role, path: string): Tab[] {
+	const screen = screenOf(path);
+	return screen ? tabs[screen].filter((t) => t.roles.includes(role)) : [];
+}
+
 /** The menu for a role, in order. At most 5 items, so it fits the phone's bottom bar. */
 export const itemsFor = (role: Role): NavItem[] => menus[role];
 
 /** The screen a role lands on: the first item of its menu. */
 export const homeFor = (role: Role): string => menus[role][0].href;
 
-const matches = (href: string, path: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+/** The tab that holds a path: the longest tab address that matches, so /setup/staff is not the checklist. */
+export const tabAt = (path: string): Tab | undefined => {
+	const screen = screenOf(path);
+	return screen && tabs[screen].filter((t) => matches(t.href, path)).sort((a, b) => b.href.length - a.href.length)[0];
+};
 
-/** Whether a role's menu leads to the path (or to a page under it). */
-export const allowed = (role: Role, path: string): boolean => [...menus[role], ...more[role]].some((i) => matches(i.href, path));
+/** Whether a role's menu leads to the path (or to a page under it), and, on a tabbed screen, the role has that tab. */
+export const allowed = (role: Role, path: string): boolean => {
+	if (![...menus[role], ...more[role]].some((i) => matches(i.href, path))) return false;
+	// shortcut: a bare screen address (/prices) is open to every role with the menu item; its page sends a role without the first tab to its own.
+	const screen = screenOf(path);
+	return !screen || path === screen || !!tabAt(path)?.roles.includes(role);
+};
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-const built = ['/', '/today', '/staff', '/activity', '/calendar', '/guests', '/payments', '/rates', '/rate-plans', '/rooms', '/booking-site', '/issues', '/extras', '/group', '/reports', '/chain-plans', '/channels', '/sync-log', '/branding', '/site-content', '/yield', '/risk', '/promo-codes', '/pricing', '/messages', '/inbox', '/settings/automations', '/end-of-day', '/reviews', '/lost-and-found', '/payouts'];
+export const built = ['/', '/today', '/calendar', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk'];
+
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 
 // Every screen in the menus is built. A screen added to a menu before it exists is listed here with the milestone that builds it.
