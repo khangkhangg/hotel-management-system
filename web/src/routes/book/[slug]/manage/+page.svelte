@@ -4,6 +4,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { pickLocale, translate } from '#lib/guest/locale.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
+	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
@@ -12,6 +13,7 @@
 		status: string;
 		from: string;
 		to: string;
+		changeRequest?: { from: string; to: string };
 		currency: string;
 		paid: number;
 		cancellable: boolean;
@@ -37,12 +39,13 @@
 
 	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
 
-	$effect(() => {
-		if (!token) return;
+	const load = () =>
 		api
 			.get<View>(`/api/manage/${token}`)
 			.then((v) => (view = v))
 			.catch(() => (invalid = true));
+	$effect(() => {
+		if (token) load();
 	});
 
 	async function requestLink(event: SubmitEvent) {
@@ -123,10 +126,14 @@
 					</div>
 				</div>
 			{/if}
-			<p class="muted">{t('manage.change')}</p>
+			{#if view.cancellable}
+				<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { message = t('manage.dates.sent'); load(); }} />
+			{:else}
+				<p class="muted">{t('manage.change')}</p>
+			{/if}
 		</section>
 	{/if}
-	{#if view && token}<GuestVoice {token} {locale} {t} />{/if}
+	{#if view && token}<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />{/if}
 </main>
 
 <style>

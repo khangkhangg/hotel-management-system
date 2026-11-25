@@ -42,6 +42,7 @@ func (h *handler) mountManage(mux *http.ServeMux) {
 	mux.HandleFunc("/api/manage/{token}/review", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.reviewState), http.MethodPost: h.withToken(h.postReview)}))
 	h.mountReviews(mux)
 	h.mountChat(mux)
+	h.mountInbox(mux)
 }
 
 // requestLink emails a manage link when the code and email match. It always answers 204, so it cannot be used to find out which codes exist.
@@ -66,15 +67,11 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		raw := make([]byte, 24)
-		if _, err := rand.Read(raw); err != nil {
+		secret, err := mintToken(r.Context(), tx, org, id, now.Add(LinkLife))
+		if err != nil {
 			return err
 		}
-		secret := base64.RawURLEncoding.EncodeToString(raw)
-		if _, err := tx.Exec(r.Context(), `insert into manage_token (token_hash, organization_id, reservation_id, expires_at) values ($1, $2, $3, $4)`, hashOf(secret), org, id, now.Add(LinkLife)); err != nil {
-			return err
-		}
-		to = booking.NormalizeEmail(in.Email)
+		to =booking.NormalizeEmail(in.Email)
 		text = "Open your booking: " + h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret + "\nThe link works for one hour."
 		return nil
 	})
@@ -93,6 +90,17 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 type booked struct {
 	org, prop, res uuid.UUID
 	code, email    string
+}
+
+// mintToken stores a new manage token and returns its secret half.
+func mintToken(ctx context.Context, tx pgx.Tx, org, res uuid.UUID, expires time.Time) (string, error) {
+	raw := make([]byte, 24)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	secret := base64.RawURLEncoding.EncodeToString(raw)
+	_, err := tx.Exec(ctx, `insert into manage_token (token_hash, organization_id, reservation_id, expires_at) values ($1, $2, $3, $4)`, hashOf(secret), org, res, expires)
+	return secret, err
 }
 
 // lookup finds the booking a valid, unexpired token opens, inside the organization the token names.
@@ -206,6 +214,11 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		HoldUntil   time.Time `json:"holdUntil,omitzero"`
 		Hotel       string    `json:"hotel"`
 		Address     string    `json:"address"`
+		// ChangeRequest is the new dates the guest asked for, while the hotel has not answered.
+		ChangeRequest *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"changeRequest,omitempty"`
 	}{Code: a.code}
 	var hold *time.Time
 	if err := tx.QueryRow(ctx, `select r.status, r.currency, r.hold_until, p.name, p.address,
@@ -218,6 +231,16 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 	}
 	if hold != nil {
 		out.HoldUntil = *hold
+	}
+	var cr struct{ From, To string }
+	switch err := tx.QueryRow(ctx, `select to_char(new_from, 'YYYY-MM-DD'), to_char(new_to, 'YYYY-MM-DD') from date_change_request where reservation_id = $1 and status = 'pending'`, a.res).Scan(&cr.From, &cr.To); {
+	case err == nil:
+		out.ChangeRequest = &struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		}{cr.From, cr.To}
+	case !errors.Is(err, pgx.ErrNoRows):
+		return err
 	}
 	if out.Status == "pending" || out.Status == "confirmed" {
 		out.Cancellable = true

@@ -1,0 +1,380 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
+	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
+	import { t } from '#lib/i18n.ts';
+	import { buildInbox, kindCounts, type AlertRow, type ChangeRequest, type Item, type Kind, type Review, type Thread } from '#lib/inbox/inbox.ts';
+	import { formatWait } from '#lib/today/today.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+
+	type Message = { sender: 'guest' | 'staff'; body: string; createdAt: string };
+	type Booking = { code: string; status: string; rooms: { from: string; to: string }[] };
+
+	let items = $state<Item[]>([]);
+	let loaded = $state(false);
+	let failure = $state('');
+	let kind = $state<'all' | Kind>('all');
+	let open = $state<Item | null>(null);
+	let panelOpen = $state(false);
+	let message = $state('');
+	let messages = $state<Message[]>([]);
+	let booking = $state<Booking | null>(null);
+	let reply = $state('');
+	let issue = $state('');
+	let busy = $state(false);
+	let refundFor = $state<string | null>(null);
+	let now = $state(Date.now());
+
+	const counts = $derived(kindCounts(items));
+	const shown = $derived(kind === 'all' ? items : items.filter((i) => i.kind === kind));
+	const options = $derived((['all', 'message', 'review', 'request', 'alert'] as const).map((id) => ({ id, label: t(`inbox.kind.${id}`, { n: counts[id] }) })));
+	const tones = { message: 'info', review: 'neutral', request: 'warning', alert: 'danger' } as const;
+
+	const wait = (at: string) => t('inbox.waiting', { wait: formatWait(Math.max(0, Math.floor((now - new Date(at).getTime()) / 60000))) });
+	const firstName = (full: string) => full.split(' ')[0] || full;
+
+	async function load() {
+		// A role that may not see one of the sources still sees the rest.
+		const [th, rv, al, rq] = await Promise.allSettled([
+			api.get<Thread[]>('/api/messages'),
+			api.get<Review[]>('/api/reviews'),
+			api.get<AlertRow[]>('/api/alerts/'),
+			api.get<ChangeRequest[]>('/api/change-requests')
+		]);
+		const ok = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
+		if ([th, rv, al, rq].every((r) => r.status === 'rejected')) failure = errorText((th as PromiseRejectedResult).reason);
+		else failure = '';
+		items = buildInbox({ threads: ok(th), reviews: ok(rv), alerts: ok(al), requests: ok(rq) });
+		loaded = true;
+		now = Date.now();
+	}
+
+	$effect(() => {
+		load().then(() => {
+			// A link from Today or a bell opens the thread of that stay.
+			const want = page.url.searchParams.get('reservation');
+			const hit = want && !open ? items.find((i) => i.kind === 'message' && i.data.reservationId === want) : undefined;
+			if (hit) select(hit);
+		});
+		const timer = setInterval(load, 20_000);
+		return () => clearInterval(timer);
+	});
+
+	async function select(item: Item) {
+		open = item;
+		panelOpen = true;
+		message = '';
+		reply = '';
+		issue = '';
+		booking = null;
+		messages = [];
+		if (item.kind !== 'message') return;
+		try {
+			[messages, booking] = await Promise.all([api.get<Message[]>(`/api/reservations/${item.data.reservationId}/messages`), api.get<Booking>(`/api/reservations/${item.data.reservationId}`).catch(() => null)]);
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	/** Fills a template with the guest's first name and the dates of the stay. */
+	function fill(id: string) {
+		if (!open) return;
+		const name = firstName(open.kind === 'message' ? open.data.guest : open.kind === 'review' ? open.data.name : '');
+		const stay = booking?.rooms[0];
+		reply = t(`inbox.template.${id}.text`, { name, from: stay ? formatDay(stay.from) : '', to: stay ? formatDay(stay.to) : '' });
+	}
+
+	async function act(run: () => Promise<unknown>, done: string, close = false) {
+		busy = true;
+		message = '';
+		try {
+			await run();
+			toasts.show(done);
+			if (close) panelOpen = false;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	const sendReply = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/messages`, { body: reply }), t('inbox.sent'), true);
+	const replyReview = (x: Review) => act(() => api.post(`/api/reviews/${x.id}/reply`, { text: reply }), t('inbox.replySaved'), true);
+	const createIssue = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/issues`, { description: issue }).then(() => (issue = '')), t('inbox.issueCreated'));
+	const decide = (x: ChangeRequest, path: 'approve' | 'decline') => act(() => api.post(`/api/change-requests/${x.id}/${path}`), t(path === 'approve' ? 'inbox.request.approved' : 'inbox.request.declined'), true);
+	const alertRun = (x: AlertRow, verb: 'apply' | 'dismiss' | 'snooze') => act(() => api.post(`/api/alerts/${x.id}/${verb}`, verb === 'snooze' ? { hours: 3 } : undefined), t('inbox.done'), true);
+
+	const titleOf = (i: Item) => (i.kind === 'message' ? `${i.data.guest} · ${i.data.code}` : i.kind === 'review' ? i.data.name : i.kind === 'request' ? `${i.data.guest} · ${i.data.code}` : i.data.reason.text);
+	const lineOf = (i: Item) =>
+		i.kind === 'message'
+			? i.data.last
+			: i.kind === 'review'
+				? `${t('inbox.reviewLine', { rating: i.data.rating, name: i.data.name })}${i.data.comment ? ': ' + i.data.comment : ''}`
+				: i.kind === 'request'
+					? `${formatDay(i.data.oldFrom)} to ${formatDay(i.data.oldTo)} → ${formatDay(i.data.from)} to ${formatDay(i.data.to)}`
+					: i.data.action?.label ?? '';
+</script>
+
+<svelte:head><title>{t('inbox.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('inbox.title')} note={t('inbox.note')} />
+
+{#if failure}
+	<p class="notice danger" role="alert">{t('inbox.loadFailed', { reason: failure })} <Button variant="quiet" onclick={load}>{t('common.retry')}</Button></p>
+{/if}
+
+{#if !loaded}
+	<SkeletonRows rows={4} />
+{:else}
+	<div class="filter"><Segmented {options} value={kind} onchange={(id) => (kind = id as 'all' | Kind)} /></div>
+	{#if shown.length === 0}
+		<EmptyState title={t('inbox.emptyTitle')} text={kind === 'all' ? t('inbox.emptyAll') : t('inbox.emptyKind')}>
+			{#snippet action()}{#if kind !== 'all'}<Button variant="secondary" onclick={() => (kind = 'all')}>{t('inbox.showAll')}</Button>{/if}{/snippet}
+		</EmptyState>
+	{:else}
+		<ul class="items" aria-label={t('inbox.list')}>
+			{#each shown as item (item.key)}
+				<li>
+					<button type="button" class:on={open?.key === item.key && panelOpen} aria-pressed={open?.key === item.key && panelOpen} onclick={() => select(item)}>
+						<span class="top"><strong>{titleOf(item)}</strong><span class="when">{wait(item.at)}</span></span>
+						<span class="said">{lineOf(item)}</span>
+						<span class="badges"><StatusBadge tone={tones[item.kind]}>{t(`inbox.badge.${item.kind}`)}</StatusBadge></span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/if}
+
+<SidePanel title={open ? titleOf(open) : ''} bind:open={panelOpen} onclose={() => (open = null)}>
+	{#snippet meta()}
+		{#if open}<span class="muted">{wait(open.at)}</span>{/if}
+	{/snippet}
+	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+
+	{#if open?.kind === 'message'}
+		<ul class="thread">
+			{#each messages as m, i (i)}
+				<li class={m.sender}><span class="from"><strong>{m.sender === 'guest' ? t('messages.guest') : t('messages.hotel')}</strong></span><p>{m.body}</p></li>
+			{/each}
+		</ul>
+	{:else if open?.kind === 'review'}
+		<p><strong>{t('reviews.rating', { rating: open.data.rating })}</strong>, {open.data.name}</p>
+		<p>{open.data.comment || '—'}</p>
+	{:else if open?.kind === 'request'}
+		<dl class="facts">
+			<dt>{t('inbox.request.now')}</dt><dd>{formatDay(open.data.oldFrom)} to {formatDay(open.data.oldTo)}</dd>
+			<dt>{t('inbox.request.asked')}</dt><dd>{formatDay(open.data.from)} to {formatDay(open.data.to)}</dd>
+			{#if open.data.note}<dt>{t('inbox.request.note')}</dt><dd>{open.data.note}</dd>{/if}
+		</dl>
+		<p class="muted">{t('inbox.request.effect')}</p>
+	{:else if open?.kind === 'alert'}
+		<p>{open.data.reason.text}</p>
+		{#if open.data.action?.changes?.length}
+			<p class="muted">{t('inbox.alert.willDo')}</p>
+			<ul class="plain">{#each open.data.action.changes as c (c)}<li>{c}</li>{/each}</ul>
+		{/if}
+	{/if}
+
+	{#if open?.kind === 'message' || open?.kind === 'review'}
+		<form id="reply-form" class="reply" onsubmit={(e) => { e.preventDefault(); if (open?.kind === 'message') sendReply(open.data); else if (open?.kind === 'review') replyReview(open.data); }}>
+			<div class="templates" role="group" aria-label={t('inbox.templates')}>
+				<span class="muted">{t('inbox.templates')}</span>
+				{#each open.kind === 'message' ? ['received', 'early', 'sorry'] : ['reviewThanks', 'reviewSorry'] as id (id)}
+					<Button type="button" variant="quiet" onclick={() => fill(id)}>{t(`inbox.template.${id}`)}</Button>
+				{/each}
+			</div>
+			<label class="area"><span>{t('inbox.reply')}</span><textarea rows="4" maxlength={open.kind === 'review' ? 1000 : 2000} bind:value={reply}></textarea></label>
+			<small class="muted">{open.kind === 'message' ? t('inbox.sendReplyNote') : t('inbox.replyReviewNote')}</small>
+		</form>
+	{/if}
+
+	{#if open?.kind === 'message'}
+		<section class="other" aria-label={t('inbox.otherActions')}>
+			<h3>{t('inbox.otherActions')}</h3>
+			<label class="area"><span>{t('inbox.issueLabel')}</span><textarea rows="2" maxlength="1000" bind:value={issue}></textarea></label>
+			<small class="muted">{t('inbox.issueNote', { code: open.data.code })}</small>
+			<div class="row">
+				<Button variant="secondary" disabled={busy || !issue.trim()} onclick={() => open?.kind === 'message' && createIssue(open.data)}>{t('inbox.createIssue')}</Button>
+				<Button variant="secondary" onclick={() => { refundFor = open?.kind === 'message' ? open.data.reservationId : null; panelOpen = false; }}>{t('inbox.offerRefund')}</Button>
+				<Button variant="quiet" href={`/calendar?reservation=${open.data.reservationId}`}>{t('inbox.openBooking')}</Button>
+			</div>
+			<small class="muted">{t('inbox.refundNote')}</small>
+		</section>
+	{:else if open?.kind === 'request'}
+		<section class="other" aria-label={t('inbox.otherActions')}>
+			<h3>{t('inbox.otherActions')}</h3>
+			<small class="muted">{t('inbox.request.declineNote')}</small>
+			<div><Button variant="secondary" disabled={busy} onclick={() => open?.kind === 'request' && decide(open.data, 'decline')}>{t('inbox.request.decline')}</Button></div>
+		</section>
+	{:else if open?.kind === 'alert'}
+		<section class="other" aria-label={t('inbox.otherActions')}>
+			<h3>{t('inbox.otherActions')}</h3>
+			<div class="row">
+				<Button variant="quiet" disabled={busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'snooze')}>{t('inbox.alert.snooze')}</Button>
+				<Button variant="quiet" disabled={busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'dismiss')}>{t('inbox.alert.dismiss')}</Button>
+			</div>
+		</section>
+	{/if}
+
+	{#snippet actions()}
+		{#if open?.kind === 'message'}
+			<Button type="submit" form="reply-form" disabled={busy || !reply.trim()}>{t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
+		{:else if open?.kind === 'review'}
+			<Button type="submit" form="reply-form" disabled={busy || !reply.trim()}>{t('inbox.replyReview')}</Button>
+		{:else if open?.kind === 'request'}
+			<Button disabled={busy} onclick={() => open?.kind === 'request' && decide(open.data, 'approve')}>{t('inbox.request.approve')}</Button>
+		{:else if open?.kind === 'alert'}
+			{#if open.data.action?.kind === 'open'}
+				<Button onclick={() => goto(String(open?.kind === 'alert' ? (open.data.action?.params?.path ?? '/') : '/'))}>{open.data.action.label}</Button>
+			{:else if open.data.action}
+				<Button disabled={busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{open.data.action.label}</Button>
+			{/if}
+		{/if}
+	{/snippet}
+</SidePanel>
+
+<ReservationPanel id={refundFor} startTab="money" onclose={() => (refundFor = null)} onchange={load} />
+
+<style>
+	.filter {
+		margin-block-end: var(--gap-group);
+	}
+	.items,
+	.thread,
+	.plain {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		max-inline-size: var(--page-width);
+	}
+	.items button {
+		inline-size: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-1);
+		padding: var(--space-3);
+		min-block-size: var(--row-height);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: var(--font-body);
+		text-align: start;
+		cursor: pointer;
+	}
+	.items button.on {
+		border-color: var(--color-action);
+	}
+	@media (hover: hover) {
+		.items button:hover {
+			background: var(--color-button-quiet-bg-hover);
+		}
+	}
+	.items button:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--border-width-strong);
+	}
+	.top {
+		inline-size: 100%;
+		display: flex;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
+	.when,
+	.muted {
+		color: var(--color-text-muted);
+		font: var(--font-caption);
+	}
+	.when {
+		flex: none;
+	}
+	.said {
+		max-inline-size: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-text-muted);
+	}
+	.thread li {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		padding: var(--space-3);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-muted);
+	}
+	.thread li.staff {
+		background: var(--color-action-wash);
+	}
+	p {
+		margin: 0;
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: var(--space-2) var(--gap-group);
+		margin: 0;
+	}
+	.facts dt {
+		color: var(--color-text-muted);
+		font: var(--font-caption);
+	}
+	.facts dd {
+		margin: 0;
+	}
+	.reply,
+	.other {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		margin-block-start: var(--gap-group);
+	}
+	.other h3 {
+		margin: 0;
+		font: var(--font-label);
+	}
+	.templates,
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+	}
+	.area {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		font: var(--font-label);
+	}
+	textarea {
+		inline-size: 100%;
+		box-sizing: border-box;
+		padding: var(--space-3);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-control);
+		font: var(--font-input);
+		color: var(--color-text);
+		background: var(--color-surface);
+		resize: vertical;
+	}
+	textarea:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--border-width-strong);
+	}
+</style>
