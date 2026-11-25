@@ -106,7 +106,9 @@ test('the calendar and the booking panel pass axe and fit at every width', async
 	for (const width of [390, 744, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto('/calendar');
-		await expect(page.getByRole('group', { name: 'Room 101' })).toBeVisible();
+		// Below 1024px the calendar is a day list, so the room groups of the board are only there from 1024px up.
+		if (width >= 1024) await expect(page.getByRole('group', { name: 'Room 101' })).toBeVisible();
+		else await expect(page.getByRole('region', { name: 'Bookings without a room' })).toBeVisible();
 		await page.waitForTimeout(700);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `scrolls sideways at ${width}`).toBe(true);
 		let result = await new AxeBuilder({ page }).analyze();
