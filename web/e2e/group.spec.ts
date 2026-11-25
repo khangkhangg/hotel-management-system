@@ -8,6 +8,7 @@ test('the owner compares properties and the page is accessible on a phone', asyn
 	await expect(page.getByRole('heading', { name: 'All properties', level: 1 })).toBeVisible();
 	await expect(page.getByRole('row', { name: /Main hotel/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'All properties, USD' })).toBeVisible();
+	await page.waitForLoadState('networkidle'); await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 	const results = await new AxeBuilder({ page }).analyze();
 	expect(results.violations).toEqual([]);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);

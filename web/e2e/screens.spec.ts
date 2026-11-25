@@ -142,7 +142,8 @@ for (const [email, paths] of [
 			for (const path of paths) {
 				await page.goto(path);
 				await expect(page.locator('main .screen h1')).toBeVisible();
-				await page.waitForTimeout(500);
+				// Measure a settled page: no request in flight and no screen animation still running.
+				await page.waitForLoadState('networkidle'); await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${path} scrolls sideways`).toBe(true);
 				const result = await new AxeBuilder({ page }).analyze();
 				expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), path).toEqual([]);
