@@ -138,6 +138,7 @@ type item struct {
 	Mentions   []mentionOut `json:"mentions,omitempty"`
 	Action     string       `json:"action,omitempty"`
 	Label      string       `json:"label,omitempty"`
+	Undoable   bool         `json:"undoable,omitempty"` // the newest event is an automatic action that can still be taken back
 }
 
 // thread returns the booking's notes and its activity trail in time order. Reading it marks the notes as read.
@@ -161,14 +162,14 @@ func (h *handler) thread(w http.ResponseWriter, r *http.Request) {
 			return ErrNotFound
 		}
 		events, err := tx.Query(ctx,
-			`select coalesce(u.name, 'The system'), l.action, l.target_label, l.occurred_at from audit_log l left join app_user u on u.id = l.actor_user_id
+			`select case when l.actor_role = 'system:automation' then 'Automatic' else coalesce(u.name, 'The system') end, l.action, l.target_label, l.occurred_at, l.actor_role = 'system:automation' from audit_log l left join app_user u on u.id = l.actor_user_id
 			 where l.organization_id = $1 and l.target_type = 'reservation' and l.target_id = $2 order by l.seq`, a.OrgID, res)
 		if err != nil {
 			return err
 		}
 		for events.Next() {
 			it := item{Type: "event"}
-			if err := events.Scan(&it.Author, &it.Action, &it.Label, &it.At); err != nil {
+			if err := events.Scan(&it.Author, &it.Action, &it.Label, &it.At, &it.Undoable); err != nil {
 				events.Close()
 				return err
 			}
@@ -177,6 +178,16 @@ func (h *handler) thread(w http.ResponseWriter, r *http.Request) {
 		events.Close()
 		if err := events.Err(); err != nil {
 			return err
+		}
+		for i := range out.Items {
+			it := &out.Items[i]
+			last := i == len(out.Items)-1
+			switch it.Action {
+			case "reservation.no_show", "reservation.room_ready_sent", "reservation.review_requested":
+			default:
+				last = false
+			}
+			it.Undoable = it.Undoable && last && h.Clock().Sub(it.At) <= 24*time.Hour // booking.AutoUndoWindow
 		}
 		rows, err := tx.Query(ctx,
 			`select n.id, n.created_at, u.name, n.body, n.pinned, n.edited_at is not null, n.removed_at is not null, coalesce(rm.name, ''), n.author_id = $2,

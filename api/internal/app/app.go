@@ -9,6 +9,7 @@ import (
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/activity"
 	"hotelpms/api/internal/alerts"
+	"hotelpms/api/internal/automation"
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/cancelrisk"
 	"hotelpms/api/internal/chain"
@@ -39,7 +40,7 @@ import (
 
 // Mounts lists every area of the API. google is nil when Google sign-in is not configured.
 func Mounts(hub *notify.Hub, google httpx.Mount, card payments.Provider, cardOrg uuid.UUID, tr translate.Translator) []httpx.Mount {
-	mounts := []httpx.Mount{signin.Mount, access.Mount, staff.Mount, activity.Mount, notify.Mount(hub), rooms.Mount, chain.Mount, extras.Mount, siteprofile.MountWith(tr), yieldrules.Mount, risk.Mount, cancelrisk.Mount, promo.Mount, pricing.Mount, guestcare.Mount, lostfound.Mount, payouts.Mount, group.Mount, reports.Mount, booking.Mount, folio.MountWith(card), housekeeping.Mount, alerts.Mount, notes.Mount(hub), guestbooking.Mount(card, cardOrg), channels.Mount(channels.Real(os.Getenv))}
+	mounts := []httpx.Mount{signin.Mount, access.Mount, staff.Mount, activity.Mount, notify.Mount(hub), rooms.Mount, chain.Mount, extras.Mount, siteprofile.MountWith(tr), yieldrules.Mount, risk.Mount, cancelrisk.Mount, promo.Mount, pricing.Mount, guestcare.Mount, lostfound.Mount, payouts.Mount, group.Mount, reports.Mount, booking.Mount, folio.MountWith(card), housekeeping.Mount, automation.Mount, alerts.Mount, notes.Mount(hub), guestbooking.Mount(card, cardOrg), channels.Mount(channels.Real(os.Getenv))}
 	if google != nil {
 		mounts = append(mounts, google)
 	}

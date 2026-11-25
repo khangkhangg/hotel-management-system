@@ -72,6 +72,12 @@ var matrix = []route{
 	{"GET", "/api/lost-items", []access.Permission{access.HousekeepingView}},
 	{"POST", "/api/lost-items", []access.Permission{access.HousekeepingUpdate}},
 	{"PUT", "/api/lost-items/" + nobody, []access.Permission{access.HousekeepingUpdate}},
+	{"GET", "/api/housekeeping/holds?date=2026-11-23", []access.Permission{access.HousekeepingView}},
+	{"PUT", "/api/housekeeping/holds/" + nobody, []access.Permission{access.HousekeepingUpdate}},
+	{"POST", "/api/rooms/" + nobody + "/inspection", []access.Permission{access.HousekeepingUpdate}},
+	// automatic actions
+	{"GET", "/api/automations", []access.Permission{access.UsersManage}},
+	{"PUT", "/api/automations/no_show", []access.Permission{access.UsersManage}},
 	// extras: the catalog is for the people who sell them as well as those who manage them
 	{"POST", "/api/extras", []access.Permission{access.ExtrasManage}},
 	{"POST", "/api/reservations/" + nobody + "/extras", []access.Permission{access.ReservationsEdit, access.PaymentsTake}},
