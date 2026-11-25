@@ -116,8 +116,9 @@ test('cancelling and marking a no-show each leave an Undo that puts the booking 
 		post.mockClear();
 		serve(stay('b', '102'), 0);
 		const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
-		await fireEvent.click(await screen.findByRole('button', { name: button }));
-		if (confirm) await waitFor(() => expect(screen.getAllByRole('button', { name: confirm })).toHaveLength(2)), await fireEvent.click(screen.getAllByRole('button', { name: confirm }).at(-1)!);
+		await fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: button }));
+		if (confirm) await fireEvent.click(await screen.findByRole('button', { name: confirm }));
 		await waitFor(() => expect(toasts.items.at(-1)?.undo).toBeDefined());
 		const undo = toasts.items.at(-1)!.undo!;
 		expect(undo.label).toBe('Undo');
@@ -172,7 +173,8 @@ test('a withdrawn refund request does not use up the payment, and the list says 
 	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withdrawn : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
-	expect(await screen.findByText('Refund $240.00, withdrawn')).toBeInTheDocument();
+	expect(await screen.findByText('Refund $240.00')).toBeInTheDocument();
+	expect(screen.getByText('Withdrawn')).toHaveClass('badge');
 	await fireEvent.input(screen.getByLabelText('Reason for the refund'), { target: { value: 'again' } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'again' }));
@@ -234,7 +236,8 @@ test('a folio line shows its date the way every other screen does', async () => 
 test('the cancel dialog names the guest', async () => {
 	serve(stay('b', '102'), 0);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
-	await fireEvent.click(await screen.findByRole('button', { name: 'Cancel booking' }));
+	await fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+	await fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel booking' }));
 	expect(await screen.findByRole('heading', { name: "Cancel Ben Carter's booking" })).toBeInTheDocument();
 });
 
@@ -256,4 +259,17 @@ test('Ctrl+Enter in a text box does not press the footer button', async () => {
 	document.querySelector('dialog')!.appendChild(box);
 	await fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true });
 	expect(calls()).toEqual([]);
+});
+
+test('no-show and cancel live in a More menu, not in a block of buttons, and a checked-in stay has no such menu', async () => {
+	serve(stay('b', '102'), 0);
+	const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByRole('button', { name: 'More actions' });
+	expect(screen.queryByRole('heading', { name: 'Other actions' })).toBeNull();
+	expect(screen.queryByRole('button', { name: 'Cancel booking' })).toBeNull();
+	view.unmount();
+	serve({ ...stay('b', '102'), status: 'checked_in' }, 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByRole('button', { name: 'Check out' });
+	expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
 });

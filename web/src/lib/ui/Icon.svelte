@@ -29,7 +29,8 @@
 		Users,
 		Activity,
 		LogOut,
-		X
+		X,
+		Ellipsis
 	} from '@lucide/svelte';
 
 	const icons = {
@@ -58,6 +59,7 @@
 		check: Check,
 		bell: Bell,
 		close: X,
+	more: Ellipsis,
 		chat: MessageSquare,
 		left: ChevronLeft,
 		right: ChevronRight,

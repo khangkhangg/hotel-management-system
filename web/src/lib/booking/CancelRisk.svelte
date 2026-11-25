@@ -24,7 +24,8 @@
 	});
 </script>
 
-{#if risk}
+<!-- A low risk is not news, so it takes no room. Only a risk the desk may act on is shown. -->
+{#if risk && risk.level !== 'low'}
 	<PanelSection title={t('panel.risk')}>
 	<div class="risk">
 		<StatusBadge tone={tones[risk.level]}>{t(`cancelRisk.${risk.level}`)}</StatusBadge>

@@ -83,7 +83,7 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 	expect(cut, 'choices whose words do not fit').toEqual([]);
 });
 
-test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals row', async ({ page }) => {
+test('F12: a cancel can be undone from the toast, in 5 actions from the arrivals row (open, More, Cancel, confirm, Undo)', async ({ page }) => {
 	await countActs(page);
 	await page.request.get('/api/test/login?email=lan@hotel.com');
 	await page.goto('/arrivals');
@@ -93,7 +93,8 @@ test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals
 	await open.scrollIntoViewIfNeeded();
 	await open.click();
 	const panel = page.getByRole('dialog', { name: /Undo Guest/ });
-	await panel.getByRole('button', { name: 'Cancel booking' }).click();
+	await panel.getByRole('button', { name: 'More actions' }).click();
+	await panel.getByRole('menuitem', { name: 'Cancel booking' }).click();
 	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
 	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
 	// Design system, Toast: the result shows where the eye already is, inside the panel and above its footer.
@@ -105,16 +106,18 @@ test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals
 	expect(toast!.y + toast!.height, 'toast sits above the footer').toBeLessThanOrEqual(foot!.y);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(panel.getByText('Confirmed', { exact: true })).toBeVisible();
-	await expectWithin(page, 4, 'F12 cancel and undo');
+	await expectWithin(page, 5, 'F12 cancel and undo');
 	// End with a real cancel, so the room is free again for the next spec.
-	await panel.getByRole('button', { name: 'Cancel booking' }).click();
+	await panel.getByRole('button', { name: 'More actions' }).click();
+	await panel.getByRole('menuitem', { name: 'Cancel booking' }).click();
 	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
 	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
 });
 
 async function cancelFor(page: import('@playwright/test').Page, name: RegExp) {
 	const panel = page.getByRole('dialog', { name });
-	await panel.getByRole('button', { name: 'Cancel booking' }).click();
+	await panel.getByRole('button', { name: 'More actions' }).click();
+	await panel.getByRole('menuitem', { name: 'Cancel booking' }).click();
 	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
 	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
 }
@@ -157,4 +160,21 @@ test('F11b: a refund that waits for a manager can be withdrawn from the toast', 
 	await expect(page.getByText('Refund request withdrawn.')).toBeVisible();
 	await panel.getByRole('button', { name: /^Booking/ }).click();
 	await cancelFor(page, /Refund Guest/);
+});
+
+test('on a tablet the header search is an icon that opens the box, and the slash key opens it too', async ({ page }) => {
+	await page.setViewportSize({ width: 744, height: 900 });
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	await page.goto('/arrivals');
+	const icon = page.getByRole('button', { name: 'Search', exact: true });
+	await expect(icon).toBeVisible();
+	await expect(page.getByRole('searchbox')).toBeHidden();
+	await icon.click();
+	await expect(page.getByRole('searchbox', { name: 'Search guest, code or phone' })).toBeFocused();
+	await page.keyboard.type('ana');
+	await expect(page.getByRole('button', { name: /Ana Reyes/ }).first()).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('searchbox')).toBeHidden();
+	await page.keyboard.press('/');
+	await expect(page.getByRole('searchbox')).toBeFocused();
 });

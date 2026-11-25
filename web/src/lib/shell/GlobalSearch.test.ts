@@ -50,3 +50,25 @@ test('the box says that the slash key opens it', () => {
 	render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
 	expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search guest, code or phone. Press /');
 });
+
+test('on a narrow header the search is a button that opens the box, and choosing a result closes it again', async () => {
+	get.mockResolvedValue([hit('r1', 'Ana Reyes', 'ABC123')]);
+	const { container } = render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
+	const root = container.querySelector('.global')!;
+	expect(root).not.toHaveAttribute('data-open');
+	await fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+	expect(root).toHaveAttribute('data-open');
+	expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+	await fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'ana' } });
+	await fireEvent.click(await screen.findByText('Ana Reyes'));
+	expect(root).not.toHaveAttribute('data-open');
+});
+
+test('the slash key opens a collapsed search and Escape closes it', async () => {
+	const { container } = render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
+	const root = container.querySelector('.global')!;
+	await fireEvent.keyDown(window, { key: '/' });
+	expect(root).toHaveAttribute('data-open');
+	await fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+	expect(root).not.toHaveAttribute('data-open');
+});

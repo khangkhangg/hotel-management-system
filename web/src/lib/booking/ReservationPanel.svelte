@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -23,6 +24,7 @@
 	let { id, onclose, onchange, startTab = 'booking' }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
+	const refundTones = { pending: 'warning', done: 'neutral', rejected: 'danger', withdrawn: 'neutral' } as const;
 	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
 	const methods = [
 		{ id: 'cash', label: 'Cash' },
@@ -107,6 +109,14 @@
 	let chainMethod = $state('cash');
 	const owes = $derived(chainMethod === 'later' ? 0 : owed);
 	const chainMethods = $derived([...methods, { id: 'later', label: t('panel.payLater') }]);
+	// Rare and risky actions sit in a More menu, away from the main button (design system, Detail 1).
+	const moreItems = $derived(
+		res?.status === 'confirmed'
+			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true) }, { label: t('panel.cancel'), onclick: () => (cancelling = true), danger: true }]
+			: res?.status === 'pending'
+				? [{ label: t('panel.cancel'), onclick: () => (cancelling = true), danger: true }]
+				: []
+	);
 	// Check-in opens on the arrival day, so a later stay can be roomed and paid ahead but not checked in.
 	const arrival = $derived(res ? res.rooms.map((r) => r.from).sort()[0] : '');
 	const later = $derived(arrival > session.today);
@@ -295,14 +305,6 @@
 
 			{#if (res.status === 'confirmed' || res.status === 'pending') && id}<CancelRisk {id} {version} />{/if}
 
-			{#if res.status === 'confirmed' || res.status === 'pending'}
-				<PanelSection title={t('panel.otherActions')}>
-					<div class="row">
-						{#if res.status === 'confirmed'}<Button variant="secondary" onclick={() => run('no-show', undefined, t('panel.noShown'), true)}>{t('panel.noShow')}</Button>{/if}
-						<Button variant="secondary" onclick={() => (cancelling = true)}>{t('panel.cancel')}</Button>
-					</div>
-				</PanelSection>
-			{/if}
 		{:else if tab === 'money' && folio && canMoney}
 			<PanelSection title={t('panel.folio')}>
 				<table class="lines">
@@ -326,7 +328,7 @@
 						<div class="pay">
 							<span>{methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
 							<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{word(p.status)}</StatusBadge>
-							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount), status: r.status })}</small>{/each}
+							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{/each}
 						</div>
 					{/each}
 				</PanelSection>
@@ -371,6 +373,7 @@
 	{/if}
 	{#snippet actions()}
 		{#if res}
+			{#if moreItems.length}<span class="more"><MoreMenu label={t('panel.more')} items={moreItems} /></span>{/if}
 			{#if tab === 'money' && folio && folio.balance > 0 && canMoney}
 				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
@@ -442,6 +445,7 @@
 		padding-block-start: var(--space-2);
 	}
 	/* The long label may wrap on a phone, so the button grows instead of being cut. */
+	.more { margin-inline-end: auto; }
 	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
 	.muted {
 		color: var(--color-text-muted);
