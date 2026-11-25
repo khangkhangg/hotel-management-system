@@ -64,6 +64,11 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/refunds/{id}/approve", one(http.MethodPost, h.decide(true), access.RefundsApprove))
 	mux.HandleFunc("/api/refunds/{id}/reject", one(http.MethodPost, h.decide(false), access.RefundsApprove))
 	mux.HandleFunc("/api/payments", one(http.MethodGet, h.listPayments, access.PaymentsTake))
+	mux.HandleFunc("/api/reservations/{id}/check-out-preview", one(http.MethodGet, h.lateCheckOutPreview, access.CheckIn))
+	mux.HandleFunc("/api/reservations/{id}/cancel-preview", one(http.MethodGet, h.cancelPreview, access.ReservationsEdit))
+	mux.HandleFunc("/api/end-of-day", one(http.MethodGet, h.endOfDay, access.PaymentsTake))
+	mux.HandleFunc("/api/end-of-day/close", one(http.MethodPost, h.closeDay, access.PaymentsTake))
+	mux.HandleFunc("/api/end-of-day/reopen", one(http.MethodPost, h.reopenDay, access.RefundsApprove))
 	mux.HandleFunc("/api/tax-rules", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.createTax},
 		map[string][]access.Permission{http.MethodGet: {access.ReservationsView, access.PaymentsConfigure}, http.MethodPost: {access.PaymentsConfigure}}))
@@ -99,6 +104,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusBadGateway, "provider_refused", "The card provider did not give the money back. Nothing was changed.")
 	case errors.Is(err, ErrNotYours):
 		httpx.Error(w, http.StatusConflict, "not_yours", "Only the person who asked for that refund can take it back.")
+	case errors.Is(err, ErrDayClosed):
+		httpx.Error(w, http.StatusConflict, "day_closed", "This day is closed. A manager can reopen it.")
 	case errors.Is(err, ErrAlreadyDecided):
 		httpx.Error(w, http.StatusConflict, "already_decided", "That refund was already decided.")
 	default:

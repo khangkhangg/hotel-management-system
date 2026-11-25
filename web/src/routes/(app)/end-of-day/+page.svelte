@@ -1,0 +1,186 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import StatTile from '#lib/ui/StatTile.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+
+	type Method = { method: string; taken: number; refunded: number; amount: number };
+	type Person = { name: string; amount: number; count: number };
+	type Day = {
+		day: string;
+		currency: string;
+		total: number;
+		expectedCash: number;
+		paymentCount: number;
+		pendingRefunds: number;
+		byMethod: Method[];
+		byPerson: Person[];
+		close: { closedAt: string; closedBy: string; expected: number; counted: number; note: string } | null;
+	};
+
+	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
+	const canReopen = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+
+	let day = $state(session.today);
+	let data = $state<Day | null>(null);
+	let message = $state('');
+	let counted = $state('');
+	let note = $state('');
+	let busy = $state(false);
+
+	// Counting no cash is a real answer, but parseMoney only reads amounts above zero.
+	const countedAmount = $derived.by(() => {
+		const text = counted.trim();
+		if (!text) return null;
+		return /^0+([.,]0+)?$/.test(text) ? 0 : parseMoney(text, data?.currency ?? 'USD');
+	});
+	const difference = $derived(data && countedAmount !== null ? countedAmount - data.expectedCash : null);
+	const money = (n: number) => formatMoney(n, data?.currency ?? 'USD');
+	const canClose = $derived(!busy && countedAmount !== null && (difference === 0 || note.trim() !== ''));
+
+	async function load() {
+		message = '';
+		try {
+			data = await api.get<Day>(`/api/end-of-day?day=${day}`);
+		} catch (e) {
+			data = null;
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		if (day) {
+			counted = '';
+			note = '';
+			void load();
+		}
+	});
+
+	async function send(path: string, body: object, done: string) {
+		busy = true;
+		message = '';
+		try {
+			await api.post(path, body);
+			toasts.show(done);
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	const personColumns = [
+		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => p.name || '-', priority: 'main' as const },
+		{ id: 'count', label: t('endOfDay.count'), value: (p: Person) => (p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'amount', label: t('endOfDay.amount'), value: (p: Person) => money(p.amount), priority: 'status' as const, align: 'end' as const }
+	];
+	const time = (iso: string) => new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(new Date(iso));
+</script>
+
+<svelte:head><title>{t('endOfDay.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('endOfDay.title')} note={t('endOfDay.note')} />
+
+<div class="range"><Field label={t('endOfDay.day')} type="date" bind:value={day} /></div>
+
+{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+
+{#if !data && !message}
+	<p class="muted">{t('endOfDay.loading')}</p>
+{:else if data}
+	<div class="tiles">
+		<StatTile
+			label={t('endOfDay.taken')}
+			value={money(data.total)}
+			note={data.paymentCount === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: data.paymentCount })} />
+		{#each data.byMethod as m (m.method)}
+			<StatTile
+				label={methodWords[m.method] ?? m.method}
+				value={money(m.amount)}
+				note={m.refunded ? t('endOfDay.refunded', { amount: money(m.refunded) }) : undefined} />
+		{/each}
+	</div>
+
+	<Section title={t('endOfDay.byPerson')}>
+		<DataTable flush label={t('endOfDay.byPerson')} rows={data.byPerson} columns={personColumns} rowKey={(p) => p.name}>
+			{#snippet cell(p, column)}{column.value(p)}{/snippet}
+			{#snippet empty()}<p class="muted">{t('endOfDay.none')}</p>{/snippet}
+		</DataTable>
+	</Section>
+
+	<Section title={t('endOfDay.cashTitle')}>
+		<div class="tiles">
+			<StatTile label={t('endOfDay.expected')} value={money(data.expectedCash)} note={t('endOfDay.expectedNote')} />
+			{#if data.close}
+				<StatTile label={t('endOfDay.counted')} value={money(data.close.counted)} note={t('endOfDay.closedCounted', { counted: money(data.close.counted), expected: money(data.close.expected) })} />
+			{/if}
+		</div>
+
+		{#if data.close}
+			<p><StatusBadge tone="success">{t('endOfDay.closedTitle')}</StatusBadge></p>
+			<p class="muted">{t('endOfDay.closedBy', { name: data.close.closedBy || '-', time: time(data.close.closedAt) })} {t('endOfDay.closedLock')}</p>
+			{#if data.close.note}<p>{data.close.note}</p>{/if}
+			{#if canReopen}
+				<div class="actions"><Button variant="secondary" disabled={busy} onclick={() => send('/api/end-of-day/reopen', { day }, t('endOfDay.reopened'))}>{t('endOfDay.reopen')}</Button></div>
+			{/if}
+		{:else}
+			{#if data.pendingRefunds}
+				<p class="muted"><a href="/payments">{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</a></p>
+			{/if}
+			<form
+				class="count"
+				onsubmit={(e) => {
+					e.preventDefault();
+					if (canClose && countedAmount !== null) void send('/api/end-of-day/close', { day, counted: countedAmount, note: note.trim() }, t('endOfDay.closedDone'));
+				}}>
+				<Field label={t('endOfDay.counted')} inputmode="decimal" bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
+				{#if difference !== null}
+					<p class:short={difference < 0} class:over={difference > 0} role="status">
+						{difference === 0 ? t('endOfDay.matches') : difference < 0 ? t('endOfDay.short', { amount: money(-difference) }) : t('endOfDay.over', { amount: money(difference) })}
+					</p>
+					{#if difference !== 0}<Field label={t('endOfDay.differenceNote')} bind:value={note} />{/if}
+				{/if}
+				<div class="actions"><Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button></div>
+			</form>
+		{/if}
+	</Section>
+{/if}
+
+<style>
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		gap: var(--gap-group);
+	}
+	.range {
+		max-inline-size: var(--field-min);
+	}
+	.count {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+		max-inline-size: var(--field-min);
+	}
+	.actions {
+		display: flex;
+		gap: var(--gap-group);
+	}
+	.muted {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+	.short {
+		color: var(--color-status-danger-fg);
+	}
+	p {
+		margin: 0;
+	}
+</style>

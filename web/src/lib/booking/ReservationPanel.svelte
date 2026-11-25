@@ -39,6 +39,21 @@
 	let rooms = $state<Room[]>([]);
 	let message = $state('');
 	let cancelling = $state(false);
+	type CancelFee = { free: boolean; what: string; fee: number; paid: number; owed: number; refund: number };
+	let cancelFee = $state<CancelFee | 'failed' | null>(null);
+	let lateFee = $state<{ fee: number; cutoff: string } | null>(null);
+
+	// The dialogs show what the policy charges before anything is confirmed.
+	function openCancel() {
+		cancelling = true;
+		cancelFee = null;
+		api.get<CancelFee>(`/api/reservations/${id}/cancel-preview`).then((v) => (cancelFee = v), () => (cancelFee = 'failed'));
+	}
+	async function checkOutClick() {
+		const v = await api.get<{ late: boolean; fee: number; cutoff: string }>(`/api/reservations/${id}/check-out-preview`).catch(() => null);
+		if (v?.late) lateFee = v;
+		else void run('check-out', undefined, t('panel.checkedOut'));
+	}
 	let tab = $state('booking');
 	let pick = $state<Record<string, string>>({});
 	let method = $state('cash');
@@ -112,9 +127,9 @@
 	// Rare and risky actions sit in a More menu, away from the main button (design system, Detail 1).
 	const moreItems = $derived(
 		res?.status === 'confirmed'
-			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true) }, { label: t('panel.cancel'), onclick: () => (cancelling = true), danger: true }]
+			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true) }, { label: t('panel.cancel'), onclick: openCancel, danger: true }]
 			: res?.status === 'pending'
-				? [{ label: t('panel.cancel'), onclick: () => (cancelling = true), danger: true }]
+				? [{ label: t('panel.cancel'), onclick: openCancel, danger: true }]
 				: []
 	);
 	// Check-in opens on the arrival day, so a later stay can be roomed and paid ahead but not checked in.
@@ -384,7 +399,7 @@
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
 			{:else if res.status === 'checked_in'}
-				<Button onclick={() => run('check-out', undefined, t('panel.checkedOut'))}>{t('panel.checkOut')}</Button>
+				<Button onclick={checkOutClick}>{t('panel.checkOut')}</Button>
 			{/if}
 		{/if}
 	{/snippet}
@@ -393,6 +408,22 @@
 {#if cancelling}
 	<Dialog title={t('panel.cancelTitle', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (cancelling = false)}>
 		<p>{t('panel.cancelBody')}</p>
+		<div class="fee" role="status">
+			{#if cancelFee === null}
+				<p>{t('cancelFee.loading')}</p>
+			{:else if cancelFee === 'failed'}
+				<p>{t('cancelFee.failed')}</p>
+			{:else if cancelFee.free}
+				<p class="due-line">{t('cancelFee.free')}</p>
+			{:else}
+				<p class="due-line">{t('cancelFee.fee', { what: cancelFee.what, fee: money(cancelFee.fee) })}</p>
+			{/if}
+			{#if cancelFee && cancelFee !== 'failed'}
+				{#if cancelFee.paid}<p>{t('cancelFee.paid', { paid: money(cancelFee.paid) })}</p>{/if}
+				{#if cancelFee.refund}<p>{t('cancelFee.refund', { refund: money(cancelFee.refund) })}</p>{/if}
+				{#if cancelFee.owed}<p>{t('cancelFee.owed', { owed: money(cancelFee.owed) })}</p>{/if}
+			{/if}
+		</div>
 		{#snippet actions()}
 			<Button
 				variant="secondary"
@@ -406,9 +437,30 @@
 	</Dialog>
 {/if}
 
+{#if lateFee}
+	<Dialog title={t('lateFee.title', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (lateFee = null)}>
+		<p class="due-line">{t('lateFee.late', { cutoff: lateFee.cutoff, fee: money(lateFee.fee) })}</p>
+		{#snippet actions()}
+			<Button
+				onclick={() => {
+					const fee = lateFee?.fee ?? 0;
+					lateFee = null;
+					void run('check-out', undefined, t('lateFee.done', { fee: money(fee) }));
+				}}>{t('lateFee.confirm', { fee: money(lateFee?.fee ?? 0) })}</Button
+			>
+			<Button variant="secondary" onclick={() => (lateFee = null)}>{t('lateFee.keep')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
 <style>
 	p {
 		margin: 0;
+	}
+	.fee {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
 	}
 	.due-line {
 		color: var(--color-text);

@@ -194,8 +194,13 @@ func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 	if err := tx.QueryRow(ctx, `select 1 from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&one); err != nil {
 		return uuid.Nil, ErrNotFound
 	}
+	if closed, err := dayClosed(ctx, tx, propertyID, now); err != nil {
+		return uuid.Nil, err
+	} else if closed {
+		return uuid.Nil, ErrDayClosed
+	}
 	id := ids.New()
-	if _, err := tx.Exec(ctx, `insert into payment (id, organization_id, folio_id, method, amount, note, taken_by, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+	if _, err := tx.Exec(ctx, `insert into payment(id, organization_id, folio_id, method, amount, note, taken_by, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		id, orgID, folioID, method, amount, strings.TrimSpace(note), by, now); err != nil {
 		return uuid.Nil, err
 	}
@@ -393,14 +398,14 @@ func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uu
 
 // penaltyLines gives a cancelled or no-show booking the fee its rate plan asks for, and nothing else. A cancellation
 // before the plan's free-cancellation deadline costs nothing; a no-show and a non-refundable plan always count as late.
-func penaltyLines(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) error {
+func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) (int64, string, error) {
 	rows, err := tx.Query(ctx,
 		`select p.late_cancel_penalty, coalesce(p.late_cancel_percent, 0), p.free_cancel_until_days, coalesce(to_char(p.free_cancel_until_time, 'HH24:MI'), '00:00'), lower(rr.stay),
 		        coalesce((select price from reservation_night where reservation_room_id = rr.id order by date limit 1), 0),
 		        coalesce((select sum(price) from reservation_night where reservation_room_id = rr.id), 0)
 		 from reservation_room rr join rate_plan p on p.id = rr.rate_plan_id where rr.reservation_id = $1 order by rr.id`, reservationID)
 	if err != nil {
-		return err
+		return 0, "", err
 	}
 	type fee struct {
 		penalty       string
@@ -415,13 +420,13 @@ func penaltyLines(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID 
 		var f fee
 		if err := rows.Scan(&f.penalty, &f.percent, &f.days, &f.at, &f.arrival, &f.first, &f.nights); err != nil {
 			rows.Close()
-			return err
+			return 0, "", err
 		}
 		fees = append(fees, f)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return err
+		return 0, "", err
 	}
 	when := now
 	if cancelledAt != nil {
@@ -448,11 +453,20 @@ func penaltyLines(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID 
 		}
 	}
 	if total == 0 {
-		return nil
+		return 0, "", nil
 	}
 	what := "Late cancellation fee"
 	if status == "no_show" {
 		what = "No-show fee"
+	}
+	return total, what, nil
+}
+
+// penaltyLines writes the cancellation or no-show fee onto the folio as one automatic adjustment.
+func penaltyLines(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) error {
+	total, what, err := cancelFee(ctx, tx, reservationID, status, cancelledAt, now)
+	if err != nil || total == 0 {
+		return err
 	}
 	_, err = tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at) values ($1, $2, $3, 'adjustment', $4, $5, true, $6)`,
 		ids.New(), orgID, folioID, what, total, now)
