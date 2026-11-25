@@ -44,7 +44,7 @@ test('F3 and F4: a guest with no room and a balance is roomed, paid and checked 
 	await open.scrollIntoViewIfNeeded();
 	await open.click();
 	await page.getByRole('dialog', { name: /Chain Guest/ }).getByRole('button', { name: /^Assign .*take .* and check in$/ }).click();
-	await expect(page.getByRole('dialog', { name: /Chain Guest/ }).getByText('Checked in')).toBeVisible();
+	await expect(page.getByRole('dialog', { name: /Chain Guest/ }).getByText('Checked in', { exact: true })).toBeVisible();
 	await expectWithin(page, 2, 'F3 and F4');
 	await expect(page.getByRole('dialog', { name: /Chain Guest/ }).getByText('Paid in full')).toBeVisible();
 	// The confirmation toast must not sit on top of the next step's button.
@@ -70,4 +70,26 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 	expect(clipped, 'the label is cut off').toBe(false);
 	const scrolls = await panel.evaluate((el) => el.scrollWidth > el.clientWidth);
 	expect(scrolls, 'the panel scrolls sideways').toBe(false);
+});
+
+test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals row', async ({ page }) => {
+	await countActs(page);
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	await page.goto('/arrivals');
+	await bookWalkIn(page, 'Undo Guest');
+	await resetActs(page);
+	const open = page.getByRole('row', { name: /Undo Guest/ }).getByRole('button', { name: 'Assign room' });
+	await open.scrollIntoViewIfNeeded();
+	await open.click();
+	const panel = page.getByRole('dialog', { name: /Undo Guest/ });
+	await panel.getByRole('button', { name: 'Cancel booking' }).click();
+	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
+	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(panel.getByText('Confirmed', { exact: true })).toBeVisible();
+	await expectWithin(page, 4, 'F12 cancel and undo');
+	// End with a real cancel, so the room is free again for the next spec.
+	await panel.getByRole('button', { name: 'Cancel booking' }).click();
+	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
+	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
 });

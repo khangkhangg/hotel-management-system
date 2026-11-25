@@ -132,11 +132,24 @@
 		onchange?.();
 	}
 
-	async function run(path: string, body?: unknown, done = '') {
+	// Cancel and no-show can be taken back for a moment, so their message carries an Undo.
+	async function undoLast(stay: string) {
+		try {
+			await api.post(`/api/reservations/${stay}/undo`);
+			toasts.show(t('panel.undone'));
+			if (id === stay) await load(stay);
+			onchange?.();
+		} catch (e) {
+			toasts.show(errorText(e));
+		}
+	}
+
+	async function run(path: string, body?: unknown, done = '', undoable = false) {
 		message = '';
 		try {
-			await api.post(`/api/reservations/${id}/${path}`, body);
-			toasts.show(done);
+			const stay = id!;
+			await api.post(`/api/reservations/${stay}/${path}`, body);
+			toasts.show(done, undoable ? { undo: { label: t('common.undo'), run: () => void undoLast(stay) } } : {});
 			await load(id!);
 			onchange?.();
 		} catch (e) {
@@ -271,7 +284,7 @@
 			{#if res.status === 'confirmed' || res.status === 'pending'}
 				<PanelSection title={t('panel.otherActions')}>
 					<div class="row">
-						{#if res.status === 'confirmed'}<Button variant="secondary" onclick={() => run('no-show', undefined, t('panel.noShown'))}>{t('panel.noShow')}</Button>{/if}
+						{#if res.status === 'confirmed'}<Button variant="secondary" onclick={() => run('no-show', undefined, t('panel.noShown'), true)}>{t('panel.noShow')}</Button>{/if}
 						<Button variant="secondary" onclick={() => (cancelling = true)}>{t('panel.cancel')}</Button>
 					</div>
 				</PanelSection>
@@ -368,7 +381,7 @@
 				variant="secondary"
 				onclick={() => {
 					cancelling = false;
-					run('cancel', undefined, t('panel.cancelled'));
+					run('cancel', undefined, t('panel.cancelled'), true);
 				}}>{t('panel.cancelConfirm')}</Button
 			>
 			<Button onclick={() => (cancelling = false)}>{t('panel.keepBooking')}</Button>

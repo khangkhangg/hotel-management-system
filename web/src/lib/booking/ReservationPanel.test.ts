@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import ReservationPanel from './ReservationPanel.svelte';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -106,4 +107,21 @@ test('a room the desk chose is not replaced when the suggestion arrives late', a
 	release([{ id: 'b', number: '102' }]);
 	await new Promise((r) => setTimeout(r, 50));
 	expect(screen.getByRole('button', { name: 'Assign 101 and check in' })).toBeInTheDocument();
+});
+
+test('cancelling and marking a no-show each leave an Undo that puts the booking back', async () => {
+	for (const [button, confirm] of [['Mark as no-show', null], ['Cancel booking', 'Cancel booking']] as const) {
+		toasts.clear();
+		post.mockClear();
+		serve(stay('b', '102'), 0);
+		const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+		await fireEvent.click(await screen.findByRole('button', { name: button }));
+		if (confirm) await waitFor(() => expect(screen.getAllByRole('button', { name: confirm })).toHaveLength(2)), await fireEvent.click(screen.getAllByRole('button', { name: confirm }).at(-1)!);
+		await waitFor(() => expect(toasts.items.at(-1)?.undo).toBeDefined());
+		const undo = toasts.items.at(-1)!.undo!;
+		expect(undo.label).toBe('Undo');
+		undo.run();
+		await waitFor(() => expect(calls().at(-1)).toBe('/api/reservations/r1/undo'));
+		view.unmount();
+	}
 });

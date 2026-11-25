@@ -3,7 +3,19 @@
 	import { toasts } from './toast.svelte.ts';
 
 	// In the top layer, so a message is seen above an open side panel and its dimmed page.
+	// An open panel makes the rest of the page inert, so while one is open the region sits inside it, where Undo can be pressed.
 	let region = $state<HTMLDivElement>();
+	$effect(() => {
+		if (!region || !toasts.items.length) return;
+		const modal = document.querySelector<HTMLDialogElement>('dialog[open]:modal');
+		const home = modal ?? document.body;
+		if (region.parentElement !== home) {
+			const wasOpen = region.matches(':popover-open');
+			home.appendChild(region);
+			if (wasOpen) region.hidePopover?.();
+			modal?.addEventListener('close', () => document.body.appendChild(region!), { once: true });
+		}
+	});
 	$effect(() => {
 		if (!region) return;
 		try {
