@@ -53,6 +53,13 @@ func TestTheSuggestionFollowsOccupancyCompetitorsAndTheLimits(t *testing.T) {
 	}
 }
 
+func TestReasonsWriteMoneyAsScreensDo(t *testing.T) {
+	s, _ := pricing.Suggest(pricing.Input{Current: 10000, Occupancy: 0.9, DaysAhead: 30, Ceiling: ptr(10800), Currency: "USD"})
+	if joined := strings.Join(s.Reasons, " "); !strings.Contains(joined, "$108.00") || strings.Contains(joined, "USD") {
+		t.Errorf("want $108.00 and no currency code, got %q", joined)
+	}
+}
+
 func TestACompetitorMedianIgnoresOneOddPrice(t *testing.T) {
 	if m, ok := pricing.Median([]int64{9000, 9500, 30000}); !ok || m != 9500 {
 		t.Fatalf("%d %v", m, ok)

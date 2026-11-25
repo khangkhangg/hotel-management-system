@@ -628,20 +628,3 @@ func TestAlertsOpenedTogetherKeepOneOrder(t *testing.T) {
 		}
 	}
 }
-
-// Alert text writes money the way the screens do, so one amount never reads two ways.
-func TestMoneyReadsLikeTheScreens(t *testing.T) {
-	for _, c := range []struct {
-		amount int64
-		cur    string
-		want   string
-	}{
-		{24000, "USD", "$240.00"}, {-1500, "USD", "-$15.00"}, {123456750, "EUR", "€1,234,567.50"}, {5, "USD", "$0.05"},
-		{12346, "VND", "₫12,346"}, {24000, "SGD", "SGD 240.00"}, {500, "IDR", "IDR 500"}, {900, "CAD", "CA$9.00"},
-	} {
-		if got := alerts.Money(c.amount, c.cur); got != c.want {
-			t.Errorf("money(%d, %s) = %q, want %q", c.amount, c.cur, got, c.want)
-		}
-	}
-}
-

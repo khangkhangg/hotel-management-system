@@ -14,6 +14,7 @@ import (
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/money"
 )
 
 type handler struct{ httpx.Deps }
@@ -35,15 +36,12 @@ func safe(s string) string {
 	return s
 }
 
-// zeroDecimal lists the currencies whose smallest unit is the whole unit.
-var zeroDecimal = map[string]bool{"VND": true, "JPY": true, "KRW": true, "CLP": true, "IDR": true}
-
 func amount(minor int64, currency string) string {
 	sign, n := "", minor
 	if n < 0 {
 		sign, n = "-", -n
 	}
-	if zeroDecimal[currency] {
+	if money.NoMinorUnit(currency) {
 		return fmt.Sprintf("%s%d", sign, n)
 	}
 	return fmt.Sprintf("%s%d.%02d", sign, n/100, n%100)

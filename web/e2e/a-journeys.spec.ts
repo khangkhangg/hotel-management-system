@@ -2,12 +2,6 @@
 import { expect, test } from '@playwright/test';
 import { countActs, expectWithin, resetActs } from './budget';
 
-// A walk-in stays one night, so the new departure is two days after today, whatever day the suite runs.
-const twoNightsFromToday = () => {
-	const d = new Date();
-	d.setDate(d.getDate() + 2);
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 test('F6: a phone call about a booking opens the stay in 2 actions', async ({ page }) => {
 	await countActs(page);
@@ -141,7 +135,8 @@ test('F7: new dates from the panel can be undone from the toast, in 4 actions', 
 	const panel = page.getByRole('dialog', { name: /Stretch Guest/ });
 	await expect(panel.getByText('(1 night)')).toBeVisible();
 	await panel.getByText('Change dates or room').click();
-	await panel.getByLabel('Departure').fill(twoNightsFromToday());
+	// The sample hotel keeps Ho Chi Minh time (UTC+7), so two days on is counted in that zone.
+	await panel.getByLabel('Departure').fill(new Date(Date.now() + 7 * 3600e3 + 2 * 86400e3).toISOString().slice(0, 10));
 	await panel.getByRole('button', { name: 'Save changes' }).click();
 	await expect(panel.getByText('(2 nights)')).toBeVisible();
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();

@@ -53,9 +53,18 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 test('a booking cannot be made on a full night, and the form says so before saving', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/calendar');
-	await page.getByRole('button', { name: 'New booking', exact: true }).click();
+	// A night of its own, far from tonight: the other specs book tonight's rooms, so the two suites are only sure to be free here.
+	// The hotel keeps Ho Chi Minh time (UTC+7). The night is random so a second run on the same server still finds it free.
+	const day = (n: number) => new Date(Date.now() + 7 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+	const first = 30 + Math.floor(Math.random() * 120);
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
-	await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Suite' }).click();
+	const openSuite = async () => {
+		await page.getByRole('button', { name: 'New booking', exact: true }).click();
+		await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Suite' }).click();
+		await dialog.getByLabel('Arrival', { exact: true }).fill(day(first));
+		await dialog.getByLabel('Departure', { exact: true }).fill(day(first + 1));
+	};
+	await openSuite();
 	await dialog.getByLabel('Guest name').fill('Suite Seeker');
 	await expect(dialog.getByText('Available.')).toBeVisible();
 	// Two suites exist: take both, and the third is refused.
@@ -63,8 +72,7 @@ test('a booking cannot be made on a full night, and the form says so before savi
 		await dialog.getByLabel('Guest name').fill(name);
 		await dialog.getByRole('button', { name: 'Create booking' }).click();
 		await page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) }).getByRole('button', { name: 'Close' }).click();
-		await page.getByRole('button', { name: 'New booking', exact: true }).click();
-		await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Suite' }).click();
+		await openSuite();
 	}
 	await dialog.getByLabel('Guest name').fill('Three');
 	await expect(dialog.getByText('No room is left on one of those nights.')).toBeVisible();

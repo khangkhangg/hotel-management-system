@@ -3,7 +3,6 @@ package alerts
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,6 +11,7 @@ import (
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/channels"
 	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/money"
 )
 
 // registry lists every check of this milestone. Checks that need channels or booking history come with later milestones.
@@ -41,32 +41,6 @@ func Kinds() []string {
 		out[i] = c.kind
 	}
 	return out
-}
-
-// zeroDecimal lists the currencies whose smallest unit is the whole unit. The web uses the same list.
-var zeroDecimal = map[string]bool{"VND": true, "JPY": true, "KRW": true, "CLP": true, "IDR": true}
-
-// symbols are the currencies the screens write with a sign. The rest get their code and a no-break space, as the web does.
-var symbols = map[string]string{"USD": "$", "EUR": "€", "GBP": "£", "VND": "₫", "JPY": "¥", "KRW": "₩", "AUD": "A$", "CAD": "CA$"}
-
-// money writes an amount the way web/src/lib/booking/money.ts does: $1,240.00, -$15.00, ₫10,000.
-func money(amount int64, currency string) string {
-	sign, whole, frac := "", amount, ""
-	if amount < 0 {
-		sign, whole = "-", -amount
-	}
-	if !zeroDecimal[currency] {
-		whole, frac = whole/100, fmt.Sprintf(".%02d", whole%100)
-	}
-	digits := strconv.FormatInt(whole, 10)
-	for i := len(digits) - 3; i > 0; i -= 3 {
-		digits = digits[:i] + "," + digits[i:]
-	}
-	mark, ok := symbols[currency]
-	if !ok {
-		mark = currency + " "
-	}
-	return sign + mark + digits + frac
 }
 
 func clock(hour float64) string {
@@ -205,7 +179,7 @@ func unpaidArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 		}
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
+				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
 				Action: openAction("Take payment at check-in", "/arrivals?reservation="+a.id.String())})
 		}
 	}
@@ -251,7 +225,7 @@ func unpaidDeparture(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error
 		}
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-				Text: fmt.Sprintf("%s checks out today with %s unpaid.", a.guest, money(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
+				Text: fmt.Sprintf("%s checks out today with %s unpaid.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
 				Action: openAction("Take payment before checkout", "/arrivals")})
 		}
 	}
@@ -405,7 +379,7 @@ func refundWaiting(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 			return nil, err
 		}
 		out = append(out, Finding{SubjectType: "refund", Subject: id, Severity: "warning",
-			Text: fmt.Sprintf("A refund of %s waits for approval: %s.", money(amount, cur), reason), Facts: map[string]any{"amount": amount, "currency": cur},
+			Text: fmt.Sprintf("A refund of %s waits for approval: %s.", money.Format(amount, cur), reason), Facts: map[string]any{"amount": amount, "currency": cur},
 			Action: openAction("Review the refund", "/payments")})
 	}
 	return out, rows.Err()
@@ -462,9 +436,9 @@ func paidLate(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		if held <= 0 {
 			continue
 		}
-		text := fmt.Sprintf("Booking %s was paid late and is cancelled. %s is held.", code, money(held, cur))
+		text := fmt.Sprintf("Booking %s was paid late and is cancelled. %s is held.", code, money.Format(held, cur))
 		if status == "pending" {
-			text = fmt.Sprintf("Booking %s was paid, but not the full amount. %s is held.", code, money(held, cur))
+			text = fmt.Sprintf("Booking %s was paid, but not the full amount. %s is held.", code, money.Format(held, cur))
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: id, Severity: "warning", Text: text,
 			Facts:  map[string]any{"held": held, "currency": cur, "status": status},

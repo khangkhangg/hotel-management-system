@@ -5,6 +5,7 @@ package pricing
 
 import (
 	"fmt"
+	"hotelpms/api/internal/money"
 	"slices"
 )
 
@@ -25,8 +26,6 @@ type Suggestion struct {
 	Reasons []string
 }
 
-var noCents = map[string]bool{"VND": true, "JPY": true, "KRW": true, "CLP": true, "IDR": true}
-
 // step is the unit a suggested price is rounded to, so it looks like a price a person would set.
 func step(currency string) int64 {
 	switch currency {
@@ -34,13 +33,6 @@ func step(currency string) int64 {
 		return 1000
 	}
 	return 100
-}
-
-func money(amount int64, currency string) string {
-	if noCents[currency] {
-		return fmt.Sprintf("%d %s", amount, currency)
-	}
-	return fmt.Sprintf("%d.%02d %s", amount/100, amount%100, currency)
 }
 
 // Suggest proposes a price, or says there is nothing worth changing. A change under 2 percent is noise.
@@ -71,17 +63,17 @@ func Suggest(in Input) (Suggestion, bool) {
 	}
 	if in.Competitor != nil && *in.Competitor > 0 {
 		p += (*in.Competitor - p) * 3 / 10
-		reasons = append(reasons, fmt.Sprintf("The competitors you entered charge about %s, so the price moves 30 percent of the way there.", money(*in.Competitor, in.Currency)))
+		reasons = append(reasons, fmt.Sprintf("The competitors you entered charge about %s, so the price moves 30 percent of the way there.", money.Format(*in.Competitor, in.Currency)))
 	}
 	s := step(in.Currency)
 	p = (p + s/2) / s * s
 	if in.Ceiling != nil && p > *in.Ceiling {
 		p = *in.Ceiling
-		reasons = append(reasons, fmt.Sprintf("The ceiling you set is %s, so the price stops there.", money(*in.Ceiling, in.Currency)))
+		reasons = append(reasons, fmt.Sprintf("The ceiling you set is %s, so the price stops there.", money.Format(*in.Ceiling, in.Currency)))
 	}
 	if in.Floor != nil && p < *in.Floor {
 		p = *in.Floor
-		reasons = append(reasons, fmt.Sprintf("The floor you set is %s, so the price stops there.", money(*in.Floor, in.Currency)))
+		reasons = append(reasons, fmt.Sprintf("The floor you set is %s, so the price stops there.", money.Format(*in.Floor, in.Currency)))
 	}
 	diff := p - in.Current
 	if diff < 0 {
