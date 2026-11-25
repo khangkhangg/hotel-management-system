@@ -125,3 +125,54 @@ test('cancelling and marking a no-show each leave an Undo that puts the booking 
 		view.unmount();
 	}
 });
+
+test('changing the dates of a stay leaves an Undo that sets the old dates and room back', async () => {
+	toasts.clear();
+	serve(stay('b', '102'), 0);
+	post.mockResolvedValue({ total: 36000, previousTotal: 24000 });
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByText('Change dates or room'));
+	await fireEvent.input(screen.getByLabelText('Departure'), { target: { value: '2026-11-28' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: '2026-11-25', to: '2026-11-28', roomId: 'b' }));
+	await waitFor(() => expect(toasts.items.at(-1)?.undo).toBeDefined());
+	toasts.items.at(-1)!.undo!.run();
+	await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: '2026-11-25', to: '2026-11-27', roomId: 'b' }));
+});
+
+test('a refund that waits for a manager leaves an Undo that withdraws it, and a done refund does not', async () => {
+	for (const [status, hasUndo] of [['pending', true], ['done', false]] as const) {
+		toasts.clear();
+		post.mockReset();
+		post.mockResolvedValue({ id: 'ref1', status });
+		serve(stay('b', '102'), 0);
+		const withPayment = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [] }] };
+		get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withPayment : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+		const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+		await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+		await fireEvent.input(await screen.findByLabelText('Reason for the refund'), { target: { value: 'guest unhappy' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+		await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'guest unhappy' }));
+		await waitFor(() => expect(toasts.items.length).toBe(1));
+		expect(toasts.items[0].undo !== undefined).toBe(hasUndo);
+		if (hasUndo) {
+			toasts.items[0].undo!.run();
+			await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/refunds/ref1/withdraw'));
+		}
+		view.unmount();
+	}
+});
+
+test('a withdrawn refund request does not use up the payment, and the list says withdrawn', async () => {
+	toasts.clear();
+	post.mockReset();
+	post.mockResolvedValue({ id: 'ref2', status: 'pending' });
+	const withdrawn = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [{ id: 'ref1', amount: 24000, reason: 'x', status: 'withdrawn' }] }] };
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withdrawn : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	expect(await screen.findByText('Refund $240.00, withdrawn')).toBeInTheDocument();
+	await fireEvent.input(screen.getByLabelText('Reason for the refund'), { target: { value: 'again' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'again' }));
+});

@@ -74,12 +74,13 @@
 
 	// Dates and room of each room of the booking, for the form that changes them without dragging on the calendar.
 	let edit = $state<Record<string, { from: string; to: string; room: string }>>({});
-	async function changeStay(room: ReservationRoom) {
+	// The Undo sends the old dates and room back the same way, so the server prices and checks them like any change.
+	async function changeStay(room: ReservationRoom, target = edit[room.id], undoing = false) {
 		message = '';
-		const f = edit[room.id];
+		const was = { from: room.from, to: room.to, room: room.roomId ?? '' };
 		try {
-			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${id}/reschedule`, { reservationRoomId: room.id, from: f.from, to: f.to, roomId: f.room || undefined });
-			toasts.show(r.total === r.previousTotal ? t('panel.stayChanged') : t('panel.stayChangedPrice', { total: money(r.total), was: money(r.previousTotal) }));
+			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${id}/reschedule`, { reservationRoomId: room.id, from: target.from, to: target.to, roomId: target.room || undefined });
+			toasts.show(r.total === r.previousTotal ? t('panel.stayChanged') : t('panel.stayChangedPrice', { total: money(r.total), was: money(r.previousTotal) }), undoing ? {} : { undo: { label: t('common.undo'), run: () => void changeStay(room, was, true) } });
 			await load(id!);
 			onchange?.();
 		} catch (err) {
@@ -198,8 +199,10 @@
 	async function refund(paymentId: string, cents: number) {
 		message = '';
 		try {
-			const r = await api.post<{ status: string }>(`/api/payments/${paymentId}/refunds`, { amount: cents, reason });
-			toasts.show(r.status === 'done' ? t('panel.refunded') : t('panel.refundWaits'));
+			const r = await api.post<{ id: string; status: string }>(`/api/payments/${paymentId}/refunds`, { amount: cents, reason });
+			// A refund that waits can be withdrawn; one that is done has moved money and cannot.
+			const withdraw = () => api.post(`/api/refunds/${r.id}/withdraw`).then(() => (toasts.show(t('panel.refundWithdrawn')), load(id!))).catch((e) => toasts.show(errorText(e)));
+			toasts.show(r.status === 'done' ? t('panel.refunded') : t('panel.refundWaits'), r.status === 'done' ? {} : { undo: { label: t('common.undo'), run: () => void withdraw() } });
 			reason = '';
 			await load(id!);
 		} catch (e) {
@@ -345,7 +348,7 @@
 					<Field label={t('panel.refundReason')} bind:value={reason} />
 					<p class="row">
 						{#each folio.payments as p (p.id)}
-							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status !== 'rejected').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
+							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
 						{/each}
 					</p>
 				</details>

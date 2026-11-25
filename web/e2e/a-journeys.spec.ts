@@ -93,3 +93,50 @@ test('F12: a cancel can be undone from the toast, in 4 actions from the arrivals
 	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
 	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
 });
+
+async function cancelFor(page: import('@playwright/test').Page, name: RegExp) {
+	const panel = page.getByRole('dialog', { name });
+	await panel.getByRole('button', { name: 'Cancel booking' }).click();
+	await page.getByRole('button', { name: 'Cancel booking' }).last().click();
+	await expect(panel.getByText('Cancelled', { exact: true })).toBeVisible();
+}
+
+test('F7: new dates from the panel can be undone from the toast, in 4 actions', async ({ page }) => {
+	await countActs(page);
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	await page.goto('/arrivals');
+	await bookWalkIn(page, 'Stretch Guest');
+	await resetActs(page);
+	const open = page.getByRole('row', { name: /Stretch Guest/ }).getByRole('button', { name: 'Assign room' });
+	await open.scrollIntoViewIfNeeded();
+	await open.click();
+	const panel = page.getByRole('dialog', { name: /Stretch Guest/ });
+	await expect(panel.getByText('(1 night)')).toBeVisible();
+	await panel.getByText('Change dates or room').click();
+	await panel.getByLabel('Departure').fill('2026-11-27');
+	await panel.getByRole('button', { name: 'Save changes' }).click();
+	await expect(panel.getByText('(2 nights)')).toBeVisible();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(panel.getByText('(1 night)')).toBeVisible();
+	await expectWithin(page, 4, 'F7 change and undo');
+	await cancelFor(page, /Stretch Guest/);
+});
+
+test('F11b: a refund that waits for a manager can be withdrawn from the toast', async ({ page }) => {
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	await page.goto('/arrivals');
+	await bookWalkIn(page, 'Refund Guest');
+	await page.getByRole('row', { name: /Refund Guest/ }).getByRole('button', { name: 'Assign room' }).click();
+	const panel = page.getByRole('dialog', { name: /Refund Guest/ });
+	await panel.getByRole('button', { name: /^Money/ }).click();
+	await panel.getByRole('button', { name: 'Take payment' }).click();
+	await expect(panel.getByRole('row', { name: /Balance due/ })).toContainText('$0.00');
+	await panel.getByText('Refund', { exact: true }).click();
+	await panel.getByLabel('Reason for the refund').fill('guest unhappy');
+	await panel.getByRole('button', { name: /^Refund the rest of/ }).click();
+	await expect(page.getByText('waits for a manager')).toBeVisible();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(page.getByText('Refund request withdrawn.')).toBeVisible();
+	await panel.getByRole('button', { name: /^Booking/ }).click();
+	await cancelFor(page, /Refund Guest/);
+});

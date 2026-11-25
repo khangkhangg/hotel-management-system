@@ -184,6 +184,7 @@
 	"panel.refundReason": "Reason for the refund",
 	"panel.refundRest": "Refund the rest of {amount}",
 	"panel.refunded": "Refund done.",
+	"panel.refundWithdrawn": "Refund request withdrawn.",
 	"panel.refundWaits": "The refund is above your limit, so it waits for a manager.",
 	"panel.refundLine": "Refund {amount}, {status}",
 	"thread.title": "Activity and team notes",

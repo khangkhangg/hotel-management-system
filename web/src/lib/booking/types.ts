@@ -49,7 +49,7 @@ export type Reservation = {
 	rooms: ReservationRoom[];
 };
 export type FolioLine = { id: string; kind: string; description: string; quantity: number; unitPrice: number; amount: number };
-export type Refund = { id: string; amount: number; reason: string; status: 'pending' | 'done' | 'rejected' };
+export type Refund = { id: string; amount: number; reason: string; status: 'pending' | 'done' | 'rejected' | 'withdrawn' };
 export type Payment = { id: string; method: string; amount: number; note: string; status: string; createdAt: string; refunds: Refund[] };
 export type Folio = { folioId: string; currency: string; lines: FolioLine[]; payments: Payment[]; total: number; paid: number; refunded: number; balance: number };
 export type ThreadItem = {

@@ -21,6 +21,7 @@ var (
 	ErrBad            = errors.New("folio: bad input")
 	ErrRefundTooLarge = errors.New("folio: a refund cannot exceed what is left of the payment")
 	ErrAlreadyDecided = errors.New("folio: the refund was already decided")
+	ErrNotYours       = errors.New("folio: only the person who asked can withdraw a refund request")
 )
 
 // DefaultFrontDeskRefundLimit is what a front desk user may refund without approval until the owner sets another amount.
@@ -333,6 +334,30 @@ func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUI
 		action = "refund.approved"
 	}
 	return audit.Record(ctx, tx, audit.Entry{Action: action, TargetType: "payment", TargetID: paymentID, After: map[string]any{"refundId": refundID, "amount": amount}})
+}
+
+// Withdraw takes back a refund request that is still waiting. Only the person who asked can, and a refund that
+// was decided (money moved or refused) cannot be taken back. The request is closed as withdrawn, so its share is free again.
+func Withdraw(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, now time.Time) error {
+	var status string
+	var paymentID uuid.UUID
+	var amount int64
+	var requester *uuid.UUID
+	if err := tx.QueryRow(ctx,
+		`select r.status, r.payment_id, r.amount, r.requested_by from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id
+		 where r.id = $1 and f.property_id = $2 for update of r`, refundID, propertyID).Scan(&status, &paymentID, &amount, &requester); err != nil {
+		return ErrNotFound
+	}
+	if status != "pending" {
+		return ErrAlreadyDecided
+	}
+	if requester == nil || *requester != by {
+		return ErrNotYours
+	}
+	if _, err := tx.Exec(ctx, `update refund set status = 'withdrawn', decided_at = $2 where id = $1`, refundID, now); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: "refund.withdrawn", TargetType: "payment", TargetID: paymentID, After: map[string]any{"refundId": refundID, "amount": amount}})
 }
 
 // RefreshPayment recomputes a payment's status from its refunds.

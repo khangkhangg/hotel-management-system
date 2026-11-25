@@ -60,6 +60,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/payments", one(http.MethodPost, h.addPayment, access.PaymentsTake))
 	mux.HandleFunc("/api/payments/{id}/refunds", one(http.MethodPost, h.refund, access.RefundsRequest))
+	mux.HandleFunc("/api/refunds/{id}/withdraw", one(http.MethodPost, h.withdraw, access.RefundsRequest))
 	mux.HandleFunc("/api/refunds/{id}/approve", one(http.MethodPost, h.decide(true), access.RefundsApprove))
 	mux.HandleFunc("/api/refunds/{id}/reject", one(http.MethodPost, h.decide(false), access.RefundsApprove))
 	mux.HandleFunc("/api/payments", one(http.MethodGet, h.listPayments, access.PaymentsTake))
@@ -96,6 +97,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "refund_too_large", "That is more than what is left of the payment.")
 	case errors.Is(err, ErrProviderRefused):
 		httpx.Error(w, http.StatusBadGateway, "provider_refused", "The card provider did not give the money back. Nothing was changed.")
+	case errors.Is(err, ErrNotYours):
+		httpx.Error(w, http.StatusConflict, "not_yours", "Only the person who asked for that refund can take it back.")
 	case errors.Is(err, ErrAlreadyDecided):
 		httpx.Error(w, http.StatusConflict, "already_decided", "That refund was already decided.")
 	default:
@@ -307,6 +310,23 @@ func (h *handler) refund(w http.ResponseWriter, r *http.Request) {
 	})
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusCreated, map[string]any{"id": refund, "status": status})
+	}
+}
+
+func (h *handler) withdraw(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		return Withdraw(r.Context(), tx, a.PropertyID, id, a.UserID, h.Clock())
+	})
+	if !fail(w, err) {
+		w.WriteHeader(http.StatusNoContent)
 	}
 }
 
