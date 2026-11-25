@@ -965,6 +965,7 @@
 	"messages.waiting": "Waiting {wait}",
 	"messages.openBooking": "Open booking",
 	"messages.sendHint": "Ctrl+Enter sends",
+<<<<<<< HEAD
 	"inbox.title": "Inbox",
 	"inbox.done": "Done.",
 	"inbox.note": "Everything that waits for an answer: guest messages, reviews, requests for new dates and alerts. The one waiting longest comes first.",
@@ -1025,4 +1026,12 @@
 	"inbox.alert.dismiss": "Dismiss",
 	"inbox.alert.apply": "Do it",
 	"inbox.alert.willDo": "This will change"
+=======
+	"shortcuts.title": "Keyboard shortcuts",
+	"shortcuts.menu": "Help",
+	"shortcuts.search": "Search for a booking",
+	"shortcuts.new": "New booking (Today and Calendar)",
+	"shortcuts.help": "Show this list",
+	"shortcuts.close": "Close this window"
+>>>>>>> worktree-agent-a5e5aa11e8bde8193
 }

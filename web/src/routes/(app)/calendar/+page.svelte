@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
@@ -42,6 +43,7 @@
 		return () => desktop.removeEventListener('change', sync);
 	});
 	const canBook = $derived(session.effectiveRole === 'front_desk' || session.effectiveRole === 'manager' || session.effectiveRole === 'owner');
+	$effect(() => (canBook ? onNewBooking(() => newBooking(today)) : undefined)); // the n key
 
 	async function load() {
 		try {
