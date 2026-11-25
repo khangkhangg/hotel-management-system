@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -90,5 +91,10 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 	}
 	book("Ana Reyes", "ana@example.com", today, today.AddDate(0, 0, 2))
 	book("Ben Carter", "ben@example.com", today.AddDate(0, 0, 3), today.AddDate(0, 0, 5))
+	// HOTEL_DEMO=1 adds a working day on top, so a person can judge every screen with data in it.
+	if os.Getenv("HOTEL_DEMO") == "1" {
+		must(populateDemo(ctx, pool, org, property, owner, today, now))
+		fmt.Println("added the demo day")
+	}
 	fmt.Println("seeded the sample hotel")
 }
