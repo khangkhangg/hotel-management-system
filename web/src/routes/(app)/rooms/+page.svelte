@@ -8,7 +8,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import { forPerson } from '#lib/housekeeping.ts';
+	import { yoursAndRest } from '#lib/housekeeping.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import { splitRooms } from '#lib/housekeeping/rooms.ts';
@@ -65,7 +65,7 @@
 			message = errorText(e);
 		}
 	}
-	const statusWord = (v: string) => { const w = v.replace('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
+	const statusWord = (v: string) => { const w = v.replaceAll('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
 	const count = (v: string) => rooms.filter((r) => r.status === v).length;
 	const setStatus = (r: Room, status: string) => {
 		const before = r.status;
@@ -76,18 +76,25 @@
 			() => run(() => api.patch(`/api/rooms/${r.id}/status`, { status: before }), t('rooms.statusSet', { room: r.number, status: statusWord(before) }))
 		);
 	};
-	// Rooms that need work come first, so housekeeping sees the day's job before anything else.
-	const byRoom = (a: Room, b: Room) => a.floor - b.floor || a.number.localeCompare(b.number, undefined, { numeric: true });
-	const columns = [
-		{ id: 'room', label: t('rooms.number'), value: (r: Room) => r.number, priority: 'main' as const },
-		{ id: 'type', label: t('booking.roomType'), value: (r: Room) => types.find((x) => x.id === r.roomTypeId)?.name ?? '', priority: 'detail' as const },
-		{ id: 'floor', label: t('rooms.floorLabel'), value: (r: Room) => String(r.floor), priority: 'extra' as const },
-		{ id: 'status', label: t('arrivals.status'), value: (r: Room) => statusWord(r.status), priority: 'status' as const },
+	let housekeepers = $state<{ id: string; label: string }[]>([]);
+	// One row shape for the day's tasks and for the other rooms, so both lists look the same.
+	type Line = { id: string; roomId: string; number: string; type: string; floor: number; arrival: boolean; mine: boolean; status: string; tone: string; task?: Task };
+	const taskTones: Record<string, string> = { done: 'success', in_progress: 'info', todo: 'warning' };
+	const me = $derived(session.current?.user.id ?? '');
+	const groups = $derived(yoursAndRest(tasks, me, session.effectiveRole ?? ''));
+	// A housekeeper's one filled button is the next room to clean. Managers already have Add room.
+	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id);
+	const taskLine = (x: Task): Line => ({ id: x.id, roomId: x.roomId, number: x.roomNumber, type: x.roomType, floor: x.floor, arrival: x.arrivalToday, mine: x.assignedTo === me, status: statusWord(x.status), tone: taskTones[x.status] ?? 'neutral', task: x });
+	const roomLine = (r: Room): Line => ({ id: r.id, roomId: r.id, number: r.number, type: types.find((x) => x.id === r.roomTypeId)?.name ?? '', floor: r.floor, arrival: false, mine: false, status: statusWord(r.status), tone: tones[r.status as keyof typeof tones] ?? 'neutral' });
+	const columns = (assignable: boolean) => [
+		{ id: 'room', label: t('rooms.number'), value: (r: Line) => r.number, priority: 'main' as const },
+		{ id: 'type', label: t('booking.roomType'), value: (r: Line) => `${r.type}, ${t('rooms.floor', { floor: r.floor })}`, priority: 'detail' as const },
+		{ id: 'status', label: t('arrivals.status'), value: (r: Line) => r.status, priority: 'status' as const },
+		...(assignable && canSetUp && housekeepers.length ? [{ id: 'assign', label: t('rooms.assignTo'), value: () => '', priority: 'detail' as const }] : []),
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const split = $derived(splitRooms(rooms, tasks));
 	// A manager gives a room to a housekeeper; the housekeeper then sees it first on their phone.
-	let housekeepers = $state<{ id: string; label: string }[]>([]);
 	$effect(() => {
 		if (!canSetUp) return;
 		api.get<{ id: string; name: string; role: string }[]>('/api/colleagues?q=')
@@ -123,49 +130,30 @@
 </PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-{#if tasks.length}
-	<section class="stack-tight" aria-label={t('rooms.tasks')}>
-		<h2>{t('rooms.tasks')}</h2>
-		<ul class="tasks">
-			{#each forPerson(tasks, session.current?.user.id ?? '', session.effectiveRole ?? '') as task (task.id)}
-				<li class:done={task.status === 'done'}>
-					<span><strong>{t('rooms.room', { number: task.roomNumber })}</strong>, {t('rooms.floor', { floor: task.floor })}
-						{#if task.arrivalToday}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}</span>
-					{#if canSetUp && housekeepers.length}
-						<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={task.assignedTo ?? ''} onchange={(id) => assign(task, id)} />
-					{:else if task.assignedTo && task.assignedTo === session.current?.user.id}
-						<StatusBadge tone="info">{t('rooms.mine')}</StatusBadge>
-					{/if}
-					<span class="row-actions">
-						<StatusBadge tone={task.status === 'done' ? 'success' : task.status === 'in_progress' ? 'info' : 'warning'}>{statusWord(task.status)}</StatusBadge>
-						{#if task.status === 'todo'}<Button variant="secondary" onclick={() => setTask(task, 'in_progress')}>{t('rooms.start')}</Button>{/if}
-						{#if task.status !== 'done'}<Button onclick={() => setTask(task, 'done')}>{t('rooms.markClean')}</Button>{/if}
-					</span>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{/if}
-
-{#snippet roomTable(list: Room[], label: string)}
-	<DataTable {label} rows={list} {columns} rowKey={(r) => r.id}>
+{#snippet roomTable(list: Line[], label: string, assignable = false)}
+	<DataTable {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
 		{#snippet cell(r, column)}
 			{#if column.id === 'room'}
-				<strong>{r.number}</strong>
+				<span class="room"><strong>{r.number}</strong>
+					{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
+					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}</span>
+			{:else if column.id === 'type'}
+				<span class="nowrap">{column.value(r)}</span>
 			{:else if column.id === 'status'}
-				<StatusBadge tone={tones[r.status as keyof typeof tones] ?? 'neutral'}>{statusWord(r.status)}</StatusBadge>
+				<StatusBadge tone={r.tone as 'neutral'}>{r.status}</StatusBadge>
+			{:else if column.id === 'assign' && r.task}
+				<span class="assignee"><Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} /></span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
-					{#if r.status === 'dirty' || r.status === 'inspect'}
-						<Button onclick={() => setStatus(r, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>
+					{#if r.task}
+						{#if r.task.status === 'todo'}<Button variant="secondary" onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.task.status !== 'done'}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+					{:else}
+						{#if r.status === 'Dirty' || r.status === 'Inspect'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.status === 'Dirty'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.status === 'Clean'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 					{/if}
-					{#if r.status === 'dirty'}
-						<Button variant="secondary" onclick={() => setStatus(r, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>
-					{/if}
-					{#if r.status === 'clean'}
-						<Button variant="secondary" onclick={() => setStatus(r, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>
-					{/if}
-					<Button variant="quiet" href={`/issues?room=${r.id}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
+					<Button variant="quiet" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
 				</span>
 			{:else}
 				{column.value(r)}
@@ -177,15 +165,27 @@
 {#if loaded && rooms.length === 0}
 	<p class="muted">{t('rooms.empty')}</p>
 {:else if loaded}
+	{#if groups.yours.length}
+		<section class="stack-tight yours" aria-label={t('rooms.mine')}>
+			<h2>{t('rooms.mineCount', { n: groups.yours.length })}</h2>
+			{@render roomTable(groups.yours.map(taskLine), t('rooms.mine'))}
+		</section>
+	{/if}
+	{#if groups.rest.length}
+		<section class="stack-tight" aria-label={t('rooms.tasks')}>
+			<h2>{t('rooms.tasks')}</h2>
+			{@render roomTable(groups.rest.map(taskLine), t('rooms.tasks'), true)}
+		</section>
+	{/if}
 	{#if split.toClean.length}
 		<h2>{t('rooms.toClean', { n: split.toClean.length })}</h2>
-		{@render roomTable(split.toClean, t('rooms.toClean', { n: split.toClean.length }))}
+		{@render roomTable(split.toClean.map(roomLine), t('rooms.toClean', { n: split.toClean.length }))}
 	{:else if !tasks.length}
 		<p class="muted">{t('rooms.allClean')}</p>
 	{/if}
 	{#if split.others.length}
 		<h2>{t('rooms.others', { n: split.others.length })}</h2>
-		{@render roomTable(split.others, t('rooms.others', { n: split.others.length }))}
+		{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }))}
 	{/if}
 {/if}
 
@@ -218,34 +218,48 @@
 		margin: 0;
 		font: var(--font-heading);
 	}
+	.yours h2 {
+		color: var(--color-action-ink);
+	}
 	p {
 		margin: 0;
 	}
-	.tasks {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-	}
-	.tasks li {
+	.room {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: space-between;
 		align-items: center;
 		gap: var(--gap-related);
-		padding: var(--space-3) 0;
-		border-block-end: var(--border-width) solid var(--color-divider);
-		font: var(--font-body);
-	}
-	.tasks li.done {
-		color: var(--color-text-muted);
 	}
 	.actions {
-		display: inline-flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
+		display: flex;
+		flex-direction: column;
 		gap: var(--gap-related);
+		inline-size: 100%;
+	}
+	/* Under 1024px: a stack of full-width 44px buttons, so a narrow cell never wraps them raggedly. */
+	.actions :global(.button.button) {
+		inline-size: 100%;
+		block-size: var(--control-height);
+		min-block-size: var(--control-height);
+	}
+	@media (width >= 1024px) {
+		.actions {
+			flex-direction: row;
+			justify-content: flex-end;
+			inline-size: auto;
+		}
+		.actions :global(.button.button) {
+			inline-size: auto;
+			block-size: var(--control-height-compact);
+			min-block-size: var(--control-height-compact);
+		}
+	}
+	.assignee {
+		display: block;
+		min-inline-size: var(--field-min);
+	}
+	.nowrap {
+		white-space: nowrap;
 	}
 	.muted {
 		color: var(--color-text-muted);

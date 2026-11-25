@@ -194,13 +194,13 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 
 	await page.request.get('/api/test/login?email=daniel@hotel.com');
 	await page.goto('/rooms');
-	const row = page.getByRole('region', { name: 'Cleaning today' }).getByRole('listitem').first();
+	const row = page.getByRole('region', { name: 'Cleaning today' }).getByRole('row').nth(1);
 	await row.getByLabel('Assigned to').selectOption({ label: 'Tuan Le' });
 	await expect(page.getByText('Room given.').first()).toBeVisible();
 
 	await page.request.get('/api/test/login?email=tuan@hotel.com');
 	await page.goto('/rooms');
-	const first = page.getByRole('region', { name: 'Cleaning today' }).getByRole('listitem').first();
+	const first = page.getByRole('region', { name: 'Yours' }).getByRole('row').nth(1);
 	await expect(first.getByText('Yours')).toBeVisible();
 	// The housekeeper does the job, so the room is clean again for the specs that follow.
 	await first.getByRole('button', { name: 'Mark clean' }).click();
