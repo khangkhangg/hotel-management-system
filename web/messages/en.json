@@ -861,6 +861,7 @@
 	"rooms.unassigned": "Nobody yet",
 	"rooms.assigned": "Room given.",
 	"rooms.mine": "Yours",
+	"rooms.mineCount": "Yours ({n})",
 	"rooms.others": "Other rooms ({n})",
 	"rooms.allClean": "Nothing needs cleaning right now.",
 	"rooms.setStatus": "Status",
