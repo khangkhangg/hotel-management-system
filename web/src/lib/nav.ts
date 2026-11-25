@@ -47,8 +47,8 @@ const all = {
 };
 
 const menus: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.calendar, all.payments, all.staff, all.activity],
-	manager: [all.overview, all.calendar, all.rooms, all.staff, all.activity],
+	owner: [all.today, all.calendar, all.payments, all.staff, all.activity],
+	manager: [all.today, all.calendar, all.rooms, all.staff, all.activity],
 	front_desk: [all.today, all.calendar, all.messages, all.guests, all.payments],
 	revenue: [all.rates, all.ratePlans, all.channels, all.syncLog],
 	housekeeping: [all.rooms, all.issues, all.lost]
@@ -56,8 +56,8 @@ const menus: Record<Role, NavItem[]> = {
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.group, all.reports, all.chainPlans, all.channels, all.bookingSite, all.siteContent, all.branding, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.arrivals, all.guests, all.rooms, all.issues, all.rates, all.ratePlans, all.extras],
-	manager: [all.arrivals, all.guests, all.payments, all.issues, all.rates, all.ratePlans, all.extras, all.reports, all.chainPlans, all.channels, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages],
+	owner: [all.overview, all.group, all.reports, all.chainPlans, all.channels, all.bookingSite, all.siteContent, all.branding, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages, all.arrivals, all.guests, all.rooms, all.issues, all.rates, all.ratePlans, all.extras],
+	manager: [all.overview, all.arrivals, all.guests, all.payments, all.issues, all.rates, all.ratePlans, all.extras, all.reports, all.chainPlans, all.channels, all.yieldRules, all.reviewQueue, all.promoCodes, all.pricing, all.reviews, all.payouts, all.lost, all.messages],
 	front_desk: [all.lost],
 	revenue: [all.chainPlans, all.yieldRules, all.promoCodes, all.pricing],
 	housekeeping: []
@@ -65,7 +65,7 @@ const more: Record<Role, NavItem[]> = {
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/group', '/arrivals', '/guests', '/rooms', '/issues', '/extras', '/messages', '/lost-and-found']],
+	['hotel', 'Hotel', ['/', '/group', '/arrivals', '/guests', '/rooms', '/issues', '/extras', '/messages', '/lost-and-found']],
 	['money', 'Prices and money', ['/payments', '/rates', '/rate-plans', '/chain-plans', '/yield', '/pricing', '/promo-codes', '/reports', '/payouts']],
 	['online', 'Online and guests', ['/channels', '/booking-site', '/site-content', '/branding', '/reviews', '/risk']]
 ];

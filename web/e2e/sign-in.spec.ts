@@ -41,7 +41,7 @@ test('the code step offers a new code', async ({ page }) => {
 	await expect(page.getByRole('status')).toHaveText('We sent a new code.');
 	await page.getByLabel('Code').fill(await lastCode(page, 'daniel@hotel.com'));
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/today');
 });
 
 test('invite link sets a password then asks for the code', async ({ page }) => {
@@ -54,7 +54,7 @@ test('invite link sets a password then asks for the code', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Enter the code we emailed you' })).toBeVisible();
 	await page.getByLabel('Code').fill(await lastCode(page, 'new@hotel.com'));
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/today');
 });
 
 test('expired invite says so and offers no form', async ({ page }) => {

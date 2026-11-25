@@ -5,8 +5,8 @@ const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 
 describe('menus', () => {
 	test('each role gets exactly its menu', () => {
-		expect(labels('owner')).toEqual(['Overview', 'Calendar', 'Payments', 'Staff', 'Activity']);
-		expect(labels('manager')).toEqual(['Overview', 'Calendar', 'Rooms', 'Staff', 'Activity']);
+		expect(labels('owner')).toEqual(['Today', 'Calendar', 'Payments', 'Staff', 'Activity']);
+		expect(labels('manager')).toEqual(['Today', 'Calendar', 'Rooms', 'Staff', 'Activity']);
 		expect(labels('front_desk')).toEqual(['Today', 'Calendar', 'Messages', 'Guests', 'Payments']);
 		expect(labels('revenue')).toEqual(['Rates', 'Rate plans', 'Channels', 'Sync log']);
 		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found']);
@@ -53,8 +53,8 @@ describe('allowed', () => {
 
 describe('more screens', () => {
 	test('owners and managers reach the rest of the hotel screens from the overview, outside the five-item menu', () => {
-		expect(moreFor('manager').map((i) => i.label)).toEqual(['Arrivals', 'Guests', 'Payments', 'Issues', 'Rates', 'Rate plans', 'Extras', 'Reports', 'Chain plans', 'Channels', 'Yield rules', 'Review queue', 'Promo codes', 'Price suggestions', 'Reviews', 'Payouts', 'Lost and found', 'Messages']);
-		expect(moreFor('owner').map((i) => i.label)).toEqual(['All properties', 'Reports', 'Chain plans', 'Channels', 'Booking site', 'Site content', 'Branding', 'Yield rules', 'Review queue', 'Promo codes', 'Price suggestions', 'Reviews', 'Payouts', 'Lost and found', 'Messages', 'Arrivals', 'Guests', 'Rooms', 'Issues', 'Rates', 'Rate plans', 'Extras']);
+		expect(moreFor('manager').map((i) => i.label)).toEqual(['Overview', 'Arrivals', 'Guests', 'Payments', 'Issues', 'Rates', 'Rate plans', 'Extras', 'Reports', 'Chain plans', 'Channels', 'Yield rules', 'Review queue', 'Promo codes', 'Price suggestions', 'Reviews', 'Payouts', 'Lost and found', 'Messages']);
+		expect(moreFor('owner').map((i) => i.label)).toEqual(['Overview', 'All properties', 'Reports', 'Chain plans', 'Channels', 'Booking site', 'Site content', 'Branding', 'Yield rules', 'Review queue', 'Promo codes', 'Price suggestions', 'Reviews', 'Payouts', 'Lost and found', 'Messages', 'Arrivals', 'Guests', 'Rooms', 'Issues', 'Rates', 'Rate plans', 'Extras']);
 		expect(allowed('manager', '/rates')).toBe(true);
 		expect(allowed('owner', '/arrivals')).toBe(true);
 		expect(moreFor('front_desk').map((i) => i.label)).toEqual(['Lost and found']);
@@ -77,7 +77,7 @@ describe('more screens', () => {
 
 describe('home and milestones', () => {
 	test('home is the first menu item', () => {
-		expect(homeFor('owner')).toBe('/');
+		expect(homeFor('owner')).toBe('/today');
 		expect(homeFor('front_desk')).toBe('/today');
 		expect(homeFor('housekeeping')).toBe('/rooms');
 	});

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -50,9 +50,18 @@
 		return () => onUnauthorized(null);
 	});
 
-	// The overview is for owners and managers; everyone else lands on the first item of their menu.
+	// Signing in lands on the role's home. The overview at / is still a screen of its own for owners and managers,
+	// reached from the menu; everyone else who opens / goes to the first item of their menu.
+	let signedInJustNow = false;
+	afterNavigate(({ from }) => {
+		signedInJustNow = !!from?.url.pathname.startsWith('/sign-in');
+	});
 	$effect(() => {
-		if (ready && role && path === '/' && !allowed(role, '/')) goto(homeFor(role), { replaceState: true });
+		if (!ready || !role || path !== '/') return;
+		if (!allowed(role, '/') || (signedInJustNow && homeFor(role) !== '/')) {
+			signedInJustNow = false;
+			goto(homeFor(role), { replaceState: true });
+		}
 	});
 
 	async function signOut() {

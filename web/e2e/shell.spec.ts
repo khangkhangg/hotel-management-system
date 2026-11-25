@@ -58,7 +58,7 @@ test('layout per width', async ({ page }) => {
 	await expect(sidebar(page)).toBeHidden();
 	const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
 	await expect(bottom).toBeVisible();
-	await expect(bottom.getByText('Overview')).toBeVisible();
+	await expect(bottom.getByText('Today')).toBeVisible();
 	await expect(bottom.getByText('Activity')).toBeVisible();
 });
 
@@ -172,7 +172,7 @@ test('user in two organizations must pick one', async ({ page }) => {
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL('/sign-in/organization');
 	await page.getByRole('button', { name: 'Second Hotel' }).click();
-	await expect(page).toHaveURL('/'); // a manager lands on the overview
+	await expect(page).toHaveURL('/today'); // a manager lands on Today
 	await expect(page.getByText('Harbour house').first()).toBeVisible();
 });
 

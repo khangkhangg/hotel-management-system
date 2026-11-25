@@ -56,6 +56,8 @@
 	const panelId = $derived(page.url.searchParams.get('reservation'));
 	const panelTab = $derived(page.url.searchParams.get('tab') === 'money' ? 'money' : 'booking');
 	const open = (id: string | null, tab?: 'money') => goto(id ? `?reservation=${id}${tab ? `&tab=${tab}` : ''}` : page.url.pathname);
+	// A manager or owner decides first (refunds, risky bookings, forced rooms); the front desk sees the people first.
+	const decider = $derived(['manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
 
 	const reasonText = (r: Reason) => {
@@ -99,6 +101,8 @@
 	{#snippet primary()}{#if canBook}<Button icon="plus" onclick={() => (newOpen = true)}>{t('booking.new')}</Button>{/if}{/snippet}
 </PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+
+{#if decider}<AttentionPanel onchange={load} />{/if}
 
 {#if view.needs.length}
 	<section class="stack-tight" aria-label={t('today.needsTitle', { count: view.needs.length })}>
@@ -170,7 +174,7 @@
 {/if}
 
 <!-- The people come first; the alerts below are about other things than the guests above. -->
-<AttentionPanel onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />
+{#if !decider}<AttentionPanel onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
 
 <ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={load} />
 <BookingDialog bind:open={newOpen} from={today} onsaved={(id) => (load(), open(id))} />

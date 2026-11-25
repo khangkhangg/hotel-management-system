@@ -19,6 +19,16 @@ test('today lists each guest once, with everything they need, and the row opens 
 	await expect(dialog.getByRole('button', { name: /^Assign .*(, take .*)? and check in$/ })).toBeVisible();
 });
 
+test('for a manager and an owner Today opens with the decisions, then the guests', async ({ page }) => {
+	for (const email of ['daniel@hotel.com', 'owner@hotel.com']) {
+		await loginAs(page, email);
+		await page.goto('/today');
+		const decisions = await page.getByRole('heading', { name: 'Needs attention' }).boundingBox();
+		const guests = await page.getByRole('heading', { name: /^Needs you now/ }).boundingBox();
+		expect(decisions!.y, email + ': decisions above the guest rows').toBeLessThan(guests!.y);
+	}
+});
+
 test('the calendar shows its board on the first screen, not under the alerts', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/calendar');
