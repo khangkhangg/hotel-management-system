@@ -1,15 +1,26 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { api } from '#lib/api.ts';
-	import { roleLabels, roles, type Role } from '#lib/nav.ts';
+	import { allowed, roleLabels, roles, type Role } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import NotificationBell from './NotificationBell.svelte';
+	import GlobalSearch from './GlobalSearch.svelte';
+	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
 	const viewOptions = [{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))];
 	const properties = $derived(session.properties.map((p) => ({ id: p.id, label: p.name })));
+
+	let stayId = $state<string | null>(null);
+	let changed = false;
+	// Pages load their own data, so a change made here shows after a reload.
+	function closeStay() {
+		stayId = null;
+		if (changed) location.reload();
+	}
+	const canSearch = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/guests'));
 
 	async function signOut() {
 		await api.post('/api/sign-out').catch(() => {});
@@ -34,12 +45,15 @@
 		</div>
 	{/if}
 
+	{#if canSearch}<div class="find"><GlobalSearch onpick={(id) => (stayId = id)} /></div>{/if}
 	<div class="end">
 		<NotificationBell />
 		<span class="me">{session.current?.user.name ?? ''}</span>
 		<Button variant="quiet" icon="logout" iconOnly onclick={signOut}>{t('topbar.signOut')}</Button>
 	</div>
 </header>
+
+{#if stayId}<ReservationPanel id={stayId} onclose={closeStay} onchange={() => (changed = true)} />{/if}
 
 <style>
 	.topbar {
@@ -80,7 +94,9 @@
 		inline-size: var(--field-min);
 		max-inline-size: 40vw;
 	}
+	.find { display: none; flex: 1 1 0; }
 	@media (min-width: 640px) {
+		.find { display: flex; }
 		.viewlabel {
 			display: inline;
 		}

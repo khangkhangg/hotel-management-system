@@ -197,9 +197,9 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 			 from reservation r join guest g on g.id = r.guest_id join reservation_room rr on rr.reservation_id = r.id
 			 where r.property_id = $1 and ($2 = '' or r.status = $2)
 			   and ($3::date is null or $4::date is null or exists (select 1 from reservation_room x where x.reservation_id = r.id and x.stay && daterange($3, $4, '[)')))
-			   and ($5 = '%%' or r.code ilike $5 or g.name ilike $5)
+			   and ($5 = '%%' or r.code ilike $5 or g.name ilike $5 or ($7 and g.phone ilike $5))
 			 group by r.id, g.id order by min(lower(rr.stay)), r.created_at limit $6`,
-			a.PropertyID, q.Get("status"), from, to, search, limit)
+			a.PropertyID, q.Get("status"), from, to, search, limit, access.Can(a.Role, access.GuestContactView))
 		if err != nil {
 			return err
 		}

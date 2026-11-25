@@ -3,8 +3,8 @@
 	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
 
-	type Props = { label: string; value?: string; placeholder?: string; delay?: number; focus?: boolean; onsearch?: (value: string) => void };
-	let { label, value = $bindable(''), placeholder, delay = 250, focus = false, onsearch }: Props = $props();
+	type Props = { landmark?: string; label: string; value?: string; placeholder?: string; delay?: number; focus?: boolean; onsearch?: (value: string) => void };
+	let { landmark, label, value = $bindable(''), placeholder, delay = 250, focus = false, onsearch }: Props = $props();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	// The list updates when the person pauses, not on every key.
@@ -20,7 +20,7 @@
 	}
 </script>
 
-<div class="search" role="search">
+<div class="search" role="search" aria-label={landmark}>
 	<span class="glyph"><Icon name="search" /></span>
 	<input type="search" use:focusOnLoad aria-label={label} placeholder={placeholder ?? label} {value} oninput={(event) => change(event.currentTarget.value)} />
 	{#if value}
