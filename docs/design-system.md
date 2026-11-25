@@ -69,7 +69,7 @@ Front desk uses a desktop and sometimes an iPad at the desk. Housekeeping uses a
 
 ### Form
 
-1. A form opens in a side panel (6 fields or fewer) or a full page (long or multi-step). Never above or below the list on the same screen.
+1. A form opens in a side panel (6 fields or fewer) or a full page (long or multi-step). Never above or below the list on the same screen. A form that creates a record opens in a dialog or side panel, never as an inline `<details>` block above or below a list (changed 2026-11-26).
 2. Labels sit above the fields. Short values (dates, counts, codes) get short fields. A two column grid starts at 640px of panel width.
 3. Fields group under labelled sections: who, when, how much.
 4. Smart defaults fill every field they can: today's date, the usual room type, the hotel currency.

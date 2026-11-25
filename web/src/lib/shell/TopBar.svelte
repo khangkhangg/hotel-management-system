@@ -8,6 +8,8 @@
 	import Select from '#lib/ui/Select.svelte';
 	import NotificationBell from './NotificationBell.svelte';
 	import GlobalSearch from './GlobalSearch.svelte';
+	import ShortcutHost from './ShortcutHost.svelte';
+	import { shortcutState } from './shortcuts.svelte.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
 	const viewOptions = [{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))];
@@ -47,11 +49,14 @@
 
 	{#if canSearch}<div class="find"><GlobalSearch onpick={(id) => (stayId = id)} /></div>{/if}
 	<div class="end">
+		<Button variant="quiet" onclick={() => (shortcutState.help = true)}>{t('shortcuts.menu')}</Button>
 		<NotificationBell />
 		<span class="me">{session.current?.user.name ?? ''}</span>
 		<Button variant="quiet" icon="logout" iconOnly onclick={signOut}>{t('topbar.signOut')}</Button>
 	</div>
 </header>
+
+<ShortcutHost />
 
 {#if stayId}<ReservationPanel id={stayId} onclose={closeStay} onchange={() => (changed = true)} />{/if}
 

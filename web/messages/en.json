@@ -922,5 +922,11 @@
 	"payments.countOne": "1 payment",
 	"messages.needsReply": "Needs reply",
 	"messages.openBooking": "Open booking",
-	"messages.sendHint": "Ctrl+Enter sends"
+	"messages.sendHint": "Ctrl+Enter sends",
+	"shortcuts.title": "Keyboard shortcuts",
+	"shortcuts.menu": "Help",
+	"shortcuts.search": "Search for a booking",
+	"shortcuts.new": "New booking (Today and Calendar)",
+	"shortcuts.help": "Show this list",
+	"shortcuts.close": "Close this window"
 }

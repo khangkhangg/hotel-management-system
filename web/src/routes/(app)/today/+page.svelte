@@ -8,6 +8,7 @@
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
+	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { buildToday, formatWait, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
@@ -59,6 +60,7 @@
 	// A manager or owner decides first (refunds, risky bookings, forced rooms); the front desk sees the people first.
 	const decider = $derived(['manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
+	$effect(() => (canBook ? onNewBooking(() => (newOpen = true)) : undefined)); // the n key
 
 	const reasonText = (r: Reason) => {
 		switch (r.kind) {
