@@ -10,7 +10,6 @@
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -120,7 +119,7 @@
 		i.kind === 'message'
 			? i.data.last
 			: i.kind === 'review'
-				? `${t('inbox.reviewLine', { rating: i.data.rating, name: i.data.name })}${i.data.comment ? ': ' + i.data.comment : ''}`
+				? `${t('reviews.rating', { rating: i.data.rating })}${i.data.comment ? ': ' + i.data.comment : ''}`
 				: i.kind === 'request'
 					? `${formatDay(i.data.oldFrom)} to ${formatDay(i.data.oldTo)} → ${formatDay(i.data.from)} to ${formatDay(i.data.to)}`
 					: i.data.action?.label ?? '';
@@ -137,7 +136,9 @@
 {#if !loaded}
 	<SkeletonRows rows={4} />
 {:else}
-	<div class="filter"><Segmented {options} value={kind} onchange={(id) => (kind = id as 'all' | Kind)} /></div>
+	<div class="filter" role="group" aria-label={t('inbox.filter')}>
+		{#each options as o (o.id)}<button type="button" aria-pressed={kind === o.id} onclick={() => (kind = o.id)}>{o.label}</button>{/each}
+	</div>
 	{#if shown.length === 0}
 		<EmptyState title={t('inbox.emptyTitle')} text={kind === 'all' ? t('inbox.emptyAll') : t('inbox.emptyKind')}>
 			{#snippet action()}{#if kind !== 'all'}<Button variant="secondary" onclick={() => (kind = 'all')}>{t('inbox.showAll')}</Button>{/if}{/snippet}
@@ -191,9 +192,9 @@
 		<form id="reply-form" class="reply" onsubmit={(e) => { e.preventDefault(); if (open?.kind === 'message') sendReply(open.data); else if (open?.kind === 'review') replyReview(open.data); }}>
 			<div class="templates" role="group" aria-label={t('inbox.templates')}>
 				<span class="muted">{t('inbox.templates')}</span>
-				{#each open.kind === 'message' ? ['received', 'early', 'sorry'] : ['reviewThanks', 'reviewSorry'] as id (id)}
+				<div class="row">{#each open.kind === 'message' ? ['received', 'early', 'sorry'] : ['reviewThanks', 'reviewSorry'] as id (id)}
 					<Button type="button" variant="quiet" onclick={() => fill(id)}>{t(`inbox.template.${id}`)}</Button>
-				{/each}
+				{/each}</div>
 			</div>
 			<label class="area"><span>{t('inbox.reply')}</span><textarea rows="4" maxlength={open.kind === 'review' ? 1000 : 2000} bind:value={reply}></textarea></label>
 			<small class="muted">{open.kind === 'message' ? t('inbox.sendReplyNote') : t('inbox.replyReviewNote')}</small>
@@ -249,7 +250,29 @@
 
 <style>
 	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
 		margin-block-end: var(--gap-group);
+	}
+	.filter button {
+		min-block-size: var(--row-height);
+		padding-inline: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-full);
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: var(--font-label);
+		cursor: pointer;
+	}
+	.filter button[aria-pressed='true'] {
+		font-weight: var(--font-weight-semibold);
+		border-color: var(--color-action);
+		background: var(--color-action-wash);
+	}
+	.filter button:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--border-width-strong);
 	}
 	.items,
 	.thread,
@@ -349,7 +372,11 @@
 		margin: 0;
 		font: var(--font-label);
 	}
-	.templates,
+	.templates {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+	}
 	.row {
 		display: flex;
 		flex-wrap: wrap;

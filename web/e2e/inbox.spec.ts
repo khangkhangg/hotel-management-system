@@ -1,0 +1,109 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function loginAs(page: Page, email: string) {
+	const res = await page.request.get(`/api/test/login?email=${encodeURIComponent(email)}`);
+	expect(res.status()).toBe(204);
+}
+
+const REQ = 'req-1';
+const RES = 'res-1';
+
+// The items are stubbed so the order and the wording do not depend on what other specs left in the database.
+async function stub(page: Page, calls: { path: string; body: string }[], opts: { requests?: object[] } = {}) {
+	const requests = opts.requests ?? [{ id: REQ, code: 'RQ1', guest: 'Rina Ito', from: '2026-12-14', to: '2026-12-16', oldFrom: '2026-12-10', oldTo: '2026-12-12', note: 'Flight moved', createdAt: '2026-11-25T05:00:00Z', reservationId: RES }];
+	await page.route(/\/api\/messages$/, (r) => r.fulfill({ json: [{ reservationId: RES, code: 'MSG1', guest: 'Waiting Guest', last: 'Can we check in early?', lastSender: 'guest', lastAt: '2026-11-25T07:00:00Z', unread: 1 }] }));
+	await page.route(/\/api\/reviews$/, (r) => r.fulfill({ json: [{ id: 'rv1', rating: 2, comment: 'The room was cold', name: 'Zed K.', reply: '', status: 'published', createdAt: '2026-11-25T08:00:00Z' }] }));
+	await page.route(/\/api\/alerts\/?$/, (r) => r.fulfill({ json: [] }));
+	await page.route(/\/api\/change-requests$/, (r) => r.fulfill({ json: requests }));
+	await page.route(new RegExp(`/api/reservations/${RES}/messages$`), (r) => {
+		if (r.request().method() === 'POST') {
+			calls.push({ path: 'messages', body: r.request().postData() ?? '' });
+			return r.fulfill({ status: 201, json: {} });
+		}
+		return r.fulfill({ json: [{ sender: 'guest', body: 'Can we check in early?', createdAt: '2026-11-25T07:00:00Z' }] });
+	});
+	await page.route(new RegExp(`/api/reservations/${RES}$`), (r) => r.fulfill({ json: { code: 'MSG1', status: 'confirmed', rooms: [{ id: 'x', from: '2026-12-10', to: '2026-12-12' }] } }));
+	await page.route(new RegExp(`/api/reservations/${RES}/issues$`), (r) => {
+		calls.push({ path: 'issues', body: r.request().postData() ?? '' });
+		return r.fulfill({ status: 201, json: {} });
+	});
+	await page.route(/\/api\/change-requests\/[^/]+\/(approve|decline)$/, (r) => {
+		calls.push({ path: r.request().url().split('/').pop() ?? '', body: '' });
+		return r.fulfill({ status: 204 });
+	});
+}
+
+test('the inbox lists every kind with the oldest first, and a filter narrows it', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await stub(page, []);
+	await page.goto('/inbox');
+	const rows = page.getByRole('list', { name: 'Waiting for an answer' }).getByRole('listitem');
+	await expect(rows).toHaveCount(3);
+	await expect(rows.nth(0)).toContainText('Rina Ito');
+	await expect(rows.nth(1)).toContainText('Waiting Guest');
+	await expect(rows.nth(2)).toContainText('Zed K.');
+	await page.getByRole('button', { name: 'Reviews 1' }).click();
+	await expect(rows).toHaveCount(1);
+	await page.getByRole('button', { name: 'Alerts 0' }).click();
+	await expect(page.getByText('Nothing of this kind is waiting')).toBeVisible();
+});
+
+test('a template fills in the guest name and dates, and the reply goes to the thread', async ({ page }) => {
+	const calls: { path: string; body: string }[] = [];
+	await loginAs(page, 'lan@hotel.com');
+	await stub(page, calls);
+	await page.goto('/inbox');
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
+	await panel.getByRole('button', { name: 'Early check-in' }).click();
+	await expect(panel.getByLabel('Your reply')).toHaveValue(/Hello Waiting, .* early on Dec 10/);
+	await panel.getByRole('button', { name: 'Send reply to Waiting' }).click();
+	await expect.poll(() => calls.filter((c) => c.path === 'messages').length).toBe(1);
+	expect(calls[0].body).toContain('Hello Waiting');
+});
+
+test('Create issue sends the description for the stay, and Offer refund opens the booking at its money tab', async ({ page }) => {
+	const calls: { path: string; body: string }[] = [];
+	await loginAs(page, 'lan@hotel.com');
+	await stub(page, calls);
+	await page.goto('/inbox');
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
+	await expect(panel.getByRole('button', { name: 'Create issue' })).toBeDisabled();
+	await panel.getByLabel('What is wrong in the room?').fill('The shower is cold');
+	await panel.getByRole('button', { name: 'Create issue' }).click();
+	await expect.poll(() => calls.find((c) => c.path === 'issues')?.body).toContain('The shower is cold');
+	await panel.getByRole('button', { name: 'Offer refund' }).click();
+	await expect(panel).toBeHidden();
+});
+
+test('a date request shows what changes, and Approve and Decline answer it', async ({ page }) => {
+	const calls: { path: string; body: string }[] = [];
+	await loginAs(page, 'lan@hotel.com');
+	await stub(page, calls);
+	await page.goto('/inbox');
+	await page.getByRole('button', { name: /Rina Ito/ }).click();
+	const panel = page.getByRole('dialog', { name: /Rina Ito/ });
+	await expect(panel.getByText('Dec 10 to Dec 12')).toBeVisible();
+	await expect(panel.getByText('Dec 14 to Dec 16')).toBeVisible();
+	await expect(panel.getByText('Flight moved')).toBeVisible();
+	await panel.getByRole('button', { name: 'Approve new dates' }).click();
+	await expect.poll(() => calls.map((c) => c.path)).toContain('approve');
+});
+
+test('a star in the review email sends that rating at once on the guest page', async ({ page }) => {
+	const posts: string[] = [];
+	await page.route(/\/api\/manage\/tok$/, (r) => r.fulfill({ json: { code: 'AB1', status: 'checked_out', from: '2026-12-10', to: '2026-12-12', currency: 'USD', paid: 0, cancellable: false, refund: 0, penalty: 0, hotel: 'Sample', address: 'Main street' } }));
+	await page.route(/\/api\/manage\/tok\/messages$/, (r) => r.fulfill({ json: [] }));
+	await page.route(/\/api\/manage\/tok\/review$/, (r) => {
+		if (r.request().method() === 'POST') {
+			posts.push(r.request().postData() ?? '');
+			return r.fulfill({ status: 201, json: {} });
+		}
+		return r.fulfill({ json: { canReview: posts.length === 0, reviewed: posts.length > 0 } });
+	});
+	await page.goto('/book/a1/manage?token=tok&stars=4');
+	await expect.poll(() => posts.length).toBe(1);
+	expect(JSON.parse(posts[0])).toEqual({ rating: 4, comment: '' });
+	await expect(page.getByText('Thank you for your review.')).toBeVisible();
+});

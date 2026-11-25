@@ -232,7 +232,7 @@ func (h *handler) raiseIssue(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, pgx.ErrNoRows):
 		notFoundHere(w)
 	case errors.Is(err, booking.ErrNoRoom):
-		httpx.Error(w, http.StatusConflict, "no_room", "Assign a room to this stay first, so the ticket knows where the problem is.")
+		httpx.Error(w, http.StatusConflict, "stay_without_room", "Assign a room to this stay first, so the ticket knows where the problem is.")
 	case err != nil:
 		httpx.InternalError(w, err)
 	default:
