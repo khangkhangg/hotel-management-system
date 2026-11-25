@@ -6,6 +6,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
+	import DayList from '#lib/booking/DayList.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
 	import type { Span } from '#lib/booking/drag.ts';
@@ -32,6 +33,14 @@
 	const days = $derived(rangeDays(start, DAYS));
 	const panelId = $derived(page.url.searchParams.get('reservation'));
 	const unassigned = $derived(data.stays.filter((s) => s.roomId === null && (s.status === 'confirmed' || s.status === 'pending')));
+	// Dragging needs a mouse: below the desktop width the screen is a list of one day.
+	const desktop = window.matchMedia('(min-width: 1024px)');
+	let wide = $state(desktop.matches);
+	$effect(() => {
+		const sync = () => (wide = desktop.matches);
+		desktop.addEventListener('change', sync);
+		return () => desktop.removeEventListener('change', sync);
+	});
 	const canBook = $derived(session.effectiveRole === 'front_desk' || session.effectiveRole === 'manager' || session.effectiveRole === 'owner');
 
 	async function load() {
@@ -89,9 +98,11 @@
 
 <PageHeader title={t('calendar.title')} note={t('calendar.note', { from: formatDay(days[0]), to: formatDay(days[DAYS - 1]) })}>
 	{#snippet secondary()}
+		{#if wide}
 		<Button variant="quiet" icon="left" iconOnly onclick={() => (start = addDays(start, -7))}>{t('calendar.earlier')}</Button>
 		<Button variant="secondary" onclick={() => (start = today)}>{t('calendar.today')}</Button>
 		<Button variant="quiet" icon="right" iconOnly onclick={() => (start = addDays(start, 7))}>{t('calendar.later')}</Button>
+		{/if}
 	{/snippet}
 	{#snippet primary()}
 		{#if canBook}<Button icon="plus" onclick={() => newBooking(today)}>{t('booking.new')}</Button>{/if}
@@ -101,6 +112,7 @@
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 
+{#snippet tray()}
 {#if unassigned.length}
 	<section class="tray" aria-label={t('calendar.unassigned')}>
 		<h2>{t('calendar.unassigned')}</h2>
@@ -112,10 +124,16 @@
 		</ul>
 	</section>
 {/if}
+{/snippet}
+<!-- On a narrow screen the day comes first and the tray follows it -->
+{#if wide}{@render tray()}{/if}
 
 
 {#if loaded && data.rooms.length === 0}
 	<p class="muted">{t('calendar.empty')}</p>
+{:else if !wide}
+	<DayList day={start} {today} rooms={data.rooms} stays={data.stays} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
+	{@render tray()}
 {:else}
 	<CalendarGrid {days} rooms={data.rooms} stays={data.stays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
