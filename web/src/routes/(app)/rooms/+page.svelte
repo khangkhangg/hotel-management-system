@@ -8,13 +8,14 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import { cleaningOrder } from '#lib/housekeeping.ts';
+	import { forPerson } from '#lib/housekeeping.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import { splitRooms } from '#lib/housekeeping/rooms.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -77,7 +78,6 @@
 	};
 	// Rooms that need work come first, so housekeeping sees the day's job before anything else.
 	const byRoom = (a: Room, b: Room) => a.floor - b.floor || a.number.localeCompare(b.number, undefined, { numeric: true });
-	const rest = $derived(rooms.filter((r) => r.status === 'clean' || r.status === 'out_of_order').sort(byRoom));
 	const columns = [
 		{ id: 'room', label: t('rooms.number'), value: (r: Room) => r.number, priority: 'main' as const },
 		{ id: 'type', label: t('booking.roomType'), value: (r: Room) => types.find((x) => x.id === r.roomTypeId)?.name ?? '', priority: 'detail' as const },
@@ -85,7 +85,16 @@
 		{ id: 'status', label: t('arrivals.status'), value: (r: Room) => statusWord(r.status), priority: 'status' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
-	const todo = $derived(rooms.filter((r) => r.status === 'dirty' || r.status === 'inspect').sort((a, b) => a.floor - b.floor || a.number.localeCompare(b.number, undefined, { numeric: true })));
+	const split = $derived(splitRooms(rooms, tasks));
+	// A manager gives a room to a housekeeper; the housekeeper then sees it first on their phone.
+	let housekeepers = $state<{ id: string; label: string }[]>([]);
+	$effect(() => {
+		if (!canSetUp) return;
+		api.get<{ id: string; name: string; role: string }[]>('/api/colleagues?q=')
+			.then((l) => (housekeepers = l.filter((c) => c.role === 'housekeeping').map((c) => ({ id: c.id, label: c.name }))))
+			.catch(() => (housekeepers = []));
+	});
+	const assign = (task: Task, person: string) => person && run(async () => (await api.patch(`/api/housekeeping/tasks/${task.id}`, { assignedTo: person }), toasts.show(t('rooms.assigned'))));
 	const setTask = (task: Task, status: string) => run(() => api.patch(`/api/housekeeping/tasks/${task.id}`, { status }));
 
 	async function addType(event: SubmitEvent) {
@@ -118,10 +127,15 @@
 	<section class="stack-tight" aria-label={t('rooms.tasks')}>
 		<h2>{t('rooms.tasks')}</h2>
 		<ul class="tasks">
-			{#each cleaningOrder(tasks) as task (task.id)}
+			{#each forPerson(tasks, session.current?.user.id ?? '', session.effectiveRole ?? '') as task (task.id)}
 				<li class:done={task.status === 'done'}>
 					<span><strong>{t('rooms.room', { number: task.roomNumber })}</strong>, {t('rooms.floor', { floor: task.floor })}
 						{#if task.arrivalToday}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}</span>
+					{#if canSetUp && housekeepers.length}
+						<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={task.assignedTo ?? ''} onchange={(id) => assign(task, id)} />
+					{:else if task.assignedTo && task.assignedTo === session.current?.user.id}
+						<StatusBadge tone="info">{t('rooms.mine')}</StatusBadge>
+					{/if}
 					<span class="row-actions">
 						<StatusBadge tone={task.status === 'done' ? 'success' : task.status === 'in_progress' ? 'info' : 'warning'}>{statusWord(task.status)}</StatusBadge>
 						{#if task.status === 'todo'}<Button variant="secondary" onclick={() => setTask(task, 'in_progress')}>{t('rooms.start')}</Button>{/if}
@@ -163,12 +177,16 @@
 {#if loaded && rooms.length === 0}
 	<p class="muted">{t('rooms.empty')}</p>
 {:else if loaded}
-	{#if todo.length}
-		<h2>{t('rooms.toClean', { n: todo.length })}</h2>
-	{:else}
+	{#if split.toClean.length}
+		<h2>{t('rooms.toClean', { n: split.toClean.length })}</h2>
+		{@render roomTable(split.toClean, t('rooms.toClean', { n: split.toClean.length }))}
+	{:else if !tasks.length}
 		<p class="muted">{t('rooms.allClean')}</p>
 	{/if}
-	{@render roomTable([...todo, ...rest], t('rooms.title'))}
+	{#if split.others.length}
+		<h2>{t('rooms.others', { n: split.others.length })}</h2>
+		{@render roomTable(split.others, t('rooms.others', { n: split.others.length }))}
+	{/if}
 {/if}
 
 <SidePanel title={t('rooms.addType')} bind:open={typeOpen}>

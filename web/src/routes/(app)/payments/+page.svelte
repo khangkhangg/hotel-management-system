@@ -124,7 +124,7 @@
 	{/each}
 </div>
 
-{#if isToday && owed && owed.guests}<p class="muted"><a href="/arrivals">{t('payments.seeWhoOwes')}</a></p>{/if}
+{#if isToday && owed && owed.guests}<p class="muted"><a href={session.effectiveRole === 'front_desk' ? '/today' : '/arrivals'}>{t('payments.seeWhoOwes')}</a></p>{/if}
 
 {#if loaded}
 	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}

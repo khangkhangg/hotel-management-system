@@ -8,7 +8,9 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { addDays } from './dates.ts';
+	import { createStay } from './walkin.ts';
 	import { formatMoney } from './money.ts';
 	import RoomLine from './RoomLine.svelte';
 	import type { BookingLine, RatePlan, RoomType } from './types.ts';
@@ -51,18 +53,26 @@
 	const allAvailable = $derived(lines.length > 0 && lines.every((l) => l.quote?.available));
 	const nightsText = (n: number) => (n === 1 ? '1 night' : `${n} nights`);
 
-	async function save(event: SubmitEvent) {
-		event.preventDefault();
+	const save = (event: SubmitEvent) => (event.preventDefault(), create(false));
+
+	// "Book and check in" is for a guest at the desk now: book, give a ready room, check in (docs/journeys.md F5).
+	async function create(checkIn: boolean) {
 		saving = true;
 		message = '';
 		try {
-			const res = await api.post<{ id: string }>('/api/reservations', {
+			const body = {
 				guest: { name, email, phone },
 				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: l.from || arrival, to: l.to || departure, adults: +l.adults, children: +l.children || 0 }))
-			});
+			};
+			// A room picked on the calendar is used as it is; otherwise the first room that is free and ready.
+			const res = await createStay(api, body, checkIn && !roomId);
+			if (roomId) {
+				// Booked on a room's row: the booking takes that room if it is ready, and says so if it is not.
+				await api.post(`/api/reservations/${res.id}/assign`, { roomId }).catch((e) => toasts.show(errorText(e)));
+				if (checkIn) await api.post(`/api/reservations/${res.id}/check-in`).catch((e) => toasts.show(errorText(e)));
+			}
 			open = false;
-			// Booked on a room's row: the booking takes that room if it is ready, and says so if it is not.
-			if (roomId) await api.post(`/api/reservations/${res.id}/assign`, { roomId }).catch((e) => toasts.show(errorText(e)));
+			if (checkIn) toasts.show(res.noRoom ? t('booking.bookedNoRoom') : t('booking.bookedCheckedIn'));
 			onsaved(res.id);
 		} catch (e) {
 			message = e instanceof ApiError && e.code === 'sold_out' ? t('booking.soldOut') : errorText(e);
@@ -70,6 +80,7 @@
 			saving = false;
 		}
 	}
+	const canWalkIn = $derived(arrival === session.today && lines.length === 1);
 </script>
 
 <SidePanel title={t('booking.new')} bind:open>
@@ -118,7 +129,9 @@
 	{#snippet actions()}
 		{#if name.trim() === ''}<small>{t('booking.needName')}</small>{:else if !allAvailable}<small>{t('booking.needRoom')}</small>{/if}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="booking-form" disabled={saving || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>
+		<!-- A guest at the desk now is the common case, so then Book and check in is the main button and a plain booking is quieter. -->
+		<Button type="submit" form="booking-form" variant={canWalkIn ? 'secondary' : 'primary'} disabled={saving || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>
+		{#if canWalkIn}<Button disabled={saving || !allAvailable || name.trim() === ''} onclick={() => create(true)}>{t('booking.createAndCheckIn')}</Button>{/if}
 	{/snippet}
 </SidePanel>
 

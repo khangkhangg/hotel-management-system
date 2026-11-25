@@ -168,6 +168,7 @@
 	}
 	footer {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--gap-related);
@@ -175,8 +176,9 @@
 		border-block-start: var(--border-width) solid var(--color-divider);
 		background: var(--color-surface);
 	}
+	/* A hint takes its own line above the buttons, instead of being squeezed into a narrow column beside them. */
 	footer :global(small) {
-		flex: 1 1 0;
+		flex: 1 1 100%;
 		min-inline-size: 0;
 		margin-inline-end: auto;
 		color: var(--color-text-muted);

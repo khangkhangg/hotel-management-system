@@ -11,3 +11,18 @@ test('rooms with a guest arriving today come first, finished ones last', () => {
 test('the order inside a group follows the room number', () => {
 	expect(cleaningOrder([task('20', false), task('3', false)]).map((t) => t.roomNumber)).toEqual(['3', '20']);
 });
+
+import { forPerson } from './housekeeping.ts';
+
+const job = (roomNumber: string, assignedTo: string | null, over: Partial<{ arrivalToday: boolean; status: string }> = {}) => ({ roomNumber, assignedTo, arrivalToday: false, status: 'todo', ...over });
+
+test('a housekeeper sees their own rooms first, then rooms nobody has, and not what is another person\'s', () => {
+	const list = [job('105', 'other'), job('101', null), job('103', 'me'), job('102', 'me', { arrivalToday: true }), job('104', null, { arrivalToday: true })];
+	expect(forPerson(list, 'me', 'housekeeping').map((x) => x.roomNumber)).toEqual(['102', '103', '104', '101']);
+});
+
+test('a manager or owner sees every room, in the usual cleaning order', () => {
+	const list = [job('105', 'other'), job('101', null), job('103', 'me', { arrivalToday: true })];
+	expect(forPerson(list, 'me', 'manager').map((x) => x.roomNumber)).toEqual(['103', '101', '105']);
+	expect(forPerson(list, 'me', 'owner')).toHaveLength(3);
+});

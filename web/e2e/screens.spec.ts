@@ -6,42 +6,25 @@ async function loginAs(page: Page, email: string) {
 	expect(res.status()).toBe(204);
 }
 
-test('the attention panel offers a fix, shows what it will change, and applies it', async ({ page }) => {
+test('today lists each guest once, with everything they need, and the row opens the stay', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/today');
+	await expect(page.getByRole('heading', { name: /^Needs you now/ })).toBeVisible();
+	const row = page.getByRole('row', { name: /Ana Reyes/ });
+	await expect(row).toHaveCount(1);
+	await expect(row).toContainText('No room yet.');
+	await expect(row).toContainText('Owes $240.00.');
+	await row.getByRole('button', { name: 'Assign room' }).click();
+	const dialog = page.getByRole('dialog', { name: /Ana Reyes/ });
+	await expect(dialog.getByRole('button', { name: /^Assign .*(, take .*)? and check in$/ })).toBeVisible();
+});
+
+test('the calendar shows its board on the first screen, not under the alerts', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/calendar');
-	const panel = page.getByRole('region', { name: 'Needs attention' });
-	const card = panel.getByRole('listitem').filter({ hasText: 'Ana Reyes arrives today and has no room number.' });
-	await expect(card).toBeVisible({ timeout: 8000 });
-	await card.getByRole('button', { name: /Assign room/ }).click();
-	const dialog = page.getByRole('dialog', { name: /Assign room/ });
-	await expect(dialog.getByText(/Ana Reyes gets room 10\d/)).toBeVisible();
-	await dialog.getByRole('button', { name: /^Assign room/ }).click();
-	await expect(card).toHaveCount(0, { timeout: 8000 });
-	await page.goto('/arrivals');
-	const row = page.getByRole('row', { name: /Ana Reyes/ });
-	await expect(row).toContainText(/10\d/);
-	await expect(row.getByRole('button', { name: 'Check in' })).toBeVisible();
-});
-
-test('arrivals lets the front desk check a guest in from the list', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
-	await page.goto('/arrivals');
-	await expect(page.getByRole('heading', { name: 'Arrivals' })).toBeVisible();
-	const row = page.getByRole('row', { name: /Ana Reyes/ });
-	await expect(row).toBeVisible();
-	if (await row.getByRole('button', { name: 'Check in' }).count()) {
-		await row.getByRole('button', { name: 'Check in' }).click();
-		await expect(page.getByRole('region', { name: 'Arriving today' }).getByRole('row', { name: /Ana Reyes/ })).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'In the house' }).getByRole('row', { name: /Ana Reyes/ })).toHaveCount(1);
-	}
-});
-
-test('arrivals lists the people before the alerts about them', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
-	await page.goto('/arrivals');
-	const list = await page.getByRole('heading', { name: 'Arriving today' }).boundingBox();
-	const alerts = await page.getByRole('heading', { name: 'Needs attention' }).boundingBox();
-	expect(list!.y).toBeLessThan(alerts!.y);
+	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
+	const board = await page.getByRole('region', { name: 'Calendar' }).boundingBox();
+	expect(board!.y, 'the board starts above 420px').toBeLessThan(420);
 });
 
 test('guests can be searched and opened', async ({ page }) => {
@@ -138,7 +121,7 @@ test('a problem can be reported and marked fixed', async ({ page }) => {
 });
 
 for (const [email, paths] of [
-	['mai@hotel.com', ['/calendar', '/arrivals', '/guests', '/payments']],
+	['mai@hotel.com', ['/calendar', '/today', '/guests', '/payments']],
 	['daniel@hotel.com', ['/', '/rooms', '/rates', '/rate-plans']],
 	['tuan@hotel.com', ['/rooms', '/issues']]
 ] as const) {

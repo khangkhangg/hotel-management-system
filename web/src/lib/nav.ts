@@ -22,6 +22,7 @@ const all = {
 	activity: item('activity', 'Activity', 'activity', '/activity'),
 	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
 	messages: item('messages', 'Messages', 'chat', '/messages'),
+	today: item('today', 'Today', 'arrivals', '/today'),
 	arrivals: item('arrivals', 'Arrivals', 'arrivals', '/arrivals'),
 	guests: item('guests', 'Guests', 'guests', '/guests'),
 	bookingSite: item('booking-site', 'Booking site', 'link', '/booking-site'),
@@ -48,7 +49,7 @@ const all = {
 const menus: Record<Role, NavItem[]> = {
 	owner: [all.overview, all.calendar, all.payments, all.staff, all.activity],
 	manager: [all.overview, all.calendar, all.rooms, all.staff, all.activity],
-	front_desk: [all.calendar, all.messages, all.arrivals, all.guests, all.payments],
+	front_desk: [all.today, all.calendar, all.messages, all.guests, all.payments],
 	revenue: [all.rates, all.ratePlans, all.channels, all.syncLog],
 	housekeeping: [all.rooms, all.issues, all.lost]
 };
@@ -89,7 +90,7 @@ const matches = (href: string, path: string) => (href === '/' ? path === '/' : p
 export const allowed = (role: Role, path: string): boolean => [...menus[role], ...more[role]].some((i) => matches(i.href, path));
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-const built = ['/', '/staff', '/activity', '/calendar', '/arrivals', '/guests', '/payments', '/rates', '/rate-plans', '/rooms', '/booking-site', '/issues', '/extras', '/group', '/reports', '/chain-plans', '/channels', '/sync-log', '/branding', '/site-content', '/yield', '/risk', '/promo-codes', '/pricing', '/messages', '/reviews', '/lost-and-found', '/payouts'];
+const built = ['/', '/today', '/staff', '/activity', '/calendar', '/arrivals', '/guests', '/payments', '/rates', '/rate-plans', '/rooms', '/booking-site', '/issues', '/extras', '/group', '/reports', '/chain-plans', '/channels', '/sync-log', '/branding', '/site-content', '/yield', '/risk', '/promo-codes', '/pricing', '/messages', '/reviews', '/lost-and-found', '/payouts'];
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 
 // Every screen in the menus is built. A screen added to a menu before it exists is listed here with the milestone that builds it.

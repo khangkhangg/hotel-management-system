@@ -11,9 +11,9 @@ async function closePanel(page: Page) {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-test('the front desk books a walk-in, sees what it owes, gives a room, takes payment and checks in from Arrivals', async ({ page }) => {
+test('the front desk books a walk-in, sees what it owes, gives a room, takes payment and checks in from Today', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
 	await dialog.getByLabel('Guest name').fill('Walk In Guest');
@@ -23,31 +23,29 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 
 	// The row says what is owed and offers the next step, which is a room first.
 	const row = page.getByRole('row', { name: /Walk In Guest/ });
-	await expect(row).toContainText('$120.00 due');
+	await expect(row).toContainText(/Owes \$[\d,]+\.\d\d\./);
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Walk In Guest/ });
 	// The panel already offers a room that is free and ready for these nights.
 	await panel.getByRole('button', { name: 'Assign room' }).click();
 	await closePanel(page);
 
-	// With a room the row offers Check in, and Take payment while money is owed.
+	// With a room the row offers Check in, which opens the stay, and the footer takes the balance and checks in.
 	await expect(row.getByRole('button', { name: 'Check in' })).toBeVisible();
-	await row.getByRole('button', { name: 'Take payment' }).click();
-	const pay = page.getByRole('dialog', { name: /Walk In Guest/ });
-	await expect(pay.getByLabel('Amount')).toHaveValue('120.00');
-	await pay.getByRole('button', { name: 'Take payment' }).click();
-	await closePanel(page);
-	await expect(row).toContainText('Paid');
 	await row.getByRole('button', { name: 'Check in' }).click();
+	const pay = page.getByRole('dialog', { name: /Walk In Guest/ });
+	await pay.getByRole('button', { name: /^Take \$[\d,]+\.\d\d and check in$/ }).click();
+	await expect(pay.getByText('Checked in', { exact: true })).toBeVisible();
+	await closePanel(page);
 	await expect(page.getByRole('row', { name: /Walk In Guest/ })).toHaveCount(1);
-	await expect(page.getByRole('heading', { name: 'In the house' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /In the house/ })).toBeVisible();
 });
 
-test('guests who wrote and wait for an answer show on Arrivals and the Calendar', async ({ page }) => {
+test('guests who wrote and wait for an answer show on Today, in the row of the guest', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	// The seed has no unanswered guest, so the section is absent rather than empty.
-	await expect(page.getByRole('heading', { name: 'Arriving today' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /Needs you now/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /Guests waiting for an answer/ })).toHaveCount(0);
 });
 
@@ -63,7 +61,7 @@ test('a link from the front desk lists opens the message thread of that guest', 
 
 test('the payment method switch has room for its words', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await page.getByRole('button', { name: /Ana Reyes|Walk In Guest/ }).first().click();
 	const panel = page.getByRole('dialog');
 	await panel.getByRole('button', { name: /^Money/ }).click();

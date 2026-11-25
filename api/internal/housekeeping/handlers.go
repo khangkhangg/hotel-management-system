@@ -105,7 +105,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		// Only the room, its cleaning and whether someone arrives or leaves today. Never who.
 		rows, err := tx.Query(r.Context(),
 			`select t.id, rm.id, rm.number, rm.floor, rt.name, t.kind, t.status, rm.status, t.assigned_to,
-			        exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and lower(x.stay) = $2),
+			        exists (select 1 from reservation_room x join reservation rv on rv.id = x.reservation_id where x.room_id = rm.id and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2),
 			        exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and upper(x.stay) = $2)
 			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id
 			 where t.property_id = $1 and t.date = $2 order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)

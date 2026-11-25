@@ -149,3 +149,10 @@ Phase 1 is the gate: search, the Stay panel and the click-budget tests are used 
 ## 7. What does not change
 
 The API shape and the data model stay; Phase 1 adds a search route and an undo window, Phase 3 an end-of-day table and `taken_by` use, Phase 5 registration and invoice records. The design tokens and shared components stay. The existing audit, accessibility and token tests stay. Every old screen keeps working until the new one that replaces it passes its journeys.
+
+## 8. Progress (2026-11-25)
+
+| Phase | Done | Not done |
+| --- | --- | --- |
+| 1 Foundations | Global search (`/`), chained Stay panel footer, Undo for cancel, no-show, stay change and waiting refund, click-budget helper with journeys F3, F4, F5, F6, F7, F11b, F12, M3, demo hotel (`docs/demo-hotel.md`), design audits rounds 6 to 8 | Pattern rule (inline `<details>` forms still exist), keyboard help sheet and `n`, Undo for room status on the Rooms screen (exists), Undo for a calendar move (exists) |
+| 2 Today and the phone | Today for the front desk, calendar board first, one-step walk-in, wrong arrival badge fixed, rooms screen without duplicates, assign a room to a housekeeper, housekeeper sees own rooms first | Today for manager and owner, tablet day list, housekeeping photo report, deleting the Arrivals screen |

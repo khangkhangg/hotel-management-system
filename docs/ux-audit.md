@@ -665,3 +665,23 @@ Findings, in order of harm:
 3. "Guests waiting for an answer" shows "Nov 25, 2026, 7:27 PM", not how long they have waited. The desk needs "40 min", not a clock time (target model 4.4).
 4. Arrivals: the row buttons differ by guest (Assign room; Check in with Take payment; Check in alone; Take payment alone). That is correct, since each follows the stay, and it reads clearly. Pass.
 Not done: all three need the Today screen (phase 2) or a change to the alert text in the API; they are listed here so the next round starts from them.
+
+### Round 8: the demo day, every role (2026-11-25)
+Looked at with `HOTEL_DEMO=1`, in Neo: front desk (Messages, Payments), manager (Overview, Rooms), housekeeping at 390 (Rooms), owner (Overview). Round 7 covered front desk Arrivals and Calendar.
+Findings, worst first:
+1. Housekeeping and Rooms: rooms 102, 105 and 106 carry an "Arrival today" badge, but the guests in them arrived and left today. No guest is arriving into them. The badge decides the order of the day, so a wrong badge sends the housekeeper to the wrong room first (HP1). Cannot use.
+2. Rooms (manager and housekeeping): the same rooms appear in "Cleaning today" and again under "To clean (4)", and that table lists every room (16, clean ones with "Mark dirty"), while its title says 4. Wrong count, duplicate rows.
+3. Housekeeping at 390: no "mine". Every housekeeper sees every room (HP1, MP2). The buttons in "To clean" wrap as 2 plus 1.
+4. Manager Overview: the arrivals list shows two guests with no room and two dirty rooms but offers no action ("Send to Tuan", MP2). The menu has 23 entries and scrolls (OP1).
+5. Messages: the list shows "Nov 25, 2026, 6:25 PM", not how long the guest has waited (round 7 finding 3, same on Calendar and Arrivals).
+6. Payments: all payments say "Taken by Linh Nguyen" because the demo seed used the owner. Not a screen flaw; the demo should use the front desk.
+7. Owner Overview: decision first, then the month, 14 nights, changes. Pass. Occupancy last 14 nights reads 0% because the demo has no past.
+Plan for this run (phase 2): fix 1 and 2 test first; build Today for the front desk (finding 1 of round 7, finding 5 here); put the Calendar board back on the first screen; assign rooms to a person with the manager's Send to action; housekeeping sees its own rooms first.
+
+### Round 9: phase 2 first slice, seen in Neo with the demo day (2026-11-25)
+What was built, and what a look at it found.
+- Today for the front desk (`/today`, home and first menu item). One row per guest, with every reason: "No room yet. Owes $240.00. Waiting 40 min: ...". The wait is a duration, not a clock time. Then Arriving today (ready guests), In the house, Rooms not ready for an arrival, Money to collect. Seen at 1280, 744 and 390. Visual gate: fail first (every row button was filled green, so five primary buttons in one view), then pass after the row buttons became secondary. Left as is: the guest name wraps to two lines in the narrow first column at 744 ("Ivan Petrov").
+- Calendar: the board starts above 420px now. The alerts, waiting messages and Needs attention rows moved to Today. A browser test checks the position.
+- Rooms: the wrong "Arrival today" badge is fixed in the API (a guest who has arrived and left is not an arrival). "To clean (n)" lists only rooms that need cleaning and are not already in "Cleaning today"; the rest are under "Other rooms (n)". Each room is on the screen once. A manager gives a room to a housekeeper from a select in the row; the housekeeper sees "Yours" and those rooms first, then rooms nobody has, and not other people's.
+- Walk-in (F5): "Book and check in" in the new booking dialog books, takes the first ready room and checks in. The journey test allows 2 actions plus typing and uses 2. When the arrival is today it is the main button and "Create booking" is quieter. A hint in a panel footer now takes its own line above the buttons.
+Not done in phase 2: Today for the manager and the owner (their home is still Overview); the day list for tablet; housekeeping "report a problem with a photo"; the old `/arrivals` screen is still used by the manager and owner menus; Rooms still shows five filled "Mark clean" buttons.

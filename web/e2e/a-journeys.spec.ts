@@ -37,7 +37,7 @@ async function bookWalkIn(page: import('@playwright/test').Page, name: string) {
 test('F3 and F4: a guest with no room and a balance is roomed, paid and checked in in 2 actions', async ({ page }) => {
 	await countActs(page);
 	await page.request.get('/api/test/login?email=lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await bookWalkIn(page, 'Chain Guest');
 	await resetActs(page);
 	const open = page.getByRole('row', { name: /Chain Guest/ }).getByRole('button', { name: 'Assign room' });
@@ -57,7 +57,7 @@ test('F3 and F4: a guest with no room and a balance is roomed, paid and checked 
 test('F3 and F4 on a phone: the chained button fits the screen and shows all of its words', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.request.get('/api/test/login?email=lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await bookWalkIn(page, 'Phone Guest');
 	await page.getByRole('row', { name: /Phone Guest/ }).getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Phone Guest/ });
@@ -86,7 +86,7 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 test('F12: a cancel can be undone from the toast, in 5 actions from the arrivals row (open, More, Cancel, confirm, Undo)', async ({ page }) => {
 	await countActs(page);
 	await page.request.get('/api/test/login?email=lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await bookWalkIn(page, 'Undo Guest');
 	await resetActs(page);
 	const open = page.getByRole('row', { name: /Undo Guest/ }).getByRole('button', { name: 'Assign room' });
@@ -125,7 +125,7 @@ async function cancelFor(page: import('@playwright/test').Page, name: RegExp) {
 test('F7: new dates from the panel can be undone from the toast, in 4 actions', async ({ page }) => {
 	await countActs(page);
 	await page.request.get('/api/test/login?email=lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await bookWalkIn(page, 'Stretch Guest');
 	await resetActs(page);
 	const open = page.getByRole('row', { name: /Stretch Guest/ }).getByRole('button', { name: 'Assign room' });
@@ -145,7 +145,7 @@ test('F7: new dates from the panel can be undone from the toast, in 4 actions', 
 
 test('F11b: a refund that waits for a manager can be withdrawn from the toast', async ({ page }) => {
 	await page.request.get('/api/test/login?email=lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	await bookWalkIn(page, 'Refund Guest');
 	await page.getByRole('row', { name: /Refund Guest/ }).getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Refund Guest/ });
@@ -165,7 +165,7 @@ test('F11b: a refund that waits for a manager can be withdrawn from the toast', 
 test('on a tablet the header search is an icon that opens the box, and the slash key opens it too', async ({ page }) => {
 	await page.setViewportSize({ width: 744, height: 900 });
 	await page.request.get('/api/test/login?email=lan@hotel.com');
-	await page.goto('/arrivals');
+	await page.goto('/today');
 	const icon = page.getByRole('button', { name: 'Search', exact: true });
 	await expect(icon).toBeVisible();
 	await expect(page.getByRole('searchbox')).toBeHidden();
@@ -177,4 +177,49 @@ test('on a tablet the header search is an icon that opens the box, and the slash
 	await expect(page.getByRole('searchbox')).toBeHidden();
 	await page.keyboard.press('/');
 	await expect(page.getByRole('searchbox')).toBeFocused();
+});
+
+test('M3: a manager gives a room to a housekeeper, who then sees it first as theirs', async ({ page }) => {
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	await page.goto('/today');
+	await bookWalkIn(page, 'Room Guest');
+	const open = page.getByRole('row', { name: /Room Guest/ }).getByRole('button', { name: 'Assign room' });
+	await open.scrollIntoViewIfNeeded();
+	await open.click();
+	const panel = page.getByRole('dialog', { name: /Room Guest/ });
+	await panel.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' }).click();
+	await panel.getByRole('button', { name: /^Assign .* and check in$/ }).click();
+	await panel.getByRole('button', { name: 'Check out' }).click();
+	await expect(page.getByText(/Checked out/).first()).toBeVisible();
+
+	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.goto('/rooms');
+	const row = page.getByRole('region', { name: 'Cleaning today' }).getByRole('listitem').first();
+	await row.getByLabel('Assigned to').selectOption({ label: 'Tuan Le' });
+	await expect(page.getByText('Room given.').first()).toBeVisible();
+
+	await page.request.get('/api/test/login?email=tuan@hotel.com');
+	await page.goto('/rooms');
+	const first = page.getByRole('region', { name: 'Cleaning today' }).getByRole('listitem').first();
+	await expect(first.getByText('Yours')).toBeVisible();
+	// The housekeeper does the job, so the room is clean again for the specs that follow.
+	await first.getByRole('button', { name: 'Mark clean' }).click();
+	await expect(first.getByText('Done')).toBeVisible();
+});
+
+test('F5: a walk-in is booked, roomed and checked in in 2 actions plus typing', async ({ page }) => {
+	await countActs(page);
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	await page.goto('/today');
+	await expect(page.getByRole('button', { name: 'New booking', exact: true })).toBeVisible();
+	await resetActs(page);
+	await page.getByRole('button', { name: 'New booking', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'New booking' });
+	await dialog.getByLabel('Guest name').fill('Desk Walkin');
+	await expect(dialog.getByText('Available.')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Book and check in' }).click();
+	const panel = page.getByRole('dialog', { name: /Desk Walkin/ });
+	await expect(panel.getByText('Checked in', { exact: true })).toBeVisible();
+	await expectWithin(page, 2, 'F5 walk-in');
+	await expect(panel.getByText(/Room \d+/)).toBeVisible();
 });

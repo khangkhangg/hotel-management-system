@@ -15,7 +15,7 @@ const sidebar = (page: Page) => page.locator('aside.sidebar');
 test('front desk does not see Staff, and /staff is refused', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/');
-	await expect(page).toHaveURL('/calendar'); // front desk has no overview, so it lands on its first item
+	await expect(page).toHaveURL('/today'); // front desk has no overview, so it lands on its first item
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Staff' })).toHaveCount(0);
 	await page.goto('/staff');

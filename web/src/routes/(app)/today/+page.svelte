@@ -1,0 +1,187 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { api, errorText } from '#lib/api.ts';
+	import { addDays, formatDay, weekday } from '#lib/booking/dates.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import BookingDialog from '#lib/booking/BookingDialog.svelte';
+	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
+	import type { CalendarData, Stay } from '#lib/booking/types.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { buildToday, formatWait, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
+	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+
+	// What the front desk works from today: who needs the desk now, who is still to arrive, who is in the house,
+	// rooms not ready and the money to collect. See docs/target-model.md 4.1 and docs/personas.md.
+	const today = session.today;
+	let data = $state<CalendarData>({ rooms: [], stays: [] });
+	let waiting = $state<Waiting[]>([]);
+	let loaded = $state(false);
+	let message = $state('');
+	let newOpen = $state(false);
+
+	const view = $derived(buildToday(data, waiting, today, new Date()));
+	const money = (n: number, currency = view.collect.currency) => formatMoney(n, currency);
+
+	async function load() {
+		try {
+			data = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
+			const threads = await api.get<(Waiting & { lastSender: string })[]>('/api/messages').catch(() => []);
+			waiting = threads.filter((x) => x.lastSender === 'guest');
+			loaded = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		load();
+	});
+
+	async function act(s: Stay, action: 'check-in' | 'check-out') {
+		message = '';
+		try {
+			await api.post(`/api/reservations/${s.reservationId}/${action}`);
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	const panelId = $derived(page.url.searchParams.get('reservation'));
+	const panelTab = $derived(page.url.searchParams.get('tab') === 'money' ? 'money' : 'booking');
+	const open = (id: string | null, tab?: 'money') => goto(id ? `?reservation=${id}${tab ? `&tab=${tab}` : ''}` : page.url.pathname);
+	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
+
+	const reasonText = (r: Reason) => {
+		switch (r.kind) {
+			case 'no_room': return t('today.noRoom');
+			case 'owes': return t('today.owes', { amount: money(r.amount) });
+			case 'not_ready': return t('today.notReady', { room: r.room, state: r.state });
+			case 'leaves_owing': return t('today.leavesOwing', { amount: money(r.amount) });
+			case 'waiting': return t('today.waiting', { wait: formatWait(r.minutes), text: r.text });
+		}
+	};
+	const buttonText = (n: NeedRow) => (n.open === 'assign' ? t('panel.assign') : n.open === 'checkin' ? t('panel.checkIn') : n.open === 'money' ? t('today.settle') : t('today.reply'));
+	function go(n: NeedRow) {
+		if (n.open === 'reply') goto(`/messages?reservation=${encodeURIComponent(n.reservationId)}`);
+		else open(n.reservationId, n.open === 'money' ? 'money' : undefined);
+	}
+
+	const owedText = (s: Stay) => ((s.balance ?? 0) > 0 ? t('arrivals.due', { amount: money(s.balance!, s.currency) }) : t('arrivals.paid'));
+	const owes = (s: Stay) => (s.balance ?? 0) > 0;
+	const roomOf = (s: Stay) => data.rooms.find((r) => r.id === s.roomId);
+
+	const needCols = [
+		{ id: 'guest', label: t('arrivals.guest'), value: (n: NeedRow) => n.guest, priority: 'main' as const },
+		{ id: 'why', label: t('today.why'), value: (n: NeedRow) => n.reasons.map(reasonText).join(' '), priority: 'detail' as const },
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+	const stayCols = [
+		{ id: 'guest', label: t('arrivals.guest'), value: (s: Stay) => s.guestName, priority: 'main' as const },
+		{ id: 'room', label: t('arrivals.room'), value: (s: Stay) => roomOf(s)?.number ?? '', priority: 'detail' as const },
+		{ id: 'status', label: t('today.leaves'), value: (s: Stay) => s.to, priority: 'status' as const },
+		{ id: 'balance', label: t('arrivals.balance'), value: owedText, priority: 'detail' as const, align: 'end' as const },
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+	const cap = (v: string) => v.charAt(0).toLocaleUpperCase('en') + v.slice(1).replace('_', ' ');
+	const leavingToday = (s: Stay) => s.to === today;
+</script>
+
+<svelte:head><title>{t('today.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('today.title')} note={t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
+	{#snippet primary()}{#if canBook}<Button icon="plus" onclick={() => (newOpen = true)}>{t('booking.new')}</Button>{/if}{/snippet}
+</PageHeader>
+{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+
+{#if view.needs.length}
+	<section class="stack-tight" aria-label={t('today.needsTitle', { count: view.needs.length })}>
+		<h2>{t('today.needsTitle', { count: view.needs.length })}</h2>
+		<DataTable label={t('today.needsTitle', { count: view.needs.length })} rows={view.needs} rowKey={(n) => n.reservationId} columns={needCols} onopen={(n) => go(n)}>
+			{#snippet cell(n, column)}
+				{#if column.id === 'why'}
+					<ul class="why">{#each n.reasons as r, i (i)}<li class:muted={r.kind === 'waiting'}>{reasonText(r)}</li>{/each}</ul>
+				{:else if column.id === 'actions'}
+					<span class="row-actions"><Button variant="secondary" onclick={() => go(n)}>{buttonText(n)}</Button></span>
+				{:else}
+					{column.value(n)}
+				{/if}
+			{/snippet}
+		</DataTable>
+	</section>
+{/if}
+
+{#if view.arriving.length}
+	<section class="stack-tight" aria-label={t('today.arrivingTitle', { count: view.arriving.length })}>
+		<h2>{t('today.arrivingTitle', { count: view.arriving.length })}</h2>
+		<DataTable label={t('today.arrivingTitle', { count: view.arriving.length })} rows={view.arriving} rowKey={(s) => s.id} columns={stayCols.filter((c) => c.id !== 'status')} onopen={(s) => open(s.reservationId)}>
+			{#snippet cell(s, column)}
+				{#if column.id === 'actions'}
+					<span class="row-actions"><Button variant="secondary" onclick={() => act(s, 'check-in')}>{t('panel.checkIn')}</Button></span>
+				{:else}
+					{column.value(s)}
+				{/if}
+			{/snippet}
+		</DataTable>
+	</section>
+{/if}
+
+<section class="stack-tight" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
+	<h2>{t('today.inHouseTitle', { count: view.inHouse.length })}</h2>
+	<DataTable label={t('today.inHouseTitle', { count: view.inHouse.length })} rows={view.inHouse} rowKey={(s) => s.id} columns={stayCols} onopen={(s) => open(s.reservationId)}>
+		{#snippet cell(s, column)}
+			{#if column.id === 'status'}
+				<span class="muted">{leavingToday(s) ? t('today.leavesToday') : t('arrivals.leaves', { date: `${weekday(s.to)} ${formatDay(s.to)}` })}</span>
+			{:else if column.id === 'balance'}
+				<span class:owed={owes(s)}>{owedText(s)}</span>
+			{:else if column.id === 'actions'}
+				<span class="row-actions">
+					{#if owes(s)}<Button variant="secondary" onclick={() => open(s.reservationId, 'money')}>{t('panel.takePayment')}</Button>{/if}
+					{#if leavingToday(s)}<Button variant="secondary" onclick={() => act(s, 'check-out')}>{t('panel.checkOut')}</Button>{/if}
+				</span>
+			{:else}
+				{column.value(s)}
+			{/if}
+		{/snippet}
+		{#snippet empty()}{#if loaded}<p class="muted">{t('today.noneInHouse')}</p>{/if}{/snippet}
+	</DataTable>
+</section>
+
+{#if view.notReady.length}
+	<Section title={t('today.notReadyTitle', { count: view.notReady.length })}>
+		<ul class="plain">
+			{#each view.notReady as x (x.stay.id)}
+				<li><span>{t('today.roomFor', { room: x.room.number, guest: x.stay.guestName })}</span><StatusBadge tone="warning">{cap(x.room.status)}</StatusBadge></li>
+			{/each}
+		</ul>
+	</Section>
+{/if}
+
+{#if view.collect.amount > 0}
+	<Section title={t('today.collectTitle')}>
+		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <a href="/payments">{t('today.openPayments')}</a></p>
+	</Section>
+{/if}
+
+<!-- The people come first; the alerts below are about other things than the guests above. -->
+<AttentionPanel onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />
+
+<ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={load} />
+<BookingDialog bind:open={newOpen} from={today} onsaved={(id) => (load(), open(id))} />
+
+<style>
+	h2 { margin: 0; font: var(--font-heading); }
+	.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+	.muted { color: var(--color-text-muted); }
+	.owed { color: var(--color-status-warning-fg); font: var(--font-body-strong); }
+	.row-actions { display: inline-flex; flex-wrap: wrap; gap: var(--gap-related); justify-content: flex-end; }
+	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
+	.collect { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gap-related); }
+</style>

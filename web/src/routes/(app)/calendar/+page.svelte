@@ -6,7 +6,6 @@
 	import { session } from '#lib/session.svelte.ts';
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
-	import GuestMessages from '#lib/booking/GuestMessages.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
 	import type { Span } from '#lib/booking/drag.ts';
@@ -14,7 +13,6 @@
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	const DAYS = 14;
@@ -102,7 +100,6 @@
 
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-<AttentionPanel onchange={load} />
 
 {#if unassigned.length}
 	<section class="tray" aria-label={t('calendar.unassigned')}>
@@ -116,7 +113,6 @@
 	</section>
 {/if}
 
-<GuestMessages />
 
 {#if loaded && data.rooms.length === 0}
 	<p class="muted">{t('calendar.empty')}</p>

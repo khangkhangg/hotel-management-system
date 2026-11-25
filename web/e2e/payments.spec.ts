@@ -9,7 +9,7 @@ test('front desk sees what guests still owe today, and no empty refund list she 
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/payments');
 	await expect(page.getByText('Still to collect')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'See who owes' })).toHaveAttribute('href', '/arrivals');
+	await expect(page.getByRole('link', { name: 'See who owes' })).toHaveAttribute('href', '/today');
 	await expect(page.getByRole('heading', { name: 'Refunds waiting' })).toHaveCount(0);
 	await expect(page.getByText('What was taken today, and what guests still owe.')).toBeVisible();
 });

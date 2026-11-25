@@ -116,9 +116,6 @@ func TestHousekeepingNeverSeesGuestDataOrMoney(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Body, `"arrivalToday":true`) {
-		t.Fatal("housekeeping is not told which room has an arrival today")
-	}
 }
 
 func TestAHousekeeperWorksATaskThroughToClean(t *testing.T) {
@@ -221,4 +218,27 @@ func TestARoomUnderABlockingTicketIsNeverAssigned(t *testing.T) {
 	// Nights outside the block are fine.
 	later := h.book("2026-12-14", "2026-12-15")
 	h.desk.Do("POST", "/api/reservations/"+later+"/assign", &h.prop, fmt.Sprintf(`{"roomId":%q}`, h.roomID("101"))).Want(t, 204)
+}
+
+func TestARoomWhoseGuestArrivedAndLeftTodayIsNotAnArrivalToPrepare(t *testing.T) {
+	h := newHotel(t, 1)
+	res := h.stay("101")
+	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, "").Want(t, 204)
+	got := h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Want(t, 200).Body
+	if strings.Contains(got, `"arrivalToday":true`) {
+		t.Fatalf("a room the guest already left is shown as an arrival today: %s", got)
+	}
+}
+
+func TestARoomWithAnArrivalStillToComeIsMarkedAsAnArrival(t *testing.T) {
+	h := newHotel(t, 1)
+	leaving := h.stay("101")
+	h.w.Advance(24 * time.Hour)
+	h.desk.Do("POST", "/api/reservations/"+leaving+"/check-out", &h.prop, "").Want(t, 204)
+	arriving := h.book("2026-11-24", "2026-11-25")
+	h.desk.Do("POST", "/api/reservations/"+arriving+"/assign", &h.prop, fmt.Sprintf(`{"roomId":%q,"force":true,"reason":"cleaning now"}`, h.roomID("101"))).Want(t, 204)
+	got := h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-24", &h.prop, "").Want(t, 200).Body
+	if !strings.Contains(got, `"arrivalToday":true`) {
+		t.Fatalf("housekeeping is not told which room has an arrival today: %s", got)
+	}
 }

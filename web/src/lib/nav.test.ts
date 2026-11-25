@@ -7,7 +7,7 @@ describe('menus', () => {
 	test('each role gets exactly its menu', () => {
 		expect(labels('owner')).toEqual(['Overview', 'Calendar', 'Payments', 'Staff', 'Activity']);
 		expect(labels('manager')).toEqual(['Overview', 'Calendar', 'Rooms', 'Staff', 'Activity']);
-		expect(labels('front_desk')).toEqual(['Calendar', 'Messages', 'Arrivals', 'Guests', 'Payments']);
+		expect(labels('front_desk')).toEqual(['Today', 'Calendar', 'Messages', 'Guests', 'Payments']);
 		expect(labels('revenue')).toEqual(['Rates', 'Rate plans', 'Channels', 'Sync log']);
 		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found']);
 	});
@@ -78,7 +78,7 @@ describe('more screens', () => {
 describe('home and milestones', () => {
 	test('home is the first menu item', () => {
 		expect(homeFor('owner')).toBe('/');
-		expect(homeFor('front_desk')).toBe('/calendar');
+		expect(homeFor('front_desk')).toBe('/today');
 		expect(homeFor('housekeeping')).toBe('/rooms');
 	});
 
