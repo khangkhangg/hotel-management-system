@@ -55,7 +55,7 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 			numbers []string
 			floor   int
 		}{
-			{"Deluxe", 2, 3, 12000, []string{"101", "102", "103", "104", "105", "106", "107", "108"}, 1},
+			{"Deluxe", 2, 3, 12000, []string{"101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111", "112", "113", "114", "115", "116"}, 1},
 			{"Suite", 2, 4, 30000, []string{"201", "202"}, 2},
 		} {
 			typeID, planID := ids.New(), ids.New()
