@@ -3,14 +3,15 @@
 	import Button from '#lib/ui/Button.svelte';
 
 	type Message = { sender: 'guest' | 'staff'; body: string; createdAt: string };
-	type Props = { token: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string };
-	let { token, locale, t }: Props = $props();
+	type Props = { token: string; locale: string; stars?: number; t: (key: string, params?: Record<string, string | number>) => string };
+	let { token, locale, t, stars }: Props = $props();
 
 	let messages = $state<Message[]>([]);
 	let text = $state('');
 	let canReview = $state(false);
 	let reviewed = $state(false);
 	let rating = $state(5);
+	let starSent = false;
 	let comment = $state('');
 	let error = $state('');
 	let busy = $state(false);
@@ -21,6 +22,12 @@
 			const r = await api.get<{ canReview: boolean; reviewed: boolean }>(`/api/manage/${token}/review`);
 			canReview = r.canReview;
 			reviewed = r.reviewed;
+			// A star tapped in the review email: send it once, with no comment.
+			if (canReview && !starSent && stars && Number.isInteger(stars) && stars >= 1 && stars <= 5) {
+				starSent = true;
+				rating = stars;
+				await review();
+			}
 		} catch {
 			// The booking above already says when the link is not valid.
 		}
@@ -45,8 +52,8 @@
 		busy = false;
 	}
 
-	async function review(event: SubmitEvent) {
-		event.preventDefault();
+	async function review(event?: SubmitEvent) {
+		event?.preventDefault();
 		error = '';
 		busy = true;
 		try {
