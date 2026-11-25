@@ -13,6 +13,7 @@ import (
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/housekeeping"
 	"hotelpms/api/internal/httpx"
@@ -201,6 +202,9 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, n
 		if err := housekeeping.EnsureCheckoutTask(ctx, tx, orgID, propertyID, rid, today, now); err != nil {
 			return err
 		}
+	}
+	if err := folio.ChargeLateCheckOut(ctx, tx, orgID, propertyID, id, now); err != nil {
+		return err
 	}
 	return setStatus(ctx, tx, id, code, "reservation.checked_out", status, "checked_out")
 }

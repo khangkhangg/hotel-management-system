@@ -52,6 +52,13 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 	if len(plans) == 0 {
 		return fmt.Errorf("demo: the hotel has no room type with a rate plan")
 	}
+	// A late check-out fee, so the fee preview can be shown with the demo hotel.
+	if err := db.WithOrg(who, pool, org, func(tx pgx.Tx) error {
+		_, err := tx.Exec(who, `update property set late_checkout_fee = 3000 where id = $1`, property)
+		return err
+	}); err != nil {
+		return err
+	}
 	day := func(n int) time.Time { return today.AddDate(0, 0, n) }
 	run := func(f func(tx pgx.Tx) error) error { return db.WithOrg(who, pool, org, f) }
 	// Bookings, payments, refunds, check-ins and check-outs are front desk work, so they are recorded as Lan's. Rooms, tickets and lost items stay with the owner.
