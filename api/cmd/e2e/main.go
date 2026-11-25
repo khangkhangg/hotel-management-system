@@ -127,7 +127,12 @@ func main() {
 		}
 		reply(w, err)
 	})
-	srv := &http.Server{Addr: "127.0.0.1:8080", Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	// E2E_API_PORT lets several copies run side by side, each with its own throwaway database.
+	port := os.Getenv("E2E_API_PORT")
+	if port == "" {
+		port = "8080"
+	}
+	srv := &http.Server{Addr: "127.0.0.1:" + port, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { <-ctx.Done(); _ = srv.Close() }()
 	log.Printf("e2e API on %s", srv.Addr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {

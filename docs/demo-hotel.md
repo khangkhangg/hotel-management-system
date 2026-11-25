@@ -26,3 +26,11 @@ What the day holds, on top of the sample hotel (Ana Reyes and Ben Carter):
 | Other | A note on Cy's stay, a lost umbrella, three reviews (5, 4 with a reply, 2) |
 
 It adds rooms 107 to 112 and 203 and 204 so the day fits. Running it twice changes nothing. The test is `TestTheDemoHotelShowsEveryStateAWorkingDayHas` in `api/cmd/e2e/demo_test.go`.
+
+## A permanent copy for checking screens
+
+In the desktop app, `.claude/launch.json` (local, not in git) has two configurations, `demo-api` (port 8090, demo day on) and `demo-web` (port 5180). Start them once with `preview_start`; they keep running, with hot reload, so a screen can be checked at any time at `http://127.0.0.1:5180` without waiting for a start. To get a fresh demo day, stop and start `demo-api`.
+
+Browser tests: `E2E_REUSE=1 npx playwright test e2e/<spec>` (with `E2E_API_PORT` and `E2E_WEB_PORT` set to the ports of a running copy) uses that copy instead of starting one. The full suite must start its own fresh copy, because its tests book rooms and are not repeatable on a used database.
+
+Several checkouts side by side: `scripts/dev-instance.sh <api-port> <web-port>` starts a demo copy of the checkout it is run from.
