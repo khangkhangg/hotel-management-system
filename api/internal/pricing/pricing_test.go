@@ -112,6 +112,9 @@ type suggestion struct {
 	Current, Price             int64
 	Occupancy                  float64
 	Reasons                    []string
+	Held                       string
+	Sold                       int
+	Floor, Ceiling             *int64
 }
 
 func (h *hotel) suggestions(t *testing.T) (out []suggestion) {

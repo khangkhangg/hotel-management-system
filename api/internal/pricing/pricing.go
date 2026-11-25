@@ -24,6 +24,7 @@ type Input struct {
 type Suggestion struct {
 	Price   int64
 	Reasons []string
+	Held    string // "max" or "min" when a limit set the price, else empty
 }
 
 // step is the unit a suggested price is rounded to, so it looks like a price a person would set.
@@ -67,11 +68,14 @@ func Suggest(in Input) (Suggestion, bool) {
 	}
 	s := step(in.Currency)
 	p = (p + s/2) / s * s
+	held := ""
 	if in.Ceiling != nil && p > *in.Ceiling {
+		held = "max"
 		p = *in.Ceiling
 		reasons = append(reasons, fmt.Sprintf("The ceiling you set is %s, so the price stops there.", money.Format(*in.Ceiling, in.Currency)))
 	}
 	if in.Floor != nil && p < *in.Floor {
+		held = "min"
 		p = *in.Floor
 		reasons = append(reasons, fmt.Sprintf("The floor you set is %s, so the price stops there.", money.Format(*in.Floor, in.Currency)))
 	}
@@ -82,7 +86,7 @@ func Suggest(in Input) (Suggestion, bool) {
 	if diff*100 < in.Current*2 {
 		return Suggestion{}, false
 	}
-	return Suggestion{Price: p, Reasons: reasons}, true
+	return Suggestion{Price: p, Reasons: reasons, Held: held}, true
 }
 
 // Median is the middle of the prices, so one odd price does not move it. With two middle prices it is their average.

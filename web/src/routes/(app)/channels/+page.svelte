@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import ChannelRow from '#lib/prices/ChannelRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
@@ -144,6 +145,7 @@
 <PageHeader title={t('channels.title')} note={t('channels.note')} />
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
+{#key ok}<ChannelRow />{/key}
 
 <Section title={t('channels.step1')}>
 		<Select label={t('channels.market')} options={[{ id: '', label: t('channels.market.all') }, ...countries.map((c) => ({ id: c, label: t(`channels.market.${c}`) }))]} value={market} onchange={(id) => (market = id)} />
@@ -175,6 +177,7 @@
 	</Section>
 
 {#if profile}
+	<span id="channel-step2"></span>
 	<Section title={t('channels.step2', { name: profile.name })}>
 		<form class="stack" onsubmit={save}>
 		{#if !profile.verified}<p class="notice" role="note">{t('channels.unverified')}</p>{/if}
@@ -202,6 +205,7 @@
 {/if}
 
 {#if saved}
+	<span id="channel-step3"></span>
 	<Section title={t('channels.step3')}>
 		<p class="muted">{t('channels.mappingNote')}</p>
 		<div><Button variant="secondary" disabled={busy} onclick={findMatches}>{t('channels.findMatches')}</Button></div>

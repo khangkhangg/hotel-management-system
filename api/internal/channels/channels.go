@@ -58,6 +58,7 @@ func Mount(factory Factory) httpx.Mount {
 		mux.HandleFunc("/api/channel/providers", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.providers)}))
 		mux.HandleFunc("/api/channel/test", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.test)}))
 		mux.HandleFunc("/api/channel/remote", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.remote)}))
+		mux.HandleFunc("/api/channel/status", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.status)}))
 		mux.HandleFunc("/api/channel/log", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.log)}))
 	}
 }
