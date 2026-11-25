@@ -35,8 +35,9 @@ export function addDays(day: string, n: number) {
 /** Books a stay for a new guest and returns its id. */
 export async function book(page: Page, guest: string, from: string, to: string) {
 	const types = (await api<{ id: string }[]>(page, 'GET', '/api/room-types')).body;
-	const plans = (await api<{ id: string; roomTypeId: string }[]>(page, 'GET', '/api/rate-plans')).body;
-	const plan = plans.find((p) => p.roomTypeId === types[0].id) ?? plans[0];
+	const plans = (await api<{ id: string; roomTypeId: string; name: string }[]>(page, 'GET', '/api/rate-plans')).body;
+	// The chain spec adds a plan with no prices; a booking needs one that has them.
+	const plan = plans.find((p) => p.roomTypeId === types[0].id && !/chain/i.test(p.name)) ?? plans[0];
 	const r = await api<{ id: string }>(page, 'POST', '/api/reservations', {
 		guest: { name: guest, email: `${guest.toLowerCase().replace(/\W+/g, '.')}@example.com`, phone: '+84 90 000 0000' },
 		rooms: [{ roomTypeId: types[0].id, ratePlanId: plan.id, from, to, adults: 2, children: 0 }]
