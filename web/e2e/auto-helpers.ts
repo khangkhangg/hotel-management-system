@@ -1,0 +1,46 @@
+import { expect, type Browser, type Page } from '@playwright/test';
+
+/** Signs the page in as a seeded person through the test route. */
+export async function loginAs(page: Page, email: string) {
+	const res = await page.request.get(`/api/test/login?email=${encodeURIComponent(email)}`);
+	expect(res.status()).toBe(204);
+}
+
+/** A signed-in page of one person, in its own browser context. */
+export async function personPage(browser: Browser, baseURL: string | undefined, email: string, viewport = { width: 390, height: 900 }) {
+	const ctx = await browser.newContext({ baseURL, viewport });
+	const page = await ctx.newPage();
+	await loginAs(page, email);
+	return { ctx, page };
+}
+
+/** A call to the API as the person on the page: their cookies, the CSRF token and the property. */
+export async function api<T = unknown>(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; body: T }> {
+	const req = page.request;
+	const props = (await (await req.get('/api/properties')).json()) as { id: string }[];
+	const headers: Record<string, string> = { 'X-Property-Id': props[0].id, Accept: 'application/json' };
+	if (method !== 'GET') headers['X-CSRF-Token'] = ((await (await req.get('/api/csrf')).json()) as { token: string }).token;
+	const res = await req.fetch(path, { method, headers, data: body });
+	const text = await res.text();
+	return { status: res.status(), body: (text ? JSON.parse(text) : null) as T };
+}
+
+/** The hotel's date today, as the app shows it. */
+export const hotelToday = (page: Page) => api<{ today: string }[]>(page, 'GET', '/api/properties').then((r) => r.body[0].today);
+
+export function addDays(day: string, n: number) {
+	return new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Books a stay for a new guest and returns its id. */
+export async function book(page: Page, guest: string, from: string, to: string) {
+	const types = (await api<{ id: string }[]>(page, 'GET', '/api/room-types')).body;
+	const plans = (await api<{ id: string; roomTypeId: string }[]>(page, 'GET', '/api/rate-plans')).body;
+	const plan = plans.find((p) => p.roomTypeId === types[0].id) ?? plans[0];
+	const r = await api<{ id: string }>(page, 'POST', '/api/reservations', {
+		guest: { name: guest, email: `${guest.toLowerCase().replace(/\W+/g, '.')}@example.com`, phone: '+84 90 000 0000' },
+		rooms: [{ roomTypeId: types[0].id, ratePlanId: plan.id, from, to, adults: 2, children: 0 }]
+	});
+	expect(r.status).toBe(201);
+	return r.body.id;
+}

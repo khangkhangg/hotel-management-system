@@ -19,6 +19,16 @@ import (
 // UndoWindow is how long after a cancel or no-show the same person can take it back.
 var UndoWindow = 2 * time.Minute
 
+// AutoUndoWindow is how long anyone with edit rights can take back an automatic action; nobody is
+// watching at the moment it runs, so it is much longer than a person's.
+var AutoUndoWindow = 24 * time.Hour
+
+// The audit actions of the automatic messages. Their entry holds the id of the message sent.
+const (
+	ActionRoomReady     = "reservation.room_ready_sent"
+	ActionReviewRequest = "reservation.review_requested"
+)
+
 var ErrNothingToUndo = errors.New("booking: nothing to undo")
 
 // Restore takes back a cancel or no-show: it puts the nights back into inventory and the booking back to its old
@@ -28,20 +38,28 @@ func Restore(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, no
 	if err != nil {
 		return err
 	}
-	if status != "cancelled" && status != "no_show" {
-		return ErrNothingToUndo
-	}
-	var action, before string
+	var action, before, role string
 	var at time.Time
-	var actor *uuid.UUID
+	var actor, message *uuid.UUID
 	if err := tx.QueryRow(ctx,
-		`select action, coalesce(before->>'status', ''), occurred_at, actor_user_id from audit_log
-		 where target_type = 'reservation' and target_id = $1 order by seq desc limit 1`, id).Scan(&action, &before, &at, &actor); err != nil {
+		`select action, coalesce(before->>'status', ''), occurred_at, actor_user_id, actor_role, (after->>'messageId')::uuid from audit_log
+		 where target_type = 'reservation' and target_id = $1 order by seq desc limit 1`, id).Scan(&action, &before, &at, &actor, &role, &message); err != nil {
 		return ErrNothingToUndo
 	}
 	who := audit.WhoFrom(ctx)
-	if (action != "reservation.cancelled" && action != "reservation.no_show") || actor == nil || *actor != who.UserID ||
-		now.Sub(at) > UndoWindow || (before != "confirmed" && before != "pending") {
+	auto := actor == nil && role == "system:"+AutomationJob
+	if auto && now.Sub(at) <= AutoUndoWindow {
+		if message != nil && (action == ActionRoomReady || action == ActionReviewRequest) {
+			if _, err := tx.Exec(ctx, `delete from guest_message where id = $1 and reservation_id = $2`, *message, id); err != nil {
+				return err
+			}
+			return audit.Record(ctx, tx, audit.Entry{Action: "reservation.automation_undone", TargetType: "reservation", TargetID: id, TargetLabel: code,
+				Before: map[string]string{"action": action}})
+		}
+	} else if actor == nil || *actor != who.UserID || now.Sub(at) > UndoWindow {
+		return ErrNothingToUndo
+	}
+	if (status != "cancelled" && status != "no_show") || (action != "reservation.cancelled" && action != "reservation.no_show") || (before != "confirmed" && before != "pending") {
 		return ErrNothingToUndo
 	}
 	type night struct {

@@ -39,11 +39,11 @@ func lock(ctx context.Context, tx pgx.Tx, propertyID, id uuid.UUID) (status, cod
 	return
 }
 
-func setStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, code, action, from, to string) error {
+func setStatus(ctx context.Context, tx pgx.Tx, orgID, id uuid.UUID, code, action, from, to string) error {
 	if _, err := tx.Exec(ctx, `update reservation set status = $2 where id = $1`, id, to); err != nil {
 		return err
 	}
-	return audit.Record(ctx, tx, audit.Entry{Action: action, TargetType: "reservation", TargetID: id, TargetLabel: code,
+	return record(ctx, tx, orgID, audit.Entry{Action: action, TargetType: "reservation", TargetID: id, TargetLabel: code,
 		Before: map[string]string{"status": from}, After: map[string]string{"status": to}})
 }
 
@@ -126,7 +126,7 @@ func CheckIn(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, no
 	if today.Before(first) {
 		return ErrTooEarly
 	}
-	return setStatus(ctx, tx, id, code, "reservation.checked_in", status, "checked_in")
+	return setStatus(ctx, tx, orgID, id, code, "reservation.checked_in", status, "checked_in")
 }
 
 // release gives the nights of the reservation's active rooms from date on back to inventory.
@@ -202,7 +202,7 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, n
 			return err
 		}
 	}
-	return setStatus(ctx, tx, id, code, "reservation.checked_out", status, "checked_out")
+	return setStatus(ctx, tx, orgID, id, code, "reservation.checked_out", status, "checked_out")
 }
 
 // NoShow releases the rooms of a confirmed booking whose guest did not arrive. It cannot be done before the arrival day.
@@ -231,7 +231,7 @@ func NoShow(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 	if _, err := tx.Exec(ctx, `update reservation_room set active = false where reservation_id = $1`, id); err != nil {
 		return err
 	}
-	return setStatus(ctx, tx, id, code, "reservation.no_show", status, "no_show")
+	return setStatus(ctx, tx, orgID, id, code, "reservation.no_show", status, "no_show")
 }
 
 // Move puts one room of a booking into another room type for the same nights, at the other rate plan's prices.

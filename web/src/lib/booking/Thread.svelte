@@ -9,7 +9,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import type { Colleague, Thread, ThreadItem } from './types.ts';
 
-	let { reservationId, version = 0 }: { reservationId: string; version?: number } = $props();
+	let { reservationId, version = 0, onundo }: { reservationId: string; version?: number; onundo?: () => void } = $props();
 
 	// What the typed handle stands for: a colleague, or everyone with a role.
 	type Pick = { label: string; hint: string; userId?: string; role?: string };
@@ -119,7 +119,11 @@
 		'reservation.room_assigned': 'assigned a room',
 		'reservation.moved': 'moved the booking to another room type',
 		'payment.recorded': 'recorded a payment',
-		'alert.accepted': 'applied a suggested fix'
+		'alert.accepted': 'applied a suggested fix',
+		'reservation.room_ready_sent': 'sent the room-ready message',
+		'reservation.review_requested': 'asked for a review',
+		'reservation.automation_undone': 'took back an automatic message',
+		'reservation.restored': 'took the booking back'
 	};
 </script>
 
@@ -139,7 +143,7 @@
 	<ol class="items">
 		{#each thread.items as it (it.type + (it.id ?? it.at + it.action))}
 			{#if it.type === 'event'}
-				<li class="event"><span>{it.author} {eventWords[it.action ?? ''] ?? it.action}</span> <time datetime={it.at}>{formatWhen(it.at)}</time></li>
+				<li class="event"><span>{it.author} {eventWords[it.action ?? ''] ?? it.action}</span> <span class="when"><time datetime={it.at}>{formatWhen(it.at)}</time>{#if it.undoable}<Button variant="secondary" onclick={() => act(async () => { await api.post(`/api/reservations/${reservationId}/undo`); onundo?.(); })}>{t('common.undo')}</Button>{/if}</span></li>
 			{:else}
 				<li class="note" class:removed={it.removed}>
 					<p class="head">
@@ -233,7 +237,13 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 	}
+	.when {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
+	}
 	.event {
+		align-items: center;
 		display: flex;
 		justify-content: space-between;
 		gap: var(--gap-related);

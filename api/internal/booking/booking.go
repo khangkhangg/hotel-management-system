@@ -59,10 +59,24 @@ type Reservation struct {
 	Currency string    `json:"currency"`
 }
 
+// AutomationJob is the job name of automatic actions; the audit trail shows it as actor role "system:automation".
+const AutomationJob = "automation"
+
+type autoKey struct{}
+
+// AsAutomation marks ctx so the stay changes made with it are written as done by "Automatic".
+func AsAutomation(ctx context.Context) context.Context {
+	return context.WithValue(ctx, autoKey{}, true)
+}
+
 // record writes the audit row for the person in ctx, or for the guest site when nobody is signed in.
 func record(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, e audit.Entry) error {
 	if audit.WhoFrom(ctx).UserID == uuid.Nil {
-		return audit.RecordSystem(ctx, tx, orgID, "guest-site", e)
+		job := "guest-site"
+		if ctx.Value(autoKey{}) != nil {
+			job = AutomationJob
+		}
+		return audit.RecordSystem(ctx, tx, orgID, job, e)
 	}
 	return audit.Record(ctx, tx, e)
 }

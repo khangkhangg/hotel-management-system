@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import type { Room, RoomType } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -13,6 +13,11 @@
 	import Select from '#lib/ui/Select.svelte';
 	import { splitRooms } from '#lib/housekeeping/rooms.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
+	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
+	import { applyHolds, applyPending, type Change } from '#lib/housekeeping/queue.ts';
+	import { onMount } from 'svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null };
@@ -22,6 +27,8 @@
 	let types = $state<RoomType[]>([]);
 	let tasks = $state<Task[]>([]);
 	let loaded = $state(false);
+	type Hold = { roomId: string; hold: string; reason: string };
+	let holds = $state<Hold[]>([]);
 	let message = $state('');
 	let typeOpen = $state(false);
 	let roomOpen = $state(false);
@@ -45,7 +52,13 @@
 
 	async function load() {
 		try {
-			[rooms, types, tasks] = await Promise.all([api.get<Room[]>('/api/rooms'), api.get<RoomType[]>('/api/room-types'), api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`)]);
+			[rooms, types, tasks, holds] = await Promise.all([
+				api.get<Room[]>('/api/rooms'),
+				api.get<RoomType[]>('/api/room-types'),
+				api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`),
+				api.get<Hold[]>(`/api/housekeeping/holds?date=${today}`).catch(() => [] as Hold[])
+			]);
+			overlay();
 			roomType = roomType || types[0]?.id || '';
 			loaded = true;
 		} catch (e) {
@@ -56,6 +69,63 @@
 		load();
 	});
 
+	// Taps made with no signal show on the list at once; they are sent when the connection is back.
+	function overlay() {
+		tasks = applyPending(tasks, offline.queue);
+		holds = applyHolds(holds, offline.queue);
+	}
+	onMount(() => {
+		const stop = offline.start(() => void load());
+		// after the worker is in charge, the lists are asked for once more so it keeps a copy
+		void registerWorker().then((ok) => { if (ok) void load(); });
+		return stop;
+	});
+
+	async function change(c: Change) {
+		message = '';
+		if (offline.online) {
+			try {
+				await (c.method === 'PUT' ? api.put(c.path, c.body) : api.patch(c.path, c.body));
+				return await load();
+			} catch (e) {
+				if (e instanceof ApiError) return (message = errorText(e));
+			}
+		}
+		offline.add(c);
+		overlay();
+	}
+	const stamp = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+	const taskChange = (task: Task, status: string): Change => ({ id: stamp(), kind: 'task', method: 'PATCH', path: `/api/housekeeping/tasks/${task.id}`, body: { status }, room: task.roomNumber, label: status === 'done' ? t('rooms.markClean') : t('rooms.start') });
+	const holdWord = (h: string) => t(h === 'dnd' ? 'inspect.holdDnd' : h === 'refused' ? 'inspect.holdRefused' : 'inspect.holdNormal');
+	const holdOf = (roomId: string) => holds.find((h) => h.roomId === roomId)?.hold ?? '';
+	const setHold = (line: Line, hold: string) =>
+		change({ id: stamp(), kind: 'hold', method: 'PUT', path: `/api/housekeeping/holds/${line.roomId}`, body: { date: today, hold }, room: line.number, label: holdWord(hold) });
+
+	// The inspection checklist of a room that needs inspection: every item ticked passes the room.
+	const items = ['bed', 'bathroom', 'floor', 'supplies', 'equipment'];
+	let inspecting = $state<Line | null>(null);
+	const none = () => Object.fromEntries(items.map((i) => [i, false]));
+	let ok = $state<Record<string, boolean>>(none());
+	let inspectNote = $state('');
+	let inspectOpen = $state(false);
+	const missing = $derived(items.filter((i) => !ok[i]));
+	function openInspection(line: Line) {
+		inspecting = line;
+		ok = none();
+		inspectNote = '';
+		inspectOpen = true;
+	}
+	async function submitInspection(event: SubmitEvent) {
+		event.preventDefault();
+		const line = inspecting;
+		if (!line) return;
+		const passed = missing.length === 0;
+		await run(async () => {
+			await api.post(`/api/rooms/${line.roomId}/inspection`, { failed: missing, note: inspectNote });
+			inspectOpen = false;
+		}, t(passed ? 'inspect.passed' : 'inspect.sentBack', { room: line.number }));
+	}
+
 	async function run(f: () => Promise<unknown>, done?: string, undo?: () => void) {
 		message = '';
 		try {
@@ -65,7 +135,8 @@
 			message = errorText(e);
 		}
 	}
-	const statusWord = (v: string) => { const w = v.replaceAll('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
+	const statusWord = (v: string) => {
+		const w = v.replaceAll('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
 	const count = (v: string) => rooms.filter((r) => r.status === v).length;
 	const setStatus = (r: Room, status: string) => {
 		const before = r.status;
@@ -78,13 +149,13 @@
 	};
 	let housekeepers = $state<{ id: string; label: string }[]>([]);
 	// One row shape for the day's tasks and for the other rooms, so both lists look the same.
-	type Line = { id: string; roomId: string; number: string; type: string; floor: number; arrival: boolean; mine: boolean; status: string; tone: string; task?: Task };
+	type Line = { roomStatus?: string; id: string; roomId: string; number: string; type: string; floor: number; arrival: boolean; mine: boolean; status: string; tone: string; task?: Task };
 	const taskTones: Record<string, string> = { done: 'success', in_progress: 'info', todo: 'warning' };
 	const me = $derived(session.current?.user.id ?? '');
 	const groups = $derived(yoursAndRest(tasks, me, session.effectiveRole ?? ''));
 	// A housekeeper's one filled button is the next room to clean. Managers already have Add room.
 	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id);
-	const taskLine = (x: Task): Line => ({ id: x.id, roomId: x.roomId, number: x.roomNumber, type: x.roomType, floor: x.floor, arrival: x.arrivalToday, mine: x.assignedTo === me, status: statusWord(x.status), tone: taskTones[x.status] ?? 'neutral', task: x });
+	const taskLine = (x: Task): Line => ({ id: x.id, roomId: x.roomId, number: x.roomNumber, type: x.roomType, floor: x.floor, arrival: x.arrivalToday, mine: x.assignedTo === me, roomStatus: x.roomStatus, status: statusWord(x.status), tone: taskTones[x.status] ?? 'neutral', task: x });
 	const roomLine = (r: Room): Line => ({ id: r.id, roomId: r.id, number: r.number, type: types.find((x) => x.id === r.roomTypeId)?.name ?? '', floor: r.floor, arrival: false, mine: false, status: statusWord(r.status), tone: tones[r.status as keyof typeof tones] ?? 'neutral' });
 	const columns = (assignable: boolean) => [
 		{ id: 'room', label: t('rooms.number'), value: (r: Line) => r.number, priority: 'main' as const },
@@ -102,7 +173,7 @@
 			.catch(() => (housekeepers = []));
 	});
 	const assign = (task: Task, person: string) => person && run(async () => (await api.patch(`/api/housekeeping/tasks/${task.id}`, { assignedTo: person }), toasts.show(t('rooms.assigned'))));
-	const setTask = (task: Task, status: string) => run(() => api.patch(`/api/housekeeping/tasks/${task.id}`, { status }));
+	const setTask = (task: Task, status: string) => change(taskChange(task, status));
 
 	async function addType(event: SubmitEvent) {
 		event.preventDefault();
@@ -128,6 +199,7 @@
 	{#snippet secondary()}{#if canSetUp}<Button variant="secondary" onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
 	{#snippet primary()}{#if canSetUp}<Button icon="plus" disabled={types.length === 0} onclick={() => (roomOpen = true)}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
 </PageHeader>
+<OfflineBanner />
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 {#snippet roomTable(list: Line[], label: string, assignable = false)}
@@ -136,23 +208,26 @@
 			{#if column.id === 'room'}
 				<span class="room"><strong>{r.number}</strong>
 					{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
-					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}</span>
+					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}
+					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>
 			{:else if column.id === 'type'}
 				<span class="nowrap">{column.value(r)}</span>
 			{:else if column.id === 'status'}
-				<StatusBadge tone={r.tone as 'neutral'}>{r.status}</StatusBadge>
+				<StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge>
 			{:else if column.id === 'assign' && r.task}
 				<span class="assignee"><Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} /></span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
+					{#if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant="secondary" onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 					{#if r.task}
-						{#if r.task.status === 'todo'}<Button variant="secondary" onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-						{#if r.task.status !== 'done'}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant="secondary" onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.task.status !== 'done' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 					{:else}
-						{#if r.status === 'Dirty' || r.status === 'Inspect'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+						{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 						{#if r.status === 'Dirty'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 						{#if r.status === 'Clean'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 					{/if}
+					{#if r.task || r.status === 'Dirty' || r.status === 'Inspect'}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
 					<Button variant="quiet" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
 				</span>
 			{:else}
@@ -210,6 +285,19 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (roomOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="room-form" disabled={number.trim() === ''}>{t('rooms.createRoom')}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={t('inspect.title', { room: inspecting?.number ?? '' })} bind:open={inspectOpen}>
+	<form id="inspect-form" class="stack" onsubmit={submitInspection}>
+		<p class="muted">{t('inspect.note')}</p>
+		{#each items as item (item)}<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />{/each}
+		<Field label={t('inspect.noteLabel')} bind:value={inspectNote} />
+		{#if !offline.online}<p class="notice danger" role="alert">{t('inspect.needsSignal')}</p>{/if}
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="inspect-form" disabled={!offline.online}>{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
 	{/snippet}
 </SidePanel>
 

@@ -67,6 +67,7 @@ export type ThreadItem = {
 	mentions?: { name: string; role: string; done: boolean }[];
 	action?: string;
 	label?: string;
+	undoable?: boolean;
 };
 export type Thread = { pinned: ThreadItem[]; items: ThreadItem[] };
 export type Colleague = { id: string; name: string; role: string };

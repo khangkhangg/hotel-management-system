@@ -32,6 +32,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/housekeeping/tasks", route(map[string]http.HandlerFunc{http.MethodGet: h.listTasks}, map[string]access.Permission{http.MethodGet: view}))
 	mux.HandleFunc("/api/housekeeping/tasks/{id}", route(map[string]http.HandlerFunc{http.MethodPatch: h.patchTask}, map[string]access.Permission{http.MethodPatch: update}))
 	mux.HandleFunc("/api/rooms/{id}/status", route(map[string]http.HandlerFunc{http.MethodPatch: h.setRoomStatus}, map[string]access.Permission{http.MethodPatch: update}))
+	h.mountHolds(mux)
 	mux.HandleFunc("/api/maintenance-tickets", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTickets, http.MethodPost: h.createTicket},
 		map[string]access.Permission{http.MethodGet: view, http.MethodPost: update}))

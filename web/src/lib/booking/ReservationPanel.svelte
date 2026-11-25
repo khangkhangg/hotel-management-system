@@ -368,7 +368,7 @@
 				</details>
 			{/if}
 		{:else}
-			{#if id}<Thread reservationId={res.id} {version} />{/if}
+			{#if id}<Thread reservationId={res.id} {version} onundo={() => { void load(id!); onchange?.(); }} />{/if}
 		{/if}
 	{/if}
 	{#snippet actions()}
