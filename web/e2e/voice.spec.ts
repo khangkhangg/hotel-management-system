@@ -24,10 +24,13 @@ test('a manager logs a lost item and marks it returned, and the front desk can o
 	await expect(page.getByRole('button', { name: 'Log an item' })).toHaveCount(0); // the front desk looks and does not log
 });
 
-test('the owner sees messages, reviews and payouts, all empty for a quiet hotel, and they pass the accessibility check', async ({ page }) => {
+test('the owner sees the inbox, reviews and payouts, the last two empty for a quiet hotel, and they pass the accessibility check', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
+	// The inbox also lists the hotel's open alerts, which earlier specs leave behind, so it is not empty here.
+	await page.goto('/inbox');
+	await expect(page.getByRole('heading', { name: 'Inbox', level: 1 })).toBeVisible();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	for (const [path, text] of [
-		['/inbox', 'Nothing is waiting'],
 		['/reviews', 'No guest has reviewed a stay yet.'],
 		['/payouts', 'No online payments in these dates.']
 	]) {

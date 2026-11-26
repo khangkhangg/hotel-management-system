@@ -1,0 +1,74 @@
+import { expect, test } from '@playwright/test';
+import { personPage } from './auto-helpers';
+import { countActs, expectWithin, resetActs } from './budget';
+import { expectCleanScreen, roomToClean } from './journey-checks';
+
+// Housekeeping works on a phone: every journey here runs at 390 wide.
+
+test('H1 and H2: the next room is on top of My rooms, and one Start and one Mark clean finish it', async ({ browser, baseURL }) => {
+	test.setTimeout(120_000);
+	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
+	try {
+		const room = await roomToClean(mgr.page, 'Journey H1', 0);
+		await mgr.page.goto('/rooms');
+		const row = mgr.page.getByRole('region', { name: 'Cleaning today' }).getByRole('row', { name: new RegExp(room.number) });
+		await row.getByLabel('Assigned to').selectOption({ label: 'Tuan Le' });
+		await expect(mgr.page.getByText('Room given.').first()).toBeVisible();
+
+		const page = tuan.page;
+		await countActs(page);
+		await page.goto('/rooms');
+		const first = page.getByRole('region', { name: 'Yours' }).getByRole('row').nth(1);
+		await expect(first).toContainText(room.number); // H1: the room to do next is the first row, with no click to find it
+		await resetActs(page);
+		await first.getByRole('button', { name: 'Start' }).click();
+		await first.getByRole('button', { name: 'Mark clean' }).click();
+		await expect(first.getByText('Done')).toBeVisible();
+		await expectWithin(page, 2, 'H2');
+		await expectCleanScreen(page, 'H2');
+	} finally {
+		await mgr.ctx.close();
+		await tuan.ctx.close();
+	}
+});
+
+test('H4: a broken lamp is reported from the room row in 2 actions, and the room shows on the issues list', async ({ browser, baseURL }) => {
+	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
+	const page = tuan.page;
+	try {
+		await countActs(page);
+		await page.goto('/rooms');
+		await resetActs(page);
+		await page.getByRole('link', { name: 'Report problem 104' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Report a problem' });
+		await dialog.getByLabel('Problem').fill('Bedside lamp broken');
+		await dialog.getByRole('button', { name: 'Report problem' }).click();
+		await expect(page.getByText('Problem reported.')).toBeVisible();
+		await expect(page.getByRole('row', { name: /Bedside lamp broken/ })).toBeVisible();
+		await expectWithin(page, 2, 'H4');
+		await expectCleanScreen(page, 'H4');
+	} finally {
+		await tuan.ctx.close();
+	}
+});
+
+test('H6: an umbrella found in a room is logged on the phone and is on the shelf list', async ({ browser, baseURL }) => {
+	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
+	const page = tuan.page;
+	try {
+		await countActs(page);
+		await page.goto('/lost-and-found');
+		await resetActs(page);
+		await page.getByRole('button', { name: 'Log an item' }).click();
+		await page.getByLabel('What is it').fill('Green umbrella');
+		await page.getByLabel('Where it was found').fill('Room 103');
+		await page.getByRole('button', { name: 'Log item' }).click();
+		await expect(page.getByText('The item is logged.').first()).toBeVisible();
+		await expect(page.getByRole('row', { name: /Green umbrella/ })).toContainText('On the shelf');
+		await expectWithin(page, 2, 'H6');
+		await expectCleanScreen(page, 'H6');
+	} finally {
+		await tuan.ctx.close();
+	}
+});

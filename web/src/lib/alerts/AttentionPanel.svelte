@@ -9,7 +9,9 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	let { onchange, audience = 'all', title, exclude = [] }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[] } = $props();
+	// settled: lets a screen hold its content back until the alerts have answered (or failed), so nothing jumps when they arrive.
+	let { onchange, audience = 'all', title, exclude = [], settled = $bindable(false) }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; settled?: boolean } = $props();
+	let loaded = $state(false);
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
 	// A screen that already shows some kinds of alert as its own rows leaves them out here.
@@ -17,7 +19,6 @@
 	const shown = $derived(audience === 'decisions' ? wanted.filter((a) => a.targetRole === 'owner' || a.targetRole === 'manager') : wanted);
 	const others = $derived(wanted.length - shown.length);
 	let lastRun = $state<string | null>(null);
-	let loaded = $state(false);
 	let message = $state('');
 	let confirming = $state<Alert | null>(null);
 	let confirmOpen = $state(false);
@@ -32,6 +33,8 @@
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
+		} finally {
+			settled = true;
 		}
 	}
 

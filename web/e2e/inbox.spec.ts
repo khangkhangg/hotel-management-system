@@ -34,7 +34,8 @@ async function stub(page: Page, calls: { path: string; body: string }[], opts: {
 }
 
 test('the inbox lists every kind with the oldest first, and a filter narrows it', async ({ page }) => {
-	await loginAs(page, 'lan@hotel.com');
+	// The manager, because reviews are read by the owner and the manager only, and the inbox does not ask for them otherwise.
+	await loginAs(page, 'daniel@hotel.com');
 	await stub(page, []);
 	await page.goto('/inbox');
 	const rows = page.getByRole('list', { name: 'Waiting for an answer' }).getByRole('listitem');

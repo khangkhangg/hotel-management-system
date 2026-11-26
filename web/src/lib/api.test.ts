@@ -40,6 +40,11 @@ describe('api', () => {
 		expect(await api.get<string>('/api/reports/reservations.csv')).toBe(csv);
 	});
 
+	test('a 201 with no body is a success, so a sent message does not read as an error', async () => {
+		replies.push(json(200, { token: 'abc' }), new Response(null, { status: 201 }));
+		expect(await api.post('/api/manage/tok/messages', { body: 'hi' })).toBeUndefined();
+	});
+
 	test('a POST fetches the CSRF token once and sends it every time', async () => {
 		replies.push(json(200, { token: 'abc' }), json(204, null), json(204, null));
 		await api.post('/api/sign-out');
