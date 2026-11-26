@@ -703,3 +703,68 @@ Not done: tablet (640 to 1023) still shows the table with a More menu in the act
 
 ### Account and header (2026-11-27)
 Changes: the sign-out icon left the header; the account (initials, name, role, text Sign out) sits at the sidebar foot and at the end of the phone More sheet. Why: a lone logout icon invites a mis-tap and says nothing; the header keeps the hotel, search, Help and the bell.
+
+### Weekly numbers (M7) and cover a gap (M5) (2026-11-27)
+
+Journeys: M7 (Money, Reports, 2 clicks) and M5 (Rooms, By person, 2 actions), from `docs/journeys.md`.
+
+#### Reports: Weekly numbers (owner and manager)
+
+Purpose: tell the owner and manager how the last 7 nights went against the 7 before, and what the next 14 nights have picked up. Role: the manager (Daniel) answers for the day running, the owner (Linh) for the hotel earning; revenue (Rita) has no access to reports.
+
+Rule table (`docs/design-system.md`):
+
+| Rule | Result | Note |
+| --- | --- | --- |
+| Always 1 (lead with the one thing) | pass | the weekly numbers sit first, the stays export below |
+| Always 2 (shared components, layer 2 tokens) | pass | Section, StatTile, DataTable, Button, LoadState; `tokens.test.ts` passes |
+| Always 3 (label every group) | pass | the block is a region named Weekly numbers; the table is named Next 14 nights |
+| Always 4 (focus, name, 44px) | pass | shared Button, table has a name |
+| Always 5 (hotel currency, locale) | pass | `formatMoney` with the property currency, `formatDay` for dates |
+| Always 6 (logical CSS) | pass | grid only, no left or right |
+| Always 7 (headings name the subject, sentence case) | pass | |
+| Always 8 (say what a number is compared with) | pass | every tile reads "Last week" and the value |
+| Always 12 (375, 744, 1280, right-to-left) | partial | 1280 by the journey test (no sideways scroll, axe clean); 390 and 744 by screenshot; right-to-left not looked at |
+| Always 13 (labels 40% longer) | not checked | |
+| Avoid 1 (cards for long lists) | pass | the 14 nights are a table |
+| Avoid 5 (more than 3 text sizes) | pass | the tile figure is counted apart |
+| Avoid 10 (page scrolls sideways) | pass | asserted in the journey test |
+| Cards 5 (stat tile: label, value, compared with) | pass | |
+| List 2 (numbers align right) | pass | the three night columns |
+| Must not 1, 2, 4, 5, 6 (tokens, grey text, emoji, effects) | pass | |
+| Must not 8 (private data) | pass | a front desk person gets 403 from both routes (Go test) |
+
+Findings and changes (each with its reason):
+1. Reports was one CSV and no numbers. Added occupancy, ADR and RevPAR for the week against the last week, and the pickup for the next 14 nights. Why: MP5 and M7.
+2. Each tile says "Last week" with the value. Why: Always 8.
+3. The section note says what ADR, RevPAR and pickup mean. Why: the words are jargon (XP4) and the owner may not know them.
+4. A "Download weekly CSV" button gives the same figures. Why: M7 asks for an export; the old stays export is unchanged.
+5. The figures are worked out in Go (`api/internal/reports/weekly.go`) and tested with a seeded hotel. Why: one place for the arithmetic, so the screen and the CSV cannot disagree.
+
+Limits: the week is the 7 nights before today (not Monday to Sunday). Pickup counts room nights on stays that are not cancelled or no-show. A property with no inventory rows for a past night (the hotel did not exist yet) shows 0% for it.
+
+#### Rooms: By person (owner and manager)
+
+Purpose: when a housekeeper is away, the manager moves that person's rooms to someone else. Role: Daniel and Linh (assign); housekeeping never sees the switch.
+
+| Rule | Result | Note |
+| --- | --- | --- |
+| Always 1 (lead with the one thing) | pass | By room stays the default; the switch is one control above the list |
+| Always 2 (shared components) | pass | Segmented, Select, DataTable, MoreMenu, SidePanel |
+| Always 3 (label every group) | pass | one region per person, named with the room count |
+| Always 4 (focus, name, 44px) | pass | each Select has a name, "Move room 104 to" |
+| Avoid 3, 4 (no form over a list, no dialog form) | pass | |
+| Avoid 6 (colour alone) | pass | no new colour |
+| Avoid 12 (long dropdown for 5 options or fewer) | pass | the view choice is a segmented control; the target person is a select because staff can be many |
+| Avoid 13 (content that moves) | pass | the list changes only after a choice |
+| Tables and phone (Sizes Mobile list, List 3, List 7) | pass | the same room table as By room, so a phone card keeps one action and Move to sits in the room panel |
+| Must not 9 (no one-click effect without naming it) | pass | the toast names the room and the person and offers Undo |
+| Must not 1 to 6 (tokens, grey, emoji, effects) | pass | `tokens.test.ts` passes; a literal `52px` that was already in this file now uses `--row-height` |
+
+Findings and changes:
+1. A room could be given to a person one row at a time, with no view of one person's work and no Undo. Added By room and By person, one list for each housekeeper, Move to... on a room and Move all rooms to... on a person. Why: M5, MP2.
+2. Every move shows "Room 104 moved to Hoa Dang." with Undo. Why: FP8, Must not 9.
+3. The toast code in `run` ignored its message and its Undo, so the existing room status Undo never showed. Fixed. Why: the new Undo needs it and the old one was silently broken.
+4. A room nobody had cannot be undone, because the assign endpoint only gives a room to a person. Not changed; marked in the code with a `shortcut:` comment.
+
+Not done: no drag and drop (not asked for). Phone and tablet of By person looked at by screenshot only (see the run notes).
