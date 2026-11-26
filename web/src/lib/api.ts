@@ -42,17 +42,18 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 	const headers: Record<string, string> = { Accept: 'application/json' };
 	if (method !== 'GET') {
 		headers['X-CSRF-Token'] = await csrfToken();
-		if (body !== undefined) headers['Content-Type'] = 'application/json';
+		if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? body.type : 'application/json';
 	}
 	if (property) headers['X-Property-Id'] = property;
 	const res = await fetch(path, {
 		method,
 		headers,
 		credentials: 'same-origin',
-		body: body === undefined ? undefined : JSON.stringify(body)
+		body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
 	});
 	if (res.ok) {
-		if (res.headers.get('Content-Type')?.startsWith('text/csv')) return (await res.text()) as T; // an export is a file, not JSON
+		if (res.headers.get('Content-Type')?.startsWith('text/csv')) return (await res.text()) as T;
+		if (res.headers.get('Content-Type')?.startsWith('image/')) return (await res.blob()) as T; // a photo comes back as a file // an export is a file, not JSON
 		const text = await res.text(); // a 201 may carry no body, like a 204
 		return (text ? JSON.parse(text) : undefined) as T;
 	}
