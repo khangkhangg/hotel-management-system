@@ -180,7 +180,12 @@
 	}
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--gap-group);
+	}
+	.actions :global(.button) {
+		flex-shrink: 0;
 	}
 	.muted {
 		margin: 0;
