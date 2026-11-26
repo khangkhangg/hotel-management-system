@@ -15,8 +15,9 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import TicketPhoto from '#lib/housekeeping/TicketPhoto.svelte';
 
-	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string };
+	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string; hasPhoto: boolean };
 
 	let tickets = $state<Ticket[]>([]);
 	let rooms = $state<Room[]>([]);
@@ -29,6 +30,8 @@
 	let description = $state('');
 	let blocksFrom = $state('');
 	let blocksTo = $state('');
+	let photo = $state<File | null>(null);
+	const maxPhoto = 2 * 1024 * 1024;
 	let closing = $state<Ticket | null>(null);
 	let closeOpen = $state(false);
 	let resolution = $state('');
@@ -38,6 +41,7 @@
 	const columns = [
 		{ id: 'room', label: t('rooms.number'), value: (x: Ticket) => x.roomNumber, priority: 'main' as const },
 		{ id: 'problem', label: t('issues.problem'), value: (x: Ticket) => `${x.description}${x.resolution ? ` — ${x.resolution}` : ''}`, priority: 'detail' as const },
+		{ id: 'photo', label: t('issues.photo'), value: (x: Ticket) => (x.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (x: Ticket) => word(x.status), priority: 'status' as const },
 		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
@@ -71,15 +75,18 @@
 	async function create(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
+		if (photo && photo.size > maxPhoto) return void (message = t('issues.photoBig'));
 		try {
-			const r = await api.post<{ clashes: string[] }>('/api/maintenance-tickets', {
+			const r = await api.post<{ id: string; clashes: string[] }>('/api/maintenance-tickets', {
 				roomId: room,
 				description,
 				...(blocksFrom && blocksTo ? { blocksFrom, blocksTo } : {})
 			});
 			toasts.show(r.clashes.length ? t('issues.clash', { n: r.clashes.length }) : t('issues.opened'));
+			if (photo) await api.post(`/api/maintenance-tickets/${r.id}/photo`, photo).catch((e) => toasts.show(t('issues.photoLost', { reason: errorText(e) })));
 			open = false;
 			description = blocksFrom = blocksTo = '';
+			photo = null;
 			await load();
 		} catch (e) {
 			message = errorText(e);
@@ -112,6 +119,8 @@
 		{#snippet cell(ticket, column)}
 			{#if column.id === 'status'}
 				<StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
+			{:else if column.id === 'photo'}
+				{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{/if}
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
@@ -132,6 +141,11 @@
 	<form id="ticket-form" class="stack" onsubmit={create}>
 		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))} bind:value={room} />
 		<Field label={t('issues.problem')} bind:value={description} />
+		<div class="file">
+			<label for="issue-photo">{t('issues.photo')}</label>
+			<input id="issue-photo" type="file" accept="image/*" capture="environment" aria-describedby="issue-photo-help" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
+			<span id="issue-photo-help" class="muted">{t('issues.photoHelp')}</span>
+		</div>
 		<p class="muted">{t('issues.blockHelp')}</p>
 		<div class="pair">
 			<Field label={t('issues.blockFrom')} type="date" bind:value={blocksFrom} />
@@ -155,6 +169,12 @@
 </SidePanel>
 
 <style>
+	.file {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		font: var(--font-label);
+	}
 	.pair {
 		display: grid;
 		grid-template-columns: 1fr 1fr;

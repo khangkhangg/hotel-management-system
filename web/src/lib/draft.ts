@@ -11,7 +11,7 @@ function store<T>(fn: () => T, otherwise: T): T {
 
 /** True for a path inside this app that is worth returning to. */
 const returnable = (path: string) =>
-	path.startsWith('/') && !path.startsWith('//') && !['/sign-in', '/invite', '/reset'].some((p) => path.startsWith(p));
+	path.startsWith('/') && !path.startsWith('//') && !['/sign-in', '/sign-up', '/invite', '/reset'].some((p) => path.startsWith(p));
 
 export const returnTo = {
 	set(path: string) {

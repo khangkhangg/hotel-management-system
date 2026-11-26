@@ -32,6 +32,8 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/housekeeping/tasks", route(map[string]http.HandlerFunc{http.MethodGet: h.listTasks}, map[string]access.Permission{http.MethodGet: view}))
 	mux.HandleFunc("/api/housekeeping/tasks/{id}", route(map[string]http.HandlerFunc{http.MethodPatch: h.patchTask}, map[string]access.Permission{http.MethodPatch: update}))
 	mux.HandleFunc("/api/rooms/{id}/status", route(map[string]http.HandlerFunc{http.MethodPatch: h.setRoomStatus}, map[string]access.Permission{http.MethodPatch: update}))
+	mux.HandleFunc("/api/maintenance-tickets/{id}/photo", route(map[string]http.HandlerFunc{http.MethodGet: h.getPhoto, http.MethodPost: h.putPhoto},
+		map[string]access.Permission{http.MethodGet: view, http.MethodPost: update}))
 	h.mountHolds(mux)
 	mux.HandleFunc("/api/maintenance-tickets", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTickets, http.MethodPost: h.createTicket},
@@ -239,6 +241,7 @@ type ticketOut struct {
 	BlocksTo    *string   `json:"blocksTo"`
 	Resolution  string    `json:"resolution"`
 	CreatedAt   time.Time `json:"createdAt"`
+	HasPhoto    bool      `json:"hasPhoto"`
 }
 
 func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
@@ -249,7 +252,7 @@ func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
 	out := []ticketOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
-			`select t.id, rm.id, rm.number, rm.floor, t.description, t.status, to_char(t.blocks_from, 'YYYY-MM-DD'), to_char(t.blocks_to, 'YYYY-MM-DD'), t.resolution, t.created_at
+			`select t.id, rm.id, rm.number, rm.floor, t.description, t.status, to_char(t.blocks_from, 'YYYY-MM-DD'), to_char(t.blocks_to, 'YYYY-MM-DD'), t.resolution, t.created_at, exists (select 1 from ticket_photo p where p.ticket_id = t.id)
 			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 order by t.status = 'done', t.created_at desc`, a.PropertyID)
 		if err != nil {
 			return err
@@ -257,7 +260,7 @@ func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var x ticketOut
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.Description, &x.Status, &x.BlocksFrom, &x.BlocksTo, &x.Resolution, &x.CreatedAt); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.Description, &x.Status, &x.BlocksFrom, &x.BlocksTo, &x.Resolution, &x.CreatedAt, &x.HasPhoto); err != nil {
 				return err
 			}
 			out = append(out, x)

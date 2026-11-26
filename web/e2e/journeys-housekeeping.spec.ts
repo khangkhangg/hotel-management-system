@@ -3,6 +3,8 @@ import { personPage } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen, roomToClean } from './journey-checks';
 
+const onePixelPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
 // Housekeeping works on a phone: every journey here runs at 390 wide.
 
 test('H1 and H2: the next room is on top of My rooms, and one Start and one Mark clean finish it', async ({ browser, baseURL }) => {
@@ -44,9 +46,14 @@ test('H4: a broken lamp is reported from the room in 3 actions, and the room sho
 		await page.getByRole('dialog', { name: 'Room 104' }).getByRole('button', { name: 'Report problem' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Report a problem' });
 		await dialog.getByLabel('Problem').fill('Bedside lamp broken');
+		// The phone camera fills this input; typing a file in is not a click, so the budget stays 3 (a real tap on it would be a fourth).
+		await dialog.getByLabel(/^Photo/).setInputFiles({ name: 'lamp.png', mimeType: 'image/png', buffer: Buffer.from(onePixelPng, 'base64') });
 		await dialog.getByRole('button', { name: 'Report problem' }).click();
 		await expect(page.getByText('Problem reported.')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Bedside lamp broken/ })).toBeVisible();
+		const photo = page.getByRole('img', { name: /Photo of the problem in room 104/ });
+		await expect(photo).toBeVisible();
+		expect(await photo.evaluate((i: HTMLImageElement) => i.naturalWidth), 'the photo decoded').toBeGreaterThan(0);
 		await expectWithin(page, 3, 'H4');
 		await expectCleanScreen(page, 'H4');
 	} finally {

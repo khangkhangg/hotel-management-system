@@ -21,6 +21,7 @@ import (
 	"hotelpms/api/internal/alerts"
 	"hotelpms/api/internal/app"
 	"hotelpms/api/internal/automation"
+	"hotelpms/api/internal/channels"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/db/testdb"
 	"hotelpms/api/internal/guestbooking"
@@ -73,6 +74,19 @@ func main() {
 	mux.Handle("/", app.NewHandler(deps, hub, nil, payments.NewFake(), uuid.Nil, translate.NewFake()))
 	mux.HandleFunc("/api/test/last-code", lastMatch(sender, codeRE, 0))
 	mux.HandleFunc("/api/test/last-link", lastMatch(sender, linkRE, 1))
+	// An OTA hands over one booking: the real import code runs, with this in-memory channel as the other side.
+	// The test connects the property to provider "fake" and maps a rate plan to R1 and P1 first.
+	ota := channels.NewFake()
+	mux.HandleFunc("/api/test/ota-booking", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		ota.Inbox = []channels.Booking{{ExternalID: q.Get("id"), Status: "new", GuestName: q.Get("guest"), Email: strings.ReplaceAll(strings.ToLower(q.Get("guest")), " ", ".") + "@example.com", Arrival: q.Get("from"), Departure: q.Get("to"), ExternalRoomID: "R1", ExternalRateID: "P1", Adults: 2}}
+		res, err := channels.Sync(r.Context(), pool, channels.Fixed(ota), org, property, time.Now())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(res)
+	})
 	mux.HandleFunc("/api/test/owner-invite", func(w http.ResponseWriter, r *http.Request) {
 		var token string
 		err := db.WithOrg(r.Context(), pool, org, func(tx pgx.Tx) (e error) {
