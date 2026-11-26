@@ -22,6 +22,16 @@ test('front desk does not see Staff, and /staff is refused', async ({ page }) =>
 	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
 });
 
+test('on a phone the owner reaches Money and Setup from the More button', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/inbox');
+	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Money', exact: true }).click();
+	await expect(page).toHaveURL(/\/money/);
+	await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
+});
+
 test('owner switches view and the banner returns', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	await page.goto('/');

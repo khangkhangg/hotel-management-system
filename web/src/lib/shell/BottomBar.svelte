@@ -4,13 +4,19 @@
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	let { items }: { items: NavItem[] } = $props();
+	let { items, more = [] }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[] } = $props();
+	let open = $state(false);
+	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
+	$effect(() => {
+		page.url.pathname;
+		open = false;
+	});
 
 	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname === href || page.url.pathname.startsWith(href + '/'));
 </script>
 
 <nav class="bottom" aria-label={t('nav.bottom')}>
-	<ul style="--count: {items.length}">
+	<ul style="--count: {items.length + (more.length ? 1 : 0)}">
 		{#each items as item (item.id)}
 			<li>
 				<a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
@@ -19,8 +25,29 @@
 				</a>
 			</li>
 		{/each}
+		{#if more.length}
+			<li>
+				<button type="button" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onclick={() => (open = !open)}>
+					<Icon name="list" />
+					<span>{t('nav.more')}</span>
+				</button>
+			</li>
+		{/if}
 	</ul>
 </nav>
+{#if open}
+	<button type="button" class="backdrop" aria-label={t('nav.close')} onclick={() => (open = false)}></button>
+	<div class="sheet" role="dialog" aria-label={t('nav.more')}>
+		{#each more as group (group.id)}
+			<h2>{group.label}</h2>
+			<ul>
+				{#each group.items as item (item.id)}
+					<li><a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></a></li>
+				{/each}
+			</ul>
+		{/each}
+	</div>
+{/if}
 
 <style>
 	.bottom {
@@ -45,7 +72,8 @@
 		display: grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 	}
-	a {
+	a,
+	button:not(.backdrop) {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -58,12 +86,60 @@
 		text-decoration: none;
 		text-align: center;
 	}
-	a[aria-current='page'] {
+	[aria-current='page'] {
 		color: var(--color-action-ink);
 		background: var(--color-action-wash);
 	}
-	a:focus-visible {
+	a:focus-visible,
+	button:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: calc(-1 * var(--border-width-strong));
+	}
+	button:not(.backdrop) {
+		inline-size: 100%;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+	.backdrop {
+		position: fixed;
+		inset: 0 0 calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+		z-index: var(--layer-sticky);
+		border: 0;
+		background: var(--color-ink);
+		opacity: 0.3;
+	}
+	.sheet {
+		position: fixed;
+		inset-inline: 0;
+		inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+		z-index: var(--layer-sticky);
+		max-block-size: 70dvh;
+		overflow-y: auto;
+		padding: var(--space-3);
+		background: var(--color-surface);
+		border-block-start: var(--border-width) solid var(--color-border);
+		box-shadow: var(--shadow-float);
+	}
+	.sheet h2 {
+		margin: var(--space-2) 0;
+		font: var(--font-label);
+		color: var(--color-text-subtle);
+	}
+	.sheet ul {
+		display: block;
+	}
+	.sheet a {
+		flex-direction: row;
+		justify-content: flex-start;
+		min-block-size: var(--control-height);
+		padding-inline: var(--space-2);
+		font: var(--font-body);
+	}
+	@media (min-width: 640px) {
+		.backdrop,
+		.sheet {
+			display: none;
+		}
 	}
 </style>

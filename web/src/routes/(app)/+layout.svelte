@@ -129,7 +129,7 @@
 				{/key}
 			</main>
 		</div>
-		<BottomBar {items} />
+		<BottomBar {items} more={role ? moreGrouped(role) : []} />
 		<Toaster />
 	</div>
 {/if}
