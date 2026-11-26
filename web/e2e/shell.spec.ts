@@ -32,6 +32,19 @@ test('on a phone the owner reaches Money and Setup from the More button', async 
 	await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
 });
 
+test('signing out lives with the account in the navigation, not in the header', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/today');
+	await expect(page.locator('.topbar').getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+	await expect(page.locator('aside.sidebar').getByText('Mai')).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole('button', { name: 'More' }).click();
+	const sheet = page.getByRole('dialog', { name: 'More' });
+	await expect(sheet.getByText('Front desk')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL(/\/sign-in/);
+});
+
 test('owner switches view and the banner returns', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	await page.goto('/');

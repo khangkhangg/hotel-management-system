@@ -3,6 +3,7 @@
 		Bell,
 		BedDouble,
 		Calendar,
+		CalendarCheck,
 		ChartColumn,
 		Check,
 		ChevronDown,
@@ -36,6 +37,7 @@
 	const icons = {
 		calendar: Calendar,
 		arrivals: LogIn,
+		today: CalendarCheck,
 		guests: User,
 		card: CreditCard,
 		moon: Moon,

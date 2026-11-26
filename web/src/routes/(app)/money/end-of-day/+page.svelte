@@ -101,7 +101,7 @@
 <LoadState {loaded} {message} what={t('endOfDay.title')} onretry={load} />
 
 {#if data}
-	<div class="tiles">
+	<div class="tiles" data-four={data.byMethod.length === 3 ? 'true' : undefined}>
 		<StatTile
 			label={t('endOfDay.taken')}
 			value={money(data.total)}
@@ -169,6 +169,12 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
 		gap: var(--gap-group);
+	}
+	/* four tiles split two and two when the row cannot hold all four, never three and one */
+	@media (width < 1024px) {
+		.tiles[data-four='true'] {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.range {
 		max-inline-size: var(--field-min);

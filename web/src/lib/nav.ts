@@ -19,7 +19,7 @@ const item = (id: string, label: string, icon: IconName, href: string): NavItem 
 const all = {
 	overview: item('overview', 'Overview', 'grid', '/'),
 	group: item('group', 'All properties', 'grid', '/group'),
-	today: item('today', 'Today', 'arrivals', '/today'),
+	today: item('today', 'Today', 'today', '/today'),
 	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
 	inbox: item('inbox', 'Inbox', 'chat', '/inbox'),
 	guests: item('guests', 'Guests', 'guests', '/guests'),

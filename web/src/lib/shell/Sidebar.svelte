@@ -5,9 +5,10 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import AccountBlock from './AccountBlock.svelte';
 
-	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; role: string; viewing: boolean; ontoggle: () => void };
-	let { items, more, expanded, overlay, hotel, role, viewing, ontoggle }: Props = $props();
+	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; role: string; viewing: boolean; ontoggle: () => void; user: string; onsignout: () => void };
+	let { items, more, expanded, overlay, hotel, role, viewing, ontoggle, user, onsignout }: Props = $props();
 
 	// A screen far down the list is brought into view, so the marked one is never hidden.
 	$effect(() => {
@@ -61,6 +62,7 @@
 			{/each}
 		</nav>
 	{/if}
+	<div class="foot"><AccountBlock name={user} {role} {onsignout} compact={!expanded} onexpand={ontoggle} /></div>
 </aside>
 
 <style>
@@ -167,6 +169,11 @@
 		block-size: var(--size-hidden);
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+	.foot {
+		margin-block-start: auto;
+		padding-block-start: var(--gap-group);
+		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 	.more {
 		display: flex;

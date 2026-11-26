@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { api } from '#lib/api.ts';
 	import { allowed, roleLabels, roles, type Role } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -24,11 +22,6 @@
 	}
 	const canSearch = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/guests'));
 
-	async function signOut() {
-		await api.post('/api/sign-out').catch(() => {});
-		session.clear();
-		await goto('/sign-in');
-	}
 </script>
 
 <header class="topbar">
@@ -51,8 +44,6 @@
 	<div class="end">
 		<Button variant="quiet" onclick={() => (shortcutState.help = true)}>{t('shortcuts.menu')}</Button>
 		<NotificationBell />
-		<span class="me">{session.current?.user.name ?? ''}</span>
-		<Button variant="quiet" icon="logout" iconOnly onclick={signOut}>{t('topbar.signOut')}</Button>
 	</div>
 </header>
 
@@ -103,16 +94,6 @@
 	@media (min-width: 640px) {
 		.find { display: flex; }
 		.viewlabel {
-			display: inline;
-		}
-	}
-	.me {
-		display: none;
-		color: var(--color-text-muted);
-		font: var(--font-label);
-	}
-	@media (min-width: 640px) {
-		.me {
 			display: inline;
 		}
 	}

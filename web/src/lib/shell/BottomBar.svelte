@@ -3,8 +3,9 @@
 	import type { NavItem } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import AccountBlock from './AccountBlock.svelte';
 
-	let { items, more = [] }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[] } = $props();
+	let { items, more = [], user = '', role = '', onsignout }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; onsignout?: () => void } = $props();
 	let open = $state(false);
 	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
 	$effect(() => {
@@ -16,7 +17,7 @@
 </script>
 
 <nav class="bottom" aria-label={t('nav.bottom')}>
-	<ul style="--count: {items.length + (more.length ? 1 : 0)}">
+	<ul style="--count: {items.length + (more.length || user ? 1 : 0)}">
 		{#each items as item (item.id)}
 			<li>
 				<a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
@@ -25,7 +26,7 @@
 				</a>
 			</li>
 		{/each}
-		{#if more.length}
+		{#if more.length || user}
 			<li>
 				<button type="button" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onclick={() => (open = !open)}>
 					<Icon name="list" />
@@ -46,6 +47,7 @@
 				{/each}
 			</ul>
 		{/each}
+		{#if user && onsignout}<div class="foot"><AccountBlock name={user} {role} {onsignout} /></div>{/if}
 	</div>
 {/if}
 
@@ -120,6 +122,11 @@
 		background: var(--color-surface);
 		border-block-start: var(--border-width) solid var(--color-border);
 		box-shadow: var(--shadow-float);
+	}
+	.foot {
+		margin-block-start: var(--gap-group);
+		padding-block-start: var(--gap-group);
+		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 	.sheet h2 {
 		margin: var(--space-2) 0;

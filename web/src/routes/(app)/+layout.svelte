@@ -106,7 +106,7 @@
 	</main>
 {:else if ready && role}
 	<div class="shell">
-		<Sidebar {items} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.current?.organization.name ?? ''} role={viewingLabel} viewing={session.viewingAs !== null} ontoggle={toggle} />
+		<Sidebar {items} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.current?.organization.name ?? ''} role={viewingLabel} viewing={session.viewingAs !== null} ontoggle={toggle} user={session.current?.user.name ?? ''} onsignout={signOut} />
 		<div class="main">
 			<TopBar />
 			{#if session.viewingAs}
@@ -129,7 +129,7 @@
 				{/key}
 			</main>
 		</div>
-		<BottomBar {items} more={role ? moreGrouped(role) : []} />
+		<BottomBar {items} more={role ? moreGrouped(role) : []} user={session.current?.user.name ?? ''} role={viewingLabel} onsignout={signOut} />
 		<Toaster />
 	</div>
 {/if}
