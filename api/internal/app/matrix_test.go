@@ -44,6 +44,10 @@ var matrix = []route{
 	{"PUT", "/api/checkout-rules", []access.Permission{access.RefundsApprove}},
 	{"POST", "/api/reservations/" + nobody + "/waive-late-fee", []access.Permission{access.RefundsApprove}},
 	{"GET", "/api/payment-types", []access.Permission{access.PaymentsConfigure}},
+	{"GET", "/api/invoices", []access.Permission{access.PaymentsTake}},
+	{"GET", "/api/folios/" + nobody + "/invoice", []access.Permission{access.PaymentsTake}},
+	{"POST", "/api/invoices/" + nobody + "/void", []access.Permission{access.RefundsApprove}},
+	{"PUT", "/api/invoice-settings", []access.Permission{access.PaymentsConfigure}},
 	{"GET", "/api/payouts?from=2026-11-01&to=2026-11-30", []access.Permission{access.ReportsView}},
 	{"GET", "/api/reports/reservations.csv?from=2026-11-01&to=2026-11-30", []access.Permission{access.ReportsView}},
 	// rates, yield and pricing

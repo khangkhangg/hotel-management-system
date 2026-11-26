@@ -1,0 +1,143 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FilterChips from '#lib/ui/FilterChips.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+
+	type Row = { id: string; number: number; status: 'issued' | 'voided'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
+
+	let q = $state('');
+	let term = $state('');
+	let status = $state('');
+	let rows = $state<Row[]>([]);
+	let loaded = $state(false);
+	let message = $state('');
+	let sellerOpen = $state(false);
+	let saving = $state(false);
+	let seller = $state({ legalName: '', taxCode: '', address: '', vatPercent: '8' });
+
+	const canConfigure = $derived(session.effectiveRole === 'owner');
+	const chips = $derived([...(term ? [{ id: 'q', label: `“${term}”` }] : []), ...(status ? [{ id: 'status', label: t(`invoices.status.${status}`) }] : [])]);
+
+	async function load() {
+		message = '';
+		try {
+			rows = await api.get<Row[]>(`/api/invoices?q=${encodeURIComponent(term)}&status=${status}`);
+			loaded = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	$effect(() => {
+		term;
+		status;
+		void load();
+	});
+
+	async function openSeller() {
+		try {
+			const s = await api.get<{ legalName: string; taxCode: string; address: string; vatPercent: number }>('/api/invoice-settings');
+			seller = { ...s, vatPercent: String(s.vatPercent) };
+			sellerOpen = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function saveSeller(event: SubmitEvent) {
+		event.preventDefault();
+		saving = true;
+		try {
+			await api.put('/api/invoice-settings', { ...seller, vatPercent: Number(seller.vatPercent) });
+			sellerOpen = false;
+			toasts.show(t('invoices.sellerSaved'));
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
+	const columns = $derived([
+		{ id: 'number', label: t('invoices.col.number'), value: (r: Row) => String(r.number).padStart(6, '0'), priority: 'main' as const },
+		{ id: 'buyer', label: t('invoices.col.buyer'), value: (r: Row) => r.buyerName, priority: 'detail' as const },
+		{ id: 'provider', label: t('invoices.col.provider'), value: (r: Row) => `${r.externalSeries} ${r.externalNumber}`.trim(), priority: 'extra' as const },
+		{ id: 'stay', label: t('invoices.col.stay'), value: (r: Row) => r.code, priority: 'extra' as const },
+		{ id: 'issued', label: t('invoices.col.issued'), value: (r: Row) => formatDay(r.issuedAt.slice(0, 10)), priority: 'detail' as const },
+		{ id: 'total', label: t('invoices.col.total'), value: (r: Row) => formatMoney(r.total, r.currency), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'status', label: t('invoices.col.status'), value: (r: Row) => t(`invoices.status.${r.status}`), priority: 'status' as const }
+	]);
+</script>
+
+<svelte:head><title>{t('invoices.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('invoices.title')} note={t('invoices.note')}>
+	{#snippet primary()}{#if canConfigure}<Button variant="secondary" onclick={openSeller}>{t('invoices.seller')}</Button>{/if}{/snippet}
+</PageHeader>
+
+<SearchBox label={t('invoices.search')} bind:value={q} onsearch={(v) => (term = v.trim())} />
+<Segmented
+	options={[
+		{ id: '', label: t('invoices.status.all') },
+		{ id: 'issued', label: t('invoices.status.issued') },
+		{ id: 'voided', label: t('invoices.status.voided') }
+	]}
+	bind:value={status}
+/>
+<FilterChips {chips} onremove={(id) => (id === 'q' ? ((q = ''), (term = '')) : (status = ''))} onclear={() => ((q = ''), (term = ''), (status = ''))} />
+
+<LoadState {loaded} {message} what={t('invoices.title')} onretry={load} />
+
+{#if loaded}
+	<DataTable label={t('invoices.title')} {rows} {columns} rowKey={(r) => r.id} onopen={(r) => goto(`/money/invoices/${r.id}/print`)}>
+		{#snippet cell(row, column)}
+			{#if column.id === 'status'}<StatusBadge tone={row.status === 'issued' ? 'success' : 'neutral'}>{column.value(row)}</StatusBadge>{:else}{column.value(row)}{/if}
+		{/snippet}
+		{#snippet empty()}
+			<EmptyState title={term || status ? t('invoices.noMatchTitle') : t('invoices.emptyTitle')} text={term || status ? t('invoices.noMatch') : t('invoices.emptyText')} />
+		{/snippet}
+	</DataTable>
+{/if}
+
+<SidePanel title={t('invoices.seller')} bind:open={sellerOpen}>
+	<form id="seller-form" class="form" onsubmit={saveSeller}>
+		<p class="muted">{t('invoices.sellerNote')}</p>
+		<Field label={t('invoices.legalName')} bind:value={seller.legalName} autocomplete="organization" />
+		<Field label={t('invoices.taxCode')} bind:value={seller.taxCode} inputmode="numeric" />
+		<Field label={t('invoices.address')} bind:value={seller.address} autocomplete="street-address" />
+		<Field label={t('invoices.vatPercent')} bind:value={seller.vatPercent} inputmode="numeric" />
+		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+	</form>
+	{#snippet actions()}
+		<Button type="submit" form="seller-form" disabled={saving || !seller.legalName.trim() || !seller.taxCode.trim() || !seller.address.trim()}>{t('invoices.sellerSave')}</Button>
+	{/snippet}
+</SidePanel>
+
+<style>
+	p {
+		margin: 0;
+	}
+	.muted {
+		color: var(--color-text-muted);
+	}
+	.form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+</style>

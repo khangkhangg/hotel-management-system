@@ -738,3 +738,30 @@ Changes and reasons:
 3. A guest counts as foreign when the country on the guest is filled and is not Vietnam. Why: the booking form does not always ask for it. A guest with no country is not flagged.
 
 Not done: the document photo cannot be removed once saved. Nothing reads the photo automatically (no scanning, the file input only takes a picture). The export has one fixed column set and no choice of format. Tablet width was not looked at in Neo.
+### Invoices, as front desk, manager and owner (2026-11-27)
+
+Purpose: journey O2 and OP5, a tax invoice for a paid stay. Personas: Lan (front desk) issues, Daniel (manager) and Linh (owner) void, Linh sets the seller details. The legal invoice is made in the provider's portal, so the screen says "Issued outside the app" and the desk types the provider's number and series.
+
+Design system rules, checked one by one:
+
+| Rule | Where | Result |
+| --- | --- | --- |
+| Always 1, lead with the one thing | Stay panel, Money tab: the Invoice block sits under the folio totals and shows one primary action, Issue invoice, or Print and Reprint once issued | pass |
+| Always 2, shared components and layer 2 tokens | `InvoiceBlock.svelte`, the list and the print page use Button, Field, SidePanel, Dialog, DataTable, SearchBox, FilterChips, StatusBadge, PanelSection and tokens only; `tokens.test.ts` passes for the new files | pass |
+| Always 5, money in the hotel currency | `formatMoney` everywhere; VAT and net shown apart on the print view | pass |
+| Always 6, logical CSS | `inline-size`, `text-align: start` and `end`, `padding-block-start` | pass |
+| Always 8 and 9, say what a number is compared with, show the effect | The form shows "Total $120.00, with 8% VAT included" before Issue | pass |
+| Always 10, list search and filters | Money, Invoices: search box, Segmented status filter, removable chips | pass |
+| Form 1, side panel for forms | Buyer form and seller details are side panels; only Void is a dialog, because it is a decision | pass |
+| Form 6, named Save bar, disabled with a reason | "Issue invoice" is disabled until the buyer name and provider number are given, and the reason is written beside it | pass |
+| Form 7, effect before saving | See Always 8 | pass |
+| Avoid 11, disabled buttons with no reason | Void invoice stays disabled until a reason is typed, and the field is labelled | pass |
+| Must not 8, no private data to more roles | Revenue has no Money tab, the invoice routes need the payments permission, and the list shows names the desk already sees | pass |
+| Must not 9, destructive action names its effect | Void asks for a reason and says the number stays used | pass |
+| List 3, a click on the row opens the detail | A row opens the printable invoice | pass |
+| List 7, mobile rows show main text, one supporting line, status | DataTable rows at 390 wide | pass |
+| Detail 1, one main action pinned in the footer | The Stay panel footer is unchanged; the invoice action lives in the Money tab body, because the footer follows the stay's next step | note |
+
+Checks run: `journeys-invoice.spec.ts` (3 actions for the desk, 1280 wide, axe and overflow on the print page, print media hides the menu), seen in the browser at 1280 and 390 wide.
+
+Not done: no check at 744 wide or right to left by eye, no translations (staff screens are English only), the Invoice block does not show on the Stay panel's Booking tab.
