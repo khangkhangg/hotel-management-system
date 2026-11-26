@@ -19,7 +19,7 @@ test('H1 and H2: the next room is on top of My rooms, and one Start and one Mark
 		const page = tuan.page;
 		await countActs(page);
 		await page.goto('/rooms');
-		const first = page.getByRole('region', { name: 'Yours' }).getByRole('row').nth(1);
+		const first = page.getByRole('region', { name: 'Yours' }).getByRole('listitem').first();
 		await expect(first).toContainText(room.number); // H1: the room to do next is the first row, with no click to find it
 		await resetActs(page);
 		await first.getByRole('button', { name: 'Start' }).click();
@@ -33,20 +33,21 @@ test('H1 and H2: the next room is on top of My rooms, and one Start and one Mark
 	}
 });
 
-test('H4: a broken lamp is reported from the room row in 2 actions, and the room shows on the issues list', async ({ browser, baseURL }) => {
+test('H4: a broken lamp is reported from the room in 3 actions, and the room shows on the issues list', async ({ browser, baseURL }) => {
 	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
 	const page = tuan.page;
 	try {
 		await countActs(page);
 		await page.goto('/rooms');
 		await resetActs(page);
-		await page.getByRole('link', { name: 'Report problem 104' }).click();
+		await page.getByRole('button', { name: /^104\b/ }).click(); // the room opens, the other actions wait in it
+		await page.getByRole('dialog', { name: 'Room 104' }).getByRole('button', { name: 'Report problem' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Report a problem' });
 		await dialog.getByLabel('Problem').fill('Bedside lamp broken');
 		await dialog.getByRole('button', { name: 'Report problem' }).click();
 		await expect(page.getByText('Problem reported.')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Bedside lamp broken/ })).toBeVisible();
-		await expectWithin(page, 2, 'H4');
+		await expectWithin(page, 3, 'H4');
 		await expectCleanScreen(page, 'H4');
 	} finally {
 		await tuan.ctx.close();

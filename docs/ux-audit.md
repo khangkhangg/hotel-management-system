@@ -685,3 +685,21 @@ What was built, and what a look at it found.
 - Rooms: the wrong "Arrival today" badge is fixed in the API (a guest who has arrived and left is not an arrival). "To clean (n)" lists only rooms that need cleaning and are not already in "Cleaning today"; the rest are under "Other rooms (n)". Each room is on the screen once. A manager gives a room to a housekeeper from a select in the row; the housekeeper sees "Yours" and those rooms first, then rooms nobody has, and not other people's.
 - Walk-in (F5): "Book and check in" in the new booking dialog books, takes the first ready room and checks in. The journey test allows 2 actions plus typing and uses 2. When the arrival is today it is the main button and "Create booking" is quieter. A hint in a panel footer now takes its own line above the buttons.
 Not done in phase 2: Today for the manager and the owner (their home is still Overview); the day list for tablet; housekeeping "report a problem with a photo"; the old `/arrivals` screen is still used by the manager and owner menus; Rooms still shows five filled "Mark clean" buttons.
+
+### Rooms as housekeeping and owner at 390 (2026-11-27)
+Purpose: ready rooms in the right order (personas: Rooms, H: ready rooms in the right order).
+Role and actions: housekeeping, 1 action per room (Start, Mark clean, Inspect); owner and manager also assign, hold and report.
+Visual gate: fail before, pass after (Neo screenshots at 390 sent to the owner).
+Design system rules: Sizes Mobile list (stacked rows, 2 lines, badge right): fail before, pass after. List 3 (tap opens the detail): fail before, pass after. List 7 (mobile rows show nothing else): fail before, pass after. Cards 4 to 7 (badge, at most 2 lines, one action, same footer): fail before (up to 3 actions), pass after. Avoid 1 (no cards for long lists): fail before for Other rooms, pass after (rows). Always 1 (the one thing leads): fail before, pass after (first room is the one primary button). Detail 1 (main action pinned, others in a labelled block): pass.
+Findings:
+1. Every room was a box of 3 to 4 equal full-width controls, including selects (slows the task, severity high).
+2. Nothing marked which room to do first.
+Changes:
+1. Work rooms are cards with one action; the long list is two-line rows. Why: a housekeeper on a phone reads one thing per room.
+2. A tap on any card or row opens the room with the other actions (assign, service hold, needs inspection, report) in an "Other actions" block. Why: List 3 and Detail 1.
+3. The first room to clean takes the primary style. Why: Always 1.
+4. Report a problem from a room is now 3 actions (room, Report problem, send), matching the 3 steps in docs/journeys.md H4.
+Not done: tablet (640 to 1023) still shows the table with a More menu in the actions column; not looked at in Neo at 744.
+
+### Account and header (2026-11-27)
+Changes: the sign-out icon left the header; the account (initials, name, role, text Sign out) sits at the sidebar foot and at the end of the phone More sheet. Why: a lone logout icon invites a mis-tap and says nothing; the header keeps the hotel, search, Help and the bell.

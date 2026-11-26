@@ -7,7 +7,7 @@
 </script>
 
 {#if compact}
-	<button type="button" class="avatar" aria-label={name} onclick={onexpand}>{initials}</button>
+	<button type="button" class="avatar" onclick={onexpand}><span aria-hidden="true">{initials}</span><span class="visually-hidden">{name}</span></button>
 {:else}
 	<div class="account">
 		<span class="avatar" aria-hidden="true">{initials}</span>

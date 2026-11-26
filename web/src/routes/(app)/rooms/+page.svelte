@@ -13,6 +13,8 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
+	import { goto } from '$app/navigation';
 	import { splitRooms } from '#lib/housekeeping/rooms.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -163,9 +165,24 @@
 	const me = $derived(session.current?.user.id ?? '');
 	const groups = $derived(yoursAndRest(tasks, me, session.effectiveRole ?? ''));
 	// A housekeeper's one filled button is the next room to clean. Managers already have Add room.
-	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id);
 	const taskLine = (x: Task): Line => ({ id: x.id, roomId: x.roomId, number: x.roomNumber, type: x.roomType, floor: x.floor, arrival: x.arrivalToday, mine: x.assignedTo === me, roomStatus: x.roomStatus, status: statusWord(x.status), tone: taskTones[x.status] ?? 'neutral', task: x });
 	const roomLine = (r: Room): Line => ({ id: r.id, roomId: r.id, number: r.number, type: types.find((x) => x.id === r.roomTypeId)?.name ?? '', floor: r.floor, arrival: false, mine: false, status: statusWord(r.status), tone: tones[r.status as keyof typeof tones] ?? 'neutral' });
+	// The phone and tablet keep one main button per room; the rest waits behind More.
+	function moreItems(r: Line, assignable: boolean) {
+		const items: { label: string; onclick: () => void }[] = [];
+		if (assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t('rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
+		if (r.task || r.status === 'Dirty' || r.status === 'Inspect') for (const h of ['', 'dnd', 'refused']) if (h !== holdOf(r.roomId)) items.push({ label: holdWord(h), onclick: () => setHold(r, h) });
+		if (r.status === 'Dirty') items.push({ label: t('rooms.inspect'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect') });
+		if (r.status === 'Clean') items.push({ label: t('rooms.dirty'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty') });
+		items.push({ label: t('rooms.report'), onclick: () => goto(`/issues?room=${r.roomId}`) });
+		return items;
+	}
+	let pickedId = $state<string | null>(null);
+	let panelOpen = $state(false);
+	function open(r: Line) {
+		pickedId = r.id;
+		panelOpen = true;
+	}
 	const columns = (assignable: boolean) => [
 		{ id: 'room', label: t('rooms.number'), value: (r: Line) => r.number, priority: 'main' as const },
 		{ id: 'type', label: t('booking.roomType'), value: (r: Line) => `${r.type}, ${t('rooms.floor', { floor: r.floor })}`, priority: 'detail' as const },
@@ -174,6 +191,9 @@
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const split = $derived(splitRooms(rooms, tasks));
+	const allLines = $derived([...groups.yours.map(taskLine), ...groups.rest.map(taskLine), ...split.toClean.map(roomLine), ...split.others.map(roomLine)]);
+	const picked = $derived(allLines.find((l) => l.id === pickedId));
+	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id ?? split.toClean.map(roomLine)[0]?.id);
 	// A manager gives a room to a housekeeper; the housekeeper then sees it first on their phone.
 	$effect(() => {
 		if (!canSetUp) return;
@@ -211,8 +231,49 @@
 <OfflineBanner />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
 
-{#snippet roomTable(list: Line[], label: string, assignable = false)}
-	<DataTable {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
+{#snippet mainAction(r: Line, single = false)}
+		{#if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{#if r.task}
+			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{:else}
+			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.status === 'Dirty' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.status === 'Clean' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{/if}
+{/snippet}
+
+{#snippet phoneList(list: Line[], assignable: boolean, work: boolean)}
+	{#if work}
+		<ul class="cards">
+			{#each list as r (r.id)}
+				<li class="card">
+					<button type="button" class="peek" onclick={() => open(r)}>
+						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge></span>
+						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
+						{#if r.arrival}<span class="line due">{t('rooms.arrivalToday')}</span>{:else if holdOf(r.roomId)}<span class="line due">{holdWord(holdOf(r.roomId))}</span>{/if}
+					</button>
+					<div class="foot">{@render mainAction(r, true)}</div>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<ul class="rows">
+			{#each list as r (r.id)}
+				<li>
+					<button type="button" class="rowbtn" onclick={() => open(r)}>
+						<span class="main"><strong>{r.number}</strong><span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}{#if holdOf(r.roomId)} · {holdWord(holdOf(r.roomId))}{/if}</span></span>
+						<StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/snippet}
+
+{#snippet roomTable(list: Line[], label: string, assignable = false, work = true)}
+	<div class="phone">{@render phoneList(list, assignable, work)}</div>
+	<div class="wide"><DataTable {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
 		{#snippet cell(r, column)}
 			{#if column.id === 'room'}
 				<span class="room"><strong>{r.number}</strong>
@@ -227,23 +288,16 @@
 				<span class="assignee"><Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} /></span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
-					{#if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant="secondary" onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-					{#if r.task}
-						{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-						{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-					{:else}
-						{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-						{#if r.status === 'Dirty'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-						{#if r.status === 'Clean'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-					{/if}
-					{#if r.task || r.status === 'Dirty' || r.status === 'Inspect'}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
-					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
+					{@render mainAction(r)}
+					<span class="deskonly">{#if r.task || r.status === 'Dirty' || r.status === 'Inspect'}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
+					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button></span>
+					<span class="phoneonly"><MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
 				</span>
 			{:else}
 				{column.value(r)}
 			{/if}
 		{/snippet}
-	</DataTable>
+	</DataTable></div>
 {/snippet}
 
 {#if loaded && rooms.length === 0}
@@ -270,10 +324,24 @@
 		<p class="muted">{t('rooms.allClean')}</p>
 	{/if}
 	{#if split.others.length}
-		<h2>{t('rooms.others', { n: split.others.length })}</h2>
+		<h2>{t('rooms.others', { n: split.others.length }), false, false}</h2>
 		{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }))}
 	{/if}
 {/if}
+
+<SidePanel title={t('rooms.roomN', { n: picked?.number ?? '' })} bind:open={panelOpen} onclose={() => (pickedId = null)}>
+	{#snippet meta()}{#if picked}<StatusBadge tone={picked.tone as 'neutral'}>{picked.status === 'Inspect' ? t('inspect.status') : picked.status}</StatusBadge>{/if}{/snippet}
+	{#if picked}
+		<p class="muted">{columns(true).find((c) => c.id === 'type')!.value(picked)}{#if picked.arrival} · {t('rooms.arrivalToday')}{/if}</p>
+		<h3 class="other">{t('rooms.otherActions')}</h3>
+		<ul class="rows plain">
+			{#each moreItems(picked, true) as item (item.label)}
+				<li><button type="button" class="rowbtn" onclick={() => { item.onclick(); panelOpen = false; }}>{item.label}</button></li>
+			{/each}
+		</ul>
+	{/if}
+	{#snippet actions()}{#if picked}<div class="panelmain" role="presentation" onclick={() => (panelOpen = false)}>{@render mainAction(picked, true)}</div>{/if}{/snippet}
+</SidePanel>
 
 <SidePanel title={t('rooms.addType')} bind:open={typeOpen}>
 	<form id="type-form" class="stack" onsubmit={addType}>
@@ -331,26 +399,146 @@
 	}
 	.actions {
 		display: flex;
-		flex-direction: column;
+		align-items: center;
 		gap: var(--gap-related);
 		inline-size: 100%;
 	}
-	/* Under 1024px: a stack of full-width 44px buttons, so a narrow cell never wraps them raggedly. */
-	.actions :global(.button.button) {
+	/* Under 1024px one main button fills the row and the rest sits behind More. */
+	.actions :global(.button.button:not(.menu .button)) {
+		flex: 1;
+		block-size: var(--control-height);
+		min-block-size: var(--control-height);
+	}
+	.phone {
+		display: block;
+	}
+	.wide {
+		display: none;
+	}
+	@media (width >= 640px) {
+		.phone {
+			display: none;
+		}
+		.wide {
+			display: block;
+		}
+	}
+	.cards,
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.cards {
+		display: grid;
+		gap: var(--gap-related);
+	}
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		padding: var(--space-4);
+		background: var(--color-surface);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+	}
+	.peek,
+	.rowbtn {
+		display: flex;
+		inline-size: 100%;
+		border: 0;
+		background: none;
+		color: var(--color-text);
+		font: var(--font-body);
+		text-align: start;
+		cursor: pointer;
+	}
+	.peek {
+		flex-direction: column;
+		gap: var(--gap-tight);
+		padding: 0;
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
+	.head strong,
+	.main strong {
+		font: var(--font-heading);
+	}
+	.line {
+		color: var(--color-text-muted);
+	}
+	.due {
+		color: var(--color-text);
+		font: var(--font-body-strong);
+	}
+	.foot :global(.button.button) {
 		inline-size: 100%;
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}
+	.rows {
+		background: var(--color-surface);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		overflow: hidden;
+	}
+	.rows li + li {
+		border-block-start: var(--border-width) solid var(--color-divider);
+	}
+	.rowbtn {
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		min-block-size: 52px;
+		padding: var(--space-2) var(--space-4);
+	}
+	.main {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+	}
+	.rows.plain {
+		border: 0;
+	}
+	.other {
+		margin: var(--gap-group) 0 var(--gap-related);
+		font: var(--font-label);
+		color: var(--color-text-subtle);
+	}
+	.panelmain {
+		display: contents;
+	}
+	.deskonly {
+		display: none;
+	}
+	.phoneonly {
+		display: contents;
+	}
+	:global(td:has(> .assignee)) {
+		display: none;
+	}
 	@media (width >= 1024px) {
 		.actions {
-			flex-direction: row;
 			justify-content: flex-end;
 			inline-size: auto;
 		}
 		.actions :global(.button.button) {
-			inline-size: auto;
+			flex: none;
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);
+		}
+		.deskonly {
+			display: contents;
+		}
+		.phoneonly {
+			display: none;
+		}
+		:global(td:has(> .assignee)) {
+			display: table-cell;
 		}
 	}
 	.assignee {
