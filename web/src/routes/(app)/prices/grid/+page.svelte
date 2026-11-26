@@ -146,7 +146,7 @@
 		<EmptyState title={t('priceGrid.title')} text={t('priceGrid.empty')}>
 			{#snippet action()}<Button variant="secondary" href="/prices/plans">{t('priceGrid.emptyAction')}</Button>{/snippet}
 		</EmptyState>
-	{:else}
+	{:else if loaded}
 		<Section title={t('priceGrid.gridLabel')} note={t('priceGrid.help')}>
 			{#snippet actions()}
 				<Button variant="quiet" icon="left" onclick={() => move(-DAYS)}>{t('priceGrid.earlier')}</Button>
