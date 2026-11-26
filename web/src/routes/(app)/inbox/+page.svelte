@@ -52,7 +52,7 @@
 			api.get<ChangeRequest[]>('/api/change-requests')
 		]);
 		const ok = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
-		if ([th, rv, al, rq].every((r) => r.status === 'rejected')) failure = errorText((th as PromiseRejectedResult).reason);
+		if ([th, al, rq].every((r) => r.status === 'rejected')) failure = errorText((th as PromiseRejectedResult).reason);
 		else failure = '';
 		items = buildInbox({ threads: ok(th), reviews: ok(rv), alerts: ok(al), requests: ok(rq) });
 		loaded = true;

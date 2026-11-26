@@ -50,11 +50,10 @@
 			yesterday = Object.values(before.totals).reduce((a, b) => a + b, 0);
 			const cal = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
+			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
 			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
 			message = errorText(e);
-		} finally {
-			loaded = true; // after every figure is in (or one failed), so the tiles do not change under the reader
 		}
 	}
 	$effect(() => {
