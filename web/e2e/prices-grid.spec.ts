@@ -13,7 +13,7 @@ test('a revenue manager picks nights on the grid and sees the effect before savi
 
 	// Two nights of the first room type: a click, then shift and click.
 	const cells = page.getByRole('button', { name: /^Deluxe, .*\$\d+/ });
-	const was = ((await cells.nth(1).getAttribute('aria-label')) ?? '').match(/\$([\d.]+)/)![1];
+	const was = ((await cells.nth(1).textContent()) ?? '').match(/\$([\d.]+)/)![1];
 	await cells.nth(1).click();
 	await cells.nth(3).click({ modifiers: ['Shift'] });
 	await expect(page.getByRole('status').filter({ hasText: '3 selected' })).toBeVisible();

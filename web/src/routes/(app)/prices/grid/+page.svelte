@@ -161,7 +161,7 @@
 				<table aria-label={t('priceGrid.gridLabel')}>
 					<thead>
 						<tr>
-							<th scope="col" class="corner"></th>
+							<th scope="col" class="corner"><span class="visually-hidden">{t('priceGrid.corner')}</span></th>
 							{#each days as d (d)}
 								<th scope="col" class:weekend={isWeekend(d)}>
 									<div class="head"><span>{weekday(d)}</span><strong>{formatDay(d)}</strong></div>
@@ -173,8 +173,8 @@
 						{#each rows as row, r (row.ratePlanId)}
 							<tr>
 								<th scope="row" class="corner">
-									<button type="button" class="head name" aria-label={t('priceGrid.rowSelect', { name: `${row.roomType}, ${row.ratePlanName}` })} onclick={() => selectRow(r)}>
-										<strong>{row.roomType}</strong><span>{row.ratePlanName}</span>
+									<button type="button" class="head name" onclick={() => selectRow(r)}>
+										<strong>{row.roomType}</strong> <span>{row.ratePlanName}</span> <span class="visually-hidden">{t('priceGrid.rowSelect')}</span>
 									</button>
 								</th>
 								{#each row.days as day, c (day.date)}
@@ -185,13 +185,13 @@
 											class="cell"
 											class:on
 											aria-pressed={on}
-											aria-label={t('priceGrid.cell', { room: row.roomType, date: formatDay(day.date), price: day.price === null ? t('priceGrid.noPrice') : plainMoney(day.price, currency), sold: day.sold, total: day.total })}
 											onpointerdown={(e) => down(e, r, c)}
 											onpointerenter={() => over(r, c)}
 											onclick={(e) => e.detail === 0 && toggle(r, c)}
 										>
-											<span class="p">{day.price === null ? t('priceGrid.noPrice') : plainMoney(day.price, currency)}</span>
-											<span class="s">{day.closed ? t('priceGrid.closed') : `${day.sold}/${day.total}`}</span>
+											<span class="visually-hidden">{t('priceGrid.cell', { room: row.roomType, date: formatDay(day.date), price: day.price === null ? t('priceGrid.noPrice') : plainMoney(day.price, currency), sold: day.sold, total: day.total })}</span>
+											<span class="p" aria-hidden="true">{day.price === null ? t('priceGrid.noPrice') : plainMoney(day.price, currency)}</span>
+											<span class="s" aria-hidden="true">{day.closed ? t('priceGrid.closed') : `${day.sold}/${day.total}`}</span>
 										</button>
 									</td>
 								{/each}
@@ -260,6 +260,7 @@
 		gap: var(--gap-section);
 	}
 	.scroll {
+		position: relative; /* the hidden row labels are absolute, so the box must hold them or they widen the page in right to left */
 		overflow: auto;
 		max-block-size: 70vh;
 		border: var(--border-width) solid var(--color-border);
