@@ -78,8 +78,8 @@ describe('tabs', () => {
 	});
 
 	test('Setup tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Booking site', 'Site content', 'Branding', 'Channels', 'Automatic actions', 'Chain plans']);
-		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Channels', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Check-out rules', 'Booking site', 'Site content', 'Branding', 'Channels', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Check-out rules', 'Channels', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
 	});

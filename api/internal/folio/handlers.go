@@ -65,6 +65,10 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/refunds/{id}/reject", one(http.MethodPost, h.decide(false), access.RefundsApprove))
 	mux.HandleFunc("/api/payments", one(http.MethodGet, h.listPayments, access.PaymentsTake))
 	mux.HandleFunc("/api/reservations/{id}/check-out-preview", one(http.MethodGet, h.lateCheckOutPreview, access.CheckIn))
+	mux.HandleFunc("/api/checkout-rules", route(
+		map[string]http.HandlerFunc{http.MethodGet: h.getCheckOutRules, http.MethodPut: h.putCheckOutRules},
+		map[string][]access.Permission{http.MethodGet: {access.RefundsApprove}, http.MethodPut: {access.RefundsApprove}}))
+	mux.HandleFunc("/api/reservations/{id}/waive-late-fee", one(http.MethodPost, h.waiveLateFee, access.RefundsApprove))
 	mux.HandleFunc("/api/reservations/{id}/cancel-preview", one(http.MethodGet, h.cancelPreview, access.ReservationsEdit))
 	mux.HandleFunc("/api/end-of-day", one(http.MethodGet, h.endOfDay, access.PaymentsTake))
 	mux.HandleFunc("/api/end-of-day/close", one(http.MethodPost, h.closeDay, access.PaymentsTake))

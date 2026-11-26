@@ -37,6 +37,8 @@ test('F14 and M6: the desk counts the cash, explains a difference and closes the
 	await expect(page.getByText('1 refund is still waiting for a manager.')).toBeVisible();
 	const close = page.getByRole('button', { name: 'Close day' });
 	await expect(close).toBeDisabled();
+	await expect(page.getByText('Enter the cash you counted.')).toBeVisible(); // a disabled button says why
+	await expect(page.getByText(/Taken counts every payment method/)).toBeVisible();
 	await page.getByLabel('Counted cash').fill('45.00');
 	await expect(page.getByText('Short by $5.00.')).toBeVisible();
 	await expect(close).toBeDisabled(); // a difference needs a note

@@ -91,6 +91,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
 		tab('checklist', 'Checklist', '/setup', om),
 		tab('staff', 'Staff', '/setup/staff', om),
 		tab('activity', 'Activity', '/setup/activity', om),
+		tab('checkout-rules', 'Check-out rules', '/setup/checkout-rules', om),
 		tab('booking-site', 'Booking site', '/setup/booking-site', ['owner']),
 		tab('site-content', 'Site content', '/setup/site-content', ['owner']),
 		tab('branding', 'Branding', '/setup/branding', ['owner']),

@@ -234,7 +234,7 @@
 						{#if r.status === 'Clean'}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 					{/if}
 					{#if r.task || r.status === 'Dirty' || r.status === 'Inspect'}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
-					<Button variant="quiet" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
+					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>
 				</span>
 			{:else}
 				{column.value(r)}

@@ -121,3 +121,37 @@ func TestLateCheckOutShowsAndChargesTheFee(t *testing.T) {
 		t.Fatalf("folio after late check-out: %+v", f)
 	}
 }
+
+func TestCheckOutRulesAndPerBookingWaiver(t *testing.T) {
+	h := newHotel(t)
+	h.desk.Do("GET", "/api/checkout-rules", &h.prop, "").Want(t, 403)
+	h.mgr.Do("PUT", "/api/checkout-rules", &h.prop, `{"cutoff":"25:00","fee":10}`).Want(t, 400)
+	h.mgr.Do("PUT", "/api/checkout-rules", &h.prop, `{"cutoff":"11:00","fee":3000}`).Want(t, 204)
+	var rules struct {
+		Cutoff string `json:"cutoff"`
+		Fee    int64  `json:"fee"`
+	}
+	must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/checkout-rules", &h.prop, "").Want(t, 200).Body), &rules))
+	if rules.Cutoff != "11:00" || rules.Fee != 3000 {
+		t.Fatalf("rules %+v", rules)
+	}
+
+	res := h.reservation()
+	h.desk.Do("POST", "/api/reservations/"+res+"/waive-late-fee", &h.prop, `{"reason":"Flight delayed"}`).Want(t, 403)
+	h.mgr.Do("POST", "/api/reservations/"+res+"/waive-late-fee", &h.prop, `{"reason":" "}`).Want(t, 400)
+	h.mgr.Do("POST", "/api/reservations/"+res+"/waive-late-fee", &h.prop, `{"reason":"Flight delayed"}`).Want(t, 204)
+
+	h.mgr.Do("POST", "/api/reservations/"+res+"/assign", &h.prop, fmt.Sprintf(`{"roomId":%q}`, h.roomID())).Want(t, 204)
+	h.w.Advance(17 * 24 * time.Hour)
+	h.desk.Do("POST", "/api/reservations/"+res+"/check-in", &h.prop, "").Want(t, 204)
+	h.w.Advance(2*24*time.Hour + 4*time.Hour) // well after the cut-off on the departure day
+	var v struct{ Late, Waived bool }
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/reservations/"+res+"/check-out-preview", &h.prop, "").Want(t, 200).Body), &v))
+	if v.Late || !v.Waived {
+		t.Fatalf("preview %+v", v)
+	}
+	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, "").Want(t, 204)
+	if f := h.folio(h.desk, res); len(f.Lines) != 2 {
+		t.Fatalf("a waived fee must not reach the folio: %+v", f)
+	}
+}

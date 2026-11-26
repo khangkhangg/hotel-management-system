@@ -44,7 +44,11 @@
 	});
 	const difference = $derived(data && countedAmount !== null ? countedAmount - data.expectedCash : null);
 	const money = (n: number) => formatMoney(n, data?.currency ?? 'USD');
-	const canClose = $derived(!busy && countedAmount !== null && (difference === 0 || note.trim() !== ''));
+	// Why the Close day button is off, in words, so it is never disabled for an unstated reason.
+	const closeWhy = $derived(
+		day > session.today ? t('endOfDay.whyDayOpen') : countedAmount === null ? t('endOfDay.whyCounted') : difference !== 0 && !note.trim() ? t('endOfDay.whyNote') : ''
+	);
+	const canClose = $derived(!busy && closeWhy === '');
 
 	async function load() {
 		message = '';
@@ -116,6 +120,8 @@
 		</DataTable>
 	</Section>
 
+	<p class="muted">{t('endOfDay.figuresNote')}</p>
+
 	<Section title={t('endOfDay.cashTitle')}>
 		<div class="tiles">
 			<StatTile label={t('endOfDay.expected')} value={money(data.expectedCash)} note={t('endOfDay.expectedNote')} />
@@ -148,7 +154,10 @@
 					</p>
 					{#if difference !== 0}<Field label={t('endOfDay.differenceNote')} bind:value={note} />{/if}
 				{/if}
-				<div class="actions"><Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button></div>
+				<div class="actions">
+					<Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button>
+					{#if closeWhy}<p class="muted">{closeWhy}</p>{/if}
+				</div>
 			</form>
 		{/if}
 	</Section>

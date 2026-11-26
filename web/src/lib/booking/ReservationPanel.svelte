@@ -42,6 +42,19 @@
 	type CancelFee = { free: boolean; what: string; fee: number; paid: number; owed: number; refund: number };
 	let cancelFee = $state<CancelFee | 'failed' | null>(null);
 	let lateFee = $state<{ fee: number; cutoff: string } | null>(null);
+	let waiveReason = $state('');
+	const canWaive = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	async function waiveAndCheckOut() {
+		try {
+			await api.post(`/api/reservations/${id}/waive-late-fee`, { reason: waiveReason.trim() });
+		} catch (e) {
+			message = errorText(e);
+			return;
+		}
+		lateFee = null;
+		waiveReason = '';
+		void run('check-out', undefined, t('lateFee.waived'));
+	}
 
 	// The dialogs show what the policy charges before anything is confirmed.
 	function openCancel() {
@@ -440,6 +453,10 @@
 {#if lateFee}
 	<Dialog title={t('lateFee.title', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (lateFee = null)}>
 		<p class="due-line">{t('lateFee.late', { cutoff: lateFee.cutoff, fee: money(lateFee.fee) })}</p>
+		{#if canWaive}
+			<Field label={t('lateFee.waiveReason')} bind:value={waiveReason} />
+			{#if !waiveReason.trim()}<p class="muted">{t('lateFee.waiveNeeded')}</p>{/if}
+		{/if}
 		{#snippet actions()}
 			<Button
 				onclick={() => {
@@ -448,6 +465,7 @@
 					void run('check-out', undefined, t('lateFee.done', { fee: money(fee) }));
 				}}>{t('lateFee.confirm', { fee: money(lateFee?.fee ?? 0) })}</Button
 			>
+			{#if canWaive}<Button variant="secondary" disabled={!waiveReason.trim()} onclick={waiveAndCheckOut}>{t('lateFee.waive')}</Button>{/if}
 			<Button variant="secondary" onclick={() => (lateFee = null)}>{t('lateFee.keep')}</Button>
 		{/snippet}
 	</Dialog>

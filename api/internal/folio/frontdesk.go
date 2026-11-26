@@ -48,22 +48,23 @@ type LateCheckOut struct {
 	Fee      int64  `json:"fee"`
 	Cutoff   string `json:"cutoff"`
 	Currency string `json:"currency"`
+	Waived   bool   `json:"waived"` // a manager waived the fee for this booking
 }
 
 // LateCheckOutFee is late when the guest leaves after the cut-off on the departure day, or on a later day.
 func LateCheckOutFee(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUID, now time.Time) (v LateCheckOut, err error) {
 	var dep *time.Time
-	if err = tx.QueryRow(ctx, `select to_char(p.checkout_cutoff, 'HH24:MI'), p.late_checkout_fee, p.currency,
+	if err = tx.QueryRow(ctx, `select to_char(p.checkout_cutoff, 'HH24:MI'), p.late_checkout_fee, p.currency, r.late_fee_waived_reason is not null,
 		(select max(upper(rr.stay)) from reservation_room rr where rr.reservation_id = r.id and rr.active)
 		from reservation r join property p on p.id = r.property_id where r.id = $1 and r.property_id = $2`,
-		reservationID, propertyID).Scan(&v.Cutoff, &v.Fee, &v.Currency, &dep); err != nil {
+		reservationID, propertyID).Scan(&v.Cutoff, &v.Fee, &v.Currency, &v.Waived, &dep); err != nil {
 		return v, ErrNotFound
 	}
 	day, clock, _, err := hotelDay(ctx, tx, propertyID, now)
 	if err != nil || dep == nil {
 		return v, err
 	}
-	v.Late = v.Fee > 0 && (day.After(*dep) || day.Equal(*dep) && clock > v.Cutoff)
+	v.Late = v.Fee > 0 && !v.Waived && (day.After(*dep) || day.Equal(*dep) && clock > v.Cutoff)
 	if !v.Late {
 		v.Fee = 0
 	}
