@@ -66,6 +66,7 @@
 
 <style>
 	.wrap {
+		position: relative; /* keeps the visually hidden header labels inside the scroll box, so they cannot widen the page */
 		overflow-x: auto;
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-card);

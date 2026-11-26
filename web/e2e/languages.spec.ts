@@ -59,7 +59,12 @@ async function clipped(page: Page) {
 }
 
 async function check(page: Page, where: string, grow: number) {
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where} scrolls sideways`).toBe(true);
+	const side = await page.evaluate(() => {
+		const w = document.documentElement.clientWidth;
+		const culprits = [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > w + 1).slice(0, 5).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)} ${(e.textContent ?? '').trim().slice(0, 30)}`);
+		return { ok: document.documentElement.scrollWidth <= w, culprits };
+	});
+	expect(side.ok, `${where} scrolls sideways: ${side.culprits.join(' | ')}`).toBe(true);
 	expect(await clipped(page), `${where} cuts button text`).toEqual([]);
 	// Longer visible text no longer matches the English aria-label, which a real translation would change too.
 	const result = await new AxeBuilder({ page }).disableRules(grow ? ['label-content-name-mismatch'] : []).analyze();
