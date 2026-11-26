@@ -45,9 +45,16 @@ test('one room type at a time: picking in another row starts a new selection', a
 	await expect(page.getByRole('status').filter({ hasText: '1 selected' })).toBeVisible();
 });
 
+test('the grid tab has no second Grid and Suggestions switch under the tab bar', async ({ page }) => {
+	await page.request.get('/api/test/login?email=rita@hotel.com');
+	await page.goto('/prices/grid');
+	await expect(page.getByRole('button', { name: /^Deluxe, .*\$\d+/ }).first()).toBeVisible();
+	await expect(page.getByText(/^Suggestions \(\d+\)$/)).toHaveCount(0);
+});
+
 test('suggestions show their reason, and the checked ones apply together', async ({ page }) => {
 	await page.request.get('/api/test/login?email=rita@hotel.com');
-	await page.goto('/rates/grid?view=suggestions');
+	await page.goto('/prices/suggestions');
 	await expect(page.getByText(/Guard rail: applying keeps every price between the minimum and maximum/)).toBeVisible();
 	await expect(page.getByText(/Occupancy is \d+ percent/).first()).toBeVisible();
 	await expect(page.getByText(/\d+ of \d+ checked: .*revenue at current bookings/)).toBeVisible();

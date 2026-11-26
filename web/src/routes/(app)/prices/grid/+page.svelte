@@ -7,29 +7,23 @@
 	import { session } from '#lib/session.svelte.ts';
 	import ChannelRow from '#lib/prices/ChannelRow.svelte';
 	import {
-		cellKey, changes, effect as effectOf, effectLine, groupRuns, plainMoney, rectangle, signedMoney, suggestionEffect,
-		type Cell, type Row, type Suggestion
+		cellKey, changes, effect as effectOf, effectLine, plainMoney, rectangle,
+		type Cell, type Row
 	} from '#lib/prices/grid.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import Checkbox from '#lib/ui/Checkbox.svelte';
-	import DataTable from '#lib/ui/DataTable.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Section from '#lib/ui/Section.svelte';
-	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
-	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	const DAYS = 14;
 	const currency = $derived(session.currency);
 
-	let view = $state(page.url.searchParams.get('view') === 'suggestions' ? 'suggestions' : 'grid');
 	let from = $state(session.today);
 	let rows = $state<Row[]>([]);
-	let suggestions = $state<Suggestion[]>([]);
 	let loaded = $state(false);
 	let message = $state('');
 	let busy = $state(false);
@@ -51,13 +45,7 @@
 
 	async function load() {
 		try {
-			const [g, s] = await Promise.all([
-				api.get<Row[]>(`/api/price-grid?from=${from}&to=${addDays(from, DAYS)}`),
-				api.get<Suggestion[]>('/api/price-suggestions?days=30')
-			]);
-			rows = g;
-			suggestions = s;
-			checked = Object.fromEntries(groupRuns(s).map((x) => [x.key, true])); // every line starts checked
+			rows = await api.get<Row[]>(`/api/price-grid?from=${from}&to=${addDays(from, DAYS)}`);
 		} catch (e) {
 			message = errorText(e);
 		} finally {
@@ -138,39 +126,6 @@
 		}
 	}
 
-	// Suggestions: one line per run of nights, all checked to start with.
-	let checked = $state<Record<string, boolean>>({});
-	const groups = $derived(groupRuns(suggestions));
-	const picked = $derived(groups.filter((g) => checked[g.key]));
-	const pickedNights = $derived(picked.flatMap((g) => g.nights));
-	const limitRows = $derived(
-		[...new Map(rows.map((r) => [r.roomTypeId, r])).values()].map((r) => ({
-			type: r.roomType,
-			none: r.floor === null && r.ceiling === null,
-			floor: r.floor === null ? t('suggest.noLimit') : plainMoney(r.floor, currency),
-			ceiling: r.ceiling === null ? t('suggest.noLimit') : plainMoney(r.ceiling, currency)
-		}))
-	);
-
-	async function apply() {
-		busy = true;
-		message = '';
-		try {
-			await api.post('/api/price-suggestions/apply', { changes: pickedNights.map((s) => ({ ratePlanId: s.ratePlanId, date: s.date, price: s.price })) });
-			toasts.show(t('suggest.applied', { nights: t(pickedNights.length === 1 ? 'priceGrid.nights.one' : 'priceGrid.nights.many', { n: pickedNights.length }) }));
-			await load();
-		} catch (e) {
-			message = errorText(e);
-		} finally {
-			busy = false;
-		}
-	}
-
-	const columns = [
-		{ id: 'nights', label: t('suggest.colNights'), value: (g: ReturnType<typeof groupRuns>[number]) => g.roomType, priority: 'main' as const },
-		{ id: 'price', label: t('suggest.colPrice'), value: (g: ReturnType<typeof groupRuns>[number]) => t('suggest.change', { now: plainMoney(g.current, currency), next: plainMoney(g.price, currency) }), priority: 'status' as const, align: 'end' as const },
-		{ id: 'why', label: t('suggest.colWhy'), value: (g: ReturnType<typeof groupRuns>[number]) => g.reasons.join(' '), priority: 'detail' as const }
-	];
 </script>
 
 <svelte:head><title>{t('priceGrid.title')} · {t('app.name')}</title></svelte:head>
@@ -178,11 +133,7 @@
 
 <PageHeader title={t('priceGrid.title')} note={t('priceGrid.note')}>
 	{#snippet primary()}
-		{#if view === 'grid'}
-			<Button icon="tag" disabled={selected.size === 0} onclick={openPanel}>{t('priceGrid.edit')}</Button>
-		{:else}
-			<Button icon="check" disabled={busy || picked.length === 0} onclick={apply}>{t('suggest.apply', { n: picked.length })}</Button>
-		{/if}
+					<Button icon="tag" disabled={selected.size === 0} onclick={openPanel}>{t('priceGrid.edit')}</Button>
 	{/snippet}
 </PageHeader>
 
@@ -190,19 +141,11 @@
 	{#if message && !open}<p class="notice danger" role="alert">{message}</p>{/if}
 	<ChannelRow problemsOnly />
 
-	<Segmented
-		options={[
-			{ id: 'grid', label: t('priceGrid.viewGrid') },
-			{ id: 'suggestions', label: t('priceGrid.viewSuggestions', { n: groups.length }) }
-		]}
-		bind:value={view}
-	/>
-
 	{#if loaded && rows.length === 0}
 		<EmptyState title={t('priceGrid.title')} text={t('priceGrid.empty')}>
 			{#snippet action()}<Button variant="secondary" href="/prices/plans">{t('priceGrid.emptyAction')}</Button>{/snippet}
 		</EmptyState>
-	{:else if view === 'grid'}
+	{:else}
 		<Section title={t('priceGrid.gridLabel')} note={t('priceGrid.help')}>
 			{#snippet actions()}
 				<Button variant="quiet" icon="left" onclick={() => move(-DAYS)}>{t('priceGrid.earlier')}</Button>
@@ -258,50 +201,6 @@
 				</table>
 			</div>
 		</Section>
-	{:else}
-		<Section title={t('suggest.title')} note={t('suggest.guard')}>
-			<ul class="limits">
-				{#each limitRows as l (l.type)}
-					<li>{l.none ? t('suggest.noLimits', { type: l.type }) : t('suggest.limits', { type: l.type, floor: l.floor, ceiling: l.ceiling })}</li>
-				{/each}
-			</ul>
-			{#if groups.length === 0}
-				<p class="muted">{t('suggest.none')}</p>
-			{:else}
-				<p class="effect" role="status">
-					{picked.length === 0
-						? t('suggest.effectNone')
-						: t('suggest.effect', { checked: picked.length, total: groups.length, delta: suggestionEffect(pickedNights) === 0 ? t('priceGrid.effect.zero') : signedMoney(suggestionEffect(pickedNights), currency) })}
-				</p>
-				<div class="bar">
-					<Button variant="quiet" onclick={() => (checked = Object.fromEntries(groups.map((g) => [g.key, true])))}>{t('suggest.checkAll')}</Button>
-					<Button variant="quiet" onclick={() => (checked = {})}>{t('suggest.checkNone')}</Button>
-				</div>
-				<DataTable flush label={t('suggest.title')} rows={groups} {columns} rowKey={(g) => g.key}>
-					{#snippet cell(g, column)}
-						{#if column.id === 'nights'}
-							<Checkbox
-								label={g.nights.length === 1
-									? t('suggest.rangeOne', { from: formatDay(g.from), roomType: g.roomType })
-									: t('suggest.range', { from: formatDay(g.from), to: formatDay(g.to), roomType: g.roomType, count: g.nights.length })}
-								bind:checked={checked[g.key]}
-							/>
-						{:else if column.id === 'why'}
-							<ul class="reasons">
-								{#each g.reasons as r (r)}<li>{r}</li>{/each}
-							</ul>
-							{#if g.held}
-								<StatusBadge tone="warning">
-									{t(g.held === 'max' ? 'suggest.heldMax' : 'suggest.heldMin', { limit: plainMoney(g.held === 'max' ? (g.nights[0].ceiling ?? g.price) : (g.nights[0].floor ?? g.price), currency) })}
-								</StatusBadge>
-							{/if}
-						{:else}
-							<strong>{column.value(g)}</strong>
-						{/if}
-					{/snippet}
-				</DataTable>
-			{/if}
-		</Section>
 	{/if}
 </div>
 
@@ -336,18 +235,6 @@
 		margin: 0;
 	}
 	.muted,
-	.limits {
-		color: var(--color-text-muted);
-	}
-	.limits {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--gap-group);
-		font: var(--font-label);
-	}
 	.effect {
 		font: var(--font-body-strong);
 	}
@@ -371,14 +258,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-section);
-	}
-	.reasons {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
 	}
 	.scroll {
 		overflow: auto;

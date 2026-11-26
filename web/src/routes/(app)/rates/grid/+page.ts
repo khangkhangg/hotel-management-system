@@ -1,3 +1,5 @@
-import { moved } from '#lib/moved.ts';
+import { redirect } from '@sveltejs/kit';
 
-export const load = moved('/prices/grid');
+// The old suggestions view is now the Suggestions tab; other queries go with the grid.
+export const load = ({ url }: { url: URL }) =>
+	redirect(307, url.searchParams.get('view') === 'suggestions' ? '/prices/suggestions' : '/prices/grid' + url.search);

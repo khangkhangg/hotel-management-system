@@ -2,6 +2,7 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
+	import { groupRuns, plainMoney, signedMoney, suggestionEffect, type Suggestion } from '#lib/prices/grid.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -9,11 +10,11 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
-	type Suggestion = { date: string; ratePlanId: string; ratePlanName: string; roomType: string; current: number; price: number; occupancy: number; competitor: number | null; reasons: string[] };
 	type Limit = { roomTypeId: string; floor: number | null; ceiling: number | null };
 	type RoomType = { id: string; name: string };
 	type Competitor = { id: string; date: string; name: string; price: number };
@@ -24,8 +25,7 @@
 	const later = iso(new Date(Date.now() + 30 * 86400000));
 
 	let suggestions = $state<Suggestion[]>([]);
-	let picked = $state<Record<string, boolean>>({});
-	const chosen = $derived(Object.values(picked).filter(Boolean).length);
+	let checked = $state<Record<string, boolean>>({});
 	let roomTypes = $state<RoomType[]>([]);
 	let limits = $state<Record<string, { floor: string; ceiling: string }>>({});
 	let competitors = $state<Competitor[]>([]);
@@ -36,26 +36,11 @@
 	let busy = $state(false);
 	let loaded = $state(false);
 
-	const key = (s: Suggestion) => `${s.ratePlanId}|${s.date}`;
+	const groups = $derived(groupRuns(suggestions));
+	const picked = $derived(groups.filter((g) => checked[g.key]));
+	const pickedNights = $derived(picked.flatMap((g) => g.nights));
 
-	// Nights next to each other that get the same change are one line, so a quiet month reads as a few lines and not sixty.
-	type Group = { key: string; roomType: string; from: string; to: string; nights: Suggestion[]; current: number; price: number; reasons: string[] };
-	const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
-	const groupOf = (list: Suggestion[]): Group[] => {
-		const out: Group[] = [];
-		const sorted = [...list].sort((a, b) => (a.ratePlanId === b.ratePlanId ? a.date.localeCompare(b.date) : a.ratePlanId.localeCompare(b.ratePlanId)));
-		for (const s of sorted) {
-			const last = out[out.length - 1];
-			const same = last && last.nights[0].ratePlanId === s.ratePlanId && last.current === s.current && last.price === s.price && last.reasons.join() === s.reasons.join() && nextDay(last.to) === s.date;
-			if (same) {
-				last.to = s.date;
-				last.nights.push(s);
-			} else out.push({ key: key(s), roomType: s.roomType, from: s.date, to: s.date, nights: [s], current: s.current, price: s.price, reasons: s.reasons });
-		}
-		return out.sort((a, b) => a.from.localeCompare(b.from) || a.roomType.localeCompare(b.roomType));
-	};
-	const groups = $derived(groupOf(suggestions));
-	const major = (n: number | null) => (n === null ? '' : String(n / (['VND', 'JPY', 'KRW', 'CLP', 'IDR'].includes(currency) ? 1 : 100)));
+	const major = (n: number | null) => (n == null ? '' : String(n / (['VND', 'JPY', 'KRW', 'CLP', 'IDR'].includes(currency) ? 1 : 100)));
 
 	async function load() {
 		try {
@@ -66,7 +51,7 @@
 				api.get<Competitor[]>(`/api/competitor-rates?from=${today}&to=${later}`)
 			]);
 			suggestions = s;
-			picked = Object.fromEntries(groupOf(s).map((g) => [g.key, true])); // every line starts checked
+			checked = Object.fromEntries(groupRuns(s).map((g) => [g.key, true])); // every line starts checked
 			roomTypes = r;
 			limits = Object.fromEntries(r.map((rt) => [rt.id, { floor: major(l.find((x) => x.roomTypeId === rt.id)?.floor ?? null), ceiling: major(l.find((x) => x.roomTypeId === rt.id)?.ceiling ?? null) }]));
 			competitors = c;
@@ -94,16 +79,25 @@
 		}
 	}
 
+	async function apply() {
+		message = '';
+		busy = true;
+		try {
+			await api.post('/api/price-suggestions/apply', { changes: pickedNights.map((s) => ({ ratePlanId: s.ratePlanId, date: s.date, price: s.price })) });
+			toasts.show(t('suggest.applied', { nights: t(pickedNights.length === 1 ? 'priceGrid.nights.one' : 'priceGrid.nights.many', { n: pickedNights.length }) }));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			busy = false;
+		}
+	}
+
 	const columns = [
-		{ id: 'nights', label: t('pricing.colNights'), value: (g: Group) => g.roomType, priority: 'main' as const },
-		{ id: 'price', label: t('pricing.colPrice'), value: (g: Group) => `${formatMoney(g.current, currency)} → ${formatMoney(g.price, currency)}`, priority: 'status' as const, align: 'end' as const },
-		{ id: 'why', label: t('pricing.colWhy'), value: (g: Group) => g.reasons.join(' '), priority: 'detail' as const }
+		{ id: 'nights', label: t('suggest.colNights'), value: (g: (typeof groups)[number]) => g.roomType, priority: 'main' as const },
+		{ id: 'price', label: t('suggest.colPrice'), value: (g: (typeof groups)[number]) => t('suggest.change', { now: plainMoney(g.current, currency), next: plainMoney(g.price, currency) }), priority: 'status' as const, align: 'end' as const },
+		{ id: 'why', label: t('suggest.colWhy'), value: (g: (typeof groups)[number]) => g.reasons.join(' '), priority: 'detail' as const }
 	];
-	const apply = () =>
-		run(
-			() => api.post('/api/price-suggestions/apply', { changes: groups.filter((g) => picked[g.key]).flatMap((g) => g.nights.map((s) => ({ ratePlanId: s.ratePlanId, date: s.date, price: s.price }))) }),
-			t('pricing.applied')
-		);
 
 	const saveLimit = (rt: RoomType) => {
 		const l = limits[rt.id];
@@ -135,29 +129,50 @@
 <svelte:head><title>{t('pricing.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('pricing.title')} note={t('pricing.note')}>
-	{#snippet primary()}{#if loaded && suggestions.length}<Button disabled={busy || !chosen} onclick={apply}>{t('pricing.apply')}{chosen ? ` (${chosen})` : ''}</Button>{/if}{/snippet}
+	{#snippet primary()}
+		{#if loaded && suggestions.length}<Button icon="check" disabled={busy || picked.length === 0} onclick={apply}>{t('suggest.apply', { n: picked.length })}</Button>{/if}
+	{/snippet}
 </PageHeader>
+
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 {#if loaded}
-	<Section title={t('pricing.suggestions')}>
-		{#if suggestions.length === 0}
-			<p class="muted">{t('pricing.noSuggestions')}</p>
+	<Section title={t('pricing.suggestions')} note={t('suggest.guard')}>
+		{#if groups.length === 0}
+			<p class="muted">{t('suggest.none')}</p>
 		{:else}
-			<DataTable flush label={t('pricing.suggestions')} rows={groups} {columns} rowKey={(g) => g.key}>
+			<p class="effect" role="status">
+				{picked.length === 0
+					? t('suggest.effectNone')
+					: t('suggest.effect', { checked: picked.length, total: groups.length, delta: suggestionEffect(pickedNights) === 0 ? t('priceGrid.effect.zero') : signedMoney(suggestionEffect(pickedNights), currency) })}
+			</p>
+			<div class="bar">
+				<Button variant="quiet" onclick={() => (checked = Object.fromEntries(groups.map((g) => [g.key, true])))}>{t('suggest.checkAll')}</Button>
+				<Button variant="quiet" onclick={() => (checked = {})}>{t('suggest.checkNone')}</Button>
+			</div>
+			<DataTable flush label={t('suggest.title')} rows={groups} {columns} rowKey={(g) => g.key}>
 				{#snippet cell(g, column)}
 					{#if column.id === 'nights'}
-						<Checkbox label={g.from === g.to ? `${formatDay(g.from)} · ${g.roomType}` : t('pricing.range', { from: formatDay(g.from), to: formatDay(g.to), roomType: g.roomType, count: g.nights.length })} bind:checked={picked[g.key]} />
-					{:else if column.id === 'price'}
-						<strong>{column.value(g)}</strong>
-					{:else}
+						<Checkbox
+							label={g.nights.length === 1
+								? t('suggest.rangeOne', { from: formatDay(g.from), roomType: g.roomType })
+								: t('suggest.range', { from: formatDay(g.from), to: formatDay(g.to), roomType: g.roomType, count: g.nights.length })}
+							bind:checked={checked[g.key]}
+						/>
+					{:else if column.id === 'why'}
 						<ul class="reasons">
 							{#each g.reasons as r (r)}<li>{r}</li>{/each}
 						</ul>
+						{#if g.held}
+							<StatusBadge tone="warning">
+								{t(g.held === 'max' ? 'suggest.heldMax' : 'suggest.heldMin', { limit: plainMoney(g.held === 'max' ? (g.nights[0].ceiling ?? g.price) : (g.nights[0].floor ?? g.price), currency) })}
+							</StatusBadge>
+						{/if}
+					{:else}
+						<strong>{column.value(g)}</strong>
 					{/if}
 				{/snippet}
 			</DataTable>
-			<p class="muted">{t('pricing.applyNote')}</p>
 		{/if}
 	</Section>
 
@@ -202,6 +217,19 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+	.effect {
+		font: var(--font-body-strong);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--color-status-info-bg);
+		color: var(--color-status-info-fg);
+	}
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
 	}
 	.reasons {
 		list-style: none;

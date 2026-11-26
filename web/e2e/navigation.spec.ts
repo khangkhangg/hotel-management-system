@@ -23,7 +23,7 @@ for (const role of roles) {
 
 const moved: [string, string, string][] = [
 	['owner', '/rates/grid', '/prices/grid'],
-	['owner', '/rates/grid?view=suggestions', '/prices/grid?view=suggestions'],
+	['owner', '/rates/grid?view=suggestions', '/prices/suggestions'],
 	['owner', '/rates', '/prices/rates'],
 	['owner', '/rate-plans', '/prices/plans'],
 	['owner', '/pricing', '/prices/suggestions'],
