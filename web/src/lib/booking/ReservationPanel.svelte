@@ -18,6 +18,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import CancelRisk from './CancelRisk.svelte';
 	import Thread from './Thread.svelte';
+	import InvoiceBlock from './InvoiceBlock.svelte';
 	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
@@ -349,6 +350,8 @@
 					</tfoot>
 				</table>
 			</PanelSection>
+
+			<InvoiceBlock folioId={folio.folioId} balance={folio.balance} total={folio.total} currency={folio.currency} guestName={res?.guest.name ?? ''} />
 
 			{#if folio.payments.length}
 				<PanelSection title={t('panel.payments')}>

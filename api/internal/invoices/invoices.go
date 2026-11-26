@@ -1,0 +1,264 @@
+// Package invoices issues tax invoices from a settled folio (spec 06). The legal invoice is made
+// by an e-invoice provider; this package keeps the hotel's record of it and numbers it.
+package invoices
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/access"
+	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/ids"
+)
+
+var (
+	ErrNotFound        = errors.New("invoices: not found")
+	ErrSellerMissing   = errors.New("invoices: the seller details are not filled in")
+	ErrNotSettled      = errors.New("invoices: the folio is not paid in full")
+	ErrAlreadyInvoiced = errors.New("invoices: the folio already has an active invoice")
+	ErrAlreadyVoided   = errors.New("invoices: the invoice is already voided")
+	ErrNeedsNumber     = errors.New("invoices: the invoice number from the provider is missing")
+	ErrProvider        = errors.New("invoices: the provider refused")
+)
+
+type Line struct {
+	Description string `json:"description"`
+	Quantity    int    `json:"quantity"`
+	Amount      int64  `json:"amount"` // with VAT
+	Net         int64  `json:"net"`
+	VAT         int64  `json:"vat"`
+}
+
+type Seller struct {
+	LegalName string `json:"legalName"`
+	TaxCode   string `json:"taxCode"`
+	Address   string `json:"address"`
+}
+
+type Invoice struct {
+	ID             uuid.UUID  `json:"id"`
+	Number         int        `json:"number"`
+	Status         string     `json:"status"`
+	FolioID        uuid.UUID  `json:"folioId"`
+	ReservationID  uuid.UUID  `json:"reservationId"`
+	Code           string     `json:"code"`
+	GuestName      string     `json:"guestName"`
+	BuyerName      string     `json:"buyerName"`
+	BuyerTaxCode   string     `json:"buyerTaxCode"`
+	BuyerAddress   string     `json:"buyerAddress"`
+	Seller         Seller     `json:"seller"`
+	VATPercent     int        `json:"vatPercent"`
+	Currency       string     `json:"currency"`
+	Lines          []Line     `json:"lines"`
+	Net            int64      `json:"net"`
+	VAT            int64      `json:"vat"`
+	Total          int64      `json:"total"`
+	ExternalNumber string     `json:"externalNumber"`
+	ExternalSeries string     `json:"externalSeries"`
+	VoidReason     string     `json:"voidReason"`
+	IssuedBy       string     `json:"issuedBy"`
+	IssuedAt       time.Time  `json:"issuedAt"`
+	VoidedAt       *time.Time `json:"voidedAt"`
+}
+
+// Provider makes the legal invoice. Manual is the only one built; adapters for VNPT, Viettel or
+// MISA plug in here.
+type Provider interface {
+	// Issue returns the provider's number for the invoice.
+	Issue(ctx context.Context, inv Invoice) (externalNumber string, err error)
+	Void(ctx context.Context, inv Invoice, reason string) error
+}
+
+// Manual is for staff who issue the legal invoice in the provider's own portal and type its
+// number and series into the record.
+type Manual struct{}
+
+func (Manual) Issue(_ context.Context, inv Invoice) (string, error) {
+	if inv.ExternalNumber == "" {
+		return "", ErrNeedsNumber
+	}
+	return inv.ExternalNumber, nil
+}
+
+// Void does nothing here: staff cancel the invoice in the portal themselves.
+func (Manual) Void(context.Context, Invoice, string) error { return nil }
+
+type Buyer struct{ Name, TaxCode, Address, ExternalNumber, ExternalSeries string }
+
+// split takes the VAT out of an amount that includes it.
+func split(amount int64, percent int) (net, vat int64) {
+	n, d := amount*100, int64(100+percent)
+	if n < 0 {
+		net = -((-n + d/2) / d)
+	} else {
+		net = (n + d/2) / d
+	}
+	return net, amount - net
+}
+
+const columns = `i.id, i.number, i.status, i.folio_id, i.reservation_id, r.code, g.name, i.buyer_name, i.buyer_tax_code, i.buyer_address,
+	i.seller_legal_name, i.seller_tax_code, i.seller_address, i.vat_percent, i.currency, i.net, i.vat, i.total,
+	i.external_number, i.external_series, i.void_reason, coalesce(u.name, ''), i.issued_at, i.voided_at`
+
+const from = ` from invoice i join reservation r on r.id = i.reservation_id join guest g on g.id = r.guest_id left join app_user u on u.id = i.issued_by `
+
+// find returns the invoices of a property that match a condition, newest first, with their lines when asked.
+func find(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, withLines bool, cond string, args ...any) ([]Invoice, error) {
+	rows, err := tx.Query(ctx, `select `+columns+from+`where i.property_id = $1 and `+cond+` order by i.number desc limit 200`, append([]any{propertyID}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Invoice{}
+	for rows.Next() {
+		var v Invoice
+		if err := rows.Scan(&v.ID, &v.Number, &v.Status, &v.FolioID, &v.ReservationID, &v.Code, &v.GuestName, &v.BuyerName, &v.BuyerTaxCode, &v.BuyerAddress,
+			&v.Seller.LegalName, &v.Seller.TaxCode, &v.Seller.Address, &v.VATPercent, &v.Currency, &v.Net, &v.VAT, &v.Total,
+			&v.ExternalNumber, &v.ExternalSeries, &v.VoidReason, &v.IssuedBy, &v.IssuedAt, &v.VoidedAt); err != nil {
+			return nil, err
+		}
+		v.Lines = []Line{}
+		out = append(out, v)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || !withLines {
+		return out, err
+	}
+	for i := range out {
+		ls, err := tx.Query(ctx, `select description, quantity, amount, net, vat from invoice_line where invoice_id = $1 order by position`, out[i].ID)
+		if err != nil {
+			return nil, err
+		}
+		for ls.Next() {
+			var l Line
+			if err := ls.Scan(&l.Description, &l.Quantity, &l.Amount, &l.Net, &l.VAT); err != nil {
+				ls.Close()
+				return nil, err
+			}
+			out[i].Lines = append(out[i].Lines, l)
+		}
+		if err := ls.Err(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func one(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, cond string, args ...any) (Invoice, error) {
+	list, err := find(ctx, tx, propertyID, true, cond, args...)
+	if err != nil || len(list) == 0 {
+		if err == nil {
+			err = ErrNotFound
+		}
+		return Invoice{}, err
+	}
+	return list[0], nil
+}
+
+// Issue copies the settled folio into a new invoice and asks the provider for its number. The
+// number is taken inside the transaction, so a refusal by the provider leaves no gap.
+func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID uuid.UUID, b Buyer, now time.Time) (Invoice, error) {
+	var reservationID uuid.UUID
+	// The folio row is locked so two people issuing at once cannot both pass the checks below.
+	if err := tx.QueryRow(ctx, `select reservation_id from folio where id = $1 and property_id = $2 for update`, folioID, a.PropertyID).Scan(&reservationID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = ErrNotFound
+		}
+		return Invoice{}, err
+	}
+	inv := Invoice{ID: ids.New(), FolioID: folioID, ReservationID: reservationID, Status: "issued", IssuedAt: now,
+		BuyerName: b.Name, BuyerTaxCode: b.TaxCode, BuyerAddress: b.Address, ExternalNumber: b.ExternalNumber, ExternalSeries: b.ExternalSeries}
+	if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, currency from property where id = $1`, a.PropertyID).
+		Scan(&inv.Seller.LegalName, &inv.Seller.TaxCode, &inv.Seller.Address, &inv.VATPercent, &inv.Currency); err != nil {
+		return Invoice{}, err
+	}
+	if inv.Seller.LegalName == "" || inv.Seller.TaxCode == "" || inv.Seller.Address == "" {
+		return Invoice{}, ErrSellerMissing
+	}
+	var active bool
+	if err := tx.QueryRow(ctx, `select exists (select 1 from invoice where folio_id = $1 and status = 'issued')`, folioID).Scan(&active); err != nil || active {
+		if err == nil {
+			err = ErrAlreadyInvoiced
+		}
+		return Invoice{}, err
+	}
+	balance, _, err := folio.Balance(ctx, tx, a.OrgID, a.PropertyID, reservationID, now)
+	if err != nil {
+		return Invoice{}, err
+	}
+	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price from folio_line where folio_id = $1 order by auto desc, night nulls last, created_at, id`, folioID)
+	if err != nil {
+		return Invoice{}, err
+	}
+	for rows.Next() {
+		var l Line
+		if err := rows.Scan(&l.Description, &l.Quantity, &l.Amount); err != nil {
+			rows.Close()
+			return Invoice{}, err
+		}
+		l.Net, l.VAT = split(l.Amount, inv.VATPercent)
+		inv.Lines = append(inv.Lines, l)
+		inv.Total, inv.Net, inv.VAT = inv.Total+l.Amount, inv.Net+l.Net, inv.VAT+l.VAT
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return Invoice{}, err
+	}
+	if balance > 0 || inv.Total <= 0 {
+		return Invoice{}, ErrNotSettled
+	}
+	if err := tx.QueryRow(ctx, `insert into invoice_counter (property_id, organization_id, last_number) values ($1, $2, 1)
+		on conflict (property_id) do update set last_number = invoice_counter.last_number + 1 returning last_number`, a.PropertyID, a.OrgID).Scan(&inv.Number); err != nil {
+		return Invoice{}, err
+	}
+	ext, err := p.Issue(ctx, inv)
+	if err != nil {
+		if errors.Is(err, ErrNeedsNumber) {
+			return Invoice{}, err
+		}
+		return Invoice{}, errors.Join(ErrProvider, err)
+	}
+	inv.ExternalNumber = ext
+	if _, err := tx.Exec(ctx, `insert into invoice (id, organization_id, property_id, folio_id, reservation_id, number, status, buyer_name, buyer_tax_code, buyer_address,
+		seller_legal_name, seller_tax_code, seller_address, vat_percent, currency, net, vat, total, external_number, external_series, issued_by, issued_at)
+		values ($1, $2, $3, $4, $5, $6, 'issued', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+		inv.ID, a.OrgID, a.PropertyID, folioID, reservationID, inv.Number, b.Name, b.TaxCode, b.Address, inv.Seller.LegalName, inv.Seller.TaxCode, inv.Seller.Address,
+		inv.VATPercent, inv.Currency, inv.Net, inv.VAT, inv.Total, ext, b.ExternalSeries, a.UserID, now); err != nil {
+		return Invoice{}, err
+	}
+	for i, l := range inv.Lines {
+		if _, err := tx.Exec(ctx, `insert into invoice_line (invoice_id, organization_id, position, description, quantity, amount, net, vat) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			inv.ID, a.OrgID, i, l.Description, l.Quantity, l.Amount, l.Net, l.VAT); err != nil {
+			return Invoice{}, err
+		}
+	}
+	return inv, audit.Record(ctx, tx, audit.Entry{Action: "invoice.issued", TargetType: "invoice", TargetID: inv.ID, TargetLabel: "#" + strconv.Itoa(inv.Number),
+		After: map[string]any{"total": inv.Total, "externalNumber": ext}})
+}
+
+// Void cancels an issued invoice. Its number stays used, so the sequence keeps no gap.
+func Void(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, id uuid.UUID, reason string, now time.Time) error {
+	if _, err := tx.Exec(ctx, `select 1 from invoice where id = $1 and property_id = $2 for update`, id, a.PropertyID); err != nil {
+		return err
+	}
+	inv, err := one(ctx, tx, a.PropertyID, `i.id = $2`, id)
+	if err != nil {
+		return err
+	}
+	if inv.Status != "issued" {
+		return ErrAlreadyVoided
+	}
+	if err := p.Void(ctx, inv, reason); err != nil {
+		return errors.Join(ErrProvider, err)
+	}
+	if _, err := tx.Exec(ctx, `update invoice set status = 'voided', void_reason = $2, voided_by = $3, voided_at = $4 where id = $1`, id, reason, a.UserID, now); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: "invoice.voided", TargetType: "invoice", TargetID: id, TargetLabel: "#" + strconv.Itoa(inv.Number), Reason: reason})
+}

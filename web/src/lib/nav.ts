@@ -84,6 +84,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
 	'/money': [
 		tab('payments', 'Payments', '/money/payments', ['owner', 'manager', 'front_desk']),
 		tab('end-of-day', 'End of day', '/money/end-of-day', ['owner', 'manager', 'front_desk']),
+		tab('invoices', 'Invoices', '/money/invoices', ['owner', 'manager', 'front_desk']),
 		tab('payouts', 'Payouts', '/money/payouts', om),
 		tab('reports', 'Reports', '/money/reports', om)
 	],
