@@ -254,3 +254,12 @@ test('housekeeping has no more screens, so the sidebar shows none', async ({ pag
 	await expect(page.getByRole('navigation', { name: 'More' })).toHaveCount(0);
 });
 
+
+test('on a phone the owner still reads the hotel name in the top bar', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/inbox');
+	const name = page.locator('.topbar .where');
+	await expect(name).toBeVisible();
+	await expect.poll(async () => (await name.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(64);
+});

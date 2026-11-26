@@ -97,7 +97,7 @@
 	}
 	.viewselect {
 		inline-size: var(--field-min);
-		max-inline-size: 40vw;
+		max-inline-size: 32vw;
 	}
 	.find { display: none; flex: 1 1 0; }
 	@media (min-width: 640px) {
@@ -116,12 +116,18 @@
 			display: inline;
 		}
 	}
+	.end :global(.button:first-child) {
+		display: none; /* the shortcuts sheet needs a keyboard, so the phone keeps the room for the hotel name */
+	}
 	.end {
 		display: flex;
 		align-items: center;
 		gap: var(--gap-tight);
 	}
 		@media (min-width: 640px) {
+		.end :global(.button:first-child) {
+			display: inline-flex;
+		}
 		.topbar {
 			padding-inline: var(--space-6);
 		}
