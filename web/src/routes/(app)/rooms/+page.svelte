@@ -493,7 +493,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--gap-related);
-		min-block-size: 52px;
+		min-block-size: var(--row-height);
 		padding: var(--space-2) var(--space-4);
 	}
 	.main {
