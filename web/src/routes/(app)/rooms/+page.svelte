@@ -288,10 +288,10 @@
 				<span class="assignee"><Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} /></span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
-					{@render mainAction(r)}
+					<span class="deskonly">{@render mainAction(r)}</span>
 					<span class="deskonly">{#if r.task || r.status === 'Dirty' || r.status === 'Inspect'}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
 					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button></span>
-					<span class="phoneonly"><MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
+					<span class="phoneonly">{@render mainAction(r, true)}<MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
 				</span>
 			{:else}
 				{column.value(r)}
@@ -324,8 +324,8 @@
 		<p class="muted">{t('rooms.allClean')}</p>
 	{/if}
 	{#if split.others.length}
-		<h2>{t('rooms.others', { n: split.others.length }), false, false}</h2>
-		{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }))}
+		<h2>{t('rooms.others', { n: split.others.length })}</h2>
+		{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }), false, false)}
 	{/if}
 {/if}
 
