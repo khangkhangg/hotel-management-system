@@ -39,7 +39,7 @@ test('housekeeping keeps working with no signal: taps wait, show the count, and 
 		// closing and opening the screen with no signal still shows the list and what is waiting
 		await page.reload();
 		await expect(page.getByText('Offline, 2 changes waiting')).toBeVisible();
-		await expect(page.getByRole('row', { name: new RegExp(`^${room.number} .*Done`) })).toBeVisible(); // the waiting taps already show on the list
+		await expect(page.getByRole('listitem').filter({ hasText: new RegExp(`${room.number}.*Done`) })).toBeVisible(); // the waiting taps already show on the list
 		expect((await tasks(mgr.page)).find((t) => t.roomNumber === room.number)?.status).toBe('todo'); // nothing reached the server
 
 		await tuan.ctx.setOffline(false);
@@ -88,14 +88,19 @@ test('do not disturb and refused service are set from the room and the front des
 	try {
 		const room = await roomToClean(mgr.page, 'Dee Disturb', 2);
 		await tuan.page.goto('/rooms');
-		await tuan.page.getByLabel(`Service for room ${room.number}`).selectOption({ label: 'Do not disturb' });
+		// On a phone the room opens on a tap and the service choices wait in it.
+		const setService = async (label: string) => {
+			await tuan.page.getByRole('button', { name: new RegExp(`^${room.number} `) }).click();
+			await tuan.page.getByRole('dialog', { name: `Room ${room.number}` }).getByRole('button', { name: label }).click();
+		};
+		await setService('Do not disturb');
 		await expect(tuan.page.getByText('Do not disturb').locator('visible=true').first()).toBeVisible();
 		await expect(tuan.page.getByRole('button', { name: `Start ${room.number}` })).toHaveCount(0); // nothing to do while the sign is on the door
 		await mgr.page.goto('/rooms');
 		await expect(mgr.page.getByText('Do not disturb').locator('visible=true').first()).toBeVisible();
-		await tuan.page.getByLabel(`Service for room ${room.number}`).selectOption({ label: 'Refused service' });
+		await setService('Refused service');
 		await expect(tuan.page.getByText('Refused service').locator('visible=true').first()).toBeVisible();
-		await tuan.page.getByLabel(`Service for room ${room.number}`).selectOption({ label: 'Normal service' });
+		await setService('Normal service');
 		await expect(tuan.page.getByRole('button', { name: `Start ${room.number}` })).toBeVisible();
 	} finally {
 		await mgr.ctx.close();

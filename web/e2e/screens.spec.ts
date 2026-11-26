@@ -96,7 +96,7 @@ test('a manager sets up a room type and a room; housekeeping works a cleaning ta
 	await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Family' }).click();
 	await dialog.getByLabel('Room', { exact: true }).fill('301');
 	await dialog.getByRole('button', { name: 'Create room' }).click();
-	await expect(page.getByText('301', { exact: true }).first()).toBeVisible();
+	await expect(page.getByRole('row', { name: /301/ })).toBeVisible();
 	// Mark it dirty, then housekeeping sees it on the board.
 	const card = page.getByRole('row', { name: /301/ });
 	await card.getByRole('button', { name: /^Mark dirty/ }).click();
