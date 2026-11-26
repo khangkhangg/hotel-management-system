@@ -135,7 +135,8 @@
 	<p class="muted">{t('calendar.empty')}</p>
 {:else if !wide}
 	<DayList day={start} {today} rooms={data.rooms} stays={data.stays} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
-	{@render tray()}
+	<!-- Only once the list has its rows, so the tray does not jump down when they arrive. -->
+	{#if loaded}{@render tray()}{/if}
 {:else}
 	<CalendarGrid {days} rooms={data.rooms} stays={data.stays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}

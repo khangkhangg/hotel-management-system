@@ -14,6 +14,13 @@ export default defineConfig({
 	globalSetup: './e2e/warmup.ts',
 	workers: 1,
 	reporter: 'list',
+	// The journey and performance specs book guests and leave them in the hotel (stays today, dirty rooms), and the other
+	// specs expect the quiet sample hotel. So they run after all the others, in this order.
+	projects: [
+		{ name: 'screens', testIgnore: /(journeys-.*|performance)\.spec\.ts/ },
+		{ name: 'performance', testMatch: /performance\.spec\.ts/, dependencies: ['screens'] },
+		{ name: 'journeys', testMatch: /journeys-.*\.spec\.ts/, dependencies: ['performance'] }
+	],
 	use: { baseURL: `http://127.0.0.1:${web}`, channel: process.env.E2E_BROWSER ?? 'msedge' },
 	webServer: [
 		{
@@ -21,7 +28,9 @@ export default defineConfig({
 			cwd: '../api',
 			url: `http://127.0.0.1:${api}/api/health`,
 			timeout: 180_000,
-			reuseExistingServer: reuse
+			reuseExistingServer: reuse,
+			// A key for the channel journey: the setting exists, the booking site it is sent to does not (a .invalid address).
+			env: { E2E_CHANNEL_KEY: 'e2e-not-a-real-key' }
 		},
 		{
 			command: `npm run dev -- --host 127.0.0.1 --port ${web} --strictPort`,

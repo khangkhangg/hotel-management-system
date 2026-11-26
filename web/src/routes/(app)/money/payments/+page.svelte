@@ -42,7 +42,6 @@
 			if (last < first) return;
 			const days = daysBetween(first, last) + 1;
 			data = await api.get(`/api/payments?from=${first}&to=${addDays(last, 1)}`);
-			loaded = true;
 			// The headline number says what it is compared with.
 			const before = await api.get<typeof data>(`/api/payments?from=${addDays(first, -days)}&to=${first}`);
 			yesterday = Object.values(before.totals).reduce((a, b) => a + b, 0);
@@ -51,6 +50,8 @@
 			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
 			message = errorText(e);
+		} finally {
+			loaded = true; // after every figure is in (or one failed), so the tiles do not change under the reader
 		}
 	}
 	$effect(() => {

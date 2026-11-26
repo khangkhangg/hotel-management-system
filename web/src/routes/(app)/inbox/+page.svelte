@@ -6,6 +6,7 @@
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { t } from '#lib/i18n.ts';
 	import { buildInbox, kindCounts, type AlertRow, type ChangeRequest, type Item, type Kind, type Review, type Thread } from '#lib/inbox/inbox.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { formatWait } from '#lib/today/today.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -45,8 +46,9 @@
 		// A role that may not see one of the sources still sees the rest.
 		const [th, rv, al, rq] = await Promise.allSettled([
 			api.get<Thread[]>('/api/messages'),
-			api.get<Review[]>('/api/reviews'),
-			api.get<AlertRow[]>('/api/alerts/'),
+			// Only the owner and the manager read reviews; asking as anyone else is refused and shows in the console.
+			['owner', 'manager'].includes(session.effectiveRole ?? '') ? api.get<Review[]>('/api/reviews') : Promise.resolve<Review[]>([]),
+			api.get<AlertRow[]>('/api/alerts'),
 			api.get<ChangeRequest[]>('/api/change-requests')
 		]);
 		const ok = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);

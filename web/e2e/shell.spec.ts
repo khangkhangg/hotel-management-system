@@ -128,6 +128,9 @@ test('deactivating a user needs a confirm and updates the row', async ({ page })
 	await page.getByRole('dialog', { name: 'Deactivate Tuan Le?' }).getByRole('button', { name: 'Deactivate' }).click();
 	await expect(row).toContainText('Deactivated');
 	await expect(row.getByRole('button', { name: 'Reactivate' })).toBeVisible();
+	// Put Tuan back, because the journey and performance specs that run after this one sign in as him.
+	await row.getByRole('button', { name: 'Reactivate' }).click();
+	await expect(row).toContainText('Active');
 });
 
 test('activity lists the invite with actor, time and what was set', async ({ page }) => {

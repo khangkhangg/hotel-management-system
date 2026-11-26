@@ -17,6 +17,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import ManagerToday from '#lib/today/ManagerToday.svelte';
+	import RefundsWaiting from '#lib/today/RefundsWaiting.svelte';
 	import { deskChores } from '#lib/today/manager.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -28,6 +29,8 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let newOpen = $state(false);
+	let refundsReady = $state(false);
+	let attentionReady = $state(false);
 
 	const view = $derived(buildToday(data, waiting, today, new Date()));
 	const money = (n: number, currency = view.collect.currency) => formatMoney(n, currency);
@@ -61,6 +64,7 @@
 	const open = (id: string | null, tab?: 'money') => goto(id ? `?reservation=${id}${tab ? `&tab=${tab}` : ''}` : page.url.pathname);
 	// A manager or owner decides first (refunds, risky bookings, forced rooms); the front desk sees the people first.
 	const decider = $derived(['manager', 'owner'].includes(session.effectiveRole ?? ''));
+	const ready = $derived(loaded && attentionReady && (!decider || refundsReady));
 	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
 	$effect(() => (canBook ? onNewBooking(() => (newOpen = true)) : undefined)); // the n key
 
@@ -106,7 +110,12 @@
 </PageHeader>
 {#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-{#if decider}<AttentionPanel onchange={load} exclude={deskChores} title={t('today.decisionsTitle')} />{/if}
+<!-- The day is shown once the guests, the refunds and the alerts are all in, so the lists do not jump down as each arrives. -->
+<div class="day" hidden={!ready}>
+{#if decider}
+	<RefundsWaiting bind:loaded={refundsReady} />
+	<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
+{/if}
 
 {#if decider}
 	<ManagerToday {view} {data} {today} onopen={(id) => open(id)} />
@@ -183,13 +192,16 @@
 {/if}
 
 <!-- The people come first; the alerts below are about other things than the guests above. -->
-{#if !decider}<AttentionPanel onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
+{#if !decider}<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
+</div>
 
 <ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={load} />
 <BookingDialog bind:open={newOpen} from={today} onsaved={(id) => (load(), open(id))} />
 
 <style>
 	h2 { margin: 0; font: var(--font-heading); }
+	.day { display: contents; }
+	.day[hidden] { display: none; }
 	.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 	.muted { color: var(--color-text-muted); }
 	.owed { color: var(--color-status-warning-fg); font: var(--font-body-strong); }
