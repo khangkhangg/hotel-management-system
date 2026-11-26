@@ -86,7 +86,7 @@
 				<StatTile label={t('reports.revpar')} value={money(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: money(w.lastWeek.revpar) })} />
 				<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />
 			</div>
-			<DataTable flush label={t('reports.nights')} rows={w.nights} columns={nightColumns} rowKey={(n) => n.date} />
+			<DataTable flush label={t('reports.nights')} rows={w.nights} columns={nightColumns} rowKey={(n) => n.date}>{#snippet cell(n, column)}{#if column.id === 'date'}{column.value(n)}{:else}{@const [num, ...rest] = column.value(n).split(' ')}<span>{num}</span><span class="mean"> {rest.join(' ')}</span>{/if}{/snippet}</DataTable>
 			<div><Button variant="secondary" disabled={busy} onclick={() => save('/api/reports/weekly.csv', `weekly-numbers-${w.thisWeek.to}.csv`)}>{t('reports.downloadWeekly')}</Button></div>
 		</Section>
 	{/if}
@@ -104,6 +104,15 @@
 </Section>
 
 <style>
+	/* The column heading says what the number is; the phone has no heading row, so the words stay there. */
+	.mean {
+		display: none;
+	}
+	@media (width < 640px) {
+		.mean {
+			display: inline;
+		}
+	}
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
