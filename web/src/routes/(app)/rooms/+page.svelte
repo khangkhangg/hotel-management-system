@@ -8,7 +8,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import { yoursAndRest } from '#lib/housekeeping.ts';
+	import { cleaningOrder, yoursAndRest } from '#lib/housekeeping.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -16,6 +16,7 @@
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import { goto } from '$app/navigation';
 	import { splitRooms } from '#lib/housekeeping/rooms.ts';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
@@ -142,6 +143,7 @@
 		try {
 			await f();
 			await load();
+			if (done) toasts.show(done, undo ? { undo: { label: t('common.undo'), run: undo } } : {});
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -170,7 +172,7 @@
 	// The phone and tablet keep one main button per room; the rest waits behind More.
 	function moreItems(r: Line, assignable: boolean) {
 		const items: { label: string; onclick: () => void }[] = [];
-		if (assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t('rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
+		if (assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t(byPerson ? 'rooms.moveAction' : 'rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
 		if (r.task || r.status === 'Dirty' || r.status === 'Inspect') for (const h of ['', 'dnd', 'refused']) if (h !== holdOf(r.roomId)) items.push({ label: holdWord(h), onclick: () => setHold(r, h) });
 		if (r.status === 'Dirty') items.push({ label: t('rooms.inspect'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect') });
 		if (r.status === 'Clean') items.push({ label: t('rooms.dirty'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty') });
@@ -187,7 +189,7 @@
 		{ id: 'room', label: t('rooms.number'), value: (r: Line) => r.number, priority: 'main' as const },
 		{ id: 'type', label: t('booking.roomType'), value: (r: Line) => `${r.type}, ${t('rooms.floor', { floor: r.floor })}`, priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (r: Line) => r.status, priority: 'status' as const },
-		...(assignable && canSetUp && housekeepers.length ? [{ id: 'assign', label: t('rooms.assignTo'), value: () => '', priority: 'detail' as const }] : []),
+		...(assignable && canSetUp && housekeepers.length ? [{ id: 'assign', label: t(byPerson ? 'rooms.moveTo' : 'rooms.assignTo'), value: () => '', priority: 'detail' as const }] : []),
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const split = $derived(splitRooms(rooms, tasks));
@@ -201,7 +203,24 @@
 			.then((l) => (housekeepers = l.filter((c) => c.role === 'housekeeping').map((c) => ({ id: c.id, label: c.name }))))
 			.catch(() => (housekeepers = []));
 	});
-	const assign = (task: Task, person: string) => person && run(async () => (await api.patch(`/api/housekeeping/tasks/${task.id}`, { assignedTo: person }), toasts.show(t('rooms.assigned'))));
+	// Owner and manager pick By room (the day's list) or By person (one list for each housekeeper, to cover an absence).
+	let view = $state('room');
+	const byPerson = $derived(view === 'person' && canSetUp && housekeepers.length > 0);
+	const people = $derived(
+		[...housekeepers.map((h) => ({ id: h.id, name: h.label })), { id: '', name: t('rooms.unassigned') }]
+			.map((p) => ({ ...p, lines: cleaningOrder(tasks.filter((x) => (x.assignedTo ?? '') === p.id)).map(taskLine) }))
+			.filter((p) => p.id || p.lines.length)
+	);
+	const personName = (id: string) => housekeepers.find((h) => h.id === id)?.label ?? '';
+	const give = (list: Task[], person: string, done: string) => {
+		if (!person) return;
+		const put = (to: (x: Task) => string) => () => Promise.all(list.map((x) => api.patch(`/api/housekeeping/tasks/${x.id}`, { assignedTo: to(x) })));
+		// shortcut: a room nobody had cannot be taken back, because the endpoint only gives a room to a person; replace when it accepts null
+		const undo = list.every((x) => x.assignedTo) ? () => void run(put((x) => x.assignedTo!), t('rooms.undone')) : undefined;
+		return run(put(() => person), done, undo);
+	};
+	const assign = (task: Task, person: string) => give([task], person, byPerson ? t('rooms.moved', { room: task.roomNumber, name: personName(person) }) : t('rooms.assigned'));
+	const moveAll = (from: string, person: string) => give(tasks.filter((x) => x.assignedTo === from && x.status !== 'done'), person, t('rooms.movedAll', { name: personName(person) }));
 	const setTask = (task: Task, status: string) => change(taskChange(task, status));
 
 	async function addType(event: SubmitEvent) {
@@ -230,6 +249,9 @@
 </PageHeader>
 <OfflineBanner />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
+{#if canSetUp && housekeepers.length}
+	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
+{/if}
 
 {#snippet mainAction(r: Line, single = false)}
 		{#if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -285,7 +307,7 @@
 			{:else if column.id === 'status'}
 				<StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge>
 			{:else if column.id === 'assign' && r.task}
-				<span class="assignee"><Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} /></span>
+				<span class="assignee">{#if byPerson}<Select label={t('rooms.moveRoom', { room: r.number })} hideLabel options={[{ id: '', label: t('rooms.moveTo') }, ...housekeepers.filter((h) => h.id !== r.task!.assignedTo)]} value="" onchange={(id) => assign(r.task!, id)} />{:else}<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} />{/if}</span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
 					<span class="deskonly">{@render mainAction(r)}</span>
@@ -304,6 +326,17 @@
 	<EmptyState title={t('rooms.emptyTitle')} text={t('rooms.empty')}>
 		{#snippet action()}{#if canSetUp}<Button onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
 	</EmptyState>
+{:else if loaded && byPerson}
+	{#each people as p (p.id)}
+		{@const open = p.lines.filter((l) => l.task && l.task.status !== 'done').length}
+		<section class="stack-tight" aria-label={t('rooms.personCount', { name: p.name, n: p.lines.length })}>
+			<div class="person">
+				<h2>{t('rooms.personCount', { name: p.name, n: p.lines.length })}</h2>
+				{#if open}<Select label={t('rooms.moveAllFrom', { name: p.name })} hideLabel options={[{ id: '', label: t('rooms.moveAllTo') }, ...housekeepers.filter((h) => h.id !== p.id)]} value="" onchange={(id) => moveAll(p.id, id)} />{/if}
+			</div>
+			{#if p.lines.length}{@render roomTable(p.lines, p.name, true)}{:else}<p class="muted">{t('rooms.noneForPerson')}</p>{/if}
+		</section>
+	{/each}
 {:else if loaded}
 	{#if groups.yours.length}
 		<section class="stack-tight yours" aria-label={t('rooms.mine')}>
@@ -390,6 +423,13 @@
 	}
 	p {
 		margin: 0;
+	}
+	.person {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
 	}
 	.room {
 		display: flex;

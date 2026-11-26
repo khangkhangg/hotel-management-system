@@ -25,6 +25,11 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/reports/reservations.csv", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet: httpx.Wrap(access.RequireAny(d, access.ReportsView)(http.HandlerFunc(h.reservations))),
 	}))
+	for path, f := range map[string]http.HandlerFunc{"/api/reports/weekly": h.weeklyJSON, "/api/reports/weekly.csv": h.weeklyCSV} {
+		mux.HandleFunc(path, httpx.Methods(map[string]http.HandlerFunc{
+			http.MethodGet: httpx.Wrap(access.RequireAny(d, access.ReportsView)(f)),
+		}))
+	}
 }
 
 // safe stops a spreadsheet from running a guest's text as a formula: a cell that starts with one of these

@@ -180,7 +180,7 @@ func seed(ctx context.Context, pool *pgxpool.Pool) (org, property uuid.UUID) {
 		{"mai@hotel.com", "Mai Pham", "front_desk"},
 		{"daniel@hotel.com", "Daniel Tran", "manager"},
 		{"lan@hotel.com", "Lan Vo", "front_desk"},
-		{"tuan@hotel.com", "Tuan Le", "housekeeping"},
+		{"tuan@hotel.com", "Tuan Le", "housekeeping"}, {"hoa@hotel.com", "Hoa Dang", "housekeeping"},
 		{"rita@hotel.com", "Rita Ho", "revenue"},
 		{"owner@hotel.com", "Linh Nguyen", "owner"},
 	} {
