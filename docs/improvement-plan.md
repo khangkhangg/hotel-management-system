@@ -135,6 +135,16 @@ Phase 1 is the gate: search, the Stay panel and the click-budget tests are used 
 5. Do we remove the old screens as soon as each is replaced, or keep them behind a flag for one release?
 6. Is a demo hotel seed for client demos acceptable to ship in the product?
 
+### Decisions taken on 2026-11-27 (the owner asked for best decisions, reverse any of them)
+
+1. Today is the home for front desk, manager and owner. The owner reaches Overview from More.
+2. Zalo and WhatsApp stay in Phase 8.
+3. VAT e-invoice: the app keeps a provider-neutral interface and one manual provider (staff issue the legal invoice in VNPT, Viettel or MISA and record its number and series). A real adapter is added when the hotel picks a provider and has credentials. Registration: the Vietnamese temporary residence declaration of foreign guests, as a stay registration record and a CSV export.
+4. Housekeeping offline: a progressive web app is enough.
+5. Old screens are removed when the new one passes its journeys (done in Phase 6).
+6. The demo hotel seed ships behind HOTEL_DEMO only, never on by default.
+7. Staff screens stay English until a native Vietnamese reviewer checks a translation; guest pages stay in nine languages.
+
 ## 6. Risks
 
 | Risk | Effect | Mitigation |
