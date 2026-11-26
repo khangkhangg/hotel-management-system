@@ -36,7 +36,7 @@
 					<button type="button" onclick={() => onpick(r.stay)}>
 						<strong class="room">{r.room}</strong>
 						<span class="who">
-							<span class="name">{r.stay.guestName}</span>
+							<span class="name">{r.stay.guestName}</span>{#if r.stay.needsRegistration}<StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge>{/if}
 							<span class="muted">
 								{t('dayList.' + r.kind)}{#if r.stay.balance}. {t('dayList.owes', { amount: formatMoney(r.stay.balance, r.stay.currency) })}{/if}
 							</span>

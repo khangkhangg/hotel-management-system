@@ -17,6 +17,8 @@ export type Stay = {
 	source: string;
 	/** What is still owed. Only on stays the desk settles today: arrivals and guests in the house. */
 	balance?: number;
+	/** A foreign guest on a live stay with no stay registration yet. */
+	needsRegistration?: boolean;
 };
 export type CalendarData = { rooms: Room[]; stays: Stay[] };
 export type RoomType = { id: string; name: string; baseGuests: number; maxGuests: number; rooms: number };

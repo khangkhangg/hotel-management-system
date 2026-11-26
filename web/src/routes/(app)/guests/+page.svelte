@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatDay } from '#lib/booking/dates.ts';
+	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { Guest } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
@@ -50,6 +50,22 @@
 		}
 	}
 
+	// The arrivals of the last 30 days as the file for the local registration of foreign guests.
+	async function exportRegistrations() {
+		message = '';
+		const from = addDays(session.today, -30);
+		try {
+			const csv = await api.get<string>(`/api/registrations/export?from=${from}&to=${session.today}`);
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+			link.download = `registrations-${from}-to-${session.today}.csv`;
+			link.click();
+			URL.revokeObjectURL(link.href);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
 	const word = (v: string) => {
 		const w = v.replace('_', ' ');
 		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
@@ -71,7 +87,12 @@
 
 <svelte:head><title>{t('guests.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('guests.title')} note={t('guests.note')} />
+<PageHeader title={t('guests.title')} note={t('guests.note')}>
+	{#snippet secondary()}
+		{#if canBook}<Button variant="secondary" icon="file" onclick={exportRegistrations}>{t('registrations.export')}</Button>{/if}
+	{/snippet}
+</PageHeader>
+{#if canBook}<p class="muted">{t('registrations.exportNote')}</p>{/if}
 <SearchBox focus label={t('guests.search')} bind:value={q} onsearch={search} />
 <LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 

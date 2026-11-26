@@ -94,6 +94,8 @@
 		{ id: 'why', label: t('today.why'), value: (n: NeedRow) => n.reasons.map(reasonText).join(' '), priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
+	// Only the arrivals list shows it: a foreign guest with no stay registration yet.
+	const registrationCol = { id: 'registration', label: t('today.registration'), value: (s: Stay) => (s.needsRegistration ? t('today.noRegistration') : ''), priority: 'detail' as const };
 	const stayCols = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (s: Stay) => s.guestName, priority: 'main' as const },
 		{ id: 'room', label: t('arrivals.room'), value: (s: Stay) => roomOf(s)?.number ?? '', priority: 'detail' as const },
@@ -128,7 +130,7 @@
 		<DataTable label={t('today.needsTitle', { count: view.needs.length })} rows={view.needs} rowKey={(n) => n.reservationId} columns={needCols} onopen={(n) => go(n)}>
 			{#snippet cell(n, column)}
 				{#if column.id === 'why'}
-					<ul class="why">{#each n.reasons as r, i (i)}<li class:muted={r.kind === 'waiting'}>{reasonText(r)}</li>{/each}</ul>
+					<ul class="why">{#each n.reasons as r, i (i)}<li class:muted={r.kind === 'waiting'}>{reasonText(r)}</li>{/each}{#if n.stay?.needsRegistration}<li><StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge></li>{/if}</ul>
 				{:else if column.id === 'actions'}
 					<span class="row-actions"><Button variant="secondary" onclick={() => go(n)}>{buttonText(n)}</Button></span>
 				{:else}
@@ -142,10 +144,12 @@
 {#if view.arriving.length}
 	<section class="stack-tight today-list" aria-label={t('today.arrivingTitle', { count: view.arriving.length })}>
 		<h2>{t('today.arrivingTitle', { count: view.arriving.length })}</h2>
-		<DataTable label={t('today.arrivingTitle', { count: view.arriving.length })} rows={view.arriving} rowKey={(s) => s.id} columns={stayCols.filter((c) => c.id !== 'status')} onopen={(s) => open(s.reservationId)}>
+		<DataTable label={t('today.arrivingTitle', { count: view.arriving.length })} rows={view.arriving} rowKey={(s) => s.id} columns={[...stayCols.filter((c) => c.id !== 'status' && c.id !== 'actions'), registrationCol, ...stayCols.filter((c) => c.id === 'actions')]} onopen={(s) => open(s.reservationId)}>
 			{#snippet cell(s, column)}
 				{#if column.id === 'actions'}
 					<span class="row-actions"><Button variant="secondary" onclick={() => act(s, 'check-in')}>{t('panel.checkIn')}</Button></span>
+				{:else if column.id === 'registration'}
+					{#if s.needsRegistration}<StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge>{/if}
 				{:else}
 					{column.value(s)}
 				{/if}

@@ -703,3 +703,38 @@ Not done: tablet (640 to 1023) still shows the table with a More menu in the act
 
 ### Account and header (2026-11-27)
 Changes: the sign-out icon left the header; the account (initials, name, role, text Sign out) sits at the sidebar foot and at the end of the phone More sheet. Why: a lone logout icon invites a mis-tap and says nothing; the header keeps the hotel, search, Help and the bell.
+
+### Stay registration for foreign guests (2026-11-27, phase 5, journeys F15 and G3)
+
+Purpose: the local temporary residence declaration of a foreign guest. The desk types or scans the passport in the Documents tab of the Stay panel, or the guest does it the day before arrival from the manage link. Roles: owner, manager and front desk read, save and export. Housekeeping and revenue never see passport data. Journeys: F15 (front desk, 3 actions) and G3 (guest, 5 actions), both with end-to-end tests that fail over budget.
+
+Rule table (docs/design-system.md and docs/design-rules.md):
+
+| Rule | Result | How |
+| --- | --- | --- |
+| Rules 1 and 2 (lead with the one thing; group by purpose) | Pass | The Documents tab opens on the status badge, then the fields. The footer holds the one primary action, "Save registration". |
+| Rule 3 and Always follow 10 (long lists have search) | Not applicable | The export is a file, not a list. |
+| Rule 4 and Form 1 (form in a side panel or full page) | Pass | Desk form is a tab of the side panel. Guest form is on the manage page. Both use the shared `RegistrationFields`. |
+| Rule 6 and Form 4 (smart defaults) | Pass | Document type starts as passport, the name starts as the booking name. Sex and nationality stay empty on purpose, because a guessed value would be a wrong legal record. |
+| Rule 7 (empty states say what to do) | Pass | A stay with no record shows "Not registered" and the empty form. |
+| Rule 8 and Always follow 2 (shared components, layer 2 tokens) | Pass | `Field`, `Select`, `FormGrid`, `PanelSection`, `StatusBadge`, `Button`. No literal values (tokens test passes for the new files). |
+| Rule 9 (words follow no-ai-slop) | Pass | Plain labels, sentence case, no emoji. Guest words exist in all 10 guest files. The 9 draft languages need native review. |
+| Rule 10 (ai-design-check, desktop, phone, right-to-left) | Pass in the journey tests | F15 at 1280 and G3 at 390 run axe and the sideways-scroll check. Right-to-left was not looked at by eye. |
+| Rule 11 (audit one role at a time) | Pass | Front desk and guest walked by the journey tests. |
+| Detail 1 (one main action pinned in the footer) | Pass | "Save registration" submits the form by its id. |
+| Form 5 (errors beside the field, in words) | Partly | A missing required field shows one message above the footer. Per-field errors are not built. |
+| Form 6 (the Save bar says what it does and shows saving) | Partly | It names the action. No saving state, because the call is fast and a second save only repeats the same record. |
+| Form 8 (closing with unsaved changes asks first) | Not done | The panel's own dirty flag is not wired to this form. |
+| Avoid 6 (colour is not the only signal) | Pass | The badge always carries a word: "No registration", "Received from the guest", "Checked by the desk". |
+| Must not 8 (no private data to more roles) | Pass | The API uses the reservation edit permission, which excludes revenue and housekeeping. The guest link returns only a status, never the passport. A test checks both. |
+| Must not 9 (no one-click destructive action) | Pass | Nothing is deleted. A record the desk checked cannot be overwritten by the guest (409). |
+| Must not 11 (a failed save keeps the form) | Pass | Errors show under the form and the typed values stay. |
+| Poor connection and photos | Pass | One image, png or jpeg, up to 2 MB, checked in the browser and again on the server by its first bytes. |
+
+Changes and reasons:
+
+1. Today and the day list show "No registration" for a foreign guest with a live stay and no record. Why: the desk must see who still needs a passport before check-in (F15).
+2. The Guests screen has "Export registrations" for the last 30 days. Why: the file for the local registration must be one click from where the desk already works.
+3. A guest counts as foreign when the country on the guest is filled and is not Vietnam. Why: the booking form does not always ask for it. A guest with no country is not flagged.
+
+Not done: the document photo cannot be removed once saved. Nothing reads the photo automatically (no scanning, the file input only takes a picture). The export has one fixed column set and no choice of format. Tablet width was not looked at in Neo.

@@ -51,6 +51,8 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		Currency      string     `json:"currency"`
 		Source        string     `json:"source"`
 		Balance       *int64     `json:"balance,omitempty"`
+		// NeedsRegistration is true for a foreign guest with a live stay and no stay registration yet.
+		NeedsRegistration bool `json:"needsRegistration,omitempty"`
 	}
 	out := struct {
 		Rooms []roomRow `json:"rooms"`
@@ -76,7 +78,9 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		}
 		st, err := tx.Query(r.Context(),
 			`select rr.id, r.id, r.code, r.status, g.name, rr.room_id, t.id, t.name, to_char(lower(rr.stay), 'YYYY-MM-DD'), to_char(upper(rr.stay), 'YYYY-MM-DD'),
-			        rr.adults, rr.children, r.total, r.currency, r.source_channel
+			        rr.adults, rr.children, r.total, r.currency, r.source_channel,
+			        g.country <> '' and lower(g.country) not in ('vn', 'vietnam', 'viet nam') and r.status in ('pending', 'confirmed', 'checked_in')
+			          and not exists (select 1 from stay_registration sr where sr.reservation_id = r.id)
 			 from reservation_room rr join reservation r on r.id = rr.reservation_id join guest g on g.id = r.guest_id join room_type t on t.id = rr.room_type_id
 			 where r.property_id = $1 and rr.active and rr.stay && daterange($2, $3, '[)') order by lower(rr.stay), r.code`, a.PropertyID, from, to)
 		if err != nil {
@@ -85,7 +89,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		defer st.Close()
 		for st.Next() {
 			var s stay
-			if err := st.Scan(&s.ID, &s.ReservationID, &s.Code, &s.Status, &s.GuestName, &s.RoomID, &s.RoomTypeID, &s.RoomTypeName, &s.From, &s.To, &s.Adults, &s.Children, &s.Total, &s.Currency, &s.Source); err != nil {
+			if err := st.Scan(&s.ID, &s.ReservationID, &s.Code, &s.Status, &s.GuestName, &s.RoomID, &s.RoomTypeID, &s.RoomTypeName, &s.From, &s.To, &s.Adults, &s.Children, &s.Total, &s.Currency, &s.Source, &s.NeedsRegistration); err != nil {
 				return err
 			}
 			out.Stays = append(out.Stays, s)
