@@ -45,6 +45,7 @@
 	<p class="or">{t('signIn.or')}</p>
 	<Button variant="secondary" block href="/api/sign-in/google/start">{t('signIn.google')}</Button>
 	<Button variant="quiet" block href="/reset">{t('signIn.forgot')}</Button>
+	<Button variant="quiet" block href="/sign-up">{t('signIn.start')}</Button>
 </div>
 
 <style>

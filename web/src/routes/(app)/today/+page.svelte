@@ -14,6 +14,7 @@
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
@@ -113,6 +114,12 @@
 <LoadState {loaded} {message} what={t('today.title')} onretry={load} />
 
 <!-- The day is shown once the guests, the refunds and the alerts are all in, so the lists do not jump down as each arrives. -->
+{#if loaded && decider && data.rooms.length === 0}
+	<EmptyState title={t('today.setupTitle')} text={t('today.setupText')}>
+		{#snippet action()}<Button href="/setup">{t('today.setupAction')}</Button>{/snippet}
+	</EmptyState>
+{/if}
+
 <div class="day" hidden={!ready}>
 {#if decider}
 	<RefundsWaiting bind:loaded={refundsReady} />

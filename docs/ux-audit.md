@@ -703,3 +703,35 @@ Not done: tablet (640 to 1023) still shows the table with a More menu in the act
 
 ### Account and header (2026-11-27)
 Changes: the sign-out icon left the header; the account (initials, name, role, text Sign out) sits at the sidebar foot and at the end of the phone More sheet. Why: a lone logout icon invites a mis-tap and says nothing; the header keeps the hotel, search, Help and the bell.
+
+### Journeys H4, X1 and X2 (2026-11-27)
+
+Journeys: H4 (report a problem with a photo, Tuan, 390 wide), X1 (a new hotel starts, owner, 1280 wide), X2 (an OTA booking arrives, Lan, 1280 wide). Screens changed: Issues (photo field and photo column), Sign-up (new, in the auth column), Today (a hotel with no rooms points to the checklist), Sign-in (one link).
+
+Design system rules, one line each. Fail means it fails before the change.
+
+| Rule | Screen | Result | Note |
+| --- | --- | --- | --- |
+| Form 1 (form in a panel or page) | Issues | pass | the photo sits in the existing Report a problem panel |
+| Form 1 | Sign-up | pass | one page in the auth column, like Sign-in |
+| Form 4 (smart defaults) | Sign-up | pass | time zone comes from the browser, currency starts as USD |
+| Form 5 (errors say what to change) | Sign-up | pass | the server words name the field; the notice sits above the form, as on Sign-in |
+| Form 6 (save bar names the action) | Sign-up | pass | "Create hotel"; it is never disabled, so no reason is needed |
+| Form 7 (effect before saving) | Issues | not applicable | a photo changes no money, room or price |
+| Always 3 (every group labelled) | Issues | pass | the photo has its own label and help line |
+| Always 4 (focus, name, 44px target) | Issues | partly | the file input has a label and a description; its size is the browser's own control and was not measured |
+| Always 12 (375, 744, 1280, right to left) | Issues, Sign-up, Today | partly | Issues at 390, Sign-up and Today at 1280, all by the journey tests; 744 and right to left not looked at |
+| Avoid 7 (icons without text) | all | pass | no icons added |
+| Avoid 11 (disabled with no reason) | Sign-up | pass | the first draft disabled the button until two fields were filled, so it was changed |
+| Detail and List (photo on the issue) | Issues | pass | the photo is a column that shows only when the ticket has one |
+| Must not 1 (no literal values) | Issues, Sign-up | pass | `tokens.test.ts` fails once, on `52px` in the Rooms screen, which this work did not touch |
+| Must not 8 (no private data to more roles) | Issues | pass | a photo is served only to the roles that can already read the ticket, in the same property |
+| Must not 13 (axe, overflow) | Issues, Sign-up, Today | pass | axe ran at the end of H4, X1 and X2 |
+
+Findings and changes, with the reason:
+
+1. A problem could not carry a photo. Added one optional photo, taken with the phone camera. Why: H4 says a ticket has a room and a photo, and a lamp is faster to show than to describe.
+2. The photo label first held its help text, so the word "problem" in the help made the Problem field ambiguous for screen readers. Moved the help out of the label and linked it with `aria-describedby`.
+3. There was no way for a new hotel to exist except a server command. Added Sign-up: hotel name, email, time zone, currency, then an emailed link. Why: X1. The link proves the address, so no invite or password goes through the browser. The same address twice looks the same as the first time, so the form cannot be used to find out who runs a hotel.
+4. A new owner landed on an empty Today with no hint. Today now says "Set up your hotel" with a button to the checklist when the hotel has no rooms. Why: Always 1, lead with the one thing the role came to do.
+5. Not done: the checklist has no "Property" row because sign-up makes the property; there is no way back to the checklist except the browser's Back, which the X1 test counts as a click; a sign-up form has no rate limit beyond one email per address.
