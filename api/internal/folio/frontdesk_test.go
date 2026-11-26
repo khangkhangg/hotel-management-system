@@ -155,3 +155,21 @@ func TestCheckOutRulesAndPerBookingWaiver(t *testing.T) {
 		t.Fatalf("a waived fee must not reach the folio: %+v", f)
 	}
 }
+
+func TestEndOfDayPersonTotalsAreAfterRefundsLikeTheHeadline(t *testing.T) {
+	h := newHotel(t)
+	f := h.folio(h.desk, h.reservation())
+	p := idOf(t, h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":5000}`).Want(t, 201))
+	idOf(t, h.desk.Do("POST", "/api/payments/"+p+"/refunds", &h.prop, `{"amount":2000,"reason":"unhappy"}`).Want(t, 201))
+	res := h.desk.Do("GET", "/api/end-of-day?day="+today(h), &h.prop, "").Want(t, 200)
+	var v struct {
+		Total    int64 `json:"total"`
+		ByPerson []struct {
+			Amount int64 `json:"amount"`
+		} `json:"byPerson"`
+	}
+	must(t, json.Unmarshal([]byte(res.Body), &v))
+	if v.Total != 3000 || len(v.ByPerson) != 1 || v.ByPerson[0].Amount != 3000 {
+		t.Fatalf("end of day = %+v", v)
+	}
+}

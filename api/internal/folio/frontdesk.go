@@ -236,19 +236,22 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 	if err = rows.Err(); err != nil {
 		return
 	}
-	rows, err = tx.Query(ctx, `select p.method, sum(r.amount) from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id
-		where f.property_id = $1 and r.status = 'done' and r.decided_at >= $2 and r.decided_at < $3 group by p.method`, propertyID, from, to)
+	rows, err = tx.Query(ctx, `select p.method, sum(r.amount), coalesce(u.name, '') from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id left join app_user u on u.id = p.taken_by
+		where f.property_id = $1 and r.status = 'done' and r.decided_at >= $2 and r.decided_at < $3 group by p.method, u.name`, propertyID, from, to)
 	if err != nil {
 		return
 	}
 	for rows.Next() {
-		var m string
+		var m, who string
 		var amount int64
-		if err = rows.Scan(&m, &amount); err != nil {
+		if err = rows.Scan(&m, &amount, &who); err != nil {
 			rows.Close()
 			return
 		}
-		row(m).Refunded = amount
+		row(m).Refunded += amount
+		if people[who] != nil {
+			people[who].Amount -= amount
+		}
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
