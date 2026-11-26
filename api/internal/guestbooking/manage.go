@@ -43,6 +43,7 @@ func (h *handler) mountManage(mux *http.ServeMux) {
 	h.mountReviews(mux)
 	h.mountChat(mux)
 	h.mountInbox(mux)
+	h.mountRegistration(mux)
 }
 
 // requestLink emails a manage link when the code and email match. It always answers 204, so it cannot be used to find out which codes exist.

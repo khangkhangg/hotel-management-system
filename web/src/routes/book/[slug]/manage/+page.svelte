@@ -5,6 +5,7 @@
 	import { pickLocale, translate } from '#lib/guest/locale.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
+	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
@@ -131,6 +132,7 @@
 			{:else}
 				<p class="muted">{t('manage.change')}</p>
 			{/if}
+			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
 		</section>
 	{/if}
 	{#if view && token}<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />{/if}

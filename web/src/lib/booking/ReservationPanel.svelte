@@ -18,6 +18,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import CancelRisk from './CancelRisk.svelte';
 	import Thread from './Thread.svelte';
+	import RegistrationForm from '#lib/registration/RegistrationForm.svelte';
 	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
@@ -259,7 +260,9 @@
 	};
 	const money = (n: number) => formatMoney(n, res?.currency ?? 'USD');
 	const canMoney = $derived(session.effectiveRole !== 'revenue');
-	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: folio.payments.length ? `${t('panel.tabMoney')} (${folio.payments.length})` : t('panel.tabMoney') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
+	// Passport details go only to the roles that see the guest's contact details.
+	const canDocs = $derived(['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? ''));
+	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: folio.payments.length ? `${t('panel.tabMoney')} (${folio.payments.length})` : t('panel.tabMoney') }] : []), ...(canDocs ? [{ id: 'documents', label: t('panel.tabDocuments') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
 </script>
 
 <SidePanel title={res ? res.guest.name : t('panel.loading')} wide bind:open onclose={onclose}>
@@ -395,6 +398,8 @@
 					</p>
 				</details>
 			{/if}
+		{:else if tab === 'documents' && canDocs}
+			<RegistrationForm id={res.id} guestName={res.guest.name} onsaved={() => onchange?.()} />
 		{:else}
 			{#if id}<Thread reservationId={res.id} {version} onundo={() => { void load(id!); onchange?.(); }} />{/if}
 		{/if}
@@ -402,7 +407,9 @@
 	{#snippet actions()}
 		{#if res}
 			{#if moreItems.length}<span class="more"><MoreMenu label={t('panel.more')} items={moreItems} /></span>{/if}
-			{#if tab === 'money' && folio && folio.balance > 0 && canMoney}
+			{#if tab === 'documents' && canDocs}
+				<Button type="submit" form="registration-form">{t('panel.saveRegistration')}</Button>
+			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
 				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
 				{#if unfilled}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
