@@ -75,7 +75,7 @@
 		holds = applyHolds(holds, offline.queue);
 	}
 	onMount(() => {
-		const stop = offline.start(() => void load());
+		const stop = offline.start(() => void load(), session.current?.user.id ?? '');
 		// after the worker is in charge, the lists are asked for once more so it keeps a copy
 		void registerWorker().then(async (ok) => {
 			if (!ok) return;

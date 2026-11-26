@@ -3,9 +3,6 @@ import { addDays, api, book, hotelToday, personPage } from './auto-helpers';
 
 type Task = { id: string; roomId: string; roomNumber: string; status: string };
 
-// The worker keeps hundreds of dev-server files before the signal is cut; on a cold or busy machine that can take longer than the wait, so a failed run gets two more tries.
-test.describe.configure({ retries: 2 });
-
 /** A room with a cleaning task today: a guest books, arrives and leaves the same day. Returns its number. */
 async function roomToClean(mgr: Page, guest: string, roomIndex: number) {
 	const today = await hotelToday(mgr);
@@ -67,11 +64,12 @@ test('a change the server refuses is reported and the others still go', async ({
 		await page.goto('/rooms');
 		await expect(page.getByRole('button', { name: `Start ${room.number}` })).toBeVisible();
 		const task = (await tasks(mgr.page)).find((t) => t.roomNumber === room.number)!;
-		await page.evaluate((taskId) => {
+		await page.evaluate(async (taskId) => {
+			const me = (await (await fetch('/api/me')).json()) as { user: { id: string } };
 			// a waiting change for a task that is gone, then the real one
 			const bad = { id: 'x1', kind: 'task', method: 'PATCH', path: '/api/housekeeping/tasks/0191a2b3-0000-7000-8000-000000000000', body: { status: 'done' }, room: '999', label: 'Mark clean' };
 			const good = { id: 'x2', kind: 'task', method: 'PATCH', path: `/api/housekeeping/tasks/${taskId}`, body: { status: 'done' }, room: '1', label: 'Mark clean' };
-			localStorage.setItem('hotel.offline.queue', JSON.stringify([bad, good]));
+			localStorage.setItem(`hotel.offline.queue.${me.user.id}`,JSON.stringify([bad, good]));
 		}, task.id);
 		await page.reload();
 		await expect(page.getByText('Changes sent: 1 of 2.')).toBeVisible({ timeout: 30_000 });

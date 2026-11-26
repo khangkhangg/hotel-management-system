@@ -12,12 +12,14 @@ class Offline {
 	syncing = $state(false);
 	result = $state('');
 	#synced: () => void = () => {};
+	#user = '';
 
 	/** Starts watching. Returns the function that stops it. */
-	start(synced: () => void) {
+	start(synced: () => void, user: string) {
+		this.#user = user;
 		this.#synced = synced;
 		this.online = navigator.onLine;
-		this.queue = loadQueue();
+		this.queue = loadQueue(user);
 		const up = () => {
 			this.online = true;
 			void this.sync();
@@ -37,7 +39,7 @@ class Offline {
 
 	add(c: Change) {
 		this.queue = enqueue(this.queue, c);
-		saveQueue(this.queue);
+		saveQueue(this.queue, this.#user);
 		this.result = '';
 	}
 
@@ -47,7 +49,7 @@ class Offline {
 		const total = this.queue.length;
 		const r = await flush(this.queue, (c) => (c.method === 'PUT' ? api.put(c.path, c.body) : api.patch(c.path, c.body)));
 		this.queue = r.left;
-		saveQueue(this.queue);
+		saveQueue(this.queue, this.#user);
 		this.syncing = false;
 		if (r.left.length === 0) {
 			this.result = t('offline.result', { sent: r.sent, total });
@@ -69,6 +71,13 @@ export async function registerWorker(): Promise<boolean> {
 	try {
 		await navigator.serviceWorker.register('/sw.js');
 		const reg = await navigator.serviceWorker.ready;
+		// "ready" can come before the worker takes over this page; lists asked for until then never pass through it, so they would not be kept
+		if (!navigator.serviceWorker.controller) {
+			await new Promise<void>((done) => {
+				navigator.serviceWorker.addEventListener('controllerchange', () => done(), { once: true });
+				setTimeout(done, 5000);
+			});
+		}
 		// the layout asked for these before the worker was in charge, so they are asked for again to be kept
 		await Promise.allSettled([fetch('/api/me'), fetch('/api/properties')]);
 		const primed = new Promise<void>((done) => {
