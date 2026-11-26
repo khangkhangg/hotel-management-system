@@ -17,9 +17,19 @@ test('taps wait in the order they were made and survive a reload', () => {
 	const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
 	let q = enqueue([], task('a', 'in_progress'));
 	q = enqueue(q, task('a', 'done'));
-	saveQueue(q, storage);
-	expect(loadQueue(storage).map((c) => c.id)).toEqual(['a-in_progress', 'a-done']);
-	expect(loadQueue({ getItem: () => '{not json', setItem: () => {} })).toEqual([]);
+	saveQueue(q, 'u1', storage);
+	expect(loadQueue('u1', storage).map((c) => c.id)).toEqual(['a-in_progress', 'a-done']);
+	expect(loadQueue('u1', { getItem: () => '{not json', setItem: () => {} })).toEqual([]);
+});
+
+test('waiting taps belong to the person who made them: another sign-in never sees or sends them', () => {
+	const m = new Map<string, string>();
+	const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+	saveQueue([task('a', 'done')], 'tuan', storage);
+	expect(loadQueue('lan', storage)).toEqual([]);
+	saveQueue([task('b', 'done')], 'lan', storage);
+	expect(loadQueue('tuan', storage).map((c) => c.id)).toEqual(['a-done']);
+	expect(loadQueue('', storage)).toEqual([]); // nobody signed in: nothing to send
 });
 
 test('sending goes in order; a refused change is reported and the rest still go', async () => {

@@ -12,20 +12,23 @@ export type Change = {
 };
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
-const KEY = 'hotel.offline.queue';
+// One list per person: a phone shared at the desk must never send one person's taps as another.
+const key = (user: string) => `hotel.offline.queue.${user}`;
 
-export function loadQueue(storage: Store = localStorage): Change[] {
+export function loadQueue(user: string, storage: Store = localStorage): Change[] {
+	if (!user) return [];
 	try {
-		const v = JSON.parse(storage.getItem(KEY) ?? '[]');
+		const v = JSON.parse(storage.getItem(key(user)) ?? '[]');
 		return Array.isArray(v) ? v : [];
 	} catch {
 		return []; // storage blocked or damaged: start with nothing waiting
 	}
 }
 
-export function saveQueue(q: Change[], storage: Store = localStorage) {
+export function saveQueue(q: Change[], user: string, storage: Store = localStorage) {
+	if (!user) return;
 	try {
-		storage.setItem(KEY, JSON.stringify(q));
+		storage.setItem(key(user), JSON.stringify(q));
 	} catch {
 		/* storage blocked: the queue lives until the page closes */
 	}
