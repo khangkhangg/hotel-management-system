@@ -120,13 +120,13 @@
 {#if loaded && canApprove}{@render refunds()}{/if}
 <LoadState {loaded} {message} what={t('payments.title')} onretry={load} />
 
-<div class="tiles">
+{#if loaded}<div class="tiles">
 		{#if owed && isToday}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
 	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} />
 	{#each Object.entries(data.totals) as [method, amount] (method)}
 		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={isToday ? t('payments.today') : range} />
 	{/each}
-</div>
+</div>{/if}
 
 {#if isToday && owed && owed.guests}<p class="muted"><a href="/today">{t('payments.seeWhoOwes')}</a></p>{/if}
 
