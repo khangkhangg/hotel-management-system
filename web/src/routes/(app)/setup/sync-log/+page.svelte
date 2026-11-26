@@ -2,6 +2,9 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -11,22 +14,25 @@
 	let loaded = $state(false);
 	let message = $state('');
 
-	$effect(() => {
+	function load() {
+		message = '';
 		api
 			.get<Line[]>('/api/channel/log')
-			.then((l) => (lines = l))
-			.catch((e) => (message = errorText(e)))
-			.finally(() => (loaded = true));
-	});
+			.then((l) => ((lines = l), (loaded = true)))
+			.catch((e) => (message = errorText(e)));
+	}
+	$effect(load);
 </script>
 
 <svelte:head><title>{t('log.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('log.title')} note={t('log.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('log.title')} onretry={load} />
 
 {#if loaded && lines.length === 0}
-	<p class="muted">{t('log.empty')}</p>
+	<EmptyState title={t('log.emptyTitle')} text={t('log.empty')}>
+		{#snippet action()}<Button href="/setup/channels" variant="secondary">{t('log.emptyAction')}</Button>{/snippet}
+	</EmptyState>
 {:else}
 	<ul class="list">
 		{#each lines as l, i (i)}

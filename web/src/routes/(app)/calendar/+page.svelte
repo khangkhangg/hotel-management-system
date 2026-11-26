@@ -15,6 +15,8 @@
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	const DAYS = 14;
@@ -47,6 +49,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			[data] = await Promise.all([api.get<CalendarData>(`/api/calendar?from=${start}&to=${addDays(start, DAYS)}`)]);
 			unread = (await api.get<{ reservationIds: string[] }>('/api/notes/unread').catch(() => ({ reservationIds: [] }))).reservationIds;
 			loaded = true;
@@ -111,7 +114,7 @@
 	{/snippet}
 </PageHeader>
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('calendar.title')} onretry={load} />
 
 
 {#snippet tray()}
@@ -132,7 +135,9 @@
 
 
 {#if loaded && data.rooms.length === 0}
-	<p class="muted">{t('calendar.empty')}</p>
+	<EmptyState title={t('calendar.emptyTitle')} text={t('calendar.empty')}>
+		{#snippet action()}<Button href="/rooms">{t('calendar.emptyAction')}</Button>{/snippet}
+	</EmptyState>
 {:else if !wide}
 	<DayList day={start} {today} rooms={data.rooms} stays={data.stays} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
 	{@render tray()}

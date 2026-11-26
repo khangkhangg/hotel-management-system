@@ -13,6 +13,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Section from '#lib/ui/Section.svelte';
@@ -45,11 +46,11 @@
 
 	async function load() {
 		try {
+			message = '';
 			rows = await api.get<Row[]>(`/api/price-grid?from=${from}&to=${addDays(from, DAYS)}`);
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
-		} finally {
-			loaded = true;
 		}
 	}
 	$effect(() => {
@@ -138,7 +139,7 @@
 </PageHeader>
 
 <div class="stack">
-	{#if message && !open}<p class="notice danger" role="alert">{message}</p>{/if}
+	{#if !open}<LoadState {loaded} {message} what={t('priceGrid.title')} onretry={load} />{/if}
 	<ChannelRow problemsOnly />
 
 	{#if loaded && rows.length === 0}

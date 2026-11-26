@@ -2,6 +2,8 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Item = { reservationId: string; code: string; guest: string; score: number; level: string; reasons: { code: string; text: string }[]; status: string; createdAt: string };
@@ -20,6 +22,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			[items, upcoming, hints, waiting] = await Promise.all([
 				api.get<Item[]>('/api/risk'),
 				api.get<Upcoming[]>('/api/cancel-risk?days=14').catch(() => []),
@@ -54,12 +57,14 @@
 <svelte:head><title>{t('risk.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('risk.title')} note={t('risk.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('risk.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}
 	{#if items.length === 0}
-		<p class="muted">{t('risk.none')}</p>
+		<EmptyState title={t('risk.emptyTitle')} text={t('risk.none')}>
+			{#snippet action()}<Button href="/today" variant="secondary">{t('risk.emptyAction')}</Button>{/snippet}
+		</EmptyState>
 	{:else}
 		<ul class="items">
 			{#each items as i (i.reservationId)}

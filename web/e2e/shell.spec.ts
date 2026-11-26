@@ -127,7 +127,8 @@ test('deactivating a user needs a confirm and updates the row', async ({ page })
 	await row.getByRole('button', { name: 'Deactivate' }).click();
 	await page.getByRole('dialog', { name: 'Deactivate Tuan Le?' }).getByRole('button', { name: 'Deactivate' }).click();
 	await expect(row).toContainText('Deactivated');
-	await expect(row.getByRole('button', { name: 'Reactivate' })).toBeVisible();
+	await row.getByRole('button', { name: 'Reactivate' }).click(); // later specs sign in as Tuan
+	await expect(row).toContainText('Active');
 });
 
 test('activity lists the invite with actor, time and what was set', async ({ page }) => {

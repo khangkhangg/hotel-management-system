@@ -141,7 +141,7 @@
 	</div>
 	{#if shown.length === 0}
 		<EmptyState title={t('inbox.emptyTitle')} text={kind === 'all' ? t('inbox.emptyAll') : t('inbox.emptyKind')}>
-			{#snippet action()}{#if kind !== 'all'}<Button variant="secondary" onclick={() => (kind = 'all')}>{t('inbox.showAll')}</Button>{/if}{/snippet}
+			{#snippet action()}{#if kind !== 'all'}<Button variant="secondary" onclick={() => (kind = 'all')}>{t('inbox.showAll')}</Button>{:else}<Button variant="secondary" href="/today">{t('inbox.emptyAction')}</Button>{/if}{/snippet}
 		</EmptyState>
 	{:else}
 		<ul class="items" aria-label={t('inbox.list')}>

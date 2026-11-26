@@ -4,17 +4,21 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Kind = { kind: string; enabled: boolean; holdHours: string; bankDetails: string };
 
 	let kinds = $state<Kind[]>([]);
 	let message = $state('');
+	let loaded = $state(false);
 	let saved = $state('');
 
 	async function load() {
 		try {
+			message = '';
 			kinds = (await api.get<(Omit<Kind, 'holdHours'> & { holdHours: number })[]>('/api/payment-types')).map((k) => ({ ...k, holdHours: String(k.holdHours) }));
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -39,7 +43,7 @@
 <svelte:head><title>{t('site.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('site.title')} note={t('site.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('site.title')} onretry={load} />
 
 <ul class="types">
 	{#each kinds as k (k.kind)}

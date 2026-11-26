@@ -8,6 +8,8 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
@@ -25,6 +27,7 @@
 	let profile = $state<{ guest: Guest; stays: Stay[] } | null>(null);
 
 	async function search(term: string) {
+		message = '';
 		try {
 			searched = term;
 			guests = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(term)}`);
@@ -70,13 +73,20 @@
 
 <PageHeader title={t('guests.title')} note={t('guests.note')} />
 <SearchBox focus label={t('guests.search')} bind:value={q} onsearch={search} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 
 {#if loaded}
 	<DataTable label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
 		{#snippet empty()}
-			<p class="muted">{searched ? t('guests.noMatch', { q: searched }) : t('guests.empty')}</p>
-			{#if searched}<Button variant="secondary" onclick={() => { q = ''; search(''); }}>{t('search.clear')}</Button>{/if}
+			{#if searched}
+				<EmptyState title={t('guests.noMatchTitle')} text={t('guests.noMatch', { q: searched })}>
+					{#snippet action()}<Button variant="secondary" onclick={() => { q = ''; search(''); }}>{t('search.clear')}</Button>{/snippet}
+				</EmptyState>
+			{:else}
+				<EmptyState title={t('guests.empty')} text={t('guests.emptyText')}>
+					{#snippet action()}<Button href="/calendar">{t('booking.new')}</Button>{/snippet}
+				</EmptyState>
+			{/if}
 		{/snippet}
 	</DataTable>
 {/if}

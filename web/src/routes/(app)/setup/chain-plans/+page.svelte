@@ -8,6 +8,8 @@
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
@@ -36,6 +38,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			templates = await api.get<Template[]>('/api/rate-plan-templates');
 			roomTypes = await api.get<RoomType[]>('/api/room-types');
 			roomType = roomTypes[0]?.id ?? '';
@@ -89,9 +92,9 @@
 <svelte:head><title>{t('chain.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('chain.title')} note={t('chain.note')}>
-	{#snippet primary()}{#if session.effectiveRole === 'owner'}<Button icon="plus" onclick={() => (open = true)}>{t('chain.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if session.effectiveRole === 'owner' && templates.length}<Button icon="plus" onclick={() => (open = true)}>{t('chain.new')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('chain.title')} onretry={load} />
 
 {#if loaded}
 	<Select label={t('chain.roomType')} options={roomTypes.map((r) => ({ id: r.id, label: r.name }))} value={roomType} onchange={(id) => (roomType = id)} />
@@ -105,7 +108,11 @@
 				{column.value(x)}
 			{/if}
 		{/snippet}
-		{#snippet empty()}<p class="muted">{t('chain.empty')}</p>{/snippet}
+		{#snippet empty()}
+			<EmptyState title={t('chain.emptyTitle')} text={t('chain.empty')}>
+				{#snippet action()}{#if session.effectiveRole === 'owner'}<Button onclick={() => (open = true)}>{t('chain.new')}</Button>{/if}{/snippet}
+			</EmptyState>
+		{/snippet}
 	</DataTable>
 {/if}
 
@@ -123,10 +130,3 @@
 		<Button type="submit" form="chain-form" disabled={!name.trim()}>{t('chain.add')}</Button>
 	{/snippet}
 </SidePanel>
-
-<style>
-	.muted {
-		margin: 0;
-		color: var(--color-text-muted);
-	}
-</style>

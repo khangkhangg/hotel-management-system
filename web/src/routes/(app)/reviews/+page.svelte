@@ -4,6 +4,8 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Review = { id: string; rating: number; comment: string; name: string; reply: string; createdAt: string; status: string };
@@ -17,6 +19,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			reviews = await api.get<Review[]>('/api/reviews');
 			replies = Object.fromEntries(reviews.map((r) => [r.id, r.reply]));
 			loaded = true;
@@ -50,12 +53,14 @@
 <svelte:head><title>{t('reviews.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('reviews.title')} note={t('reviews.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('reviews.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}
 	{#if reviews.length === 0}
-		<p class="muted">{t('reviews.none')}</p>
+		<EmptyState title={t('reviews.emptyTitle')} text={t('reviews.none')}>
+			{#snippet action()}<Button href="/setup/automations" variant="secondary">{t('reviews.emptyAction')}</Button>{/snippet}
+		</EmptyState>
 	{:else}
 		<ul class="items">
 			{#each reviews as r (r.id)}

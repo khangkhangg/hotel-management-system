@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { api } from '#lib/api.ts';
+	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import { allowed, tabsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -13,14 +14,19 @@
 
 	const role = $derived(session.effectiveRole);
 	let checked = $state<Row[] | null>(null);
+	let message = $state('');
 
 	const count = (path: string) => api.get<unknown[]>(path).then((r) => r.length);
 	const anyOn = (path: string) => api.get<{ enabled: boolean }[]>(path).then((r) => r.some((x) => x.enabled));
 
 	// shortcut: a check that fails counts as not done, because the row only says what to do next; replace if a wrong "not done" starts to mislead.
-	const ask = (p: Promise<boolean>) => p.catch(() => false);
+	let misses = 0;
+	let lastError: unknown;
+	const ask = (p: Promise<boolean>) => p.catch((e) => (misses++, (lastError = e), false));
 
 	async function load() {
+		message = '';
+		misses = 0;
 		const [rooms, types, plans, staff, payments, automations, site] = await Promise.all([
 			ask(count('/api/rooms').then((n) => n > 0)),
 			ask(count('/api/room-types').then((n) => n > 0)),
@@ -30,6 +36,7 @@
 			ask(anyOn('/api/automations')),
 			ask(api.get<{ photos: unknown[]; amenities: unknown[] }>('/api/site').then((s) => s.photos.length + s.amenities.length > 0))
 		]);
+		if (misses === 7) return void (message = errorText(lastError)); // every check failed, so "not done" would mislead
 		checked = [
 			{ id: 'rooms', href: '/rooms', done: rooms },
 			{ id: 'prices', href: '/prices/plans', done: types && plans },
@@ -55,6 +62,7 @@
 <svelte:head><title>{t('setup.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('setup.title')} note={t('setup.note')} />
+<LoadState loaded={!!checked} {message} what={t('setup.title')} onretry={load} />
 
 {#if checked}
 	<p class="progress" id="setup-progress">{t('setup.progress', { done, total: rows.length })}</p>

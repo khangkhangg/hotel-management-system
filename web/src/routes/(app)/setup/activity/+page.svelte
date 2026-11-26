@@ -7,6 +7,8 @@
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import FilterChips from '#lib/ui/FilterChips.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
@@ -35,6 +37,9 @@
 		...(person ? [{ id: 'person', label: t('activity.chip.person', { name: staff.find((x) => x.id === person)?.label ?? '' }) }] : []),
 		...(action ? [{ id: 'action', label: t('activity.chip.action', { name: actionOptions.find((o) => o.id === action)?.label ?? '' }) }] : [])
 	]);
+
+	const filtered = $derived(!!(action || person || search));
+	const clearFilters = () => { person = action = search = ''; load(false); };
 
 	async function load(more: boolean) {
 		message = '';
@@ -79,10 +84,15 @@
 {#if loaded}<p class="count">{t('activity.count', { n: entries.length })}{cursor ? ` ${t('activity.moreBelow')}` : ''}</p>{/if}
 <FilterChips {chips} onremove={(id) => { if (id === 'person') person = ''; else action = ''; load(false); }} onclear={() => { person = action = ''; load(false); }} />
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('activity.title')} onretry={() => load(false)} />
 
 {#if loaded && entries.length === 0}
-	<p class="muted">{action || person || search ? t('activity.noMatch') : t('activity.empty')}</p>
+	<EmptyState title={t(filtered ? 'activity.noMatchTitle' : 'activity.emptyTitle')} text={t(filtered ? 'activity.noMatch' : 'activity.empty')}>
+		{#snippet action()}
+			{#if filtered}<Button variant="secondary" onclick={clearFilters}>{t('filters.clearAll')}</Button>
+			{:else}<Button variant="secondary" href="/setup/staff">{t('activity.emptyAction')}</Button>{/if}
+		{/snippet}
+	</EmptyState>
 {:else}
 	{#each groups as group (group.day)}
 		<h2 class="day">{group.label} <span class="n">({group.items.length})</span></h2>

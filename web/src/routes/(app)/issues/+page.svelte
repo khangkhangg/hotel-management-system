@@ -10,6 +10,8 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -47,6 +49,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			[tickets, rooms, types] = await Promise.all([api.get<Ticket[]>('/api/maintenance-tickets'), api.get<Room[]>('/api/rooms'), api.get<{ id: string; name: string }[]>('/api/room-types')]);
 			room = room || rooms[0]?.id || '';
 			// Coming from a room card, the form opens with that room chosen.
@@ -100,9 +103,9 @@
 <svelte:head><title>{t('issues.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('issues.title')} note={t('issues.note')}>
-	{#snippet primary()}{#if canWrite}<Button icon="plus" disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if canWrite && tickets.length}<Button icon="plus" disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('issues.title')} onretry={load} />
 
 {#if loaded}
 	<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id}>
@@ -117,7 +120,11 @@
 				{column.value(ticket)}
 			{/if}
 		{/snippet}
-		{#snippet empty()}<p class="muted">{t('issues.empty')}</p>{/snippet}
+		{#snippet empty()}
+		<EmptyState title={t('issues.emptyTitle')} text={t('issues.empty')}>
+			{#snippet action()}{#if canWrite}<Button disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
+		</EmptyState>
+	{/snippet}
 	</DataTable>
 {/if}
 

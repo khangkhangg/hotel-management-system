@@ -6,6 +6,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
@@ -41,6 +42,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			const s = await api.get<Site>('/api/site');
 			slug = s.slug;
 			catalog = s.catalog;
@@ -117,7 +119,7 @@
 <PageHeader title={t('siteContent.title')} note={t('siteContent.note')}>
 	{#snippet primary()}{#if slug}<Button variant="secondary" href={`/book/${slug}`}>{t('siteContent.preview')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('siteContent.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}

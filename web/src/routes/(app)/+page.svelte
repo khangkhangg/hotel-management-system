@@ -10,6 +10,7 @@
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import OccupancyBars from '#lib/ui/OccupancyBars.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
@@ -87,7 +88,7 @@
 <svelte:head><title>{t('overview.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('overview.title')} note={heading} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState loaded={!!data} {message} rows={0} what={t('overview.title')} onretry={() => location.reload()} />
 
 {#if isOwner}
 	<AttentionPanel audience="decisions" title={t('overview.decisionTitle')} />

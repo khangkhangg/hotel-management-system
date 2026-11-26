@@ -6,6 +6,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 
@@ -26,6 +27,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			const s = await api.get<Site>('/api/site');
 			slug = s.slug;
 			saved = s.color;
@@ -83,7 +85,7 @@
 <svelte:head><title>{t('branding.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('branding.title')} note={t('branding.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('branding.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}

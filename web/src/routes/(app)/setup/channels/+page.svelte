@@ -6,6 +6,7 @@
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -32,6 +33,7 @@
 	let suggested = $state(0);
 	let tested = $state<{ ok: boolean; message?: string } | null>(null);
 	let message = $state('');
+	let loaded = $state(false);
 	let ok = $state('');
 	let busy = $state(false);
 
@@ -46,6 +48,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			profiles = await api.get<Profile[]>('/api/channel/providers');
 			provider = profiles[0]?.id ?? '';
 			const c = await api.get<{ connection: Connection | null; maps: Map[] }>('/api/channel');
@@ -58,6 +61,7 @@
 				baseUrl = c.connection.baseUrl;
 				saved = true;
 			}
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -143,7 +147,7 @@
 <svelte:head><title>{t('channels.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('channels.title')} note={t('channels.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('channels.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 

@@ -6,6 +6,8 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
@@ -34,6 +36,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			[types, plans] = await Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')]);
 			roomType = roomType || types[0]?.id || '';
 			loaded = true;
@@ -62,9 +65,9 @@
 <svelte:head><title>{t('rate-plans.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('rate-plans.title')} note={t('rate-plans.note')}>
-	{#snippet primary()}<Button icon="plus" disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/snippet}
+	{#snippet primary()}{#if plans.length}<Button icon="plus" disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('rate-plans.title')} onretry={load} />
 
 {#if loaded}
 	<DataTable label={t('rate-plans.title')} rows={plans} {columns} rowKey={(p) => p.id}>
@@ -77,7 +80,11 @@
 				{column.value(p)}
 			{/if}
 		{/snippet}
-		{#snippet empty()}<p class="muted">{t('rate-plans.empty')}</p>{/snippet}
+		{#snippet empty()}
+			<EmptyState title={t('rate-plans.emptyTitle')} text={t('rate-plans.empty')}>
+				{#snippet action()}<Button disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/snippet}
+			</EmptyState>
+		{/snippet}
 	</DataTable>
 {/if}
 

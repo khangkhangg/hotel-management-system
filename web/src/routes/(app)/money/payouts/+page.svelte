@@ -4,6 +4,9 @@
 	import { t } from '#lib/i18n.ts';
 	import QuickRanges from '#lib/ui/QuickRanges.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Row = { date: string; provider: string; currency: string; payments: number; gross: number; refunds: number; net: number };
@@ -38,7 +41,7 @@
 <svelte:head><title>{t('payouts.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('payouts.title')} note={t('payouts.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('payouts.title')} onretry={load} />
 
 <section class="card">
 	<div class="row">
@@ -48,7 +51,9 @@
 	</div>
 	{#if loaded}
 		{#if rows.length === 0}
-			<p class="muted">{t('payouts.none')}</p>
+			<EmptyState title={t('payouts.emptyTitle')} text={t('payouts.none')}>
+				{#snippet action()}<Button variant="secondary" onclick={() => (from = iso(new Date(Date.now() - 89 * 86400000)))}>{t('payouts.emptyAction')}</Button>{/snippet}
+			</EmptyState>
 		{:else}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="scroll" role="region" aria-label={t('payouts.title')} tabindex="0">
@@ -100,8 +105,5 @@
 		padding: var(--space-2) var(--space-3);
 		text-align: start;
 		border-block-end: var(--border-width) solid var(--color-border);
-	}
-	.muted {
-		color: var(--color-text-muted);
 	}
 </style>

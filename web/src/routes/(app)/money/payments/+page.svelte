@@ -10,6 +10,8 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -37,6 +39,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			const first = from;
 			const last = to;
 			if (last < first) return;
@@ -115,7 +118,7 @@
 	</Section>
 {/snippet}
 {#if loaded && canApprove}{@render refunds()}{/if}
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('payments.title')} onretry={load} />
 
 <div class="tiles">
 		{#if owed && isToday}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
@@ -139,7 +142,11 @@
 					{column.value(p)}
 				{/if}
 			{/snippet}
-			{#snippet empty()}<p class="muted">{isToday ? t('payments.empty') : t('payments.emptyRange')}</p>{/snippet}
+			{#snippet empty()}
+				<EmptyState title={t('payments.emptyTitle')} text={isToday ? t('payments.empty') : t('payments.emptyRange')}>
+					{#snippet action()}<Button href="/calendar" variant="secondary">{t('payments.emptyAction')}</Button>{/snippet}
+				</EmptyState>
+			{/snippet}
 		</DataTable>
 	</Section>
 {/if}

@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 
@@ -19,6 +20,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			const r = await api.get<{ cutoff: string; fee: number; currency: string }>('/api/checkout-rules');
 			cutoff = r.cutoff;
 			currency = r.currency;
@@ -52,7 +54,7 @@
 
 <PageHeader title={t('checkoutRules.title')} note={t('checkoutRules.note')} />
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('checkoutRules.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}

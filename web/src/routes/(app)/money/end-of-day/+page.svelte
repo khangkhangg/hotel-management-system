@@ -6,6 +6,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
@@ -32,6 +33,7 @@
 	let day = $state(session.today);
 	let data = $state<Day | null>(null);
 	let message = $state('');
+	let loaded = $state(false);
 	let counted = $state('');
 	let note = $state('');
 	let busy = $state(false);
@@ -54,6 +56,7 @@
 		message = '';
 		try {
 			data = await api.get<Day>(`/api/end-of-day?day=${day}`);
+			loaded = true;
 		} catch (e) {
 			data = null;
 			message = errorText(e);
@@ -95,11 +98,9 @@
 
 <div class="range"><Field label={t('endOfDay.day')} type="date" bind:value={day} /></div>
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('endOfDay.title')} onretry={load} />
 
-{#if !data && !message}
-	<p class="muted">{t('endOfDay.loading')}</p>
-{:else if data}
+{#if data}
 	<div class="tiles">
 		<StatTile
 			label={t('endOfDay.taken')}

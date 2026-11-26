@@ -18,6 +18,8 @@
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
@@ -30,6 +32,7 @@
 	let plan = $state('');
 	let rates = $state<Rate[]>([]);
 	let message = $state('');
+	let loaded = $state(false);
 	let open = $state(false);
 	let from = $state(today);
 	let to = $state(addDays(today, 7));
@@ -83,15 +86,18 @@
 	const pct = $derived(Object.fromEntries(booked.map((x) => [x.date, x.percent])));
 	const runs = $derived(foldRuns(days, (d) => ({ r: byDate[d] ?? null, p: pct[d] ?? 0 }), (a, b) => a.p === b.p && (a.r && b.r ? a.r.price === b.r.price && rulesOf(a.r) === rulesOf(b.r) : a.r === b.r)).map((x) => ({ ...x, value: x.value.r })));
 
-	$effect(() => {
+	function loadPlans() {
+		message = '';
 		Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')])
 			.then(([a, b]) => {
 				types = a;
 				plans = b;
 				plan = plan || (b.some((x) => x.id === page.url.searchParams.get('plan')) ? (page.url.searchParams.get('plan') ?? '') : b[0]?.id) || '';
+				loaded = true;
 			})
 			.catch((e) => (message = errorText(e)));
-	});
+	}
+	$effect(loadPlans);
 	$effect(() => {
 		if (plan) load();
 	});
@@ -144,11 +150,13 @@
 	{#snippet primary()}<Button icon="tag" disabled={!plan} onclick={() => (open = true)}>{t('rates.set')}</Button>{/snippet}
 </PageHeader>
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('rates.title')} onretry={loadPlans} />
 
-{#if plans.length === 0}
-	<p class="muted">{t('rates.noPlans')} <a href="/prices/plans">{t('rate-plans.title')}</a></p>
-{:else}
+{#if loaded && plans.length === 0}
+	<EmptyState title={t('rates.noPlansTitle')} text={t('rates.noPlans')}>
+		{#snippet action()}<Button href="/prices/plans">{t('rates.noPlansAction')}</Button>{/snippet}
+	</EmptyState>
+{:else if loaded}
 	<Choice label={t('booking.ratePlan')} options={plans.map((p) => ({ id: p.id, label: planLabel(p) }))} value={plan} onchange={(id) => (plan = id)} />
 	{#if suggestionCount}
 		<p class="muted">{t(suggestionCount === 1 ? 'rates.suggestionsWaiting.one' : 'rates.suggestionsWaiting', { n: suggestionCount })} <a href="/prices/suggestions">{t('rates.seeSuggestions')}</a></p>

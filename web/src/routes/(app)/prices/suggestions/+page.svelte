@@ -13,6 +13,8 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Limit = { roomTypeId: string; floor: number | null; ceiling: number | null };
@@ -44,6 +46,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			const [s, r, l, c] = await Promise.all([
 				api.get<Suggestion[]>('/api/price-suggestions?days=30'),
 				api.get<RoomType[]>('/api/room-types'),
@@ -134,12 +137,14 @@
 	{/snippet}
 </PageHeader>
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('pricing.title')} onretry={load} />
 
 {#if loaded}
 	<Section title={t('pricing.suggestions')} note={t('suggest.guard')}>
 		{#if groups.length === 0}
-			<p class="muted">{t('suggest.none')}</p>
+			<EmptyState title={t('suggest.emptyTitle')} text={t('suggest.none')}>
+				{#snippet action()}<Button href="/prices/rates" variant="secondary">{t('suggest.emptyAction')}</Button>{/snippet}
+			</EmptyState>
 		{:else}
 			<p class="effect" role="status">
 				{picked.length === 0
@@ -214,9 +219,6 @@
 <style>
 	p {
 		margin: 0;
-	}
-	.muted {
-		color: var(--color-text-muted);
 	}
 	.effect {
 		font: var(--font-body-strong);

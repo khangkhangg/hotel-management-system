@@ -2,6 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 
@@ -11,18 +12,20 @@
 	let data = $state<Group | null>(null);
 	let message = $state('');
 
-	$effect(() => {
+	function load() {
+		message = '';
 		api
 			.get<Group>('/api/group')
 			.then((d) => (data = d))
 			.catch((e) => (message = errorText(e)));
-	});
+	}
+	$effect(load);
 </script>
 
 <svelte:head><title>{t('group.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('group.title')} note={t('group.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState loaded={!!data} {message} what={t('group.title')} onretry={load} />
 
 {#if data}
 	{#each data.totals as s (s.currency)}

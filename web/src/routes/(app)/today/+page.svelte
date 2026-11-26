@@ -14,6 +14,7 @@
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import ManagerToday from '#lib/today/ManagerToday.svelte';
@@ -34,6 +35,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			data = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const threads = await api.get<(Waiting & { lastSender: string })[]>('/api/messages').catch(() => []);
 			waiting = threads.filter((x) => x.lastSender === 'guest');
@@ -104,7 +106,7 @@
 <PageHeader title={t('today.title')} note={t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
 	{#snippet primary()}{#if canBook}<Button icon="plus" onclick={() => (newOpen = true)}>{t('booking.new')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('today.title')} onretry={load} />
 
 {#if decider}<AttentionPanel onchange={load} exclude={deskChores} title={t('today.decisionsTitle')} />{/if}
 

@@ -11,6 +11,7 @@
 	import Choice from '#lib/ui/Choice.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
@@ -36,11 +37,14 @@
 	let arriveTo = $state('');
 	let maxUses = $state('');
 	let message = $state('');
+	let loaded = $state(false);
 	let busy = $state(false);
 
 	async function load() {
 		try {
+			message = '';
 			codes = await api.get<Code[]>('/api/promo-codes');
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -120,7 +124,7 @@
 <PageHeader title={t('promo.title')} note={t('promo.note')}>
 	{#snippet primary()}{#if codes.length}<Button icon="plus" onclick={() => (panel = true)}>{t('promo.new')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('promo.title')} onretry={load} />
 
 {#if codes.length > 6}<SearchBox label={t('promo.search')} bind:value={query} />{/if}
 

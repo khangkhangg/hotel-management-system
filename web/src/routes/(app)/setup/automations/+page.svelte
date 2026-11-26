@@ -4,6 +4,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
@@ -22,12 +23,13 @@
 
 	async function load() {
 		try {
+			message = '';
 			settings = await api.get<Setting[]>('/api/automations');
 			cutoff = saved = settings.find((s) => s.kind === 'no_show')?.cutoff ?? '18:00';
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
-		loaded = true;
 	}
 	// Reload when the person switches property.
 	$effect(() => {
@@ -54,7 +56,7 @@
 
 <PageHeader title={t('automation.title')} note={t('automation.note')} />
 
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('automation.title')} onretry={load} />
 
 {#if loaded}
 	<div class="stack">

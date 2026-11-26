@@ -5,6 +5,8 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
@@ -16,6 +18,7 @@
 
 	let extras = $state<Extra[]>([]);
 	let message = $state('');
+	let loaded = $state(false);
 	let name = $state('');
 	let kind = $state('service');
 	let unit = $state('each');
@@ -23,7 +26,9 @@
 
 	async function load() {
 		try {
+			message = '';
 			extras = await api.get<Extra[]>('/api/extras?all=1');
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -65,7 +70,7 @@
 <svelte:head><title>{t('extras.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('extras.title')} note={t('extras.note')} />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('extras.title')} onretry={load} />
 
 <form class="card" onsubmit={add}>
 	<h2>{t('extras.new')}</h2>
@@ -76,9 +81,11 @@
 	<div><Button type="submit" disabled={!name.trim() || !price.trim()}>{t('extras.add')}</Button></div>
 </form>
 
-{#if extras.length === 0}
-	<p class="muted">{t('extras.empty')}</p>
-{:else}
+{#if loaded && extras.length === 0}
+	<EmptyState title={t('extras.empty')} text={t('extras.emptyText')}>
+		{#snippet action()}<Button onclick={() => document.querySelector<HTMLInputElement>('form input')?.focus()}>{t('extras.emptyAction')}</Button>{/snippet}
+	</EmptyState>
+{:else if loaded}
 	<ul class="list">
 		{#each extras as x (x.id)}
 			<li class="card" class:off={!x.active}>

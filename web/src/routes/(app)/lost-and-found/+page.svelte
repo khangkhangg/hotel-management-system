@@ -10,6 +10,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -30,11 +31,14 @@
 	let ownerContact = $state('');
 	let marked = $state('');
 	let message = $state('');
+	let loaded = $state(false);
 	let busy = $state(false);
 
 	async function load() {
+		message = '';
 		try {
 			items = await api.get<Item[]>('/api/lost-items');
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -91,8 +95,9 @@
 <PageHeader title={t('lost.title')} note={t('lost.note')}>
 	{#snippet primary()}{#if canEdit && items.length}<Button icon="plus" onclick={() => (adding = true)}>{t('lost.new')}</Button>{/if}{/snippet}
 </PageHeader>
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('lost.title')} onretry={load} />
 
+{#if loaded}
 <DataTable label={t('lost.items')} rows={items} {columns} rowKey={(i) => i.id} {marked}>
 	{#snippet cell(i, column)}
 		{#if column.id === 'status'}
@@ -113,6 +118,7 @@
 		</EmptyState>
 	{/snippet}
 </DataTable>
+{/if}
 
 <SidePanel title={t('lost.new')} bind:open={adding} dirty={description !== '' || location !== ''} onclose={reset}>
 	<form id="lost-form" onsubmit={add}>

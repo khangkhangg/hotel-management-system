@@ -9,6 +9,8 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import { yoursAndRest } from '#lib/housekeeping.ts';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import { splitRooms } from '#lib/housekeeping/rooms.ts';
@@ -52,6 +54,7 @@
 
 	async function load() {
 		try {
+			message = '';
 			[rooms, types, tasks, holds] = await Promise.all([
 				api.get<Room[]>('/api/rooms'),
 				api.get<RoomType[]>('/api/room-types'),
@@ -206,7 +209,7 @@
 	{#snippet primary()}{#if canSetUp}<Button icon="plus" disabled={types.length === 0} onclick={() => (roomOpen = true)}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
 </PageHeader>
 <OfflineBanner />
-{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+<LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
 
 {#snippet roomTable(list: Line[], label: string, assignable = false)}
 	<DataTable {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
@@ -244,7 +247,9 @@
 {/snippet}
 
 {#if loaded && rooms.length === 0}
-	<p class="muted">{t('rooms.empty')}</p>
+	<EmptyState title={t('rooms.emptyTitle')} text={t('rooms.empty')}>
+		{#snippet action()}{#if canSetUp}<Button onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
+	</EmptyState>
 {:else if loaded}
 	{#if groups.yours.length}
 		<section class="stack-tight yours" aria-label={t('rooms.mine')}>
