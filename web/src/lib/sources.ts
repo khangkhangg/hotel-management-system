@@ -34,6 +34,7 @@ export type CompareId = 'off' | 'previous' | 'last_year';
 /** Millions with the unit, the way the boards write money here: 2,651m, 822m, 1.77m. */
 export function millions(v: number): string {
 	const m = v / 1_000_000;
+	if (m === 0) return '0m';
 	const digits = Math.abs(m) >= 10 ? 0 : 2;
 	return `${m.toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits })}m`;
 }

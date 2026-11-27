@@ -5,7 +5,7 @@
 	type Props = { label: string; lines: Line[]; xLabels: string[]; format: (v: number) => string };
 	let { label, lines, xLabels, format }: Props = $props();
 
-	const W = 560, H = 200, left = 8, right = 150, top = 12, bottom = 28;
+	const W = 900, H = 240, left = 8, right = 190, top = 12, bottom = 28;
 	let picked = $state<[string, number] | null>(null);
 
 	const max = $derived(Math.max(1, ...lines.flatMap((l) => l.values)));
@@ -41,19 +41,19 @@
 		{#each xLabels as t, i}
 			<text x={x(i)} y={H - 8} text-anchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'} class="axis">{t}</text>
 		{/each}
+		{#each lines as l (l.id)}
+			{#each l.values as v, i}
+				<!-- a point is a button with a 24 px target around a small dot -->
+				<g role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" class="point" class:on={picked?.[0] === l.id && picked[1] === i} onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])}>
+					<circle cx={x(i)} cy={y(v)} r="12" fill="transparent" />
+					<circle cx={x(i)} cy={y(v)} r="3" class="dot" stroke={stroke(l)} />
+				</g>
+			{/each}
+		{/each}
 		{#each ends as e (e.l.id)}
 			<text x={W - right + 8} y={e.y + 4} class="name" fill={stroke(e.l)} class:bold={bold(e.l)}>{e.l.label} {format(e.l.values[e.l.values.length - 1] ?? 0)}</text>
 		{/each}
 	</svg>
-	<div class="points" role="group" aria-label={label}>
-		{#each lines as l (l.id)}
-			{#each l.values as v, i}
-				<button type="button" class="point" class:on={picked?.[0] === l.id && picked[1] === i} onclick={() => (picked = [l.id, i])}>
-					<span class="visually-hidden">{l.label}, {xLabels[i]}, {format(v)}</span>
-				</button>
-			{/each}
-		{/each}
-	</div>
 	{#if readout && picked}
 		<p class="readout" role="status">{readout.label}, {xLabels[picked[1]]}: {format(readout.values[picked[1]])}</p>
 	{/if}
@@ -79,22 +79,14 @@
 	.name {
 		font: var(--font-caption);
 	}
-	/* One row of small targets under the plot, so a point is reachable at touch size without crowding the lines. */
-	.points {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
 	.point {
-		inline-size: var(--control-height-compact);
-		block-size: var(--control-height-compact);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-control);
-		background: var(--color-surface);
 		cursor: pointer;
 	}
-	.point.on {
-		background: var(--color-ink);
+	.dot {
+		fill: var(--color-surface);
+	}
+	.point.on .dot {
+		fill: var(--color-ink);
 	}
 	.point:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);

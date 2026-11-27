@@ -55,7 +55,7 @@ func seedSources(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 						campaign = "welcome10"
 					}
 					err := seedBooking(who, tx, org, property, typeID, planID, fmt.Sprintf("SRC-%s%d%d", s.code, m, i), s.source, "confirmed", campaign,
-						s.month[m]*1_000_000/4, s.nights/12, first.AddDate(0, m-2, day-1), today)
+						s.month[m]*1_000_000/4, s.nights/12+b2i(m*4+i < s.nights%12), first.AddDate(0, m-2, day-1), today)
 					if err != nil {
 						return err
 					}
@@ -83,4 +83,11 @@ func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID u
 	_, err := tx.Exec(ctx, `insert into reservation_room (id, organization_id, reservation_id, room_type_id, rate_plan_id, stay, adults, active)
 		values ($1, $2, $3, $4, $5, daterange($6::date, $7::date), 2, $8)`, uuid.New(), org, res, typeID, planID, at, at.AddDate(0, 0, nights), status != "cancelled")
 	return err
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
