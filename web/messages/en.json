@@ -1686,5 +1686,6 @@
 	"schedule.whyFree": "{name} is free that day ({kind}), with {left} left this week.",
 	"schedule.whyLeave": "{name} asked for leave. If approved, {have} of {need}.",
 	"schedule.whyLoad": "{out} checkouts, {in} arrivals, {cleaning} of cleaning for {peak} planned at the peak, {full}% full.",
-	"schedule.whyNeed": "{have} planned for {need} needed."
+	"schedule.whyNeed": "{have} planned for {need} needed.",
+	"schedule.withName": "With {name}"
 }

@@ -45,7 +45,8 @@ const moved: [string, string, string][] = [
 	['owner', '/settings/automations', '/setup/automations'],
 	['owner', '/chain-plans', '/setup/chain-plans'],
 	['owner', '/messages?reservation=abc', '/inbox?reservation=abc'],
-	['owner', '/messages', '/inbox']
+	['owner', '/messages', '/inbox'],
+	['owner', '/team', '/team/schedule']
 ];
 for (const [role, from, to] of moved) {
 	test(`${from} opens ${to}`, async ({ page }) => {
