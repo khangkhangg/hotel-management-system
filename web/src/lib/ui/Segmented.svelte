@@ -3,7 +3,7 @@
 	type Props = { options: Option[]; value?: string; onchange?: (id: string) => void };
 	let { options, value = $bindable(), onchange }: Props = $props();
 
-	const index = $derived(Math.max(0, options.findIndex((o) => o.id === value)));
+	const index = $derived(options.findIndex((o) => o.id === value));
 
 	function pick(id: string) {
 		value = id;
@@ -11,7 +11,7 @@
 	}
 </script>
 
-<div class="segmented" style="--count: {options.length}; --index: {index}">
+<div class="segmented" class:none={index < 0} style="--count: {options.length}; --index: {index}">
 	<span class="thumb"></span>
 	{#each options as option (option.id)}
 		<button type="button" aria-pressed={option.id === value} onclick={() => pick(option.id)}>{option.label}</button>
@@ -29,6 +29,10 @@
 		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
 	}
+	.none .thumb {
+		display: none;
+	}
+
 	.thumb {
 		position: absolute;
 		inset-block: var(--space-1);
@@ -37,7 +41,7 @@
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		box-shadow: var(--shadow-thumb);
-		transform: translateX(calc(var(--index) * 100%));
+		transform: translateX(calc(max(var(--index), 0) * 100%));
 		transition: transform var(--duration-screen) var(--ease-standard);
 	}
 	button {

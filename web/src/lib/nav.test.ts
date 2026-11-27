@@ -68,9 +68,11 @@ describe('tabs', () => {
 		const six = ['Rates', 'Rate plans', 'Suggestions', 'Approvals', 'Yield rules', 'Promo codes'];
 		expect(tabLabels('revenue', '/prices/rates')).toEqual(six);
 		// commission is for the people who answer for the money
-		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/prices/rates')).toEqual([...six.slice(0, 5), 'Channels and sales', 'Promo codes']);
+		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/prices/rates')).toEqual([...six.slice(0, 5), 'Channels and sales', 'Revenue sources', 'Promo codes']);
 		expect(allowed('revenue', '/prices/sales')).toBe(false);
 		expect(allowed('manager', '/prices/sales')).toBe(true);
+		expect(allowed('revenue', '/prices/sources')).toBe(false);
+		expect(allowed('owner', '/prices/sources')).toBe(true);
 		expect(tabsFor('front_desk', '/prices/rates')).toEqual([]);
 	});
 

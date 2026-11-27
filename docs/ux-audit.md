@@ -992,3 +992,25 @@ Not done:
 - Prices in millions ("1.85m"): the demo hotel here uses dollars, so cells show the plain currency amount.
 - Keyboard drag selection: keyboard users open one night at a time or use Select Fridays and Saturdays.
 - Today tag in the list view row.
+
+## Revenue sources and Channels and sales upgrade
+
+Screens: `/prices/sources` (new), `/prices/sales` (status strip, period control, revenue, share and nights columns, row panel, trend table and chart). Checked by rule number in `docs/design-system.md`.
+
+| Rule | Result | Note |
+| --- | --- | --- |
+| Shared components, layer 2 tokens | pass | `LineChart` is new in `web/src/lib/ui`; the rest is existing components |
+| Forms and details in a 480 px side panel | pass | source Details and channel status open in `SidePanel` |
+| Loading, error, empty | pass | `LoadState` with retry; empty says "No bookings in this period" |
+| No hover-only function | pass | chart points are buttons, the chosen one is written under the plot |
+| Colour is never alone | pass | lines are named at their end, change is written as signed points |
+| Private data | pass | owner and manager only; front desk, housekeeping and revenue get 403 from the API and no tab |
+| Sideways scroll at 375 and 744 | pass | `sources.spec.ts` |
+| Axe | pass | `sources.spec.ts` |
+
+Not done:
+
+- Look at three widths, right to left and long German labels.
+- Compare "Previous" for the weekly step uses the same count of days, not the same weekdays.
+- Agoda row panel shows the channel status message and fix; the list of refused dates is not stored by the sync log yet.
+- Revenue is counted on the arrival day of a booking, card fees are not taken off "You keep".

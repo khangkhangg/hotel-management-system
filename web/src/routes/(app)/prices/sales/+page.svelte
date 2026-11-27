@@ -2,6 +2,10 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import type { Line as ChartLine } from '#lib/chart.ts';
+	import { changePts, millions, pct, periodLabel, rangeFor, signed, stepFor, type CompareId, type PeriodId, type Report, type Source } from '#lib/sources.ts';
+	import LineChart from '#lib/ui/LineChart.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -54,6 +58,11 @@
 	let panel = $state(false);
 	let removing = $state<Channel | null>(null);
 	let marked = $state('');
+	let period = $state<PeriodId>('month');
+	let compare = $state<CompareId>('previous');
+	let report = $state<Report | null>(null);
+	let link = $state<{ state: string; message: string; fix: string } | null>(null);
+	let detail = $state<Channel | null>(null);
 
 	let name = $state('');
 	let kind = $state('booking_site');
@@ -87,6 +96,15 @@
 			message = errorText(e);
 		}
 	}
+
+	// Sales by source for the chosen period, and whether the booking sites receive prices; neither blocks the ladder.
+	$effect(() => {
+		const r = rangeFor(period, session.today);
+		api.get<Report>(`/api/sources?from=${r.from}&to=${r.to}&by=${stepFor(r.from, r.to)}&compare=${compare}`).then((x) => (report = x)).catch(() => (report = null));
+	});
+	$effect(() => {
+		api.get<{ state: string; message: string; fix: string }>('/api/channels/status').then((x) => (link = x)).catch(() => (link = null));
+	});
 
 	$effect(() => {
 		Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')])
@@ -208,14 +226,36 @@
 		{ id: 'vs', label: t('sales.col.vsSite'), value: (l: Line) => vsSite(l.quote), priority: 'extra' as const, align: 'end' as const }
 	];
 	const when = (c: Channel) => [c.validFrom && `${c.validFrom} →`, c.validTo].filter(Boolean).join(' ') || '–';
+	const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+	const sold = (c: Channel) => report?.sources.find((x) => x.key === slug(c.name));
+	// Paused is a switch the hotel turned; not updating is a booking site whose last price push failed.
+	const linkOf = (c: Channel) => (!c.active ? 'paused' : c.kind === 'booking_site' && link?.state === 'error' ? 'failing' : 'ok');
+	const listed = $derived([...channels].sort((a, b) => Number(linkOf(b) === 'failing') - Number(linkOf(a) === 'failing')));
+	const failing = $derived(listed.filter((c) => linkOf(c) === 'failing'));
+	const tone = (c: Channel) => ({ ok: 'success', failing: 'danger', paused: 'neutral' })[linkOf(c)] as 'success' | 'danger' | 'neutral';
+	const periods: PeriodId[] = ['week', 'month', 'quarter'];
+	const compares: CompareId[] = ['off', 'previous', 'last_year'];
+	const trendLines = $derived<ChartLine[]>((report?.sources ?? []).map((x, i) => ({ id: x.key, label: x.label, values: x.series.map((p) => Math.round(p.revenue / 1_000_000)), tone: i === 0 ? 'main' : 'quiet' })));
+	const rise = (x: Source) => {
+		const a = x.series[0]?.revenue ?? 0, b = x.series[x.series.length - 1]?.revenue ?? 0;
+		return a ? `${signed(Math.round(((b - a) / a) * 100))}%` : '';
+	};
+	const trendColumns = $derived([
+		{ id: 'source', label: t('sales.col.seller'), value: (x: Source) => x.label, priority: 'main' as const },
+		...(report?.periods ?? []).map((k, i) => ({ id: `p${i}`, label: periodLabel(k), value: (x: Source) => millions(x.series[i].revenue), priority: 'detail' as const, align: 'end' as const })),
+		{ id: 'rise', label: t('sales.col.change'), value: rise, priority: 'status' as const, align: 'end' as const }
+	]);
 	const columns = [
 		{ id: 'name', label: t('sales.col.seller'), value: (c: Channel) => c.name, priority: 'main' as const },
 		{ id: 'kind', label: t('sales.col.kind'), value: (c: Channel) => t(`sales.kind.${c.kind}`), priority: 'detail' as const },
 		{ id: 'rule', label: t('sales.col.rule'), value: ruleText, priority: 'detail' as const },
 		{ id: 'commission', label: t('sales.col.commission'), value: (c: Channel) => percent.format(c.commissionBp / 10000), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'revenue', label: t('sales.col.revenue'), value: (c: Channel) => (sold(c) ? millions(sold(c)!.revenue) : '-'), priority: 'status' as const, align: 'end' as const },
+		{ id: 'share', label: t('sales.col.share'), value: (c: Channel) => (sold(c) ? pct(sold(c)!.share) : '-'), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'nights', label: t('sales.col.nights'), value: (c: Channel) => String(sold(c)?.nights ?? 0), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'allotment', label: t('sales.col.allotment'), value: (c: Channel) => (c.allotmentPerNight ?? '–').toString(), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'valid', label: t('sales.col.valid'), value: when, priority: 'extra' as const },
-		{ id: 'status', label: t('sales.col.status'), value: (c: Channel) => (c.active ? t('sales.on') : t('sales.off')), priority: 'status' as const },
+		{ id: 'status', label: t('sales.col.status'), value: (c: Channel) => t(`sales.status.${linkOf(c)}`), priority: 'status' as const },
 		{ id: 'actions', label: t('sales.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 </script>
@@ -229,7 +269,8 @@
 <LoadState {loaded} {message} what={t('sales.title')} onretry={loadChannels} />
 
 {#if loaded}
-	<Section title={t('sales.ladderTitle')} note={t('sales.ladderNote')}>
+	{#if failing.length}<p class="strip" role="status">{t('sales.failing', { n: failing.length, names: failing.map((c) => c.name).join(', ') })} <Button variant="quiet" href="/setup/channels">{t('sales.checkLink')}</Button></p>{/if}
+		<Section title={t('sales.ladderTitle')} note={t('sales.ladderNote')}>
 		<FormGrid>
 			<Select label={t('sales.plan')} options={plans.map((p) => ({ id: p.id, label: planName(p) }))} bind:value={plan} />
 			<Field label={t('sales.night')} type="date" bind:value={night} />
@@ -246,11 +287,17 @@
 		{/if}
 	</Section>
 
-	<Section title={t('sales.listTitle')}>
-		<DataTable label={t('sales.listTitle')} rows={channels} {columns} rowKey={(c) => c.id} {marked}>
+	<Section title={t('sales.periodTitle')} note={t('sales.periodNote')}>
+			<div class="controls">
+				<div role="group" aria-label={t('sales.period')}><Segmented options={periods.map((p) => ({ id: p, label: t(`sources.p.${p}`) }))} value={period} onchange={(id) => (period = id as PeriodId)} /></div>
+				<div role="group" aria-label={t('sales.compare')}><Segmented options={compares.map((c) => ({ id: c, label: t(`sources.c.${c}`) }))} value={compare} onchange={(id) => (compare = id as CompareId)} /></div>
+			</div>
+		</Section>
+		<Section title={t('sales.listTitle')}>
+		<DataTable label={t('sales.listTitle')} rows={listed} {columns} rowKey={(c) => c.id} {marked} onopen={(c) => (detail = c)}>
 			{#snippet cell(c, column)}
 				{#if column.id === 'status'}
-					<StatusBadge tone={c.active ? 'success' : 'neutral'}>{column.value(c)}</StatusBadge>
+					<StatusBadge tone={tone(c)}>{column.value(c)}</StatusBadge>
 				{:else if column.id === 'actions'}
 					<Button variant="secondary" disabled={busy} onclick={() => toggle(c)}>{c.active ? t('sales.switchOff') : t('sales.switchOn')}<span class="visually-hidden"> {c.name}</span></Button>
 					<Button variant="quiet" disabled={busy} onclick={() => (removing = c)}>{t('sales.remove')}<span class="visually-hidden"> {c.name}</span></Button>
@@ -262,6 +309,12 @@
 			{#snippet empty()}<EmptyState title={t('sales.emptyTitle')} text={t('sales.none')} />{/snippet}
 		</DataTable>
 	</Section>
+	{#if report && report.sources.length}
+		<Section title={t('sales.trendTitle')} note={t('sales.trendNote')}>
+			<DataTable label={t('sales.trendTitle')} rows={report.sources} columns={trendColumns} rowKey={(x) => x.key} />
+			{#if report.periods.length > 1}<LineChart label={t('sales.trendTitle')} lines={trendLines} xLabels={report.periods.map(periodLabel)} format={(v) => `${v}m`} />{/if}
+		</Section>
+	{/if}
 {/if}
 
 {#if removing}
@@ -274,6 +327,26 @@
 		{/snippet}
 	</Dialog>
 {/if}
+
+<SidePanel title={detail?.name ?? ''} open={detail !== null} onclose={() => (detail = null)}>
+	{#if detail}
+		{@const c = detail}
+		<PanelSection title={t(`sales.status.${linkOf(c)}`)}>
+			{#if linkOf(c) === 'failing'}
+				<p>{link?.message}</p>
+				<p class="hint">{t(`sales.fix.${link?.fix || 'retry'}`)}</p>
+			{:else if linkOf(c) === 'paused'}
+				<p>{t('sales.pausedBody')}</p>
+			{:else}
+				<p>{t('sales.okBody')}</p>
+			{/if}
+		</PanelSection>
+		<PanelSection title={t('sales.col.rule')}>
+			<p>{ruleText(c)}, {t('sales.col.commission').toLowerCase()} {percent.format(c.commissionBp / 10000)}</p>
+			{#if sold(c)}<p class="hint">{t('sales.soldLine', { revenue: millions(sold(c)!.revenue), share: pct(sold(c)!.share), nights: sold(c)!.nights })}</p>{/if}
+		</PanelSection>
+	{/if}
+</SidePanel>
 
 <SidePanel title={t('sales.add')} bind:open={panel} {dirty} onclose={reset}>
 	<form id="sales-form" onsubmit={add}>
@@ -336,6 +409,20 @@
 			color: var(--color-text-muted);
 		}
 	}
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4);
+	}
+
+	.strip {
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-control);
+		background: var(--color-status-info-bg);
+		color: var(--color-status-info-fg);
+	}
+
 	.hint {
 		margin: 0;
 		color: var(--color-text-muted);
