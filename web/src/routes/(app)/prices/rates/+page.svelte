@@ -74,7 +74,6 @@
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
-			loaded = true;
 		}
 	}
 
