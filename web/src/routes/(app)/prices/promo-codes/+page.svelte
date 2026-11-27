@@ -424,7 +424,7 @@
 		font: var(--font-caption);
 	}
 	.neg {
-		color: var(--color-danger);
+		color: var(--color-status-danger-fg);
 	}
 	/* Below 640px a detail value stacks under the code without a column heading, so the figure names itself. */
 	.phone-label {
@@ -453,7 +453,7 @@
 		font: var(--font-caption);
 	}
 	.err {
-		color: var(--color-danger);
+		color: var(--color-status-danger-fg);
 	}
 	.preview {
 		display: grid;

@@ -78,7 +78,7 @@ const omr: Role[] = ['owner', 'manager', 'revenue'];
 
 /** One screen, several tabs. Each tab is open only to the roles that could open that page before the merge. */
 export const tabs: Record<'/prices' | '/money' | '/setup' | '/team', Tab[]> = {
-	'/team': [tab('now', 'Now', '/team', ['owner', 'manager', 'front_desk'])],
+	'/team': [tab('now', 'Now', '/team', ['owner', 'manager', 'front_desk']), tab('schedule', 'Schedule', '/team/schedule', om), tab('time-off', 'Time off', '/team/time-off', om)],
 	'/prices': [
 		tab('rates', 'Rates', '/prices/rates', omr),
 		tab('plans', 'Rate plans', '/prices/plans', omr),

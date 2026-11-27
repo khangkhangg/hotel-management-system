@@ -91,6 +91,12 @@ describe('tabs', () => {
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
 	});
 
+	test('Team has Schedule and Time off for owners and managers only', () => {
+		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/team/schedule')).toEqual(['Now', 'Schedule', 'Time off']);
+		for (const role of ['front_desk', 'revenue', 'housekeeping'] as Role[]) expect(allowed(role, '/team/schedule')).toBe(false);
+		expect(allowed('manager', '/team/time-off')).toBe(true);
+	});
+
 	test('other screens have no tabs', () => {
 		expect(tabsFor('owner', '/rooms')).toEqual([]);
 		expect(tabsFor('owner', '/inbox')).toEqual([]);
@@ -166,6 +172,6 @@ describe('team', () => {
 	test('owner, manager and front desk open Team now; revenue and housekeeping do not', () => {
 		for (const role of ['owner', 'manager', 'front_desk'] as const) expect(allowed(role, '/team'), role).toBe(true);
 		for (const role of ['revenue', 'housekeeping'] as const) expect(allowed(role, '/team'), role).toBe(false);
-		expect(tabsFor('manager', '/team').map((x) => x.label)).toEqual(['Now']);
+		expect(tabsFor('manager', '/team').map((x) => x.label)).toEqual(['Now', 'Schedule', 'Time off']);
 	});
 });

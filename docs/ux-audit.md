@@ -1128,3 +1128,45 @@ Not done:
 - Nothing sets "agreed to offers" on a guest yet (column `guest.accepts_offers`), so "Past guests" is 0 until the booking page or the desk asks for it.
 - Extra nights and the effect before you save use fixed take-up rates (12 percent of quiet room nights, 6 in 10 truly extra); replace them with the hotel's own history after a few months of use.
 - Minimum stay rules are stored and shown to the replay but nothing sends them to a booking site yet.
+
+## Team schedule and Time off (unit schedule), 2026-11-27
+
+Purpose: Mai Pham or Linh asks "is next week covered by the hour, and can I publish it?". The answer is the header note, the "To fix" row and the cover rows at the top of the grid.
+
+Role and actions: owner and manager (`schedule.manage`). Plan shifts, see need against planned hours, fix a gap from its popover, decide leave with its effect, approve swaps, publish. Every member reads only their own published shifts (`/api/schedule/mine`) and can ask for leave or a swap. Managers see hours and budget percent, never pay.
+
+Visual gate: looked at 1280 (week, Day view, Saturday popover, leave panel, shift panel, publish dialog, Time off) and 390 (phone day list) against the Schedule boards with the HOTEL_DEMO data. Playwright covers 375 and 744 for sideways scroll and runs axe with the popover and the leave panel open.
+
+| Rule | Screen | Result | Note |
+|---|---|---|---|
+| Always 1 (the one thing leads) | Schedule | pass | header note gives planned hours and budget percent; "To fix (3)" and the cover rows come before the people rows |
+| Always 2 (shared components, layer 2 tokens) | Schedule, Time off | pass | PageHeader, Segmented, SidePanel, Dialog, StatusBadge, DataTable, LoadState, EmptyState; tokens only |
+| Always 3 (label every group) | Schedule | pass | Housekeeping and Front desk headings over their rows, each with its need |
+| Always 4 (focus, names, 44px) | Schedule | pass | gap cells, fix chips, shift bars and leave badges are buttons with names; Esc closes the popover and returns focus to the cell |
+| Always 8 (compared with what) | Schedule | pass | every day cell reads "16 h of 16 h"; the header compares with the staff budget |
+| Always 9 (reason shown) | Schedule | pass | each popover says why (load or need) and what the fix does, with +hours |
+| Always 10 (search, filters) | Time off | not done | the list is short (last 30 days); no search yet |
+| Form 1 (side panel) | Schedule | pass | shift and leave open in the 480 px panel; nothing on the page |
+| Form 7 (effect before saving) | Schedule | pass | shift panel shows the day, the person's week, planned hours and budget before and after |
+| Detail 1 (main action pinned) | Leave panel | pass | Approve with the cover in the footer, Decline beside it as secondary |
+| Dialog | Publish | pass | names the week, the number of people and each day still short; "Publish anyway" or "Go back" |
+| Empty state | Schedule, Time off | pass | "No shifts yet" with one button "Draft from usual hours"; Time off says where requests come from |
+| Loading, Error | both | pass | LoadState skeleton and retry |
+| Avoid 9 (hover-only) | Schedule | pass | popovers open on click or Enter, never on hover |
+| Avoid 10 (sideways scroll) | Schedule | pass | the week grid scrolls inside its box with the name column fixed; the phone shows a day strip |
+| Avoid 11 (disabled without reason) | Time off | pass | a swap that waits on the other person says "Waits on Hoa" instead of a disabled Approve |
+| Must not 8 (private data) | API | pass | no pay, wage or rate in any schedule answer; staff get 403 on the week and see only their own published shifts |
+
+Findings and changes, with the reason:
+
+1. The board's Sunday and Saturday popovers would run off the grid at the inline end. They open towards the inline start for the last three days. Why: the rule is "beside the cell, never over the header or the cell"; the side with room is the one that keeps that.
+2. Front desk shows a grey "more than needed" line when the manager overlaps the desk. Kept: it is true, and the cell still reads "Covered".
+3. Housekeeping people are listed by name, so Hoa comes before Tuan, unlike the board.
+
+Not done:
+
+- Owner-only money in popovers (pay cost of a fix). Pay rates live in the profit unit; the popover shows hours only for both roles.
+- Staff notifications on publish. Staff see the week when they open their phone screen (duty unit).
+- The employee phone screens for asking leave and swaps (duty unit); the API is here.
+- Right to left and German length check, and a look in Neo.
+- Search on Time off.

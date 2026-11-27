@@ -101,6 +101,7 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 		must(populateDemo(ctx, pool, org, property, owner, desk, today, now))
 		must(seedSources(ctx, pool, org, property, owner, today))
 		must(seedHistory(ctx, pool, org, property, owner, today))
+		must(populateSchedule(ctx, pool, org, property, today))
 		fmt.Println("added the demo day")
 	}
 	fmt.Println("seeded the sample hotel")

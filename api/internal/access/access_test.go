@@ -52,6 +52,7 @@ func TestMatrixMatchesSpec(t *testing.T) {
 		"saleschannels.manage": {O, M},
 		"team.view":            {O, M, F},
 		"team.assign":          {O, M},
+		"schedule.manage":      {O, M},
 		"audit.view":           {O, M},
 		"profit.manage":        {O},
 		"duty.clock":           {O, M, F, R, H},

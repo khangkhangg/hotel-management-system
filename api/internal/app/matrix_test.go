@@ -80,6 +80,12 @@ var matrix = []route{
 	{"PUT", "/api/profit/setup", []access.Permission{access.ProfitManage}},
 	{"GET", "/api/profit/report?from=2026-11-01&to=2026-11-30", []access.Permission{access.ProfitManage}},
 	{"GET", "/api/profit/forecast", []access.Permission{access.ProfitManage}},
+	// staff schedule: planning is for owners and managers, every member reads their own published week
+	{"GET", "/api/schedule/week?start=2026-11-30", []access.Permission{access.ScheduleManage}},
+	{"POST", "/api/schedule/shifts", []access.Permission{access.ScheduleManage}},
+	{"GET", "/api/schedule/leave", []access.Permission{access.ScheduleManage}},
+	{"POST", "/api/schedule/leave/" + nobody + "/approve", []access.Permission{access.ScheduleManage}},
+	{"GET", "/api/schedule/mine?start=2026-11-30", access.AllPermissions},
 	// the guest site and what guests say
 	{"GET", "/api/site", []access.Permission{access.BrandingConfigure}},
 	{"PUT", "/api/site/brand", []access.Permission{access.BrandingConfigure}},

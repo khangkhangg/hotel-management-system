@@ -380,7 +380,7 @@
 		font: var(--font-caption);
 	}
 	.neg {
-		color: var(--color-danger);
+		color: var(--color-status-danger-fg);
 	}
 	.days {
 		display: flex;
