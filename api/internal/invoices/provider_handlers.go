@@ -29,6 +29,9 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 		sum := sha256.Sum256([]byte(v))
 		key = sum[:]
 	}
+	if os.Getenv("INVOICE_ALLOW_PRIVATE") != "1" { // set only where the hotel's endpoint is on its own network
+		httpClient = publicClient()
+	}
 	MountConfigured(key)(mux, d)
 }
 

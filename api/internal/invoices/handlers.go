@@ -86,7 +86,7 @@ func fail(w http.ResponseWriter, err error) bool {
 	case errors.Is(err, ErrNeedsNumber):
 		bad(w, "Type the invoice number from your provider.")
 	case errors.Is(err, ErrPending):
-		httpx.Error(w, http.StatusConflict, "provider_pending", "The provider is still making the invoice. Nothing was recorded. Check the provider's portal before you try again.")
+		httpx.Error(w, http.StatusConflict, "provider_pending", "The provider is still making the invoice. Nothing was recorded. Trying again is safe: the provider will not make a second invoice for the same stay.")
 	case errors.Is(err, ErrProvider):
 		httpx.Error(w, http.StatusBadGateway, "provider_refused", "The invoice provider did not accept the invoice. Nothing was recorded.")
 	default:

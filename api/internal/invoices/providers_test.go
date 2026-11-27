@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/google/uuid"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -171,5 +172,21 @@ func TestSePayCheckFindsTheAccountAndRefusesBadKeys(t *testing.T) {
 	other := invoices.NewSePay(invoices.SePayConfig{BaseURL: s.URL, ClientID: "cid", ClientSecret: "csecret", AccountID: "acc-9"}, s.Client())
 	if err := other.Check(context.Background()); !errors.Is(err, invoices.ErrProvider) {
 		t.Fatalf("an account that is not in the list: %v", err)
+	}
+}
+
+func TestSePayReferenceStaysTheSameWhenTheSameFolioIsTriedAgain(t *testing.T) {
+	s := newSePayServer(t, `{"success":true,"data":{"status":"Success","invoice":{"invoice_number":"1"}}}`)
+	first, second := sample(), sample()
+	second.ID = uuid.New()
+	var refs []any
+	for _, inv := range []invoices.Invoice{first, second} {
+		if _, err := sepayFor(s, time.Second).Issue(context.Background(), inv); err != nil {
+			t.Fatal(err)
+		}
+		refs = append(refs, s.create["reference_code"])
+	}
+	if refs[0] != refs[1] {
+		t.Fatalf("a retry made a second invoice at the provider: %v then %v", refs[0], refs[1])
 	}
 }

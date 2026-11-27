@@ -47,6 +47,7 @@ var (
 )
 
 func main() {
+	_ = os.Setenv("INVOICE_ALLOW_PRIVATE", "1") // the browser test's stand-in endpoint is on localhost
 	if os.Getenv("SECRETS_KEY") == "" {
 		_ = os.Setenv("SECRETS_KEY", "e2e-only-key") // seals invoice provider secrets in the throwaway database
 	}
