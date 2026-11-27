@@ -36,6 +36,7 @@ import (
 	"hotelpms/api/internal/suggest"
 	"hotelpms/api/internal/tenant"
 	"hotelpms/api/internal/translate"
+	"hotelpms/api/internal/workitems"
 )
 
 const (
@@ -65,6 +66,7 @@ func main() {
 	if err := alerts.Run(ctx, pool, time.Now()); err != nil {
 		log.Fatal(err)
 	}
+	workitems.SetRoster(demoRoster{})
 	sender := mail.NewFake()
 	hub, err := notify.NewHub(pool)
 	if err != nil {

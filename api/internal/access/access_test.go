@@ -50,6 +50,8 @@ func TestMatrixMatchesSpec(t *testing.T) {
 		"payments.configure":   {O},
 		"branding.configure":   {O},
 		"saleschannels.manage": {O, M},
+		"team.view":            {O, M, F},
+		"team.assign":          {O, M},
 		"audit.view":           {O, M},
 	}
 	for p, roles := range yes {

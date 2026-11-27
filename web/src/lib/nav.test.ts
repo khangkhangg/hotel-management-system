@@ -34,12 +34,12 @@ describe('menus', () => {
 
 describe('more', () => {
 	test('owners and managers reach the rest of the hotel from More', () => {
-		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
-		expect(more('manager')).toEqual(['Overview', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
+		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Setup']);
+		expect(more('manager')).toEqual(['Overview', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Setup']);
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
-		expect(more('front_desk')).toEqual(['Lost and found']);
+		expect(more('front_desk')).toEqual(['Lost and found', 'Team']);
 		expect(more('revenue')).toEqual([]);
 		expect(more('housekeeping')).toEqual([]);
 	});
@@ -59,7 +59,7 @@ describe('more', () => {
 			expect([...hrefs].sort(), role).toEqual(moreFor(role).map((i) => i.href).sort());
 			for (const g of groups) expect(g.items.length, `${role}: ${g.id}`).toBeGreaterThan(0);
 		}
-		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'Reviews and risk', 'Money and setup']);
+		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'People', 'Reviews and risk', 'Money and setup']);
 	});
 });
 
@@ -156,5 +156,13 @@ describe('home and milestones', () => {
 
 	test('a screen that is not built still names the milestone that builds it', () => {
 		expect(milestoneFor('/somewhere-new')).toBe('a later milestone');
+	});
+});
+
+describe('team', () => {
+	test('owner, manager and front desk open Team now; revenue and housekeeping do not', () => {
+		for (const role of ['owner', 'manager', 'front_desk'] as const) expect(allowed(role, '/team'), role).toBe(true);
+		for (const role of ['revenue', 'housekeeping'] as const) expect(allowed(role, '/team'), role).toBe(false);
+		expect(tabsFor('manager', '/team').map((x) => x.label)).toEqual(['Now']);
 	});
 });

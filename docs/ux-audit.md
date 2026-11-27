@@ -972,3 +972,13 @@ Not done:
 - Visual look at three widths, right to left and long German labels.
 - Undo for a rejection. Only approvals can be undone, and an undone suggestion does not come back to the list.
 - Real engines. The page is fed by the test route only; no engine calls `suggest.Add` yet.
+
+## Team now, 2026-11-27
+
+Purpose: one place to see who is on shift, what waits in which queue, and which rooms will be late for an arrival. Roles: owner and manager see everything, front desk sees its own queue and no money, housekeeping and revenue have no access (403).
+
+Design system rules: 1 one main action per row (Assign to the suggested person), pass. 2 shared components and tokens only, pass. 4 focus and names (row buttons name the item, More menu names the item), pass, axe clean in e2e. 8 compared with what: waiting time against the 15 min target, pass. 9 reason shown: every suggestion has its reason under the name, pass. 10 search: one box above the lists, pass. List 6 paging: 25 rows per group with a Show more button, counts stay true, pass. Other: toast with Undo for assign and for cleaning order, 5 seconds. Loading, error and no-access states come from LoadState and the API 403. Empty state says what belongs here.
+
+Findings and changes: 1. Alerts carry a check name such as likely_no_show; it is shown as words. 2. A claimed item sorts after waiting ones, so the row under the pointer moves after Assign; the e2e checks the row by text, not by position.
+
+Not done: German length and right to left look (no German strings yet); Today team uses the duty roster, which does not exist until the duty unit merges, so the screen shows nobody on shift without it; rooms at risk use a flat 30 minutes per room until tasks record a start time; no panel for one room (the cleaning order list).
