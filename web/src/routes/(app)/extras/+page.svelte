@@ -316,7 +316,7 @@
 {/if}
 
 <SidePanel title={editing ? t('extras.editTitle', { name: editing.name }) : t('extras.addTitle')} bind:open={panel} dirty={name.trim() !== '' || price.trim() !== ''}>
-	<form id="extra-form" class="stack" onsubmit={saveExtra}>
+	{#if panel}<form id="extra-form" class="stack" onsubmit={saveExtra}>
 		{#if !editing}
 			<Field label={t('extras.name')} bind:value={name} />
 			<Select label={t('extras.kind')} options={kinds.map((k) => ({ id: k, label: t(`extras.kind.${k}`) }))} bind:value={kind} />
@@ -338,7 +338,7 @@
 		<h3>{t('extras.effect')}</h3>
 		<p class="muted">{t('extras.effectFolio')}{#if hiddenFrom.length} {t('extras.effectHidden', { names: hiddenFrom.join(', ') })}{/if}</p>
 		{#if message}<p class="error" role="alert">{message}</p>{/if}
-	</form>
+	</form>{/if}
 	{#snippet actions()}
 		{#if !editing && !canSave}<small>{t('extras.hint')}</small>{/if}
 		<Button variant="quiet" onclick={() => (panel = false)}>{t('common.cancel')}</Button>
@@ -347,7 +347,7 @@
 </SidePanel>
 
 <SidePanel wide title={pkg ? pkg.name : t('extras.packageNew')} bind:open={pkgPanel} dirty={pName.trim() !== ''}>
-	<form id="package-form" class="stack" onsubmit={savePackage}>
+	{#if pkgPanel}<form id="package-form" class="stack" onsubmit={savePackage}>
 		<Field label={t('extras.packageName')} bind:value={pName} />
 		<Select label={t('extras.packageSeller')} options={[{ id: '', label: t('extras.packageNone') }, ...channels.map((c) => ({ id: c.id, label: c.name }))]} bind:value={pChannel} />
 		<div class="two">
@@ -370,7 +370,7 @@
 			{#if pkg?.effect}<dt>{t('extras.withoutLine')}</dt><dd>{short(pkg.effect.without)}</dd>{/if}
 		</dl>
 		{#if message}<p class="error" role="alert">{message}</p>{/if}
-	</form>
+	</form>{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (pkgPanel = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="package-form" disabled={saving || !pValid}>{t('extras.packageSave')}</Button>

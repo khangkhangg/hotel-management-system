@@ -972,3 +972,25 @@ Not done:
 - Visual look at three widths, right to left and long German labels.
 - Undo for a rejection. Only approvals can be undone, and an undone suggestion does not come back to the list.
 - Real engines. The page is fed by the test route only; no engine calls `suggest.Add` yet.
+
+## Extras (unit extras-channel)
+
+Checked against `docs/design-system.md` by rule number.
+
+| Rule | Screen part | Result | Note |
+| --- | --- | --- | --- |
+| List 1 | Extras table | pass | One main column, base price on the right, actions menu last. Cost, margin, sold and revenue show only from 1024px up. |
+| List 2 | Numbers | pass | Money is right aligned with tabular figures. |
+| List 6 | Paging | pass | 25 rows a page with "26 to 50 of 312" and previous and next buttons. |
+| Form 1 | Add and edit extra | pass | Side panel at 480px. A change shows its effect (margin, hidden sellers, old folio lines keep their price) before saving. |
+| Form 4 | Errors | pass | Errors sit in the panel in words. |
+| Cards 1 | Tiles | pass | Two stat tiles only; the lists are tables. |
+| Other: Empty state | No extras, no match | pass | Each says what belongs there and offers one button. |
+| Other: Loading, Error | Screen | pass | Skeleton rows, then "Try again". |
+| Must not 8 | Private data | pass | Cost, margin and revenue are never sent to front desk (API test) and the columns are not drawn. |
+
+Not done:
+
+- The "What to change" link goes to `/money/reports`, which the forecast-reports unit builds.
+- The demo hotel has no extras and no sellers, so a first look needs them added.
+- Right to left and long German labels were not looked at.
