@@ -25,6 +25,7 @@ var (
 	ErrAlreadyVoided   = errors.New("invoices: the invoice is already voided")
 	ErrNeedsNumber     = errors.New("invoices: the invoice number from the provider is missing")
 	ErrProvider        = errors.New("invoices: the provider refused")
+	ErrPending         = errors.New("invoices: the provider is still making the invoice")
 )
 
 type Line struct {
@@ -67,23 +68,26 @@ type Invoice struct {
 	VoidedAt       *time.Time `json:"voidedAt"`
 }
 
-// Provider makes the legal invoice. Manual is the only one built; adapters for VNPT, Viettel or
-// MISA plug in here.
+// Provider makes the legal invoice. Manual, SePay and Custom are built (see providers.go); the admin
+// chooses one per property.
 type Provider interface {
-	// Issue returns the provider's number for the invoice.
-	Issue(ctx context.Context, inv Invoice) (externalNumber string, err error)
+	// Issue returns the provider's number and series for the invoice.
+	Issue(ctx context.Context, inv Invoice) (Receipt, error)
 	Void(ctx context.Context, inv Invoice, reason string) error
 }
 
 // Manual is for staff who issue the legal invoice in the provider's own portal and type its
 // number and series into the record.
+// Receipt is what the provider gives back: the legal number and series.
+type Receipt struct{ Number, Series string }
+
 type Manual struct{}
 
-func (Manual) Issue(_ context.Context, inv Invoice) (string, error) {
+func (Manual) Issue(_ context.Context, inv Invoice) (Receipt, error) {
 	if inv.ExternalNumber == "" {
-		return "", ErrNeedsNumber
+		return Receipt{}, ErrNeedsNumber
 	}
-	return inv.ExternalNumber, nil
+	return Receipt{inv.ExternalNumber, inv.ExternalSeries}, nil
 }
 
 // Void does nothing here: staff cancel the invoice in the portal themselves.
@@ -217,19 +221,19 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 		on conflict (property_id) do update set last_number = invoice_counter.last_number + 1 returning last_number`, a.PropertyID, a.OrgID).Scan(&inv.Number); err != nil {
 		return Invoice{}, err
 	}
-	ext, err := p.Issue(ctx, inv)
+	rc, err := p.Issue(ctx, inv)
 	if err != nil {
-		if errors.Is(err, ErrNeedsNumber) {
+		if errors.Is(err, ErrNeedsNumber) || errors.Is(err, ErrPending) {
 			return Invoice{}, err
 		}
 		return Invoice{}, errors.Join(ErrProvider, err)
 	}
-	inv.ExternalNumber = ext
+	inv.ExternalNumber, inv.ExternalSeries = rc.Number, rc.Series
 	if _, err := tx.Exec(ctx, `insert into invoice (id, organization_id, property_id, folio_id, reservation_id, number, status, buyer_name, buyer_tax_code, buyer_address,
 		seller_legal_name, seller_tax_code, seller_address, vat_percent, currency, net, vat, total, external_number, external_series, issued_by, issued_at)
 		values ($1, $2, $3, $4, $5, $6, 'issued', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
 		inv.ID, a.OrgID, a.PropertyID, folioID, reservationID, inv.Number, b.Name, b.TaxCode, b.Address, inv.Seller.LegalName, inv.Seller.TaxCode, inv.Seller.Address,
-		inv.VATPercent, inv.Currency, inv.Net, inv.VAT, inv.Total, ext, b.ExternalSeries, a.UserID, now); err != nil {
+		inv.VATPercent, inv.Currency, inv.Net, inv.VAT, inv.Total, inv.ExternalNumber, inv.ExternalSeries, a.UserID, now); err != nil {
 		return Invoice{}, err
 	}
 	for i, l := range inv.Lines {
@@ -239,7 +243,7 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 		}
 	}
 	return inv, audit.Record(ctx, tx, audit.Entry{Action: "invoice.issued", TargetType: "invoice", TargetID: inv.ID, TargetLabel: "#" + strconv.Itoa(inv.Number),
-		After: map[string]any{"total": inv.Total, "externalNumber": ext}})
+		After: map[string]any{"total": inv.Total, "externalNumber": inv.ExternalNumber}})
 }
 
 // Void cancels an issued invoice. Its number stays used, so the sequence keeps no gap.

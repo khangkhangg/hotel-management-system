@@ -16,16 +16,16 @@ import (
 
 type handler struct {
 	httpx.Deps
-	provider Provider
+	provider Provider // when set it overrides the property's choice (tests)
+	key      []byte   // seals the provider secrets
 }
 
-// Mount adds the invoice routes with the manual provider.
-func Mount(mux *http.ServeMux, d httpx.Deps) { MountWith(Manual{})(mux, d) }
-
 // MountWith adds the invoice routes for a server that uses another provider.
-func MountWith(p Provider) httpx.Mount {
+func MountWith(p Provider) httpx.Mount { return mount(p, nil) }
+
+func mount(p Provider, key []byte) httpx.Mount {
 	return func(mux *http.ServeMux, d httpx.Deps) {
-		h := &handler{d, p}
+		h := &handler{d, p, key}
 		route := func(path string, perms map[string]access.Permission, fs map[string]http.HandlerFunc) {
 			m := map[string]http.HandlerFunc{}
 			for method, f := range fs {
@@ -39,6 +39,9 @@ func MountWith(p Provider) httpx.Mount {
 		route("/api/invoices", map[string]access.Permission{http.MethodGet: take}, map[string]http.HandlerFunc{http.MethodGet: h.list})
 		route("/api/invoices/{id}", map[string]access.Permission{http.MethodGet: take}, map[string]http.HandlerFunc{http.MethodGet: h.get})
 		route("/api/invoices/{id}/void", map[string]access.Permission{http.MethodPost: access.RefundsApprove}, map[string]http.HandlerFunc{http.MethodPost: h.void})
+		route("/api/invoice-provider", map[string]access.Permission{http.MethodGet: access.PaymentsConfigure, http.MethodPut: access.PaymentsConfigure},
+			map[string]http.HandlerFunc{http.MethodGet: h.getProvider, http.MethodPut: h.putProvider})
+		route("/api/invoice-provider/test", map[string]access.Permission{http.MethodPost: access.PaymentsConfigure}, map[string]http.HandlerFunc{http.MethodPost: h.testProvider})
 		route("/api/invoice-settings", map[string]access.Permission{http.MethodGet: take, http.MethodPut: access.PaymentsConfigure},
 			map[string]http.HandlerFunc{http.MethodGet: h.getSettings, http.MethodPut: h.putSettings})
 	}
@@ -82,6 +85,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "already_voided", "That invoice was already voided.")
 	case errors.Is(err, ErrNeedsNumber):
 		bad(w, "Type the invoice number from your provider.")
+	case errors.Is(err, ErrPending):
+		httpx.Error(w, http.StatusConflict, "provider_pending", "The provider is still making the invoice. Nothing was recorded. Check the provider's portal before you try again.")
 	case errors.Is(err, ErrProvider):
 		httpx.Error(w, http.StatusBadGateway, "provider_refused", "The invoice provider did not accept the invoice. Nothing was recorded.")
 	default:
@@ -110,7 +115,11 @@ func (h *handler) issue(w http.ResponseWriter, r *http.Request) {
 	}
 	var inv Invoice
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
-		inv, e = Issue(r.Context(), tx, h.provider, a, id, b, h.Clock())
+		p, e := h.resolve(r.Context(), tx, a.PropertyID)
+		if e != nil {
+			return e
+		}
+		inv, e = Issue(r.Context(), tx, p, a, id, b, h.Clock())
 		return e
 	})
 	if !fail(w, err) {
@@ -200,7 +209,11 @@ func (h *handler) void(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		return Void(r.Context(), tx, h.provider, a, id, in.Reason, h.Clock())
+		p, e := h.resolve(r.Context(), tx, a.PropertyID)
+		if e != nil {
+			return e
+		}
+		return Void(r.Context(), tx, p, a, id, in.Reason, h.Clock())
 	})
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
@@ -219,12 +232,26 @@ func (h *handler) getSettings(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var s settings
+	var s struct {
+		settings
+		Provider     string `json:"provider"`
+		ProviderName string `json:"providerName"`
+	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select seller_legal_name, seller_tax_code, seller_address, vat_percent from property where id = $1`, a.PropertyID).
-			Scan(&s.LegalName, &s.TaxCode, &s.Address, &s.VATPercent)
+		if e := tx.QueryRow(r.Context(), `select seller_legal_name, seller_tax_code, seller_address, vat_percent from property where id = $1`, a.PropertyID).
+			Scan(&s.LegalName, &s.TaxCode, &s.Address, &s.VATPercent); e != nil {
+			return e
+		}
+		s.Provider = "manual"
+		if e := tx.QueryRow(r.Context(), `select provider from invoice_provider where property_id = $1`, a.PropertyID).Scan(&s.Provider); e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		return nil
 	})
 	if !fail(w, err) {
+		if k, ok := kindOf(s.Provider); ok {
+			s.ProviderName = k.Name
+		}
 		httpx.JSON(w, http.StatusOK, s)
 	}
 }

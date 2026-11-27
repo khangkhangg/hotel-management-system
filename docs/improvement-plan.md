@@ -166,3 +166,7 @@ The API shape and the data model stay; Phase 1 adds a search route and an undo w
 | --- | --- | --- |
 | 1 Foundations | Global search (`/`), chained Stay panel footer, Undo for cancel, no-show, stay change and waiting refund, click-budget helper with journeys F3, F4, F5, F6, F7, F11b, F12, M3, demo hotel (`docs/demo-hotel.md`), design audits rounds 6 to 8 | Pattern rule (inline `<details>` forms still exist), keyboard help sheet and `n`, Undo for room status on the Rooms screen (exists), Undo for a calendar move (exists) |
 | 2 Today and the phone | Today for the front desk, manager and owner (home after sign-in; decisions first for manager and owner), calendar board first, one-step walk-in, wrong arrival badge fixed, rooms screen without duplicates, assign a room to a housekeeper, housekeeper sees own rooms first | Tablet day list, housekeeping photo report, deleting the Arrivals and Overview screens (both still reachable from the menu), a manager-specific Today (stuck items, rooms and people) |
+
+## E-invoice providers (2026-11-27)
+
+Decision: each property chooses Manual, SePay eInvoice or Custom endpoint in Setup, E-invoicing (owner only). Secrets are sealed with SECRETS_KEY. More providers are one adapter each: implement Issue, Void and Check in api/internal/invoices and add a kind in providers.go. Country rules stay pluggable (goal: build for many markets, not only Vietnam).

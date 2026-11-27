@@ -47,6 +47,9 @@ var (
 )
 
 func main() {
+	if os.Getenv("SECRETS_KEY") == "" {
+		_ = os.Setenv("SECRETS_KEY", "e2e-only-key") // seals invoice provider secrets in the throwaway database
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	pool, cleanup, err := testdb.Create(ctx)

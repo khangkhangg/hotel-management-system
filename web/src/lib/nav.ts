@@ -98,6 +98,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
 		tab('branding', 'Branding', '/setup/branding', ['owner']),
 		tab('channels', 'Channels', '/setup/channels', omr),
 		tab('sync-log', 'Sync log', '/setup/sync-log', ['revenue']),
+		tab('invoicing', 'E-invoicing', '/setup/invoicing', ['owner']),
 		tab('automations', 'Automatic actions', '/setup/automations', om),
 		tab('chain-plans', 'Chain plans', '/setup/chain-plans', omr)
 	]

@@ -860,3 +860,42 @@ Findings and changes, with the reason:
 3. There was no way for a new hotel to exist except a server command. Added Sign-up: hotel name, email, time zone, currency, then an emailed link. Why: X1. The link proves the address, so no invite or password goes through the browser. The same address twice looks the same as the first time, so the form cannot be used to find out who runs a hotel.
 4. A new owner landed on an empty Today with no hint. Today now says "Set up your hotel" with a button to the checklist when the hotel has no rooms. Why: Always 1, lead with the one thing the role came to do.
 5. Not done: the checklist has no "Property" row because sign-up makes the property; there is no way back to the checklist except the browser's Back, which the X1 test counts as a click; a sign-up form has no rate limit beyond one email per address.
+
+
+## E-invoicing setup (E1), 2026-11-27
+
+### E-invoicing as owner at 1280 and 390
+Purpose: the owner chooses how the legal tax invoice is made (Manual, SePay eInvoice, Custom endpoint), connects it and tests it.
+Role and actions: owner only (payments.configure). Choose, fill the boxes, Save connection, Test connection.
+Visual gate: pass at 1280 and 390 after two fixes (see Findings). 744 and right to left not looked at.
+Design system rules:
+
+| Rule | Screen | Result | Note |
+|---|---|---|---|
+| Form 1 (form on a page, not stacked above a list) | E-invoicing | pass | its own Setup tab |
+| Form 4 (smart defaults) | E-invoicing | pass | SePay starts on sandbox, the safe choice |
+| Form 5 (errors say what to change) | E-invoicing | pass | the server names the field: "fill in Client ID" |
+| Form 6 (save names the action) | E-invoicing | pass | "Save connection" |
+| Form 7 (effect before saving) | E-invoicing | pass | the cancel note states what happens to a cancelled invoice |
+| Always 1 (the one thing leads) | E-invoicing | pass | the choice comes first, the form follows |
+| Always 3 (every group labelled) | E-invoicing | pass | "How invoices are made", "Connect <name>" |
+| Avoid 11 (disabled with no reason) | E-invoicing | pass | Test connection says "Save your changes to test them." |
+| Must not 1 (no literal values) | E-invoicing | pass | `var(--panel-width)`, tokens only |
+| Must not 8 (no private data to more roles) | E-invoicing | pass | secrets are sealed, never sent back; the desk sees only the provider name |
+| Always 12 (375, 744, 1280, right to left) | E-invoicing | partly | 390 and 1280 looked at; 744 and right to left not |
+
+Findings and changes, with the reason:
+1. The form used the multi-column grid, so the help text broke the columns. Changed to one column. Why: a form with long help text reads top to bottom.
+2. Choosing a provider crashed the page (a bound field started as undefined). Every box now starts as a string. Why: the owner could not pick Custom at all.
+3. The "Saved." notice pushed the form down. Moved below the buttons and cleared on edit. Why: no layout shift under the cursor.
+4. The failed-test message began with an internal prefix. Now shows only the reason. Why: the owner can act on "connection refused", not on a code path.
+5. Going back to Manual gave a 500. A test caught it first. Why: an owner who changes their mind must not be stuck.
+6. The invoice form on the Stay panel asked the front desk for a provider number even when the provider gives it. Now it does not. Why: the front desk types nothing.
+
+Not done:
+- Viettel S-Invoice, MISA meInvoice, VNPT, BKAV and FPT have no public API documents, so no adapter was written. Use Manual, or Custom endpoint through an integrator.
+- The SePay adapter was built from SePay's public pages and tested against a stand-in server only. SePay's field tables for buyer and items were collapsed in the docs, so those fields are unverified. Run it in SePay's sandbox before production.
+- A SePay invoice still being made after 40 seconds is not recorded here. A second try would hit SePay's duplicate-reference rule. Staff must check the SePay portal first.
+- SePay has no documented cancel call, so cancelling here records it but staff cancel in the SePay portal.
+- Custom endpoint addresses may point at any http or https host. Only the owner can set one; block private addresses before this is offered to hotels that do not run their own server.
+- Setting SECRETS_KEY on the real server is required before secrets can be saved. Losing the key makes saved secrets unreadable.

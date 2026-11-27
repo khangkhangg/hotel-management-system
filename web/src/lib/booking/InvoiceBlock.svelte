@@ -28,11 +28,12 @@
 	let buyerAddress = $state('');
 	let externalNumber = $state('');
 	let externalSeries = $state('');
+	let manual = $state(true);
 	let reason = $state('');
 
 	const canVoid = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 	const settled = $derived(balance <= 0 && total > 0);
-	const ready = $derived(buyerName.trim() !== '' && externalNumber.trim() !== '');
+	const ready = $derived(buyerName.trim() !== '' && (!manual || externalNumber.trim() !== ''));
 
 	async function load() {
 		invoice = (await api.get<{ invoice: Invoice | null }>(`/api/folios/${folioId}/invoice`)).invoice;
@@ -49,7 +50,9 @@
 		buyerName = guestName;
 		buyerTaxCode = buyerAddress = externalNumber = externalSeries = '';
 		try {
-			vatPercent = (await api.get<{ vatPercent: number }>('/api/invoice-settings')).vatPercent;
+			const s = await api.get<{ vatPercent: number; provider: string }>('/api/invoice-settings');
+			vatPercent = s.vatPercent;
+			manual = s.provider === 'manual';
 			issuing = true;
 		} catch (e) {
 			message = errorText(e);
@@ -118,8 +121,10 @@
 			<Field label={t('invoice.buyerAddress')} bind:value={buyerAddress} autocomplete="street-address" />
 		</PanelSection>
 		<PanelSection title={t('invoice.provider')}>
-			<Field label={t('invoice.providerNumber')} bind:value={externalNumber} inputmode="numeric" />
-			<Field label={t('invoice.series')} bind:value={externalSeries} />
+			{#if manual}
+				<Field label={t('invoice.providerNumber')} bind:value={externalNumber} inputmode="numeric" />
+				<Field label={t('invoice.series')} bind:value={externalSeries} />
+			{/if}
 		</PanelSection>
 		<p class="due-line">{t('invoice.effect', { total: formatMoney(total, currency), vat: vatPercent })}</p>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}

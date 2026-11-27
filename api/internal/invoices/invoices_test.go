@@ -11,6 +11,7 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/invoices"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
@@ -31,7 +32,11 @@ type hotel struct {
 }
 
 func newHotel(t *testing.T, p invoices.Provider) *hotel {
-	w := testkit.New(t, rooms.Mount, booking.Mount, folio.MountWith(nil), invoices.MountWith(p))
+	return newHotelMount(t, invoices.MountWith(p))
+}
+
+func newHotelMount(t *testing.T, m httpx.Mount) *hotel {
+	w := testkit.New(t, rooms.Mount, booking.Mount, folio.MountWith(nil), m)
 	h := &hotel{w: w, prop: w.A1}
 	h.owner = w.Member(w.OrgA, nil, "owner")
 	h.mgr = w.Member(w.OrgA, &w.A1, "manager")
@@ -171,12 +176,12 @@ func TestTheManualProviderNeedsTheNumberFromThePortal(t *testing.T) {
 
 type flaky struct{ fails int }
 
-func (p *flaky) Issue(ctx context.Context, inv invoices.Invoice) (string, error) {
+func (p *flaky) Issue(ctx context.Context, inv invoices.Invoice) (invoices.Receipt, error) {
 	if p.fails > 0 {
 		p.fails--
-		return "", errors.New("portal down")
+		return invoices.Receipt{}, errors.New("portal down")
 	}
-	return "EXT-1", nil
+	return invoices.Receipt{Number: "EXT-1"}, nil
 }
 func (p *flaky) Void(context.Context, invoices.Invoice, string) error { return nil }
 
