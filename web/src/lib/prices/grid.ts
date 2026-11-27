@@ -92,3 +92,19 @@ export function groupRuns(list: Suggestion[]): Group[] {
 
 /** Revenue change if these suggestions are applied, at the rooms already sold. */
 export const suggestionEffect = (list: Suggestion[]) => list.reduce((sum, s) => sum + (s.price - s.current) * s.sold, 0);
+
+/** What a new price earns if the rooms still unsold on that night sell at it. */
+export const leftEffect = (day: { price: number | null; sold: number; total: number }, price: number) => {
+	const left = day.total - day.sold;
+	return { left, delta: day.price === null ? 0 : (price - day.price) * left };
+};
+
+/** Rooms sold and on sale across every room type on one night. */
+export function hotelTotals(rows: Row[], date: string) {
+	let sold = 0, total = 0;
+	for (const r of rows) {
+		const d = r.days.find((x) => x.date === date);
+		if (d) { sold += d.sold; total += d.total; }
+	}
+	return { sold, total, percent: total ? Math.round((sold / total) * 100) : 0 };
+}

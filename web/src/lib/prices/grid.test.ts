@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cellKey, changes, effect, effectLine, groupRuns, plainMoney, rectangle, signedMoney, suggestionEffect, type Row, type Suggestion } from './grid.ts';
+import { cellKey, leftEffect, hotelTotals, changes, effect, effectLine, groupRuns, plainMoney, rectangle, signedMoney, suggestionEffect, type Row, type Suggestion } from './grid.ts';
 
 const day = (date: string, price: number | null, sold = 0) => ({ date, price, sold, total: 4, closed: false });
 const rows: Row[] = [
@@ -73,5 +73,16 @@ describe('suggestions', () => {
 	});
 	test('the effect adds the change times the rooms sold for each checked night', () => {
 		expect(suggestionEffect([sg('2026-12-01', 11000), sg('2026-12-02', 9000, { sold: 1 })])).toBe(1000 * 3 - 1000 * 1);
+	});
+});
+
+describe('the night panel', () => {
+	test('the effect is the price change times the rooms still unsold', () => {
+		expect(leftEffect({ price: 185000, sold: 7, total: 10 }, 205000)).toEqual({ left: 3, delta: 60000 });
+		expect(leftEffect({ price: null, sold: 0, total: 10 }, 205000)).toEqual({ left: 10, delta: 0 });
+	});
+	test('the whole hotel is the sum over the room types on that night', () => {
+		const two: Row[] = [rows[0], rows[1]];
+		expect(hotelTotals(two, '2026-12-02')).toEqual({ sold: 5, total: 8, percent: 63 });
 	});
 });
