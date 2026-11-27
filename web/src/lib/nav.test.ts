@@ -39,7 +39,7 @@ describe('more', () => {
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
-		expect(more('front_desk')).toEqual(['Lost and found']);
+		expect(more('front_desk')).toEqual(['Lost and found', 'Extras']);
 		expect(more('revenue')).toEqual(['Money']);
 		expect(more('housekeeping')).toEqual([]);
 	});

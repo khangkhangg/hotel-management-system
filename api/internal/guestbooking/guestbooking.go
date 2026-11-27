@@ -310,19 +310,12 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rows.Close()
-		xs, err := tx.Query(ctx, `select id, name, kind, unit, price from extra where property_id = $1 and active order by name`, prop)
-		if err != nil {
-			return err
-		}
-		defer xs.Close()
-		for xs.Next() {
-			var x extraOut
-			if err := xs.Scan(&x.ID, &x.Name, &x.Kind, &x.Unit, &x.Price); err != nil {
-				return err
-			}
-			out.Extras = append(out.Extras, x)
-		}
-		return xs.Err()
+		// the same price the desk charges a stay that came through the hotel's own page
+	list, err := extras.ListFor(ctx, tx, prop, "website", false, false)
+	for _, x := range list {
+		out.Extras = append(out.Extras, extraOut{ID: x.ID, Name: x.Name, Kind: x.Kind, Unit: x.Unit, Price: x.Price})
+	}
+	return err
 	})
 	if err != nil {
 		httpx.InternalError(w, err)

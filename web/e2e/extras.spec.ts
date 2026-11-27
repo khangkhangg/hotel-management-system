@@ -5,10 +5,13 @@ const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOSt
 test('the owner adds an extra and the front desk puts it on a stay', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
 	await page.goto('/extras');
-	await page.getByLabel('Name').fill('Airport pickup');
-	await page.getByLabel('Price').fill('25');
 	await page.getByRole('button', { name: 'Add extra' }).click();
-	await expect(page.getByRole('heading', { name: 'Airport pickup' })).toBeVisible();
+	await page.getByLabel('Name', { exact: true }).fill('Airport pickup');
+	await page.getByLabel('Price', { exact: true }).fill('25');
+	await page.getByLabel('Cost to you').fill('15');
+	await expect(page.getByText('Margin 40%')).toBeVisible();
+	await page.getByRole('dialog').getByRole('button', { name: 'Add extra' }).click();
+	await expect(page.getByRole('button', { name: 'Airport pickup' })).toBeVisible();
 
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live before typing
