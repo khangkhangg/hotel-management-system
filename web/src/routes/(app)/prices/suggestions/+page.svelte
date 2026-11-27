@@ -107,21 +107,21 @@
 			if (r.approved.length) toasts.show(r.left.length ? t('pe.appliedSomeLeft', { n: r.approved.length, left: r.left.length }) : t('pe.appliedMany', { n: r.approved.length }), undoAction(r.approved));
 		});
 
-	const col = (id: string, label: string, value: (s: Sug) => string, priority: 'main' | 'status' | 'detail', align?: 'end') => ({ id, label, value, priority, align });
+	const col = (id: string, label: string, value: (s: Sug) => string, priority: 'main' | 'status' | 'detail' | 'extra', align?: 'end') => ({ id, label, value, priority, align });
 	const common = [
 		col('what', t('pe.colWhat'), (s) => s.title, 'main'),
-		col('now', t('pe.colNow'), (s) => { const { from } = fromTo(s.change); return from == null ? '' : shortMoney(from, currency); }, 'detail', 'end'),
-		col('to', t('pe.colSuggested'), (s) => { const { to } = fromTo(s.change); return to == null ? '' : shortMoney(to, currency); }, 'status', 'end')
+		col('now', t('pe.colNow'), (s) => { const { from } = fromTo(s.change); return from == null ? '' : shortMoney(from, currency); }, 'extra', 'end'),
+		col('to', t('pe.colSuggested'), (s) => { const { to } = fromTo(s.change); return to == null ? '' : shortMoney(to, currency); }, 'detail', 'end')
 	];
 	const tail = [
-		col('effect', t('pe.colEffect'), (s) => eff(s.expectedEffect), 'status', 'end'),
-		col('confidence', t('pe.colConfidence'), (s) => t(`approvals.confidence.${s.confidence}`), 'detail'),
-		col('reason', t('pe.colReason'), reasonLine, 'detail')
+		col('effect', t('pe.colEffect'), (s) => eff(s.expectedEffect), 'detail', 'end'),
+		col('confidence', t('pe.colConfidence'), (s) => t(`approvals.confidence.${s.confidence}`), 'extra'),
+		col('reason', t('pe.colReason'), reasonLine, 'extra')
 	];
 	const safeColumns = [
-		col('pick', t('pe.colPick'), () => '', 'status'),
+		col('pick', t('pe.colPick'), () => '', 'extra'),
 		...common,
-		col('change', t('pe.colChange'), (s) => { const { from, to } = fromTo(s.change); return from == null || to == null ? '' : signedShort(to - from, currency); }, 'detail', 'end'),
+		col('change', t('pe.colChange'), (s) => { const { from, to } = fromTo(s.change); return from == null || to == null ? '' : signedShort(to - from, currency); }, 'extra', 'end'),
 		...tail,
 		col('action', t('pe.colAction'), () => '', 'status', 'end')
 	].map((c) => (c.id === 'pick' || c.id === 'action' ? { ...c, hideLabel: true } : c));
