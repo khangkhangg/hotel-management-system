@@ -105,7 +105,7 @@
 		if (f.kind === 'extra') return t('schedule.whyExtra', { hours: hours(f.minutes) });
 		const l = week!.load[f.day];
 		const peak = Math.max(...c.haveByHour.slice((f.start - 360) / 60, (f.end - 360) / 60));
-		const parts = l
+		const parts = l && l.departures + l.arrivals > 0
 			? t('schedule.whyLoad', { out: l.departures, in: l.arrivals, cleaning: hours(l.cleanMinutes), peak, full: l.occupancyPercent })
 			: t('schedule.whyNeed', { have: hours(c.haveMinutes), need: hours(c.needMinutes) });
 		return `${parts} ${t('schedule.shortSpan', { span: `${clock(f.start)}:00 to ${clock(f.end)}:00` })}.`;
@@ -416,14 +416,15 @@
 								<div role="rowheader">{@render personName(p)}</div>
 								{#if p.kind === 'casual' && !week.shifts.some((s) => s.userId === p.userId)}
 									<span role="cell" class="oncall quiet">{t('schedule.onCall', { days: freeDays(p) })}</span>
+									<span role="cell"></span>
 								{:else}
 									{#each week.days as d (d)}
 										<div role="cell" class="cell">
 											{#if askedOn(p.userId, d)}{@render leaveBadge(p.userId, d)}{:else}{@render bars(shiftsOf(p.userId, d), false)}{/if}
 										</div>
 									{/each}
+									<span role="cell" class="num">{hours(p.weekMinutes)}</span>
 								{/if}
-								<span role="cell" class="num">{hours(p.weekMinutes)}</span>
 							</div>
 						{/each}
 					{/each}
@@ -1008,6 +1009,7 @@
 		gap: 0;
 	}
 	.list li {
+		padding-inline: var(--space-4);
 		display: grid;
 		grid-template-columns: var(--label-width) minmax(0, 1fr) auto;
 		align-items: center;
