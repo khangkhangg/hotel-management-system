@@ -29,6 +29,7 @@ type Rule struct {
 	Value      int        `json:"value"`   // rooms: the number left, taken or allowed, depending on the kind
 	Percent    int        `json:"percent"` // rate_adjust only: how much the price moves
 	Active     bool       `json:"active"`
+	Weekdays   int        `json:"weekdays"` // bit 0 is Monday to bit 6 Sunday; 0 means every day
 }
 
 // Night is one room type on one night, as the booking sites will see it.
@@ -38,6 +39,7 @@ type Night struct {
 	Total      int // rooms of the type
 	Taken      int // sold or blocked
 	Available  int
+	MinStay    int   // nights the booking sites must ask for; 0 means none
 	Price      int64 // minor units
 }
 
@@ -53,7 +55,12 @@ func (r Rule) Valid() bool {
 	if !date(r.From) || !date(r.To) || (r.From != "" && r.To != "" && r.From > r.To) {
 		return false
 	}
+	if r.Weekdays < 0 || r.Weekdays > 127 {
+		return false
+	}
 	switch r.Kind {
+	case "min_stay":
+		return r.Value >= 2 && r.Percent == 0
 	case "auto_close":
 		return r.Value >= 1 && r.Percent == 0
 	case "sell_limit", "availability_cap":
@@ -68,7 +75,16 @@ func (r Rule) covers(n Night) bool {
 	if !r.Active || (r.RoomTypeID != nil && *r.RoomTypeID != n.RoomTypeID) {
 		return false
 	}
+	if !r.onWeekday(n.Date) {
+		return false
+	}
 	return (r.From == "" || n.Date >= r.From) && (r.To == "" || n.Date <= r.To)
+}
+
+// onWeekday says whether the rule covers the weekday of the date (any date when no days are set).
+func (r Rule) onWeekday(date string) bool {
+	d, err := time.Parse("2006-01-02", date)
+	return r.Weekdays == 0 || err != nil || r.Weekdays&(1<<((int(d.Weekday())+6)%7)) != 0
 }
 
 // Apply returns the night as the booking sites should see it. Every rule reads the night as it was before any rule ran,
@@ -80,6 +96,8 @@ func Apply(n Night, rules []Rule) Night {
 			continue
 		}
 		switch r.Kind {
+		case "min_stay":
+			out.MinStay = max(out.MinStay, r.Value)
 		case "availability_cap":
 			out.Available = min(out.Available, r.Value)
 		case "sell_limit":
@@ -99,7 +117,7 @@ func Apply(n Night, rules []Rule) Night {
 
 // Load reads the property's rules. Call it inside the organization's transaction.
 func Load(ctx context.Context, tx pgx.Tx, prop uuid.UUID) ([]Rule, error) {
-	rows, err := tx.Query(ctx, `select id, kind, room_type_id, coalesce(to_char(from_date, 'YYYY-MM-DD'), ''), coalesce(to_char(to_date, 'YYYY-MM-DD'), ''), value, percent, active
+	rows, err := tx.Query(ctx, `select id, kind, room_type_id, coalesce(to_char(from_date, 'YYYY-MM-DD'), ''), coalesce(to_char(to_date, 'YYYY-MM-DD'), ''), value, percent, active, weekdays
 		from yield_rule where property_id = $1 order by created_at, id`, prop)
 	if err != nil {
 		return nil, err
@@ -108,7 +126,7 @@ func Load(ctx context.Context, tx pgx.Tx, prop uuid.UUID) ([]Rule, error) {
 	out := []Rule{}
 	for rows.Next() {
 		var r Rule
-		if err := rows.Scan(&r.ID, &r.Kind, &r.RoomTypeID, &r.From, &r.To, &r.Value, &r.Percent, &r.Active); err != nil {
+		if err := rows.Scan(&r.ID, &r.Kind, &r.RoomTypeID, &r.From, &r.To, &r.Value, &r.Percent, &r.Active, &r.Weekdays); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -123,6 +141,8 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	wrap := func(f http.HandlerFunc) http.HandlerFunc { return httpx.Wrap(access.Require(d, access.RatesEdit)(f)) }
 	mux.HandleFunc("/api/yield-rules", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.list), http.MethodPost: wrap(h.create)}))
+	mux.HandleFunc("/api/yield-rules/board", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.board)}))
+	mux.HandleFunc("/api/yield-rules/backtest", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.backtest)}))
 	mux.HandleFunc("/api/yield-rules/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: wrap(h.put), http.MethodDelete: wrap(h.remove)}))
 }
 
@@ -201,8 +221,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 				return pgx.ErrNoRows
 			}
 		}
-		if _, err := tx.Exec(r.Context(), `insert into yield_rule (id, organization_id, property_id, kind, room_type_id, from_date, to_date, value, percent, active)
-			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, in.ID, a.OrgID, a.PropertyID, in.Kind, in.RoomTypeID, nullDate(in.From), nullDate(in.To), in.Value, in.Percent, in.Active); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into yield_rule (id, organization_id, property_id, kind, room_type_id, from_date, to_date, value, percent, active, weekdays)
+			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, in.ID, a.OrgID, a.PropertyID, in.Kind, in.RoomTypeID, nullDate(in.From), nullDate(in.To), in.Value, in.Percent, in.Active, in.Weekdays); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "yield_rule.created", TargetType: "yield_rule", TargetID: in.ID, After: in})
@@ -229,8 +249,8 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	}
 	in.ID = id
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `update yield_rule set kind = $3, room_type_id = $4, from_date = $5, to_date = $6, value = $7, percent = $8, active = $9
-			where id = $1 and property_id = $2`, id, a.PropertyID, in.Kind, in.RoomTypeID, nullDate(in.From), nullDate(in.To), in.Value, in.Percent, in.Active)
+		tag, err := tx.Exec(r.Context(), `update yield_rule set kind = $3, room_type_id = $4, from_date = $5, to_date = $6, value = $7, percent = $8, active = $9, weekdays = $10
+			where id = $1 and property_id = $2`, id, a.PropertyID, in.Kind, in.RoomTypeID, nullDate(in.From), nullDate(in.To), in.Value, in.Percent, in.Active, in.Weekdays)
 		if err != nil {
 			return err
 		}
