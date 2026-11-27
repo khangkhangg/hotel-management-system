@@ -64,9 +64,9 @@ describe('more', () => {
 });
 
 describe('tabs', () => {
-	test('Prices has six tabs for the people who set prices', () => {
-		const six = ['Grid', 'Rates', 'Rate plans', 'Suggestions', 'Yield rules', 'Promo codes'];
-		for (const role of ['owner', 'manager', 'revenue'] as Role[]) expect(tabLabels(role, '/prices/grid')).toEqual(six);
+	test('Prices has seven tabs for the people who set prices', () => {
+		const seven = ['Grid', 'Rates', 'Rate plans', 'Suggestions', 'Approvals', 'Yield rules', 'Promo codes'];
+		for (const role of ['owner', 'manager', 'revenue'] as Role[]) expect(tabLabels(role, '/prices/grid')).toEqual(seven);
 		expect(tabsFor('front_desk', '/prices/grid')).toEqual([]);
 	});
 

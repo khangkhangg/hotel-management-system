@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +33,7 @@ import (
 	"hotelpms/api/internal/payments"
 	"hotelpms/api/internal/session"
 	"hotelpms/api/internal/staff"
+	"hotelpms/api/internal/suggest"
 	"hotelpms/api/internal/tenant"
 	"hotelpms/api/internal/translate"
 )
@@ -103,6 +105,19 @@ func main() {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"path": "/invite/" + token, "propertyId": property})
 	})
+	// Adds one open suggestion to the demo hotel: ?title=&effect=<minor units>&risk=safe|check.
+	mux.HandleFunc("/api/test/suggestion", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		effect, _ := strconv.ParseInt(q.Get("effect"), 10, 64)
+		err := db.WithOrg(r.Context(), pool, org, func(tx pgx.Tx) error {
+			_, e := suggest.Add(r.Context(), tx, org, suggest.Input{PropertyID: property, Kind: "price", Target: "Deluxe, 24 Dec", Title: q.Get("title"),
+				Change: map[string]string{"from": "$100", "to": "$120"}, ExpectedEffect: effect, Risk: q.Get("risk"), Confidence: "high",
+				ExpiresAt: time.Now().Add(24 * time.Hour), Reason: []suggest.Reason{{Label: "Occupancy", Value: "92 percent", Note: "Same night last year: 71 percent"}}})
+			return e
+		})
+		reply(w, err)
+	})
+
 	// Test helpers: sign a person in without the code step, expire their sessions, send them a notification.
 	mux.HandleFunc("/api/test/login", func(w http.ResponseWriter, r *http.Request) {
 		err := db.WithoutOrg(r.Context(), pool, func(tx pgx.Tx) error {
