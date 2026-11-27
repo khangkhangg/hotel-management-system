@@ -140,6 +140,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	clock(http.MethodPost, "/api/duty/break/end", h.breakEnd)
 	clock(http.MethodPost, "/api/duty/end", h.end)
 	clock(http.MethodPost, "/api/duty/undo", h.undo)
+	clock(http.MethodPost, "/api/duty/wrong", h.wrong)
 	clock(http.MethodGet, "/api/duty/week", h.week)
 	clock(http.MethodGet, "/api/duty/leave", h.leaveList)
 	clock(http.MethodPost, "/api/duty/leave", h.leaveAsk)

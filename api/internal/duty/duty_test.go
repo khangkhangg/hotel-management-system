@@ -125,6 +125,17 @@ func TestShiftClosesAfterTheGraceAndAManagerCorrectsIt(t *testing.T) {
 	h.Do("POST", "/api/duty/shifts/"+rows[0].ID+"/correct", &w.A1, `{"endedAt":"2026-11-23T19:00:00Z"}`).Want(t, 403)
 }
 
+func TestAPersonCanSayAnAutoClosedShiftIsWrong(t *testing.T) {
+	w := world(t)
+	h := member(w, "housekeeping")
+	m := member(w, "manager")
+	h.Do("POST", "/api/duty/start", &w.A1, `{"plannedEnd":"2026-11-23T20:00:00Z"}`).Want(t, 201)
+	h.Do("POST", "/api/duty/wrong", &w.A1, "").Want(t, 409) // nothing closed yet
+	w.Advance(10 * time.Hour)
+	h.Do("POST", "/api/duty/wrong", &w.A1, "").Want(t, 204)
+	m.Do("GET", "/api/activity", &w.A1, "").Want(t, 200, "duty.shift.disputed")
+}
+
 func TestAnAskCannotStartAShiftForSomeoneElse(t *testing.T) {
 	w := world(t)
 	a := member(w, "front_desk")

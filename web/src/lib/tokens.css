@@ -94,6 +94,11 @@
 	/* Sizes */
 	--control-height: 44px;
 	--control-height-compact: 36px;
+	--control-height-big: 56px;
+	--control-height-tall: 64px;
+	--avatar-size: 36px;
+	--keypad-width: 360px;
+	--pin-dot-size: 16px;
 	--icon-size: 20px;
 	--icon-stroke: 1.75;
 	--size-hidden: 1px;
