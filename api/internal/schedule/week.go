@@ -77,6 +77,7 @@ type Week struct {
 	Days           []string                    `json:"days"`
 	BudgetMinutes  int                         `json:"budgetMinutes"`
 	PlannedMinutes int                         `json:"plannedMinutes"`
+	NightOnCall    string                      `json:"nightOnCall"`
 	Published      bool                        `json:"published"`
 	PublishedAt    *time.Time                  `json:"publishedAt"`
 	Changed        bool                        `json:"changed"`
@@ -115,7 +116,8 @@ func loadWeek(ctx context.Context, tx pgx.Tx, property uuid.UUID, start string) 
 	for i := range 7 {
 		w.Days = append(w.Days, addDays(start, i))
 	}
-	if err := tx.QueryRow(ctx, `select coalesce((select budget_minutes from schedule_setting where property_id = $1), 0)`, property).Scan(&w.BudgetMinutes); err != nil {
+	if err := tx.QueryRow(ctx, `select coalesce(max(s.budget_minutes), 0), coalesce(max(u.name), '') from schedule_setting s
+		left join app_user u on u.id = s.night_user_id where s.property_id = $1`, property).Scan(&w.BudgetMinutes, &w.NightOnCall); err != nil {
 		return nil, err
 	}
 	var err error

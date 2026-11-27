@@ -176,7 +176,8 @@ func (h *handler) mine(w http.ResponseWriter, r *http.Request) {
 func (h *handler) settings(w http.ResponseWriter, r *http.Request) {
 	h.run(w, r, http.StatusOK, func(ctx context.Context, tx pgx.Tx, a access.Actor) (any, error) {
 		var in struct {
-			BudgetMinutes int `json:"budgetMinutes"`
+			BudgetMinutes int        `json:"budgetMinutes"`
+			NightUserID   *uuid.UUID `json:"nightUserId"`
 		}
 		if err := decode(r, &in); err != nil {
 			return nil, err
@@ -184,8 +185,19 @@ func (h *handler) settings(w http.ResponseWriter, r *http.Request) {
 		if in.BudgetMinutes < 0 {
 			return nil, bad("The staff budget cannot be below zero hours.")
 		}
-		if _, err := tx.Exec(ctx, `insert into schedule_setting (property_id, organization_id, budget_minutes) values ($1, $2, $3)
-			on conflict (property_id) do update set budget_minutes = excluded.budget_minutes`, a.PropertyID, a.OrgID, in.BudgetMinutes); err != nil {
+		if in.NightUserID != nil {
+			var ok bool
+			if err := tx.QueryRow(ctx, `select exists (select 1 from schedule_person where property_id = $1 and user_id = $2 and team = 'front_desk')`,
+				a.PropertyID, *in.NightUserID).Scan(&ok); err != nil {
+				return nil, err
+			}
+			if !ok {
+				return nil, bad("The night phone goes to someone on the front desk schedule.")
+			}
+		}
+		if _, err := tx.Exec(ctx, `insert into schedule_setting (property_id, organization_id, budget_minutes, night_user_id) values ($1, $2, $3, $4)
+			on conflict (property_id) do update set budget_minutes = excluded.budget_minutes, night_user_id = excluded.night_user_id`,
+			a.PropertyID, a.OrgID, in.BudgetMinutes, in.NightUserID); err != nil {
 			return nil, err
 		}
 		return in, audit.Record(ctx, tx, audit.Entry{Action: "schedule.budget.set", TargetType: "property", TargetID: a.PropertyID, After: in})

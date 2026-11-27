@@ -69,7 +69,7 @@ func TestCoverIsConditionalWhileLeaveIsAsked(t *testing.T) {
 	if got.Status != "leave" || got.HaveMinutes != 16*60 || got.IfApprovedMinutes != 8*60 {
 		t.Fatalf("got %+v", got)
 	}
-	if len(got.Short) != 0 || len(got.ShortIfApproved) != 1 {
+	if len(got.Short) != 0 || len(got.ShortIfApproved) != 1 || got.IfApprovedByHour[7-6] != 1 || got.HaveByHour[7-6] != 2 {
 		t.Fatalf("got %+v", got)
 	}
 }

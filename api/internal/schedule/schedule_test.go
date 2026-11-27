@@ -71,6 +71,7 @@ type weekView struct {
 	Changed        bool
 	BudgetMinutes  int
 	PlannedMinutes int
+	NightOnCall    string
 	People         []struct {
 		UserID      uuid.UUID
 		Name        string
@@ -120,7 +121,8 @@ func TestAWeekMustStartOnMonday(t *testing.T) {
 
 func TestTheWeekShowsHoursBudgetAndCoverButNoPay(t *testing.T) {
 	h := newHotel(t)
-	h.mgr.Do("PUT", "/api/schedule/settings", &h.w.A1, `{"budgetMinutes":17700}`).Want(t, http.StatusOK)
+	h.mgr.Do("PUT", "/api/schedule/settings", &h.w.A1, fmt.Sprintf(`{"budgetMinutes":17700,"nightUserId":%q}`, h.lan.ID)).Want(t, http.StatusOK)
+	h.mgr.Do("PUT", "/api/schedule/settings", &h.w.A1, fmt.Sprintf(`{"budgetMinutes":17700,"nightUserId":%q}`, h.rev.ID)).Want(t, http.StatusBadRequest)
 	h.shift(t, h.tuan, "2026-12-05", 7, 15, schedule.Housekeeping)
 	h.shift(t, h.hoa, "2026-12-05", 7, 15, schedule.Housekeeping)
 	// Saturday needs 3 people all morning and a 4th at the turnover peak.
@@ -133,7 +135,7 @@ func TestTheWeekShowsHoursBudgetAndCoverButNoPay(t *testing.T) {
 	}
 	var v weekView
 	decode(t, r.Body, &v)
-	if v.BudgetMinutes != 17700 || v.PlannedMinutes != 16*60 || v.Published {
+	if v.BudgetMinutes != 17700 || v.PlannedMinutes != 16*60 || v.Published || v.NightOnCall != "Person 3" {
 		t.Fatalf("got %+v", v)
 	}
 	sat := v.Cover["2026-12-05"][schedule.Housekeeping]

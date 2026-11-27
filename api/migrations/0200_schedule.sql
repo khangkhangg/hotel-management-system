@@ -5,6 +5,7 @@ create table schedule_setting (
   property_id uuid primary key,
   organization_id uuid not null references organization (id),
   budget_minutes integer not null default 0 check (budget_minutes >= 0), -- staff hours a week the owner plans for
+  night_user_id uuid references app_user (id), -- who carries the on-call phone from 22:00 to 06:00
   foreign key (property_id, organization_id) references property (id, organization_id)
 );
 

@@ -20,6 +20,7 @@ func TestTheDemoScheduleMatchesTheDesignFacts(t *testing.T) {
 	r := owner.Do("GET", "/api/schedule/week?start=2026-11-30", &w.A1, "").Want(t, http.StatusOK)
 	var v struct {
 		BudgetMinutes, PlannedMinutes int
+		NightOnCall                   string
 		People                        []struct {
 			Name    string
 			AtLimit bool
@@ -27,7 +28,7 @@ func TestTheDemoScheduleMatchesTheDesignFacts(t *testing.T) {
 		Cover map[string]map[string]schedule.Cover
 	}
 	testkit.Must(t, json.Unmarshal([]byte(r.Body), &v))
-	if v.BudgetMinutes != 295*60 || v.PlannedMinutes != 277*60 || len(v.People) != 8 {
+	if v.BudgetMinutes != 295*60 || v.PlannedMinutes != 277*60 || len(v.People) != 8 || v.NightOnCall != "Mai Pham" {
 		t.Fatalf("budget %d planned %d people %d", v.BudgetMinutes, v.PlannedMinutes, len(v.People))
 	}
 	hk := func(d string) schedule.Cover { return v.Cover[d][schedule.Housekeeping] }

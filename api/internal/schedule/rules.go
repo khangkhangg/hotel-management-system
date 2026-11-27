@@ -97,6 +97,7 @@ type Cover struct {
 	ExtraMinutes      int        `json:"extraMinutes"`
 	NeedByHour        [slots]int `json:"needByHour"`
 	HaveByHour        [slots]int `json:"haveByHour"`
+	IfApprovedByHour  [slots]int `json:"ifApprovedByHour"`
 	Short             []Window   `json:"short"`
 	ShortIfApproved   []Window   `json:"shortIfApproved"`
 	Status            string     `json:"status"` // ok, extra, leave, short
@@ -106,6 +107,7 @@ type Cover struct {
 func CoverFor(need []Block, shifts []Shift, leaveAsked map[uuid.UUID]bool) Cover {
 	c := Cover{NeedByHour: ByHour(need), HaveByHour: haveByHour(shifts, nil), Short: []Window{}}
 	ifApproved := haveByHour(shifts, leaveAsked)
+	c.IfApprovedByHour = ifApproved
 	for _, s := range shifts {
 		if s.UserID == nil {
 			continue

@@ -69,7 +69,8 @@ func populateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uui
 				return err
 			}
 		}
-		if _, err := tx.Exec(ctx, `insert into schedule_setting (property_id, organization_id, budget_minutes) values ($1, $2, $3)`, property, org, 295*60); err != nil {
+		if _, err := tx.Exec(ctx, `insert into schedule_setting (property_id, organization_id, budget_minutes, night_user_id) values ($1, $2, $3, $4)`,
+			property, org, 295*60, id["mai@hotel.com"]); err != nil {
 			return err
 		}
 		// Housekeeping need per day in people: everyone 07 to 15; Tuesday's second person until 11, Saturday's 4th for the 11 to 15 peak.
