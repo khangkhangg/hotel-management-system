@@ -40,6 +40,8 @@ const (
 	SalesChannelsManage Permission = "saleschannels.manage"
 	AuditView           Permission = "audit.view"
 	ProfitManage        Permission = "profit.manage"
+	DutyClock           Permission = "duty.clock"
+	DutyManage          Permission = "duty.manage"
 )
 
 // matrix lists, for each permission, the roles that have it. It is spec 01's table.
@@ -65,6 +67,8 @@ var matrix = map[Permission][]Role{
 	SalesChannelsManage: {Owner, Manager},
 	AuditView:           {Owner, Manager},
 	ProfitManage:        {Owner},
+	DutyClock:           {Owner, Manager, FrontDesk, Revenue, Housekeeping},
+	DutyManage:          {Owner, Manager},
 }
 
 var AllPermissions = func() []Permission {

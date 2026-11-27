@@ -11,7 +11,7 @@ describe('menus', () => {
 		expect(labels('manager')).toEqual(['Today', 'Calendar', 'Inbox', 'Prices', 'Rooms']);
 		expect(labels('front_desk')).toEqual(['Today', 'Calendar', 'Inbox', 'Guests', 'Money']);
 		expect(labels('revenue')).toEqual(['Prices', 'Setup']);
-		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found']);
+		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found', 'My shift']);
 	});
 
 	test('a menu fits the phone bottom bar', () => {
@@ -34,13 +34,13 @@ describe('menus', () => {
 
 describe('more', () => {
 	test('owners and managers reach the rest of the hotel from More', () => {
-		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
-		expect(more('manager')).toEqual(['Overview', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
+		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup', 'My shift', 'Desk kiosk']);
+		expect(more('manager')).toEqual(['Overview', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup', 'My shift', 'Desk kiosk']);
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
-		expect(more('front_desk')).toEqual(['Lost and found', 'Extras']);
-		expect(more('revenue')).toEqual(['Money']);
+		expect(more('front_desk')).toEqual(['Lost and found', 'Extras', 'My shift', 'Desk kiosk']);
+		expect(more('revenue')).toEqual(['Money', 'My shift']);
 		expect(more('housekeeping')).toEqual([]);
 	});
 
@@ -59,7 +59,7 @@ describe('more', () => {
 			expect([...hrefs].sort(), role).toEqual(moreFor(role).map((i) => i.href).sort());
 			for (const g of groups) expect(g.items.length, `${role}: ${g.id}`).toBeGreaterThan(0);
 		}
-		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'Reviews and risk', 'Money and setup']);
+		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'Reviews and risk', 'Money and setup', 'Shift and desk']);
 	});
 });
 

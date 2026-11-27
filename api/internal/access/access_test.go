@@ -52,6 +52,8 @@ func TestMatrixMatchesSpec(t *testing.T) {
 		"saleschannels.manage": {O, M},
 		"audit.view":           {O, M},
 		"profit.manage":        {O},
+		"duty.clock":           {O, M, F, R, H},
+		"duty.manage":          {O, M},
 	}
 	for p, roles := range yes {
 		for _, r := range access.AllRoles {

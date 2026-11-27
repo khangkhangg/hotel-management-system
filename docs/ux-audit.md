@@ -1056,3 +1056,34 @@ Not done:
 - The "What to change" link goes to `/money/reports`, which the forecast-reports unit builds.
 - The demo hotel has no extras and no sellers, so a first look needs them added.
 - Right to left and long German labels were not looked at.
+
+## Duty: My shift and Desk kiosk, 2026-11-27
+
+### My shift (phone, 390 wide) and Desk kiosk (tablet, 744 wide)
+
+Purpose: let a person say that they are working, and let a manager see who is. Role and actions: every role clocks themselves in, takes a break and clocks out; front desk runs the kiosk; owner and manager fix a forgotten shift. Visual gate: looked at in Neo at 1280 and 390 wide against the boards `Employee-*` (see the commit notes). Checked by tests: axe with data, no sideways scroll at 375 and 744, right to left, Playwright journey `duty.spec.ts`.
+
+| Rule | Screen | Result | Note |
+|---|---|---|---|
+| Always 1 (the one thing leads) | My shift | pass | one full width "Clock in" button, or "Clock out" with a quiet "Start break" |
+| Always 2 (shared components, layer 2 tokens) | both | pass | Card, Segmented, Dialog, SidePanel, Field, StatusBadge, LoadState; new tokens `--control-height-big`, `--control-height-tall`, `--keypad-width`, `--pin-dot-size`, `--avatar-size`; `tokens.test.ts` passes |
+| Always 4 (focus, names) | both | pass | keypad keys name their digit, the keyboard types digits, Enter submits |
+| Always 8 (compared with what) | My shift | partly | "Shift ends 15:00" is shown, but "on time" needs the published schedule, which is a later unit |
+| Detail 1 (clock out always asks) | both | pass | a Dialog states the minutes left before the planned end |
+| Other: Loading, Error | both | pass | skeleton rows, "Try again"; with no signal the clock buttons still work and the action waits on the phone |
+| Other: Empty state | Kiosk | pass | says nobody works here and where to add people |
+| Must not 8 (private data) | both | pass | the PIN is never returned, only "has a PIN"; hours of others only for owner and manager (403 for the rest) |
+| Must not 9 (no one-click destructive action) | Kiosk | pass | the manager fix names the person, the time and the end it will set, and asks for the manager PIN |
+| Languages | My shift | pass | Vietnamese when the first language on the staff record is vi; a missing word shows in English |
+
+Findings and changes, with the reason:
+1. The kiosk confirmation clears after 5 seconds with a visible count. Why: the next person must not see the last name.
+2. A wrong PIN is counted on the server, and 5 wrong tries lock the person for 5 minutes. Why: a 4 digit PIN has only 10,000 values.
+3. A session can only clock itself in. A user id in the body is ignored. Why: a shared device must not start a shift for a person who is not there.
+
+Not done:
+- "On time" and "late" on the phone, the week list and "next week" need the schedule unit. `duty.PublishedWeek` is the hook; until it is set the week says "not published yet".
+- "Your rooms today, 5" with the first room is not shown. The page links to Rooms.
+- Leave asks are stored in `duty_leave_ask`. The schedule unit has to read them and decide.
+- Retention of old records per country is not built.
+- The Start shift control for the header is a component only (`web/src/lib/duty/StartShift.svelte`); the shell design decides where it goes.

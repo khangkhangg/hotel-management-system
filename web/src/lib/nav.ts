@@ -31,7 +31,9 @@ const all = {
 	extras: item('extras', 'Extras', 'box', '/extras'),
 	lost: item('lost-and-found', 'Lost and found', 'box', '/lost-and-found'),
 	reviews: item('reviews', 'Reviews', 'chat', '/reviews'),
-	reviewQueue: item('risk', 'Review queue', 'alert', '/risk')
+	reviewQueue: item('risk', 'Review queue', 'alert', '/risk'),
+	shift: item('shift', 'My shift', 'clock', '/shift'),
+	kiosk: item('kiosk', 'Desk kiosk', 'users', '/kiosk')
 };
 
 const menus: Record<Role, NavItem[]> = {
@@ -39,15 +41,15 @@ const menus: Record<Role, NavItem[]> = {
 	manager: [all.today, all.calendar, all.inbox, all.prices, all.rooms],
 	front_desk: [all.today, all.calendar, all.inbox, all.guests, all.money],
 	revenue: [all.prices, all.setup],
-	housekeeping: [all.rooms, all.issues, all.lost]
+	housekeeping: [all.rooms, all.issues, all.lost, all.shift]
 };
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.group, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
-	manager: [all.overview, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
-	front_desk: [all.lost, all.extras],
-	revenue: [all.money],
+	owner: [all.overview, all.group, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup, all.shift, all.kiosk],
+	manager: [all.overview, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup, all.shift, all.kiosk],
+	front_desk: [all.lost, all.extras, all.shift, all.kiosk],
+	revenue: [all.money, all.shift],
 	housekeeping: []
 };
 
@@ -56,7 +58,8 @@ export const moreFor = (role: Role): NavItem[] => more[role];
 const areas: [string, string, string[]][] = [
 	['hotel', 'Hotel', ['/', '/group', '/guests', '/issues', '/extras', '/lost-and-found']],
 	['feedback', 'Reviews and risk', ['/reviews', '/risk']],
-	['admin', 'Money and setup', ['/money', '/setup']]
+	['admin', 'Money and setup', ['/money', '/setup']],
+	['duty', 'Shift and desk', ['/shift', '/kiosk']]
 ];
 
 /** The screens outside the five-item menu, grouped by what they are for, so a long list stays easy to scan. */
@@ -138,7 +141,7 @@ export const allowed = (role: Role, path: string): boolean => {
 };
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-export const built = ['/', '/today', '/calendar', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk'];
+export const built = ['/', '/today', '/calendar', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/shift', '/kiosk'];
 
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 

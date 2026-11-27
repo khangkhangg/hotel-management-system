@@ -230,6 +230,7 @@ func seed(ctx context.Context, pool *pgxpool.Pool) (org, property uuid.UUID) {
 		{"lan@hotel.com", "Lan Vo", "front_desk"},
 		{"tuan@hotel.com", "Tuan Le", "housekeeping"}, {"hoa@hotel.com", "Hoa Dang", "housekeeping"},
 		{"rita@hotel.com", "Rita Ho", "revenue"},
+		{"minh@hotel.com", "Minh Hoang", "front_desk"}, {"bao@hotel.com", "Bao Tran", "housekeeping"},
 		{"owner@hotel.com", "Linh Nguyen", "owner"},
 	} {
 		var id uuid.UUID
@@ -245,6 +246,8 @@ func seed(ctx context.Context, pool *pgxpool.Pool) (org, property uuid.UUID) {
 		}
 		must(db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error { return tenant.AddMembership(ctx, tx, org, id, prop, p.role) }))
 	}
+
+	must(seedDuty(ctx, pool, org, property, time.Now()))
 
 	// A person whose access was taken away: signed in, but with no membership.
 	must(db.WithoutOrg(ctx, pool, func(tx pgx.Tx) error {
