@@ -33,7 +33,7 @@ func TestEveryAreaIsMountedAndNeedsASession(t *testing.T) {
 	if got := get("GET", "/api/health"); got != 200 {
 		t.Fatalf("health: %d", got)
 	}
-	for _, path := range []string{"/api/me", "/api/staff", "/api/activity", "/api/notifications", "/api/notification-preferences"} {
+	for _, path := range []string{"/api/me", "/api/staff", "/api/activity", "/api/suggestions", "/api/notifications", "/api/notification-preferences"} {
 		if got := get("GET", path); got != 401 {
 			t.Fatalf("%s without a session: %d, want 401", path, got)
 		}

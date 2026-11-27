@@ -937,3 +937,38 @@ Not done:
 - Search, sorting and filters. The list is short.
 - The state sweep in states.spec and the lists in navigation.spec do not include this screen yet.
 - Right to left, German and Finnish text, and a Neo look at the merged screen.
+
+
+## Approvals (suggestion record and page), 2026-11-27
+
+### Prices, Approvals tab, as owner, manager and revenue
+Purpose: one place to approve, reject or undo what the engines suggest, with the reasons shown.
+Role and actions: owner, manager, revenue (same people as rates.edit). Approve one, approve all safe ones, reject, undo, read the reasons.
+Visual gate: not done. No screenshot at 375, 744 or 1280, and no right to left or German length check. Checked by tests only: axe with data and with the panel closed, loading, error with retry, empty state, one Playwright journey.
+Design system rules:
+
+| Rule | Screen | Result | Note |
+|---|---|---|---|
+| Always 1 (the one thing leads) | Approvals | pass | the header button "Approve N safe changes" comes first, rows follow |
+| Always 2 (shared components, layer 2 tokens) | Approvals | pass | DataTable, SidePanel, StatusBadge, EmptyState, Button, tokens only; `tokens.test.ts` passes |
+| Always 4 (focus, names) | Approvals | pass | the row button says "Approve" plus the title for screen readers; axe is clean |
+| Always 8 (compared with what) | Approvals | partly | the effect is a money figure with no comparison; the reason lines carry the comparison |
+| Always 9 (reason shown) | Approvals | pass | "Why this suggestion" panel lists each reason line with its value and note |
+| Always 10 (search, filters) | Approvals | not done | no search or filter yet; the list is short while only price engines exist |
+| List 6 (page at 25 rows) | Approvals | not done | the list loads every open suggestion for the property |
+| Detail 1 (main action pinned) | Approvals panel | pass | Approve sits in the panel footer, Reject next to it as secondary |
+| Other: Toast | Approvals | pass | approve and batch show a toast with Undo for 5 seconds; reject has no Undo |
+| Other: Empty state | Approvals | pass | says what belongs here and offers one button |
+| Other: Loading, Error | Approvals | pass | skeleton rows; error says what failed with "Try again" (`states.spec.ts` runs it for each role) |
+| Must not 8 (private data) | Approvals | pass | same roles as rates.edit; everyone else gets 403 from the API |
+| Must not 9 (no one-click message to a guest) | Approvals | open | no handler exists yet. When the reply engine registers one, approving a reply must show the text and name the effect first |
+| Must not 11 (failed save stays visible) | Approvals | pass | a refused action shows its message above the list and the list reloads |
+
+Findings and changes, with the reason:
+1. The first version marked a failed load as loaded, so the error showed without a retry button. `states.spec.ts` caught it. Now a failed load keeps the screen in its error state. Why: a person who loses the connection needs a way to try again.
+2. Action errors (someone else approved first) show above the list, not as "could not load". Why: the list loaded fine and the message must say what happened.
+
+Not done:
+- Visual look at three widths, right to left and long German labels.
+- Undo for a rejection. Only approvals can be undone, and an undone suggestion does not come back to the list.
+- Real engines. The page is fed by the test route only; no engine calls `suggest.Add` yet.
