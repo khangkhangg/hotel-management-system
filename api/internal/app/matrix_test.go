@@ -50,6 +50,9 @@ var matrix = []route{
 	{"PUT", "/api/invoice-settings", []access.Permission{access.PaymentsConfigure}},
 	{"GET", "/api/payouts?from=2026-11-01&to=2026-11-30", []access.Permission{access.ReportsView}},
 	{"GET", "/api/reports/reservations.csv?from=2026-11-01&to=2026-11-30", []access.Permission{access.ReportsView}},
+	{"GET", "/api/reports/summary?period=month&compare=last_year", []access.Permission{access.ReportsRevenueView}},
+	{"GET", "/api/reports/trend?step=month", []access.Permission{access.ReportsRevenueView}},
+	{"GET", "/api/forecast", []access.Permission{access.ReportsRevenueView}},
 	// rates, yield and pricing
 	{"GET", "/api/yield-rules", []access.Permission{access.RatesEdit}},
 	{"POST", "/api/yield-rules", []access.Permission{access.RatesEdit}},

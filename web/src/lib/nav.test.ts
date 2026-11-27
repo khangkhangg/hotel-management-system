@@ -40,7 +40,7 @@ describe('more', () => {
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
 		expect(more('front_desk')).toEqual(['Lost and found']);
-		expect(more('revenue')).toEqual([]);
+		expect(more('revenue')).toEqual(['Money']);
 		expect(more('housekeeping')).toEqual([]);
 	});
 
@@ -80,7 +80,8 @@ describe('tabs', () => {
 		expect(tabLabels('owner', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports']);
 		expect(tabLabels('manager', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports']);
 		expect(tabLabels('front_desk', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices']);
-		expect(tabLabels('revenue', '/money/payments')).toEqual([]);
+		expect(tabLabels('revenue', '/money/payments')).toEqual(['Reports']);
+		expect(allowed('revenue', '/money/reports')).toBe(true);
 	});
 
 	test('Setup tabs follow what each role could open before', () => {

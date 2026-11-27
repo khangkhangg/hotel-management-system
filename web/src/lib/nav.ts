@@ -47,7 +47,7 @@ const more: Record<Role, NavItem[]> = {
 	owner: [all.overview, all.group, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
 	manager: [all.overview, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
 	front_desk: [all.lost],
-	revenue: [],
+	revenue: [all.money],
 	housekeeping: []
 };
 
@@ -88,7 +88,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
 		tab('end-of-day', 'End of day', '/money/end-of-day', ['owner', 'manager', 'front_desk']),
 		tab('invoices', 'Invoices', '/money/invoices', ['owner', 'manager', 'front_desk']),
 		tab('payouts', 'Payouts', '/money/payouts', om),
-		tab('reports', 'Reports', '/money/reports', om)
+		tab('reports', 'Reports', '/money/reports', omr)
 	],
 	'/setup': [
 		tab('checklist', 'Checklist', '/setup', om),

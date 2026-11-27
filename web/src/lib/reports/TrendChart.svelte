@@ -1,0 +1,179 @@
+<script lang="ts">
+	import { t } from '#lib/i18n.ts';
+
+	type Pt = { label: string; value: number; partial?: boolean };
+	type Fc = { label: string; value: number; low: number; high: number; all?: number; note?: string };
+	type Props = {
+		points: Pt[];
+		forecast?: Fc[];
+		expected?: number;
+		lastYear?: (number | null)[];
+		format: (v: number) => string;
+		label: string;
+		picked?: string;
+		onpick: (key: string) => void;
+	};
+	let { points, forecast = [], expected, lastYear = [], format, label, picked = '', onpick }: Props = $props();
+
+	// The drawing is as wide as its box, so the text keeps its size on a phone. Numbers here are screen pixels.
+	let width = $state(640);
+	const W = $derived(width);
+	const H = $derived(width < 640 ? 200 : 240);
+	const left = 12;
+	const right = $derived(forecast.length ? (width < 640 ? 104 : 156) : 24);
+	const top = 28;
+	const bottom = 28;
+	const n = $derived(points.length + forecast.length);
+	const x = (i: number) => left + (n <= 1 ? 0 : (i * (W - left - right)) / (n - 1));
+	const values = $derived([
+		...points.map((p) => p.value),
+		...(expected ? [expected] : []),
+		...forecast.flatMap((f) => [f.low, f.high, f.all ?? f.value]),
+		...lastYear.filter((v): v is number => v !== null)
+	]);
+	const lo = $derived(Math.min(...values) * 0.9);
+	const hi = $derived(Math.max(...values) * 1.04);
+	const y = (v: number) => H - bottom - ((v - lo) / (hi - lo || 1)) * (H - top - bottom);
+	const line = (vs: (number | null)[], from = 0) =>
+		vs.map((v, i) => (v === null ? '' : `${i === 0 || vs[i - 1] === null ? 'M' : 'L'}${x(i + from).toFixed(1)},${y(v).toFixed(1)}`)).join(' ');
+	const last = $derived(points.length - 1);
+	const todayX = $derived(x(last));
+	// the part-way point is drawn separately, with a short step to where it should end
+	const solid = $derived(points.map((p) => (p.partial ? null : p.value)));
+	const partial = $derived(points[last]?.partial ? points[last] : null);
+	const band = $derived(
+		forecast.length
+			? `${forecast.map((f, i) => `${i ? 'L' : 'M'}${x(points.length + i).toFixed(1)},${y(f.high).toFixed(1)}`).join(' ')} ${[...forecast].reverse().map((f, i) => `L${x(n - 1 - i).toFixed(1)},${y(f.low).toFixed(1)}`).join(' ')} Z`
+			: ''
+	);
+	const endY = $derived.by(() => {
+		const f = forecast[forecast.length - 1];
+		if (!f) return { a: 0, b: 0 };
+		const a = y(f.value);
+		const b = f.all !== undefined ? y(f.all) : a;
+		// the two labels keep at least 34 pixels apart so neither covers the other
+		return b < a ? { a: Math.max(a, b + 34), b } : { a, b: Math.max(b, a + 34) };
+	});
+	const hasAll = $derived(forecast.length > 0 && forecast.every((f) => f.all !== undefined));
+</script>
+
+<div class="chart" bind:clientWidth={width}>
+	<svg width={W} height={H} role="group" aria-label={label}>
+		{#if band}<path class="band" d={band}><title>{t('forecast.range')}</title></path>{/if}
+		{#if lastYear.length}<path class="ly" d={line(lastYear)} />{/if}
+		<path class="actual" d={line(solid)} />
+		{#if partial && expected}
+			<path class="forecast" d="M{x(last).toFixed(1)},{y(partial.value).toFixed(1)} L{x(last).toFixed(1)},{y(expected).toFixed(1)}" />
+			<circle class="expected" cx={x(last)} cy={y(expected)} r="3" />
+		{/if}
+		{#if forecast.length}
+			<path class="forecast" d="M{x(last).toFixed(1)},{y(expected ?? points[last].value).toFixed(1)} {forecast.map((f, i) => `L${x(points.length + i).toFixed(1)},${y(f.value).toFixed(1)}`).join(' ')}" />
+			{#if hasAll}
+				<path class="forecast accept" d="M{x(last).toFixed(1)},{y(expected ?? points[last].value).toFixed(1)} {forecast.map((f, i) => `L${x(points.length + i).toFixed(1)},${y(f.all ?? f.value).toFixed(1)}`).join(' ')}" />
+			{/if}
+			<line class="today" x1={todayX} x2={todayX} y1={top - 8} y2={H - bottom} />
+			<text class="small" x={todayX + 4} y={top - 12}>{t('forecast.today')}</text>
+			{@const f = forecast[forecast.length - 1]}
+			<text class="end" x={x(n - 1) + 8} y={endY.a - 2}>{t('forecast.endForecast')}<tspan x={x(n - 1) + 8} dy="1.2em">{format(f.value)}</tspan></text>
+			{#if hasAll && f.all !== undefined}<text class="end" x={x(n - 1) + 8} y={endY.b - 2}>{t('forecast.endAll')}<tspan x={x(n - 1) + 8} dy="1.2em">{format(f.all)}</tspan></text>{/if}
+			{#each forecast as fc, i (i)}
+				{#if fc.note}<text class="small" x={x(points.length + i)} y={top - 12} text-anchor="middle">{fc.note}</text>{/if}
+			{/each}
+		{/if}
+		{#each points as p, i (i)}
+			<text class="small" x={x(i)} y={H - 8} text-anchor="middle">{p.label}</text>
+			<circle class="dot" class:picked={picked === `a${i}`} cx={x(i)} cy={y(p.value)} r={p.partial ? 5 : 4} role="button" tabindex="0" aria-label="{p.label} {format(p.value)}" onclick={() => onpick(`a${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`a${i}`))} />
+		{/each}
+		{#each forecast as fc, i (i)}
+			<text class="small" x={x(points.length + i)} y={H - 8} text-anchor="middle">{fc.label}</text>
+			<circle class="dot ghost" class:picked={picked === `f${i}`} cx={x(points.length + i)} cy={y(fc.value)} r="4" role="button" tabindex="0" aria-label="{fc.label} {t('forecast.forecastWord')} {format(fc.value)}" onclick={() => onpick(`f${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`f${i}`))} />
+		{/each}
+	</svg>
+	{#if lastYear.length}<p class="key"><span class="swatch actual"></span>{t('forecast.thisYear')} <span class="swatch ly"></span>{t('forecast.lastYear')}</p>{/if}
+</div>
+
+<style>
+	.chart {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	svg {
+		display: block;
+		overflow: visible;
+	}
+	path {
+		fill: none;
+		stroke-width: var(--border-width-strong);
+		stroke-linejoin: round;
+	}
+	.actual {
+		stroke: var(--color-action);
+	}
+	.ly {
+		stroke: var(--color-text-muted);
+		opacity: 0.5;
+	}
+	.forecast {
+		stroke: var(--color-text-muted);
+		stroke-dasharray: 6 4;
+	}
+	.forecast.accept {
+		opacity: 0.6;
+	}
+	.band {
+		fill: var(--color-surface-sunken);
+		stroke: none;
+	}
+	.today {
+		stroke: var(--color-border-input);
+		stroke-width: var(--border-width);
+	}
+	.dot {
+		fill: var(--color-action);
+		stroke: var(--color-surface);
+		stroke-width: var(--border-width-strong);
+		cursor: pointer;
+	}
+	.dot.ghost,
+	.expected {
+		fill: var(--color-surface);
+		stroke: var(--color-text-muted);
+	}
+	.dot.picked {
+		stroke: var(--color-ink);
+	}
+	.dot:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--space-1);
+	}
+	text {
+		fill: var(--color-text-muted);
+		font: var(--font-caption);
+	}
+	.small {
+		font-size: var(--font-size-sm);
+	}
+	.end {
+		fill: var(--color-text);
+		font-size: var(--font-size-sm);
+	}
+	.key {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+		font: var(--font-caption);
+		color: var(--color-text-muted);
+	}
+	.swatch {
+		display: inline-block;
+		inline-size: var(--space-4);
+		block-size: var(--border-width-strong);
+		background: var(--color-action);
+	}
+	.swatch.ly {
+		background: var(--color-text-muted);
+	}
+</style>

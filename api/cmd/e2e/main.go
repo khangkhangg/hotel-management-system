@@ -137,6 +137,21 @@ func main() {
 		})
 		reply(w, err)
 	})
+	// ?clear=1 takes the 24 months of history out again; without it they are put in.
+	mux.HandleFunc("/api/test/history", func(w http.ResponseWriter, r *http.Request) {
+		var owner uuid.UUID
+		err := db.WithoutOrg(r.Context(), pool, func(tx pgx.Tx) error {
+			u, err := account.ByEmail(r.Context(), tx, "owner@hotel.com")
+			owner = u.ID
+			return err
+		})
+		if err == nil && r.URL.Query().Get("clear") == "1" {
+			err = clearHistory(r.Context(), pool, org, property, owner, hotelNow())
+		} else if err == nil {
+			err = seedHistory(r.Context(), pool, org, property, owner, hotelNow())
+		}
+		reply(w, err)
+	})
 	mux.HandleFunc("/api/test/expire-session", func(w http.ResponseWriter, r *http.Request) {
 		err := db.WithoutOrg(r.Context(), pool, func(tx pgx.Tx) error {
 			u, err := account.ByEmail(r.Context(), tx, r.URL.Query().Get("email"))
