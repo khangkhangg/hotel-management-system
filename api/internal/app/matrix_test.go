@@ -72,6 +72,11 @@ var matrix = []route{
 	{"GET", "/api/sales-channels/quote?base=1000", []access.Permission{access.SalesChannelsManage}},
 	{"PUT", "/api/sales-channels/" + nobody, []access.Permission{access.SalesChannelsManage}},
 	{"DELETE", "/api/sales-channels/" + nobody, []access.Permission{access.SalesChannelsManage}},
+	// profit: owner only
+	{"GET", "/api/profit/setup", []access.Permission{access.ProfitManage}},
+	{"PUT", "/api/profit/setup", []access.Permission{access.ProfitManage}},
+	{"GET", "/api/profit/report?from=2026-11-01&to=2026-11-30", []access.Permission{access.ProfitManage}},
+	{"GET", "/api/profit/forecast", []access.Permission{access.ProfitManage}},
 	// the guest site and what guests say
 	{"GET", "/api/site", []access.Permission{access.BrandingConfigure}},
 	{"PUT", "/api/site/brand", []access.Permission{access.BrandingConfigure}},
