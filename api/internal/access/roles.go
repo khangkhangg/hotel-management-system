@@ -42,6 +42,8 @@ const (
 	ProfitManage        Permission = "profit.manage"
 	DutyClock           Permission = "duty.clock"
 	DutyManage          Permission = "duty.manage"
+	TeamView            Permission = "team.view"
+	TeamAssign          Permission = "team.assign"
 )
 
 // matrix lists, for each permission, the roles that have it. It is spec 01's table.
@@ -65,6 +67,8 @@ var matrix = map[Permission][]Role{
 	PaymentsConfigure:   {Owner},
 	BrandingConfigure:   {Owner},
 	SalesChannelsManage: {Owner, Manager},
+	TeamView:            {Owner, Manager, FrontDesk},
+	TeamAssign:          {Owner, Manager},
 	AuditView:           {Owner, Manager},
 	ProfitManage:        {Owner},
 	DutyClock:           {Owner, Manager, FrontDesk, Revenue, Housekeeping},
