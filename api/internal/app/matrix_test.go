@@ -67,6 +67,11 @@ var matrix = []route{
 	{"GET", "/api/channel/providers", []access.Permission{access.ChannelsManage}},
 	{"GET", "/api/channel/log", []access.Permission{access.ChannelsManage}},
 	// sales channels: price rules and commission per seller
+	{"POST", "/api/pricing/engine/run", []access.Permission{access.RatesEdit}},
+	{"POST", "/api/pricing/engine/" + nobody + "/ask-owner", []access.Permission{access.RatesEdit}},
+	{"GET", "/api/pricing/seasons", []access.Permission{access.RatesEdit}},
+	{"POST", "/api/pricing/seasons", []access.Permission{access.RatesApprove}},
+	{"DELETE", "/api/pricing/seasons/" + nobody, []access.Permission{access.RatesApprove}},
 	{"GET", "/api/sales-channels", []access.Permission{access.SalesChannelsManage}},
 	{"POST", "/api/sales-channels", []access.Permission{access.SalesChannelsManage}},
 	{"GET", "/api/sales-channels/quote?base=1000", []access.Permission{access.SalesChannelsManage}},
