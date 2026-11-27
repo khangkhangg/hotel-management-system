@@ -972,3 +972,23 @@ Not done:
 - Visual look at three widths, right to left and long German labels.
 - Undo for a rejection. Only approvals can be undone, and an undone suggestion does not come back to the list.
 - Real engines. The page is fed by the test route only; no engine calls `suggest.Add` yet.
+
+## Rates (/prices/rates)
+
+Checked against docs/design-system.md by rule number.
+
+| Rule | Result | Note |
+| --- | --- | --- |
+| 8 (private data) | pass | Same roles as the old grid: owner, manager, revenue. Others get no tab and 403 from the API. |
+| 11 (failed save stays visible) | pass | A failed save shows its message inside the open panel. |
+| 12 (no dropdown for 5 or fewer) | pass | View and room type are segmented controls. |
+| Forms in a 480 px side panel | pass | Set rates and the night panel. |
+| Loading, error, empty | pass | LoadState with Try again; empty state with one button. |
+| No hover-only function | pass | Every night opens by click or Enter; Review is a button. |
+| Phone | pass | List only, one row per night, panel full screen. |
+
+Not done:
+- Last year column and line (no data for it), the rivals checked time, and the split of the suggested price into base, bookings, last Fridays and rivals (the engine gives sentences, not parts). The panel shows the engine sentences.
+- Prices in millions ("1.85m"): the demo hotel here uses dollars, so cells show the plain currency amount.
+- Keyboard drag selection: keyboard users open one night at a time or use Select Fridays and Saturdays.
+- Today tag in the list view row.

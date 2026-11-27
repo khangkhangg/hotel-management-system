@@ -92,7 +92,7 @@ test('the tablet rail expands over the page and closes again', async ({ page }) 
 	await page.getByRole('button', { name: 'Expand menu' }).click();
 	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(240);
 	await mainNav(page).getByRole('link', { name: 'Prices' }).click();
-	await expect(page).toHaveURL('/prices/grid');
+	await expect(page).toHaveURL('/prices/rates');
 	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(68);
 });
 

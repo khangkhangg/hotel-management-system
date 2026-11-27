@@ -1,3 +1,3 @@
 import { moved } from '#lib/moved.ts';
 
-export const load = moved('/prices/grid');
+export const load = moved('/prices/rates');

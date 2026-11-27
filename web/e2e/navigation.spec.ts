@@ -22,14 +22,15 @@ for (const role of roles) {
 }
 
 const moved: [string, string, string][] = [
-	['owner', '/rates/grid', '/prices/grid'],
+	['owner', '/rates/grid', '/prices/rates'],
+	['owner', '/prices/grid', '/prices/rates'],
 	['owner', '/rates/grid?view=suggestions', '/prices/suggestions'],
 	['owner', '/rates', '/prices/rates'],
 	['owner', '/rate-plans', '/prices/plans'],
 	['owner', '/pricing', '/prices/suggestions'],
 	['owner', '/yield', '/prices/yield'],
 	['owner', '/promo-codes', '/prices/promo-codes'],
-	['owner', '/prices', '/prices/grid'],
+	['owner', '/prices', '/prices/rates'],
 	['owner', '/payments', '/money/payments'],
 	['owner', '/end-of-day', '/money/end-of-day'],
 	['owner', '/payouts', '/money/payouts'],
@@ -88,7 +89,7 @@ test('Prices tabs switch screens and mark the open one', async ({ page }) => {
 	await page.goto('/prices');
 	const bar = page.getByRole('navigation', { name: 'Prices' });
 	await expect(bar.getByRole('button')).toHaveText(tabsFor('owner', '/prices').map((t) => t.label));
-	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Approvals', '/prices/approvals'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes'], ['Grid', '/prices/grid']]) {
+	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Approvals', '/prices/approvals'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes']]) {
 		await bar.getByRole('button', { name: label }).click();
 		await expect(page).toHaveURL(url);
 		await expect(bar.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
