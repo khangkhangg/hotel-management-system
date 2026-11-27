@@ -1,63 +1,50 @@
 <script lang="ts">
-	import { formatDay } from '#lib/booking/dates.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
-	import { groupRuns, plainMoney, signedMoney, suggestionEffect, type Suggestion } from '#lib/prices/grid.ts';
 	import { t } from '#lib/i18n.ts';
+	import { fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from '#lib/prices/suggestions.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
-	import FormGrid from '#lib/ui/FormGrid.svelte';
-	import Section from '#lib/ui/Section.svelte';
-	import StatusBadge from '#lib/ui/StatusBadge.svelte';
-	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import Field from '#lib/ui/Field.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Limit = { roomTypeId: string; floor: number | null; ceiling: number | null };
-	type RoomType = { id: string; name: string };
-	type Competitor = { id: string; date: string; name: string; price: number };
-
+	const PAGE = 25;
 	const currency = $derived(session.currency);
-	const iso = (d: Date) => d.toISOString().slice(0, 10);
-	const today = iso(new Date());
-	const later = iso(new Date(Date.now() + 30 * 86400000));
+	const canApprove = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	const tone = { high: 'success', medium: 'warning', low: 'neutral' } as const;
 
-	let suggestions = $state<Suggestion[]>([]);
-	let checked = $state<Record<string, boolean>>({});
-	let roomTypes = $state<RoomType[]>([]);
-	let limits = $state<Record<string, { floor: string; ceiling: string }>>({});
-	let competitors = $state<Competitor[]>([]);
-	let cDate = $state('');
-	let cName = $state('');
-	let cPrice = $state('');
-	let message = $state('');
-	let busy = $state(false);
+	let items = $state<Sug[]>([]);
 	let loaded = $state(false);
+	let message = $state('');
+	let problem = $state('');
+	let busy = $state(false);
+	let q = $state('');
+	let picked = $state<Record<string, boolean>>({});
+	let selected = $state<Sug | null>(null);
+	let open = $state(false);
+	let safeShown = $state(PAGE);
+	let checkShown = $state(PAGE);
 
-	const groups = $derived(groupRuns(suggestions));
-	const picked = $derived(groups.filter((g) => checked[g.key]));
-	const pickedNights = $derived(picked.flatMap((g) => g.nights));
-
-	const major = (n: number | null) => (n == null ? '' : String(n / (['VND', 'JPY', 'KRW', 'CLP', 'IDR'].includes(currency) ? 1 : 100)));
+	const found = $derived(match(items, q));
+	const groups = $derived(split(found));
+	const all = $derived(split(items));
+	const pickedList = $derived(groups.safe.filter((s) => picked[s.id]));
+	const eff = (n: number) => signedShort(n, currency);
 
 	async function load() {
 		try {
 			message = '';
-			const [s, r, l, c] = await Promise.all([
-				api.get<Suggestion[]>('/api/price-suggestions?days=30'),
-				api.get<RoomType[]>('/api/room-types'),
-				api.get<Limit[]>('/api/price-limits'),
-				api.get<Competitor[]>(`/api/competitor-rates?from=${today}&to=${later}`)
-			]);
-			suggestions = s;
-			checked = Object.fromEntries(groupRuns(s).map((g) => [g.key, true])); // every line starts checked
-			roomTypes = r;
-			limits = Object.fromEntries(r.map((rt) => [rt.id, { floor: major(l.find((x) => x.roomTypeId === rt.id)?.floor ?? null), ceiling: major(l.find((x) => x.roomTypeId === rt.id)?.ceiling ?? null) }]));
-			competitors = c;
+			items = await api.get<Sug[]>('/api/suggestions');
+			picked = {};
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -65,204 +52,267 @@
 	}
 
 	$effect(() => {
-		load();
+		void load();
 	});
 
-	async function run(f: () => Promise<void>, done: string) {
-		message = '';
+	// One change, then the list as it is now. A failure (someone decided first) is shown and the list reloads.
+	async function run(f: () => Promise<void>) {
 		busy = true;
+		problem = '';
 		try {
 			await f();
-			await load();
-			toasts.show(done);
 		} catch (e) {
-			message = errorText(e);
+			problem = errorText(e);
 		} finally {
 			busy = false;
+			open = false;
+			await load();
 		}
 	}
 
-	async function apply() {
-		message = '';
-		busy = true;
-		try {
-			await api.post('/api/price-suggestions/apply', { changes: pickedNights.map((s) => ({ ratePlanId: s.ratePlanId, date: s.date, price: s.price })) });
-			toasts.show(t('suggest.applied', { nights: t(pickedNights.length === 1 ? 'priceGrid.nights.one' : 'priceGrid.nights.many', { n: pickedNights.length }) }));
-			await load();
-		} catch (e) {
-			message = errorText(e);
-		} finally {
-			busy = false;
+	const undoAction = (ids: string[]) => ({
+		undo: {
+			label: t('common.undo'),
+			run: () =>
+				run(async () => {
+					await Promise.all(ids.map((id) => api.post(`/api/suggestions/${id}/undo`, {})));
+					toasts.show(t('pe.undone'));
+				})
 		}
-	}
+	});
 
-	const columns = [
-		{ id: 'nights', label: t('suggest.colNights'), value: (g: (typeof groups)[number]) => g.roomType, priority: 'main' as const },
-		{ id: 'price', label: t('suggest.colPrice'), value: (g: (typeof groups)[number]) => t('suggest.change', { now: plainMoney(g.current, currency), next: plainMoney(g.price, currency) }), priority: 'status' as const, align: 'end' as const },
-		{ id: 'why', label: t('suggest.colWhy'), value: (g: (typeof groups)[number]) => g.reasons.join(' '), priority: 'detail' as const }
+	const day = (s: Sug) => s.title.split(', ').slice(1).join(', ');
+
+	const apply = (s: Sug) =>
+		run(async () => {
+			await api.post(`/api/suggestions/${s.id}/approve`, {});
+			toasts.show(t('pe.applied', { day: day(s) || s.title }), undoAction([s.id]));
+		});
+
+	const ignore = (s: Sug) =>
+		run(async () => {
+			await api.post(`/api/suggestions/${s.id}/reject`, {});
+			toasts.show(t('pe.ignored', { title: s.title }));
+		});
+
+	const askOwner = (s: Sug) =>
+		run(async () => {
+			await api.post(`/api/pricing/engine/${s.id}/ask-owner`, {});
+			toasts.show(t('pe.asked', { title: s.title }));
+		});
+
+	const applyMany = (list: Sug[]) =>
+		run(async () => {
+			const r = await api.post<{ approved: string[]; left: string[] }>('/api/suggestions/approve-safe', { ids: list.map((s) => s.id) });
+			if (r.approved.length) toasts.show(r.left.length ? t('pe.appliedSomeLeft', { n: r.approved.length, left: r.left.length }) : t('pe.appliedMany', { n: r.approved.length }), undoAction(r.approved));
+		});
+
+	const col = (id: string, label: string, value: (s: Sug) => string, priority: 'main' | 'status' | 'detail', align?: 'end') => ({ id, label, value, priority, align });
+	const common = [
+		col('what', t('pe.colWhat'), (s) => s.title, 'main'),
+		col('now', t('pe.colNow'), (s) => { const { from } = fromTo(s.change); return from == null ? '' : shortMoney(from, currency); }, 'detail', 'end'),
+		col('to', t('pe.colSuggested'), (s) => { const { to } = fromTo(s.change); return to == null ? '' : shortMoney(to, currency); }, 'status', 'end')
 	];
+	const tail = [
+		col('effect', t('pe.colEffect'), (s) => eff(s.expectedEffect), 'status', 'end'),
+		col('confidence', t('pe.colConfidence'), (s) => t(`approvals.confidence.${s.confidence}`), 'detail'),
+		col('reason', t('pe.colReason'), reasonLine, 'detail')
+	];
+	const safeColumns = [
+		col('pick', t('pe.colPick'), () => '', 'status'),
+		...common,
+		col('change', t('pe.colChange'), (s) => { const { from, to } = fromTo(s.change); return from == null || to == null ? '' : signedShort(to - from, currency); }, 'detail', 'end'),
+		...tail,
+		col('action', t('pe.colAction'), () => '', 'status', 'end')
+	].map((c) => (c.id === 'pick' || c.id === 'action' ? { ...c, hideLabel: true } : c));
+	const checkColumns = [...common, ...tail, col('limit', t('pe.colLimit'), (s) => String(s.change.limit ?? ''), 'detail'), col('action', t('pe.colAction'), () => '', 'status', 'end')].map((c) => (c.id === 'action' ? { ...c, hideLabel: true } : c));
 
-	const saveLimit = (rt: RoomType) => {
-		const l = limits[rt.id];
-		const floor = l.floor.trim() ? parseMoney(l.floor, currency) : null;
-		const ceiling = l.ceiling.trim() ? parseMoney(l.ceiling, currency) : null;
-		if ((l.floor.trim() && !floor) || (l.ceiling.trim() && !ceiling)) {
-			message = t('pricing.badAmount');
-			return;
-		}
-		return run(() => api.put('/api/price-limits', { roomTypeId: rt.id, floor, ceiling }), t('pricing.limitSaved', { name: rt.name }));
-	};
-
-	const addCompetitor = (event: SubmitEvent) => {
-		event.preventDefault();
-		const price = parseMoney(cPrice, currency);
-		if (!price) {
-			message = t('pricing.badAmount');
-			return;
-		}
-		return run(async () => {
-			await api.post('/api/competitor-rates', { rates: [{ date: cDate, name: cName, price }] });
-			cPrice = '';
-		}, t('pricing.competitorSaved'));
-	};
-
-	const removeCompetitor = (c: Competitor) => run(() => api.delete(`/api/competitor-rates/${c.id}`), t('pricing.competitorRemoved'));
+	const parts = (s: Sug) => (Array.isArray(s.change.parts) ? (s.change.parts as { label: string; amount: number }[]) : []);
+	const left = (s: Sug) => Number(s.change.left ?? 0);
+	const rowMenu = (s: Sug) => [
+		{ label: t('pe.editPrice'), onclick: () => { location.href = '/prices/rates'; } },
+		{ label: t('pe.ignore'), onclick: () => ignore(s) }
+	];
+	const openRow = (s: Sug) => { selected = s; open = true; };
+	const noteAsked = (s: Sug) => Boolean(s.change.askedBy);
 </script>
 
-<svelte:head><title>{t('pricing.title')} · {t('app.name')}</title></svelte:head>
+<svelte:head><title>{t('pe.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('pricing.title')} note={t('pricing.note')}>
+<PageHeader
+	title={loaded && items.length ? t('pe.titleCount', { n: items.length }) : t('pe.title')}
+	note={loaded && items.length ? t('pe.note', { n: items.length, effect: eff(sumEffect(items)), m: all.check.length, meffect: eff(sumEffect(all.check)), currency }) : t('pe.noteEmpty')}
+>
 	{#snippet primary()}
-		{#if loaded && suggestions.length}<Button icon="check" disabled={busy || picked.length === 0} onclick={apply}>{t('suggest.apply', { n: picked.length })}</Button>{/if}
+		{#if loaded && all.safe.length}
+			<Button icon="check" disabled={busy} onclick={() => applyMany(all.safe)}>{all.safe.length === 1 ? t('pe.applySafeOne', { effect: eff(sumEffect(all.safe)) }) : t('pe.applySafe', { n: all.safe.length, effect: eff(sumEffect(all.safe)) })}</Button>
+		{/if}
 	{/snippet}
 </PageHeader>
 
-<LoadState {loaded} {message} what={t('pricing.title')} onretry={load} />
+<LoadState {loaded} {message} what={t('pe.title')} onretry={load} />
+{#if problem}<p class="notice danger" role="alert">{problem}</p>{/if}
 
 {#if loaded}
-	<Section title={t('pricing.suggestions')} note={t('suggest.guard')}>
-		{#if groups.length === 0}
-			<EmptyState title={t('suggest.emptyTitle')} text={t('suggest.none')}>
-				{#snippet action()}<Button href="/prices/rates" variant="secondary">{t('suggest.emptyAction')}</Button>{/snippet}
-			</EmptyState>
-		{:else}
-			<p class="effect" role="status">
-				{picked.length === 0
-					? t('suggest.effectNone')
-					: t('suggest.effect', { checked: picked.length, total: groups.length, delta: suggestionEffect(pickedNights) === 0 ? t('priceGrid.effect.zero') : signedMoney(suggestionEffect(pickedNights), currency) })}
-			</p>
-			<div class="bar">
-				<Button variant="quiet" onclick={() => (checked = Object.fromEntries(groups.map((g) => [g.key, true])))}>{t('suggest.checkAll')}</Button>
-				<Button variant="quiet" onclick={() => (checked = {})}>{t('suggest.checkNone')}</Button>
+	{#if items.length === 0}
+		<EmptyState title={t('pe.emptyTitle')} text={t('pe.empty')}>
+			{#snippet action()}<Button variant="secondary" disabled={busy} onclick={() => run(async () => { await api.post('/api/pricing/engine/run', {}); })}>{t('pe.checkNow')}</Button>{/snippet}
+		</EmptyState>
+	{:else}
+		<p class="more"><Button variant="quiet" href="/prices/suggestions/limits">{t('pe.limitsLink')}</Button></p>
+		<SearchBox label={t('pe.search')} bind:value={q} />
+		{#if pickedList.length}
+			<div class="bar" role="status">
+				<span>{t('pe.selected', { n: pickedList.length })}</span>
+				<Button disabled={busy} onclick={() => applyMany(pickedList)}>{pickedList.length === 1 ? t('pe.applyOne', { effect: eff(sumEffect(pickedList)) }) : t('pe.applyN', { n: pickedList.length, effect: eff(sumEffect(pickedList)) })}</Button>
+				<Button variant="quiet" onclick={() => (picked = {})}>{t('pe.clear')}</Button>
 			</div>
-			<DataTable flush label={t('suggest.title')} rows={groups} {columns} rowKey={(g) => g.key}>
-				{#snippet cell(g, column)}
-					{#if column.id === 'nights'}
-						<Checkbox
-							label={g.nights.length === 1
-								? t('suggest.rangeOne', { from: formatDay(g.from), roomType: g.roomType })
-								: t('suggest.range', { from: formatDay(g.from), to: formatDay(g.to), roomType: g.roomType, count: g.nights.length })}
-							bind:checked={checked[g.key]}
-						/>
-					{:else if column.id === 'why'}
-						<ul class="reasons">
-							{#each g.reasons as r (r)}<li>{r}</li>{/each}
-						</ul>
-						{#if g.held}
-							<StatusBadge tone="warning">
-								{t(g.held === 'max' ? 'suggest.heldMax' : 'suggest.heldMin', { limit: plainMoney(g.held === 'max' ? (g.nights[0].ceiling ?? g.price) : (g.nights[0].floor ?? g.price), currency) })}
-							</StatusBadge>
+		{/if}
+
+		<Section title={t('pe.safeTitle', { n: groups.safe.length })}>
+			{#if groups.safe.length === 0}
+				<p class="none">{t('pe.noneSafe')}</p>
+			{:else}
+				<DataTable label={t('pe.safeTitle', { n: groups.safe.length })} rows={groups.safe.slice(0, safeShown)} columns={safeColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
+					{#snippet cell(s, column)}
+						{#if column.id === 'pick'}
+							<Checkbox hideLabel label={t('pe.select', { title: s.title })} bind:checked={() => !!picked[s.id], (v) => (picked[s.id] = v)} />
+						{:else if column.id === 'action'}
+							<span class="actions"><Button variant="secondary" disabled={busy} onclick={() => apply(s)}>{t('pe.apply')}<span class="visually-hidden"> {s.title}</span></Button><MoreMenu label={t('pe.more', { title: s.title })} items={rowMenu(s)} /></span>
+						{:else if column.id === 'confidence'}
+							<StatusBadge tone={tone[s.confidence]}>{column.value(s)}</StatusBadge>
+						{:else}
+							{column.value(s)}
 						{/if}
-					{:else}
-						<strong>{column.value(g)}</strong>
-					{/if}
-				{/snippet}
-			</DataTable>
-		{/if}
-	</Section>
+					{/snippet}
+				</DataTable>
+				{#if groups.safe.length > safeShown}<Button variant="quiet" onclick={() => (safeShown += PAGE)}>{t('pe.showMore', { n: groups.safe.length - safeShown })}</Button>{/if}
+			{/if}
+		</Section>
 
-	<Section title={t('pricing.limits')} note={t('pricing.limitsNote', { currency })}>
-		{#each roomTypes as rt (rt.id)}
-			<div class="limit">
-				<strong>{rt.name}</strong>
-				<FormGrid>
-					<Field label={t('pricing.floor')} inputmode="decimal" bind:value={limits[rt.id].floor} />
-					<Field label={t('pricing.ceiling')} inputmode="decimal" bind:value={limits[rt.id].ceiling} />
-				</FormGrid>
-				<div><Button variant="secondary" disabled={busy} onclick={() => saveLimit(rt)}>{t('common.save')}</Button></div>
-			</div>
-		{/each}
-	</Section>
-
-	<Section title={t('pricing.competitors')} note={t('pricing.competitorsNote')}>
-		<form onsubmit={addCompetitor}>
-			<FormGrid>
-				<Field label={t('pricing.cDate')} type="date" bind:value={cDate} />
-				<Field label={t('pricing.cName')} bind:value={cName} />
-				<Field label={t('pricing.cPrice', { currency })} inputmode="decimal" bind:value={cPrice} />
-			</FormGrid>
-			<div class="row"><Button type="submit" disabled={busy}>{t('pricing.addCompetitor')}</Button></div>
-		</form>
-		{#if competitors.length}
-			<ul class="rows">
-				{#each competitors as c (c.id)}
-					<li>
-						<span>{c.date} · {c.name} · {formatMoney(c.price, currency)}</span>
-						<Button variant="quiet" disabled={busy} onclick={() => removeCompetitor(c)}>{t('yield.remove')}</Button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</Section>
+		<Section title={t('pe.checkTitle', { n: groups.check.length })} note={canApprove ? t('pe.checkNoteOwner') : t('pe.checkNote')}>
+			{#if groups.check.length === 0}
+				<p class="none">{t('pe.noneCheck')}</p>
+			{:else}
+				<DataTable label={t('pe.checkTitle', { n: groups.check.length })} rows={groups.check.slice(0, checkShown)} columns={checkColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
+					{#snippet cell(s, column)}
+						{#if column.id === 'action'}
+							{#if canApprove}
+								<Button variant="secondary" disabled={busy} onclick={() => apply(s)}>{t('pe.approve')}<span class="visually-hidden"> {s.title}</span></Button>
+							{:else if noteAsked(s)}
+								<StatusBadge tone="info">{t('pe.askedBadge')}</StatusBadge>
+							{:else}
+								<Button variant="secondary" disabled={busy} onclick={() => askOwner(s)}>{t('pe.askOwner')}<span class="visually-hidden"> {s.title}</span></Button>
+							{/if}
+						{:else if column.id === 'confidence'}
+							<StatusBadge tone={tone[s.confidence]}>{column.value(s)}</StatusBadge>
+						{:else if column.id === 'limit'}
+							<StatusBadge tone="warning">{column.value(s)}</StatusBadge>
+						{:else if column.id === 'to' && s.change.wanted !== s.change.to && typeof s.change.wanted === 'number'}
+							{t('pe.held', { to: shortMoney(Number(s.change.to), currency), wanted: shortMoney(s.change.wanted, currency) })}
+						{:else}
+							{column.value(s)}
+						{/if}
+					{/snippet}
+				</DataTable>
+				{#if groups.check.length > checkShown}<Button variant="quiet" onclick={() => (checkShown += PAGE)}>{t('pe.showMore', { n: groups.check.length - checkShown })}</Button>{/if}
+			{/if}
+		</Section>
+	{/if}
 {/if}
 
+<SidePanel title={selected?.title ?? ''} bind:open onclose={() => (open = false)}>
+	{#snippet meta()}{#if selected}{t('pe.confidenceMeta', { level: t(`approvals.confidence.${selected.confidence}`) })}{/if}{/snippet}
+	{#if selected}
+		{@const s = selected}
+		{@const p = fromTo(s.change)}
+		<PanelSection title={t('pe.panelPrice')}>
+			<p class="lead">
+				{#if p.from != null && p.to != null}{t('pe.nowSuggested', { now: shortMoney(p.from, currency), to: shortMoney(p.to, currency) })}{/if}
+				{s.risk === 'safe' ? t('pe.insideLimits') : String(s.change.limit ?? '')}
+			</p>
+		</PanelSection>
+		<PanelSection title={t('pe.panelWhy')}>
+			<dl class="reasons">
+				{#each s.reason as r (r.label + r.value)}
+					<dt>{r.label}</dt>
+					<dd>{r.value}{#if r.note}<span class="note"> ({r.note})</span>{/if}</dd>
+				{/each}
+			</dl>
+		</PanelSection>
+		{#if parts(s).length && p.from != null && p.to != null}
+			<PanelSection title={t('pe.panelBuild')}>
+				<p class="lead">
+					{t('pe.base', { amount: shortMoney(p.from, currency) })}
+					{#each parts(s) as part (part.label)} + {part.label.toLowerCase()} {shortMoney(part.amount, currency)}{/each}
+					= {shortMoney(Number(s.change.wanted ?? p.to), currency)}
+				</p>
+			</PanelSection>
+		{/if}
+		<PanelSection title={t('pe.panelEffect')}>
+			<p class="lead">
+				{#if p.from != null && p.to != null && p.to > p.from}
+					{t('pe.effectRise', { effect: eff(s.expectedEffect), left: left(s), step: shortMoney(p.to - p.from, currency), keep: shortMoney(p.from, currency), less: shortMoney(s.expectedEffect, currency) })}
+				{:else}
+					{t('pe.effectCut', { effect: eff(s.expectedEffect) })}
+				{/if}
+			</p>
+		</PanelSection>
+	{/if}
+	{#snippet actions()}
+		{#if selected}
+			{@const s = selected}
+			{#if s.risk === 'safe' || canApprove}
+				<Button disabled={busy} onclick={() => apply(s)}>{s.risk === 'safe' ? t('pe.applyPrice', { to: shortMoney(Number(s.change.to ?? 0), currency) }) : t('pe.approve')}</Button>
+			{:else if !noteAsked(s)}
+				<Button disabled={busy} onclick={() => askOwner(s)}>{t('pe.askOwner')}</Button>
+			{/if}
+			<Button variant="quiet" href="/prices/rates">{t('pe.editPrice')}</Button>
+		{/if}
+	{/snippet}
+</SidePanel>
+
 <style>
-	p {
+	.more,
+	.none {
 		margin: 0;
-	}
-	.effect {
-		font: var(--font-body-strong);
-		padding: var(--space-3) var(--space-4);
-		border-radius: var(--radius-md);
-		background: var(--color-status-info-bg);
-		color: var(--color-status-info-fg);
+		font: var(--font-body);
 	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--gap-related);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--color-status-info-bg);
+		color: var(--color-status-info-fg);
+		font: var(--font-body-strong);
 	}
-	.reasons {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-	.limit {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
-	}
-	.row {
-		padding-block-start: var(--gap-related);
-	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
-	}
-	.rows li {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
+	.actions {
+		display: inline-flex;
 		align-items: center;
 		gap: var(--gap-related);
+	}
+	.lead {
+		margin: 0;
 		font: var(--font-body);
+	}
+	.reasons {
+		display: grid;
+		gap: var(--gap-related);
+		margin: 0;
+	}
+	.reasons dt {
+		color: var(--color-text-muted);
+		font: var(--font-caption);
+	}
+	.reasons dd {
+		margin: 0;
+		font: var(--font-body);
+	}
+	.note {
+		color: var(--color-text-muted);
+		font: var(--font-caption);
 	}
 </style>

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"regexp"
@@ -111,7 +112,7 @@ func main() {
 		effect, _ := strconv.ParseInt(q.Get("effect"), 10, 64)
 		err := db.WithOrg(r.Context(), pool, org, func(tx pgx.Tx) error {
 			_, e := suggest.Add(r.Context(), tx, org, suggest.Input{PropertyID: property, Kind: "price", Target: "Deluxe, 24 Dec", Title: q.Get("title"),
-				Change: map[string]string{"from": "$100", "to": "$120"}, ExpectedEffect: effect, Risk: q.Get("risk"), Confidence: "high",
+				Change: testChange(q), ExpectedEffect: effect, Risk: q.Get("risk"), Confidence: "high",
 				ExpiresAt: time.Now().Add(24 * time.Hour), Reason: []suggest.Reason{{Label: "Occupancy", Value: "92 percent", Note: "Same night last year: 71 percent"}}})
 			return e
 		})
@@ -264,4 +265,14 @@ func reply(w http.ResponseWriter, err error) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// testChange is the change a test suggestion carries: amounts when the query gives them (from, to, limit), else two labels.
+func testChange(q url.Values) map[string]any {
+	from, e1 := strconv.ParseInt(q.Get("from"), 10, 64)
+	to, e2 := strconv.ParseInt(q.Get("to"), 10, 64)
+	if e1 != nil || e2 != nil {
+		return map[string]any{"from": "$100", "to": "$120"}
+	}
+	return map[string]any{"from": from, "to": to, "wanted": to, "limit": q.Get("limit"), "left": 3}
 }

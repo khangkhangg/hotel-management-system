@@ -4,12 +4,10 @@ import { expect, test } from '@playwright/test';
 // A page that is still fading in fails the contrast check, so the pages here do not animate.
 test.use({ reducedMotion: 'reduce' });
 
-test('a manager reads price suggestions with their reasons, sets limits and keeps competitor prices', async ({ page }) => {
+test('a manager sets limits and keeps competitor prices', async ({ page }) => {
 	await page.request.get('/api/test/login?email=daniel@hotel.com');
-	await page.goto('/pricing');
-	await expect(page.getByRole('heading', { name: 'Suggestions for the next 30 days' })).toBeVisible();
-	await expect(page.getByText(/Occupancy is \d+ percent/).first()).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Apply the checked \(\d+\)/ })).toBeVisible();
+	await page.goto('/prices/suggestions/limits');
+	await expect(page.getByRole('heading', { name: 'Limits and rival prices', level: 1 })).toBeVisible();
 	await page.getByLabel('Night', { exact: true }).fill('2099-01-01');
 	await page.getByLabel('Hotel name').fill('Sea Hotel');
 	await page.getByLabel(/^Price \(/).fill('120');

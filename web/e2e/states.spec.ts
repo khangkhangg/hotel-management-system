@@ -15,7 +15,7 @@ const people: Record<Role, string> = {
 // Screens that are a list of records. The others are dashboards or settings forms, which have no empty state of their own.
 const lists = new Set([
 	'/calendar', '/inbox', '/guests', '/issues', '/lost-and-found', '/extras', '/reviews', '/risk', '/rooms', '/money/payments', '/money/payouts',
-	'/prices/grid', '/prices/rates', '/prices/plans', '/prices/suggestions', '/prices/approvals', '/prices/yield', '/prices/promo-codes', '/setup/staff', '/setup/activity',
+	'/prices/grid', '/prices/rates', '/prices/plans', '/prices/suggestions', '/prices/yield', '/prices/promo-codes', '/setup/staff', '/setup/activity',
 	'/setup/sync-log', '/setup/chain-plans'
 ]);
 

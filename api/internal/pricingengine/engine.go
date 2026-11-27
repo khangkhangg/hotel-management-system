@@ -203,7 +203,7 @@ where t.property_id = $1 and i.date >= $2::date - 28 and i.date < $2::date and i
 		if lim := now.Add(36 * time.Hour); lim.Before(expires) {
 			expires = lim
 		}
-		change := map[string]any{"ratePlanId": c.plan, "date": ds, "from": c.price, "to": res.Price, "wanted": res.Wanted, "parts": res.Parts, "limit": res.Limit}
+		change := map[string]any{"ratePlanId": c.plan, "date": ds, "from": c.price, "to": res.Price, "wanted": res.Wanted, "parts": res.Parts, "limit": res.Limit, "left": c.total - c.taken}
 		if _, err := suggest.Add(ctx, tx, org, suggest.Input{PropertyID: property, Kind: "price", Target: c.roomName + " " + ds, Title: title, Change: change,
 			Reason: res.Reasons, ExpectedEffect: res.Effect, Risk: res.Risk, Confidence: res.Confidence, ExpiresAt: expires}); err != nil {
 			return 0, err

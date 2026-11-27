@@ -1,12 +1,12 @@
 <script lang="ts">
-	type Props = { label: string; checked?: boolean };
-	let { label, checked = $bindable(false) }: Props = $props();
+	type Props = { label: string; checked?: boolean; hideLabel?: boolean };
+	let { label, checked = $bindable(false), hideLabel = false }: Props = $props();
 	const id = $props.id();
 </script>
 
 <div class="check">
 	<input {id} type="checkbox" bind:checked />
-	<label for={id}>{label}</label>
+	<label for={id} class:visually-hidden={hideLabel}>{label}</label>
 </div>
 
 <style>

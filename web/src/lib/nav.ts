@@ -78,7 +78,6 @@ export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
 		tab('rates', 'Rates', '/prices/rates', omr),
 		tab('plans', 'Rate plans', '/prices/plans', omr),
 		tab('suggestions', 'Suggestions', '/prices/suggestions', omr),
-		tab('approvals', 'Approvals', '/prices/approvals', omr),
 		tab('yield', 'Yield rules', '/prices/yield', omr),
 		tab('sales', 'Channels and sales', '/prices/sales', om),
 		tab('promo', 'Promo codes', '/prices/promo-codes', omr)
