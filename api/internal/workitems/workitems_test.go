@@ -145,7 +145,8 @@ func TestRankPastTargetThenTimeLeftThenMoneyThenWait(t *testing.T) {
 	for _, i := range items {
 		got = append(got, i.ID)
 	}
-	want := "chat-past-later chat-past-late same-time-big same-time-small money-big-time-left wait-long mine"
+	// Ruled order: past target, least time left, money, wait. A claimed item keeps its place.
+	want := "mine chat-past-later chat-past-late same-time-big same-time-small money-big-time-left wait-long"
 	if strings.Join(got, " ") != want {
 		t.Fatalf("got %v want %s", got, want)
 	}
@@ -441,5 +442,50 @@ func TestNoCleanerOnDutyStillListsTheRoom(t *testing.T) {
 	n := get(t, h.mgr, h.prop)
 	if len(n.Rooms) != 1 || n.Rooms[0].Cleaner != "" || n.Rooms[0].Ready != nil {
 		t.Fatalf("%+v", n.Rooms)
+	}
+}
+
+// shift opens a shift for a person now, so duty counts them as on shift.
+func (h *hotel) shift(u *testkit.Person, ended bool) {
+	h.w.T.Helper()
+	end := "null"
+	if ended {
+		end = "$5"
+	}
+	h.exec(`insert into duty_shift (id, organization_id, property_id, user_id, started_at, planned_end, ended_at, end_kind, created_at) values ($1, $2, $3, $4, $5::timestamptz - interval '3 hours', $5::timestamptz + interval '5 hours', `+end+`, case when `+end+` is null then null else 'manual' end, $5)`,
+		ids.New(), h.w.OrgA, h.prop, u.ID, h.w.Now)
+}
+
+func TestDutyRosterSuggestsOnlyPeopleOnShift(t *testing.T) {
+	h := newHotel(t)
+	workitems.SetRoster(workitems.DutyRoster{})
+	h.shift(h.desk, false)
+	h.shift(h.mgr, false)
+	h.chat(h.reservation("Wei Chen", "en", 1), 5*time.Minute)
+	n := get(t, h.mgr, h.prop)
+	it := n.group("front_desk")[0]
+	if it.Suggested == nil || it.Suggested.ID != h.desk.ID || n.Groups[0].NoOne || n.OnShift != 2 {
+		t.Fatalf("only the desk person on shift is suggested (not the other desk person): %+v onShift=%d", it.Suggested, n.OnShift)
+	}
+}
+
+func TestDutyRosterNobodyOnDutyWhenShiftsExistButAllClosed(t *testing.T) {
+	h := newHotel(t)
+	workitems.SetRoster(workitems.DutyRoster{})
+	h.shift(h.desk, true)
+	h.chat(h.reservation("Wei Chen", "en", 1), 5*time.Minute)
+	n := get(t, h.mgr, h.prop)
+	if !n.Groups[0].NoOne || n.group("front_desk")[0].Suggested != nil {
+		t.Fatalf("shift data exists and nobody is on it: %+v", n.Groups[0])
+	}
+}
+
+func TestDutyRosterFallsBackToTheRoleWhenNoShiftDataExists(t *testing.T) {
+	h := newHotel(t)
+	workitems.SetRoster(workitems.DutyRoster{})
+	h.chat(h.reservation("Wei Chen", "en", 1), 5*time.Minute)
+	n := get(t, h.mgr, h.prop)
+	if n.Groups[0].NoOne || n.group("front_desk")[0].Suggested == nil {
+		t.Fatalf("no shift data: everyone in the role counts: %+v", n.Groups[0])
 	}
 }

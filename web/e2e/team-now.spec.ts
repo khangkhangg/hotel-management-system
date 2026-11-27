@@ -34,7 +34,7 @@ test('Someone else opens a panel with the people on shift', async ({ page }) => 
 	await login(page, 'daniel@hotel.com');
 	await page.goto('/team');
 	const desk = page.getByRole('table', { name: 'Needs front desk' });
-	await desk.getByRole('row').nth(1).getByRole('button', { name: /^More for / }).click();
+	await desk.getByRole('row').filter({ hasNotText: /has it/ }).nth(1).getByRole('button', { name: /^More for / }).click();
 	await page.getByRole('menuitem', { name: 'Someone else' }).click();
 	const panel = page.getByRole('dialog', { name: 'Someone else' });
 	await expect(panel).toBeVisible();
@@ -63,7 +63,7 @@ for (const width of [375, 744]) {
 		await page.goto('/team');
 		await expect(page.getByRole('heading', { name: /^Needs front desk/ })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-		await page.getByRole('table', { name: 'Needs front desk' }).getByRole('row').nth(1).getByRole('button', { name: /^More for / }).click();
+		await page.getByRole('table', { name: 'Needs front desk' }).getByRole('row').filter({ hasNotText: /has it/ }).nth(1).getByRole('button', { name: /^More for / }).click();
 		await page.getByRole('menuitem', { name: 'Someone else' }).click();
 		await expect(page.getByRole('dialog', { name: 'Someone else' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
