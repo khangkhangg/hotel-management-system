@@ -72,6 +72,12 @@ var matrix = []route{
 	{"GET", "/api/sales-channels/quote?base=1000", []access.Permission{access.SalesChannelsManage}},
 	{"PUT", "/api/sales-channels/" + nobody, []access.Permission{access.SalesChannelsManage}},
 	{"DELETE", "/api/sales-channels/" + nobody, []access.Permission{access.SalesChannelsManage}},
+	// staff schedule: planning is for owners and managers, every member reads their own published week
+	{"GET", "/api/schedule/week?start=2026-11-30", []access.Permission{access.ScheduleManage}},
+	{"POST", "/api/schedule/shifts", []access.Permission{access.ScheduleManage}},
+	{"GET", "/api/schedule/leave", []access.Permission{access.ScheduleManage}},
+	{"POST", "/api/schedule/leave/" + nobody + "/approve", []access.Permission{access.ScheduleManage}},
+	{"GET", "/api/schedule/mine?start=2026-11-30", access.AllPermissions},
 	// the guest site and what guests say
 	{"GET", "/api/site", []access.Permission{access.BrandingConfigure}},
 	{"PUT", "/api/site/brand", []access.Permission{access.BrandingConfigure}},
