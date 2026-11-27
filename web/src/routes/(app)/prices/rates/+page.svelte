@@ -227,7 +227,7 @@
 	const nights = $derived<Night[]>((listRow?.days ?? []).map((d) => ({ ...d, sug: listRow ? sugByKey.get(cellKey(listRow.ratePlanId, d.date)) : undefined })));
 	const suggestedText = (n: Night) => (n.sug ? `${money(n.sug.price)}, ${signedMoney(n.sug.price - n.sug.current, currency)}` : t('ratesScr.noChange'));
 	const columns = [
-		{ id: 'date', label: t('ratesScr.night'), value: (n: Night) => dayLabel(n.date), priority: 'main' as const },
+		{ id: 'date', label: t('ratesScr.night'), value: (n: Night) => dayLabel(n.date) + (n.date === session.today ? `, ${t('ratesScr.today').toLowerCase()}` : ''), priority: 'main' as const },
 		{ id: 'booked', label: t('ratesScr.booked'), value: (n: Night) => t('ratesScr.bookedOf', { sold: n.sold, total: n.total }), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'price', label: t('ratesScr.price'), value: (n: Night) => (n.price === null ? '-' : money(n.price)), priority: 'status' as const, align: 'end' as const },
 		{ id: 'suggested', label: t('ratesScr.suggested'), value: suggestedText, priority: 'detail' as const, align: 'end' as const },
