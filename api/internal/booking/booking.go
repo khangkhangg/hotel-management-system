@@ -14,6 +14,7 @@ import (
 
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/promo"
 	"hotelpms/api/internal/rooms"
 )
 
@@ -293,6 +294,9 @@ func Cancel(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 		return err
 	}
 	if _, err := tx.Exec(ctx, `update reservation set status = 'cancelled', cancelled_at = $2 where id = $1`, id, now); err != nil {
+		return err
+	}
+	if err := promo.Return(ctx, tx, id, now); err != nil {
 		return err
 	}
 	return record(ctx, tx, orgID, audit.Entry{Action: "reservation.cancelled", TargetType: "reservation", TargetID: id, TargetLabel: code,

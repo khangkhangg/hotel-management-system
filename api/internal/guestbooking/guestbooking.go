@@ -377,7 +377,7 @@ func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, now t
 				}
 			}
 		}
-		if err := promo.Apply(ctx, tx, org, prop, res.ID, in.Promo, res.Total, nights, arrival, now); err != nil {
+		if err := promo.Apply(ctx, tx, org, prop, res.ID, in.Promo, res.Total, nights, arrival, now, tidy(in.Attribution.Source)); err != nil {
 			return res, uuid.Nil, 0, nil, err
 		}
 	}
