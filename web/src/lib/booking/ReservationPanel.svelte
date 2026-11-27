@@ -96,7 +96,7 @@
 			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
 		await suggestRooms(res);
-			extras = await api.get<Extra[]>('/api/extras').catch(() => []);
+			extras = await api.get<Extra[]>(`/api/extras?source=${encodeURIComponent(res.source)}`).catch(() => []);
 			extraId = extras[0]?.id ?? '';
 			version++;
 		} catch (e) {
