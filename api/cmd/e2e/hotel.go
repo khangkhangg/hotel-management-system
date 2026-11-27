@@ -99,6 +99,7 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 	// HOTEL_DEMO=1 adds a working day on top, so a person can judge every screen with data in it.
 	if os.Getenv("HOTEL_DEMO") == "1" {
 		must(populateDemo(ctx, pool, org, property, owner, desk, today, now))
+		must(seedHistory(ctx, pool, org, property, owner, today))
 		fmt.Println("added the demo day")
 	}
 	fmt.Println("seeded the sample hotel")
