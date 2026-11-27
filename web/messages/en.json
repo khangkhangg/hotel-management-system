@@ -1382,6 +1382,7 @@
 	"tabs.prices": "Prices",
 	"tabs.money": "Money",
 	"tabs.setup": "Setup",
+	"tabs.team": "Team",
 	"setup.title": "Setup",
 	"setup.note": "Everything the hotel needs before it takes bookings, in one list.",
 	"setup.progress": "{done} of {total} done",

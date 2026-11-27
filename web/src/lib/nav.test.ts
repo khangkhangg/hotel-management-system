@@ -34,8 +34,8 @@ describe('menus', () => {
 
 describe('more', () => {
 	test('owners and managers reach the rest of the hotel from More', () => {
-		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
-		expect(more('manager')).toEqual(['Overview', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
+		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Team', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
+		expect(more('manager')).toEqual(['Overview', 'Guests', 'Team', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Money', 'Setup']);
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
@@ -86,6 +86,12 @@ describe('tabs', () => {
 		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Check-out rules', 'Channels', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
+	});
+
+	test('Team has Schedule and Time off for owners and managers only', () => {
+		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/team/schedule')).toEqual(['Schedule', 'Time off']);
+		for (const role of ['front_desk', 'revenue', 'housekeeping'] as Role[]) expect(allowed(role, '/team/schedule')).toBe(false);
+		expect(allowed('manager', '/team/time-off')).toBe(true);
 	});
 
 	test('other screens have no tabs', () => {

@@ -31,7 +31,8 @@ const all = {
 	extras: item('extras', 'Extras', 'box', '/extras'),
 	lost: item('lost-and-found', 'Lost and found', 'box', '/lost-and-found'),
 	reviews: item('reviews', 'Reviews', 'chat', '/reviews'),
-	reviewQueue: item('risk', 'Review queue', 'alert', '/risk')
+	reviewQueue: item('risk', 'Review queue', 'alert', '/risk'),
+	team: item('team', 'Team', 'users', '/team')
 };
 
 const menus: Record<Role, NavItem[]> = {
@@ -44,8 +45,8 @@ const menus: Record<Role, NavItem[]> = {
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.group, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
-	manager: [all.overview, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
+	owner: [all.overview, all.group, all.guests, all.team, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
+	manager: [all.overview, all.guests, all.team, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.money, all.setup],
 	front_desk: [all.lost],
 	revenue: [],
 	housekeeping: []
@@ -54,7 +55,7 @@ const more: Record<Role, NavItem[]> = {
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/', '/group', '/guests', '/issues', '/extras', '/lost-and-found']],
+	['hotel', 'Hotel', ['/', '/group', '/guests', '/team', '/issues', '/extras', '/lost-and-found']],
 	['feedback', 'Reviews and risk', ['/reviews', '/risk']],
 	['admin', 'Money and setup', ['/money', '/setup']]
 ];
@@ -72,7 +73,7 @@ const om: Role[] = ['owner', 'manager'];
 const omr: Role[] = ['owner', 'manager', 'revenue'];
 
 /** One screen, several tabs. Each tab is open only to the roles that could open that page before the merge. */
-export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
+export const tabs: Record<'/prices' | '/money' | '/setup' | '/team', Tab[]> = {
 	'/prices': [
 		tab('grid', 'Grid', '/prices/grid', omr),
 		tab('rates', 'Rates', '/prices/rates', omr),
@@ -90,6 +91,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup', Tab[]> = {
 		tab('payouts', 'Payouts', '/money/payouts', om),
 		tab('reports', 'Reports', '/money/reports', om)
 	],
+	'/team': [tab('schedule', 'Schedule', '/team/schedule', om), tab('time-off', 'Time off', '/team/time-off', om)],
 	'/setup': [
 		tab('checklist', 'Checklist', '/setup', om),
 		tab('staff', 'Staff', '/setup/staff', om),
@@ -137,7 +139,7 @@ export const allowed = (role: Role, path: string): boolean => {
 };
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-export const built = ['/', '/today', '/calendar', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk'];
+export const built = ['/', '/today', '/calendar', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team'];
 
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 
