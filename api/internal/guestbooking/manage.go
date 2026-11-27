@@ -72,7 +72,7 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		to =booking.NormalizeEmail(in.Email)
+		to = booking.NormalizeEmail(in.Email)
 		text = "Open your booking: " + h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret + "\nThe link works for one hour."
 		return nil
 	})

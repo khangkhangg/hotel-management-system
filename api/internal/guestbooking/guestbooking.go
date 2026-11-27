@@ -350,6 +350,7 @@ type bookIn struct {
 	PaymentKind string                `json:"paymentKind"`
 	Key         string                `json:"key"`
 	Extras      []extraReq            `json:"extras"`
+	Attribution attribution           `json:"attribution"`
 	Promo       string                `json:"promo"`
 }
 
@@ -543,6 +544,9 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			if _, err := tx.Exec(ctx, `update reservation set channel_booking_ref = $2 where id = $1`, resID, in.Key); err != nil {
 				return err
 			}
+		}
+		if err := saveAttribution(ctx, tx, resID, in.Attribution); err != nil {
+			return err
 		}
 		var hold *time.Time
 		switch in.PaymentKind {

@@ -280,7 +280,9 @@ func (h *handler) reviewRequest(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, err)
 	default:
 		if email != "" && h.Mail != nil {
-			h.Spawn(func() { _ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: "How was your stay?", Text: text}) })
+			h.Spawn(func() {
+				_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: "How was your stay?", Text: text})
+			})
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
