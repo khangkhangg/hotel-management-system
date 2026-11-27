@@ -19,48 +19,50 @@ var AllRoles = []Role{Owner, Manager, FrontDesk, Revenue, Housekeeping}
 type Permission string
 
 const (
-	ReservationsView   Permission = "reservations.view"
-	ReservationsEdit   Permission = "reservations.edit"
-	CheckIn            Permission = "checkin"
-	GuestContactView   Permission = "guests.contact.view"
-	PaymentsTake       Permission = "payments.take"
-	RefundsRequest     Permission = "refunds.request"
-	RefundsApprove     Permission = "refunds.approve"
-	RatesEdit          Permission = "rates.edit"
-	ChannelsManage     Permission = "channels.manage"
-	HousekeepingView   Permission = "housekeeping.view"
-	HousekeepingUpdate Permission = "housekeeping.update"
-	ExtrasManage       Permission = "extras.manage"
-	ReportsView        Permission = "reports.view"
-	ReportsRevenueView Permission = "reports.revenue.view"
-	UsersManage        Permission = "users.manage"
-	OwnersManage       Permission = "owners.manage"
-	PaymentsConfigure  Permission = "payments.configure"
-	BrandingConfigure  Permission = "branding.configure"
-	AuditView          Permission = "audit.view"
+	ReservationsView    Permission = "reservations.view"
+	ReservationsEdit    Permission = "reservations.edit"
+	CheckIn             Permission = "checkin"
+	GuestContactView    Permission = "guests.contact.view"
+	PaymentsTake        Permission = "payments.take"
+	RefundsRequest      Permission = "refunds.request"
+	RefundsApprove      Permission = "refunds.approve"
+	RatesEdit           Permission = "rates.edit"
+	ChannelsManage      Permission = "channels.manage"
+	HousekeepingView    Permission = "housekeeping.view"
+	HousekeepingUpdate  Permission = "housekeeping.update"
+	ExtrasManage        Permission = "extras.manage"
+	ReportsView         Permission = "reports.view"
+	ReportsRevenueView  Permission = "reports.revenue.view"
+	UsersManage         Permission = "users.manage"
+	OwnersManage        Permission = "owners.manage"
+	PaymentsConfigure   Permission = "payments.configure"
+	BrandingConfigure   Permission = "branding.configure"
+	SalesChannelsManage Permission = "saleschannels.manage"
+	AuditView           Permission = "audit.view"
 )
 
 // matrix lists, for each permission, the roles that have it. It is spec 01's table.
 var matrix = map[Permission][]Role{
-	ReservationsView:   {Owner, Manager, FrontDesk, Revenue},
-	ReservationsEdit:   {Owner, Manager, FrontDesk},
-	CheckIn:            {Owner, Manager, FrontDesk},
-	GuestContactView:   {Owner, Manager, FrontDesk},
-	PaymentsTake:       {Owner, Manager, FrontDesk},
-	RefundsRequest:     {Owner, Manager, FrontDesk},
-	RefundsApprove:     {Owner, Manager},
-	RatesEdit:          {Owner, Manager, Revenue},
-	ChannelsManage:     {Owner, Manager, Revenue},
-	HousekeepingView:   {Owner, Manager, FrontDesk, Housekeeping},
-	HousekeepingUpdate: {Owner, Manager, Housekeeping},
-	ExtrasManage:       {Owner, Manager},
-	ReportsView:        {Owner, Manager},
-	ReportsRevenueView: {Owner, Manager, Revenue},
-	UsersManage:        {Owner, Manager},
-	OwnersManage:       {Owner},
-	PaymentsConfigure:  {Owner},
-	BrandingConfigure:  {Owner},
-	AuditView:          {Owner, Manager},
+	ReservationsView:    {Owner, Manager, FrontDesk, Revenue},
+	ReservationsEdit:    {Owner, Manager, FrontDesk},
+	CheckIn:             {Owner, Manager, FrontDesk},
+	GuestContactView:    {Owner, Manager, FrontDesk},
+	PaymentsTake:        {Owner, Manager, FrontDesk},
+	RefundsRequest:      {Owner, Manager, FrontDesk},
+	RefundsApprove:      {Owner, Manager},
+	RatesEdit:           {Owner, Manager, Revenue},
+	ChannelsManage:      {Owner, Manager, Revenue},
+	HousekeepingView:    {Owner, Manager, FrontDesk, Housekeeping},
+	HousekeepingUpdate:  {Owner, Manager, Housekeeping},
+	ExtrasManage:        {Owner, Manager},
+	ReportsView:         {Owner, Manager},
+	ReportsRevenueView:  {Owner, Manager, Revenue},
+	UsersManage:         {Owner, Manager},
+	OwnersManage:        {Owner},
+	PaymentsConfigure:   {Owner},
+	BrandingConfigure:   {Owner},
+	SalesChannelsManage: {Owner, Manager},
+	AuditView:           {Owner, Manager},
 }
 
 var AllPermissions = func() []Permission {
