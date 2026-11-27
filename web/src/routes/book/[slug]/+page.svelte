@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { cancellationTerms } from '#lib/guest/cancellation.ts';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { captureAttribution } from '#lib/booking/attribution.ts';
 	import { api, ApiError } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { direction, offered, pickLocale, translate } from '#lib/guest/locale.ts';
@@ -186,6 +188,8 @@
 		busy = false;
 	}
 
+	onMount(captureAttribution);
+
 	// One key per page, so a double click or a retry finds the booking already made.
 	const bookingKey = crypto.randomUUID();
 
@@ -199,6 +203,7 @@
 				guest: { name, email, phone, locale },
 				paymentKind: kind,
 				key: bookingKey,
+				attribution: captureAttribution(),
 				...body(chosen.planId, chosen.typeId)
 			});
 			if (made.checkoutUrl) {
