@@ -41,10 +41,13 @@ func must(t *testing.T, err error) {
 // fake is the one engine handler these tests plug in.
 type fake struct {
 	approved, undone []uuid.UUID
-	fail             bool
+	fail, stale      bool
 }
 
 func (f *fake) Approved(_ context.Context, _ pgx.Tx, s suggest.Suggestion) error {
+	if f.stale {
+		return suggest.ErrStale
+	}
 	if f.fail {
 		return errors.New("engine failed")
 	}
@@ -343,5 +346,31 @@ func TestAnotherOrganizationCannotSeeOrDecideSuggestions(t *testing.T) {
 	}))
 	if n != 0 || w.state(id) != "open" {
 		t.Fatalf("row level security leaked %d rows", n)
+	}
+}
+
+func TestRevenueCannotApproveARiskyOneButOwnerCan(t *testing.T) {
+	w := newWorld(t)
+	id := w.add(suggest.Input{Title: "risky", Risk: "check"})
+	rev := w.member(w.orgA, w.propA, "revenue")
+	if code, b := rev.call("POST", "/api/suggestions/"+id.String()+"/approve", nil); code != 403 || !bytes.Contains(b, []byte("needs_person")) || w.state(id) != "open" {
+		t.Fatalf("revenue: %d %s %s", code, b, w.state(id))
+	}
+	safe := w.add(suggest.Input{Title: "safe"})
+	if code, b := rev.call("POST", "/api/suggestions/"+safe.String()+"/approve", nil); code != 200 {
+		t.Fatalf("revenue approves a safe one: %d %s", code, b)
+	}
+	if code, b := w.member(w.orgA, w.propA, "manager").call("POST", "/api/suggestions/"+id.String()+"/approve", nil); code != 200 {
+		t.Fatalf("manager: %d %s", code, b)
+	}
+}
+
+func TestAStaleEngineAnswerIsA409AndLeavesTheSuggestionOpen(t *testing.T) {
+	w := newWorld(t)
+	w.h.stale = true
+	id := w.add(suggest.Input{Title: "x"})
+	code, b := w.member(w.orgA, w.propA, "owner").call("POST", "/api/suggestions/"+id.String()+"/approve", nil)
+	if code != 409 || !bytes.Contains(b, []byte("stale")) || w.state(id) != "open" {
+		t.Fatalf("%d %s %s", code, b, w.state(id))
 	}
 }

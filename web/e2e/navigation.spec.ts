@@ -89,7 +89,7 @@ test('Prices tabs switch screens and mark the open one', async ({ page }) => {
 	await page.goto('/prices');
 	const bar = page.getByRole('navigation', { name: 'Prices' });
 	await expect(bar.getByRole('button')).toHaveText(tabsFor('owner', '/prices').map((t) => t.label));
-	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Approvals', '/prices/approvals'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes']]) {
+	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes']]) {
 		await bar.getByRole('button', { name: label }).click();
 		await expect(page).toHaveURL(url);
 		await expect(bar.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');

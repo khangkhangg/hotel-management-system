@@ -100,8 +100,11 @@ func scan(row pgx.Row) (s Suggestion, err error) {
 }
 
 var (
-	errExpired = errors.New("suggest: expired")
-	errDecided = errors.New("suggest: already decided")
+	errExpired     = errors.New("suggest: expired")
+	errDecided     = errors.New("suggest: already decided")
+	errNeedsPerson = errors.New("suggest: needs a person")
+	// ErrStale is what an engine returns when the world moved since it wrote the suggestion.
+	ErrStale = errors.New("suggest: stale")
 )
 
 // move changes a suggestion from one state to another and asks its handler (if any) to follow.
@@ -122,6 +125,8 @@ func move(ctx context.Context, tx pgx.Tx, a access.Actor, now time.Time, id uuid
 		case err != nil:
 		case state == from && from == "open" && !expires.After(now):
 			err = errExpired
+		case state == from && risk != "safe" && onlySafe:
+			err = errNeedsPerson
 		default:
 			err = errDecided
 		}
@@ -173,6 +178,10 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.Is(err, errExpired):
 		httpx.Error(w, http.StatusConflict, "expired", "This suggestion has expired.")
+	case errors.Is(err, errNeedsPerson):
+		httpx.Error(w, http.StatusForbidden, "needs_person", "Only an owner or manager can approve a change outside your limits.")
+	case errors.Is(err, ErrStale):
+		httpx.Error(w, http.StatusConflict, "stale", "The price or the limits changed since this was suggested. Refresh the list.")
 	case errors.Is(err, errDecided):
 		httpx.Error(w, http.StatusConflict, "decided", "Someone already decided this, or it cannot be changed now.")
 	default:
@@ -224,7 +233,7 @@ func (h *handler) act(from, to string, call func(Handler, context.Context, pgx.T
 		}
 		var s Suggestion
 		err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
-			s, e = move(r.Context(), tx, a, h.Clock(), id, from, to, false, call)
+			s, e = move(r.Context(), tx, a, h.Clock(), id, from, to, to == "approved" && !access.Can(a.Role, access.RatesApprove), call)
 			return
 		})
 		if !fail(w, err) {

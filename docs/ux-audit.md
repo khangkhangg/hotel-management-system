@@ -1170,3 +1170,35 @@ Not done:
 - The employee phone screens for asking leave and swaps (duty unit); the API is here.
 - Right to left and German length check, and a look in Neo.
 - Search on Time off.
+
+
+## Pricing engine v2 and the Suggestions page (unit/pricing-engine), 2026-11-27
+
+### Prices > Suggestions, as owner, manager and revenue (the Approvals tab is gone; its address redirects)
+
+| Rule | Screen | Result | Note |
+|---|---|---|---|
+| Always 1 (the one thing leads) | Suggestions | pass | the header button "Apply N safe changes (+effect)" comes first, then the safe table |
+| Always 2 (shared components, layer 2 tokens) | Suggestions | pass | DataTable, SidePanel, PanelSection, StatusBadge, SearchBox, MoreMenu, Checkbox, EmptyState, LoadState; `tokens.test.ts` passes. Checkbox got a `hideLabel` option for the row selector |
+| Always 4 (focus, names) | Suggestions | pass | every row button says what it acts on ("Apply Deluxe, Fri 4 Dec"); axe is clean at 1280, 744 and 375 |
+| Always 8 (compared with what) | Suggestions | pass | each row shows now, suggested, change and the effect in money; the panel says what happens if you keep the price |
+| Always 9 (reason shown) | Suggestions | pass | one reason line in the row, every reason line and the build-up in the panel |
+| Always 10 (search, filters) | Suggestions | pass | "Find a night or room type" |
+| List 6 (page at 25 rows) | Suggestions | pass | each table shows 25 and "Show N more" |
+| Other: Toast | Suggestions | pass | apply shows "Price applied for Fri 4 Dec" with Undo; a batch shows its count with Undo |
+| Other: Empty, loading, error | Suggestions | pass | "No suggestions now. New ones appear each morning." with one button; skeleton rows; "Try again" |
+| Must not 8 (private data) | Suggestions | pass | owner and manager approve outside-limit changes (`rates.approve`); revenue gets "Ask owner"; the API answers 403 to revenue |
+| Must not 11 (failed save stays visible) | Suggestions | pass | a refused apply (price changed since) shows "stale" above the list and the list reloads |
+
+### Findings and changes
+
+1. Approving a risky suggestion was open to every role that can edit rates, so revenue could approve what needs a person. Now the API refuses it with `needs_person`, and the page shows Ask owner instead.
+2. The old Suggestions page also held the price limits and the rival prices. They moved to "Limits and rival prices" (`/prices/suggestions/limits`), linked from the page, because the board has no room for them.
+
+### Not done
+
+- Visual look at the finished screen next to the board at 390 wide is in the unit report, not repeated here.
+- "Ask owner" marks the suggestion and writes an audit entry. It does not yet add an item to the owner's Today list, because that screen belongs to another unit.
+- Seasons (percent for a date range) have an API but no screen yet; the Yield screen unit is the natural home.
+- Tet-style rows for all room types are written per room type and night, not as one grouped row.
+- Right to left and long German labels are not looked at.

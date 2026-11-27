@@ -26,6 +26,7 @@ const (
 	PaymentsTake        Permission = "payments.take"
 	RefundsRequest      Permission = "refunds.request"
 	RefundsApprove      Permission = "refunds.approve"
+	RatesApprove        Permission = "rates.approve"
 	RatesEdit           Permission = "rates.edit"
 	ChannelsManage      Permission = "channels.manage"
 	HousekeepingView    Permission = "housekeeping.view"
@@ -56,6 +57,7 @@ var matrix = map[Permission][]Role{
 	PaymentsTake:        {Owner, Manager, FrontDesk},
 	RefundsRequest:      {Owner, Manager, FrontDesk},
 	RefundsApprove:      {Owner, Manager},
+	RatesApprove:        {Owner, Manager},
 	RatesEdit:           {Owner, Manager, Revenue},
 	ChannelsManage:      {Owner, Manager, Revenue},
 	HousekeepingView:    {Owner, Manager, FrontDesk, Housekeeping},
