@@ -22,39 +22,57 @@ import (
 
 type handler struct{ httpx.Deps }
 
-// Mount adds the catalog routes. Owners and managers edit it, and anyone who can edit a reservation sells from it.
+// Mount adds the catalog routes. Owners and managers edit it, and anyone
+// who can edit a reservation sells from it.
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	wrap := func(f http.HandlerFunc, ps ...access.Permission) http.HandlerFunc {
 		return httpx.Wrap(access.RequireAny(d, ps...)(f))
 	}
 	sell := []access.Permission{access.ReservationsEdit, access.PaymentsTake}
+	manage := access.ExtrasManage
 	mux.HandleFunc("/api/extras", httpx.Methods(map[string]http.HandlerFunc{
-		http.MethodGet:  wrap(h.list, append([]access.Permission{access.ExtrasManage}, sell...)...),
-		http.MethodPost: wrap(h.create, access.ExtrasManage),
-	}))
-	mux.HandleFunc("/api/extras/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPatch: wrap(h.patch, access.ExtrasManage)}))
+		http.MethodGet:  wrap(h.list, append([]access.Permission{manage}, sell...)...),
+		http.MethodPost: wrap(h.create, manage)}))
+	mux.HandleFunc("/api/extras/overview", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.overview, manage)}))
+	mux.HandleFunc("/api/extras/packages", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet:  wrap(h.packages, append([]access.Permission{manage}, sell...)...),
+		http.MethodPost: wrap(h.createPackage, manage)}))
+	mux.HandleFunc("/api/extras/packages/{id}", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet:   wrap(h.getPackage, manage),
+		http.MethodPatch: wrap(h.patchPackage, manage)}))
+	mux.HandleFunc("/api/extras/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPatch: wrap(h.patch, manage)}))
 	mux.HandleFunc("/api/reservations/{id}/extras", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.sell, sell...)}))
+	mux.HandleFunc("/api/reservations/{id}/package", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.sellPackage, sell...)}))
 }
 
+type chanIn struct {
+	ChannelID uuid.UUID `json:"channelId"`
+	Price     *int64    `json:"price"`
+	Sold      *bool     `json:"sold"`
+}
+
+func (c chanIn) valid() bool { return c.Price == nil || (*c.Price >= 1 && *c.Price <= 1e9) }
+
 type extraIn struct {
-	Name  string `json:"name"`
-	Kind  string `json:"kind"`
-	Unit  string `json:"unit"`
-	Price int64  `json:"price"`
+	Name          string   `json:"name"`
+	Kind          string   `json:"kind"`
+	Unit          string   `json:"unit"`
+	Price         int64    `json:"price"`
+	Cost          int64    `json:"cost"`
+	ChannelPrices []chanIn `json:"channelPrices"`
 }
 
 func (in *extraIn) valid() bool {
+	for _, c := range in.ChannelPrices {
+		if !c.valid() {
+			return false
+		}
+	}
 	in.Name = strings.TrimSpace(in.Name)
-	return in.Name != "" && len(in.Name) <= 100 && in.Price >= 1 && in.Price <= 1e9 &&
+	return in.Name != "" && len(in.Name) <= 100 && in.Price >= 1 && in.Price <= 1e9 && in.Cost >= 0 && in.Cost <= 1e9 &&
 		(in.Kind == "service" || in.Kind == "tour" || in.Kind == "product") &&
 		(in.Unit == "each" || in.Unit == "per_night" || in.Unit == "per_person" || in.Unit == "per_person_night")
-}
-
-type extraOut struct {
-	ID uuid.UUID `json:"id"`
-	extraIn
-	Active bool `json:"active"`
 }
 
 func notFound(w http.ResponseWriter) {
@@ -65,6 +83,10 @@ func internal(w http.ResponseWriter) {
 	httpx.Error(w, http.StatusInternalServerError, "internal", "Something went wrong.")
 }
 
+func badRef(w http.ResponseWriter) {
+	httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the sellers and extras and try again.")
+}
+
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -72,21 +94,10 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	// Only people who edit rates see switched-off extras, so staff selling never offers one.
 	all := r.URL.Query().Get("all") == "1" && access.Can(a.Role, access.ExtrasManage)
-	out := []extraOut{}
-	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select id, name, kind, unit, price, active from extra where property_id = $1 and (active or $2) order by name`, a.PropertyID, all)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var e extraOut
-			if err := rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Unit, &e.Price, &e.Active); err != nil {
-				return err
-			}
-			out = append(out, e)
-		}
-		return rows.Err()
+	var out []Extra
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
+		out, e = ListFor(r.Context(), tx, a.PropertyID, r.URL.Query().Get("source"), all, access.Can(a.Role, access.ExtrasManage))
+		return e
 	})
 	if err != nil {
 		internal(w)
@@ -104,6 +115,21 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 	return a, true
 }
 
+// saveErr answers a failed write: a name already used, or a seller or room plan that is not this hotel's.
+func saveErr(w http.ResponseWriter, err error) {
+	var pg *pgconn.PgError
+	switch {
+	case errors.As(err, &pg) && pg.Code == "23505":
+		httpx.Error(w, http.StatusConflict, "name_taken", "That name is already used.")
+	case errors.As(err, &pg) && (pg.Code == "23503" || pg.Code == "23514"):
+		badRef(w)
+	case errors.Is(err, pgx.ErrNoRows):
+		notFound(w)
+	default:
+		internal(w)
+	}
+}
+
 func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -119,24 +145,23 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	id := ids.New()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, h.Clock()); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock()); err != nil {
+			return err
+		}
+		if err := saveChannelPrices(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ChannelPrices); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "extra.created", TargetType: "extra", TargetID: id, TargetLabel: in.Name, After: in})
 	})
-	var pg *pgconn.PgError
-	switch {
-	case errors.As(err, &pg) && pg.Code == "23505":
-		httpx.Error(w, http.StatusConflict, "name_taken", "An extra with that name already exists.")
-	case err != nil:
-		internal(w)
-	default:
-		httpx.JSON(w, http.StatusCreated, map[string]any{"id": id})
+	if err != nil {
+		saveErr(w, err)
+		return
 	}
+	httpx.JSON(w, http.StatusCreated, map[string]any{"id": id})
 }
 
-// patch changes the price or turns an extra on or off. A field left out keeps its value.
+// patch changes the price, the cost, a seller's price or an extra on or off. A field left out keeps its value.
 func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -148,34 +173,41 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Price  *int64 `json:"price"`
-		Active *bool  `json:"active"`
+		Price         *int64   `json:"price"`
+		Cost          *int64   `json:"cost"`
+		Active        *bool    `json:"active"`
+		ChannelPrices []chanIn `json:"channelPrices"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.Price != nil && (*in.Price < 1 || *in.Price > 1e9) {
+	bad := (in.Price != nil && (*in.Price < 1 || *in.Price > 1e9)) || (in.Cost != nil && (*in.Cost < 0 || *in.Cost > 1e9))
+	for _, c := range in.ChannelPrices {
+		bad = bad || !c.valid()
+	}
+	if bad {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "The price must be above zero.")
 		return
 	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), active = coalesce($4, active) where id = $1 and property_id = $2`, id, a.PropertyID, in.Price, in.Active)
+		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), active = coalesce($5, active) where id = $1 and property_id = $2`,
+			id, a.PropertyID, in.Price, in.Cost, in.Active)
 		if err != nil {
 			return err
 		}
 		if tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}
+		if err := saveChannelPrices(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ChannelPrices); err != nil {
+			return err
+		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "extra.changed", TargetType: "extra", TargetID: id, After: in})
 	})
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		notFound(w)
-	case err != nil:
-		internal(w)
-	default:
-		httpx.JSON(w, http.StatusOK, map[string]any{"id": id})
+	if err != nil {
+		saveErr(w, err)
+		return
 	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
 // sell posts the extra to the stay's folio. The unit scales the quantity: nights and guests come from the stay.
@@ -217,40 +249,97 @@ func (h *handler) sell(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Add posts an extra to a stay's folio. The unit scales the quantity: nights and guests come from the stay.
-// A missing, switched-off or foreign extra, or a stay with no rooms, is pgx.ErrNoRows. A guest booking has no user, so by may be uuid.Nil.
-func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID, quantity int, by uuid.UUID, now time.Time) (uuid.UUID, error) {
-	var name, unit string
-	var price int64
-	if err := tx.QueryRow(ctx, `select name, unit, price from extra where id = $1 and property_id = $2 and active`, extra, prop).Scan(&name, &unit, &price); err != nil {
-		return uuid.Nil, err
-	}
+// stay is what an extra needs to know about a reservation: where it came from, and how big it is.
+type stay struct {
+	source                 string
+	nights, guests, gNight int
+}
+
+// loadStay is pgx.ErrNoRows for a missing or closed stay, or one with no rooms.
+func loadStay(ctx context.Context, tx pgx.Tx, prop, reservation uuid.UUID) (s stay, err error) {
 	var status string
-	if err := tx.QueryRow(ctx, `select status from reservation where id = $1 and property_id = $2`, reservation, prop).Scan(&status); err != nil {
-		return uuid.Nil, err
+	if err = tx.QueryRow(ctx, `select status, source_channel from reservation where id = $1 and property_id = $2`, reservation, prop).Scan(&status, &s.source); err != nil {
+		return s, err
 	}
 	if status != "pending" && status != "confirmed" && status != "checked_in" { // a closed stay takes no new charges
-		return uuid.Nil, folio.ErrBad
+		return s, folio.ErrBad
 	}
-	var nights, guests, guestNights int
-	if err := tx.QueryRow(ctx, `select coalesce(max(upper(stay) - lower(stay)), 0), coalesce(sum(adults + children), 0), coalesce(sum((adults + children) * (upper(stay) - lower(stay))), 0)
-		from reservation_room x join reservation r on r.id = x.reservation_id where r.id = $1 and r.property_id = $2`, reservation, prop).Scan(&nights, &guests, &guestNights); err != nil || nights == 0 {
-		return uuid.Nil, pgx.ErrNoRows
+	err = tx.QueryRow(ctx, `select coalesce(max(upper(stay) - lower(stay)), 0), coalesce(sum(adults + children), 0), coalesce(sum((adults + children) * (upper(stay) - lower(stay))), 0)
+		from reservation_room x join reservation r on r.id = x.reservation_id where r.id = $1 and r.property_id = $2`, reservation, prop).Scan(&s.nights, &s.guests, &s.gNight)
+	if err == nil && s.nights == 0 {
+		err = pgx.ErrNoRows
 	}
+	return s, err
+}
+
+func (s stay) scale(unit string, quantity int) int {
 	switch unit {
 	case "per_night":
-		quantity *= nights
+		return quantity * s.nights
 	case "per_person":
-		quantity *= guests
+		return quantity * s.guests
 	case "per_person_night":
-		quantity *= guestNights
+		return quantity * s.gNight
 	}
+	return quantity
+}
+
+// Add posts an extra to a stay's folio at the price its seller pays now, and keeps the cost and commission
+// of the sale. A missing, switched-off or foreign extra, or a stay with no rooms, is pgx.ErrNoRows; an extra
+// not sold through the stay's seller is folio.ErrBad. A guest booking has no user, so by may be uuid.Nil.
+func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID, quantity int, by uuid.UUID, now time.Time) (uuid.UUID, error) {
+	s, err := loadStay(ctx, tx, prop, reservation)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	p, err := Resolve(ctx, tx, prop, extra, s.source)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !p.Sold {
+		return uuid.Nil, folio.ErrBad
+	}
+	quantity = s.scale(p.Unit, quantity)
 	if quantity > 1000 {
 		return uuid.Nil, folio.ErrBad
 	}
+	return post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: quantity, unit: p.Price, amount: p.Price * int64(quantity), cost: p.Cost * int64(quantity)})
+}
+
+type sale struct {
+	extra, pkg      uuid.UUID
+	source, name    string
+	bp              int64
+	quantity        int
+	unit, amount    int64
+	cost            int64
+	description     string
+	singleLineTotal bool // package part: one line holding the whole share
+}
+
+// post adds the folio line and the sale record that goes with it.
+func post(ctx context.Context, tx pgx.Tx, org, prop, reservation, by uuid.UUID, now time.Time, s sale) (uuid.UUID, error) {
 	folioID, _, err := folio.Ensure(ctx, tx, org, prop, reservation, now)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return folio.AddLine(ctx, tx, org, prop, folioID, by, "extra", name, quantity, price, now)
+	desc, qty, unit := s.name, s.quantity, s.unit
+	if s.singleLineTotal {
+		desc, qty, unit = s.description, 1, s.amount
+	}
+	line, err := folio.AddLine(ctx, tx, org, prop, folioID, by, "extra", desc, qty, unit, now)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	var pkg *uuid.UUID
+	if s.pkg != uuid.Nil {
+		pkg = &s.pkg
+	}
+	_, err = tx.Exec(ctx, `insert into extra_sale (folio_line_id, organization_id, property_id, reservation_id, extra_id, package_id, source, quantity, amount, cost, commission, sold_at)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		line, org, prop, reservation, s.extra, pkg, s.source, s.quantity, s.amount, s.cost, div(s.amount*s.bp, 10000), now)
+	return line, err
 }
+
+// div rounds n/d to the nearest whole unit, halves up.
+func div(n, d int64) int64 { return (n + d/2) / d }

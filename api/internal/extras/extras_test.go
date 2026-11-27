@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"hotelpms/api/internal/booking"
+	"hotelpms/api/internal/channelpricing"
 	"hotelpms/api/internal/extras"
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/rooms"
@@ -16,6 +17,8 @@ import (
 )
 
 type hotel struct {
+	rt, rp             string
+	rooms              int
 	w                  *testkit.World
 	prop               uuid.UUID
 	owner, desk, other *testkit.Person
@@ -30,7 +33,7 @@ func id(t *testing.T, r testkit.Reply) string {
 }
 
 func newHotel(t *testing.T) *hotel {
-	w := testkit.New(t, rooms.Mount, extras.Mount, booking.Mount, folio.Mount)
+	w := testkit.New(t, rooms.Mount, extras.Mount, booking.Mount, folio.Mount, channelpricing.Mount)
 	h := &hotel{w: w, prop: w.A1}
 	h.owner = w.Member(w.OrgA, nil, "owner")
 	h.desk = w.Member(w.OrgA, &w.A1, "front_desk")
@@ -57,12 +60,15 @@ func TestOnlyPeopleWhoSetRatesChangeTheCatalogAndStaffSeeIt(t *testing.T) {
 
 // book makes a 2 night stay for 2 adults and returns the reservation id.
 func (h *hotel) book(t *testing.T) string {
-	rt := id(t, h.owner.Do("POST", "/api/room-types", &h.prop, `{"name":"Deluxe","baseGuests":2,"maxGuests":3}`).Want(t, 201))
-	h.owner.Do("POST", "/api/rooms", &h.prop, fmt.Sprintf(`{"roomTypeId":%q,"number":"101","floor":1}`, rt)).Want(t, 201)
-	rp := id(t, h.owner.Do("POST", "/api/rate-plans", &h.prop, fmt.Sprintf(`{"roomTypeId":%q,"name":"Flexible"}`, rt)).Want(t, 201))
-	h.owner.Do("PUT", "/api/rates", &h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-23","to":"2027-01-01","price":10000}`, rp)).Want(t, 200)
+	if h.rt == "" {
+		h.rt = id(t, h.owner.Do("POST", "/api/room-types", &h.prop, `{"name":"Deluxe","baseGuests":2,"maxGuests":3}`).Want(t, 201))
+		h.rp = id(t, h.owner.Do("POST", "/api/rate-plans", &h.prop, fmt.Sprintf(`{"roomTypeId":%q,"name":"Flexible"}`, h.rt)).Want(t, 201))
+		h.owner.Do("PUT", "/api/rates", &h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-23","to":"2027-01-01","price":10000}`, h.rp)).Want(t, 200)
+	}
+	h.rooms++
+	h.owner.Do("POST", "/api/rooms", &h.prop, fmt.Sprintf(`{"roomTypeId":%q,"number":"%d","floor":1}`, h.rt, 100+h.rooms)).Want(t, 201)
 	return id(t, h.desk.Do("POST", "/api/reservations", &h.prop, fmt.Sprintf(
-		`{"guest":{"name":"Mai Pham","email":"mai@hotel.com","adults":2,"children":0},"rooms":[{"roomTypeId":%q,"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-12","adults":2,"children":0}]}`, rt, rp)).Want(t, 201))
+		`{"guest":{"name":"Mai Pham","email":"mai@hotel.com","adults":2,"children":0},"rooms":[{"roomTypeId":%q,"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-12","adults":2,"children":0}]}`, h.rt, h.rp)).Want(t, 201))
 }
 
 func TestSellingAnExtraPostsOneFolioLineScaledByItsUnit(t *testing.T) {
