@@ -95,7 +95,7 @@ test('Prices tabs switch screens and mark the open one', async ({ page }) => {
 	}
 });
 
-test('Money tabs follow the role: front desk has three, owner has five', async ({ page }) => {
+test('Money tabs follow the role: front desk has three, owner has six', async ({ page }) => {
 	await signIn(page, 'front_desk');
 	await page.goto('/money');
 	const bar = page.getByRole('navigation', { name: 'Money' });
@@ -106,5 +106,5 @@ test('Money tabs follow the role: front desk has three, owner has five', async (
 	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
 	await signIn(page, 'owner');
 	await page.goto('/money');
-	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports']);
+	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
 });
