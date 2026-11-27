@@ -899,3 +899,41 @@ Not done:
 - SePay has no documented cancel call, so cancelling here records it but staff cancel in the SePay portal.
 - Custom endpoint addresses may point at any http or https host. Only the owner can set one; block private addresses before this is offered to hotels that do not run their own server.
 - Setting SECRETS_KEY on the real server is required before secrets can be saved. Losing the key makes saved secrets unreadable.
+
+## Smart pricing phase 2: Channels and sales (2026-11-27)
+
+### Channels and sales as owner and manager at 1280, 744 and 375
+
+Purpose: show what each seller pays, what it costs in commission and what the hotel keeps, before any rule is saved.
+
+| Rule | Screen | Result | Note |
+| --- | --- | --- | --- |
+| Form 1 (side panel, not stacked above a list) | Add channel or seller | pass | The list stays in view behind the panel |
+| Form 3 (sections) | Add channel or seller | pass | Who sells, Price and commission, Effect, Rooms and dates |
+| Form 5 (errors say what to change) | Add channel or seller | pass | "Type a percent between 0 and 100, such as 12 or 12.5." beside the field; the server refuses the same values |
+| Form 6 (save names the action) | Add channel or seller | pass | "Save channel" |
+| Form 7 (effect before saving) | Add channel or seller | pass | Guest pays, commission and you keep for the chosen night, worked out by the server |
+| Form 8 (closing asks first) | Add channel or seller | pass | Uses the shared panel, which asks when the form is dirty. Not tried by hand |
+| List 7 (phone rows) | Ladder and list | pass after fix | Stacked rows showed figures with no headings, so commission and you keep now name themselves below 640px |
+| Always 1 (the one thing first) | Page | pass | The ladder comes first, because the owner came to see the effect of a rule |
+| Always 8 (compared with something) | Ladder | pass | Own website row first, and "12% above" per seller |
+| Always 12 (375, 744, 1280, right to left) | Page and panel | partly | 375, 744 and 1280 are covered by an overflow test, and 375 and 1280 were looked at by eye; right to left was not |
+| Avoid 12 (no dropdown for 5 options or fewer) | Panel | pass | Type and price rule use the shared Choice |
+| Must not 1 (tokens only) | Page | pass | Layer 2 tokens only, no literal px |
+| Must not 4 (no emoji) | Page | pass | One Font Awesome icon, on the add button |
+| Must not 9 (no one-click delete) | List | pass | Remove asks first, names the channel and says it cannot be undone |
+| Must not 13 (axe, overflow, ai-design-check) | Page | partly | axe and overflow pass in Playwright; the ai-design-check checker was not run |
+
+Findings and changes, with the reason:
+1. Figures had no heading on a phone. Added a phone-only label. Why: "$110.21" alone does not say if it is the commission or what the hotel keeps.
+2. The effect date showed as 2026-11-27. It now reads as a local day. Why: machine dates are slower to scan.
+3. The tab sits between Yield rules and Promo codes, for owners and managers only. Why: revenue never saw commission before, and the brief set owner and manager as the editors.
+
+Not done:
+- Editing a saved channel in the panel. Today a seller is switched on or off, or removed. The API already has the change call.
+- A Code column in the ladder. The table has no code yet, because codes belong to phase 3.
+- Allotment is stored and shown but no booking uses it. Delete does not check bookings, because bookings do not point at a channel yet.
+- Three-decimal currencies on screen. The web writes every currency except VND, JPY, KRW, CLP and IDR with 2 decimals, so KWD displays wrongly. The price function itself is tested with a three-decimal amount.
+- Search, sorting and filters. The list is short.
+- The state sweep in states.spec and the lists in navigation.spec do not include this screen yet.
+- Right to left, German and Finnish text, and a Neo look at the merged screen.

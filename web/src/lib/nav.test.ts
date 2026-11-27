@@ -64,9 +64,13 @@ describe('more', () => {
 });
 
 describe('tabs', () => {
-	test('Prices has six tabs for the people who set prices', () => {
+	test('Prices has six tabs for the people who set prices, and a seventh for owners and managers', () => {
 		const six = ['Grid', 'Rates', 'Rate plans', 'Suggestions', 'Yield rules', 'Promo codes'];
-		for (const role of ['owner', 'manager', 'revenue'] as Role[]) expect(tabLabels(role, '/prices/grid')).toEqual(six);
+		expect(tabLabels('revenue', '/prices/grid')).toEqual(six);
+		// commission is for the people who answer for the money
+		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/prices/grid')).toEqual([...six.slice(0, 5), 'Channels and sales', 'Promo codes']);
+		expect(allowed('revenue', '/prices/sales')).toBe(false);
+		expect(allowed('manager', '/prices/sales')).toBe(true);
 		expect(tabsFor('front_desk', '/prices/grid')).toEqual([]);
 	});
 
