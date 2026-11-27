@@ -153,7 +153,7 @@ test('F11b: a refund that waits for a manager can be withdrawn from the toast', 
 	const panel = page.getByRole('dialog', { name: /Refund Guest/ });
 	await panel.getByRole('button', { name: /^Money/ }).click();
 	await panel.getByRole('button', { name: 'Take payment' }).click();
-	await expect(panel.getByRole('row', { name: /Balance due/ })).toContainText('$0.00');
+	await expect(panel.getByRole('row', { name: /Balance due/ })).toContainText('₫0');
 	await panel.getByText('Refund', { exact: true }).click();
 	await panel.getByLabel('Reason for the refund').fill('guest unhappy');
 	await panel.getByRole('button', { name: /^Refund the rest of/ }).click();
@@ -194,7 +194,7 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 	await panel.getByRole('button', { name: 'Check out' }).click();
 	await expect(page.getByText(/Checked out/).first()).toBeVisible();
 
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/rooms');
 	const row = page.getByRole('region', { name: 'Cleaning today' }).getByRole('row').nth(1);
 	await row.getByLabel('Assigned to').selectOption({ label: 'Tuan Le' });

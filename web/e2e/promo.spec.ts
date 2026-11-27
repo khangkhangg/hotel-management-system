@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 
 test('a manager creates a promo code, sees its effect, pauses and removes it', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/prices/promo-codes');
 	await expect(page.getByRole('heading', { name: 'No promo codes yet' })).toBeVisible();
 

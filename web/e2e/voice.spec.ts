@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 
 test('a manager logs a lost item and marks it returned, and the front desk can only look', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/lost-and-found');
 	await page.getByRole('button', { name: 'Log an item' }).click();
 	await page.getByLabel('What is it').fill('Blue umbrella');
@@ -18,7 +18,7 @@ test('a manager logs a lost item and marks it returned, and the front desk can o
 	await page.getByRole('button', { name: 'Mark returned' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'The item is marked returned.' })).toBeVisible();
 
-	await page.request.get('/api/test/login?email=mai@hotel.com');
+	await page.request.get('/api/test/login?email=daniel@hotel.com');
 	await page.goto('/lost-and-found');
 	await expect(page.getByText('Blue umbrella')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Log an item' })).toHaveCount(0); // the front desk looks and does not log

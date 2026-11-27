@@ -25,7 +25,7 @@ async function dragBook(page: Page, room: string, a: number, b: number) {
 }
 
 test('dragging across free nights opens New booking for those nights and that room', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await dragBook(page, '101', 2, 3);
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
@@ -37,7 +37,7 @@ test('dragging across free nights opens New booking for those nights and that ro
 });
 
 test('a booking dragged onto a room lands in it, then its ends and body change the dates and the room', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await dragBook(page, '102', 4, 5);
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
@@ -60,7 +60,7 @@ test('a booking dragged onto a room lands in it, then its ends and body change t
 	await page.mouse.down();
 	await page.mouse.move(box.x + box.width - 3 + one, box.y + box.height / 2, { steps: 6 });
 	await page.mouse.up();
-	await expect(page.getByText(/Drag Guest: .* Total \$360\.00, was \$240\.00\./)).toBeVisible();
+	await expect(page.getByText(/Drag Guest: .* Total ₫36,000, was ₫24,000\./)).toBeVisible();
 	await expect.poll(width).toBeGreaterThan(before + one / 2);
 
 	// Move it to room 103 by dragging the body down one row: the same nights, another room.
@@ -82,21 +82,21 @@ test('a booking dragged onto a room lands in it, then its ends and body change t
 });
 
 test('a group books several rooms in one booking and sees the price of each', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
 	await dialog.getByLabel('Guest name').fill('Group Guest');
 	await dialog.getByRole('button', { name: 'Add another room' }).click();
-	await expect(dialog.getByText(/Room 1: 1 night, \$120\.00/)).toBeVisible();
-	await expect(dialog.getByText(/Room 2: 1 night, \$120\.00/)).toBeVisible();
-	await expect(dialog.getByText(/Total \$240\.00/)).toBeVisible();
+	await expect(dialog.getByText(/Room 1: 1 night, ₫12,000/)).toBeVisible();
+	await expect(dialog.getByText(/Room 2: 1 night, ₫12,000/)).toBeVisible();
+	await expect(dialog.getByText(/Total ₫24,000/)).toBeVisible();
 	await dialog.getByRole('button', { name: 'Remove room 2' }).click();
 	await expect(dialog.getByText(/Room 2/)).toHaveCount(0);
 });
 
 test('the booking panel changes the departure without dragging, and says what it does to the price', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
@@ -110,11 +110,11 @@ test('the booking panel changes the departure without dragging, and says what it
 	const next = new Date(Date.parse(await departure.inputValue()) + 86400000).toISOString().slice(0, 10);
 	await departure.fill(next);
 	await panel.getByRole('button', { name: 'Save changes' }).click();
-	await expect(page.getByText(/Stay changed\. Total \$240\.00, was \$120\.00\./)).toBeVisible();
+	await expect(page.getByText(/Stay changed\. Total ₫24,000, was ₫12,000\./)).toBeVisible();
 });
 
 test('nights in the past cannot be booked by dragging, and the grid says why', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'Earlier week' }).click();
 	await expect(page.getByRole('group', { name: 'Room 101' })).toBeVisible();
@@ -124,7 +124,7 @@ test('nights in the past cannot be booked by dragging, and the grid says why', a
 });
 
 test('a room added to a group can have its own dates', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
@@ -133,6 +133,6 @@ test('a room added to a group can have its own dates', async ({ page }) => {
 	const departure = await dialog.getByLabel('Departure', { exact: true }).inputValue();
 	const later = new Date(Date.parse(departure) + 86400000).toISOString().slice(0, 10);
 	await dialog.getByLabel('Room 2 departure').fill(later);
-	await expect(dialog.getByText(/Room 1: 1 night, \$/)).toBeVisible();
-	await expect(dialog.getByText(/Room 2: 2 nights, \$/)).toBeVisible();
+	await expect(dialog.getByText(/Room 1: 1 night, ₫/)).toBeVisible();
+	await expect(dialog.getByText(/Room 2: 2 nights, ₫/)).toBeVisible();
 });

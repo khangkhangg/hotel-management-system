@@ -10,7 +10,7 @@ type Task = { id: string; roomNumber: string; assignedTo: string | null };
 // Choosing in a list is not a click, so the budget of 2 is 1 counted click plus 1 choice.
 test('M5: a manager moves one room, then all rooms, from an absent housekeeper to another in 2 actions, with Undo', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
-	const { ctx, page } = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const { ctx, page } = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	try {
 		const { number: room } = await roomToClean(page, 'Journey M5', 2);
 		const people = (await api<Person[]>(page, 'GET', '/api/colleagues?q=')).body;

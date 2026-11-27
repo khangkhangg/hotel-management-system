@@ -13,7 +13,7 @@ test('the owner sets a chain rate plan and a property adds it to a room type', a
 });
 
 test('a manager sees the chain plans but cannot set one', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/chain-plans');
 	await expect(page.getByRole('cell', { name: 'Chain flexible' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'New chain rate plan' })).toHaveCount(0);

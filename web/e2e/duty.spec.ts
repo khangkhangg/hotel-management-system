@@ -51,7 +51,7 @@ test('a housekeeper clocks in and out on her phone in Vietnamese, and the leave 
 	}
 });
 
-test('a manager clocks in in English, undoes it, takes a break and clocks out after a question', async ({ browser, baseURL }) => {
+test('a front desk person clocks in in English, undoes it, takes a break and clocks out after a question', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
 	const { ctx, page } = await personPage(browser, baseURL, 'daniel@hotel.com', {
 		width: 390,
@@ -72,13 +72,15 @@ test('a manager clocks in in English, undoes it, takes a break and clocks out af
 		await page.getByRole('dialog').getByRole('button', { name: 'Clock out', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Clock in', exact: true })).toBeVisible();
 
+		const mgr = await personPage(browser, baseURL, 'mai@hotel.com');
 		// the manager sees the finished shift with the note, and Tuan on duty now
-		const shifts = await api<{ name: string; endKind: string; handoverNote: string }[]>(page, 'GET', '/api/duty/shifts');
+		const shifts = await api<{ name: string; endKind: string; handoverNote: string }[]>(mgr.page, 'GET', '/api/duty/shifts');
 		expect(shifts.body.find((s) => s.name === 'Daniel Tran')).toMatchObject({
 			endKind: 'manual',
 			handoverNote: 'Room 205 needs a look'
 		});
-		const now = await api<{ name: string; role: string }[]>(page, 'GET', '/api/duty/now');
+		const now = await api<{ name: string; role: string }[]>(mgr.page, 'GET', '/api/duty/now');
+		await mgr.ctx.close();
 		expect(now.body.map((p) => p.name)).toContain('Tuan Le');
 	} finally {
 		await ctx.close();

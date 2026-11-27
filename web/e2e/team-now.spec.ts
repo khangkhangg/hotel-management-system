@@ -7,7 +7,7 @@ test.use({ reducedMotion: 'reduce' });
 const login = (page: import('@playwright/test').Page, email: string) => page.request.get(`/api/test/login?email=${email}`);
 
 test('a manager sees who waits, takes one with Undo, and moves a room to the front of the cleaning', async ({ page }) => {
-	await login(page, 'daniel@hotel.com');
+	await login(page, 'mai@hotel.com');
 	await page.goto('/team');
 	await expect(page.getByRole('heading', { name: 'Team now', level: 1 })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Needs a manager/ })).toBeVisible();
@@ -31,7 +31,7 @@ test('a manager sees who waits, takes one with Undo, and moves a room to the fro
 });
 
 test('Someone else opens a panel with the people on shift', async ({ page }) => {
-	await login(page, 'daniel@hotel.com');
+	await login(page, 'mai@hotel.com');
 	await page.goto('/team');
 	const desk = page.getByRole('table', { name: 'Needs front desk' });
 	await desk.getByRole('row').nth(1).getByRole('button', { name: /^More for / }).click();
@@ -44,7 +44,7 @@ test('Someone else opens a panel with the people on shift', async ({ page }) => 
 });
 
 test('front desk sees only its own queue, no money and no rooms; housekeeping has no access', async ({ page }) => {
-	await login(page, 'mai@hotel.com');
+	await login(page, 'daniel@hotel.com');
 	await page.goto('/team');
 	await expect(page.getByRole('heading', { name: /^Needs front desk/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Needs a manager/ })).toHaveCount(0);
@@ -59,7 +59,7 @@ test('front desk sees only its own queue, no money and no rooms; housekeeping ha
 for (const width of [375, 744]) {
 	test(`the screen and its panel do not scroll sideways at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
-		await login(page, 'daniel@hotel.com');
+		await login(page, 'mai@hotel.com');
 		await page.goto('/team');
 		await expect(page.getByRole('heading', { name: /^Needs front desk/ })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

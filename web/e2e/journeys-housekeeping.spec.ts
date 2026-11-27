@@ -9,7 +9,7 @@ const onePixelPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP
 
 test('H1 and H2: the next room is on top of My rooms, and one Start and one Mark clean finish it', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
 	try {
 		const room = await roomToClean(mgr.page, 'Journey H1', 0);

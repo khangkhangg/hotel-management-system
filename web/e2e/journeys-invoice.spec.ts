@@ -74,7 +74,7 @@ test('O2-void: a manager finds an invoice in Money and voids it with a reason; t
 	} finally {
 		await lan.ctx.close();
 	}
-	const daniel = await personPage(browser, baseURL, 'daniel@hotel.com', desk);
+	const daniel = await personPage(browser, baseURL, 'mai@hotel.com', desk);
 	const page = daniel.page;
 	try {
 		await page.goto('/money/invoices');

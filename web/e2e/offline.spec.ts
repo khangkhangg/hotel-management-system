@@ -20,7 +20,7 @@ const tasks = async (mgr: Page) => (await api<Task[]>(mgr, 'GET', `/api/housekee
 
 test('housekeeping keeps working with no signal: taps wait, show the count, and are sent when the connection is back', async ({ browser, baseURL }) => {
 	test.setTimeout(180_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
 	try {
 		const room = await roomToClean(mgr.page, 'Olive Offline', 0);
@@ -56,7 +56,7 @@ test('housekeeping keeps working with no signal: taps wait, show the count, and 
 
 test('a change the server refuses is reported and the others still go', async ({ browser, baseURL }) => {
 	test.setTimeout(180_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
 	try {
 		const room = await roomToClean(mgr.page, 'Rita Refused', 1);
@@ -83,7 +83,7 @@ test('a change the server refuses is reported and the others still go', async ({
 
 test('do not disturb and refused service are set from the room and the front desk sees them', async ({ browser, baseURL }) => {
 	test.setTimeout(180_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
 	try {
 		const room = await roomToClean(mgr.page, 'Dee Disturb', 2);
@@ -110,7 +110,7 @@ test('do not disturb and refused service are set from the room and the front des
 
 test('a room that needs inspection has a checklist: all ticked passes it, anything left sends it back', async ({ browser, baseURL }) => {
 	test.setTimeout(180_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com');
 	try {
 		const room = await roomToClean(mgr.page, 'Ines Inspect', 3);

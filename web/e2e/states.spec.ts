@@ -6,8 +6,8 @@ import { built, itemsFor, moreFor, tabsFor, type Role } from '../src/lib/nav.ts'
 // The three states from docs/mockups/shared/states.html, on every screen a role can reach from its menus.
 const people: Record<Role, string> = {
 	owner: 'owner@hotel.com',
-	manager: 'daniel@hotel.com',
-	front_desk: 'mai@hotel.com',
+	manager: 'mai@hotel.com',
+	front_desk: 'daniel@hotel.com',
 	revenue: 'rita@hotel.com',
 	housekeeping: 'tuan@hotel.com'
 };

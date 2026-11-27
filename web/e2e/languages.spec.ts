@@ -16,9 +16,9 @@ const screens: [email: string, path: string][] = [
 		(t): [string, string] => ['owner@hotel.com', `/setup${t}`]
 	),
 	['tuan@hotel.com', '/rooms'],
-	['daniel@hotel.com', '/rooms'],
-	['daniel@hotel.com', '/today'],
-	['mai@hotel.com', '/calendar']
+	['mai@hotel.com', '/rooms'],
+	['mai@hotel.com', '/today'],
+	['daniel@hotel.com', '/calendar']
 ];
 
 async function loginAs(page: Page, email: string) {

@@ -30,7 +30,7 @@ async function bookOnBoard(page: Page, room: string) {
 
 for (const width of [744, 390]) {
 	test(`at ${width}px the calendar is a day list, a row opens the stay and the day can change`, async ({ page }) => {
-		await loginAs(page, 'mai@hotel.com');
+		await loginAs(page, 'daniel@hotel.com');
 		await bookOnBoard(page, width === 744 ? '108' : '107');
 		await page.setViewportSize({ width, height: 900 });
 
@@ -52,7 +52,7 @@ for (const width of [744, 390]) {
 
 test('at 1280px the board is still the calendar', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Day' })).toHaveCount(0);

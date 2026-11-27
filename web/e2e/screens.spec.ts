@@ -7,20 +7,20 @@ async function loginAs(page: Page, email: string) {
 }
 
 test('today lists each guest once, with everything they need, and the row opens the stay', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/today');
 	await expect(page.getByRole('heading', { name: /^Needs you now/ })).toBeVisible();
 	const row = page.getByRole('row', { name: /Ana Reyes/ });
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('No room yet.');
-	await expect(row).toContainText('Owes $240.00.');
+	await expect(row).toContainText('Owes ₫24,000.');
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const dialog = page.getByRole('dialog', { name: /Ana Reyes/ });
 	await expect(dialog.getByRole('button', { name: /^Assign .*(, take .*)? and check in$/ })).toBeVisible();
 });
 
 test('for a manager and an owner Today opens with the decisions, then the guests', async ({ page }) => {
-	for (const email of ['daniel@hotel.com', 'owner@hotel.com']) {
+	for (const email of ['mai@hotel.com', 'owner@hotel.com']) {
 		await loginAs(page, email);
 		await page.goto('/today');
 		const decisions = await page.getByRole('heading', { name: 'Decisions' }).boundingBox();
@@ -30,7 +30,7 @@ test('for a manager and an owner Today opens with the decisions, then the guests
 });
 
 test('the calendar shows its board on the first screen, not under the alerts', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
 	const board = await page.getByRole('region', { name: 'Calendar' }).boundingBox();
@@ -38,7 +38,7 @@ test('the calendar shows its board on the first screen, not under the alerts', a
 });
 
 test('guests can be searched and opened', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/guests');
 	await page.getByLabel('Search by name, email or phone').fill('ben');
 	await expect(page.getByRole('row', { name: /Ben Carter/ })).toBeVisible();
@@ -60,7 +60,7 @@ test('revenue sees guest names but never their contact details', async ({ page }
 });
 
 test('payments show what was taken today', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('region', { name: 'Bookings without a room' }).getByRole('button', { name: /Ben Carter/ }).click();
 	const panel = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
@@ -69,12 +69,12 @@ test('payments show what was taken today', async ({ page }) => {
 	await panel.getByRole('button', { name: 'Take payment' }).click();
 	await expect(page.getByText('Payment recorded.')).toBeVisible();
 	await page.goto('/payments');
-	await expect(page.getByRole('row', { name: /Ben Carter/ })).toContainText('$50.00');
+	await expect(page.getByRole('row', { name: /Ben Carter/ })).toContainText('₫50');
 	await expect(page.getByText('Taken today', { exact: true })).toBeVisible();
 });
 
 test('a revenue manager sets rates and sees the grid', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/rates');
 	// The manager sets a price for the next three days.
 	await page.getByRole('button', { name: 'Set rates' }).click();
@@ -82,11 +82,11 @@ test('a revenue manager sets rates and sees the grid', async ({ page }) => {
 	await dialog.getByLabel('Price per night').fill('130');
 	await dialog.getByRole('button', { name: 'Save rates' }).click();
 	await expect(page.getByText(/Rates saved|Saved\./)).toBeVisible();
-	await expect(page.getByRole('row').nth(1)).toContainText('$130.00');
+	await expect(page.getByRole('row').nth(1)).toContainText('₫130');
 });
 
 test('a manager sets up a room type and a room; housekeeping works a cleaning task without seeing a guest', async ({ page, browser }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/rooms');
 	await page.getByRole('button', { name: 'Add room type' }).click();
 	await page.getByRole('dialog', { name: 'Add room type' }).getByLabel('Room type name').fill('Family');
@@ -131,8 +131,8 @@ test('a problem can be reported and marked fixed', async ({ page }) => {
 });
 
 for (const [email, paths] of [
-	['mai@hotel.com', ['/calendar', '/today', '/guests', '/payments']],
-	['daniel@hotel.com', ['/', '/rooms', '/rates', '/rate-plans']],
+	['daniel@hotel.com', ['/calendar', '/today', '/guests', '/payments']],
+	['mai@hotel.com', ['/', '/rooms', '/rates', '/rate-plans']],
 	['tuan@hotel.com', ['/rooms', '/issues']]
 ] as const) {
 	for (const width of [390, 744, 1280]) {

@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 
 test('the setup recommends Channex first and a manager connects through the steps', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/channels');
 	await expect(page.getByRole('heading', { name: 'Channels', level: 1 })).toBeVisible();
 	await expect(page.getByRole('radio').first()).toBeChecked();
@@ -21,7 +21,7 @@ test('the setup recommends Channex first and a manager connects through the step
 });
 
 test('a direct OTA is a choice too, and an address that points at the server itself is refused', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/channels');
 	await page.getByRole('radio', { name: /^Agoda/ }).check();
 	await page.getByLabel('Address to connect to').fill('https://127.0.0.1/x');
@@ -33,7 +33,7 @@ test('a direct OTA is a choice too, and an address that points at the server its
 });
 
 test('Google is a choice and says no bookings come back', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/channels');
 	await page.getByRole('radio', { name: /^Google Hotels/ }).check();
 	await expect(page.getByRole('note').filter({ hasText: 'Google shows your prices' })).toBeVisible();
@@ -42,7 +42,7 @@ test('Google is a choice and says no bookings come back', async ({ page }) => {
 });
 
 test('the sync log and the channels page are accessible', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	for (const path of ['/channels', '/sync-log']) {
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -52,7 +52,7 @@ test('the sync log and the channels page are accessible', async ({ page }) => {
 });
 
 test('picking a country brings that market\u2019s channel managers forward, and the ones that need approval show their steps', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/channels');
 	await expect(page.getByRole('radio', { name: /^Beds24/ })).toBeVisible();
 	await page.getByLabel('Where is your hotel?').selectOption('JP');

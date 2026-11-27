@@ -20,7 +20,7 @@ async function withArrival(page: Page, name: string) {
 
 const sections = ['Decisions', 'Stuck today', 'Arriving and leaving', 'Rooms and people on shift', 'Complaints and open issues'];
 
-for (const email of ['daniel@hotel.com', 'owner@hotel.com']) {
+for (const email of ['mai@hotel.com', 'owner@hotel.com']) {
 	test(`${email} sees decisions, stuck, movements, shift and issues in that order`, async ({ page }) => {
 		await loginAs(page, email);
 		await page.goto('/today');
@@ -31,7 +31,7 @@ for (const email of ['daniel@hotel.com', 'owner@hotel.com']) {
 }
 
 test('the manager sends a room to a housekeeper from the stuck list', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	// The plain test hotel has no cleaning task today. The seed already has one arrival with no room, so six dirty rooms cover every no-room guest the earlier specs left behind.
 	const tasks = ['102', '103', '104', '105', '106', '107'].map((n) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, floor: 1, roomType: 'Deluxe', status: 'open', roomStatus: 'dirty', arrivalToday: true, departureToday: false, assignedTo: null as string | null }));
 	const patched: { assignedTo?: string }[] = [];
@@ -56,7 +56,7 @@ test('the manager sends a room to a housekeeper from the stuck list', async ({ p
 });
 
 test('the old Arrivals address lands on Today for every role', async ({ page }) => {
-	for (const email of ['daniel@hotel.com', 'owner@hotel.com', 'lan@hotel.com']) {
+	for (const email of ['mai@hotel.com', 'owner@hotel.com', 'lan@hotel.com']) {
 		await loginAs(page, email);
 		await page.goto('/arrivals');
 		await expect(page).toHaveURL(/\/today$/);
@@ -64,7 +64,7 @@ test('the old Arrivals address lands on Today for every role', async ({ page }) 
 });
 
 // A guest name stays on one line where it fits, with the reason column taking the squeeze.
-for (const [who, email, name] of [['manager', 'daniel@hotel.com', 'Ivan Petrov'], ['front desk', 'lan@hotel.com', 'Ivan Petrovsky']]) {
+for (const [who, email, name] of [['manager', 'mai@hotel.com', 'Ivan Petrov'], ['front desk', 'lan@hotel.com', 'Ivan Petrovsky']]) {
 	test(`at 744 wide the ${who} Today has no wrapped guest names`, async ({ page }) => {
 		await page.setViewportSize({ width: 744, height: 1000 });
 		await loginAs(page, email);

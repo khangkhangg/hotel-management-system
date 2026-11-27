@@ -16,7 +16,7 @@ test('a manager sees Thursday wait on leave, approves it with a cover, and publi
 	const thu = addDays(monday, 3);
 	const staff = (await api<{ id: string; email: string }[]>(page, 'GET', '/api/staff')).body;
 	const id = (email: string) => staff.find((s) => s.email === email)!.id;
-	for (const [email, team] of [['tuan@hotel.com', 'housekeeping'], ['hoa@hotel.com', 'housekeeping'], ['mai@hotel.com', 'housekeeping']]) {
+	for (const [email, team] of [['tuan@hotel.com', 'housekeeping'], ['hoa@hotel.com', 'housekeeping'], ['daniel@hotel.com', 'housekeeping']]) {
 		expect((await api(page, 'PUT', `/api/schedule/people/${id(email)}`, { team, kind: 'full', maxWeekMinutes: 2880 })).status).toBe(200);
 	}
 	expect((await api(page, 'PUT', '/api/schedule/need', { day: thu, team: 'housekeeping', blocks: [{ start: 420, end: 900, people: 2 }] })).status).toBe(200);
@@ -37,7 +37,7 @@ test('a manager sees Thursday wait on leave, approves it with a cover, and publi
 	await page.locator(`[data-cell="${thu}-housekeeping"]`).click();
 	const pop = page.getByRole('dialog').filter({ hasText: 'asked for leave' });
 	await expect(pop).toContainText('Tuan Le asked for leave. If approved, 8 h of 16 h.');
-	await expect(pop).toContainText('Mai Pham 07 to 15');
+	await expect(pop).toContainText('Daniel Tran 07 to 15');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.keyboard.press('Escape');
 	await expect(pop).toBeHidden();
@@ -46,9 +46,9 @@ test('a manager sees Thursday wait on leave, approves it with a cover, and publi
 	await page.getByRole('button', { name: /Leave asked/ }).first().click();
 	const panel = page.getByRole('dialog', { name: /Tuan Le, leave/ });
 	await expect(panel.getByRole('heading', { name: 'Effect' })).toBeVisible();
-	await expect(panel).toContainText('Mai Pham works 07 to 15');
+	await expect(panel).toContainText('Daniel Tran works 07 to 15');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-	await panel.getByRole('button', { name: 'Approve with Mai Pham as cover' }).click();
+	await panel.getByRole('button', { name: 'Approve with Daniel Tran as cover' }).click();
 	await expect(page.getByText("Tuan Le's leave is approved.")).toBeVisible();
 	await expect(page.getByText('8 h of 16 h if leave approved')).toBeHidden();
 

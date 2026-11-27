@@ -18,7 +18,7 @@ async function leaveNothingBehind(page: Page) {
 
 test('a manager switches an automatic action on and it stays on; the front desk cannot', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const desk = await personPage(browser, baseURL, 'lan@hotel.com');
 	try {
 		await mgr.page.goto(route);
@@ -40,7 +40,7 @@ test('a manager switches an automatic action on and it stays on; the front desk 
 
 test('a no-show after the cut-off is written as Automatic, and can be undone', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	try {
 		const today = await hotelToday(mgr.page);
 		const id = await book(mgr.page, 'Pat Automatic', today, addDays(today, 2));
@@ -66,7 +66,7 @@ test('a no-show after the cut-off is written as Automatic, and can be undone', a
 
 test('the room-ready message goes out once when the room is clean, and undo takes it back', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	try {
 		const today = await hotelToday(mgr.page);
 		const id = await book(mgr.page, 'Rae Ready', today, addDays(today, 1));

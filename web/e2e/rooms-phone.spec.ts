@@ -11,7 +11,7 @@ async function loginAs(page: Page, email: string) {
 async function giveFirstTaskToTuan(browser: Browser, baseURL: string | undefined) {
 	const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL });
 	const page = await ctx.newPage();
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/rooms');
 	const pick = page.getByLabel('Assigned to').first();
 	await expect(pick).toBeVisible();
@@ -69,7 +69,7 @@ for (const width of [390, 744]) {
 
 test('manager at 1280: Rooms fits, no filled row button', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/rooms');
 	await expect(page.getByRole('heading', { name: 'Cleaning today' })).toBeVisible();
 	const f = await facts(page);

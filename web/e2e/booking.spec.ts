@@ -9,7 +9,7 @@ async function loginAs(page: Page, email: string) {
 const panel = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
 
 test('the calendar shows the rooms, the bookings and the ones that still need a room', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await expect(page.getByRole('group', { name: 'Room 101' })).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Room 202' })).toBeVisible();
@@ -19,13 +19,13 @@ test('the calendar shows the rooms, the bookings and the ones that still need a 
 });
 
 test('a front desk person books a room, assigns it, checks in, takes payment and checks out', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
 	await dialog.getByLabel('Guest name').fill('Walk In Guest');
 	await expect(dialog.getByText('Available.')).toBeVisible();
-	await expect(dialog.getByText(/1 night, \$120\.00/)).toBeVisible();
+	await expect(dialog.getByText(/1 night, ₫12,000/)).toBeVisible();
 	await dialog.getByRole('button', { name: 'Create booking' }).click();
 
 	const p = panel(page);
@@ -39,10 +39,10 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	await expect(p.getByText('Checked in', { exact: true }).first()).toBeVisible();
 
 	await p.getByRole('button', { name: 'Money', exact: true }).click();
-	await expect(p.getByRole('row', { name: /Balance due/ })).toContainText('$120.00');
-	await p.getByLabel('Amount').fill('120');
+	await expect(p.getByRole('row', { name: /Balance due/ })).toContainText('₫12,000');
+	await p.getByLabel('Amount').fill('12000');
 	await p.getByRole('button', { name: 'Take payment' }).click();
-	await expect(p.getByRole('row', { name: /Balance due/ })).toContainText('$0.00');
+	await expect(p.getByRole('row', { name: /Balance due/ })).toContainText('₫0');
 
 	await p.getByRole('button', { name: 'Check out' }).click();
 	await expect(page.getByText('Checked out. The room is marked dirty.')).toBeVisible();
@@ -51,7 +51,7 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 });
 
 test('a booking cannot be made on a full night, and the form says so before saving', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	// A night of its own, far from tonight: the other specs book tonight's rooms, so the two suites are only sure to be free here.
 	// The hotel keeps Ho Chi Minh time (UTC+7). The night is random so a second run on the same server still finds it free.
@@ -80,7 +80,7 @@ test('a booking cannot be made on a full night, and the form says so before savi
 });
 
 test('a note tags a colleague, whose bell count rises, and the thread shows it live', async ({ page, browser }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('region', { name: 'Bookings without a room' }).getByRole('button', { name: /Ben Carter/ }).click();
 	const p = panel(page);
@@ -89,28 +89,28 @@ test('a note tags a colleague, whose bell count rises, and the thread shows it l
 	// The colleague has the same booking open in another browser.
 	const other = await browser.newContext();
 	const second = await other.newPage();
-	await loginAs(second, 'daniel@hotel.com');
+	await loginAs(second, 'mai@hotel.com');
 	await second.goto('/calendar');
 	await second.getByRole('region', { name: 'Bookings without a room' }).getByRole('button', { name: /Ben Carter/ }).click();
 	await expect(panel(second).getByRole('heading', { name: /Ben Carter/ })).toBeVisible();
 
 	await p.getByRole('button', { name: 'Notes', exact: true }).click();
-	await p.getByLabel('Write a note').fill('Please check the deposit @Dan');
-	await p.getByRole('option', { name: /Daniel Tran/ }).click();
+	await p.getByLabel('Write a note').fill('Please check the deposit @Mai');
+	await p.getByRole('option', { name: /Mai Pham/ }).click();
 	await p.getByRole('button', { name: 'Add note' }).click();
-	await expect(p.getByText(/Please check the deposit @Daniel Tran/)).toBeVisible();
+	await expect(p.getByText(/Please check the deposit @Mai Pham/)).toBeVisible();
 
 	// Without a reload, the second browser sees the note and the bell count.
 	await panel(second).getByRole('button', { name: 'Notes', exact: true }).click();
 	await expect(panel(second).getByText(/Please check the deposit/)).toBeVisible({ timeout: 4000 });
 	await expect(second.getByRole('button', { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 4000 });
 	await panel(second).getByRole('button', { name: 'Mark done' }).click();
-	await expect(panel(second).getByText(/@Daniel Tran ✓/)).toBeVisible();
+	await expect(panel(second).getByText(/@Mai Pham ✓/)).toBeVisible();
 	await other.close();
 });
 
 test('the calendar and the booking panel pass axe and fit at every width', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	for (const width of [390, 744, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto('/calendar');

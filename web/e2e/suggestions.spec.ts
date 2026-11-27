@@ -12,7 +12,7 @@ const seed = async (page: Page, title: string, effect: number, risk: 'safe' | 'c
 };
 
 test('a manager applies one price, the safe ones together, and undoes the batch', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	const stamp = Date.now().toString(36);
 	const [big, small, risky, last] = [`Raise big ${stamp}`, `Raise small ${stamp}`, `Raise risky ${stamp}`, `Raise last ${stamp}`];
 	await seed(page, big, 90000, 'safe');
@@ -59,7 +59,7 @@ test('a manager applies one price, the safe ones together, and undoes the batch'
 });
 
 test('the page has no sideways scroll on a tablet or a phone, and passes the accessibility check', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await seed(page, `Width check ${Date.now().toString(36)}`, 5000, 'safe');
 	for (const width of [375, 744]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -71,7 +71,7 @@ test('the page has no sideways scroll on a tablet or a phone, and passes the acc
 });
 
 test('the old Approvals address lands on Suggestions, and the limits screen still opens', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/prices/approvals');
 	await expect(page).toHaveURL(/\/prices\/suggestions$/);
 	await page.goto('/prices/suggestions/limits');
@@ -80,7 +80,7 @@ test('the old Approvals address lands on Suggestions, and the limits screen stil
 });
 
 test('the page says what belongs here when nothing waits', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.route('**/api/suggestions', (route) => route.fulfill({ json: [] }));
 	await page.goto('/prices/suggestions');
 	await expect(page.getByText('New ones appear each morning')).toBeVisible();

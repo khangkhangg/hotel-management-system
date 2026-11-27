@@ -13,8 +13,8 @@ test('the old grid address lands on Rates', async ({ page }) => {
 test('a click on a night opens its panel and the price can be changed', async ({ page }) => {
 	await page.request.get('/api/test/login?email=rita@hotel.com');
 	await page.goto('/prices/rates');
-	const cell = page.getByRole('button', { name: /^Deluxe, .*\$\d+/ }).nth(1);
-	const was = ((await cell.textContent()) ?? '').match(/\$(\d+)/)![1];
+	const cell = page.getByRole('button', { name: /^Deluxe, .*₫\d+/ }).nth(1);
+	const was = ((await cell.textContent()) ?? '').match(/₫([\d,]+)/)![1].replace(/,/g, '');
 	await cell.click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Booked', { exact: true })).toBeVisible();
@@ -23,9 +23,9 @@ test('a click on a night opens its panel and the price can be changed', async ({
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await dialog.getByLabel('Price for this night').fill('150');
 	await expect(dialog.getByText(/if the \d+ left sell/)).toBeVisible();
-	await dialog.getByRole('button', { name: /^Save \$150 for / }).click();
+	await dialog.getByRole('button', { name: /^Save ₫150 for / }).click();
 	await expect(page.getByText(/Price changed for /)).toBeVisible();
-	await page.getByRole('button', { name: /^Deluxe, .*\$150/ }).first().click();
+	await page.getByRole('button', { name: /^Deluxe, .*₫150/ }).first().click();
 	await page.getByRole('dialog').getByLabel('Price for this night').fill(was);
 	await page.getByRole('dialog').getByRole('button', { name: /^Save / }).click();
 });

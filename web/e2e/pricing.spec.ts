@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 
 test('a manager sets limits and keeps competitor prices', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/prices/suggestions/limits');
 	await expect(page.getByRole('heading', { name: 'Limits and rival prices', level: 1 })).toBeVisible();
 	await page.getByLabel('Night', { exact: true }).fill('2099-01-01');
@@ -17,7 +17,7 @@ test('a manager sets limits and keeps competitor prices', async ({ page }) => {
 });
 
 test('the yield and review screens pass the accessibility check', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	for (const path of ['/yield', '/risk']) {
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
