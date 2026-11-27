@@ -263,7 +263,7 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		}
 	}
 	// A note on a stay, reviews of the guests who left, and the rooms the day left in different states.
-	return run(func(tx pgx.Tx) error {
+	if err := run(func(tx pgx.Tx) error {
 		if _, err := tx.Exec(who, `insert into note (id, organization_id, property_id, reservation_id, author_id, body, created_at) values ($1, $2, $3, $4, $5, $6, $7)`,
 			ids.New(), org, property, cy, owner, "Arriving on a night flight. Asked for a quiet room on a high floor.", now.Add(-26*time.Hour)); err != nil {
 			return err
@@ -292,5 +292,8 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		}
 		_, err := tx.Exec(who, `insert into lost_item (id, organization_id, property_id, description, location, found_on, status, owner_name, created_at, updated_at) values ($1, $2, $3, 'Black umbrella', 'Room 105', $4, 'stored', 'Pia Novak', $5, $5)`, ids.New(), org, property, today, now)
 		return err
-	})
+	}); err != nil {
+		return err
+	}
+	return seedPromoYield(ctx, pool, org, property, today, now)
 }
