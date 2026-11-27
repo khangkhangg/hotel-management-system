@@ -39,10 +39,10 @@
 			const by = stepFor(range.from, range.to);
 			report = await api.get<Report>(`/api/sources?from=${range.from}&to=${range.to}&by=${by}&compare=${compare}`);
 			message = '';
+			loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
-		loaded = true;
 	}
 	$effect(() => {
 		void range.from, range.to, compare;

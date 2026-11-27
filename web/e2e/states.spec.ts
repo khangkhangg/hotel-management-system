@@ -20,7 +20,7 @@ const lists = new Set([
 ]);
 
 // Roles that cannot add what the empty screen asks for, so there is no next step to offer them.
-const readOnly = new Set(['manager /setup/chain-plans', 'revenue /setup/chain-plans', 'front_desk /lost-and-found', 'housekeeping /rooms']);
+const readOnly = new Set(['manager /setup/chain-plans', 'revenue /setup/chain-plans', 'front_desk /extras', 'front_desk /lost-and-found', 'housekeeping /rooms']);
 
 const screensOf = (role: Role) => {
 	const hrefs = [...itemsFor(role), ...moreFor(role)].flatMap((i) => {
