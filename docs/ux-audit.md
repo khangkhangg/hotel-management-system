@@ -972,3 +972,34 @@ Not done:
 - Visual look at three widths, right to left and long German labels.
 - Undo for a rejection. Only approvals can be undone, and an undone suggestion does not come back to the list.
 - Real engines. The page is fed by the test route only; no engine calls `suggest.Add` yet.
+
+## Promo codes and Yield rules (unit promo-yield), 2026-11-27
+
+Purpose: Promo shows which codes earn more than they give away and lets a manager start, pause and edit one; Yield shows what each rule would have done over the last 90 days and what a change would add.
+Role and actions: owner, manager, revenue (same people as rates.edit). Everyone else gets 403 from the API.
+Visual gate: not done. Axe runs in the Playwright journeys with the panel closed and open; no sideways scroll at 744 and 375 is asserted in both. No screenshot compared with the board yet, and no right to left or German length check.
+
+| Rule | Screen | Result | Note |
+|---|---|---|---|
+| Always 1 (the one thing leads) | Promo, Yield | pass | the header button "New code" or "New rule" comes first, then the suggested table, then the list |
+| Always 2 (shared components, layer 2 tokens) | Promo, Yield | pass | DataTable, SidePanel, PanelSection, Segmented, Switch, Checkbox, StatusBadge, Dialog, EmptyState; `tokens.test.ts` passes |
+| Always 4 (focus, names) | Promo, Yield | pass | row buttons say "Edit" or "Review" plus the code or rule for screen readers; axe is clean |
+| Always 8 (compared with what) | Promo, Yield | pass | gain is the price of extra nights less every discount; the rule panel compares the current setting with the better one |
+| Always 9 (reason shown) | Promo, Yield | pass | every suggestion row has a "Why" column with the numbers |
+| Always 10 (search, filters) | Promo, Yield | pass | search and status filter appear from 10 codes, search from 10 rules |
+| List 6 (page at 25 rows) | Promo, Yield | not done | both lists load whole; fine below a few dozen rows |
+| Detail 1 (main action pinned) | Promo, Yield | pass | the primary button sits in the panel footer |
+| Other: Toast | Promo, Yield | pass | yield saves, switches and removes have Undo; a new code offers "Send to N guests" in its toast |
+| Other: Empty state | Promo, Yield | pass | one button each; states.spec.ts covers load, error and no access |
+| Must not 8 (private data) | Promo, Yield | pass | same roles as rates.edit; another organization sees no codes, uses or rules |
+| Must not 9 (no one-click message to a guest) | Promo | pass | sending a code opens a dialog that names the count first; only guests who agreed to offers get mail |
+| Must not 11 (failed save stays visible) | Promo, Yield | pass | a failed action shows its message above the list |
+
+Findings and changes, with the reason:
+1. The row menu (MoreMenu) opened inside the table was cut off by the table's own scroll area, so Pause and Remove could not be clicked on the last row. The rows now have one "Edit" button; status, copy and remove live in the panel. Why: a menu that cannot be reached is worse than one more click.
+2. The board asks for "Copy link". The booking page does not read a code from its address yet, so the panel has "Copy code" instead.
+
+Not done:
+- Nothing sets "agreed to offers" on a guest yet (column `guest.accepts_offers`), so "Past guests" is 0 until the booking page or the desk asks for it.
+- Extra nights and the effect before you save use fixed take-up rates (12 percent of quiet room nights, 6 in 10 truly extra); replace them with the hotel's own history after a few months of use.
+- Minimum stay rules are stored and shown to the replay but nothing sends them to a booking site yet.

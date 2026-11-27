@@ -205,8 +205,8 @@
 	const columns = [
 		{ id: 'rule', label: t('yield.kind'), value: describe, priority: 'main' as const },
 		{ id: 'status', label: t('yield.col.status'), value: (r: Rule) => (r.active ? t('yield.on') : t('yield.off')), priority: 'status' as const },
-		{ id: 'result', label: t('yield.col.result'), value: resultText, priority: 'detail' as const },
-		{ id: 'effect', label: t('yield.col.effect'), value: (r: Rule & { result: Result }) => sign(r.result.net), priority: 'status' as const, align: 'end' as const },
+		{ id: 'result', label: t('yield.col.result'), value: resultText, priority: 'extra' as const },
+		{ id: 'effect', label: t('yield.col.effect'), value: (r: Rule & { result: Result }) => sign(r.result.net), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('yield.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const parityColumns = [
@@ -253,7 +253,7 @@
 				{:else if column.id === 'rule'}
 					<strong>{column.value(r)}</strong><span class="sub">{where(r)}</span>
 				{:else if column.id === 'effect'}
-					<span class:neg={r.result.net < 0}>{column.value(r)}</span>{#if r.kind !== 'min_stay' && r.result.moved}<span class="sub">{movedText(r.result)}</span>{/if}
+					<span class="phone-label">{column.label}</span><span class:neg={r.result.net < 0}>{column.value(r)}</span>{#if r.kind !== 'min_stay' && r.result.moved}<span class="sub">{movedText(r.result)}</span>{/if}
 				{:else}
 					{column.value(r)}
 				{/if}
@@ -362,6 +362,17 @@
 	}
 	.hint {
 		font: var(--font-caption);
+	}
+	/* Below 640px a detail value stacks under the code without a column heading, so the figure names itself. */
+	.phone-label {
+		display: none;
+	}
+	@media (width < 640px) {
+		.phone-label {
+			display: inline;
+			margin-inline-end: var(--gap-tight);
+			color: var(--color-text-muted);
+		}
 	}
 	.sub {
 		display: block;

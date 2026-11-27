@@ -73,7 +73,7 @@
 	async function load() {
 		try {
 			message = '';
-			[board, sellers] = await Promise.all([api.get<Board>('/api/promo-codes/board'), api.get<Seller[]>('/api/sales-channels')]);
+			[board, sellers] = await Promise.all([api.get<Board>('/api/promo-codes/board'), api.get<Seller[]>('/api/sales-channels').catch(() => [])]);
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -248,9 +248,9 @@
 	const columns = [
 		{ id: 'code', label: t('promo.code'), value: (c: Code) => c.code, priority: 'main' as const },
 		{ id: 'status', label: t('promo.col.status'), value: (c: Code) => t(`promo.b.status.${c.status}`), priority: 'status' as const },
-		{ id: 'used', label: t('promo.col.used'), value: (c: Code) => String(c.used), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'extra', label: t('promo.b.col.extra'), value: (c: Code) => String(c.extraNights ?? 0), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'gain', label: t('promo.b.col.gain'), value: (c: Code) => sign(c.gain ?? 0), priority: 'status' as const, align: 'end' as const },
+		{ id: 'used', label: t('promo.col.used'), value: (c: Code) => String(c.used), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'extra', label: t('promo.b.col.extra'), value: (c: Code) => String(c.extraNights ?? 0), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'gain', label: t('promo.b.col.gain'), value: (c: Code) => sign(c.gain ?? 0), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'ends', label: t('promo.b.col.ends'), value: ends, priority: 'extra' as const, align: 'end' as const },
 		{ id: 'actions', label: t('promo.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
@@ -299,7 +299,7 @@
 				{:else if column.id === 'code'}
 					<strong>{c.code}</strong><span class="sub">{worth(c)}, {who(c)}</span>
 				{:else}
-					<span class:neg={column.id === 'gain' && (c.gain ?? 0) < 0}>{column.value(c)}</span>
+					{#if column.id === 'gain'}<span class="phone-label">{column.label}</span>{/if}<span class:neg={column.id === 'gain' && (c.gain ?? 0) < 0}>{column.value(c)}</span>
 				{/if}
 			{/snippet}
 			{#snippet empty()}<EmptyState title={t('promo.emptyTitle')} text={t('promo.none')} action={emptyAction} />{/snippet}
@@ -425,6 +425,17 @@
 	}
 	.neg {
 		color: var(--color-danger);
+	}
+	/* Below 640px a detail value stacks under the code without a column heading, so the figure names itself. */
+	.phone-label {
+		display: none;
+	}
+	@media (width < 640px) {
+		.phone-label {
+			display: inline;
+			margin-inline-end: var(--gap-tight);
+			color: var(--color-text-muted);
+		}
 	}
 	.row {
 		display: flex;

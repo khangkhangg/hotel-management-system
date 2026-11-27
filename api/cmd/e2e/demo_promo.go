@@ -25,7 +25,7 @@ func seedPromoYield(ctx context.Context, pool *pgxpool.Pool, org, property uuid.
 		var typ, plan uuid.UUID
 		var rooms int
 		if err := tx.QueryRow(ctx, `select rt.id, rp.id, (select count(*) from room r where r.room_type_id = rt.id) from room_type rt join rate_plan rp on rp.room_type_id = rt.id
-			where rt.property_id = $1 order by 3 desc, rt.created_at limit 1`, property).Scan(&typ, &plan, &rooms); err != nil {
+			where rt.property_id = $1 order by (select count(*) from room r where r.room_type_id = rt.id) < 3, 3, rt.created_at limit 1`, property).Scan(&typ, &plan, &rooms); err != nil {
 			return err
 		}
 		guests := make([]uuid.UUID, 10)
