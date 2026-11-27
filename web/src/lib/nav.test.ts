@@ -77,7 +77,7 @@ describe('tabs', () => {
 	});
 
 	test('Money tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports']);
+		expect(tabLabels('owner', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
 		expect(tabLabels('manager', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports']);
 		expect(tabLabels('front_desk', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices']);
 		expect(tabLabels('revenue', '/money/payments')).toEqual(['Reports']);

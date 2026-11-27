@@ -1014,3 +1014,23 @@ Not done:
 - Compare "Previous" for the weekly step uses the same count of days, not the same weekdays.
 - Agoda row panel shows the channel status message and fix; the list of refused dates is not stored by the sync log yet.
 - Revenue is counted on the arrival day of a booking, card fees are not taken off "You keep".
+
+# UX audit, profit (/money/profit)
+
+Checked in the e2e demo at 1280, 744 and 375 px as the owner; manager and front desk are refused. Rule numbers are those of `docs/design-rules.md`.
+
+| Rule | Result | Note |
+|---|---|---|
+| Four questions | Pass | Value: "Am I making money this month?" with the estimate first. Friendly: each row opens its parts and source. Space: tiles, staff bar, statement, trend, one column. Intuitive: one Edit costs button, empty state has one button |
+| Tokens, icons, no emoji | Pass | `tokens.test.ts` passes; no icons needed |
+| Must not 8 (private data) | Pass | Pay rates and costs are owner only; API returns 403 to every other role (`matrix_test.go`); the audit entry holds counts, never the rates |
+| Loading, error, empty, no access | Pass | Skeleton rows, retry, "Add pay rates and fixed costs to see profit.", "Profit is for the owner." |
+| Missing inputs | Pass | Estimate badge plus the named missing inputs (pay rate for a person, room cost for a type, fixed costs, staff hours) |
+| Right to left | Not checked | Bar and target label use logical offsets; not looked at in a right to left browser |
+
+Not done:
+- Staff cost is zero until the duty and schedule units supply hours (`profit.NoHours`), so the screen shows "Staff hours" as missing.
+- Discounts stay at zero: no discount records exist yet.
+- The "Next week: Thursday and Saturday are 8 h short in housekeeping" line needs the schedule unit.
+- The no-access text says "Ask the owner of this hotel", not a name.
+- Extras cost is a percent of extras revenue, not a cost per extra.
