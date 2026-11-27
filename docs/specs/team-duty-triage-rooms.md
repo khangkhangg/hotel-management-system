@@ -96,3 +96,91 @@ Cross-cutting
 26. Audit entry for every shift correction, claim, take-over and approved suggestion.
 27. Languages: new text in every language file with matching keys.
 28. Journey: housekeeper starts a shift, a checkout makes a task, the manager approves the suggested split, the room finishes late, the manager is warned, and the owner sees it on the team page.
+
+---
+
+# Addendum: schedule, time off and profit
+
+Mockup: boards 10 "Team schedule" and 11 "Profit" on the Smart Prices canvas.
+
+## What is missing today
+
+No planned shifts, no time off, no pay rates, no cost records. The app can show revenue but not profit.
+
+## Proposal
+
+### Schedule
+
+- A weekly plan of shifts per person, kept apart from the clock-in so planned and actual can be compared.
+- Views: "Today", "Week" and "Next 14 days" for owner and manager. Each person sees their own shifts and, if the owner allows, the team.
+- Each day shows people have against people needed, per role. Need comes from the forecast: arrivals, departures and cleaning minutes per room type.
+- Time off: a request with dates and a reason. The approval screen shows the effect first (cover after approval, rooms at risk) and a suggested cover person with the reason (free, hours left, skill, past cleaning time). Approve, approve with the cover, or decline.
+- Suggested week: the system drafts a week from the forecast and each person's usual hours, limits and languages. A person approves it, edits it, then publishes. Published changes notify the people affected.
+- Swaps: two people propose a trade, the manager approves, the cover check runs again.
+- Warnings, never blocks: overtime risk, rest between shifts, a role with nobody on duty, a day over or under cover.
+
+### Profit
+
+- Inputs: pay rate per person (owner only), cost per occupied room per room type, cost per extra, fixed costs per month (rent or loan, utilities, software, marketing), and a staff cost target as a percentage of revenue.
+- Report lines, in this order: revenue, commission and fees, discounts, what you keep, staff, room costs, extras cost, fixed costs, profit estimate. Each line shows its amount, its share of revenue, and where it comes from.
+- Measures: staff cost percentage, cost per occupied room, profit per available room, compared with last year.
+- Forecast for 3 months from forecast revenue, the planned schedule times pay rates, and fixed costs.
+- Suggestions with reasons: days with more staff than bookings need, overtime risk, holiday pay against price rises, rates not yet filled in.
+- Honest limits: an estimate, not accounting, no tax. It says which inputs are missing and marks the figure as an estimate until they are filled in.
+- Privacy: only owners see pay rates and individual cost. Managers see hours, staff cost percentage and totals. Others see nothing.
+
+## Order of work
+
+1. Planned shifts and the week view (reads duty and forecast later).
+2. Time off with effect preview and cover suggestion.
+3. Pay rates, room and fixed costs, and the profit report.
+4. Profit forecast from the schedule and the revenue forecast.
+5. Suggested week and swap handling.
+
+## Test scenarios
+
+Schedule
+29. Create, edit and delete a shift; two shifts for one person at overlapping times are refused with the reason.
+30. A shift across midnight and across a daylight saving change in the hotel's time zone has the right length.
+31. Week view in the hotel's zone for a user in another zone; a week that crosses a month or year end.
+32. Have against need per role per day is correct with 0 people, exact cover and over cover.
+33. Need comes from the forecast; with no forecast it falls back to a set minimum and says so.
+34. Someone leaves or is deactivated: their future shifts become open shifts and the manager is told.
+35. Draft and published states: people see only published shifts; editing a published week sends one notice per person affected.
+36. Permissions: front desk and housekeeping see their own shifts only (or the team if allowed); a manager edits their property only; owner all; row level security between organizations.
+37. A person with two properties (owner view) sees shifts per property.
+
+Time off
+38. Request, approve, decline, withdraw; approved leave blocks scheduling that day.
+39. The effect preview matches the cover numbers after approval, checked on 5 cases.
+40. The suggested cover person is never off, over hours, or missing a required skill, and the reason lines match the data.
+41. Two requests for the same day that together leave the role uncovered: the second shows the combined effect.
+42. Leave in the past or beyond a year is refused; half days work.
+43. Approving leave while the person has an open clocked shift: refused or applied from the next day, as the rule says.
+
+Suggested week and swaps
+44. The draft respects maximum hours, rest between shifts, days off, languages and approved leave.
+45. A draft with too few people says which cover it could not fill, and never invents staff.
+46. A swap that breaks rest rules shows a warning; a swap that leaves a role uncovered is refused or flagged, as set.
+47. The overtime warning appears at the limit and not before; setting the rule to off removes it.
+
+Profit
+48. Revenue minus the lines equals profit for one hand-checked day, week and month.
+49. Staff cost uses clocked hours for past days and planned hours for future days; breaks are not paid when set so.
+50. Overtime is paid at the set multiple after the weekly limit.
+51. Missing pay rate: the person is listed as missing, the figure is marked as an estimate, and nothing divides by zero.
+52. Fixed costs are prorated by days in the period; a period crossing months uses each month's amount.
+53. Amounts are in the hotel currency, stored as whole minor units, with no rounding drift across 10,000 lines.
+54. Commission and discount lines equal the totals on Revenue sources for the same range.
+55. Cancelled and no-show bookings are excluded from revenue and counted in costs only where cost was incurred.
+56. Forecast profit uses the published schedule; an unpublished draft is not used.
+57. Suggestions: an overstaffed day and an overtime risk are found on a test week; each reason matches the numbers; approving a suggested shift move updates the schedule and the profit forecast.
+58. Privacy: pay rates and per-person cost are returned only to owners, never in a manager's API response, export or audit view; a manager's request for them returns 403.
+59. Export: the profit export contains only what the role may see.
+60. Staff cost target: crossing it shows a warning and a suggestion; with no target set, no warning.
+
+Cross-cutting
+61. Every new screen: loading, empty, error, no access; 375, 744, 1280 and right to left; axe; keyboard; the schedule grid scrolls inside its own box.
+62. Audit entry for each published week, leave decision, swap, rate change and cost change, with who and the old and new value.
+63. Translations: new text in every language file with matching keys.
+64. Journey: owner enters rates and costs, manager publishes a week, a person asks for leave, the manager approves with the suggested cover, the day passes with clocked shifts, and the owner sees profit with the right staff cost.
