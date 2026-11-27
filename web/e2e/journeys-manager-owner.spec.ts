@@ -6,7 +6,7 @@ import { expectCleanScreen, refundWaiting } from './journey-checks';
 // The manager works on a tablet (744), the owner at a desk (1280). Each test books its own guest in its own room.
 
 for (const who of [
-	{ id: 'M1 and M2', email: 'daniel@hotel.com', width: 744, guest: 'Journey Mtwo Refund', room: 5, action: 1 },
+	{ id: 'M1 and M2', email: 'mai@hotel.com', width: 744, guest: 'Journey Mtwo Refund', room: 5, action: 1 },
 	{ id: 'O2', email: 'owner@hotel.com', width: 1280, guest: 'Journey Otwo Refund', room: 6, action: 1 }
 ]) {
 	test(`${who.id}: a refund that waits for ${who.email.split('@')[0]} is the first thing on Today, and one click decides it`, async ({ browser, baseURL }) => {

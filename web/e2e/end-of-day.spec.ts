@@ -7,7 +7,7 @@ async function loginAs(page: Page, email: string) {
 
 const day = {
 	day: '2026-11-25',
-	currency: 'USD',
+	currency: 'VND',
 	total: 8000,
 	expectedCash: 5000,
 	paymentCount: 2,
@@ -32,15 +32,15 @@ test('F14 and M6: the desk counts the cash, explains a difference and closes the
 	});
 	await page.goto('/end-of-day');
 	await expect(page.getByRole('heading', { name: 'End of day' })).toBeVisible();
-	await expect(page.getByText('$80.00').first()).toBeVisible();
-	await expect(page.getByRole('row', { name: /Mai Tran/ })).toContainText('$80.00');
+	await expect(page.getByText('₫8,000').first()).toBeVisible();
+	await expect(page.getByRole('row', { name: /Mai Tran/ })).toContainText('₫8,000');
 	await expect(page.getByText('1 refund is still waiting for a manager.')).toBeVisible();
 	const close = page.getByRole('button', { name: 'Close day' });
 	await expect(close).toBeDisabled();
 	await expect(page.getByText('Enter the cash you counted.')).toBeVisible(); // a disabled button says why
 	await expect(page.getByText(/Taken counts every payment method/)).toBeVisible();
-	await page.getByLabel('Counted cash').fill('45.00');
-	await expect(page.getByText('Short by $5.00.')).toBeVisible();
+	await page.getByLabel('Counted cash').fill('4500');
+	await expect(page.getByText('Short by ₫500.')).toBeVisible();
 	await expect(close).toBeDisabled(); // a difference needs a note
 	await page.getByLabel('Note about the difference').fill('Change from the tin');
 	await expect(close).toBeEnabled();
@@ -51,7 +51,7 @@ test('F14 and M6: the desk counts the cash, explains a difference and closes the
 });
 
 test('a manager can reopen a closed day', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	let reopened = false;
 	await page.route(/\/api\/end-of-day\?/, (r) =>
 		r.fulfill({ json: { ...day, close: reopened ? null : { closedAt: '2026-11-25T18:00:00Z', closedBy: 'Lan', expected: 5000, counted: 5000, note: '' } } })
@@ -69,7 +69,7 @@ test('a manager can reopen a closed day', async ({ page }) => {
 test('F10 and F12: the cancel dialog says what the policy charges and refunds before anything is confirmed', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
 	await page.route(/\/api\/reservations\/[^/]+\/cancel-preview$/, (r) =>
-		r.fulfill({ json: { free: false, what: 'Late cancellation fee', fee: 10000, paid: 15000, owed: 0, refund: 5000, currency: 'USD' } })
+		r.fulfill({ json: { free: false, what: 'Late cancellation fee', fee: 10000, paid: 15000, owed: 0, refund: 5000, currency: 'VND' } })
 	);
 	await page.goto('/today');
 	const arriving = page.getByRole('row').filter({ has: page.getByRole('button', { name: /^(Assign room|Check in)$/ }) }).first();
@@ -77,14 +77,14 @@ test('F10 and F12: the cancel dialog says what the policy charges and refunds be
 	const panel = page.getByRole('dialog');
 	await panel.getByRole('button', { name: 'More actions' }).click();
 	await panel.getByRole('menuitem', { name: 'Cancel booking' }).click();
-	await expect(page.getByText('Late cancellation fee: $100.00 will be charged.')).toBeVisible();
-	await expect(page.getByText('$50.00 goes back to the guest.', { exact: false })).toBeVisible();
+	await expect(page.getByText('Late cancellation fee: ₫10,000 will be charged.')).toBeVisible();
+	await expect(page.getByText('₫5,000 goes back to the guest.', { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Keep booking' }).click();
 });
 
 test('F10: a check-out after the cut-off shows the late fee before it is confirmed and says it was added', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
-	await page.route(/\/api\/reservations\/[^/]+\/check-out-preview$/, (r) => r.fulfill({ json: { late: true, fee: 3000, cutoff: '12:00', currency: 'USD' } }));
+	await page.route(/\/api\/reservations\/[^/]+\/check-out-preview$/, (r) => r.fulfill({ json: { late: true, fee: 3000, cutoff: '12:00', currency: 'VND' } }));
 	await page.route(/\/api\/reservations\/[^/]+\/check-out$/, (r) => r.fulfill({ status: 204 }));
 	await page.goto('/today');
 	// Any stay will do: the answer is patched to say the guest is in the house.
@@ -97,10 +97,10 @@ test('F10: a check-out after the cut-off shows the late fee before it is confirm
 	const panel = page.getByRole('dialog').first();
 	await panel.getByRole('button', { name: 'Check out' }).click();
 	const ask = page.getByRole('dialog', { name: /^Check out / });
-	await expect(ask.getByText('A late fee of $30.00 will be added to the folio.', { exact: false })).toBeVisible();
+	await expect(ask.getByText('A late fee of ₫3,000 will be added to the folio.', { exact: false })).toBeVisible();
 	await ask.getByRole('button', { name: 'Keep the guest in' }).click();
 	await expect(panel.getByRole('button', { name: 'Check out' })).toBeVisible();
 	await panel.getByRole('button', { name: 'Check out' }).click();
-	await page.getByRole('button', { name: 'Check out and add $30.00' }).click();
-	await expect(page.getByText('Checked out. A late fee of $30.00 was added to the folio.')).toBeVisible();
+	await page.getByRole('button', { name: 'Check out and add ₫3,000' }).click();
+	await expect(page.getByText('Checked out. A late fee of ₫3,000 was added to the folio.')).toBeVisible();
 });

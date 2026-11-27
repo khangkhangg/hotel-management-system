@@ -62,7 +62,7 @@ test('the channels screen adds revenue, share and nights, and a trend by month',
 });
 
 test('front desk and revenue do not get the sources tab, and the screen refuses them', async ({ page }) => {
-	for (const email of ['mai@hotel.com', 'rita@hotel.com']) {
+	for (const email of ['daniel@hotel.com', 'rita@hotel.com']) {
 		await loginAs(page, email);
 		await page.goto('/prices/sources');
 		await expect(page.getByText('You do not have access to this page.')).toBeVisible();

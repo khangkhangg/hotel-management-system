@@ -23,7 +23,7 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 
 	// The row says what is owed and offers the next step, which is a room first.
 	const row = page.getByRole('row', { name: /Walk In Guest/ });
-	await expect(row).toContainText(/Owes \$[\d,]+\.\d\d\./);
+	await expect(row).toContainText(/Owes ₫[\d,]+\./);
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Walk In Guest/ });
 	// The panel already offers a room that is free and ready for these nights.

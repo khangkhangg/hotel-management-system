@@ -15,7 +15,7 @@ test('front desk sees what guests still owe today, and no empty refund list she 
 });
 
 test('a manager keeps the refund list even when it is empty, because refunds are theirs to decide', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/payments');
 	await expect(page.getByRole('heading', { name: 'Refunds waiting' })).toBeVisible();
 });
@@ -60,7 +60,7 @@ test('the method tiles say which days they cover, not "today", when the range is
 });
 
 test('for a manager the refunds waiting come before the money taken, because they are the decision', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/payments');
 	const refunds = await page.getByRole('heading', { name: 'Refunds waiting' }).boundingBox();
 	const taken = await page.getByText('Taken today', { exact: true }).boundingBox();

@@ -27,7 +27,7 @@ test('the owner adds an extra and the front desk puts it on a stay', async ({ pa
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
 
-	await page.request.get('/api/test/login?email=mai@hotel.com');
+	await page.request.get('/api/test/login?email=daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: /Eva Lindqvist/ }).first().click();
 	await page.getByRole('button', { name: 'Money', exact: true }).click();

@@ -3,8 +3,8 @@ import { itemsFor, roles, tabsFor } from '../src/lib/nav.ts';
 
 const login: Record<string, string> = {
 	owner: 'owner@hotel.com',
-	manager: 'daniel@hotel.com',
-	front_desk: 'mai@hotel.com',
+	manager: 'mai@hotel.com',
+	front_desk: 'daniel@hotel.com',
 	housekeeping: 'tuan@hotel.com',
 	revenue: 'rita@hotel.com'
 };

@@ -58,7 +58,7 @@ test('revenue sees the reports without the record exports', async ({ page }) => 
 });
 
 test('front desk cannot open the reports', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/money/reports');
 	await expect(page.getByRole('heading', { name: 'Ahead of last year?' })).toHaveCount(0);
 });

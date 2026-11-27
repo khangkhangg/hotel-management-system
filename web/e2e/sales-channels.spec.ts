@@ -10,20 +10,20 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	await expect(page.getByRole('heading', { name: 'Channels and sales', level: 1 })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Channels and sales', pressed: true })).toBeVisible();
 
-	// The ladder starts with the own website: the Deluxe plan sells at $120.00 a night.
+	// The ladder starts with the own website: the Deluxe plan sells at ₫12,000 a night.
 	const ladder = page.getByRole('table', { name: 'Price for one night' });
-	await expect(ladder.getByRole('row', { name: /Own website/ })).toContainText('$120.00');
+	await expect(ladder.getByRole('row', { name: /Own website/ })).toContainText('₫12,000');
 	await expect(page.getByRole('heading', { name: 'No channels yet' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Add channel or seller' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('Booking.com');
 	await page.getByLabel('Added to your price (%)').fill('12');
 	await page.getByLabel('Commission (%)').fill('18');
-	// 12% on $120.00 is $134.40, 18% of that is $24.19 (rounded), so the hotel keeps $110.21.
+	// 12% on ₫12,000 is ₫13,440, 18% of that is ₫2,419 (rounded), so the hotel keeps ₫11,021.
 	const effect = page.getByRole('region', { name: 'Effect on one night' });
-	await expect(effect).toContainText('$134.40');
-	await expect(effect).toContainText('$24.19');
-	await expect(effect).toContainText('$110.21');
+	await expect(effect).toContainText('₫13,440');
+	await expect(effect).toContainText('₫2,419');
+	await expect(effect).toContainText('₫11,021');
 	await expect(page.getByRole('table', { name: 'Your channels and sellers' })).toHaveCount(0);
 
 	// A rule over 100% is refused with words, and nothing is saved.
@@ -36,9 +36,9 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	await expect(page.getByRole('status')).toHaveText('The channel is saved.');
 	await expect(page.getByRole('table', { name: 'Your channels and sellers' }).getByRole('cell', { name: 'Booking.com', exact: true })).toBeVisible();
 	const row = ladder.getByRole('row', { name: /Booking.com/ });
-	await expect(row).toContainText('$134.40');
-	await expect(row).toContainText('$24.19');
-	await expect(row).toContainText('$110.21');
+	await expect(row).toContainText('₫13,440');
+	await expect(row).toContainText('₫2,419');
+	await expect(row).toContainText('₫11,021');
 	await expect(row).toContainText('12% above');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -60,7 +60,7 @@ for (const width of [375, 744]) {
 }
 
 test('front desk and revenue do not get the tab, and the screen refuses them', async ({ page }) => {
-	for (const email of ['mai@hotel.com', 'rita@hotel.com']) {
+	for (const email of ['daniel@hotel.com', 'rita@hotel.com']) {
 		await page.request.get(`/api/test/login?email=${email}`);
 		await page.goto('/prices/sales');
 		await expect(page.getByRole('heading', { name: 'You do not have access to this page.' })).toBeVisible();

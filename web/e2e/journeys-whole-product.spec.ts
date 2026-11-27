@@ -5,7 +5,7 @@ import { expectCleanScreen } from './journey-checks';
 
 test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clicks, and the desk rooms it in 2', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
-	const mgr = await personPage(browser, baseURL, 'daniel@hotel.com', { width: 1280, height: 900 });
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const lan = await personPage(browser, baseURL, 'lan@hotel.com', { width: 1280, height: 900 });
 	try {
 		// The manager connected the hotel to a booking site and mapped one rate plan to its room and rate codes.

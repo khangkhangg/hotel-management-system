@@ -28,9 +28,9 @@ func populateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uui
 		{"bao@hotel.com", "Bao Tran", "housekeeping", "housekeeping", "part", "Part time", 40, nil},
 		{"nhi@hotel.com", "Nhi Vu", "housekeeping", "housekeeping", "casual", "Casual", 24, []int16{6}},
 		{"lan@hotel.com", "Lan Vo", "front_desk", "front_desk", "full", "", 48, nil},
-		{"daniel@hotel.com", "Daniel Tran", "manager", "front_desk", "full", "", 48, nil},
+		{"daniel@hotel.com", "Daniel Tran", "front_desk", "front_desk", "full", "", 48, nil},
 		{"minh@hotel.com", "Minh Hoang", "front_desk", "front_desk", "part", "Part time", 32, nil},
-		{"mai@hotel.com", "Mai Pham", "front_desk", "front_desk", "full", "Manager", 48, nil},
+		{"mai@hotel.com", "Mai Pham", "manager", "front_desk", "full", "Manager", 48, nil},
 	}
 	id := map[string]uuid.UUID{}
 	for _, p := range people {

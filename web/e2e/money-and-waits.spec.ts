@@ -13,6 +13,6 @@ test('an alert writes money the way every screen does', async ({ page }) => {
 	await page.goto('/today');
 	const alerts: { checkKind: string; reason: { text: string } }[] = await (await reply).json();
 	const text = alerts.find((a) => a.checkKind === 'unpaid_arrival')?.reason.text ?? '';
-	expect(text).toContain('$240.00 still to pay');
+	expect(text).toContain('₫24,000 still to pay');
 	expect(text).not.toContain('USD');
 });

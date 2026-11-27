@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 
 test('a manager adds a yield rule, sees what it would have done, changes it and removes it', async ({ page }) => {
-	await page.request.get('/api/test/login?email=daniel@hotel.com');
+	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/prices/yield');
 	await expect(page.getByRole('heading', { name: 'No rules yet' })).toBeVisible();
 

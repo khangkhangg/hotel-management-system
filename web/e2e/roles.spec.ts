@@ -7,8 +7,8 @@ test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
 
 const login: Record<Role, string> = {
 	owner: 'owner@hotel.com',
-	manager: 'daniel@hotel.com',
-	front_desk: 'mai@hotel.com',
+	manager: 'mai@hotel.com',
+	front_desk: 'daniel@hotel.com',
 	housekeeping: 'tuan@hotel.com',
 	revenue: 'rita@hotel.com'
 };

@@ -6,7 +6,7 @@ async function loginAs(page: Page, email: string) {
 }
 
 test('n opens New booking on Today and Calendar, ? opens the help sheet, Escape closes', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	for (const path of ['/today', '/calendar']) {
 		await page.goto(path);
 		await expect(page.getByRole('button', { name: 'New booking', exact: true })).toBeVisible();
@@ -25,7 +25,7 @@ test('n opens New booking on Today and Calendar, ? opens the help sheet, Escape 
 });
 
 test('the Help button opens the sheet, and n is ignored while typing in search', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/today');
 	await page.getByRole('button', { name: 'Help' }).click();
 	await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();

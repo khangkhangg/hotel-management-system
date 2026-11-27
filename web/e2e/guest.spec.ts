@@ -71,7 +71,7 @@ test('front desk confirms a bank transfer and the booking is kept', async ({ pag
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is waiting for payment' })).toBeVisible();
 	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
-	const res = await page.request.get('/api/test/login?email=mai@hotel.com');
+	const res = await page.request.get('/api/test/login?email=daniel@hotel.com');
 	expect(res.status()).toBe(204);
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: new RegExp('Ines Costa') }).first().click();

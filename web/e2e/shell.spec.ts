@@ -13,7 +13,7 @@ const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main', exa
 const sidebar = (page: Page) => page.locator('aside.sidebar');
 
 test('front desk does not see Staff, and /staff is refused', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/');
 	await expect(page).toHaveURL('/today'); // front desk has no overview, so it lands on its first item
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
@@ -33,10 +33,10 @@ test('on a phone the owner reaches Money and Setup from the More button', async 
 });
 
 test('signing out lives with the account in the navigation, not in the header', async ({ page }) => {
-	await loginAs(page, 'mai@hotel.com');
+	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/today');
 	await expect(page.locator('.topbar').getByRole('button', { name: 'Sign out' })).toHaveCount(0);
-	await expect(page.locator('aside.sidebar').getByText('Mai')).toBeVisible();
+	await expect(page.locator('aside.sidebar').getByText('Daniel')).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByRole('button', { name: 'More' }).click();
 	const sheet = page.getByRole('dialog', { name: 'More' });
@@ -60,7 +60,7 @@ test('owner switches view and the banner returns', async ({ page }) => {
 });
 
 test('manager has no Viewing as control', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/');
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Viewing as' })).toHaveCount(0);
@@ -110,13 +110,13 @@ test('sidebar collapse is remembered after reload', async ({ page }) => {
 });
 
 test('bell count rises without reload', async ({ page }) => {
-	await loginAs(page, 'daniel@hotel.com');
+	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/');
 	const bell = page.getByRole('button', { name: /^Notifications/ });
 	await expect(bell).toBeVisible();
 	const count = async () => Number(/(\d+) unread/.exec((await bell.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
 	const before = await count();
-	await page.request.get('/api/test/notify?email=daniel@hotel.com');
+	await page.request.get('/api/test/notify?email=mai@hotel.com');
 	await expect.poll(count, { timeout: 4000 }).toBe(before + 1);
 	await bell.click();
 	await expect(page.getByText('Refund needs approval')).toBeVisible();

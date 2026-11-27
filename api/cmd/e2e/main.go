@@ -211,7 +211,7 @@ func lastMatch(sender *mail.Fake, re *regexp.Regexp, group int) http.HandlerFunc
 	}
 }
 
-// seed creates one hotel with a front desk person, a manager and an owner, all with the same password.
+// seed creates one Vietnamese hotel (VND) with front desk people, a manager and an owner, all with the same password.
 func seed(ctx context.Context, pool *pgxpool.Pool) (org, property uuid.UUID) {
 	hash, err := password.Hash(hotelPassword)
 	if err != nil {
@@ -224,12 +224,12 @@ func seed(ctx context.Context, pool *pgxpool.Pool) (org, property uuid.UUID) {
 	}
 	must(db.WithoutOrg(ctx, pool, func(tx pgx.Tx) (e error) { org, e = tenant.CreateOrganization(ctx, tx, "Sample Hotel"); return }))
 	must(db.WithOrg(ctx, pool, org, func(tx pgx.Tx) (e error) {
-		property, e = tenant.CreateProperty(ctx, tx, org, tenant.PropertyInput{Name: "Main hotel", Slug: "main-hotel", TimeZone: "Asia/Ho_Chi_Minh", Currency: "USD", DefaultLocale: "en"})
+		property, e = tenant.CreateProperty(ctx, tx, org, tenant.PropertyInput{Name: "Main hotel", Slug: "main-hotel", TimeZone: "Asia/Ho_Chi_Minh", Currency: "VND", DefaultLocale: "en"})
 		return
 	}))
 	for _, p := range []struct{ email, name, role string }{
-		{"mai@hotel.com", "Mai Pham", "front_desk"},
-		{"daniel@hotel.com", "Daniel Tran", "manager"},
+		{"mai@hotel.com", "Mai Pham", "manager"},
+		{"daniel@hotel.com", "Daniel Tran", "front_desk"},
 		{"lan@hotel.com", "Lan Vo", "front_desk"},
 		{"tuan@hotel.com", "Tuan Le", "housekeeping"}, {"hoa@hotel.com", "Hoa Dang", "housekeeping"},
 		{"rita@hotel.com", "Rita Ho", "revenue"},

@@ -5,7 +5,7 @@ import { expectCleanScreen } from './journey-checks';
 
 // M7: on Monday the manager opens Money, then Reports, and reads the week against the last week.
 for (const who of [
-	{ email: 'daniel@hotel.com', width: 1280 },
+	{ email: 'mai@hotel.com', width: 1280 },
 	{ email: 'owner@hotel.com', width: 1280 }
 ]) {
 	test(`M7: ${who.email.split('@')[0]} reads occupancy, ADR and RevPAR against last week in 2 clicks, and exports them`, async ({ browser, baseURL }) => {
