@@ -26,7 +26,7 @@ type Member struct {
 	Languages []string    `json:"languages,omitempty"`
 }
 
-// Roster says who is working today. Until the duty area exists nobody is on duty.
+// Roster says who is working today. The default is DutyRoster; with noRoster nobody is on duty.
 type Roster interface {
 	Today(ctx context.Context, tx pgx.Tx, org, property uuid.UUID, now time.Time) ([]Member, error)
 }
@@ -37,9 +37,9 @@ func (noRoster) Today(context.Context, pgx.Tx, uuid.UUID, uuid.UUID, time.Time) 
 	return nil, nil
 }
 
-var roster Roster = noRoster{}
+var roster Roster = DutyRoster{}
 
-// SetRoster plugs in the duty area's roster; nil goes back to nobody.
+// SetRoster swaps the roster (tests, demo); nil means nobody. The default is DutyRoster.
 func SetRoster(r Roster) {
 	if r == nil {
 		r = noRoster{}
@@ -75,8 +75,9 @@ type Item struct {
 	locale         string
 }
 
-// Rank orders items: claimed last, then priority, items past their target, least time left to the due time,
-// money at stake, longest wait. Past target comes before money so a guest who waits too long is never buried.
+// Rank is the ruled order: items past their target first, then the least time left to the due time,
+// then money at stake, then the longest wait. A claimed item keeps its place and shows its owner,
+// so two people cannot answer one guest.
 func Rank(items []Item) {
 	money := func(i Item) int64 {
 		if i.Money == nil {
@@ -87,10 +88,6 @@ func Rank(items []Item) {
 	sort.SliceStable(items, func(a, b int) bool {
 		x, y := items[a], items[b]
 		switch {
-		case (x.Owner == nil) != (y.Owner == nil):
-			return x.Owner == nil
-		case x.Priority != y.Priority:
-			return x.Priority > y.Priority
 		case x.PastTarget != y.PastTarget:
 			return x.PastTarget
 		case (x.Due == nil) != (y.Due == nil):
