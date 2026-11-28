@@ -320,7 +320,11 @@ func (h *handler) refund(w http.ResponseWriter, r *http.Request) {
 		return
 	})
 	if !fail(w, err) {
-		httpx.JSON(w, http.StatusCreated, map[string]any{"id": refund, "status": status})
+		out := map[string]any{"id": refund, "status": status}
+		if status == "pending" {
+			out["approver"] = "manager" // the role that decides a refund above the limit
+		}
+		httpx.JSON(w, http.StatusCreated, out)
 	}
 }
 

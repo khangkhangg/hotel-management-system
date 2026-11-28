@@ -38,14 +38,14 @@ test('a stay with no room and nothing owed assigns the first clean room and chec
 	serve(stay(null, null), 0);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/reservations/r1/check-in']));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
 
 test('a stay with a room and a balance takes the payment, then checks in', async () => {
 	serve(stay('b', '102'), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Take $240.00 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/folios/f1/payments', '/api/reservations/r1/check-in']));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 	expect(post.mock.calls[0][1]).toMatchObject({ method: 'cash', amount: 24000 });
 });
 
@@ -53,7 +53,7 @@ test('with no room and a balance, all three steps run in order', async () => {
 	serve(stay(null, null), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102, take $240.00 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/folios/f1/payments', '/api/reservations/r1/check-in']));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
 
 test('a payment that fails stops the chain, so the guest is not checked in', async () => {
@@ -62,7 +62,7 @@ test('a payment that fails stops the chain, so the guest is not checked in', asy
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Take $240.00 and check in' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('card declined');
-	expect(calls()).toEqual(['/api/folios/f1/payments']);
+	expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']);
 });
 
 test('a stay that is ready and paid keeps the plain Check in button', async () => {
@@ -85,7 +85,7 @@ test('choosing Pay later checks in without taking the balance, with or without a
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Pay later' }));
 	await fireEvent.click(screen.getByRole('button', { name: 'Assign 102 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/reservations/r1/check-in']));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
 
 test('Pay later on a stay that already has a room offers the plain Check in', async () => {

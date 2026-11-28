@@ -40,7 +40,11 @@
 	let folio = $state<Folio | null>(null);
 	let rooms = $state<Room[]>([]);
 	let message = $state('');
+	// A load that fails before the booking arrives shows its own state, with Try again.
+	let loadFailed = $state(false);
+	let stay = $state<StayState | null>(null);
 	let cancelling = $state(false);
+	type StayState = { step: string; note: string; roomAssigned: boolean };
 	type CancelFee = { free: boolean; what: string; fee: number; paid: number; owed: number; refund: number };
 	let cancelFee = $state<CancelFee | 'failed' | null>(null);
 	let lateFee = $state<{ fee: number; cutoff: string } | null>(null);
@@ -88,6 +92,7 @@
 
 	async function load(reservation: string) {
 		message = '';
+		loadFailed = false;
 		try {
 			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
 			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
@@ -98,9 +103,11 @@
 		await suggestRooms(res);
 			extras = await api.get<Extra[]>(`/api/extras?source=${encodeURIComponent(res.source)}`).catch(() => []);
 			extraId = extras[0]?.id ?? '';
+			stay = res.status === 'confirmed' || res.status === 'pending' ? await api.get<StayState>(`/api/reservations/${reservation}/stay-state`).catch(() => null) : null;
 			version++;
 		} catch (e) {
-			message = errorText(e);
+			if (res) message = errorText(e);
+			else loadFailed = true;
 		}
 	}
 
@@ -140,6 +147,9 @@
 	const owes = $derived(chainMethod === 'later' ? 0 : owed);
 	const chainMethods = $derived([...methods, { id: 'later', label: t('panel.payLater') }]);
 	// Rare and risky actions sit in a More menu, away from the main button (design system, Detail 1).
+	const stepText = $derived(
+		stay?.step === 'assign' ? t('panel.stepAssign') : stay?.step === 'take_payment' ? t('panel.stepTake') : stay?.step === 'check_in' ? t('panel.stepCheckIn') : ''
+	);
 	const moreItems = $derived(
 		res?.status === 'confirmed'
 			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true) }, { label: t('panel.cancel'), onclick: openCancel, danger: true }]
@@ -165,9 +175,16 @@
 	async function checkInChain() {
 		let failed = '';
 		try {
-			for (const r of toAssign) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
-			if (owes) await api.post(`/api/folios/${folio!.folioId}/payments`, { method: chainMethod, amount: owes, note: '' });
-			if (!later) await api.post(`/api/reservations/${id}/check-in`);
+			if (later) {
+				for (const r of toAssign) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
+				if (owes) await api.post(`/api/folios/${folio!.folioId}/payments`, { method: chainMethod, amount: owes, note: '' });
+			} else if (!toAssign.length && !owes) {
+				await api.post(`/api/reservations/${id}/check-in`);
+			} else {
+				// One request on the server: assign, take the balance, check in. It stops at the step that fails.
+				for (const r of toAssign.slice(1)) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
+				await api.post(`/api/reservations/${id}/take-payment-and-check-in`, { roomId: toAssign[0] ? pick[toAssign[0].id] : '', reservationRoom: toAssign[0]?.id, method: chainMethod, amount: owes });
+			}
 			toasts.show(later ? t('panel.readyForArrival') : t('panel.checkedIn'));
 		} catch (e) {
 			failed = errorText(e);
@@ -276,10 +293,15 @@
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-	{#if res}
+	{#if loadFailed}
+		<p class="notice danger" role="alert">{t('panel.loadFailed')}</p>
+		<p class="muted">{t('panel.loadFailedBody')}</p>
+		<div><Button variant="secondary" onclick={() => id && load(id)}>{t('common.retry')}</Button></div>
+	{:else if res}
 		<Segmented options={tabs} bind:value={tab} />
 
 		{#if tab === 'booking'}
+			{#if stay && stepText}<p class="steps" data-step={stay.step}>{stepText}</p>{/if}
 
 			{#each res.rooms as room (room.id)}
 				<PanelSection title={t('panel.stay')}>
@@ -527,6 +549,9 @@
 	/* The long label may wrap on a phone, so the button grows instead of being cut. */
 	.more { margin-inline-end: auto; }
 	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
+	.steps {
+		font: var(--font-body-strong);
+	}
 	.muted {
 		color: var(--color-text-muted);
 		font: var(--font-body);

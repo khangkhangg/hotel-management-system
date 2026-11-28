@@ -51,3 +51,10 @@ func TestChainNeedsARoomAndThePermission(t *testing.T) {
 	h.desk.Do("GET", "/api/reservations/"+b.ID+"/stay-state", &h.property, "").Want(t, 200, `"step":"assign"`, `"roomAssigned":false`)
 	h.w.Anon("POST", "/api/reservations/"+b.ID+"/take-payment-and-check-in", "{}").Want(t, 401)
 }
+
+func TestChainPayLaterChecksInAndLeavesTheBalance(t *testing.T) {
+	h := newHotel(t, 1)
+	b := newID(t, h.book(h.desk, "2026-11-23", "2026-11-24", "").Want(t, 201))
+	h.desk.Do("POST", "/api/reservations/"+b.ID+"/take-payment-and-check-in", &h.property, fmt.Sprintf(`{"roomId":%q,"method":"later"}`, h.roomID("101"))).Want(t, 204)
+	h.desk.Do("GET", "/api/reservations/"+b.ID+"/stay-state", &h.property, "").Want(t, 200, `"status":"checked_in"`, `"owes":10000`)
+}

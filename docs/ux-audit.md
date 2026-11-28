@@ -1229,3 +1229,19 @@ Unit tests: 381 pass (`nav.test.ts` has the new menu, width and no-access tests)
 - Search groups (Guests, Bookings, Rooms), sign-up country rules, masked emails with resend timers, choose-hotel cards, PIN switch: need API work, listed in the gap table.
 - Native review of Vietnamese and Arabic wording; Arabic is a layout test only.
 - The 320 px bottom bar and the search icon moving into More under 360 px.
+
+## 2026-11-28 Wave 2 task 2: Stay panel and New booking
+
+### Changed
+- The Stay panel has a steps line: "Next step: give a room.", "Room assigned. Money not taken. Next step: take payment." or "Next step: check in."
+- The footer button sends one server request (`take-payment-and-check-in`). It stops at the step that fails, and the stay then reads the step left. Nothing is tried again.
+- A booking that does not load shows "This booking did not load." with Try again and Close.
+- A refund above the desk limit answers with the approving role (`approver: manager`).
+- `/bookings/new` opens the booking form on its own address.
+
+### Checked
+Go: `TestChainStopsAtFailedPayment`, `TestChainNeedsARoomAndThePermission`, `TestChainPayLaterChecksInAndLeavesTheBalance`, `TestRefundAboveLimitNeedsManager` (each failed first). Playwright `stay-panel.spec.ts` (steps, failed money step with one request, load error) at 1280 as Lan. Not looked at in Neo, at 744 or at 390 yet.
+
+### Not done
+- Offline state, move offer, channel cancel, group stay, returning guest and seller price: see `docs/specs/wave2/stay.md`.
+- `/bookings/new` is refused for every role until `nav.ts` lists `/bookings`; its two specs are marked fixme.
