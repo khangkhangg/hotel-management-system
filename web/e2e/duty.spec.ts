@@ -94,17 +94,17 @@ test('a clock-in with no signal is kept on the phone and sent when the connectio
 	});
 	try {
 		await page.goto('/shift');
-		await expect(page.getByRole('button', { name: 'Clock in', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Vào ca', exact: true })).toBeVisible();
 		await ctx.setOffline(true);
-		await page.getByRole('button', { name: 'Clock in', exact: true }).click();
-		await expect(page.getByText('Saved on this phone. It will send when you are online.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Clock out', exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Vào ca', exact: true }).click();
+		await expect(page.getByText('Đã lưu trên điện thoại. Sẽ gửi khi có mạng.')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Ra ca', exact: true })).toBeVisible();
 		await ctx.setOffline(false);
-		await expect(page.getByText('Saved on this phone. It will send when you are online.')).toBeHidden({ timeout: 20_000 });
+		await expect(page.getByText('Đã lưu trên điện thoại. Sẽ gửi khi có mạng.')).toBeHidden({ timeout: 20_000 });
 		const now = await api<{ name: string }[]>(page, 'GET', '/api/duty/me');
 		expect(now.status).toBe(200);
-		await page.getByRole('button', { name: 'Clock out', exact: true }).click();
-		await page.getByRole('dialog').getByRole('button', { name: 'Clock out', exact: true }).click();
+		await page.getByRole('button', { name: 'Ra ca', exact: true }).click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Ra ca', exact: true }).click();
 	} finally {
 		await ctx.close();
 	}
