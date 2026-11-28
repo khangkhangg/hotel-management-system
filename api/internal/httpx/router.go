@@ -103,3 +103,12 @@ func Methods(handlers map[string]http.HandlerFunc) http.HandlerFunc {
 		Error(w, http.StatusMethodNotAllowed, "method_not_allowed", "This address does not accept "+r.Method+" requests.")
 	}
 }
+
+// Conflict answers 409 with the usual error shape plus extra fields, such as who changed the row first.
+func Conflict(w http.ResponseWriter, code, message string, more map[string]any) {
+	e := map[string]any{"code": code, "message": message}
+	for k, v := range more {
+		e[k] = v
+	}
+	JSON(w, http.StatusConflict, map[string]any{"error": e})
+}

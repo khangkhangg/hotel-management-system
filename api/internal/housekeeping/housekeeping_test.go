@@ -242,3 +242,19 @@ func TestARoomWithAnArrivalStillToComeIsMarkedAsAnArrival(t *testing.T) {
 		t.Fatalf("housekeeping is not told which room has an arrival today: %s", got)
 	}
 }
+
+// The second person to save sees who changed the row first and the row keeps the first person's value.
+func TestSecondSaveKeepsTypingAndNamesEditor(t *testing.T) {
+	h := newHotel(t, 1)
+	room := h.roomID("101")
+	h.mgr.Do("PATCH", "/api/rooms/"+room+"/status", &h.prop, `{"status":"inspect"}`).Want(t, 204)
+	h.keeper.Do("PATCH", "/api/rooms/"+room+"/status", &h.prop, `{"status":"clean","expected":"dirty"}`).Want(t, 409, "changed", h.mgr.Name, `"current":"inspect"`)
+	h.keeper.Do("PATCH", "/api/rooms/"+room+"/status", &h.prop, `{"status":"clean","expected":"inspect"}`).Want(t, 204)
+
+	id := idOf(t, h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Tap drips"}`, room)).Want(t, 201))
+	h.mgr.Do("PATCH", "/api/maintenance-tickets/"+id, &h.prop, `{"status":"done","resolution":"New washer"}`).Want(t, 204)
+	h.keeper.Do("PATCH", "/api/maintenance-tickets/"+id, &h.prop, `{"status":"in_progress","expected":"open"}`).Want(t, 409, "already_closed", h.mgr.Name, "New washer")
+
+	h.mgr.Do("PUT", "/api/housekeeping/holds/"+room, &h.prop, `{"date":"2026-11-23","hold":"dnd"}`).Want(t, 204)
+	h.keeper.Do("PUT", "/api/housekeeping/holds/"+room, &h.prop, `{"date":"2026-11-23","hold":"refused","expected":""}`).Want(t, 409, "changed", h.mgr.Name, `"current":"dnd"`)
+}

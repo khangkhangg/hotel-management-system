@@ -70,3 +70,18 @@ func TestAnotherPropertyNeverSeesOrChangesThisPropertysItems(t *testing.T) {
 	owner.Do("GET", "/api/lost-items", &other, "").Want(t, 200, "[]")
 	owner.Do("PUT", "/api/lost-items/"+id, &other, `{"description":"Scarf","foundOn":"2026-11-22","status":"returned"}`).Want(t, 404)
 }
+
+func TestHousekeeperNeverSeesGuestContact(t *testing.T) {
+	h := newHotel(t)
+	id := idOf(t, h.keeper.Do("POST", "/api/lost-items", &h.prop, `{"description":"Charger","foundOn":"2026-11-22"}`).Want(t, 201))
+	h.mgr.Do("PUT", "/api/lost-items/"+id, &h.prop, `{"description":"Charger","foundOn":"2026-11-22","status":"stored","ownerName":"Kim Park","ownerContact":"kim@example.com"}`).Want(t, 200)
+	for _, who := range []*testkit.Person{h.mgr, h.desk} {
+		who.Do("GET", "/api/lost-items", &h.prop, "").Want(t, 200, "Kim Park", "kim@example.com")
+	}
+	r := h.keeper.Do("GET", "/api/lost-items", &h.prop, "").Want(t, 200, "Charger")
+	for _, secret := range []string{"Kim Park", "kim@example.com"} {
+		if strings.Contains(string(r.Body), secret) {
+			t.Fatalf("housekeeping sees %q: %s", secret, r.Body)
+		}
+	}
+}
