@@ -70,6 +70,6 @@
 	.muted { color: var(--color-text-muted); margin: 0; }
 	.rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 	li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-related, var(--space-3)); }
-	.room { font: var(--font-heading); min-inline-size: 3rem; }
-	.why { flex: 1 1 10rem; min-inline-size: 0; }
+	.room { font: var(--font-heading); }
+	.why { flex: 1; min-inline-size: 0; }
 </style>

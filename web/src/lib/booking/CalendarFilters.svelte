@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
 	import Choice from '#lib/ui/Choice.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import type { StayFilter } from './filter.ts';
 	import type { Room, Stay } from './types.ts';
@@ -19,7 +20,7 @@
 	<SearchBox landmark={t('calendar.filter.stays')} label={t('calendar.filter.search')} value={filter.search ?? ""} onsearch={(v) => (filter = { ...filter, search: v })} />
 	<Choice label={t('calendar.filter.roomType')} options={types} value={filter.roomTypeId ?? ''} onchange={(id) => (filter = { ...filter, roomTypeId: id })} />
 	<Choice label={t('calendar.filter.source')} options={sources} value={filter.source ?? ''} onchange={(id) => (filter = { ...filter, source: id })} />
-	<Choice label={t('calendar.filter.status')} options={statuses} value={filter.status ?? ''} onchange={(id) => (filter = { ...filter, status: id })} />
+	<Select label={t('calendar.filter.status')} options={statuses} value={filter.status ?? ''} onchange={(id) => (filter = { ...filter, status: id })} />
 </div>
 {#if active}<p class="match" role="status">{t('calendar.filter.match', { shown, total: stays.length })}</p>{/if}
 

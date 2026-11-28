@@ -7,7 +7,7 @@
 
 	// What the desk must look at first on the calendar: arrivals without a room, a room that is not ready, a balance owed (docs/personas.md).
 	let { data, today, onopen }: { data: CalendarData; today: string; onopen: (reservationId: string) => void } = $props();
-	const SHOW = 3;
+	const SHOW = 1;
 
 	const rows = $derived(buildToday(data, [], today, new Date()).needs.filter((n) => n.reasons.some((r) => r.kind !== 'waiting')));
 	const text = (r: Reason, currency: string) =>
@@ -36,6 +36,6 @@
 	h2 { margin: 0; font: var(--font-heading); }
 	ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 	li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-related, var(--space-3)); }
-	li span { min-inline-size: 0; flex: 1 1 14rem; }
+	li span { min-inline-size: 0; flex: 1; }
 	.muted { margin: 0; color: var(--color-text-muted); }
 </style>

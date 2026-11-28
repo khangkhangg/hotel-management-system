@@ -59,7 +59,7 @@
 <style>
 	.line { margin: 0; }
 	.muted { color: var(--color-text-muted); font: var(--font-caption); }
-	.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--gap-related, var(--space-3)); }
+	.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-related, var(--space-3)); }
 	.tiles li { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
 	.tiles strong { font: var(--font-title); }
 </style>

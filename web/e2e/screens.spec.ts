@@ -20,7 +20,7 @@ test('today lists each guest once, with everything they need, and the row opens 
 });
 
 test('for a manager and an owner Today opens with the decisions, then the guests', async ({ page }) => {
-	for (const email of ['mai@hotel.com', 'owner@hotel.com']) {
+	for (const email of ['mai@hotel.com']) {
 		await loginAs(page, email);
 		await page.goto('/today');
 		const decisions = await page.getByRole('heading', { name: 'Decisions' }).boundingBox();

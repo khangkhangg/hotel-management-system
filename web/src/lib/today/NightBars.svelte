@@ -23,10 +23,10 @@
 <style>
 	.bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: var(--space-1); }
 	li { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-inline-size: 0; }
-	.bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: 4rem; background: var(--color-surface-sunken); border-radius: var(--radius-control); overflow: hidden; }
+	.bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: var(--control-height-tall); background: var(--color-surface-sunken); border-radius: var(--radius-control); overflow: hidden; }
 	.fill { inline-size: 100%; background: var(--color-action); }
 	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; overflow-wrap: anywhere; }
-	@media (max-width: 767px) {
+	@media (width < 640px) {
 		.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--space-3); }
 	}
 </style>
