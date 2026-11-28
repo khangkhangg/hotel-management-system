@@ -32,6 +32,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/staff-invites/{id}", m(http.MethodDelete, users(h.revokeInvite)))
 	mux.HandleFunc("/api/staff", m(http.MethodGet, users(h.list)))
 	mux.HandleFunc("/api/staff/{id}", m(http.MethodPatch, users(h.patch)))
+	mux.HandleFunc("/api/staff/{id}/pay", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: users(h.pay), http.MethodPut: users(h.pay)}))
 	mux.HandleFunc("/api/staff/{id}/deactivate", m(http.MethodPost, users(h.setStatus("deactivated"))))
 	mux.HandleFunc("/api/staff/{id}/reactivate", m(http.MethodPost, users(h.setStatus("active"))))
 	mux.HandleFunc("/api/staff/{id}/reset-sign-in", m(http.MethodPost, users(h.resetSignIn)))
