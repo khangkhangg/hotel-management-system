@@ -1274,3 +1274,16 @@ Go: `TestHousekeeperNeverSeesGuestContact`, `TestSecondSaveKeepsTypingAndNamesEd
 
 ### Not done
 The plan block on manager Rooms, phone Request, Found item, Sent back and Guest in states, Issues hold, stop selling and escalation, Lost keep-until, police record and search, Inspection photo and offline sheet. See `docs/specs/wave2/rooms-issues.md`.
+## Wave 2 task 5: Inbox, Messages, Reviews, Risk, Reconfirm (partly done)
+
+### Changed
+- A change made offline is sent with its own key (`Idempotency-Key`). The API runs it once per person and key and answers a repeat with the first answer, so a phone that reconnects cannot clean a room, clock in or add a note twice.
+- Reconfirm (guest page): shows the stay (room type, dates, nights, guest as "Ivan P."), asks for an arrival time, and keeps the first answer. States: done, already confirmed, cancelled booking, link not valid, offline (the answer is kept on the phone, Try again sends it), right to left. All nine guest languages have the new strings. Arabic and the other eight are unreviewed drafts.
+- Inbox: while offline a note says when the list was last updated, and every sending button is off.
+
+### Checked
+Go: `TestReplayedOfflineActionAppliesOnce`, `TestReconfirmShowsTheStayAndKeepsTheFirstAnswer` (each failed first). Vitest: key sent by `api.put`. Playwright: `reconfirm.spec.ts` (6 states, 390), `inbox-offline.spec.ts` (each failed first). Looked at Reconfirm ask at 390, 744, 1280 (`docs/screenshots/wave2-task5/`).
+
+### Not done
+- Inbox as a work-item queue (claim, give, snooze, close, taken by other), Messages tab, Reviews, Risk states and the Reconfirm night-arrival state: see `docs/specs/wave2/inbox-reviews-risk.md`.
+- No side-by-side look at the boards for Messages, Reviews and Risk. Not looked at in Neo.

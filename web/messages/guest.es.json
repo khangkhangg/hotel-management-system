@@ -100,8 +100,6 @@
 	"guest.waitlist.title": "¿Agotado para estas fechas?",
 	"guest.waitlist.join": "Avísame si queda libre una habitación",
 	"guest.waitlist.done": "Gracias. Te enviaremos un correo si hay una habitación libre para estas fechas.",
-	"reconfirm.title": "Confirma tu estancia",
-	"reconfirm.button": "Sí, voy a ir",
 	"reconfirm.done": "Gracias. Tu estancia está confirmada.",
 	"reconfirm.invalid": "Este enlace ya no es válido.",
 	"manage.review.title": "Valora tu estancia",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "Tenemos su registro. Puede enviarlo otra vez para cambiarlo.",
 	"manage.checkin.verified": "El hotel ha comprobado su registro.",
 	"manage.checkin.missing": "Indique nombre, fecha de nacimiento, sexo, nacionalidad y número de documento.",
-	"guest.error.already_verified": "El hotel ya ha comprobado su registro. Avise a recepción si algo ha cambiado."
+	"guest.error.already_verified": "El hotel ya ha comprobado su registro. Avise a recepción si algo ha cambiado.",
+	"reconfirm.title": "¿Sigue viniendo?",
+	"reconfirm.stay": "{room}, del {from} al {to}",
+	"reconfirm.nights": "Noches: {count}",
+	"reconfirm.arrival": "¿Cuándo cree que llegará? (hora del hotel)",
+	"reconfirm.notSure": "Todavía no lo sé",
+	"reconfirm.button": "Sí, voy a ir",
+	"reconfirm.change": "Necesito cambiar o cancelar",
+	"reconfirm.changeHelp": "Use el enlace del correo de su reserva para cambiar o cancelar.",
+	"reconfirm.already": "Ya confirmó. Le esperamos.",
+	"reconfirm.cancelled": "Esta reserva fue cancelada.",
+	"reconfirm.offline": "Sin conexión. Sus datos se guardan en este teléfono.",
+	"reconfirm.retry": "Intentar de nuevo"
 }

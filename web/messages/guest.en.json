@@ -110,8 +110,6 @@
 	"guest.waitlist.title": "Sold out for these dates?",
 	"guest.waitlist.join": "Tell me if a room frees up",
 	"guest.waitlist.done": "Thank you. We will email you if a room is free for these dates.",
-	"reconfirm.title": "Please confirm your stay",
-	"reconfirm.button": "Yes, I am coming",
 	"reconfirm.done": "Thank you. Your stay is confirmed.",
 	"reconfirm.invalid": "This link is not valid any more.",
 	"manage.review.title": "Review your stay",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "We have your registration. You can send it again to change it.",
 	"manage.checkin.verified": "The hotel has checked your registration.",
 	"manage.checkin.missing": "Fill in your name, date of birth, sex, nationality and document number.",
-	"guest.error.already_verified": "The hotel has already checked your registration. Tell the front desk if something changed."
+	"guest.error.already_verified": "The hotel has already checked your registration. Tell the front desk if something changed.",
+	"reconfirm.title": "Are you still coming?",
+	"reconfirm.stay": "{room}, {from} to {to}",
+	"reconfirm.nights": "Nights: {count}",
+	"reconfirm.arrival": "When do you think you will arrive? (hotel time)",
+	"reconfirm.notSure": "I am not sure yet",
+	"reconfirm.button": "Yes, I am coming",
+	"reconfirm.change": "I need to change or cancel",
+	"reconfirm.changeHelp": "Use the link in your booking email to change or cancel.",
+	"reconfirm.already": "You already confirmed. We look forward to seeing you.",
+	"reconfirm.cancelled": "This booking was cancelled.",
+	"reconfirm.offline": "No connection. Your details are kept on this phone.",
+	"reconfirm.retry": "Try again"
 }

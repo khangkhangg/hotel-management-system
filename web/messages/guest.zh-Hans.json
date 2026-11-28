@@ -100,8 +100,6 @@
 	"guest.waitlist.title": "所选日期已订完？",
 	"guest.waitlist.join": "有房时通知我",
 	"guest.waitlist.done": "谢谢。如果这些日期有空房，我们会发邮件通知您。",
-	"reconfirm.title": "请确认您的住宿",
-	"reconfirm.button": "是的，我会入住",
 	"reconfirm.done": "谢谢。您的住宿已确认。",
 	"reconfirm.invalid": "此链接已失效。",
 	"manage.review.title": "评价您的住宿",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "我们已收到您的登记。您可以再次提交以修改。",
 	"manage.checkin.verified": "酒店已核对您的登记。",
 	"manage.checkin.missing": "请填写姓名、出生日期、性别、国籍和证件号码。",
-	"guest.error.already_verified": "酒店已核对您的登记。如有变化请告知前台。"
+	"guest.error.already_verified": "酒店已核对您的登记。如有变化请告知前台。",
+	"reconfirm.title": "您还会来吗？",
+	"reconfirm.stay": "{room}，{from} 至 {to}",
+	"reconfirm.nights": "晚数：{count}",
+	"reconfirm.arrival": "您预计何时到达？（酒店当地时间）",
+	"reconfirm.notSure": "我还不确定",
+	"reconfirm.button": "是的，我会来",
+	"reconfirm.change": "我需要更改或取消",
+	"reconfirm.changeHelp": "请使用预订邮件中的链接更改或取消。",
+	"reconfirm.already": "您已确认。期待您的光临。",
+	"reconfirm.cancelled": "此预订已取消。",
+	"reconfirm.offline": "没有网络连接。您的信息已保存在这部手机上。",
+	"reconfirm.retry": "重试"
 }

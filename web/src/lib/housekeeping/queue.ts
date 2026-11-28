@@ -1,4 +1,4 @@
-import { ApiError } from '../api.ts';
+import { api, ApiError } from '../api.ts';
 
 /** One tap made without a connection: sent again, in the order it was made, when the connection is back. */
 export type Change = {
@@ -83,3 +83,7 @@ export function applyHolds<T extends { roomId: string; hold: string; reason: str
 	}
 	return out;
 }
+
+/** Sends one waiting change with its own id as the key, so a send that was lost on the way back is not applied twice. */
+export const sendChange = (c: Change) =>
+	c.method === 'PUT' ? api.put(c.path, c.body, c.id) : api.patch(c.path, c.body, c.id);

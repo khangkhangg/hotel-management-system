@@ -100,8 +100,6 @@
 	"guest.waitlist.title": "Complet pour ces dates ?",
 	"guest.waitlist.join": "Prévenez-moi si une chambre se libère",
 	"guest.waitlist.done": "Merci. Nous vous écrirons si une chambre se libère pour ces dates.",
-	"reconfirm.title": "Veuillez confirmer votre séjour",
-	"reconfirm.button": "Oui, je viens",
 	"reconfirm.done": "Merci. Votre séjour est confirmé.",
 	"reconfirm.invalid": "Ce lien n’est plus valable.",
 	"manage.review.title": "Évaluez votre séjour",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "Nous avons votre fiche. Vous pouvez l'envoyer de nouveau pour la modifier.",
 	"manage.checkin.verified": "L'hôtel a vérifié votre fiche.",
 	"manage.checkin.missing": "Indiquez votre nom, date de naissance, sexe, nationalité et numéro de document.",
-	"guest.error.already_verified": "L'hôtel a déjà vérifié votre fiche. Prévenez la réception si quelque chose a changé."
+	"guest.error.already_verified": "L'hôtel a déjà vérifié votre fiche. Prévenez la réception si quelque chose a changé.",
+	"reconfirm.title": "Venez-vous toujours ?",
+	"reconfirm.stay": "{room}, du {from} au {to}",
+	"reconfirm.nights": "Nuits : {count}",
+	"reconfirm.arrival": "À quelle heure pensez-vous arriver ? (heure de l'hôtel)",
+	"reconfirm.notSure": "Je ne sais pas encore",
+	"reconfirm.button": "Oui, je viens",
+	"reconfirm.change": "Je dois modifier ou annuler",
+	"reconfirm.changeHelp": "Utilisez le lien de votre e-mail de réservation pour modifier ou annuler.",
+	"reconfirm.already": "Vous avez déjà confirmé. Nous avons hâte de vous accueillir.",
+	"reconfirm.cancelled": "Cette réservation a été annulée.",
+	"reconfirm.offline": "Pas de connexion. Vos informations sont conservées sur ce téléphone.",
+	"reconfirm.retry": "Réessayer"
 }

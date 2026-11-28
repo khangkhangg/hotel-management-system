@@ -149,3 +149,11 @@ describe('an expired session', () => {
 		onUnauthorized(null);
 	});
 });
+
+describe('a change that waited on a phone', () => {
+	test('is sent again with the key it was made with, so the server applies it once', async () => {
+		replies.push(json(200, { token: 'a' }), json(200, { ok: 1 }));
+		await api.put('/api/notes/1', { text: 'x' }, 'change-7');
+		expect(header(calls[1], 'Idempotency-Key')).toBe('change-7');
+	});
+});

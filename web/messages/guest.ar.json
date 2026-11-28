@@ -104,8 +104,6 @@
 	"guest.waitlist.title": "نفدت الغرف في هذه التواريخ؟",
 	"guest.waitlist.join": "أخبرني إذا توفرت غرفة",
 	"guest.waitlist.done": "شكرًا لك. سنرسل لك بريدًا إلكترونيًا إذا توفرت غرفة في هذه التواريخ.",
-	"reconfirm.title": "يرجى تأكيد إقامتك",
-	"reconfirm.button": "نعم، سأحضر",
 	"reconfirm.done": "شكرًا لك. تم تأكيد إقامتك.",
 	"reconfirm.invalid": "هذا الرابط لم يعد صالحًا.",
 	"manage.review.title": "قيّم إقامتك",
@@ -172,5 +170,17 @@
 	"manage.checkin.received": "وصلنا تسجيلك. يمكنك إرساله مرة أخرى لتعديله.",
 	"manage.checkin.verified": "راجع الفندق تسجيلك.",
 	"manage.checkin.missing": "أدخل اسمك وتاريخ ميلادك وجنسك وجنسيتك ورقم وثيقتك.",
-	"guest.error.already_verified": "راجع الفندق تسجيلك بالفعل. أخبر مكتب الاستقبال إذا تغيّر شيء."
+	"guest.error.already_verified": "راجع الفندق تسجيلك بالفعل. أخبر مكتب الاستقبال إذا تغيّر شيء.",
+	"reconfirm.title": "هل ما زلت قادماً؟",
+	"reconfirm.stay": "{room}، من {from} إلى {to}",
+	"reconfirm.nights": "الليالي: {count}",
+	"reconfirm.arrival": "وقت الوصول المتوقع (بتوقيت الفندق)",
+	"reconfirm.notSure": "لست متأكداً بعد",
+	"reconfirm.button": "نعم، سأحضر",
+	"reconfirm.change": "أحتاج إلى التغيير أو الإلغاء",
+	"reconfirm.changeHelp": "استخدم الرابط في رسالة الحجز لتغيير الحجز أو إلغائه.",
+	"reconfirm.already": "لقد أكدت من قبل. نتطلع إلى استقبالك.",
+	"reconfirm.cancelled": "تم إلغاء هذا الحجز.",
+	"reconfirm.offline": "لا يوجد اتصال. تفاصيلك محفوظة على هذا الهاتف.",
+	"reconfirm.retry": "حاول مرة أخرى"
 }

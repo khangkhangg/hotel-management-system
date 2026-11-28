@@ -30,6 +30,5 @@ test('the yield and review screens pass the accessibility check', async ({ page 
 
 test('a guest who opens a bad reconfirm link is told it is not valid', async ({ page }) => {
 	await page.goto('/reconfirm/00000000-0000-0000-0000-000000000000/' + '0'.repeat(64));
-	await page.getByRole('button', { name: 'Yes, I am coming' }).click();
 	await expect(page.getByRole('alert')).toHaveText('This link is not valid any more.');
 });

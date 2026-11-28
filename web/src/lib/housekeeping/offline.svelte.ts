@@ -1,6 +1,6 @@
 import { api } from '../api.ts';
 import { t } from '../i18n.ts';
-import { enqueue, flush, loadQueue, saveQueue, type Change } from './queue.ts';
+import { enqueue, flush, loadQueue, saveQueue, sendChange, type Change } from './queue.ts';
 
 /**
  * What the Rooms screen knows about the connection: whether it is there, which taps are waiting,
@@ -47,7 +47,7 @@ class Offline {
 		if (this.syncing || this.queue.length === 0) return;
 		this.syncing = true;
 		const total = this.queue.length;
-		const r = await flush(this.queue, (c) => (c.method === 'PUT' ? api.put(c.path, c.body) : api.patch(c.path, c.body)));
+		const r = await flush(this.queue, sendChange);
 		this.queue = r.left;
 		saveQueue(this.queue, this.#user);
 		this.syncing = false;
