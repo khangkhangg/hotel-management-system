@@ -42,7 +42,7 @@ test('an owner reads revenue by source, changes the period and opens a source', 
 	await expect(page.getByText(/Compared with/)).toBeVisible();
 
 	// The chart names its lines and gives a point as a button.
-	await expect(page.getByRole('img', { name: 'Share of revenue by month' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Share of revenue by month' })).toBeVisible();
 
 	await table.getByRole('button', { name: /Details Booking.com/ }).click();
 	const panel = page.getByRole('dialog', { name: 'Booking.com' });

@@ -79,9 +79,9 @@ test('a revenue manager sets rates and sees the grid', async ({ page }) => {
 	// The manager sets a price for the next three days.
 	await page.getByRole('button', { name: 'Set rates' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Set rates' });
-	await dialog.getByLabel('Price per night').fill('130');
+	await dialog.getByRole('textbox').first().fill('130');
 	await dialog.getByRole('button', { name: 'Save rates' }).click();
-	await expect(page.getByText(/Rates saved|Saved\./)).toBeVisible();
+	await expect(page.getByText(/Prices changed on/)).toBeVisible();
 	await expect(page.getByRole('row').nth(1)).toContainText('₫130');
 });
 
