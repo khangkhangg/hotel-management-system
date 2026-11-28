@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -9,6 +10,7 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -29,6 +31,17 @@
 
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
 	const canReopen = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	let reopening = $state(false);
+	let reason = $state('');
+
+	async function reopen(e: SubmitEvent) {
+		e.preventDefault();
+		await send('/api/end-of-day/reopen', { day, reason: reason.trim() }, t('endOfDay.reopened'));
+		if (!message) {
+			reopening = false;
+			reason = '';
+		}
+	}
 
 	let day = $state(session.today);
 	let data = $state<Day | null>(null);
@@ -136,7 +149,7 @@
 			<p class="muted">{t('endOfDay.closedBy', { name: data.close.closedBy || '-', time: time(data.close.closedAt) })} {t('endOfDay.closedLock')}</p>
 			{#if data.close.note}<p>{data.close.note}</p>{/if}
 			{#if canReopen}
-				<div class="actions"><Button variant="secondary" disabled={busy} onclick={() => send('/api/end-of-day/reopen', { day }, t('endOfDay.reopened'))}>{t('endOfDay.reopen')}</Button></div>
+				<div class="actions"><Button variant="secondary" disabled={busy} onclick={() => (reopening = true)}>{t('endOfDay.reopen')}</Button></div>
 			{/if}
 		{:else}
 			{#if data.pendingRefunds}
@@ -164,6 +177,17 @@
 	</Section>
 {/if}
 
+<SidePanel title={t('endOfDay.reopenTitle', { day: formatDay(day) })} bind:open={reopening}>
+	<form id="reopen-form" class="panel" onsubmit={reopen}>
+		<Field label={t('endOfDay.reopenReason')} bind:value={reason} />
+		<p class="muted">{t('endOfDay.reopenEffect')}</p>
+		{#if message}<p class="short" role="alert">{message}</p>{/if}
+	</form>
+	{#snippet actions()}
+		<Button type="submit" form="reopen-form" disabled={busy || !reason.trim()}>{t('endOfDay.reopenSend')}</Button>
+	{/snippet}
+</SidePanel>
+
 <style>
 	.tiles {
 		display: grid;
@@ -179,6 +203,12 @@
 	.range {
 		max-inline-size: var(--field-min);
 	}
+	.panel {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+
 	.count {
 		display: flex;
 		flex-direction: column;

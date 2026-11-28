@@ -6,11 +6,15 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import { session } from '#lib/session.svelte.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Invoice = {
 		number: number;
-		status: 'issued' | 'voided';
+		status: 'issued' | 'voided' | 'fixed'; replacedBy: number;
 		buyerName: string;
 		buyerTaxCode: string;
 		buyerAddress: string;
@@ -43,6 +47,43 @@
 		void load();
 	});
 
+	const canFix = $derived(
+		inv?.status === 'issued' && (session.effectiveRole === 'owner' || session.effectiveRole === 'manager')
+	);
+	let fixing = $state(false);
+	let saving = $state(false);
+	let manual = $state(true);
+	let fix = $state({ buyerName: '', buyerTaxCode: '', buyerAddress: '', externalNumber: '', externalSeries: '' });
+	const ready = $derived(fix.buyerName.trim() !== '' && (!manual || fix.externalNumber.trim() !== ''));
+
+	async function openFix() {
+		if (!inv) return;
+		message = '';
+		fix = { buyerName: inv.buyerName, buyerTaxCode: inv.buyerTaxCode, buyerAddress: inv.buyerAddress, externalNumber: '', externalSeries: '' };
+		try {
+			manual = (await api.get<{ provider: string }>('/api/invoice-settings')).provider === 'manual';
+			fixing = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function saveFix(event: SubmitEvent) {
+		event.preventDefault();
+		saving = true;
+		message = '';
+		try {
+			await api.post(`/api/invoices/${page.params.id}/fix`, fix);
+			fixing = false;
+			toasts.show(t('invoices.fixed'));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
 	const money = (n: number) => formatMoney(n, inv?.currency ?? 'USD');
 </script>
 
@@ -54,12 +95,16 @@
 		<div class="bar">
 			<Button href="/money/invoices" variant="secondary">{t('invoices.back')}</Button>
 			<Button onclick={() => window.print()}>{t('invoice.print')}</Button>
+			{#if canFix}<Button variant="secondary" onclick={openFix}>{t('invoices.fix')}</Button>{/if}
 		</div>
+		{#if message && !fixing}<p class="notice danger" role="alert">{message}</p>{/if}
 		<article class="sheet">
 			<header>
 				<h1>{t('invoices.printTitle')} {String(inv.number).padStart(6, '0')}</h1>
 				{#if inv.status === 'voided'}<StatusBadge tone="danger">{t('invoices.status.voided')}</StatusBadge>{/if}
+				{#if inv.status === 'fixed'}<StatusBadge tone="neutral">{t('invoices.status.fixed')}</StatusBadge>{/if}
 			</header>
+			{#if inv.status === 'fixed'}<p>{t('invoices.replacedBy', { number: String(inv.replacedBy).padStart(6, '0') })}</p>{/if}
 			{#if inv.status === 'voided'}<p>{t('invoices.voidReason', { reason: inv.voidReason })}</p>{/if}
 			<dl class="facts">
 				<dt>{t('invoices.col.issued')}</dt>
@@ -109,6 +154,23 @@
 				</tfoot>
 			</table>
 		</article>
+
+	<SidePanel title={t('invoices.fix')} bind:open={fixing}>
+		<form id="fix-form" class="form" onsubmit={saveFix}>
+			<p class="muted">{t('invoices.fixNote', { number: String(inv.number).padStart(6, '0') })}</p>
+			<Field label={t('invoice.buyerName')} bind:value={fix.buyerName} autocomplete="organization" />
+			<Field label={t('invoice.buyerTaxCode')} bind:value={fix.buyerTaxCode} inputmode="numeric" />
+			<Field label={t('invoice.buyerAddress')} bind:value={fix.buyerAddress} autocomplete="street-address" />
+			{#if manual}
+				<Field label={t('invoice.providerNumber')} bind:value={fix.externalNumber} inputmode="numeric" />
+				<Field label={t('invoice.series')} bind:value={fix.externalSeries} />
+			{/if}
+			{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+		</form>
+		{#snippet actions()}
+			<Button type="submit" form="fix-form" disabled={!ready || saving}>{t('invoices.fixSend')}</Button>
+		{/snippet}
+	</SidePanel>
 {/if}
 
 <style>
@@ -121,6 +183,17 @@
 	h2 {
 		margin: 0;
 	}
+	.form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+
+	.muted {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+
 	.bar {
 		display: flex;
 		flex-wrap: wrap;

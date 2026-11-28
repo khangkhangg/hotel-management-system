@@ -18,7 +18,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Row = { id: string; number: number; status: 'issued' | 'voided'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
+	type Row = { id: string; number: number; status: 'issued' | 'voided' | 'fixed'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
 
 	let q = $state('');
 	let term = $state('');
@@ -95,7 +95,8 @@
 	options={[
 		{ id: '', label: t('invoices.status.all') },
 		{ id: 'issued', label: t('invoices.status.issued') },
-		{ id: 'voided', label: t('invoices.status.voided') }
+		{ id: 'voided', label: t('invoices.status.voided') },
+			{ id: 'fixed', label: t('invoices.status.fixed') }
 	]}
 	bind:value={status}
 />
