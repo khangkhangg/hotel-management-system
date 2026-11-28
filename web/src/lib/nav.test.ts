@@ -207,3 +207,9 @@ describe('team', () => {
 		expect(tabsFor('manager', '/team').map((x) => x.label)).toEqual(['Now', 'Schedule', 'Time off']);
 	});
 });
+
+describe('menu and access agree', () => {
+	test('every menu item opens for the role that has it', () => {
+		for (const role of roles) for (const i of itemsFor(role)) expect(allowed(role, i.href), `${role}: ${i.href}`).toBe(true);
+	});
+});

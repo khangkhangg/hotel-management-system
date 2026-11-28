@@ -476,3 +476,39 @@ test('on a phone the owner still reads the hotel name in the top bar', async ({ 
 	await expect(name).toBeVisible();
 	await expect.poll(async () => (await name.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(64);
 });
+
+test('the bell panel fits inside a 390 px phone', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	await page.getByRole('button', { name: /^Notifications/ }).click();
+	const box = await page.getByRole('region', { name: 'Notifications' }).boundingBox();
+	expect(box!.x).toBeGreaterThanOrEqual(0);
+	expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('Esc closes the phone menu sheet and focus returns to the Menu button', async ({ page }) => {
+	await loginAs(page, 'tuan@hotel.com');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	const menu = page.getByRole('button', { name: 'Menu', exact: true });
+	await menu.click();
+	await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+	await expect(menu).toBeFocused();
+});
+
+for (const [email, name] of [['tuan@hotel.com', 'housekeeping'], ['rita@hotel.com', 'revenue']]) {
+	test(`every ${name} rail link opens a screen that role may see`, async ({ page }) => {
+		await loginAs(page, email);
+		await page.setViewportSize({ width: 744, height: 900 });
+		await page.goto('/');
+		const hrefs = await page.locator('aside.sidebar nav[aria-label="Main"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+		for (const href of hrefs) {
+			await page.goto(href);
+			await expect(page.getByText(/^You cannot open /)).toHaveCount(0);
+		}
+	});
+}
