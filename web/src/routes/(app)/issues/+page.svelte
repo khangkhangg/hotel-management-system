@@ -9,6 +9,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { changedText } from '#lib/housekeeping/changed.ts';
 	import Field from '#lib/ui/Field.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -35,6 +36,7 @@
 	let closing = $state<Ticket | null>(null);
 	let closeOpen = $state(false);
 	let resolution = $state('');
+	let closeNotice = $state('');
 
 	const canWrite = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager' || session.effectiveRole === 'housekeeping');
 
@@ -97,12 +99,17 @@
 		event.preventDefault();
 		message = '';
 		try {
-			await api.patch(`/api/maintenance-tickets/${closing!.id}`, { status: 'done', resolution });
+			await api.patch(`/api/maintenance-tickets/${closing!.id}`, { status: 'done', resolution, expected: closing!.status });
 			closeOpen = false;
 			resolution = '';
 			await load();
 		} catch (e) {
-			message = errorText(e);
+			const lost = changedText(e, resolution.trim() !== '');
+			if (!lost) return void (message = errorText(e));
+			closeNotice = lost; // the panel stays open with what was typed
+			const id = closing!.id;
+			await load();
+			closing = tickets.find((x) => x.id === id) ?? closing;
 		}
 	}
 </script>
@@ -124,7 +131,7 @@
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
-				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
+				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			{:else}
 				{column.value(ticket)}
 			{/if}
@@ -160,6 +167,7 @@
 
 <SidePanel title={t('issues.closeTitle', { room: closing?.roomNumber ?? '' })} bind:open={closeOpen}>
 	<form id="close-form" class="stack" onsubmit={close}>
+			{#if closeNotice}<p class="notice danger" role="alert">{closeNotice}</p>{/if}
 		<Field label={t('issues.resolution')} bind:value={resolution} />
 	</form>
 	{#snippet actions()}

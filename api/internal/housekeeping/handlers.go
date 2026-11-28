@@ -158,6 +158,7 @@ func (h *handler) patchTask(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Status     *string `json:"status"`
 		AssignedTo *string `json:"assignedTo"`
+		Expected   *string `json:"expected"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -181,6 +182,9 @@ func (h *handler) patchTask(w http.ResponseWriter, r *http.Request) {
 		var before string
 		if err := tx.QueryRow(ctx, `select room_id, status from housekeeping_task where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&roomID, &before); err != nil {
 			return ErrNotFound
+		}
+		if in.Expected != nil && *in.Expected != before {
+			return newChanged(ctx, tx, a.OrgID, "room", roomID, "housekeeping.task", "changed", before, "")
 		}
 		if in.Status != nil {
 			var done *time.Time

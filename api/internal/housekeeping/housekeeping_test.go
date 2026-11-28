@@ -251,6 +251,13 @@ func TestSecondSaveKeepsTypingAndNamesEditor(t *testing.T) {
 	h.keeper.Do("PATCH", "/api/rooms/"+room+"/status", &h.prop, `{"status":"clean","expected":"dirty"}`).Want(t, 409, "changed", h.mgr.Name, `"current":"inspect"`)
 	h.keeper.Do("PATCH", "/api/rooms/"+room+"/status", &h.prop, `{"status":"clean","expected":"inspect"}`).Want(t, 204)
 
+	res := h.stay("101")
+	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, "").Want(t, 204)
+	task := h.tasks(h.keeper)[0].ID
+	h.keeper.Do("PATCH", "/api/housekeeping/tasks/"+task, &h.prop, `{"status":"in_progress"}`).Want(t, 204)
+	h.mgr.Do("PATCH", "/api/housekeeping/tasks/"+task, &h.prop, `{"status":"in_progress","expected":"todo"}`).Want(t, 409, "changed", h.keeper.Name, `"current":"in_progress"`)
+	h.mgr.Do("PATCH", "/api/housekeeping/tasks/"+task, &h.prop, `{"status":"done","expected":"in_progress"}`).Want(t, 204)
+
 	id := idOf(t, h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Tap drips"}`, room)).Want(t, 201))
 	h.mgr.Do("PATCH", "/api/maintenance-tickets/"+id, &h.prop, `{"status":"done","resolution":"New washer"}`).Want(t, 204)
 	h.keeper.Do("PATCH", "/api/maintenance-tickets/"+id, &h.prop, `{"status":"in_progress","expected":"open"}`).Want(t, 409, "already_closed", h.mgr.Name, "New washer")

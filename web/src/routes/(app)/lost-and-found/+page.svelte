@@ -5,6 +5,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { changedText } from '#lib/housekeeping/changed.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -33,6 +34,7 @@
 	let message = $state('');
 	let loaded = $state(false);
 	let busy = $state(false);
+	let notice = $state('');
 
 	async function load() {
 		message = '';
@@ -56,7 +58,12 @@
 			await load();
 			toasts.show(done);
 		} catch (e) {
-			message = errorText(e);
+			const lost = changedText(e, ownerName.trim() !== '' || ownerContact.trim() !== '');
+			if (!lost) message = errorText(e);
+			else {
+				notice = lost; // the hand over panel stays open with what was typed
+				await load().catch(() => {});
+			}
 		} finally {
 			busy = false;
 		}
@@ -80,14 +87,15 @@
 			closing = null;
 		}, status === 'returned' ? t('lost.returned') : t('lost.discarded'));
 
-	const columns = [
+	// Who the guest is stays with the desk and the managers; housekeeping sees the item only.
+	const columns = $derived([
 		{ id: 'item', label: t('lost.col.item'), value: (i: Item) => i.description, priority: 'main' as const },
 		{ id: 'place', label: t('lost.col.place'), value: (i: Item) => i.location, priority: 'detail' as const },
 		{ id: 'where', label: t('lost.col.where'), value: (i: Item) => formatDay(i.foundOn), priority: 'extra' as const },
 		{ id: 'owner', label: t('lost.col.owner'), value: (i: Item) => i.ownerName, priority: 'extra' as const },
 		{ id: 'status', label: t('lost.col.status'), value: (i: Item) => t(`lost.status.${i.status}`), priority: 'status' as const },
 		{ id: 'actions', label: t('lost.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
-	];
+	].filter((c) => !(c.id === 'owner' && session.role === 'housekeeping')));
 </script>
 
 <svelte:head><title>{t('lost.title')} · {t('app.name')}</title></svelte:head>
@@ -104,7 +112,7 @@
 			<StatusBadge tone={i.status === 'stored' ? 'warning' : i.status === 'returned' ? 'success' : 'neutral'}>{column.value(i)}</StatusBadge>
 		{:else if column.id === 'actions'}
 			{#if i.status === 'stored' && canEdit}
-				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (ownerName = ''), (ownerContact = ''))}>{t('lost.handOver')}</Button>
+				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerName = ''), (ownerContact = ''))}>{t('lost.handOver')}</Button>
 			{/if}
 		{:else if column.id === 'item'}
 			<strong>{i.description}</strong>
@@ -136,6 +144,7 @@
 {#if closing}
 	{@const item = closing}
 	<SidePanel title={t('lost.handOverTitle', { item: item.description })} open={true} dirty={ownerName !== '' || ownerContact !== ''} onclose={() => (closing = null)}>
+		{#if notice}<p class="notice danger" role="alert">{notice}</p>{/if}
 		<FormGrid>
 			<Field label={t('lost.ownerName')} bind:value={ownerName} />
 			<Field label={t('lost.ownerContact')} bind:value={ownerContact} />

@@ -1,0 +1,51 @@
+# Wave 2 task 4: Rooms, Issues, Lost and found, Inspection
+
+Boards live in `scratchpad/boards` (`Rooms-*`, `Issues-*`, `Lost-*`, `Inspection-*`). Facts win: `docs/specs/wave2-facts.md`.
+Status words: **Built** (done and tested in this task), **Had** (the app already showed it, not re-checked pixel by pixel), **Open** (not built yet).
+
+## Rules this task pins (Review Focus 4)
+
+| Rule | Where | Status |
+| --- | --- | --- |
+| Second save names who changed the row and keeps the typing | Room status, cleaning task, hold, issue close, lost item hand over | Built (API 409 `changed` / `already_closed` with `changedBy`, `at`, `current`; screens show it) |
+| Housekeeping never sees guest names or contacts | Lost and found list | Built (API blanks them, Owner column hidden) |
+| Rate and roster rows | Rates, Staff | Open (Task 8 and Task 10 sweep) |
+
+## Rooms (33 boards)
+
+| Board | Status | Note |
+| --- | --- | --- |
+| Rooms-manager, -tablet, -phone, -loading, -empty, -error, -noaccess | Had | By room and By person lists, side panel, empty and error states |
+| Rooms-manager-changed (conflict) | Built | Alert names the person; list reloads to the new state |
+| Rooms-manager-room-panel, -move-panel | Had in part | Room side panel and Assign exist; the panel layout of the board is Open |
+| Rooms-manager-applied, -no-plan, -limit, -sick, -guest-late, -360, -frontdesk | Open | Needs the plan block (Today's plan, Apply plan, work limit, sick cleaner, at risk) on this screen; `/api/team/now` and `/api/team/rooms/{id}/order` already serve the data |
+| Rooms-phone-390, -vi, -nothing, -loading, -error, -offline, -signin-queued | Had | Phone cards, offline banner and queue exist |
+| Rooms-phone-refused-sync | Had | A refused queued change is dropped and reported |
+| Rooms-phone-changed | Built | Same conflict text as the manager screen |
+| Rooms-phone-alldone, -cleaning, -found, -request, -guest-in, -sentback, -problem | Open | Request, guest in the room, sent back from inspection and Found item states are not drawn as on the boards |
+
+## Issues (15 boards)
+
+| Board | Status | Note |
+| --- | --- | --- |
+| Issues, -tablet, -phone, -loading, -empty, -error, -report | Had | List, new problem panel, photo |
+| Issues-clash | Had in part | Clash count shows in a toast; the board's clash panel with "Move him first" is Open |
+| Issues-panel, -fixed | Had | Mark fixed panel |
+| Issues-fixed conflict | Built | Panel stays open, names the person, keeps the typed fix |
+| Issues-housekeeping, -frontdesk, -hold, -stop-tonight, -escalated | Open | Hold, Stop selling tonight, escalation to the owner and "Waiting for you" are not built |
+
+## Lost and found (15 boards)
+
+| Board | Status | Note |
+| --- | --- | --- |
+| Lost, -tablet, -loading, -empty, -error, -write, -panel | Had | List, log and hand over |
+| Lost-housekeeping | Built | No guest names or contacts |
+| Lost hand over conflict | Built | Panel stays open and names the person |
+| Lost-log, -police, -giveback, -receive, -keep-passed, -search-none | Open | Keep until, valuable (90 days), police record number, search and "Keep date passed" are not built |
+
+## Inspection (10 boards)
+
+| Board | Status | Note |
+| --- | --- | --- |
+| Inspection-sheet, -list, -sendback, -empty, -setting | Had in part | Five-point sheet and send back exist; photo, "Fixed it myself" and "adds 15 min" are Open |
+| Inspection-offline, -second, -frontdesk, -desk-panel, -fixed-myself | Open | Offline sheet, second inspector, front desk view |
