@@ -34,8 +34,23 @@ Status: 2026-11-27. Design: the Smart Prices canvas (74 boards) and the written 
 | extras-channel | Extra price and cost per channel, hide per channel, packages in rate plans, folio price at time of sale, Extras screen | 0220 to 0229 | Extras boards |
 | promo-yield | Codes tied to source or seller, caps, scheduled status, usage records, Promo screen; yield rule backtest and rule panel, Yield screen | 0230 to 0239 | Promo, Yield boards |
 
-## Wave 2 designs (in progress): the app shell (sidebar menu and header, by role and device), Today, Calendar, Inbox, Reviews, Risk, Rooms, Issues, Lost and found, Guests, Group, Messages, Money (Payments, Invoices, End of day, Payouts, Rate plans), Setup, guest-facing pages. The shell design feeds back into every wave 1 board and every unit above (the units build with the current shell and adopt the new one when it lands). Each gets the same pipeline (design, critic, mockup, build) and its own build units with migrations from 0240.
+## Wave 2 designs: 638 boards, built by `docs/superpowers/plans/2026-11-28-wave-2-screens.md`
 
+The boards are in `docs/mockups/wave2-boards.zip`, indexed in `docs/specs/wave2/README.md`. Demo numbers come from `docs/specs/wave2-facts.md`. Each unit writes its gap table first, then tests, then code. Migrations start at 0240, ten numbers per unit.
+
+| Unit | Scope | Migrations | Boards |
+| --- | --- | --- | --- |
+| 0 base | One leave record owned by duty; real duty roster in the e2e demo | none | none |
+| 1 shell | App shell, sign-in, sign-up, reset, invite | 0240 to 0249 | Shell, Sign-in, Sign-up, Reset, Invite |
+| 2 stay | Stay panel and New booking | 0250 to 0259 | Stay, New booking |
+| 3 today | Today and Calendar | 0260 to 0269 | Today, Calendar |
+| 4 rooms | Rooms, Issues, Lost and found, Inspection | 0270 to 0279 | Rooms, Issues, Lost, Inspection |
+| 5 inbox | Inbox, Messages, Reviews, Risk, Reconfirm, offline queue | 0280 to 0289 | Inbox, Messages, Reviews, Risk, Reconfirm |
+| 6 guests | Guests, Guest profile, Group, Registration | 0290 to 0299 | Guests, Guest profile, Group, Registration |
+| 7 money | Payments, Payouts, End of day, Invoices, Invoicing, Invoice print | 0300 to 0309 | Money boards |
+| 8 setup | Checklist, Hotel rules, Branding, Staff, Connections, Sync log, Activity, Rate plans, Site content, Mini-site | 0310 to 0329 | Setup boards |
+| 9 guest pages | Book online, Manage booking, Mini-site guest states | 0330 to 0339 | Book, Manage, Mini-site |
+| 10 hardening | Sweeps, wave 1 board refresh, closing audit | none | all |
 ## Merge order and risks
 
 1. Merge units one at a time into `milestone-2-core-pms`, running the full Go and web suites after each.
