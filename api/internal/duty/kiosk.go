@@ -433,8 +433,7 @@ func (h *handler) leaveAsk(w http.ResponseWriter, r *http.Request) {
 		if day.Before(today) || day.After(today.AddDate(1, 0, 0)) {
 			return refuse(http.StatusBadRequest, "bad_request", "Choose a day from today up to a year ahead.")
 		}
-		_, err := tx.Exec(r.Context(), `insert into duty_leave_ask (id, organization_id, property_id, user_id, day, half_day, reason) values ($1, $2, $3, $4, $5, $6, $7)`,
-			ids.New(), a.OrgID, a.PropertyID, a.UserID, day, in.HalfDay, strings.TrimSpace(in.Reason))
+		_, err := AskLeave(r.Context(), tx, a, in.Day, in.Day, strings.TrimSpace(in.Reason), in.HalfDay, now)
 		return err
 	}) {
 		return
@@ -449,7 +448,7 @@ func (h *handler) leaveList(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []LeaveAsk{}
 	if !h.run(w, r, a, func(tx pgx.Tx, _ time.Time) error {
-		rows, err := tx.Query(r.Context(), `select id, to_char(day, 'YYYY-MM-DD'), half_day, reason, state from duty_leave_ask
+		rows, err := tx.Query(r.Context(), `select id, first_day::text, half_day, note, case state when 'asked' then 'pending' else state end from schedule_leave
 			where user_id = $1 order by created_at desc limit 20`, a.UserID)
 		if err != nil {
 			return err
@@ -467,4 +466,15 @@ func (h *handler) leaveList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// AskLeave stores a leave request. It is the one place leave is written: the phone and the schedule both call it.
+func AskLeave(ctx context.Context, tx pgx.Tx, a access.Actor, first, last, note string, half bool, now time.Time) (uuid.UUID, error) {
+	id := ids.New()
+	if _, err := tx.Exec(ctx, `insert into schedule_leave (id, organization_id, property_id, user_id, first_day, last_day, note, half_day, created_at)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, a.OrgID, a.PropertyID, a.UserID, first, last, note, half, now); err != nil {
+		return uuid.Nil, err
+	}
+	return id, audit.Record(ctx, tx, audit.Entry{Action: "schedule.leave.asked", TargetType: "leave", TargetID: id, TargetLabel: first,
+		After: map[string]any{"firstDay": first, "lastDay": last, "note": note, "halfDay": half}})
 }

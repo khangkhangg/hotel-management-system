@@ -11,6 +11,7 @@ import (
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/duty"
 	"hotelpms/api/internal/ids"
 )
 
@@ -71,12 +72,12 @@ func (h *handler) askLeave(w http.ResponseWriter, r *http.Request) {
 		if !validDay(in.FirstDay) || !validDay(in.LastDay) || in.LastDay < in.FirstDay {
 			return nil, bad("Give the first and last day off as YYYY-MM-DD, the last on or after the first.")
 		}
-		l := Leave{ID: ids.New(), UserID: a.UserID, FirstDay: in.FirstDay, LastDay: in.LastDay, Note: strings.TrimSpace(in.Note), State: "asked"}
-		if _, err := tx.Exec(ctx, `insert into schedule_leave (id, organization_id, property_id, user_id, first_day, last_day, note, created_at)
-			values ($1, $2, $3, $4, $5, $6, $7, $8)`, l.ID, a.OrgID, a.PropertyID, l.UserID, l.FirstDay, l.LastDay, l.Note, h.Clock()); err != nil {
+		note := strings.TrimSpace(in.Note)
+		id, err := duty.AskLeave(ctx, tx, a, in.FirstDay, in.LastDay, note, false, h.Clock())
+		if err != nil {
 			return nil, err
 		}
-		return l, audit.Record(ctx, tx, audit.Entry{Action: "schedule.leave.asked", TargetType: "leave", TargetID: l.ID, TargetLabel: l.FirstDay, After: l})
+		return Leave{ID: id, UserID: a.UserID, FirstDay: in.FirstDay, LastDay: in.LastDay, Note: note, State: "asked"}, nil
 	})
 }
 
