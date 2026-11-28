@@ -25,7 +25,7 @@
 </script>
 
 <div class="chart">
-	<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label={label}>
+	<svg viewBox="0 0 {W} {H}" width="100%" role="group" aria-label={label}>
 		{#each grid as g}
 			<line x1={left} x2={W - right} y1={y(g)} y2={y(g)} stroke="var(--color-divider)" />
 		{/each}
@@ -44,9 +44,9 @@
 		{#each lines as l (l.id)}
 			{#each l.values as v, i}
 				<!-- a point is a button with a 24 px target around a small dot -->
-				<g role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" class="point" class:on={picked?.[0] === l.id && picked[1] === i} onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])}>
-					<circle cx={x(i)} cy={y(v)} r="12" fill="transparent" />
-					<circle cx={x(i)} cy={y(v)} r="3" class="dot" stroke={stroke(l)} />
+				<g class="point" class:on={picked?.[0] === l.id && picked[1] === i}>
+					<circle class="hit" role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" cx={x(i)} cy={y(v)} r="12" fill="transparent" onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])} />
+					<circle cx={x(i)} cy={y(v)} r="3" class="dot" stroke={stroke(l)} pointer-events="none" />
 				</g>
 			{/each}
 		{/each}
@@ -88,7 +88,10 @@
 	.point.on .dot {
 		fill: var(--color-ink);
 	}
-	.point:focus-visible {
+	.hit {
+		cursor: pointer;
+	}
+	.hit:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 	}
 	.readout {
