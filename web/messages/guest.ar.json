@@ -182,5 +182,20 @@
 	"reconfirm.already": "لقد أكدت من قبل. نتطلع إلى استقبالك.",
 	"reconfirm.cancelled": "تم إلغاء هذا الحجز.",
 	"reconfirm.offline": "لا يوجد اتصال. تفاصيلك محفوظة على هذا الهاتف.",
-	"reconfirm.retry": "حاول مرة أخرى"
+	"reconfirm.retry": "حاول مرة أخرى",
+
+	"guest.skip": "انتقل إلى المحتوى",
+	"guest.legal.tax": "رقم التسجيل {code}",
+	"guest.back": "العودة إلى الغرف",
+	"guest.offline": "لا يوجد اتصال. بياناتك محفوظة على هذا الهاتف.",
+	"guest.tryAgain": "حاول مرة أخرى",
+	"guest.nextDates": "عرض أقرب التواريخ المتاحة",
+	"guest.copy": "نسخ",
+	"guest.copied": "تم النسخ",
+	"guest.done.sent": "أرسلنا هذا إلى {email}.",
+	"guest.done.cancelled": "ملغى",
+	"guest.done.released": "أفرجنا عن الغرفة لأن الدفع لم يصل.",
+	"guest.done.again": "احجز مرة أخرى",
+	"manage.summary": "الإجمالي {total}. المدفوع {paid}. المتبقي {due}.",
+	"manage.payBy": "ادفع {amount} قبل {time}."
 }

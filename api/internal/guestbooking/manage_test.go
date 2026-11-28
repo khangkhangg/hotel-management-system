@@ -42,6 +42,8 @@ type view struct {
 	Status      string
 	Cancellable bool
 	Paid        int64
+	Total       int64
+	Due         int64
 	Refund      int64
 	Penalty     int64
 }
@@ -85,6 +87,21 @@ func TestTheLinkShowsTheBookingAndWhatCancellingWouldGive(t *testing.T) {
 	h.view(t, h.w.OrgA.String()+".wrongsecret", 404)
 	h.w.Advance(2 * time.Hour)
 	h.view(t, token, 404)
+}
+
+// The page says what the stay costs, what is paid and what is still to pay.
+func TestTheLinkShowsWhatIsStillToPay(t *testing.T) {
+	h := newHotel(t, 2)
+	paid := h.paidCard(t, "2026-12-10", "2026-12-12")
+	v := h.view(t, h.link(t, paid.Code, "mai@hotel.com"), 200)
+	if v.Total != paid.Total || v.Paid != paid.Total || v.Due != 0 {
+		t.Fatalf("paid by card: %+v", v)
+	}
+	m := h.book(t, "hotel", "2026-12-14", "2026-12-15")
+	v = h.view(t, h.link(t, m.Code, "mai@hotel.com"), 200)
+	if v.Total != m.Total || v.Paid != 0 || v.Due != m.Total {
+		t.Fatalf("pay at the hotel: %+v", v)
+	}
 }
 
 func TestCancellingInsideThePolicyRefundsTheCardThroughTheProvider(t *testing.T) {

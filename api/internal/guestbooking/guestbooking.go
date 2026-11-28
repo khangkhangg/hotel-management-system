@@ -265,10 +265,14 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Extras        []extraOut         `json:"extras"`
 		Site          siteprofile.Public `json:"site"`
 		Reviews       reviewsOut         `json:"reviews"`
+		Legal         legalOut           `json:"legal"`
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent); err != nil {
 			return err
 		}
 		var err error
@@ -311,17 +315,25 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 		// the same price the desk charges a stay that came through the hotel's own page
-	list, err := extras.ListFor(ctx, tx, prop, "website", false, false)
-	for _, x := range list {
-		out.Extras = append(out.Extras, extraOut{ID: x.ID, Name: x.Name, Kind: x.Kind, Unit: x.Unit, Price: x.Price})
-	}
-	return err
+		list, err := extras.ListFor(ctx, tx, prop, "website", false, false)
+		for _, x := range list {
+			out.Extras = append(out.Extras, extraOut{ID: x.ID, Name: x.Name, Kind: x.Kind, Unit: x.Unit, Price: x.Price})
+		}
+		return err
 	})
 	if err != nil {
 		httpx.InternalError(w, err)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// legalOut is the seller line the law wants under every public page.
+type legalOut struct {
+	Name       string `json:"name"`
+	TaxCode    string `json:"taxCode"`
+	Address    string `json:"address"`
+	VATPercent int    `json:"vatPercent"`
 }
 
 type extraReq struct {

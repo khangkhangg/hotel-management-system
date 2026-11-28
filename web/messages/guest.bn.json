@@ -174,5 +174,20 @@
 	"reconfirm.already": "আপনি আগেই নিশ্চিত করেছেন। আপনার অপেক্ষায় আছি।",
 	"reconfirm.cancelled": "এই বুকিং বাতিল করা হয়েছে।",
 	"reconfirm.offline": "সংযোগ নেই। আপনার তথ্য এই ফোনে রাখা আছে।",
-	"reconfirm.retry": "আবার চেষ্টা করুন"
+	"reconfirm.retry": "আবার চেষ্টা করুন",
+
+	"guest.skip": "মূল বিষয়বস্তুতে যান",
+	"guest.legal.tax": "নিবন্ধন নম্বর {code}",
+	"guest.back": "ঘরের তালিকায় ফিরুন",
+	"guest.offline": "ইন্টারনেট সংযোগ নেই। আপনার তথ্য এই ফোনে রাখা আছে।",
+	"guest.tryAgain": "আবার চেষ্টা করুন",
+	"guest.nextDates": "পরবর্তী খালি তারিখ দেখুন",
+	"guest.copy": "কপি করুন",
+	"guest.copied": "কপি হয়েছে",
+	"guest.done.sent": "আমরা এটি {email} ঠিকানায় পাঠিয়েছি।",
+	"guest.done.cancelled": "বাতিল",
+	"guest.done.released": "পেমেন্ট না আসায় আমরা ঘরটি ছেড়ে দিয়েছি।",
+	"guest.done.again": "আবার বুক করুন",
+	"manage.summary": "মোট {total}। পরিশোধিত {paid}। বাকি {due}।",
+	"manage.payBy": "{time}-এর মধ্যে {amount} পরিশোধ করুন।"
 }

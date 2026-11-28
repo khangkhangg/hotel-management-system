@@ -1323,3 +1323,19 @@ Go: `TestEditingTheGridSetsMinimumStayForOneNightAndARange`, `TestManagerRespons
 
 ### Not done
 The other Setup families in `docs/specs/wave2/setup.md` are open, including `TestRulesCountryNeedsVerifiedPack`, the state specs for every Setup page and the Staff and Connections dialogs.
+## Wave 2 task 9: Guest pages (Book online, Manage booking, Mini-site)
+
+### Changed
+- Every guest page ends with the hotel's legal name, registration no. and address, taken from its invoice details. The line is left out until the hotel fills them in.
+- Every guest page has a "Skip to content" link.
+- A booking that cannot reach the server keeps the typed details and says "No connection. Your details are kept on this phone." with Try again. Same on Manage.
+- When the last room is taken, the rooms are searched again, the message is an alert, and "See the next free dates" moves the stay one night on.
+- The confirmation says where the email went, copies the code, and a booking that was let go shows "cancelled", the reason and Book again (with a new booking key, so the server does not answer with the old booking).
+- Manage says "Total, Paid, Still to pay" and, for a transfer, "Pay X by time". It follows `?lang=` and sets the page direction.
+- All ten guest languages are offered (decision 2026-11-27). They are machine drafts. Layouts hold in Arabic and Urdu (right to left) at 320, 390, 744 and 1280.
+
+### Checked
+Go: `TestHoldExpiryReleasesInventoryOnce` (passed on the first run, the code already did this), `TestThePublicPageGivesTheLegalDetailsAndVatRate` and `TestTheLinkShowsWhatIsStillToPay` (both failed first). Playwright `guest-pages` (15 specs, all failed first): 10 languages x 4 widths x two steps with axe, no sideways scroll and 44 px controls.
+
+### Not done
+See `docs/specs/wave2/guest-pages.md`: room facts, child ages, two rooms, seller price, a hold before booking, VAT lines and Tet VAT, per-field Copy and QR on transfer, change email, panels on Manage, Booking.com booking state, photo viewer, machine draft label.

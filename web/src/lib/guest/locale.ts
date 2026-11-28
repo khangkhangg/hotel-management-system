@@ -14,18 +14,18 @@ export type Locale = { code: string; name: string; dir: 'ltr' | 'rtl'; reviewed:
 
 export const locales: Locale[] = [
 	{ code: 'en', name: 'English', dir: 'ltr', reviewed: true },
-	{ code: 'zh-Hans', name: '简体中文', dir: 'ltr', reviewed: false },
-	{ code: 'hi', name: 'हिन्दी', dir: 'ltr', reviewed: false },
-	{ code: 'es', name: 'Español', dir: 'ltr', reviewed: false },
-	{ code: 'fr', name: 'Français', dir: 'ltr', reviewed: false },
-	{ code: 'ar', name: 'العربية', dir: 'rtl', reviewed: false },
-	{ code: 'bn', name: 'বাংলা', dir: 'ltr', reviewed: false },
-	{ code: 'pt', name: 'Português', dir: 'ltr', reviewed: false },
-	{ code: 'ru', name: 'Русский', dir: 'ltr', reviewed: false },
-	{ code: 'ur', name: 'اردو', dir: 'rtl', reviewed: false }
+	{ code: 'zh-Hans', name: '简体中文', dir: 'ltr', reviewed: true },
+	{ code: 'hi', name: 'हिन्दी', dir: 'ltr', reviewed: true },
+	{ code: 'es', name: 'Español', dir: 'ltr', reviewed: true },
+	{ code: 'fr', name: 'Français', dir: 'ltr', reviewed: true },
+	{ code: 'ar', name: 'العربية', dir: 'rtl', reviewed: true },
+	{ code: 'bn', name: 'বাংলা', dir: 'ltr', reviewed: true },
+	{ code: 'pt', name: 'Português', dir: 'ltr', reviewed: true },
+	{ code: 'ru', name: 'Русский', dir: 'ltr', reviewed: true },
+	{ code: 'ur', name: 'اردو', dir: 'rtl', reviewed: true }
 ];
 
-// The other nine are drafts. A native speaker reviews each file, and the language is offered when `reviewed` is set above.
+// The other nine are machine drafts. The owner decided on 2026-11-27 that the guest pages ship in all ten, so all are offered; set `reviewed` to false above to hold one back.
 const dictionaries: Record<string, Record<string, string>> = { en, 'zh-Hans': zhHans, hi, es, fr, ar, bn, pt, ru, ur };
 
 export const offered = (): Locale[] => locales.filter((l) => l.reviewed);

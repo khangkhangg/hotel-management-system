@@ -174,5 +174,20 @@
 	"reconfirm.already": "Ya confirmó. Le esperamos.",
 	"reconfirm.cancelled": "Esta reserva fue cancelada.",
 	"reconfirm.offline": "Sin conexión. Sus datos se guardan en este teléfono.",
-	"reconfirm.retry": "Intentar de nuevo"
+	"reconfirm.retry": "Intentar de nuevo",
+
+	"guest.skip": "Saltar al contenido",
+	"guest.legal.tax": "N.º de registro {code}",
+	"guest.back": "Volver a las habitaciones",
+	"guest.offline": "Sin conexión. Tus datos se guardan en este teléfono.",
+	"guest.tryAgain": "Intentar de nuevo",
+	"guest.nextDates": "Ver las próximas fechas libres",
+	"guest.copy": "Copiar",
+	"guest.copied": "Copiado",
+	"guest.done.sent": "Lo enviamos a {email}.",
+	"guest.done.cancelled": "cancelada",
+	"guest.done.released": "Liberamos la habitación porque no llegó el pago.",
+	"guest.done.again": "Reservar de nuevo",
+	"manage.summary": "Total {total}. Pagado {paid}. Pendiente {due}.",
+	"manage.payBy": "Paga {amount} antes de {time}."
 }

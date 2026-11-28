@@ -174,5 +174,20 @@
 	"reconfirm.already": "آپ پہلے ہی تصدیق کر چکے ہیں۔ ہم آپ کے منتظر ہیں۔",
 	"reconfirm.cancelled": "یہ بکنگ منسوخ کر دی گئی تھی۔",
 	"reconfirm.offline": "کنکشن نہیں ہے۔ آپ کی معلومات اس فون پر محفوظ ہیں۔",
-	"reconfirm.retry": "دوبارہ کوشش کریں"
+	"reconfirm.retry": "دوبارہ کوشش کریں",
+
+	"guest.skip": "مرکزی مواد پر جائیں",
+	"guest.legal.tax": "رجسٹریشن نمبر {code}",
+	"guest.back": "کمروں پر واپس جائیں",
+	"guest.offline": "کنکشن نہیں ہے۔ آپ کی معلومات اس فون پر محفوظ ہیں۔",
+	"guest.tryAgain": "دوبارہ کوشش کریں",
+	"guest.nextDates": "اگلی خالی تاریخیں دیکھیں",
+	"guest.copy": "کاپی کریں",
+	"guest.copied": "کاپی ہو گیا",
+	"guest.done.sent": "ہم نے یہ {email} پر بھیج دیا ہے۔",
+	"guest.done.cancelled": "منسوخ",
+	"guest.done.released": "ادائیگی نہ آنے کی وجہ سے ہم نے کمرہ چھوڑ دیا۔",
+	"guest.done.again": "دوبارہ بک کریں",
+	"manage.summary": "کل {total}۔ ادا شدہ {paid}۔ باقی {due}۔",
+	"manage.payBy": "{time} تک {amount} ادا کریں۔"
 }

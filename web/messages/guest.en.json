@@ -174,5 +174,20 @@
 	"reconfirm.already": "You already confirmed. We look forward to seeing you.",
 	"reconfirm.cancelled": "This booking was cancelled.",
 	"reconfirm.offline": "No connection. Your details are kept on this phone.",
-	"reconfirm.retry": "Try again"
+	"reconfirm.retry": "Try again",
+
+	"guest.skip": "Skip to content",
+	"guest.legal.tax": "Registration no. {code}",
+	"guest.back": "Back to rooms",
+	"guest.offline": "No connection. Your details are kept on this phone.",
+	"guest.tryAgain": "Try again",
+	"guest.nextDates": "See the next free dates",
+	"guest.copy": "Copy",
+	"guest.copied": "Copied",
+	"guest.done.sent": "We sent this to {email}.",
+	"guest.done.cancelled": "cancelled",
+	"guest.done.released": "We let the room go because no payment arrived.",
+	"guest.done.again": "Book again",
+	"manage.summary": "Total {total}. Paid {paid}. Still to pay {due}.",
+	"manage.payBy": "Pay {amount} by {time}."
 }

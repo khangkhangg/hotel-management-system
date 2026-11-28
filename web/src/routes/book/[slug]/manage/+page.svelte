@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
-	import { pickLocale, translate } from '#lib/guest/locale.ts';
+	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
@@ -10,6 +12,9 @@
 	import Field from '#lib/ui/Field.svelte';
 
 	type View = {
+		total: number;
+		due: number;
+		holdUntil?: string;
 		code: string;
 		status: string;
 		from: string;
@@ -26,11 +31,20 @@
 
 	const slug = page.params.slug;
 	const token = page.url.searchParams.get('token');
-	const locale = pickLocale({ browser: navigator.languages, fallback: 'en' });
+	const saved = (() => {
+		try {
+			return localStorage.getItem('guest-locale') ?? undefined;
+		} catch {
+			return undefined;
+		}
+	})();
+	const locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: 'en' });
 	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
 
 	let view = $state<View | null>(null);
 	let invalid = $state(false);
+	let offline = $state(false);
+	let legal = $state<{ name: string; taxCode: string; address: string } | null>(null);
 	let code = $state('');
 	let email = $state('');
 	let sent = $state(false);
@@ -44,7 +58,19 @@
 		api
 			.get<View>(`/api/manage/${token}`)
 			.then((v) => (view = v))
-			.catch(() => (invalid = true));
+			.catch((e) => {
+				if (e instanceof TypeError) offline = true;
+				else invalid = true;
+			});
+
+	onMount(() => {
+		document.documentElement.lang = locale;
+		document.documentElement.dir = direction(locale);
+		api
+			.get<{ legal: NonNullable<typeof legal> }>(`/api/public/${slug}`)
+			.then((i) => (legal = i.legal))
+			.catch(() => undefined);
+	});
 	$effect(() => {
 		if (token) load();
 	});
@@ -86,8 +112,23 @@
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 
-<main class="page">
+<a class="skip" href="#main">{t('guest.skip')}</a>
+<main id="main" class="page">
 	<h1>{t('guest.manage')}</h1>
+	{#if offline}
+		<div class="card stack" role="status">
+			<p>{t('guest.offline')}</p>
+			<div class="row">
+				<Button
+					variant="secondary"
+					onclick={() => {
+						offline = false;
+						load();
+					}}>{t('guest.tryAgain')}</Button
+				>
+			</div>
+		</div>
+	{/if}
 	{#if message}<p role="status">{message}</p>{/if}
 
 	{#if !token}
@@ -111,7 +152,8 @@
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
 			<p>{view.from} → {view.to}</p>
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
-			<p>{t('manage.paid')}: <strong>{money(view.paid)}</strong></p>
+			<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>
+			{#if view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
 			<div class="row">
 				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
 				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
@@ -137,6 +179,7 @@
 	{/if}
 	{#if view && token}<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />{/if}
 </main>
+<GuestFooter {legal} {t} />
 
 <style>
 	h1,
@@ -146,6 +189,16 @@
 	}
 	p {
 		margin: 0;
+	}
+	.skip {
+		position: absolute;
+		inset-inline-start: var(--space-2);
+		inset-block-start: -100px;
+		padding: var(--space-2) var(--space-4);
+		background: var(--color-surface);
+	}
+	.skip:focus {
+		inset-block-start: var(--space-2);
 	}
 	.page {
 		max-inline-size: var(--page-width);

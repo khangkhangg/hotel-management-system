@@ -178,5 +178,20 @@
 	"reconfirm.already": "Вы уже подтвердили. Ждём вас.",
 	"reconfirm.cancelled": "Это бронирование было отменено.",
 	"reconfirm.offline": "Нет соединения. Ваши данные сохранены на этом телефоне.",
-	"reconfirm.retry": "Повторить"
+	"reconfirm.retry": "Повторить",
+
+	"guest.skip": "Перейти к содержимому",
+	"guest.legal.tax": "Регистрационный номер {code}",
+	"guest.back": "Назад к номерам",
+	"guest.offline": "Нет соединения. Ваши данные сохранены на этом телефоне.",
+	"guest.tryAgain": "Повторить",
+	"guest.nextDates": "Показать ближайшие свободные даты",
+	"guest.copy": "Копировать",
+	"guest.copied": "Скопировано",
+	"guest.done.sent": "Мы отправили это на {email}.",
+	"guest.done.cancelled": "отменено",
+	"guest.done.released": "Мы освободили номер, потому что оплата не поступила.",
+	"guest.done.again": "Забронировать снова",
+	"manage.summary": "Всего {total}. Оплачено {paid}. К оплате {due}.",
+	"manage.payBy": "Оплатите {amount} до {time}."
 }

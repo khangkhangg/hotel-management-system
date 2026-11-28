@@ -33,7 +33,7 @@ describe('draft translations wait for a native reviewer', () => {
 		expect(translate('fr', 'guest.next', { step: 'Détails' })).toBe('Suivant : Détails');
 	});
 
-	it('offers none of them until a native speaker has reviewed it', () => {
-		expect(offered().map((l) => l.code)).toEqual(['en']);
+	it('offers all of them, as decided on 2026-11-27', () => {
+		expect(offered()).toHaveLength(locales.length);
 	});
 });
