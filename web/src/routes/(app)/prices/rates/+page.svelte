@@ -53,6 +53,9 @@
 	let night = $state<Cell | null>(null);
 	let nightPrice = $state('');
 	let nightClosed = $state(false);
+	let nightMin = $state('1');
+	let setClosed = $state(false);
+	let setMin = $state('');
 
 	const shown = $derived(narrow ? 7 : 14);
 	const days = $derived(rangeDays(from, shown));
@@ -140,11 +143,18 @@
 		return null;
 	}).find(Boolean) ?? null);
 	const anyPrice = $derived(selTypes.some((x) => typeCents[x] !== null));
+	const minOf = (v: string) => (v.trim() === '' ? null : Number(v));
+	const validMin = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= 30);
+	const badMin = $derived(!validMin(minOf(setMin)));
+	const badNightMin = $derived(minOf(nightMin) === null || !validMin(minOf(nightMin)));
+	const anySet = $derived(anyPrice || setClosed || minOf(setMin) !== null);
 
 	function openSet() {
 		if (selected.size === 0) selected = new Set(rows.flatMap((r) => r.days.slice(0, shown).map((d) => cellKey(r.ratePlanId, d.date))));
 		typePrice = Object.fromEntries(roomTypes.map((x) => [x, '']));
 		message = '';
+		setClosed = false;
+		setMin = '';
 		setOpen = true;
 	}
 	const nowPrice = (type: string) => {
@@ -161,12 +171,17 @@
 
 	async function saveSet(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || badPrice || outside || !anyPrice) return;
+		if (busy || badPrice || badMin || outside || !anySet) return;
 		busy = true;
 		message = '';
 		try {
-			const keys = new Set([...selected].filter((k) => typeCents[rows.find((r) => r.ratePlanId === k.split('|')[0])?.roomType ?? ''] != null));
-			const list = changes(keys, 0).map((c) => ({ ...c, price: typeCents[rows.find((r) => r.ratePlanId === c.ratePlanId)!.roomType] as number }));
+			const min = minOf(setMin);
+			// a night keeps its own price unless a new one is typed for its room type
+			const list = changes(selected, 0).flatMap((c) => {
+				const row = rows.find((r) => r.ratePlanId === c.ratePlanId)!;
+				const price = typeCents[row.roomType] ?? row.days.find((d) => d.date === c.date)?.price ?? null;
+				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}) }];
+			});
 			await api.put('/api/price-grid', { changes: list });
 			toasts.show(t('ratesScr.saved', { nights: t(selDates.length === 1 ? 'ratesScr.nights.one' : 'ratesScr.nights.many', { n: selDates.length }) }));
 			setOpen = false;
@@ -197,6 +212,7 @@
 		const d = rows[row].days[col];
 		const s = sugByKey.get(cellKey(rows[row].ratePlanId, d.date));
 		nightClosed = d.closed;
+		nightMin = String(d.minStay);
 		nightPrice = s ? plainAmount(s.price, currency) : d.price != null ? plainAmount(d.price, currency) : '';
 		message = '';
 		nightOpen = true;
@@ -209,11 +225,11 @@
 
 	async function saveNight(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || !nRow || !nDay || nCents === null || nOutside) return;
+		if (busy || !nRow || !nDay || nCents === null || nOutside || badNightMin) return;
 		busy = true;
 		message = '';
 		try {
-			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed }] });
+			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed, minStay: Number(nightMin) }] });
 			toasts.show(t('ratesScr.nightSaved', { day: dayLabel(nDay.date) }));
 			nightOpen = false;
 			await load();
@@ -364,7 +380,7 @@
 	{/if}
 </div>
 
-<SidePanel title={t('ratesScr.setTitle')} bind:open={setOpen} dirty={Object.values(typePrice).some((v) => v.trim() !== '')}>
+<SidePanel title={t('ratesScr.setTitle')} bind:open={setOpen} dirty={Object.values(typePrice).some((v) => v.trim() !== '') || setClosed || setMin.trim() !== ''}>
 	{#snippet meta()}{t(selDates.length === 1 ? 'ratesScr.selectedOne' : 'ratesScr.selected', { n: selDates.length })}{/snippet}
 	<form id="set-form" onsubmit={saveSet}>
 		<PanelSection title={t('ratesScr.sectionNights')}>
@@ -381,6 +397,9 @@
 				{/each}
 			</div>
 			<p class="muted">{t('ratesScr.keepHint')}</p>
+			<Field label={t('ratesScr.minStayKeep')} inputmode="numeric" bind:value={setMin} />
+			{#if badMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
+			<Checkbox label={t('rates.closedLabel')} bind:checked={setClosed} />
 			{#if badPrice}<p class="notice danger" role="alert">{t('priceGrid.badAmount')}</p>{/if}
 			{#if outside}
 				<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>
@@ -396,11 +415,11 @@
 	{#snippet actions()}
 		{#if !anyPrice}<small>{t('priceGrid.needPrice')}</small>{/if}
 		<Button variant="quiet" onclick={() => (setOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="set-form" disabled={busy || !anyPrice || badPrice || !!outside}>{t('ratesScr.saveSet')}</Button>
+		<Button type="submit" form="set-form" disabled={busy || !anySet || badPrice || badMin || !!outside}>{t('ratesScr.saveSet')}</Button>
 	{/snippet}
 </SidePanel>
 
-<SidePanel title={nRow && nDay ? `${nRow.roomType}, ${dayLabel(nDay.date)}` : ''} bind:open={nightOpen} dirty={nightPrice.trim() !== nStart || nightClosed !== !!nDay?.closed}>
+<SidePanel title={nRow && nDay ? `${nRow.roomType}, ${dayLabel(nDay.date)}` : ''} bind:open={nightOpen} dirty={nightPrice.trim() !== nStart || nightClosed !== !!nDay?.closed || nightMin !== String(nDay?.minStay)}>
 	{#snippet meta()}{#if nDay && nDay.price !== null}{nSug ? t('ratesScr.nowSuggested', { now: money(nDay.price), suggested: money(nSug.price) }) : t('ratesScr.nowOnly', { now: money(nDay.price) })}{/if}{/snippet}
 	{#if nRow && nDay && nHotel}
 		<form id="night-form" onsubmit={saveNight}>
@@ -435,6 +454,8 @@
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
 				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" bind:value={nightPrice} />
+				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
+				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
 				{#if nOutside}
 					<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>
@@ -447,7 +468,7 @@
 	{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (nightOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="night-form" disabled={busy || nCents === null || !!nOutside}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
+		<Button type="submit" form="night-form" disabled={busy || nCents === null || !!nOutside || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
 	{/snippet}
 </SidePanel>
 

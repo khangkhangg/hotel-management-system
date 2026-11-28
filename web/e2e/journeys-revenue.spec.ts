@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
-import { api, personPage } from './auto-helpers';
+import { addDays, api, hotelToday, personPage } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen } from './journey-checks';
 
@@ -71,6 +71,56 @@ test('R5: a booking site that rejects the hotel shows on Prices with the one act
 		} finally {
 			expect((await put(false)).status).toBe(200);
 		}
+	} finally {
+		await ctx.close();
+	}
+});
+
+test('R6: a minimum stay of 2 nights is set on one night in 3 actions', async ({ browser, baseURL }) => {
+	const { ctx, page } = await rita(browser, baseURL);
+	try {
+		await countActs(page);
+		await page.goto('/prices/rates');
+		const night = () => page.getByRole('button', { name: /^Deluxe, / }).nth(4);
+		const box = () => page.getByLabel('Minimum stay (nights)', { exact: true });
+		const set = async (n: string) => {
+			await night().click();
+			await box().fill(n);
+			await page.getByRole('button', { name: /^Save / }).click();
+			await expect(page.getByText(/^Price changed for/)).toBeVisible();
+		};
+		await resetActs(page);
+		await set('2');
+		await expectWithin(page, 3, 'R6');
+		await night().click();
+		await expect(box()).toHaveValue('2');
+		await page.keyboard.press('Escape');
+		await set('1'); // put the night back so the other specs find the hotel as they left it
+		await expectCleanScreen(page, 'R6');
+	} finally {
+		await ctx.close();
+	}
+});
+
+test('R8: three nights are closed for sale from the Set rates panel in 4 actions', async ({ browser, baseURL }) => {
+	const { ctx, page } = await rita(browser, baseURL);
+	try {
+		await countActs(page);
+		await page.goto('/prices/rates');
+		const cell = (i: number) => page.getByRole('button', { name: /^Deluxe, / }).nth(i);
+		await resetActs(page);
+		await cell(1).dragTo(cell(3)); // one drag selects the block
+		await page.getByRole('button', { name: 'Set rates' }).first().click();
+		await page.getByLabel('Closed for sale').check();
+		await page.getByRole('button', { name: 'Save rates' }).click();
+		await expect(page.getByText(/^Prices changed on 3 nights/)).toBeVisible();
+		await expectWithin(page, 4, 'R8');
+		for (const i of [1, 2, 3]) await expect(cell(i)).toHaveAccessibleName(/closed for sale/i);
+		const today = await hotelToday(page);
+		const grid = (await api<{ ratePlanId: string; roomType: string; days: { date: string; price: number; closed: boolean }[] }[]>(page, 'GET', `/api/price-grid?from=${today}&to=${addDays(today, 7)}`)).body;
+		const changes = grid.filter((r) => r.roomType === 'Deluxe').flatMap((r) => r.days.filter((d) => d.closed).map((d) => ({ ratePlanId: r.ratePlanId, date: d.date, price: d.price, closed: false })));
+		expect((await api(page, 'PUT', '/api/price-grid', { changes })).status).toBe(204); // reopen them for the other specs
+		await expectCleanScreen(page, 'R8');
 	} finally {
 		await ctx.close();
 	}
