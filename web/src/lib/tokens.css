@@ -124,7 +124,7 @@
 	--side-panel-width: 30rem;
 	--label-width: 6rem;
 	--sidebar-width: 240px;
-	--rail-width: 68px;
+	--rail-width: 80px;
 	--topbar-height: 64px;
 	--hovercard-width: 280px;
 	--panel-width: 380px;
@@ -134,6 +134,7 @@
 	   for scripts and checked against the @media rules by tokens.test.ts. */
 	--breakpoint-tablet: 640px;
 	--breakpoint-desktop: 1024px;
+	--breakpoint-menu: 1280px; /* the full menu starts here; below it the menu is a rail */
 
 	/* Motion */
 	--duration-fast: 150ms;

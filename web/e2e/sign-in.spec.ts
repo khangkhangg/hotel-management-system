@@ -82,7 +82,7 @@ test('a used reset link says it has expired', async ({ page }) => {
 	await page.goto('/reset/not-a-real-token');
 	await page.getByLabel('New password').fill('a brand new passphrase');
 	await page.getByRole('button', { name: 'Save password' }).click();
-	await expect(page.getByRole('alert')).toHaveText('This link has expired. Ask for a new one.');
+	await expect(page.getByRole('alert')).toHaveText('This link is not valid any more.');
 });
 
 for (const width of [390, 744, 1280]) {

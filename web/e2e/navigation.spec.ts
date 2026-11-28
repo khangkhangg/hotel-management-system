@@ -53,7 +53,7 @@ for (const [role, from, to] of moved) {
 		await signIn(page, role);
 		await page.goto(from);
 		await expect(page).toHaveURL(to);
-		await expect(page.getByText('You do not have access to this page.')).toHaveCount(0);
+		await expect(page.getByText(/^You cannot open /)).toHaveCount(0);
 	});
 }
 
@@ -104,7 +104,7 @@ test('Money tabs follow the role: front desk has three, owner has six', async ({
 	await bar.getByRole('button', { name: 'End of day' }).click();
 	await expect(page).toHaveURL('/money/end-of-day');
 	await page.goto('/money/payouts');
-	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
+	await expect(page.getByText(/^You cannot open /)).toBeVisible();
 	await signIn(page, 'owner');
 	await page.goto('/money');
 	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);

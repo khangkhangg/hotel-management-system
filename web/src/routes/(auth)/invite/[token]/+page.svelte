@@ -61,7 +61,7 @@
 		{:else}
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<Field label={t('invite.name')} autocomplete="name" bind:value={name} />
-		<Field label={t('invite.password')} type="password" autocomplete="new-password" bind:value={password} />
+		<Field label={t('invite.password')} type="password" autocomplete="new-password" bind:value={password} reveal />
 		<p class="muted">{t('invite.passwordHelp')}</p>
 		<Button type="submit" block disabled={busy}>{t('invite.button')}</Button>
 		{/if}

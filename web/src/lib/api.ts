@@ -4,7 +4,9 @@ export class ApiError extends Error {
 	constructor(
 		public status: number,
 		public code: string,
-		message: string
+		message: string,
+		/** Seconds to wait, when the server sent Retry-After. */
+		public retryAfter?: number
 	) {
 		super(message);
 	}
@@ -65,7 +67,7 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 		return request<T>(method, path, body, true);
 	}
 	if (res.status === 401 && !path.startsWith('/api/sign-in')) unauthorized?.(path);
-	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText);
+	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText, Number(res.headers.get('Retry-After')) || undefined);
 }
 
 export const api = {

@@ -63,7 +63,7 @@ test('front desk and revenue do not get the tab, and the screen refuses them', a
 	for (const email of ['daniel@hotel.com', 'rita@hotel.com']) {
 		await page.request.get(`/api/test/login?email=${email}`);
 		await page.goto('/prices/sales');
-		await expect(page.getByRole('heading', { name: 'You do not have access to this page.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: /^You cannot open / })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Channels and sales', level: 1 })).toHaveCount(0);
 	}
 });

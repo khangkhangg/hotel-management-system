@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, built, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, type Role } from './nav.ts';
+import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 const more = (role: Role) => moreFor(role).map((i) => i.label);
@@ -7,11 +7,11 @@ const tabLabels = (role: Role, path: string) => tabsFor(role, path).map((t) => t
 
 describe('menus', () => {
 	test('each role gets the main menu its work needs', () => {
-		expect(labels('owner')).toEqual(['Today', 'Calendar', 'Inbox', 'Prices', 'Rooms']);
-		expect(labels('manager')).toEqual(['Today', 'Calendar', 'Inbox', 'Prices', 'Rooms']);
-		expect(labels('front_desk')).toEqual(['Today', 'Calendar', 'Inbox', 'Guests', 'Money']);
-		expect(labels('revenue')).toEqual(['Prices', 'Setup']);
-		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found', 'My shift']);
+		expect(labels('owner')).toEqual(['Today', 'Calendar', 'Prices', 'Reports']);
+		expect(labels('manager')).toEqual(['Today', 'Inbox', 'Rooms', 'Team']);
+		expect(labels('front_desk')).toEqual(['Today', 'Inbox', 'Calendar', 'Guests']);
+		expect(labels('revenue')).toEqual(['Prices', 'Channels', 'Reports']);
+		expect(labels('housekeeping')).toEqual(['Today', 'Issues', 'Lost and found']);
 	});
 
 	test('a menu fits the phone bottom bar', () => {
@@ -34,14 +34,14 @@ describe('menus', () => {
 
 describe('more', () => {
 	test('owners and managers reach the rest of the hotel from More', () => {
-		expect(more('owner')).toEqual(['Overview', 'All properties', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Setup', 'My shift', 'Desk kiosk']);
-		expect(more('manager')).toEqual(['Overview', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Setup', 'My shift', 'Desk kiosk']);
+		expect(more('owner')).toEqual(['Overview', 'All properties', 'Inbox', 'Rooms', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
+		expect(more('manager')).toEqual(['Overview', 'Calendar', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Prices', 'Reports', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
-		expect(more('front_desk')).toEqual(['Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
-		expect(more('revenue')).toEqual(['Money', 'My shift']);
-		expect(more('housekeeping')).toEqual([]);
+		expect(more('front_desk')).toEqual(['Money', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
+		expect(more('revenue')).toEqual(['Setup', 'My shift']);
+		expect(more('housekeeping')).toEqual(['My shift']);
 	});
 
 	test('a screen is never in a role menu and in its More at once', () => {
@@ -60,6 +60,38 @@ describe('more', () => {
 			for (const g of groups) expect(g.items.length, `${role}: ${g.id}`).toBeGreaterThan(0);
 		}
 		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'People', 'Reviews and risk', 'Money and setup', 'Shift and desk']);
+	});
+});
+
+describe('widths', () => {
+	test('a width is a phone under 640, a tablet under 1280, a desktop from 1280', () => {
+		expect([320, 390, 639].map(widthOf)).toEqual(['phone', 'phone', 'phone']);
+		expect([640, 744, 1133, 1279].map(widthOf)).toEqual(['tablet', 'tablet', 'tablet', 'tablet']);
+		expect([1280, 1440].map(widthOf)).toEqual(['desktop', 'desktop']);
+	});
+
+	test('the phone bar is four cells and a last cell that opens the rest, named Menu for housekeeping', () => {
+		for (const role of roles) expect(itemsFor(role).length).toBeLessThanOrEqual(4);
+		expect(moreLabel('housekeeping')).toBe('Menu');
+		expect(moreLabel('owner')).toBe('More');
+	});
+
+	test('the marked item is the longest address that matches, so Money and Reports are not both marked', () => {
+		const hrefs = ['/money', '/money/reports', '/'];
+		expect(currentHref('/money/reports', hrefs)).toBe('/money/reports');
+		expect(currentHref('/money/payments', hrefs)).toBe('/money');
+		expect(currentHref('/', hrefs)).toBe('/');
+	});
+});
+
+describe('no access', () => {
+	test('a screen is named from the menus or its tab, and the roles that open it are listed in order', () => {
+		expect(screenName('/prices')).toBe('Prices');
+		expect(screenName('/setup/staff')).toBe('Setup');
+		expect(screenName('/prices/rates')).toBe('Prices');
+		expect(rolesFor('/prices')).toEqual(['owner', 'manager', 'revenue']);
+		expect(homeName('front_desk')).toBe('Today');
+		expect(homeName('revenue')).toBe('Prices');
 	});
 });
 

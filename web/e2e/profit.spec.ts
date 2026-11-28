@@ -48,6 +48,6 @@ test('only the owner may open the screen', async ({ page }) => {
 	for (const email of ['daniel@hotel.com', 'rita@hotel.com']) {
 		await page.request.get(`/api/test/login?email=${email}`);
 		await page.goto('/money/profit');
-		await expect(page.getByRole('heading', { name: 'You do not have access to this page.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: /^You cannot open / })).toBeVisible();
 	}
 });

@@ -74,7 +74,7 @@ test('E1: the owner connects an invoice provider, tests it, and the desk issues 
 
 		// only the owner can open the setup screen
 		await deskPage.goto('/setup/invoicing');
-		await expect(deskPage.getByRole('heading', { name: 'You do not have access to this page.' })).toBeVisible();
+		await expect(deskPage.getByRole('heading', { name: /^You cannot open / })).toBeVisible();
 	} finally {
 		expect((await api(owner.page, 'PUT', '/api/invoice-provider', { provider: 'manual', values: {} })).status).toBe(204); // the other journeys type the number by hand
 		ep.server.close();

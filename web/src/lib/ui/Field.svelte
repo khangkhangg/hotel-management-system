@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.ts';
 	type Props = {
 		label: string;
 		type?: 'text' | 'date' | 'email' | 'tel' | 'time' | 'number' | 'password' | 'search';
@@ -7,16 +8,20 @@
 		autocomplete?: AutoFill;
 		inputmode?: 'numeric' | 'decimal' | 'text' | 'email' | 'tel' | 'search';
 		error?: string;
+	/** A password field with a Show and Hide button. */
+	reveal?: boolean;
 	};
-	let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error }: Props = $props();
+	let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false }: Props = $props();
+	let shown = $state(false);
 	const id = $props.id();
 </script>
 
 <div class="field">
 	<label for={id}>{label}</label>
+	<div class="control">
 	<input
 		{id}
-		{type}
+		type={reveal && shown ? 'text' : type}
 		{value}
 		{placeholder}
 		{autocomplete}
@@ -25,6 +30,8 @@
 		aria-describedby={error ? `${id}-error` : undefined}
 		oninput={(event) => (value = event.currentTarget.value)}
 	/>
+		{#if reveal}<button type="button" class="reveal" onclick={() => (shown = !shown)}>{shown ? t('signIn.hide') : t('signIn.show')}</button>{/if}
+	</div>
 	{#if error}<p id="{id}-error" class="error">{error}</p>{/if}
 </div>
 
@@ -60,5 +67,28 @@
 		margin: 0;
 		font: var(--font-caption);
 		color: var(--color-status-danger-fg);
+	}
+	.control {
+		position: relative;
+		display: flex;
+	}
+	input:has(+ .reveal) {
+		padding-inline-end: calc(var(--control-height) + var(--space-3));
+	}
+	.reveal {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 0;
+		min-inline-size: var(--control-height);
+		padding-inline: var(--space-3);
+		border: 0;
+		background: none;
+		color: var(--color-action-ink);
+		font: var(--font-label);
+		cursor: pointer;
+	}
+	.reveal:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: calc(-1 * var(--border-width-strong));
 	}
 </style>

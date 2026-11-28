@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { NavItem } from '#lib/nav.ts';
+	import { currentHref, type NavItem } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import AccountBlock from './AccountBlock.svelte';
 
-	let { items, more = [], user = '', role = '', onsignout }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; onsignout?: () => void } = $props();
+	let { items, more = [], user = '', role = '', moreLabel = '', onsignout }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; moreLabel?: string; onsignout?: () => void } = $props();
 	let open = $state(false);
 	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
 	$effect(() => {
@@ -13,7 +13,8 @@
 		open = false;
 	});
 
-	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname === href || page.url.pathname.startsWith(href + '/'));
+	const active = $derived(currentHref(page.url.pathname, [...items, ...more.flatMap((g) => g.items)].map((i) => i.href)));
+	const current = (href: string) => href === active;
 </script>
 
 <nav class="bottom" aria-label={t('nav.bottom')}>
@@ -30,7 +31,7 @@
 			<li>
 				<button type="button" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onclick={() => (open = !open)}>
 					<Icon name="list" />
-					<span>{t('nav.more')}</span>
+					<span>{moreLabel || t('nav.more')}</span>
 				</button>
 			</li>
 		{/if}
@@ -38,7 +39,8 @@
 </nav>
 {#if open}
 	<button type="button" class="backdrop" aria-label={t('nav.close')} onclick={() => (open = false)}></button>
-	<div class="sheet" role="dialog" aria-label={t('nav.more')}>
+	<div class="sheet" role="dialog" aria-label={moreLabel || t('nav.more')}>
+			<p class="by">{t('shell.byOperator')}</p>
 		{#each more as group (group.id)}
 			<h2>{group.label}</h2>
 			<ul>
@@ -122,6 +124,11 @@
 		background: var(--color-surface);
 		border-block-start: var(--border-width) solid var(--color-border);
 		box-shadow: var(--shadow-float);
+	}
+	.by {
+		margin: 0;
+		color: var(--color-text-subtle);
+		font: var(--font-caption);
 	}
 	.foot {
 		margin-block-start: var(--gap-group);

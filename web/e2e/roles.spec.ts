@@ -23,13 +23,13 @@ for (const role of roles) {
 		await page.waitForLoadState('networkidle');
 		const nav = page.getByRole('navigation', { name: 'Main' });
 		for (const item of itemsFor(role)) await expect.soft(nav.getByRole('link', { name: item.label, exact: true }), `${role} menu: ${item.label}`).toBeVisible();
-		const notInMenu = roles.flatMap((r) => itemsFor(r)).filter((i) => !itemsFor(role).some((m) => m.href === i.href));
+		const notInMenu = roles.flatMap((r) => itemsFor(r)).filter((i) => !itemsFor(role).some((m) => m.href === i.href || m.label === i.label));
 		for (const item of notInMenu) await expect.soft(nav.getByRole('link', { name: item.label, exact: true }), `${role} menu hides: ${item.label}`).toHaveCount(0);
 
 		for (const path of everyScreen) {
 			await page.goto(path);
 			await page.waitForLoadState('networkidle');
-			const denied = page.getByText('You do not have access to this page.');
+			const denied = page.getByText(/^You cannot open /);
 			if (allowed(role, path)) await expect.soft(denied, `${role} should open ${path}`).toHaveCount(0);
 			else await expect.soft(denied, `${role} should be refused ${path}`).toBeVisible();
 		}

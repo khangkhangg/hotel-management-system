@@ -76,11 +76,11 @@
 	.global { position: relative; flex: 1; max-inline-size: var(--form-width); }
 	.trigger { display: none; }
 	/* Design system, Screen sizes: below the desktop width the header search is an icon. */
-	@media not all and (min-width: 1024px) {
+	@media not all and (min-width: 1280px) {
 		.global { flex: 0 0 auto; }
 		.trigger { display: block; }
 		.box { display: none; }
-		.global[data-open] { position: fixed; inset-inline-start: calc(var(--rail-width) + var(--space-4)); inset-inline-end: var(--space-4); inset-block-start: var(--space-2); max-inline-size: none; z-index: var(--layer-header); }
+		.global[data-open] { position: fixed; inset-inline-start: var(--space-4); inset-inline-end: var(--space-4); inset-block-start: var(--space-2); max-inline-size: none; z-index: var(--layer-header); }
 		.global[data-open] .trigger { display: none; }
 		.global[data-open] .box { display: block; }
 	}
