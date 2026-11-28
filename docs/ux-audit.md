@@ -1245,3 +1245,16 @@ Go: `TestChainStopsAtFailedPayment`, `TestChainNeedsARoomAndThePermission`, `Tes
 ### Not done
 - Offline state, move offer, channel cancel, group stay, returning guest and seller price: see `docs/specs/wave2/stay.md`.
 - `/bookings/new` is refused for every role until `nav.ts` lists `/bookings`; its two specs are marked fixme.
+
+## 2026-11-29 Wave 2 task 7: Money
+
+### Changed
+- A closed day reopens only with a reason, asked in a 480 px side panel. The reason goes to the audit log, and the close stays there too.
+- A wrong invoice is fixed, not edited: the old one stays in the list as Fixed with its own number and says "Replaced by invoice N"; the new one takes the next number. Owner and manager only.
+- Payments "Taken" is now the money kept, the same as End of day (taken less refunds decided in the same days), so the two totals are equal for one range.
+
+### Checked
+Go: `TestEndOfDayTotalsEqualPayments`, `TestCashCountDifferenceNeedsReason`, `TestInvoiceReissueKeepsOriginal` (each failed first). Playwright: `money.spec.ts` (reopen reason, fixed invoice, fix form, four error states, tab order, no sideways scroll at 390). Looked at the new panels at 1280, 744 and 390.
+
+### Not done
+See the "Not built" table in `docs/specs/wave2/money.md`.
