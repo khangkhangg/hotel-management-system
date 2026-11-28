@@ -149,3 +149,29 @@ func TestAWaitingGuestIsToldOnceWhenARoomFreesUp(t *testing.T) {
 	}
 	h.desk.Do("GET", "/api/waitlist", &h.prop, "").Want(t, 200, `"notified":true`)
 }
+
+// The guest sees what is booked before answering, the first answer is kept, and a repeat changes nothing.
+func TestReconfirmShowsTheStayAndKeepsTheFirstAnswer(t *testing.T) {
+	h := newHotel(t)
+	res := h.riskyStay(t)
+	if n, err := guestcare.RunReconfirm(testkit.Ctx, h.w.Pool, h.w.Mail, "https://hotel.test", h.w.Now); err != nil || n != 1 {
+		t.Fatalf("asked %d: %v", n, err)
+	}
+	path := "/api" + strings.TrimPrefix(link.FindString(h.w.Mail.Sent()[0].Text), "https://hotel.test")
+	var v struct {
+		State, RoomType, CheckIn, CheckOut, Guest string
+		Nights                                    int
+	}
+	r := h.w.Anon("GET", path, "").Want(t, 200)
+	testkit.Must(t, json.Unmarshal([]byte(r.Body), &v))
+	if v.State != "ask" || v.RoomType != "Deluxe" || v.CheckIn != "2026-11-25" || v.CheckOut != "2026-11-27" || v.Nights != 2 || v.Guest == "" {
+		t.Fatalf("view %+v", v)
+	}
+	h.w.Anon("POST", path, `{"arrival":"18:00"}`).Want(t, 204)
+	h.w.Anon("POST", path, `{"arrival":"20:00"}`).Want(t, 204)
+	if got := h.row(t, `select arrival from reconfirm where reservation_id = $1`, uuid.MustParse(res)); got != "18:00" {
+		t.Fatalf("the first answer is kept, got %q", got)
+	}
+	h.w.Anon("GET", path, "").Want(t, 200, `"state":"already"`)
+	h.w.Anon("GET", path[:len(path)-2]+"00", "").Want(t, 404)
+}

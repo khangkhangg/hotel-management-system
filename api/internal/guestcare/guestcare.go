@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	netmail "net/mail"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -221,7 +222,7 @@ type handler struct{ httpx.Deps }
 // Mount adds the public reconfirm and waiting list routes and the staff list.
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
-	mux.HandleFunc("/api/reconfirm/{org}/{token}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.confirm}))
+	mux.HandleFunc("/api/reconfirm/{org}/{token}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.view, http.MethodPost: h.confirm}))
 	mux.HandleFunc("/api/public/{slug}/waitlist", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.join}))
 	mux.HandleFunc("/api/waitlist", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.ReservationsView)(http.HandlerFunc(h.list)))}))
 }
@@ -242,6 +243,67 @@ func (h *handler) throttled(w http.ResponseWriter, r *http.Request, what string,
 	return true
 }
 
+var arrivalTime = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
+
+// view is what the guest sees before answering: the stay, who it is for and whether it was already answered.
+func (h *handler) view(w http.ResponseWriter, r *http.Request) {
+	if h.throttled(w, r, "reconfirm", 60) {
+		return
+	}
+	org, err := uuid.Parse(r.PathValue("org"))
+	token := r.PathValue("token")
+	if _, e := hex.DecodeString(token); err != nil || e != nil || len(token) != 64 {
+		notFound(w)
+		return
+	}
+	var v struct {
+		State    string `json:"state"`
+		Hotel    string `json:"hotel"`
+		RoomType string `json:"roomType"`
+		CheckIn  string `json:"checkIn"`
+		CheckOut string `json:"checkOut"`
+		Nights   int    `json:"nights"`
+		Guest    string `json:"guest"`
+	}
+	err = db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+		var confirmed, cancelled bool
+		var name string
+		var in, out time.Time
+		if e := tx.QueryRow(r.Context(), `select p.name, t.name, g.name, lower(rr.stay), upper(rr.stay),
+				c.confirmed_at is not null, res.status = 'cancelled'
+			from reconfirm c join reservation res on res.id = c.reservation_id
+			join property p on p.id = c.property_id join guest g on g.id = res.guest_id
+			join reservation_room rr on rr.reservation_id = res.id join room_type t on t.id = rr.room_type_id
+			where c.token_hash = $1 order by lower(rr.stay) limit 1`, hashToken(token)).Scan(&v.Hotel, &v.RoomType, &name, &in, &out, &confirmed, &cancelled); e != nil {
+			return e
+		}
+		v.CheckIn, v.CheckOut, v.Nights, v.Guest = in.Format("2006-01-02"), out.Format("2006-01-02"), int(out.Sub(in).Hours()/24), shortName(name)
+		v.State = map[bool]string{true: "already", false: "ask"}[confirmed]
+		if cancelled {
+			v.State = "cancelled"
+		}
+		return nil
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		notFound(w)
+	case err != nil:
+		httpx.InternalError(w, err)
+	default:
+		httpx.JSON(w, http.StatusOK, v)
+	}
+}
+
+// shortName is the first name and the first letter of the last name, such as "Ivan P.", so the page does not show a full name to whoever holds the link.
+func shortName(n string) string {
+	f := strings.Fields(n)
+	if len(f) < 2 {
+		return n
+	}
+	r, _ := utf8.DecodeRuneInString(f[len(f)-1])
+	return f[0] + " " + string(r) + "."
+}
+
 func (h *handler) confirm(w http.ResponseWriter, r *http.Request) {
 	if h.throttled(w, r, "reconfirm", 30) {
 		return
@@ -253,8 +315,16 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := h.Clock()
+	var in struct{ Arrival string }
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<10)).Decode(&in) // no body is fine: the guest only said yes
+	var arrival *string
+	if arrivalTime.MatchString(in.Arrival) {
+		arrival = &in.Arrival
+	}
+	// the first answer is kept: a repeat, such as a phone sending again after a lost connection, changes nothing
 	err = db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
-		tag, e := tx.Exec(r.Context(), `update reconfirm set confirmed_at = coalesce(confirmed_at, $2) where token_hash = $1`, hashToken(token), now)
+		tag, e := tx.Exec(r.Context(), `update reconfirm set arrival = case when confirmed_at is null then $3 else arrival end,
+			confirmed_at = coalesce(confirmed_at, $2) where token_hash = $1`, hashToken(token), now, arrival)
 		if e != nil {
 			return e
 		}
