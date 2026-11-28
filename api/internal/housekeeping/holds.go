@@ -84,9 +84,10 @@ func (h *handler) setHold(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Date   string `json:"date"`
-		Hold   string `json:"hold"`
-		Reason string `json:"reason"`
+		Date     string  `json:"date"`
+		Hold     string  `json:"hold"`
+		Reason   string  `json:"reason"`
+		Expected *string `json:"expected"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -102,6 +103,9 @@ func (h *handler) setHold(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(r.Context(), `select number, coalesce((select hold from room_hold where room_id = room.id and date = $3), '') from room where id = $1 and property_id = $2`,
 			id, a.PropertyID, date).Scan(&number, &before); err != nil {
 			return ErrNotFound
+		}
+		if in.Expected != nil && *in.Expected != before {
+			return newChanged(r.Context(), tx, a.OrgID, "room", id, "room.hold", "changed", before, "")
 		}
 		if in.Hold == "" {
 			_, err = tx.Exec(r.Context(), `delete from room_hold where room_id = $1 and date = $2`, id, date)

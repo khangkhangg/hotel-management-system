@@ -9,6 +9,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import { cleaningOrder, yoursAndRest } from '#lib/housekeeping.ts';
+	import { changedText } from '#lib/housekeeping/changed.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -99,14 +100,18 @@
 				await (c.method === 'PUT' ? api.put(c.path, c.body) : api.patch(c.path, c.body));
 				return await load();
 			} catch (e) {
-				if (e instanceof ApiError) return (message = errorText(e));
+				if (e instanceof ApiError) {
+					const lost = changedText(e);
+					if (lost) await load(); // the row shows what the other person saved
+					return (message = lost ?? errorText(e));
+				}
 			}
 		}
 		offline.add(c);
 		overlay();
 	}
 	const stamp = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-	const taskChange = (task: Task, status: string): Change => ({ id: stamp(), kind: 'task', method: 'PATCH', path: `/api/housekeeping/tasks/${task.id}`, body: { status }, room: task.roomNumber, label: status === 'done' ? t('rooms.markClean') : t('rooms.start') });
+	const taskChange = (task: Task, status: string): Change => ({ id: stamp(), kind: 'task', method: 'PATCH', path: `/api/housekeeping/tasks/${task.id}`, body: { status, expected: task.status }, room: task.roomNumber, label: status === 'done' ? t('rooms.markClean') : t('rooms.start') });
 	const holdWord = (h: string) => t(h === 'dnd' ? 'inspect.holdDnd' : h === 'refused' ? 'inspect.holdRefused' : 'inspect.holdNormal');
 	const holdOf = (roomId: string) => holds.find((h) => h.roomId === roomId)?.hold ?? '';
 	const setHold = (line: Line, hold: string) =>
@@ -145,7 +150,9 @@
 			await load();
 			if (done) toasts.show(done, undo ? { undo: { label: t('common.undo'), run: undo } } : {});
 		} catch (e) {
-			message = errorText(e);
+			const lost = changedText(e);
+			if (lost) await load(); // the row shows what the other person saved
+			message = lost ?? errorText(e);
 		}
 	}
 	const statusWord = (v: string) => {
@@ -155,7 +162,7 @@
 		const before = r.status;
 		const said = t('rooms.statusSet', { room: r.number, status: statusWord(status) });
 		return run(
-			() => api.patch(`/api/rooms/${r.id}/status`, { status }),
+			() => api.patch(`/api/rooms/${r.id}/status`, { status, expected: r.status.toLowerCase().replaceAll(' ', '_') }),
 			said,
 			() => run(() => api.patch(`/api/rooms/${r.id}/status`, { status: before }), t('rooms.statusSet', { room: r.number, status: statusWord(before) }))
 		);
@@ -439,11 +446,16 @@
 	}
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--gap-related);
 		inline-size: 100%;
 	}
 	/* Under 1024px one main button fills the row and the rest sits behind More. */
+	.actions :global(.menu .button) {
+		min-block-size: var(--control-height);
+		min-inline-size: var(--control-height);
+	}
 	.actions :global(.button.button:not(.menu .button)) {
 		flex: 1;
 		block-size: var(--control-height);

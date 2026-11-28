@@ -93,6 +93,7 @@ type Person struct {
 	W       *World
 	ID      uuid.UUID
 	Email   string
+	Name    string
 	Session string
 	Org     uuid.UUID
 }
@@ -101,9 +102,9 @@ type Person struct {
 func (w *World) Member(org uuid.UUID, property *uuid.UUID, role string) *Person {
 	w.T.Helper()
 	w.n++
-	p := &Person{W: w, Org: org, Email: fmt.Sprintf("p%d@hotel.com", w.n)}
+	p := &Person{W: w, Org: org, Email: fmt.Sprintf("p%d@hotel.com", w.n), Name: fmt.Sprintf("Person %d", w.n)}
 	Must(w.T, db.WithoutOrg(Ctx, w.Pool, func(tx pgx.Tx) (e error) {
-		p.ID, e = account.Create(Ctx, tx, p.Email, fmt.Sprintf("Person %d", w.n))
+		p.ID, e = account.Create(Ctx, tx, p.Email, p.Name)
 		return
 	}))
 	Must(w.T, db.WithOrg(Ctx, w.Pool, org, func(tx pgx.Tx) error { return tenant.AddMembership(Ctx, tx, org, p.ID, property, role) }))

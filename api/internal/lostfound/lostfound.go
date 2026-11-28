@@ -97,6 +97,10 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 			if err := rows.Scan(&x.ID, &x.Description, &x.Location, &x.FoundOn, &x.Status, &x.OwnerName, &x.OwnerContact, &x.Note); err != nil {
 				return err
 			}
+			// Housekeeping logs what it finds; who the guest is stays with the desk and the managers.
+			if a.Role == access.Housekeeping {
+				x.OwnerName, x.OwnerContact = "", ""
+			}
 			out = append(out, x)
 		}
 		return rows.Err()
@@ -135,6 +139,14 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 
 var errGone = errors.New("lostfound: the item left the shelf")
 
+// gone is errGone plus who took the item off the shelf.
+type gone struct {
+	who, status string
+	at          time.Time
+}
+
+func (*gone) Error() string { return errGone.Error() }
+
 func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -156,7 +168,8 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if status != "stored" && in.Status == "stored" {
-			return errGone
+			who, at := audit.LastChange(r.Context(), tx, a.OrgID, "lost_item", id, "lost_item.")
+			return &gone{who: who, status: status, at: at}
 		}
 		if _, err := tx.Exec(r.Context(), `update lost_item set description = $3, location = $4, found_on = $5, status = $6, owner_name = $7, owner_contact = $8, note = $9, updated_at = $10 where id = $1 and property_id = $2`,
 			id, a.PropertyID, in.Description, in.Location, in.FoundOn, in.Status, in.OwnerName, in.OwnerContact, in.Note, h.Clock()); err != nil {
@@ -164,11 +177,12 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "lost_item." + in.Status, TargetType: "lost_item", TargetID: id, TargetLabel: in.Description})
 	})
+	var g *gone
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
-	case errors.Is(err, errGone):
-		httpx.Error(w, http.StatusConflict, "already_closed", "This item was already returned or thrown away.")
+	case errors.As(err, &g):
+		httpx.Conflict(w, "already_closed", "This item was already returned or thrown away.", map[string]any{"changedBy": g.who, "at": g.at, "current": g.status})
 	case err != nil:
 		httpx.InternalError(w, err)
 	default:

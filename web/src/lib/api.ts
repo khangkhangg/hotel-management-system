@@ -6,7 +6,9 @@ export class ApiError extends Error {
 		public code: string,
 		message: string,
 		/** Seconds to wait, when the server sent Retry-After. */
-		public retryAfter?: number
+		public retryAfter?: number,
+		/** What the server added to the error, such as who changed the row first. */
+		public detail: Record<string, unknown> = {}
 	) {
 		super(message);
 	}
@@ -60,14 +62,14 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 		return (text ? JSON.parse(text) : undefined) as T;
 	}
 
-	const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+	const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } & Record<string, unknown> } | null;
 	const code = data?.error?.code ?? 'error';
 	if (code === 'csrf' && !retried) {
 		csrf = null; // the cookie was renewed or lost; fetch a fresh token and try once more
 		return request<T>(method, path, body, true);
 	}
 	if (res.status === 401 && !path.startsWith('/api/sign-in')) unauthorized?.(path);
-	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText, Number(res.headers.get('Retry-After')) || undefined);
+	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText, Number(res.headers.get('Retry-After')) || undefined, data?.error);
 }
 
 export const api = {

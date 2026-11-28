@@ -1262,3 +1262,15 @@ Vitest 396 pass. Go (`-p 1`) workitems, alerts, forecast pass. Playwright `today
 - Housekeeping and revenue Today cannot be opened: `nav.ts` (Task 1) does not list Today for them, so their Playwright cases are skipped.
 - Side panels, sync-failed row, "Suggested for you", past-target text, block, held, group, stop-sell and move-confirm boards: see `docs/specs/wave2/today-calendar.md`.
 - Taken today and month tiles, last-year bars.
+## 2026-11-29 Wave 2 task 4: Rooms, Issues, Lost and found, Inspection
+
+### Changed
+- A second save that loses to someone else answers 409 with the name and time of the first person and what the row is now. Rooms, Issues and Lost and found show it, reload the row and keep what the second person typed.
+- Housekeeping never sees a guest's name or contact on Lost and found: the API blanks them and the Owner column is hidden.
+- Rooms: the More button is 44 px under 1024 px and the row buttons wrap instead of running out of the row. `rooms-phone.spec.ts` counts visible filled buttons, reads phone cards as rows, and ignores the hidden room number inside icon buttons. `rooms-phone.spec.ts` counts only visible filled buttons.
+
+### Checked
+Go: `TestHousekeeperNeverSeesGuestContact`, `TestSecondSaveKeepsTypingAndNamesEditor` (each failed first). Playwright: `rooms-issues.spec.ts`.
+
+### Not done
+The plan block on manager Rooms, phone Request, Found item, Sent back and Guest in states, Issues hold, stop selling and escalation, Lost keep-until, police record and search, Inspection photo and offline sheet. See `docs/specs/wave2/rooms-issues.md`.

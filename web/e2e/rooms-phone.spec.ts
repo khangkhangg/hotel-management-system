@@ -23,14 +23,16 @@ async function giveFirstTaskToTuan(browser: Browser, baseURL: string | undefined
 async function facts(page: Page) {
 	return page.evaluate(() => {
 		const buttons = [...document.querySelectorAll<HTMLElement>('main button, main a.button')].filter((b) => b.offsetParent);
-		const rows = [...document.querySelectorAll('main tbody tr')];
+		// the phone shows cards, the tablet and desk a table
+		const rows = [...document.querySelectorAll<HTMLElement>('main tbody tr, main .cards .card')].filter((r) => r.offsetParent);
 		return {
 			sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
 			short: buttons.filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent?.trim()),
-			cut: buttons.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent?.trim()),
-			filled: document.querySelectorAll('main tbody button.primary').length,
+			// an icon button keeps its name in a hidden span, which is not drawn but widens scrollWidth
+			cut: buttons.filter((b) => b.scrollWidth > b.clientWidth && !b.querySelector('.visually-hidden')).map((b) => b.textContent?.trim()),
+			filled: [...document.querySelectorAll<HTMLElement>('main tbody button.primary, main .cards button.primary')].filter((b) => b.offsetParent).length, // a row keeps a desk and a phone copy of its button, and 390 shows cards
 			firstHeading: document.querySelector('main h2')?.textContent?.trim(),
-			firstRow: rows[0]?.textContent ?? '',
+			firstRow: (rows[0]?.closest('section') ?? rows[0])?.textContent ?? '',
 			// per row: do the buttons start at one left edge, each on its own line?
 			stacks: rows.map((r) => {
 				const xs = [...r.querySelectorAll<HTMLElement>('.button')].map((b) => b.getBoundingClientRect());
@@ -38,7 +40,7 @@ async function facts(page: Page) {
 			}),
 			edges: (() => {
 				const h = document.querySelector('main h2')?.getBoundingClientRect().left ?? 0;
-				const c = document.querySelector('main table')?.parentElement?.getBoundingClientRect().left ?? 0;
+				const c = rows[0]?.getBoundingClientRect().left ?? 0;
 				return [Math.round(h), Math.round(c)];
 			})()
 		};

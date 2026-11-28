@@ -54,10 +54,26 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 	return a, true
 }
 
+// changed is a save that lost to somebody else: it carries who got there first and what the row is now.
+type changed struct {
+	code, who, current, resolution string
+	at                             time.Time
+}
+
+func (*changed) Error() string { return "housekeeping: changed by someone else" }
+
+func newChanged(ctx context.Context, tx pgx.Tx, org uuid.UUID, targetType string, id uuid.UUID, prefix, code, current, resolution string) *changed {
+	who, at := audit.LastChange(ctx, tx, org, targetType, id, prefix)
+	return &changed{code: code, who: who, at: at, current: current, resolution: resolution}
+}
+
 func fail(w http.ResponseWriter, err error) bool {
+	var c *changed
 	switch {
 	case err == nil:
 		return false
+	case errors.As(err, &c):
+		httpx.Conflict(w, c.code, "Someone saved this before you did.", map[string]any{"changedBy": c.who, "at": c.at, "current": c.current, "resolution": c.resolution})
 	case errors.Is(err, ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.Is(err, ErrBad):
@@ -142,6 +158,7 @@ func (h *handler) patchTask(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Status     *string `json:"status"`
 		AssignedTo *string `json:"assignedTo"`
+		Expected   *string `json:"expected"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -165,6 +182,9 @@ func (h *handler) patchTask(w http.ResponseWriter, r *http.Request) {
 		var before string
 		if err := tx.QueryRow(ctx, `select room_id, status from housekeeping_task where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&roomID, &before); err != nil {
 			return ErrNotFound
+		}
+		if in.Expected != nil && *in.Expected != before {
+			return newChanged(ctx, tx, a.OrgID, "room", roomID, "housekeeping.task", "changed", before, "")
 		}
 		if in.Status != nil {
 			var done *time.Time
@@ -202,7 +222,10 @@ func (h *handler) setRoomStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in struct{ Status string }
+	var in struct {
+		Status   string
+		Expected *string `json:"expected"`
+	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
@@ -218,6 +241,9 @@ func (h *handler) setRoomStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		if before == "out_of_order" {
 			return ErrBad
+		}
+		if in.Expected != nil && *in.Expected != before {
+			return newChanged(ctx, tx, a.OrgID, "room", id, "room.status", "changed", before, "")
 		}
 		if _, err := tx.Exec(ctx, `update room set status = $2 where id = $1`, id, in.Status); err != nil {
 			return err
@@ -364,8 +390,9 @@ func (h *handler) patchTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Status     string `json:"status"`
-		Resolution string `json:"resolution"`
+		Status     string  `json:"status"`
+		Resolution string  `json:"resolution"`
+		Expected   *string `json:"expected"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -376,13 +403,16 @@ func (h *handler) patchTicket(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		var before string
+		var before, was string
 		var roomID uuid.UUID
-		if err := tx.QueryRow(ctx, `select status, room_id from maintenance_ticket where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&before, &roomID); err != nil {
+		if err := tx.QueryRow(ctx, `select status, room_id, resolution from maintenance_ticket where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&before, &roomID, &was); err != nil {
 			return ErrNotFound
 		}
 		if before == "done" {
-			return ErrAlreadyClosed
+			return newChanged(ctx, tx, a.OrgID, "room", roomID, "maintenance.", "already_closed", before, was)
+		}
+		if in.Expected != nil && *in.Expected != before {
+			return newChanged(ctx, tx, a.OrgID, "room", roomID, "maintenance.", "changed", before, was)
 		}
 		var closed *time.Time
 		if in.Status == "done" {
