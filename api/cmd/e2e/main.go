@@ -4,6 +4,9 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -105,6 +108,34 @@ func main() {
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"path": "/invite/" + token, "propertyId": property})
+	})
+	// Asks the demo hotel's newest booking to reconfirm and returns the guest's page: ?cancelled=1 cancels the booking first.
+	mux.HandleFunc("/api/test/reconfirm", func(w http.ResponseWriter, r *http.Request) {
+		raw := make([]byte, 32)
+		_, _ = rand.Read(raw)
+		token := hex.EncodeToString(raw)
+		hash := sha256.Sum256([]byte(token))
+		err := db.WithOrg(r.Context(), pool, org, func(tx pgx.Tx) error {
+			var res uuid.UUID
+			if e := tx.QueryRow(r.Context(), `select id from reservation where property_id = $1 and status <> 'cancelled' order by created_at desc limit 1`, property).Scan(&res); e != nil {
+				return e
+			}
+			if r.URL.Query().Get("cancelled") != "" {
+				if _, e := tx.Exec(r.Context(), `update reservation set status = 'cancelled', cancelled_at = now() where id = $1`, res); e != nil {
+					return e
+				}
+			}
+			if _, e := tx.Exec(r.Context(), `delete from reconfirm where reservation_id = $1`, res); e != nil {
+				return e
+			}
+			_, e := tx.Exec(r.Context(), `insert into reconfirm (reservation_id, organization_id, property_id, token_hash, sent_at) values ($1, $2, $3, $4, now())`, res, org, property, hash[:])
+			return e
+		})
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"path": "/reconfirm/" + org.String() + "/" + token})
 	})
 	// Adds one open suggestion to the demo hotel: ?title=&effect=<minor units>&risk=safe|check.
 	mux.HandleFunc("/api/test/suggestion", func(w http.ResponseWriter, r *http.Request) {

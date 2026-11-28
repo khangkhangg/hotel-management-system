@@ -100,8 +100,6 @@
 	"guest.waitlist.title": "इन तारीखों के लिए उपलब्ध नहीं?",
 	"guest.waitlist.join": "कमरा खाली होने पर मुझे बताएँ",
 	"guest.waitlist.done": "धन्यवाद। इन तारीखों के लिए कमरा खाली होने पर हम आपको ईमेल करेंगे।",
-	"reconfirm.title": "कृपया अपने ठहराव की पुष्टि करें",
-	"reconfirm.button": "हाँ, मैं आ रहा हूँ",
 	"reconfirm.done": "धन्यवाद। आपके ठहराव की पुष्टि हो गई है।",
 	"reconfirm.invalid": "यह लिंक अब मान्य नहीं है।",
 	"manage.review.title": "अपने ठहराव की समीक्षा करें",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "हमें आपका पंजीकरण मिल गया है। बदलने के लिए आप इसे फिर भेज सकते हैं।",
 	"manage.checkin.verified": "होटल ने आपका पंजीकरण जाँच लिया है।",
 	"manage.checkin.missing": "अपना नाम, जन्म तिथि, लिंग, राष्ट्रीयता और दस्तावेज़ संख्या भरें।",
-	"guest.error.already_verified": "होटल आपका पंजीकरण पहले ही जाँच चुका है। कुछ बदला हो तो फ़्रंट डेस्क को बताएँ।"
+	"guest.error.already_verified": "होटल आपका पंजीकरण पहले ही जाँच चुका है। कुछ बदला हो तो फ़्रंट डेस्क को बताएँ।",
+	"reconfirm.title": "क्या आप अब भी आ रहे हैं?",
+	"reconfirm.stay": "{room}, {from} से {to}",
+	"reconfirm.nights": "रातें: {count}",
+	"reconfirm.arrival": "आप कब पहुँचेंगे? (होटल का समय)",
+	"reconfirm.notSure": "अभी पक्का नहीं है",
+	"reconfirm.button": "हाँ, मैं आ रहा हूँ",
+	"reconfirm.change": "मुझे बदलना या रद्द करना है",
+	"reconfirm.changeHelp": "बदलने या रद्द करने के लिए अपनी बुकिंग ईमेल का लिंक इस्तेमाल करें।",
+	"reconfirm.already": "आप पहले ही पुष्टि कर चुके हैं। हम आपका इंतज़ार कर रहे हैं।",
+	"reconfirm.cancelled": "यह बुकिंग रद्द कर दी गई थी।",
+	"reconfirm.offline": "कनेक्शन नहीं है। आपकी जानकारी इस फ़ोन पर रखी है।",
+	"reconfirm.retry": "फिर कोशिश करें"
 }

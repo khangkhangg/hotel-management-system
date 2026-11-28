@@ -100,8 +100,6 @@
 	"guest.waitlist.title": "এই তারিখগুলোতে সব বিক্রি?",
 	"guest.waitlist.join": "কক্ষ খালি হলে আমাকে জানান",
 	"guest.waitlist.done": "ধন্যবাদ। এই তারিখগুলোর জন্য কক্ষ খালি হলে আমরা আপনাকে ইমেইল করব।",
-	"reconfirm.title": "অনুগ্রহ করে আপনার থাকা নিশ্চিত করুন",
-	"reconfirm.button": "হ্যাঁ, আমি আসছি",
 	"reconfirm.done": "ধন্যবাদ। আপনার থাকা নিশ্চিত হয়েছে।",
 	"reconfirm.invalid": "এই লিংক আর বৈধ নয়।",
 	"manage.review.title": "আপনার থাকার রিভিউ দিন",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "আমরা আপনার নিবন্ধন পেয়েছি। বদলাতে চাইলে আবার পাঠাতে পারেন।",
 	"manage.checkin.verified": "হোটেল আপনার নিবন্ধন যাচাই করেছে।",
 	"manage.checkin.missing": "আপনার নাম, জন্ম তারিখ, লিঙ্গ, জাতীয়তা ও নথির নম্বর লিখুন।",
-	"guest.error.already_verified": "হোটেল আপনার নিবন্ধন আগেই যাচাই করেছে। কিছু বদলালে ফ্রন্ট ডেস্ককে জানান।"
+	"guest.error.already_verified": "হোটেল আপনার নিবন্ধন আগেই যাচাই করেছে। কিছু বদলালে ফ্রন্ট ডেস্ককে জানান।",
+	"reconfirm.title": "আপনি কি এখনও আসছেন?",
+	"reconfirm.stay": "{room}, {from} থেকে {to}",
+	"reconfirm.nights": "রাত: {count}",
+	"reconfirm.arrival": "আপনি কখন পৌঁছাবেন বলে মনে করেন? (হোটেলের সময়)",
+	"reconfirm.notSure": "এখনও নিশ্চিত নই",
+	"reconfirm.button": "হ্যাঁ, আমি আসছি",
+	"reconfirm.change": "আমার বদলাতে বা বাতিল করতে হবে",
+	"reconfirm.changeHelp": "বদলাতে বা বাতিল করতে আপনার বুকিং ইমেলের লিংক ব্যবহার করুন।",
+	"reconfirm.already": "আপনি আগেই নিশ্চিত করেছেন। আপনার অপেক্ষায় আছি।",
+	"reconfirm.cancelled": "এই বুকিং বাতিল করা হয়েছে।",
+	"reconfirm.offline": "সংযোগ নেই। আপনার তথ্য এই ফোনে রাখা আছে।",
+	"reconfirm.retry": "আবার চেষ্টা করুন"
 }

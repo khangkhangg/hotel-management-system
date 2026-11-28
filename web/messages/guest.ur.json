@@ -100,8 +100,6 @@
 	"guest.waitlist.title": "ان تاریخوں کے لیے فروخت ہو چکا؟",
 	"guest.waitlist.join": "کمرہ خالی ہو تو مجھے بتائیں",
 	"guest.waitlist.done": "شکریہ۔ ان تاریخوں کے لیے کمرہ خالی ہوا تو ہم آپ کو ای میل کریں گے۔",
-	"reconfirm.title": "براہ کرم اپنے قیام کی تصدیق کریں",
-	"reconfirm.button": "جی ہاں، میں آ رہا ہوں",
 	"reconfirm.done": "شکریہ۔ آپ کے قیام کی تصدیق ہو گئی ہے۔",
 	"reconfirm.invalid": "یہ لنک اب درست نہیں۔",
 	"manage.review.title": "اپنے قیام کا جائزہ دیں",
@@ -164,5 +162,17 @@
 	"manage.checkin.received": "ہمیں آپ کی رجسٹریشن مل گئی ہے۔ تبدیل کرنے کے لیے آپ اسے دوبارہ بھیج سکتے ہیں۔",
 	"manage.checkin.verified": "ہوٹل نے آپ کی رجسٹریشن جانچ لی ہے۔",
 	"manage.checkin.missing": "اپنا نام، تاریخ پیدائش، جنس، قومیت اور دستاویز نمبر بھریں۔",
-	"guest.error.already_verified": "ہوٹل آپ کی رجسٹریشن پہلے ہی جانچ چکا ہے۔ کچھ بدلے تو فرنٹ ڈیسک کو بتائیں۔"
+	"guest.error.already_verified": "ہوٹل آپ کی رجسٹریشن پہلے ہی جانچ چکا ہے۔ کچھ بدلے تو فرنٹ ڈیسک کو بتائیں۔",
+	"reconfirm.title": "کیا آپ اب بھی آ رہے ہیں؟",
+	"reconfirm.stay": "{room}، {from} سے {to} تک",
+	"reconfirm.nights": "راتیں: {count}",
+	"reconfirm.arrival": "آپ کے خیال میں آپ کب پہنچیں گے؟ (ہوٹل کا وقت)",
+	"reconfirm.notSure": "ابھی یقین نہیں",
+	"reconfirm.button": "جی ہاں، میں آ رہا ہوں",
+	"reconfirm.change": "مجھے تبدیل یا منسوخ کرنا ہے",
+	"reconfirm.changeHelp": "تبدیل یا منسوخ کرنے کے لیے اپنی بکنگ ای میل کا لنک استعمال کریں۔",
+	"reconfirm.already": "آپ پہلے ہی تصدیق کر چکے ہیں۔ ہم آپ کے منتظر ہیں۔",
+	"reconfirm.cancelled": "یہ بکنگ منسوخ کر دی گئی تھی۔",
+	"reconfirm.offline": "کنکشن نہیں ہے۔ آپ کی معلومات اس فون پر محفوظ ہیں۔",
+	"reconfirm.retry": "دوبارہ کوشش کریں"
 }
