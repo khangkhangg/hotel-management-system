@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { refundWaiting } from './journey-checks';
 
 // A page that is still fading in fails the contrast check, so the pages here do not animate.
 test.use({ reducedMotion: 'reduce' });
@@ -7,6 +8,9 @@ test.use({ reducedMotion: 'reduce' });
 const login = (page: import('@playwright/test').Page, email: string) => page.request.get(`/api/test/login?email=${email}`);
 
 test('a manager sees who waits, takes one with Undo, and moves a room to the front of the cleaning', async ({ page }) => {
+	// The plain test hotel has no refund waiting, so the front desk asks for one first.
+	await login(page, 'lan@hotel.com');
+	await refundWaiting(page, 'Team Refund Guest', 5);
 	await login(page, 'mai@hotel.com');
 	await page.goto('/team');
 	await expect(page.getByRole('heading', { name: 'Team now', level: 1 })).toBeVisible();
@@ -16,7 +20,7 @@ test('a manager sees who waits, takes one with Undo, and moves a room to the fro
 
 	// The refund waits for a manager, and its amount is shown to a manager.
 	const refunds = page.getByRole('table', { name: 'Needs a manager' });
-	await expect(refunds.getByRole('row', { name: /Refund request/ })).toContainText('$');
+	await expect(refunds.getByRole('row', { name: /Refund request/ }).first()).toContainText('₫');
 
 	// One tap assigns the suggested person and the row says who has it; Undo puts it back.
 	const desk = page.getByRole('table', { name: 'Needs front desk' });
@@ -38,7 +42,8 @@ test('Someone else opens a panel with the people on shift', async ({ page }) => 
 	await page.getByRole('menuitem', { name: 'Someone else' }).click();
 	const panel = page.getByRole('dialog', { name: 'Someone else' });
 	await expect(panel).toBeVisible();
-	await panel.getByRole('combobox').selectOption({ index: 0 });
+	// Five people or fewer show as buttons, not a list.
+	await panel.getByRole('group', { name: /People on shift/ }).getByRole('button').first().click();
 	await panel.getByRole('button', { name: 'Assign' }).click();
 	await expect(page.getByText(/^Assigned to /)).toBeVisible();
 });

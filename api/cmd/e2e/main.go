@@ -163,6 +163,13 @@ func main() {
 		})
 		reply(w, err)
 	})
+	// Guests may book 5 times in 10 minutes from one address, and a whole run books more, so a spec that books clears the count first.
+	mux.HandleFunc("/api/test/clear-limits", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, db.WithoutOrg(r.Context(), pool, func(tx pgx.Tx) error {
+			_, err := tx.Exec(r.Context(), `delete from rate_hit`)
+			return err
+		}))
+	})
 	mux.HandleFunc("/api/test/notify", func(w http.ResponseWriter, r *http.Request) {
 		var id uuid.UUID
 		err := db.WithoutOrg(r.Context(), pool, func(tx pgx.Tx) error {

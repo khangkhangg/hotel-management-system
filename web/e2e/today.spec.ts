@@ -16,6 +16,9 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	await page.goto('/today');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
+	// After the chain spec there is a second plan with no prices, so the plan is picked here instead of left to default.
+	const flexible = dialog.getByRole('button', { name: 'Flexible', exact: true });
+	if (await flexible.count()) await flexible.click();
 	await dialog.getByLabel('Guest name').fill('Walk In Guest');
 	await expect(dialog.getByText('Available.')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Create booking' }).click();
@@ -34,7 +37,7 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	await expect(row.getByRole('button', { name: 'Check in' })).toBeVisible();
 	await row.getByRole('button', { name: 'Check in' }).click();
 	const pay = page.getByRole('dialog', { name: /Walk In Guest/ });
-	await pay.getByRole('button', { name: /^Take \$[\d,]+\.\d\d and check in$/ }).click();
+	await pay.getByRole('button', { name: /^Take ₫[\d,]+ and check in$/ }).click();
 	await expect(pay.getByText('Checked in', { exact: true })).toBeVisible();
 	await closePanel(page);
 	await expect(page.getByRole('row', { name: /Walk In Guest/ })).toHaveCount(1);
