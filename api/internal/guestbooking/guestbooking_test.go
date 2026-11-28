@@ -223,6 +223,33 @@ func TestAnUnpaidHoldIsReleasedAndALatePaymentIsFlagged(t *testing.T) {
 	}
 }
 
+// Two sweepers can run at once (two app copies). The room must come back once,
+// and a later sweep must not free the room that another guest has taken since.
+func TestHoldExpiryReleasesInventoryOnce(t *testing.T) {
+	h := newHotel(t, 1)
+	h.book(t, "card", "2026-12-10", "2026-12-12")
+	h.w.Advance(31 * time.Minute)
+	done := make(chan int, 2)
+	for i := 0; i < 2; i++ {
+		go func() {
+			n, _ := guestbooking.ExpireHolds(testkit.Ctx, h.w.Pool, h.w.Now)
+			done <- n
+		}()
+	}
+	if got := <-done + <-done; got != 1 {
+		t.Fatalf("two sweeps released %d holds, want 1", got)
+	}
+	if got := h.row(t, `select coalesce(sum(sold),0)::text from inventory`); got != "0" {
+		t.Fatalf("sold %s after release", got)
+	}
+	h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	n, err := guestbooking.ExpireHolds(testkit.Ctx, h.w.Pool, h.w.Now)
+	testkit.Must(t, err)
+	if got := h.row(t, `select coalesce(sum(sold),0)::text from inventory where date = '2026-12-10'`); n != 0 || got != "1" {
+		t.Fatalf("a later sweep released %d and left sold %s, want 0 and 1", n, got)
+	}
+}
+
 func TestTwoGuestsBookingTheLastRoomOneIsTurnedAway(t *testing.T) {
 	h := newHotel(t, 1)
 	h.book(t, "card", "2026-12-10", "2026-12-12")
@@ -466,6 +493,17 @@ func TestThePublicPageShowsTheHotelsTextAmenitiesBrandAndPhotos(t *testing.T) {
 		t.Fatalf("the picture was not served: %q", r.Body)
 	}
 	h.w.Anon("GET", "/api/public/a1/photos/"+lid, "").Want(t, 200)
+}
+
+// Vietnamese law wants the seller's legal name and tax code on the page.
+func TestThePublicPageGivesTheLegalDetailsAndVatRate(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8}`)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update property set seller_legal_name = 'Sunrise Hotel Co., Ltd', seller_tax_code = '0312345678', seller_address = '12 Le Loi', vat_percent = 8 where id = $1`, h.prop)
+		return err
+	}))
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8}`)
 }
 
 func TestAPhotoCannotBeReadThroughAnotherHotelsAddress(t *testing.T) {
