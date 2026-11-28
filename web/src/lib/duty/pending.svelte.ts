@@ -1,6 +1,6 @@
 import { api, ApiError } from '../api.ts';
 
-type Item = { path: string; body?: unknown };
+type Item = { path: string; body?: unknown; key?: string };
 
 /**
  * Clock actions made with no connection. They stay on this phone, one list per person,
@@ -44,7 +44,7 @@ class Pending {
 				if (e instanceof ApiError) throw e;
 			}
 		}
-		this.items = [...this.items, { path, body }];
+		this.items = [...this.items, { path, body, key: crypto.randomUUID() }];
 		this.#save();
 		return false;
 	}
@@ -57,7 +57,7 @@ class Pending {
 		try {
 			while (this.items.length > 0) {
 				try {
-					await api.post(this.items[0].path, this.items[0].body);
+					await api.post(this.items[0].path, this.items[0].body, this.items[0].key);
 				} catch (e) {
 					if (!(e instanceof ApiError) || e.status === 401) break;
 				}

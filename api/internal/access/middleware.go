@@ -96,7 +96,7 @@ func Require(d httpx.Deps, p Permission) func(http.Handler) http.Handler {
 				return
 			}
 			ctx := context.WithValue(r.Context(), actorKey{}, a)
-			next.ServeHTTP(w, r.WithContext(audit.WithWho(ctx, a.who())))
+			once(d, a, next, w, r.WithContext(audit.WithWho(ctx, a.who())))
 		}))
 	}
 }
@@ -153,7 +153,7 @@ func RequireAny(d httpx.Deps, ps ...Permission) func(http.Handler) http.Handler 
 			}
 			for _, p := range ps {
 				if Can(a.Role, p) {
-					next.ServeHTTP(w, r.WithContext(audit.WithWho(context.WithValue(r.Context(), actorKey{}, a), a.who())))
+					once(d, a, next, w, r.WithContext(audit.WithWho(context.WithValue(r.Context(), actorKey{}, a), a.who())))
 					return
 				}
 			}

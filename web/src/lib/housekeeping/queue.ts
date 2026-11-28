@@ -83,3 +83,7 @@ export function applyHolds<T extends { roomId: string; hold: string; reason: str
 	}
 	return out;
 }
+
+/** Sends one waiting change with its own id as the key, so a send that was lost on the way back is not applied twice. */
+export const sendChange = (c: Change) =>
+	c.method === 'PUT' ? api.put(c.path, c.body, c.id) : api.patch(c.path, c.body, c.id);

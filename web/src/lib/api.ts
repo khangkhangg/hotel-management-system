@@ -40,13 +40,14 @@ async function csrfToken(): Promise<string> {
 	return csrf;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, retried = false, key?: string): Promise<T> {
 	const headers: Record<string, string> = { Accept: 'application/json' };
 	if (method !== 'GET') {
 		headers['X-CSRF-Token'] = await csrfToken();
 		if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? body.type : 'application/json';
 	}
 	if (property) headers['X-Property-Id'] = property;
+	if (key) headers['Idempotency-Key'] = key;
 	const res = await fetch(path, {
 		method,
 		headers,
@@ -64,7 +65,7 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 	const code = data?.error?.code ?? 'error';
 	if (code === 'csrf' && !retried) {
 		csrf = null; // the cookie was renewed or lost; fetch a fresh token and try once more
-		return request<T>(method, path, body, true);
+		return request<T>(method, path, body, true, key);
 	}
 	if (res.status === 401 && !path.startsWith('/api/sign-in')) unauthorized?.(path);
 	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText, Number(res.headers.get('Retry-After')) || undefined);
@@ -72,9 +73,9 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 
 export const api = {
 	get: <T>(path: string) => request<T>('GET', path),
-	post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
-	put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
-	patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body ?? {}),
+	post: <T>(path: string, body?: unknown, key?: string) => request<T>('POST', path, body ?? {}, false, key),
+	put: <T>(path: string, body?: unknown, key?: string) => request<T>('PUT', path, body ?? {}, false, key),
+	patch: <T>(path: string, body?: unknown, key?: string) => request<T>('PATCH', path, body ?? {}, false, key),
 	delete: <T>(path: string) => request<T>('DELETE', path)
 };
 
