@@ -6,7 +6,10 @@
 	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
+	import CalendarAttention from '#lib/booking/CalendarAttention.svelte';
+	import CalendarFilters from '#lib/booking/CalendarFilters.svelte';
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
+	import { filterStays, freePerNight, type StayFilter } from '#lib/booking/filter.ts';
 	import DayList from '#lib/booking/DayList.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
@@ -35,6 +38,9 @@
 
 	const days = $derived(rangeDays(start, DAYS));
 	const panelId = $derived(page.url.searchParams.get('reservation'));
+	let filter = $state<StayFilter>({});
+	const shownStays = $derived(filterStays(data.stays, filter));
+	const free = $derived(freePerNight(data.stays, data.rooms, days));
 	const unassigned = $derived(data.stays.filter((s) => s.roomId === null && (s.status === 'confirmed' || s.status === 'pending')));
 	// Dragging needs a mouse: below the desktop width the screen is a list of one day.
 	const desktop = window.matchMedia('(min-width: 1024px)');
@@ -116,6 +122,11 @@
 
 <LoadState {loaded} {message} what={t('calendar.title')} onretry={load} />
 
+{#if loaded && data.rooms.length > 0}
+	<CalendarAttention {data} {today} onopen={open} />
+	<CalendarFilters bind:filter rooms={data.rooms} stays={data.stays} shown={shownStays.length} />
+{/if}
+
 
 {#snippet tray()}
 {#if unassigned.length}
@@ -139,11 +150,11 @@
 		{#snippet action()}<Button href="/rooms">{t('calendar.emptyAction')}</Button>{/snippet}
 	</EmptyState>
 {:else if !wide}
-	<DayList day={start} {today} rooms={data.rooms} stays={data.stays} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
+	<DayList day={start} {today} rooms={data.rooms} stays={shownStays} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
 	<!-- Only once the list has its rows, so the tray does not jump down when they arrive. -->
 	{#if loaded}{@render tray()}{/if}
 {:else}
-	<CalendarGrid {days} rooms={data.rooms} stays={data.stays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
+	<CalendarGrid {days} {free} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
 {/if}
 

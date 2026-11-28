@@ -1245,3 +1245,20 @@ Go: `TestChainStopsAtFailedPayment`, `TestChainNeedsARoomAndThePermission`, `Tes
 ### Not done
 - Offline state, move offer, channel cancel, group stay, returning guest and seller price: see `docs/specs/wave2/stay.md`.
 - `/bookings/new` is refused for every role until `nav.ts` lists `/bookings`; its two specs are marked fixme.
+
+## 2026-11-29 Wave 2 task 3: Today by role and the calendar
+
+### Changed
+- Owner Today opens with "Needs you (n)": refund, price outside limits, held booking, review. Front-desk work is one line ("Front desk has 7 waiting"), never a list (`ownerView`, unit test). Then tonight and arrivals, the next 14 nights as bars with the count written under each, and who works today.
+- Manager Today keeps its lists and adds who works today. Its decisions sit in one `needs` block.
+- Housekeeping Today (your rooms, arrivals first, Start) and revenue Today (safe price changes, Apply n safe changes) are built.
+- Calendar opens with a short attention strip, then filters (search, room type, source, status, "n of m stays match"), then the board with a "Free rooms per night" row.
+- The owner no longer gets New booking on Today.
+
+### Checked
+Vitest 396 pass. Go (`-p 1`) workitems, alerts, forecast pass. Playwright `today-roles` and `calendar-wave2` fail first (23 of 25), then pass (2 skipped). Full suite: 22 failures; 6 of them (booking x2, calendar drag, calendar-tablet x2, today walk-in) fail the same on the base commit 16ac8fe. Seven old specs that assumed the owner sees the manager page or a taller calendar header were updated. Not looked at in Neo, only in Edge screenshots at 1280 (owner, calendar).
+
+### Not done
+- Housekeeping and revenue Today cannot be opened: `nav.ts` (Task 1) does not list Today for them, so their Playwright cases are skipped.
+- Side panels, sync-failed row, "Suggested for you", past-target text, block, held, group, stop-sell and move-confirm boards: see `docs/specs/wave2/today-calendar.md`.
+- Taken today and month tiles, last-year bars.

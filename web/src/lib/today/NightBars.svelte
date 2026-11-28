@@ -1,0 +1,32 @@
+<script lang="ts">
+	import { weekday } from '#lib/booking/dates.ts';
+	import type { Night } from '#lib/booking/occupancy.ts';
+	import { t } from '#lib/i18n.ts';
+	import Section from '#lib/ui/Section.svelte';
+
+	// The next nights as bars, so gaps are visible. The count is written under each bar, so the bar is never the only way to read it.
+	let { nights, title }: { nights: Night[]; title: string } = $props();
+</script>
+
+<Section {title}>
+	<ol class="bars" aria-label={title}>
+		{#each nights as n (n.date)}
+			<li>
+				<span class="bar" aria-hidden="true"><span class="fill" style:block-size="{n.percent}%"></span></span>
+				<span class="count">{t('today.nightCount', { booked: n.booked, total: n.total })}</span>
+				<span class="day">{weekday(n.date)} {Number(n.date.slice(8))}</span>
+			</li>
+		{/each}
+	</ol>
+</Section>
+
+<style>
+	.bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: var(--space-1); }
+	li { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+	.bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: var(--control-height-tall); background: var(--color-surface-sunken); border-radius: var(--radius-control); overflow: hidden; }
+	.fill { inline-size: 100%; background: var(--color-action); }
+	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; overflow-wrap: anywhere; }
+	@media (width < 640px) {
+		.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--space-3); }
+	}
+</style>

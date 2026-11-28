@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test';
+import { loginAs } from './auto-helpers';
+
+// Each role's Today starts with that role's decision (docs/personas.md section 3).
+const roles = [
+	{ email: 'owner@hotel.com', name: 'owner', first: 'needs' },
+	{ email: 'mai@hotel.com', name: 'manager', first: 'needs' },
+	{ email: 'lan@hotel.com', name: 'front desk', first: 'needs' },
+	{ email: 'tuan@hotel.com', name: 'housekeeping', first: 'rooms' },
+	{ email: 'rita@hotel.com', name: 'revenue', first: 'prices' }
+];
+
+const item = (n: number, kind = 'refund') => ({
+	kind, id: 'i' + n, subject: kind === 'refund' ? `Refund ${n}.00m, Guest ${n}` : `Item ${n}`, detail: 'Above the limit', role: 'owner',
+	waitingMinutes: 10 + n, pastTarget: false, money: 1000 * n, owner: null, suggested: null
+});
+const now = (items: unknown[]) => ({
+	asOf: new Date().toISOString(), waiting: items.length, pastTarget: 0, onShift: 2, scheduled: 4,
+	groups: items.length ? [{ role: 'owner', items, nobodyOnDuty: false }] : [], rooms: [], housekeepers: [], today: [], off: [], office: [], roles: {}
+});
+
+/** The role's Today, or a skip when the shell does not give that role the screen yet (Task 1 owns nav.ts). */
+async function openToday(page: Page, email: string) {
+	await loginAs(page, email);
+	await page.goto('/today');
+	const denied = page.getByRole('heading', { name: 'You cannot open Today' });
+	await page.locator('main [data-block]').or(denied).first().waitFor();
+	const gated = await denied.isVisible();
+	test.fixme(gated, 'the shell does not open Today to this role yet (nav.ts, Task 1)');
+}
+
+for (const r of roles) {
+	test(`${r.name}: the first block on Today is the decision`, async ({ page }) => {
+		await openToday(page, r.email);
+		const first = page.locator('main [data-block]').first();
+		await expect(first).toBeVisible();
+		await expect(first).toHaveAttribute('data-block', r.first);
+	});
+}
+
+test('owner: needs you lists decisions only and counts the desk in one line', async ({ page }) => {
+	await page.route('**/api/team/now', (route) => route.fulfill({
+		json: now([item(1), item(2, 'price_exception'), { ...item(3, 'chat'), role: 'front_desk', subject: 'Reply to Jun Park' }])
+	}));
+	await openToday(page, 'owner@hotel.com');
+	const needs = page.locator('[data-block="needs"]');
+	await expect(needs.getByRole('heading', { name: 'Needs you (2)' })).toBeVisible();
+	await expect(needs).not.toContainText('Reply to Jun Park');
+	await expect(page.getByText('Front desk has 1 waiting')).toBeVisible();
+});
+
+test('owner: nothing waiting says so', async ({ page }) => {
+	await page.route('**/api/team/now', (route) => route.fulfill({ json: now([]) }));
+	await openToday(page, 'owner@hotel.com');
+	await expect(page.locator('[data-block="needs"]').getByText('Nothing needs you')).toBeVisible();
+});
+
+test('owner: a long list shows five rows and Show all', async ({ page }) => {
+	await page.route('**/api/team/now', (route) => route.fulfill({ json: now(Array.from({ length: 12 }, (_, i) => item(i + 1))) }));
+	await openToday(page, 'owner@hotel.com');
+	const needs = page.locator('[data-block="needs"]');
+	await expect(needs.getByRole('row')).toHaveCount(6); // header plus five
+	await needs.getByRole('button', { name: 'Show all 12' }).click();
+	await expect(needs.getByRole('row')).toHaveCount(13);
+});
+
+test('owner: loading shows skeleton rows, then the screen', async ({ page }) => {
+	await page.route('**/api/team/now', async (route) => {
+		await new Promise((r) => setTimeout(r, 1500));
+		await route.fulfill({ json: now([item(1)]) });
+	});
+	await loginAs(page, 'owner@hotel.com');
+	await page.goto('/today');
+	await expect(page.locator('main [data-block="loading"]')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Needs you (1)' })).toBeVisible();
+});
+
+test('owner: a failed load says what failed and offers Try again', async ({ page }) => {
+	await page.route('**/api/team/now', (route) => route.fulfill({ status: 500, json: { error: 'server_error' } }));
+	await openToday(page, 'owner@hotel.com');
+	await expect(page.getByRole('alert')).toContainText(/today/i);
+	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+for (const width of [1280, 744, 390]) {
+	for (const dir of ['ltr', 'rtl']) {
+		test(`owner at ${width}px ${dir}: nothing scrolls sideways, buttons are 44px on the phone`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.route('**/api/team/now', (route) => route.fulfill({ json: now(Array.from({ length: 6 }, (_, i) => item(i + 1))) }));
+			await openToday(page, 'owner@hotel.com');
+			await page.evaluate((d) => (document.documentElement.dir = d), dir);
+			await expect(page.getByRole('heading', { name: 'Needs you (6)' })).toBeVisible();
+			const out = await page.evaluate(() => ({
+				sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+				short: [...document.querySelectorAll<HTMLElement>('main button, main a.button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).length
+			}));
+			expect(out.sideways).toBe(false);
+			if (width === 390) expect(out.short).toBe(0);
+		});
+	}
+}
+
+test('manager: needs you comes before the lists of the day', async ({ page }) => {
+	await openToday(page, 'mai@hotel.com');
+	const blocks = await page.locator('main [data-block]').evaluateAll((els) => els.map((e) => e.getAttribute('data-block')));
+	expect(blocks[0]).toBe('needs');
+});

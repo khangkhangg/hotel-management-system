@@ -20,7 +20,7 @@ async function withArrival(page: Page, name: string) {
 
 const sections = ['Decisions', 'Stuck today', 'Arriving and leaving', 'Rooms and people on shift', 'Complaints and open issues'];
 
-for (const email of ['mai@hotel.com', 'owner@hotel.com']) {
+for (const email of ['mai@hotel.com']) {
 	test(`${email} sees decisions, stuck, movements, shift and issues in that order`, async ({ page }) => {
 		await loginAs(page, email);
 		await page.goto('/today');
