@@ -76,13 +76,23 @@ test('payments show what was taken today', async ({ page }) => {
 test('a revenue manager sets rates and sees the grid', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/rates');
+	// The chain spec adds a plan with no prices, so the first row that has a price is the one to read.
+	const row = page.getByRole('row').filter({ hasText: '₫' }).first();
+	await expect(row).toBeVisible();
+	const was = ((await row.textContent()) ?? '').match(/₫([\d,]+)/)![1].replace(/,/g, '');
 	// The manager sets a price for the next three days.
 	await page.getByRole('button', { name: 'Set rates' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Set rates' });
 	await dialog.getByRole('textbox').first().fill('130');
 	await dialog.getByRole('button', { name: 'Save rates' }).click();
 	await expect(page.getByText(/Prices changed on/)).toBeVisible();
-	await expect(page.getByRole('row').nth(1)).toContainText('₫130');
+	await expect(row).toContainText('₫130');
+	// Later specs book at the seed price, so it goes back.
+	await page.getByRole('button', { name: 'Set rates' }).click();
+	await dialog.getByRole('textbox').first().fill(was);
+	await dialog.getByRole('button', { name: 'Save rates' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(row).toContainText('₫' + Number(was).toLocaleString('en-US'));
 });
 
 test('a manager sets up a room type and a room; housekeeping works a cleaning task without seeing a guest', async ({ page, browser }) => {

@@ -1,12 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { api } from './auto-helpers';
 
 // A page that is still fading in fails the contrast check, so the pages here do not animate.
 test.use({ reducedMotion: 'reduce' });
 
 test('an owner adds a channel, sees its effect before saving, then finds it on the price ladder', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
+	// Other specs add sellers, and this one starts from none.
+	for (const c of (await api<{ id: string }[]>(page, 'GET', '/api/sales-channels')).body) expect((await api(page, 'DELETE', `/api/sales-channels/${c.id}`)).status).toBe(204);
 	await page.goto('/prices/sales');
+	// Other specs add rate plans, so the Deluxe plan the seed made is chosen, not whichever comes first.
+	await page.getByLabel('Rate plan').selectOption({ label: 'Deluxe · Flexible' });
 	await expect(page.getByRole('heading', { name: 'Channels and sales', level: 1 })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Channels and sales', pressed: true })).toBeVisible();
 
@@ -52,6 +57,8 @@ for (const width of [375, 744]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.request.get('/api/test/login?email=owner@hotel.com');
 		await page.goto('/prices/sales');
+		// Other specs add rate plans, so the Deluxe plan the seed made is chosen, not whichever comes first.
+		await page.getByLabel('Rate plan').selectOption({ label: 'Deluxe · Flexible' });
 		await expect(page.getByRole('table', { name: 'Price for one night' })).toBeVisible();
 		await page.getByRole('button', { name: 'Add channel or seller' }).click();
 		await expect(page.getByLabel('Commission (%)')).toBeVisible();
