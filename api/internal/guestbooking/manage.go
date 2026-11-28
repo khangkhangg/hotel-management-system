@@ -209,6 +209,8 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		To          string    `json:"to"`
 		Currency    string    `json:"currency"`
 		Paid        int64     `json:"paid"`
+		Total       int64     `json:"total"`
+		Due         int64     `json:"due"`
 		Cancellable bool      `json:"cancellable"`
 		Refund      int64     `json:"refund"`
 		Penalty     int64     `json:"penalty"`
@@ -232,6 +234,12 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 	}
 	if hold != nil {
 		out.HoldUntil = *hold
+	}
+	if err := tx.QueryRow(r.Context(), `select coalesce(sum(l.quantity * l.unit_price), 0) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1`, a.res).Scan(&out.Total); err != nil {
+		return err
+	}
+	if out.Status != "cancelled" {
+		out.Due = max(out.Total-out.Paid, 0)
 	}
 	var cr struct{ From, To string }
 	switch err := tx.QueryRow(ctx, `select to_char(new_from, 'YYYY-MM-DD'), to_char(new_to, 'YYYY-MM-DD') from date_change_request where reservation_id = $1 and status = 'pending'`, a.res).Scan(&cr.From, &cr.To); {
