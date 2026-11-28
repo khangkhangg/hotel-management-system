@@ -13,6 +13,10 @@ async function search(page: import('@playwright/test').Page) {
 	await page.getByRole('button', { name: 'Select room' }).first().click();
 }
 
+test.beforeEach(async ({ page }) => {
+	expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
+});
+
 test('a guest books a room and pays at the hotel', async ({ page }) => {
 	await search(page);
 	await expect(page.getByText('2 nights').first()).toBeVisible();
