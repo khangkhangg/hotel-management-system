@@ -299,9 +299,7 @@
 				bind:value={length}
 			/>
 		</PanelSection>
-		<PanelSection title={tt('duty.leaveReason')}>
-			<Field label={tt('duty.leaveReason')} bind:value={reason} />
-		</PanelSection>
+		<Field label={tt('duty.leaveReason')} bind:value={reason} />
 	</form>
 	{#snippet actions()}
 		<Button type="submit" form="leave-form" disabled={busy}>{tt('duty.leaveSend')}</Button>
