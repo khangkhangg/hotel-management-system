@@ -1,5 +1,4 @@
-import { api } from '../api.ts';
-import { flush, loadQueue, saveQueue, type Change } from '../housekeeping/queue.ts';
+import { flush, loadQueue, saveQueue, sendChange, type Change } from '../housekeeping/queue.ts';
 
 /** Whether this device has a connection, and the changes it keeps for later, whichever screen made them. */
 class Connection {
@@ -34,7 +33,7 @@ class Connection {
 
 	/** Tries to send what is kept, in order. Returns how many changes are still kept. */
 	async send(): Promise<number> {
-		const r = await flush(loadQueue(this.#user), (c) => (c.method === 'PUT' ? api.put(c.path, c.body) : api.patch(c.path, c.body)));
+		const r = await flush(loadQueue(this.#user), sendChange);
 		saveQueue(r.left, this.#user);
 		this.kept = r.left;
 		return r.left.length;
