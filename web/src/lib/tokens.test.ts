@@ -54,7 +54,7 @@ test('no component file holds a literal design value', () => {
 		}
 		for (const m of media) {
 			for (const px of m.matchAll(/(\d+)px/g)) {
-				if (!['640', '1024'].includes(px[1])) problems.push(`${relative(src, file)}: media query "${m.trim()}" uses a width that is not a breakpoint`);
+				if (!['640', '1024', '1280'].includes(px[1])) problems.push(`${relative(src, file)}: media query "${m.trim()}" uses a width that is not a breakpoint`);
 			}
 		}
 	}
@@ -138,7 +138,7 @@ test('every value the design spec fixes exists', () => {
 		'--palette-page': '#FDFBFA', '--palette-surface': '#FFFFFF', '--palette-border': '#EBEBEB', '--palette-border-strong': '#8F8F8F',
 		'--palette-text': '#101828', '--palette-text-muted': '#666666', '--brand': '#1F5F4F', '--radius-xl': '16px', '--line-height-xs': '18px', '--row-height-compact': '40px', '--row-height-comfortable': '52px', '--bottom-bar-height': '56px', '--side-panel-width': '30rem', '--duration-toast': '5000ms', '--duration-skeleton': '1200ms',
 		'--duration-screen': '200ms', '--duration-fast': '150ms', '--ease-standard': 'cubic-bezier(0.2, 0, 0, 1)',
-		'--breakpoint-tablet': '640px', '--breakpoint-desktop': '1024px', '--sidebar-width': '240px', '--rail-width': '68px'
+		'--breakpoint-tablet': '640px', '--breakpoint-desktop': '1024px', '--breakpoint-menu': '1280px', '--sidebar-width': '240px', '--rail-width': '80px'
 	};
 	for (const [name, value] of Object.entries(want)) expect(map.get(name), name).toBe(value);
 	expect(map.get('--font-family')).toContain('IBM Plex Sans');

@@ -17,6 +17,10 @@ export const roles = Object.keys(roleLabels) as Role[];
 const item = (id: string, label: string, icon: IconName, href: string): NavItem => ({ id, label, icon, href });
 
 const all = {
+	reports: item('reports', 'Reports', 'chart', '/money/reports'),
+	channels: item('channels', 'Channels', 'link', '/setup/channels'),
+	// Housekeeping's Today is the rooms screen. It is their home, so they have no separate Rooms item.
+	roomsToday: item('rooms-today', 'Today', 'today', '/rooms'),
 	overview: item('overview', 'Overview', 'grid', '/'),
 	group: item('group', 'All properties', 'grid', '/group'),
 	today: item('today', 'Today', 'today', '/today'),
@@ -38,29 +42,29 @@ const all = {
 };
 
 const menus: Record<Role, NavItem[]> = {
-	owner: [all.today, all.calendar, all.inbox, all.prices, all.rooms],
-	manager: [all.today, all.calendar, all.inbox, all.prices, all.rooms],
-	front_desk: [all.today, all.calendar, all.inbox, all.guests, all.money],
-	revenue: [all.prices, all.setup],
-	housekeeping: [all.rooms, all.issues, all.lost, all.shift]
+	owner: [all.today, all.calendar, all.prices, all.reports],
+	manager: [all.today, all.inbox, all.rooms, all.team],
+	front_desk: [all.today, all.inbox, all.calendar, all.guests],
+	revenue: [all.prices, all.channels, all.reports],
+	housekeeping: [all.roomsToday, all.issues, all.lost]
 };
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.group, all.guests, all.issues, all.extras, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.setup, all.shift, all.kiosk],
-	manager: [all.overview, all.guests, all.issues, all.extras, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.setup, all.shift, all.kiosk],
-	front_desk: [all.lost, all.extras, all.team, all.shift, all.kiosk],
-	revenue: [all.money, all.shift],
-	housekeeping: []
+	owner: [all.overview, all.group, all.inbox, all.rooms, all.guests, all.issues, all.extras, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.channels, all.setup, all.shift, all.kiosk],
+	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
+	front_desk: [all.money, all.lost, all.extras, all.team, all.shift, all.kiosk],
+	revenue: [all.setup, all.shift],
+	housekeeping: [all.shift]
 };
 
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/', '/group', '/guests', '/issues', '/extras', '/lost-and-found']],
+	['hotel', 'Hotel', ['/', '/group', '/calendar', '/inbox', '/rooms', '/guests', '/issues', '/extras', '/lost-and-found']],
 	['people', 'People', ['/team']],
 	['feedback', 'Reviews and risk', ['/reviews', '/risk']],
-	['admin', 'Money and setup', ['/money', '/setup']],
+	['admin', 'Money and setup', ['/prices', '/money', '/money/reports', '/setup/channels', '/setup']],
 	['duty', 'Shift and desk', ['/shift', '/kiosk']]
 ];
 
@@ -152,3 +156,26 @@ const milestones: [string[], string][] = [];
 
 /** The milestone that builds a screen, for its placeholder. */
 export const milestoneFor = (path: string): string => milestones.find(([hrefs]) => hrefs.some((h) => matches(h, path)))?.[1] ?? 'a later milestone';
+
+export type Width = 'phone' | 'tablet' | 'desktop';
+
+/** The three layouts: a bottom bar under 640, a rail under 1280, the full menu from 1280. */
+export const widthOf = (px: number): Width => (px < 640 ? 'phone' : px < 1280 ? 'tablet' : 'desktop');
+
+/** The last cell of the phone bar. Housekeeping has only a shift behind it, so it reads Menu. */
+export const moreLabel = (role: Role): string => (role === 'housekeeping' ? 'Menu' : 'More');
+
+/** The address of the menu item to mark for a path: the longest one that matches, so Money and Reports are not both marked. */
+export const currentHref = (path: string, hrefs: string[]): string | undefined => hrefs.filter((h) => matches(h, path)).sort((a, b) => b.length - a.length)[0];
+
+/** The name of a screen for a message: the menu item that holds the path, or its tab when no menu item does. */
+export const screenName = (path: string): string | undefined => {
+	const longest = (list: { href: string; label: string }[]) => list.filter((x) => matches(x.href, path)).sort((a, b) => b.href.length - a.href.length)[0]?.label;
+	return longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
+};
+
+/** The roles that may open a path, in the order of `roles`. */
+export const rolesFor = (path: string): Role[] => roles.filter((r) => allowed(r, path));
+
+/** The name of the screen a role starts on. */
+export const homeName = (role: Role): string => screenName(homeFor(role)) ?? '';

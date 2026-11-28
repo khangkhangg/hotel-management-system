@@ -1202,3 +1202,30 @@ Not done:
 - Seasons (percent for a date range) have an API but no screen yet; the Yield screen unit is the natural home.
 - Tet-style rows for all room types are written per room type and night, not as one grouped row.
 - Right to left and long German labels are not looked at.
+
+## Wave 2, Task 1: app shell and sign-in (2026-11-28)
+
+Boards: Shell, Sign-in, Sign-up, Reset, Invite. Gap table: `docs/specs/wave2/shell.md`. Persona rows read: Linh, Daniel, Lan, Rita, Tuan (docs/personas.md, sections 1 and 3).
+
+### Findings and changes
+
+1. The menu showed 5 items per role and hid the role's own home. It now follows the boards: 4 cells and More on a phone, Housekeeping's Today is the rooms screen, Revenue has Prices, Channels and Reports. Reason: Today first for every role (ruling 33), and Tuan has no use for Rooms next to Today.
+2. The hotel name showed in the bar and in the menu, and View as, Help and Sign out were spread over the bar and the menu foot. The hotel name now shows once (menu head, with "by Miu Hotel Management"; the bar on a phone only). Name, role, Language, Help, View as (owner only) and Sign out are in one account menu behind the avatar. Reason: rule 11 of design-rules (one left edge, no repeats) and ruling 30.
+3. The tablet rail was 68 px with no labels. It is 80 px with a 12 px label under each icon, and the full menu starts at 1280 px, not 1024. Reason: never icon only (ruling 35) and 1133 px is a tablet.
+4. Offline was visible on Rooms only. A chip beside the bell and one fixed banner now show on every screen, and the chip opens the list of changes kept. Reason: Tuan loses signal in corridors.
+5. Sign out on a shared computer dropped kept changes without saying. It now tries to send them, then asks, naming the effect. Reason: design-system rule "do not delete on one click with no confirmation that names the effect".
+6. "You do not have access to this page." said nothing useful. It now names the screen, the roles that open it and a way home. The raw load error is now "The app did not load" with Try again and Sign out.
+7. Sign-in had no Show on password fields, no offline notice, no slowed notice and no note after a session ended. Added, and the reset request and an expired reset link have their own states.
+
+### Checked
+
+Unit tests: 381 pass (`nav.test.ts` has the new menu, width and no-access tests). Playwright: `shell.spec.ts`, `auth.spec.ts`, `sign-in.spec.ts`, `shortcuts.spec.ts`, `navigation.spec.ts`, `roles.spec.ts`. Axe and no sideways scroll at 320 (sign-in states), 390, 744 and 1280. Looked at owner 1280, manager 744, housekeeping 390 and the sign-out dialog beside the boards.
+
+### Not done
+
+- Shift chip, popover and kiosk states: no shift data in this branch (duty and schedule units).
+- Menu counts (Inbox, Prices, Team late) and the urgent group in the bell: need counts and urgent routes in the API.
+- Date and time in the bar: `/api/properties` has no time zone.
+- Search groups (Guests, Bookings, Rooms), sign-up country rules, masked emails with resend timers, choose-hotel cards, PIN switch: need API work, listed in the gap table.
+- Native review of Vietnamese and Arabic wording; Arabic is a layout test only.
+- The 320 px bottom bar and the search icon moving into More under 360 px.

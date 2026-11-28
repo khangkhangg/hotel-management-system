@@ -9,6 +9,7 @@
 	let sent = $state(false);
 	let message = $state('');
 	let busy = $state(false);
+	let canResend = $state(false);
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -17,6 +18,8 @@
 		try {
 			await api.post('/api/password-reset', { email });
 			sent = true; // the same answer whether or not the account exists
+		canResend = false;
+		setTimeout(() => (canResend = true), 60_000);
 		} catch (e) {
 			message = errorText(e);
 		} finally {
@@ -27,10 +30,12 @@
 
 <svelte:head><title>{t('reset.request.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('reset.request.title')} note={sent ? undefined : t('reset.request.help')} />
+<PageHeader title={sent ? t('reset.sentTitle') : t('reset.request.title')} note={sent ? undefined : t('reset.request.help')} />
 
 {#if sent}
 	<p class="notice success" role="status">{t('reset.request.sent')}</p>
+		<p class="muted">{t('reset.sentWait')}</p>
+		<Button variant="secondary" block disabled={!canResend || busy} onclick={() => submit(new SubmitEvent('submit'))}>{t('reset.sentAgain')}</Button>
 {:else}
 	<form class="stack" onsubmit={submit}>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}

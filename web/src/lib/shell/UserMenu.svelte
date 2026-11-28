@@ -1,0 +1,158 @@
+<script lang="ts">
+	import { roleLabels, roles, type Role } from '#lib/nav.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Icon from '#lib/ui/Icon.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { shortcutState } from './shortcuts.svelte.ts';
+
+	let { onsignout }: { onsignout: () => void } = $props();
+
+	let open = $state(false);
+	let root: HTMLElement;
+	const name = $derived(session.current?.user.name ?? '');
+	const initials = $derived(name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toLocaleUpperCase()).join(''));
+	const views = $derived([{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))]);
+
+	const items = () => [...root.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+	async function toggle() {
+		open = !open;
+		if (open) {
+			await Promise.resolve();
+			items()[0]?.focus();
+		}
+	}
+	function choose(action: () => void) {
+		open = false;
+		action();
+	}
+	function key(event: KeyboardEvent) {
+		if (!open) return;
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			open = false;
+			root.querySelector<HTMLElement>('.avatar')?.focus();
+		}
+		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+		event.preventDefault();
+		const list = items();
+		const at = list.indexOf(document.activeElement as HTMLElement);
+		list[(at + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
+	}
+	function outside(event: PointerEvent) {
+		if (open && !root.contains(event.target as Node)) open = false;
+	}
+</script>
+
+<svelte:window onpointerdown={outside} />
+
+<div class="account" bind:this={root} onkeydown={key} role="presentation">
+	<button type="button" class="avatar" aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+		<span aria-hidden="true">{initials}</span><span class="visually-hidden">{t('shell.account')}</span>
+	</button>
+	{#if open}
+		<div class="panel" role="menu" aria-label={t('shell.account')}>
+			<div class="who" role="none">
+				<strong>{name}</strong>
+				<StatusBadge tone="info">{roleLabels[session.role as Role]}</StatusBadge>
+			</div>
+			<p class="row" role="none"><span>{t('shell.language')}</span><span>{t('shell.languageName')}</span></p>
+			<button type="button" role="menuitem" onclick={() => choose(() => (shortcutState.help = true))}>{t('shell.help')}</button>
+			{#if session.role === 'owner'}
+				<div role="group" aria-label={t('shell.viewAs')}>
+					<p class="group" role="none">{t('shell.viewAs')}</p>
+					{#each views as v (v.id)}
+						<button type="button" role="menuitemradio" aria-checked={(session.viewingAs ?? '') === v.id} onclick={() => choose(() => void session.setViewAs(v.id as Role | ''))}>{v.label}{#if (session.viewingAs ?? '') === v.id}<Icon name="check" />{/if}</button>
+					{/each}
+				</div>
+			{/if}
+			<div class="divider" role="none"></div>
+			<button type="button" role="menuitem" onclick={() => choose(onsignout)}>{t('shell.signOut')}</button>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.account {
+		position: relative;
+	}
+	.avatar {
+		inline-size: var(--control-height);
+		block-size: var(--control-height);
+		display: grid;
+		place-items: center;
+		border: 0;
+		border-radius: var(--radius-full);
+		background: var(--color-action-wash);
+		color: var(--color-action-ink);
+		font: var(--font-label);
+		cursor: pointer;
+	}
+	.avatar:focus-visible,
+	button[role^='menuitem']:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: calc(-1 * var(--border-width-strong));
+	}
+	.panel {
+		position: absolute;
+		inset-block-start: calc(100% + var(--space-1));
+		inset-inline-end: 0;
+		z-index: var(--layer-popover);
+		min-inline-size: var(--field-min);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		padding: var(--space-2);
+		background: var(--color-surface);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-float);
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		padding: var(--space-2) var(--space-3);
+		font: var(--font-body-strong);
+	}
+	.row,
+	.group {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		color: var(--color-text-subtle);
+		font: var(--font-caption);
+	}
+	button[role^='menuitem'] {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-block-size: var(--control-height);
+		padding-inline: var(--space-3);
+		border: 0;
+		border-radius: var(--radius-control);
+		background: none;
+		color: var(--color-text);
+		font: var(--font-body);
+		text-align: start;
+		cursor: pointer;
+		inline-size: 100%;
+	}
+	button[aria-checked='true'] {
+		background: var(--color-action-wash);
+		color: var(--color-action-ink);
+	}
+	@media (hover: hover) {
+		button[role^='menuitem']:hover {
+			background: var(--color-button-quiet-bg-hover);
+		}
+	}
+	.divider {
+		border-block-start: var(--border-width) solid var(--color-divider);
+		margin-block: var(--space-1);
+	}
+</style>

@@ -1,22 +1,24 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { NavItem } from '#lib/nav.ts';
+	import { currentHref, type NavItem } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import StatusBadge from '#lib/ui/StatusBadge.svelte';
-	import AccountBlock from './AccountBlock.svelte';
+	import Select from '#lib/ui/Select.svelte';
 
-	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; role: string; viewing: boolean; ontoggle: () => void; user: string; onsignout: () => void };
-	let { items, more, expanded, overlay, hotel, role, viewing, ontoggle, user, onsignout }: Props = $props();
+	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; ontoggle: () => void };
+	let { items, more, expanded, overlay, hotel, ontoggle }: Props = $props();
+
+	const properties = $derived(session.properties.map((p) => ({ id: p.id, label: p.name })));
+	// The longest matching address is marked, so Money and Reports are not both marked
+	const active = $derived(currentHref(page.url.pathname, [...items, ...more.flatMap((g) => g.items)].map((i) => i.href)));
 
 	// A screen far down the list is brought into view, so the marked one is never hidden.
 	$effect(() => {
 		page.url.pathname;
 		document.querySelector('.more [aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
 	});
-
-	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname === href || page.url.pathname.startsWith(href + '/'));
 </script>
 
 {#if overlay && expanded}
@@ -27,9 +29,15 @@
 	<div class="head">
 		{#if expanded}
 			<div class="brand">
-				<span class="hotel">{hotel}</span>
-				<StatusBadge tone={viewing ? 'warning' : 'info'}>{role}</StatusBadge>
+				{#if properties.length > 1}
+					<Select label={t('topbar.property')} hideLabel options={properties} value={session.activeProperty ?? ''} onchange={(id) => session.selectProperty(id)} />
+				{:else}
+					<span class="hotel">{hotel}</span>
+				{/if}
+				<span class="by">{t('shell.byOperator')}</span>
 			</div>
+		{:else}
+			<span class="mark" aria-hidden="true">{hotel.slice(0, 1).toLocaleUpperCase()}</span>
 		{/if}
 		<Button variant="quiet" icon="panel" iconOnly onclick={ontoggle}>{expanded ? t('nav.collapse') : t('nav.expand')}</Button>
 	</div>
@@ -37,22 +45,30 @@
 		<ul>
 			{#each items as item (item.id)}
 				<li>
-					<a href={item.href} aria-current={current(item.href) ? 'page' : undefined} title={expanded ? undefined : item.label} onclick={() => overlay && expanded && ontoggle()}>
+					<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
 						<Icon name={item.icon} />
 						<span class="label">{item.label}</span>
 					</a>
 				</li>
 			{/each}
+			{#if !expanded && more.length}
+				<li>
+					<button type="button" class="railmore" onclick={ontoggle}>
+						<Icon name="more" />
+						<span class="label">{t('nav.more')}</span>
+					</button>
+				</li>
+			{/if}
 		</ul>
 	</nav>
 	{#if more.length && expanded}
 		<nav class="more" aria-label={t('nav.more')}>
 			{#each more as group (group.id)}
-				<h2>{group.label}</h2>
+				{#if more.length > 1}<h2>{group.label}</h2>{/if}
 				<ul>
 					{#each group.items as item (item.id)}
 						<li>
-							<a href={item.href} aria-current={current(item.href) ? 'page' : undefined} onclick={() => overlay && ontoggle()}>
+							<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
 								<Icon name={item.icon} />
 								<span class="label">{item.label}</span>
 							</a>
@@ -62,7 +78,6 @@
 			{/each}
 		</nav>
 	{/if}
-	<div class="foot"><AccountBlock name={user} {role} {onsignout} compact={!expanded} onexpand={ontoggle} /></div>
 </aside>
 
 <style>
@@ -112,22 +127,37 @@
 		gap: var(--gap-related);
 		min-block-size: var(--control-height);
 	}
+	.sidebar:not(.expanded) .head {
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+	.mark {
+		display: grid;
+		place-items: center;
+		inline-size: var(--control-height);
+		block-size: var(--control-height);
+		border-radius: var(--radius-md);
+		background: var(--brand);
+		color: var(--color-surface);
+		font: var(--font-heading);
+	}
 	.brand {
 		flex: 1 1 auto;
+		min-inline-size: 0;
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
 		gap: var(--space-1);
-		min-inline-size: 0;
-		padding-block: var(--space-2);
 	}
 	.hotel {
-		max-inline-size: 100%;
 		font: var(--font-heading);
 		color: var(--color-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.by {
+		font: var(--font-caption);
+		color: var(--color-text-subtle);
 	}
 	ul {
 		list-style: none;
@@ -137,20 +167,41 @@
 		flex-direction: column;
 		gap: var(--space-1);
 	}
-	a {
+	a,
+	.railmore {
 		display: flex;
 		align-items: center;
 		gap: var(--gap-related);
 		min-block-size: var(--control-height);
 		padding-inline: var(--space-3);
+		border: 0;
 		border-radius: var(--radius-md);
+		background: none;
 		color: var(--color-text-subtle);
 		font: var(--font-control);
 		text-decoration: none;
-		white-space: nowrap;
+		cursor: pointer;
+		inline-size: 100%;
+		box-sizing: border-box;
+	}
+	/* the rail: an icon with a 12 px label under it, never an icon alone */
+	.sidebar:not(.expanded) a,
+	.sidebar:not(.expanded) .railmore {
+		flex-direction: column;
+		justify-content: center;
+		gap: var(--space-1);
+		padding-inline: var(--space-1);
+		padding-block: var(--space-2);
+		text-align: center;
+	}
+	.sidebar:not(.expanded) .label {
+		font: var(--font-label);
+		hyphens: auto;
+		overflow-wrap: anywhere;
 	}
 	@media (hover: hover) {
-		a:hover {
+		a:hover,
+		.railmore:hover {
 			background: var(--color-button-quiet-bg-hover);
 			color: var(--color-text);
 		}
@@ -159,21 +210,10 @@
 		background: var(--color-action-wash);
 		color: var(--color-action-ink);
 	}
-	a:focus-visible {
+	a:focus-visible,
+	.railmore:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: var(--border-width-strong);
-	}
-	.sidebar:not(.expanded) .label {
-		position: absolute;
-		inline-size: var(--size-hidden);
-		block-size: var(--size-hidden);
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-	.foot {
-		margin-block-start: auto;
-		padding-block-start: var(--gap-group);
-		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 	.more {
 		display: flex;

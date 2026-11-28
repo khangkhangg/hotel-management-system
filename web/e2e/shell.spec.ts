@@ -19,7 +19,7 @@ test('front desk does not see Staff, and /staff is refused', async ({ page }) =>
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toHaveCount(0);
 	await page.goto('/staff');
-	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
+	await expect(page.getByText(/^You cannot open /)).toBeVisible();
 });
 
 test('on a phone the owner reaches Money and Setup from the More button', async ({ page }) => {
@@ -32,16 +32,17 @@ test('on a phone the owner reaches Money and Setup from the More button', async 
 	await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);
 });
 
-test('signing out lives with the account in the navigation, not in the header', async ({ page }) => {
+test('signing out lives in the account menu: name and role once, Sign out last', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/today');
 	await expect(page.locator('.topbar').getByRole('button', { name: 'Sign out' })).toHaveCount(0);
-	await expect(page.locator('aside.sidebar').getByText('Daniel')).toBeVisible();
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.getByRole('button', { name: 'More' }).click();
-	const sheet = page.getByRole('dialog', { name: 'More' });
-	await expect(sheet.getByText('Front desk')).toBeVisible();
-	await sheet.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page.locator('aside.sidebar').getByText('Front desk')).toHaveCount(0); // no role pill in the menu
+	await page.getByRole('button', { name: 'Account menu' }).click();
+	const menu = page.getByRole('menu', { name: 'Account menu' });
+	await expect(menu.getByText('Daniel Tran')).toBeVisible();
+	await expect(menu.getByText('Front desk')).toBeVisible();
+	await expect(menu.getByRole('menuitem').last()).toHaveText('Sign out');
+	await menu.getByRole('menuitem', { name: 'Sign out' }).click();
 	await expect(page).toHaveURL(/\/sign-in/);
 });
 
@@ -49,8 +50,8 @@ test('owner switches view and the banner returns', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	await page.goto('/');
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
-	const view = page.getByRole('combobox', { name: 'Viewing as' });
-	await view.selectOption({ label: 'Front desk' });
+	await page.getByRole('button', { name: 'Account menu' }).click();
+	await page.getByRole('menuitemradio', { name: 'Front desk' }).click();
 	await expect(page.getByText('Viewing as Front desk').first()).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toHaveCount(0);
@@ -62,8 +63,9 @@ test('owner switches view and the banner returns', async ({ page }) => {
 test('manager has no Viewing as control', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	await page.goto('/');
-	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
-	await expect(page.getByRole('combobox', { name: 'Viewing as' })).toHaveCount(0);
+	await expect(mainNav(page).getByRole('link', { name: 'Rooms' })).toBeVisible();
+	await page.getByRole('button', { name: 'Account menu' }).click();
+	await expect(page.getByRole('menuitemradio')).toHaveCount(0);
 });
 
 test('layout per width', async ({ page }) => {
@@ -75,14 +77,14 @@ test('layout per width', async ({ page }) => {
 
 	await page.setViewportSize({ width: 744, height: 900 });
 	await expect(sidebar(page)).toBeVisible();
-	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(68);
+	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(80);
 
 	await page.setViewportSize({ width: 390, height: 800 });
 	await expect(sidebar(page)).toBeHidden();
 	const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
 	await expect(bottom).toBeVisible();
 	await expect(bottom.getByText('Today')).toBeVisible();
-	await expect(bottom.getByText('Rooms')).toBeVisible();
+	await expect(bottom.getByText('Reports')).toBeVisible();
 });
 
 test('the tablet rail expands over the page and closes again', async ({ page }) => {
@@ -93,7 +95,7 @@ test('the tablet rail expands over the page and closes again', async ({ page }) 
 	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(240);
 	await mainNav(page).getByRole('link', { name: 'Prices' }).click();
 	await expect(page).toHaveURL('/prices/rates');
-	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(68);
+	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(80);
 });
 
 test('sidebar collapse is remembered after reload', async ({ page }) => {
@@ -101,10 +103,10 @@ test('sidebar collapse is remembered after reload', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto('/staff');
 	await page.getByRole('button', { name: 'Collapse menu' }).click();
-	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(68);
+	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(80);
 	await page.reload();
 	await expect(sidebar(page)).toBeVisible();
-	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(68);
+	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(80);
 	await page.getByRole('button', { name: 'Expand menu' }).click();
 	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(240);
 });
@@ -177,7 +179,7 @@ test('expired session keeps the typed invite email', async ({ page }) => {
 	await page.getByLabel('Email').fill('kept@hotel.com');
 	await page.request.get('/api/test/expire-session?email=owner@hotel.com');
 	await page.getByRole('button', { name: 'Send invite' }).click();
-	await expect(page).toHaveURL('/sign-in');
+	await expect(page).toHaveURL(/\/sign-in/);
 	await page.getByLabel('Email').fill('owner@hotel.com');
 	await page.getByLabel('Password').fill(password);
 	await page.getByRole('button', { name: 'Sign in' }).click();
@@ -274,10 +276,158 @@ test('revenue reaches yield rules and promo codes from the Prices tabs, with the
 	await expect(tabs.getByRole('button', { name: 'Yield rules' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('housekeeping has no more screens, so the sidebar shows none', async ({ page }) => {
+test('housekeeping sees four items and no group labels: Today, Issues, My shift, Lost and found', async ({ page }) => {
 	await page.request.get('/api/test/login?email=tuan@hotel.com');
 	await page.goto('/rooms');
-	await expect(page.getByRole('navigation', { name: 'More' })).toHaveCount(0);
+	const more = page.getByRole('navigation', { name: 'More' });
+	await expect(more.getByRole('heading')).toHaveCount(0); // one group, so no label
+	await expect(mainNav(page).getByRole('link')).toHaveText(['Today', 'Issues', 'Lost and found']);
+	await expect(more.getByRole('link')).toHaveText(['My shift']);
+});
+
+const keptKey = async (page: Page) => `hotel.offline.queue.${((await (await page.request.get('/api/me')).json()) as { user: { id: string } }).user.id}`;
+const keepChanges = async (page: Page, n: number) => {
+	const key = await keptKey(page);
+	const list = Array.from({ length: n }, (_, i) => ({ id: `k${i}`, kind: 'task', method: 'PATCH', path: `/api/housekeeping/tasks/none-${i}`, body: {}, room: `20${5 + i}`, label: 'Mark clean' }));
+	await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(list)]);
+	return key;
+};
+
+for (const width of [744, 1133]) {
+	test(`at ${width} px the menu is an 80 px rail with a 12 px label under every icon`, async ({ page }) => {
+		await loginAs(page, 'mai@hotel.com');
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/today');
+		await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(80);
+		const links = mainNav(page).getByRole('link');
+		await expect(links).toHaveCount(4);
+		for (const link of await links.all()) {
+			await expect(link.locator('.label')).toBeVisible();
+			expect(await link.locator('.label').evaluate((el) => getComputedStyle(el).fontSize)).toBe('12px');
+		}
+		await expect(sidebar(page).getByRole('button', { name: 'More' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+	});
+}
+
+test('the full menu starts at 1280 px: the hotel name once, with the operator line under it, and no role pill', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/today');
+	await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(240);
+	await expect(sidebar(page).getByText('by Miu Hotel Management')).toBeVisible();
+	const hotel = ((await (await page.request.get('/api/properties')).json()) as { name: string }[])[0].name;
+	await expect(sidebar(page).getByText(hotel)).toBeVisible();
+	await expect(page.locator('.topbar .name')).toBeHidden(); // the bar does not repeat the hotel
+});
+
+const bars: [string, string, string[], string][] = [
+	['owner@hotel.com', 'owner', ['Today', 'Calendar', 'Prices', 'Reports'], 'More'],
+	['mai@hotel.com', 'manager', ['Today', 'Inbox', 'Rooms', 'Team'], 'More'],
+	['daniel@hotel.com', 'front desk', ['Today', 'Inbox', 'Calendar', 'Guests'], 'More'],
+	['rita@hotel.com', 'revenue', ['Prices', 'Channels', 'Reports'], 'More'],
+	['tuan@hotel.com', 'housekeeping', ['Today', 'Issues', 'Lost and found'], 'Menu']
+];
+for (const [email, name, cells, last] of bars) {
+	test(`the ${name} phone bar shows ${cells.join(', ')} and ${last}`, async ({ page }) => {
+		await loginAs(page, email);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/');
+		const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
+		await expect(bottom.getByRole('link')).toHaveText(cells);
+		await expect(bottom.getByRole('button', { name: last, exact: true })).toBeVisible();
+		await expect(page.locator('.topbar .where')).toBeVisible();
+	});
+}
+
+test('offline, a chip and one banner appear, and the sheet lists what the phone kept', async ({ page }) => {
+	await loginAs(page, 'tuan@hotel.com');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/issues');
+	await expect(page.locator('.topbar')).toBeVisible(); // the shell is loaded before the signal goes
+	const key = await keepChanges(page, 1);
+	const chip = page.locator('.topbar').getByRole('button', { name: 'Offline, 1 kept' });
+	await expect(page.locator('.topbar').getByRole('button', { name: /^Offline/ })).toHaveCount(0);
+	await page.context().setOffline(true);
+	await expect(chip).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'Saved on this phone. It sends when you are online.' })).toBeVisible();
+	await chip.click();
+	const sheet = page.getByRole('dialog', { name: 'Saved on this phone (1)' });
+	await expect(sheet.getByText('Room 205: Mark clean')).toBeVisible();
+	await expect(sheet.getByText('Kept here')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await page.context().setOffline(false);
+	await expect(chip).toHaveCount(0);
+	await page.evaluate((k) => localStorage.removeItem(k), key);
+});
+
+test('signing out with changes still kept asks first: Stay keeps them, Sign out anyway deletes them', async ({ page }) => {
+	await loginAs(page, 'daniel@hotel.com');
+	await page.goto('/today');
+	await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+	const key = await keepChanges(page, 2);
+	await page.context().setOffline(true);
+	const signOut = async () => {
+		await page.getByRole('button', { name: 'Account menu' }).click();
+		await page.getByRole('menuitem', { name: 'Sign out' }).click();
+	};
+	await signOut();
+	const dialog = page.getByRole('dialog', { name: '2 changes not sent yet. Sign out anyway?' });
+	await expect(dialog.getByText('This is a shared computer.')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Stay signed in' }).click();
+	await expect(dialog).toBeHidden();
+	expect(await page.evaluate((k) => localStorage.getItem(k) !== null, key)).toBe(true);
+	await signOut();
+	await page.context().setOffline(false);
+	await dialog.getByRole('button', { name: 'Sign out anyway' }).click();
+	await expect(page).toHaveURL(/\/sign-in/);
+	expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]').length, key)).toBe(0);
+});
+
+for (const width of [1280, 390]) {
+	test(`right to left at ${width} px mirrors the menu and nothing scrolls sideways`, async ({ page }) => {
+		await loginAs(page, 'owner@hotel.com');
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/today');
+		await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+		if (width === 1280) expect((await sidebar(page).boundingBox())!.x).toBeGreaterThan(900); // the menu is at the start edge, the right
+		else {
+			const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
+			const first = await bottom.getByRole('link', { name: 'Today' }).boundingBox();
+			const last = await bottom.getByRole('link', { name: 'Reports' }).boundingBox();
+			expect(first!.x).toBeGreaterThan(last!.x);
+		}
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+	});
+}
+
+test('a session that ended sends the person to sign-in with a note, and keeps the screen to come back to', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.goto('/setup/staff');
+	await page.request.get('/api/test/expire-session?email=owner@hotel.com');
+	await page.reload();
+	await expect(page).toHaveURL(/\/sign-in\?expired=1/);
+	await expect(page.getByRole('status')).toContainText('You were signed out after a long time without use.');
+});
+
+test('when the menu cannot load the page says so, keeps the changes and offers Try again and Sign out', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.route('**/api/me', (route) => route.fulfill({ status: 500, json: { error: { code: 'error', message: 'broken' } } }));
+	await page.goto('/today');
+	await expect(page.getByRole('heading', { name: 'The app did not load' })).toBeVisible();
+	await expect(page.getByText('Something went wrong while loading your menu. Check your connection and try again. Your changes are kept.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('a person without access is told which roles can open the screen and offered their own start', async ({ page }) => {
+	await loginAs(page, 'daniel@hotel.com');
+	await page.goto('/prices');
+	await expect(page.getByRole('heading', { name: 'You cannot open Prices' })).toBeVisible();
+	await expect(page.getByText('Prices is open to the owner, manager and revenue. Ask the owner for access.')).toBeVisible();
+	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toHaveCount(0); // hidden, not greyed out
+	await page.getByRole('link', { name: 'Go to Today' }).click();
+	await expect(page).toHaveURL(/\/today/);
 });
 
 

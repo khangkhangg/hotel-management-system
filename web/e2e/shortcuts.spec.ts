@@ -27,7 +27,8 @@ test('n opens New booking on Today and Calendar, ? opens the help sheet, Escape 
 test('the Help button opens the sheet, and n is ignored while typing in search', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/today');
-	await page.getByRole('button', { name: 'Help' }).click();
+	await page.getByRole('button', { name: 'Account menu' }).click();
+	await page.getByRole('menuitem', { name: 'Help and shortcuts' }).click();
 	await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('/');
