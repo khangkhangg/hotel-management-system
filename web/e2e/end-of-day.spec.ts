@@ -62,6 +62,8 @@ test('a manager can reopen a closed day', async ({ page }) => {
 	});
 	await page.goto('/end-of-day');
 	await page.getByRole('button', { name: 'Reopen day' }).click();
+	await page.getByLabel('Why reopen?').fill('Card payment missing');
+	await page.getByRole('dialog').getByRole('button', { name: 'Reopen day' }).click();
 	await expect(page.getByRole('button', { name: 'Close day' })).toBeVisible();
 });
 

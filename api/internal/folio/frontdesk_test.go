@@ -52,7 +52,7 @@ func TestClosingTheDayLocksPaymentsUntilAManagerReopens(t *testing.T) {
 	h.desk.Do("POST", "/api/end-of-day/close", &h.prop, fmt.Sprintf(`{"day":%q,"counted":1000}`, day)).Want(t, 409)
 	pay().Want(t, 409, "closed")
 	h.desk.Do("POST", "/api/end-of-day/reopen", &h.prop, fmt.Sprintf(`{"day":%q}`, day)).Want(t, 403)
-	h.mgr.Do("POST", "/api/end-of-day/reopen", &h.prop, fmt.Sprintf(`{"day":%q}`, day)).Want(t, 204)
+	h.mgr.Do("POST", "/api/end-of-day/reopen", &h.prop, fmt.Sprintf(`{"day":%q,"reason":"Card payment missing"}`, day)).Want(t, 204)
 	pay().Want(t, 201)
 }
 
@@ -171,5 +171,50 @@ func TestEndOfDayPersonTotalsAreAfterRefundsLikeTheHeadline(t *testing.T) {
 	must(t, json.Unmarshal([]byte(res.Body), &v))
 	if v.Total != 3000 || len(v.ByPerson) != 1 || v.ByPerson[0].Amount != 3000 {
 		t.Fatalf("end of day = %+v", v)
+	}
+}
+
+func TestEndOfDayTotalsEqualPayments(t *testing.T) {
+	h := newHotel(t)
+	f := h.folio(h.desk, h.reservation())
+	h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":5000}`).Want(t, 201)
+	h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"card_terminal","amount":3000}`).Want(t, 201)
+	p := idOf(t, h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":1000}`).Want(t, 201))
+	h.desk.Do("POST", "/api/payments/"+p+"/refunds", &h.prop, `{"amount":400,"reason":"unhappy"}`).Want(t, 201)
+
+	day := today(h)
+	to := h.w.Now.Add(24 * time.Hour).Format("2006-01-02")
+	var eod struct {
+		Total int64 `json:"total"`
+	}
+	var list struct{ Totals map[string]int64 }
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/end-of-day?day="+day, &h.prop, "").Want(t, 200).Body), &eod))
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/payments?from="+day+"&to="+to, &h.prop, "").Want(t, 200).Body), &list))
+	var sum int64
+	for _, v := range list.Totals {
+		sum += v
+	}
+	if eod.Total != sum || sum != 8600 {
+		t.Fatalf("End of day total %d, Payments total %d, want both 8600", eod.Total, sum)
+	}
+}
+
+func TestCashCountDifferenceNeedsReason(t *testing.T) {
+	h := newHotel(t)
+	f := h.folio(h.desk, h.reservation())
+	h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":1000}`).Want(t, 201)
+	day := today(h)
+	h.desk.Do("POST", "/api/end-of-day/close", &h.prop, fmt.Sprintf(`{"day":%q,"counted":900,"note":"  "}`, day)).Want(t, 400)
+	h.desk.Do("POST", "/api/end-of-day/close", &h.prop, fmt.Sprintf(`{"day":%q,"counted":900,"note":"Change from the tin"}`, day)).Want(t, 204)
+
+	// A closed day opens again only with a reason, and the close stays in the audit log.
+	h.mgr.Do("POST", "/api/end-of-day/reopen", &h.prop, fmt.Sprintf(`{"day":%q}`, day)).Want(t, 400)
+	h.mgr.Do("POST", "/api/end-of-day/reopen", &h.prop, fmt.Sprintf(`{"day":%q,"reason":"Late card payment missing"}`, day)).Want(t, 204)
+	var n int
+	must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select count(*) from audit_log where action in ('day.closed','day.reopened')`).Scan(&n)
+	}))
+	if n != 2 {
+		t.Fatalf("audit entries for close and reopen: %d, want 2", n)
 	}
 }

@@ -545,6 +545,29 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		if err := rows.Err(); err != nil {
 			return err
 		}
+		// Money kept: what is taken, less refunds decided in the same days. End of day uses the same rule.
+		done, err := tx.Query(r.Context(),
+			`select p.method, rf.amount from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id
+			 join property pr on pr.id = f.property_id
+			 where f.property_id = $1 and rf.status = 'done'
+			 and rf.decided_at >= ($2::date::timestamp at time zone pr.time_zone) and rf.decided_at < ($3::date::timestamp at time zone pr.time_zone)`,
+			a.PropertyID, from, to)
+		if err != nil {
+			return err
+		}
+		for done.Next() {
+			var m string
+			var amount int64
+			if err := done.Scan(&m, &amount); err != nil {
+				done.Close()
+				return err
+			}
+			out.Totals[m] -= amount
+		}
+		done.Close()
+		if err := done.Err(); err != nil {
+			return err
+		}
 		rs, err := tx.Query(r.Context(),
 			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency
 			 from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id

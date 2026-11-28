@@ -372,8 +372,13 @@ func (h *handler) reopenDay(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in struct{ Day string }
+	var in struct{ Day, Reason string }
 	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	if in.Reason == "" || len(in.Reason) > 500 {
+		bad(w, "Say why the day is reopened, in 500 characters or fewer.")
 		return
 	}
 	day, e := parseDay(in.Day)
@@ -389,7 +394,7 @@ func (h *handler) reopenDay(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() == 0 {
 			return ErrNotFound
 		}
-		return audit.Record(r.Context(), tx, audit.Entry{Action: "day.reopened", TargetType: "property", TargetID: a.PropertyID, TargetLabel: in.Day})
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "day.reopened", TargetType: "property", TargetID: a.PropertyID, TargetLabel: in.Day, Reason: in.Reason})
 	})
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)

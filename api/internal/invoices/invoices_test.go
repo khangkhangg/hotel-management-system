@@ -95,6 +95,7 @@ type invoice struct {
 	ExternalNumber  string
 	ExternalSeries  string
 	VoidReason      string
+	ReplacedBy      int
 }
 
 func (h *hotel) issue(t *testing.T, folioID string) invoice {
@@ -244,4 +245,28 @@ func TestSellerDetailsAreTheOwnersToChange(t *testing.T) {
 	h.owner.Do("PUT", "/api/invoice-settings", &h.prop, `{"legalName":"A","taxCode":"1","address":"x","vatPercent":101}`).Want(t, 400)
 	h.owner.Do("PUT", "/api/invoice-settings", &h.prop, body).Want(t, 204)
 	h.desk.Do("GET", "/api/invoice-settings", &h.prop, "").Want(t, 200, "Sunrise Hotel Co", `"vatPercent":8`)
+}
+
+func TestInvoiceReissueKeepsOriginal(t *testing.T) {
+	h := newHotel(t, invoices.Manual{})
+	h.setSeller(t)
+	f := h.folioOf(t, "Mai Pham")
+	h.pay(t, f, 20000)
+	old := h.issue(t, f)
+	fix := `{"buyerName":"Acme Travel Ltd","buyerTaxCode":"0312345678","buyerAddress":"9 Hai Ba Trung","externalNumber":"00000043","externalSeries":"C26TAA"}`
+
+	h.desk.Do("POST", "/api/invoices/"+old.ID+"/fix", &h.prop, fix).Want(t, 403)
+	h.mgr.Do("POST", "/api/invoices/"+old.ID+"/fix", &h.prop, `{"buyerName":"Acme Travel Ltd"}`).Want(t, 400)
+	h.mgr.Do("POST", "/api/invoices/"+old.ID+"/fix", &h.prop, fix).Want(t, 201)
+	h.mgr.Do("POST", "/api/invoices/"+old.ID+"/fix", &h.prop, fix).Want(t, 409, "already_fixed")
+
+	if n := h.active(t, f).Number; n != 2 {
+		t.Fatalf("the fix is invoice %d, want 2", n)
+	}
+	var kept invoice
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/invoices/"+old.ID, &h.prop, "").Want(t, 200).Body), &kept))
+	if kept.Number != 1 || kept.Status != "fixed" || kept.BuyerName != old.BuyerName || kept.ReplacedBy != 2 {
+		t.Fatalf("the original must stay as issued and point at its replacement: %+v", kept)
+	}
+	h.desk.Do("GET", "/api/invoices?status=fixed", &h.prop, "").Want(t, 200, old.ID)
 }
