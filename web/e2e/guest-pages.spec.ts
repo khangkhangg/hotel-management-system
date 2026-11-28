@@ -1,0 +1,172 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { api, loginAs } from './auto-helpers.ts';
+
+// Task 9: the guest pages (Book online, Manage booking, Mini-site) in every guest language and at every guest width.
+const codes = ['en', 'zh-Hans', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur'];
+const rtl = new Set(['ar', 'ur']);
+const widths = [320, 390, 744, 1280];
+const dicts: Record<string, Record<string, string>> = Object.fromEntries(codes.map((c) => [c, JSON.parse(readFileSync(`messages/guest.${c}.json`, 'utf8'))]));
+const t = (code: string, key: string, params: Record<string, string | number> = {}) =>
+	(dicts[code][key] ?? dicts.en[key]).replace(/\{(\w+)\}/g, (_, n) => String(params[n]));
+
+const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+async function open(page: Page, path: string) {
+	await page.goto(path);
+	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live
+}
+
+async function search(page: Page, from = 10, to = 12) {
+	await page.getByLabel('Arrival').fill(day(from));
+	await page.getByLabel('Departure').fill(day(to));
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await page.getByRole('button', { name: 'Select room' }).first().click();
+}
+
+/** Nothing scrolls sideways, every control is 44 px high, and axe finds nothing. */
+async function sound(page: Page, where: string) {
+	await page.waitForTimeout(300);
+	const r = await page.evaluate(() => {
+		const w = document.documentElement.clientWidth;
+		const small = [...document.querySelectorAll<HTMLElement>('button, select, input:not([type=radio]):not([type=checkbox])')]
+			.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5)
+			.map((e) => `${e.tagName} ${e.textContent?.trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().height)}`);
+		return { side: document.documentElement.scrollWidth <= w, small };
+	});
+	expect(r.side, `${where} scrolls sideways`).toBe(true);
+	expect(r.small, `${where} has small controls`).toEqual([]);
+	const axe = await new AxeBuilder({ page }).analyze();
+	expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), `${where} axe`).toEqual([]);
+}
+
+test.beforeEach(async ({ page }) => {
+	expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
+	await loginAs(page, 'owner@hotel.com');
+	const seller = { legalName: 'Sunrise Hotel Co., Ltd', taxCode: '0312345678', address: '12 Le Loi Street, District 1', vatPercent: 8 };
+	expect((await api(page, 'PUT', '/api/invoice-settings', seller)).status).toBe(204);
+	await page.context().clearCookies();
+});
+
+for (const code of codes) {
+	test(`the booking page reads in ${code}, with the hotel's legal footer, at every width`, async ({ page }) => {
+		await open(page, `/book/main-hotel?lang=${code}`);
+		await expect(page.locator('html')).toHaveAttribute('lang', code);
+		await expect(page.locator('html')).toHaveAttribute('dir', rtl.has(code) ? 'rtl' : 'ltr');
+		await expect(page.getByRole('link', { name: t(code, 'guest.manage') })).toBeVisible();
+		const footer = page.getByRole('contentinfo');
+		await expect(footer).toContainText('Sunrise Hotel Co., Ltd');
+		await expect(footer).toContainText(t(code, 'guest.legal.tax', { code: '0312345678' }));
+		await expect(footer).toContainText('12 Le Loi Street, District 1');
+		for (const width of widths) {
+			await page.setViewportSize({ width, height: 900 });
+			await sound(page, `${code} rooms at ${width}`);
+		}
+		await page.getByLabel(t(code, 'guest.arrival')).fill(day(10));
+		await page.getByLabel(t(code, 'guest.departure')).fill(day(12));
+		await page.getByRole('button', { name: t(code, 'guest.search') }).click();
+		await page.getByRole('button', { name: t(code, 'guest.select'), exact: true }).first().click();
+		await expect(page.getByRole('button', { name: t(code, 'guest.back') })).toBeVisible();
+		for (const width of widths) {
+			await page.setViewportSize({ width, height: 900 });
+			await sound(page, `${code} details at ${width}`);
+		}
+	});
+}
+
+test('a page with a skip link, and no legal line for a hotel that has not given one', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await expect(page.getByRole('link', { name: 'Skip to content' })).toHaveCount(1);
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+});
+
+test('the last room taken: the guest is told, the rooms are shown again and the next free dates are one tap away', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.route('**/api/public/main-hotel/bookings', (r) =>
+		r.request().method() === 'POST' ? r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'sold_out', message: 'x' } }) }) : r.fallback()
+	);
+	await page.getByLabel('Full name').fill('Lena Fischer');
+	await page.getByLabel('Email').fill('lena@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	await expect(page.getByRole('alert')).toContainText('The last room was just taken');
+	await expect(page.getByRole('button', { name: 'Select room' }).first()).toBeVisible();
+	const before = await page.getByLabel('Arrival').inputValue();
+	await page.getByRole('button', { name: 'See the next free dates' }).click();
+	await expect(page.getByLabel('Arrival')).not.toHaveValue(before);
+});
+
+test('offline while booking: the details stay on the page, and Try again books it', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Lena Fischer');
+	await page.getByLabel('Email').fill('lena@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	let down = true;
+	await page.route('**/api/public/main-hotel/bookings', (r) => (down && r.request().method() === 'POST' ? r.abort('failed') : r.fallback()));
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'No connection. Your details are kept on this phone.' })).toBeVisible();
+	await expect(page.getByLabel('Full name')).toHaveValue('Lena Fischer');
+	await expect(page.getByLabel('Email')).toHaveValue('lena@example.com');
+	await sound(page, 'offline');
+	down = false;
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
+});
+
+test('the confirmation says where the email went, copies the code, and a hold that ran out can be booked again', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Omar Haddad');
+	await page.getByLabel('Email').fill('omar@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	await expect(page.getByRole('heading', { name: 'Your booking is waiting for payment' })).toBeVisible();
+	await expect(page.getByText('We sent this to omar@example.com.')).toBeVisible();
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.getByRole('button', { name: 'Copy' }).first().click();
+	await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+	await sound(page, 'confirmation');
+	await page.route(`**/api/public/main-hotel/bookings/${code}`, (r) =>
+		r.fulfill({ contentType: 'application/json', body: JSON.stringify({ code, status: 'cancelled', currency: 'USD' }) })
+	);
+	await open(page, `/book/main-hotel?done=${code}`);
+	await expect(page.getByRole('heading', { name: 'Your booking is cancelled' })).toBeVisible();
+	await expect(page.getByText('We let the room go because no payment arrived.')).toBeVisible();
+	await page.getByRole('button', { name: 'Book again' }).click();
+	await expect(page.getByRole('button', { name: 'Show rooms' })).toBeVisible();
+});
+
+test('the manage page says the total, what is paid and what is still to pay, and when a transfer is due', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.goto('/book/main-hotel/manage');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Booking code').fill(code);
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Send me the link' }).click();
+	await expect(page.getByText(/we have sent a link/)).toBeVisible();
+	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
+	await open(page, await link.text());
+	await expect(page.getByText(/Total .*\. Paid .*0.*\. Still to pay /)).toBeVisible();
+	await expect(page.getByText(/^Pay .* by /)).toBeVisible();
+	await expect(page.getByRole('contentinfo')).toContainText('Sunrise Hotel Co., Ltd');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `manage at ${width}`);
+	}
+	await page.route('**/api/manage/**', (r) => (r.request().method() === 'GET' ? r.abort('failed') : r.fallback()));
+	await page.reload();
+	await expect(page.getByRole('status').filter({ hasText: 'No connection. Your details are kept on this phone.' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});

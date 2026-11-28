@@ -164,5 +164,19 @@
 	"manage.checkin.received": "Recebemos o seu registo. Pode enviá-lo outra vez para o alterar.",
 	"manage.checkin.verified": "O hotel verificou o seu registo.",
 	"manage.checkin.missing": "Indique o nome, a data de nascimento, o sexo, a nacionalidade e o número do documento.",
-	"guest.error.already_verified": "O hotel já verificou o seu registo. Avise a receção se algo mudou."
+	"guest.error.already_verified": "O hotel já verificou o seu registo. Avise a receção se algo mudou.",
+	"guest.skip": "Ir para o conteúdo",
+	"guest.legal.tax": "N.º de registo {code}",
+	"guest.back": "Voltar aos quartos",
+	"guest.offline": "Sem ligação. Os seus dados ficam guardados neste telemóvel.",
+	"guest.tryAgain": "Tentar de novo",
+	"guest.nextDates": "Ver as próximas datas livres",
+	"guest.copy": "Copiar",
+	"guest.copied": "Copiado",
+	"guest.done.sent": "Enviámos isto para {email}.",
+	"guest.done.cancelled": "cancelada",
+	"guest.done.released": "Libertámos o quarto porque o pagamento não chegou.",
+	"guest.done.again": "Reservar de novo",
+	"manage.summary": "Total {total}. Pago {paid}. Por pagar {due}.",
+	"manage.payBy": "Pague {amount} até {time}."
 }

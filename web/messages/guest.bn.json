@@ -164,5 +164,19 @@
 	"manage.checkin.received": "আমরা আপনার নিবন্ধন পেয়েছি। বদলাতে চাইলে আবার পাঠাতে পারেন।",
 	"manage.checkin.verified": "হোটেল আপনার নিবন্ধন যাচাই করেছে।",
 	"manage.checkin.missing": "আপনার নাম, জন্ম তারিখ, লিঙ্গ, জাতীয়তা ও নথির নম্বর লিখুন।",
-	"guest.error.already_verified": "হোটেল আপনার নিবন্ধন আগেই যাচাই করেছে। কিছু বদলালে ফ্রন্ট ডেস্ককে জানান।"
+	"guest.error.already_verified": "হোটেল আপনার নিবন্ধন আগেই যাচাই করেছে। কিছু বদলালে ফ্রন্ট ডেস্ককে জানান।",
+	"guest.skip": "মূল বিষয়বস্তুতে যান",
+	"guest.legal.tax": "নিবন্ধন নম্বর {code}",
+	"guest.back": "ঘরের তালিকায় ফিরুন",
+	"guest.offline": "ইন্টারনেট সংযোগ নেই। আপনার তথ্য এই ফোনে রাখা আছে।",
+	"guest.tryAgain": "আবার চেষ্টা করুন",
+	"guest.nextDates": "পরবর্তী খালি তারিখ দেখুন",
+	"guest.copy": "কপি করুন",
+	"guest.copied": "কপি হয়েছে",
+	"guest.done.sent": "আমরা এটি {email} ঠিকানায় পাঠিয়েছি।",
+	"guest.done.cancelled": "বাতিল",
+	"guest.done.released": "পেমেন্ট না আসায় আমরা ঘরটি ছেড়ে দিয়েছি।",
+	"guest.done.again": "আবার বুক করুন",
+	"manage.summary": "মোট {total}। পরিশোধিত {paid}। বাকি {due}।",
+	"manage.payBy": "{time}-এর মধ্যে {amount} পরিশোধ করুন।"
 }

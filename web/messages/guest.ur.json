@@ -164,5 +164,19 @@
 	"manage.checkin.received": "ہمیں آپ کی رجسٹریشن مل گئی ہے۔ تبدیل کرنے کے لیے آپ اسے دوبارہ بھیج سکتے ہیں۔",
 	"manage.checkin.verified": "ہوٹل نے آپ کی رجسٹریشن جانچ لی ہے۔",
 	"manage.checkin.missing": "اپنا نام، تاریخ پیدائش، جنس، قومیت اور دستاویز نمبر بھریں۔",
-	"guest.error.already_verified": "ہوٹل آپ کی رجسٹریشن پہلے ہی جانچ چکا ہے۔ کچھ بدلے تو فرنٹ ڈیسک کو بتائیں۔"
+	"guest.error.already_verified": "ہوٹل آپ کی رجسٹریشن پہلے ہی جانچ چکا ہے۔ کچھ بدلے تو فرنٹ ڈیسک کو بتائیں۔",
+	"guest.skip": "مرکزی مواد پر جائیں",
+	"guest.legal.tax": "رجسٹریشن نمبر {code}",
+	"guest.back": "کمروں پر واپس جائیں",
+	"guest.offline": "کنکشن نہیں ہے۔ آپ کی معلومات اس فون پر محفوظ ہیں۔",
+	"guest.tryAgain": "دوبارہ کوشش کریں",
+	"guest.nextDates": "اگلی خالی تاریخیں دیکھیں",
+	"guest.copy": "کاپی کریں",
+	"guest.copied": "کاپی ہو گیا",
+	"guest.done.sent": "ہم نے یہ {email} پر بھیج دیا ہے۔",
+	"guest.done.cancelled": "منسوخ",
+	"guest.done.released": "ادائیگی نہ آنے کی وجہ سے ہم نے کمرہ چھوڑ دیا۔",
+	"guest.done.again": "دوبارہ بک کریں",
+	"manage.summary": "کل {total}۔ ادا شدہ {paid}۔ باقی {due}۔",
+	"manage.payBy": "{time} تک {amount} ادا کریں۔"
 }

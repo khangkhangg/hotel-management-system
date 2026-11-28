@@ -164,5 +164,19 @@
 	"manage.checkin.received": "Nous avons votre fiche. Vous pouvez l'envoyer de nouveau pour la modifier.",
 	"manage.checkin.verified": "L'hôtel a vérifié votre fiche.",
 	"manage.checkin.missing": "Indiquez votre nom, date de naissance, sexe, nationalité et numéro de document.",
-	"guest.error.already_verified": "L'hôtel a déjà vérifié votre fiche. Prévenez la réception si quelque chose a changé."
+	"guest.error.already_verified": "L'hôtel a déjà vérifié votre fiche. Prévenez la réception si quelque chose a changé.",
+	"guest.skip": "Aller au contenu",
+	"guest.legal.tax": "N° d'immatriculation {code}",
+	"guest.back": "Retour aux chambres",
+	"guest.offline": "Pas de connexion. Vos informations sont gardées sur ce téléphone.",
+	"guest.tryAgain": "Réessayer",
+	"guest.nextDates": "Voir les prochaines dates libres",
+	"guest.copy": "Copier",
+	"guest.copied": "Copié",
+	"guest.done.sent": "Nous l'avons envoyé à {email}.",
+	"guest.done.cancelled": "annulée",
+	"guest.done.released": "Nous avons libéré la chambre faute de paiement.",
+	"guest.done.again": "Réserver à nouveau",
+	"manage.summary": "Total {total}. Payé {paid}. Reste à payer {due}.",
+	"manage.payBy": "Payez {amount} avant {time}."
 }

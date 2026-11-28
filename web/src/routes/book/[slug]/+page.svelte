@@ -8,6 +8,7 @@
 	import { direction, offered, pickLocale, translate } from '#lib/guest/locale.ts';
 	import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd } from '#lib/guest/seo.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type Info = {
@@ -15,6 +16,7 @@
 		currency: string;
 		defaultLocale: string;
 		address: string;
+		legal: { name: string; taxCode: string; address: string; vatPercent: number };
 		payments: string[];
 		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
@@ -55,6 +57,9 @@
 	let wlEmail = $state('');
 	let wlDone = $state(false);
 	let error = $state('');
+	let offline = $state(false);
+	let copied = $state(false);
+	let lastRoomGone = $state(false);
 	let busy = $state(false);
 	let picked = $state<string[]>([]);
 	let requoted = $state<Quote | null>(null);
@@ -142,9 +147,20 @@
 		}
 	}
 
-	async function search(event: SubmitEvent) {
-		event.preventDefault();
+	// A request that never reached the hotel keeps what the guest typed and offers Try again.
+	function oops(e: unknown): string {
+		if (e instanceof TypeError) {
+			offline = true;
+			return '';
+		}
+		return e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+	}
+
+	async function search(event?: SubmitEvent) {
+		event?.preventDefault();
 		error = '';
+		offline = false;
+		lastRoomGone = false;
 		searched = false;
 		wlDone = false;
 		quotes = {};
@@ -160,7 +176,7 @@
 					try {
 						return [p.id, await api.post<Quote>(`/api/public/${slug}/quote`, { ...body(p.id, p.roomTypeId), paymentKind: 'hotel' })] as const;
 					} catch (e) {
-						if (e instanceof ApiError && (e.code === 'slow_down' || e.code === 'promo_invalid')) throw e;
+						if (!(e instanceof ApiError) || e.code === 'slow_down' || e.code === 'promo_invalid') throw e;
 						return null;
 					}
 				})
@@ -168,7 +184,7 @@
 			quotes = Object.fromEntries(entries.filter((x) => x !== null));
 			searched = true;
 		} catch (e) {
-			error = e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+			error = oops(e);
 		}
 		busy = false;
 	}
@@ -183,7 +199,7 @@
 			await api.post(`/api/public/${slug}/waitlist`, { name: wlName, email: wlEmail, arrive: from, depart: to, adults: +adults || 1, locale });
 			wlDone = true;
 		} catch (e) {
-			error = e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+			error = oops(e);
 		}
 		busy = false;
 	}
@@ -191,12 +207,13 @@
 	onMount(captureAttribution);
 
 	// One key per page, so a double click or a retry finds the booking already made.
-	const bookingKey = crypto.randomUUID();
+	let bookingKey = crypto.randomUUID();
 
-	async function book(event: SubmitEvent) {
-		event.preventDefault();
+	async function book(event?: SubmitEvent) {
+		event?.preventDefault();
 		if (!chosen) return;
 		error = '';
+		offline = false;
 		busy = true;
 		try {
 			made = await api.post<Made>(`/api/public/${slug}/bookings`, {
@@ -212,11 +229,54 @@
 			}
 			step = 'done';
 		} catch (e) {
-			const code = e instanceof ApiError ? e.code : 'generic';
+			if (e instanceof TypeError) {
+				offline = true;
+				busy = false;
+				return;
+			}
+			const code = e instanceof ApiError && e.code ? e.code : 'generic';
 			error = t(`guest.error.${code}`) === `guest.error.${code}` ? t('guest.error.generic') : t(`guest.error.${code}`);
-			if (code === 'sold_out') step = 'room';
+			if (code === 'sold_out') {
+				const message = error;
+				step = 'room';
+				await search();
+				error = message;
+				lastRoomGone = true;
+			}
 		}
 		busy = false;
+	}
+
+	const retry = () => (step === 'details' ? book() : search());
+
+	function nextDates() {
+		const later = (d: string) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
+		from = later(from);
+		to = later(to);
+		return search();
+	}
+
+	// A new booking needs a new key, or the server would answer with the old one.
+	function bookAgain() {
+		bookingKey = crypto.randomUUID();
+		made = null;
+		step = 'room';
+		quotes = {};
+		searched = false;
+		chosen = null;
+		picked = [];
+		requoted = null;
+		error = '';
+	}
+
+	async function copy() {
+		try {
+			await navigator.clipboard.writeText(made?.code ?? '');
+			copied = true;
+			setTimeout(() => (copied = false), 3000);
+		} catch {
+			/* the code is on the screen to copy by hand */
+		}
 	}
 
 	function pick(l: string) {
@@ -248,7 +308,8 @@
 {#if missing}
 	<main class="page"><p>{translate('en', 'guest.empty')}</p></main>
 {:else if info}
-	<header class="top">
+	<a class="skip" href="#main">{t('guest.skip')}</a>
+		<header class="top">
 		<h1>{#if info.site.logo}<img class="logo" src={`/api/public/${slug}/photos/${info.site.logo}`} alt="" />{/if}{info.name}</h1>
 		<Button variant="quiet" href={`/book/${slug}/manage`}>{t('guest.manage')}</Button>
 		{#if offered().length > 1}
@@ -267,7 +328,13 @@
 		{/each}
 	</nav>
 
-	<main class="page">
+	<main id="main" class="page">
+			{#if offline}
+				<div class="card stack" role="status">
+					<p>{t('guest.offline')}</p>
+					<div class="row"><Button variant="secondary" onclick={retry}>{t('guest.tryAgain')}</Button></div>
+				</div>
+			{/if}
 		{#if step === 'room'}
 			{#if hasAbout}
 				<section class="about stack" aria-label={t('guest.about')}>
@@ -318,7 +385,8 @@
 			</form>
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			{#if info.roomTypes.length === 0}<p class="muted">{t('guest.empty')}</p>{/if}
-			{#if allSoldOut}
+			{#if lastRoomGone || allSoldOut}<div class="row"><Button variant="secondary" onclick={nextDates}>{t('guest.nextDates')}</Button></div>{/if}
+				{#if allSoldOut}
 				<section class="about stack" aria-label={t('guest.waitlist.title')}>
 					<h2>{t('guest.waitlist.title')}</h2>
 					{#if wlDone}
@@ -363,6 +431,7 @@
 				{/each}
 			</ul>
 		{:else if step === 'details' && current}
+			<div class="row"><Button variant="quiet" onclick={() => (step = 'room')}>{t('guest.back')}</Button></div>
 			<div class="split">
 				<form id="guest-form" class="stack" onsubmit={book}>
 					<Field label={t('guest.name')} autocomplete="name" bind:value={name} />
@@ -404,15 +473,41 @@
 			<section class="card stack">
 				<h2>{t('guest.done.title', { state: t(`guest.done.${made.status}`) })}</h2>
 				<p>{t('guest.done.code')}: <strong>{made.code}</strong></p>
+				<div class="row">
+					<Button variant="secondary" onclick={copy}>{t('guest.copy')}</Button>
+					<span role="status">{#if copied}{t('guest.copied')}{/if}</span>
+				</div>
+				{#if email && made.status !== 'cancelled'}<p class="muted">{t('guest.done.sent', { email })}</p>{/if}
+				{#if made.status === 'cancelled'}
+					<p>{t('guest.done.released')}</p>
+					<div class="row"><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div>
+				{/if}
 				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
 				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
 				{#if made.bankDetails}<p>{t('guest.done.bank')}</p><pre>{made.bankDetails}</pre>{/if}
 			</section>
 		{/if}
 	</main>
+	<GuestFooter legal={info.legal} {t} />
 {/if}
 
 <style>
+	.skip {
+		position: absolute;
+		inset-inline-start: var(--space-2);
+		inset-block-start: -100px;
+		padding: var(--space-2) var(--space-4);
+		background: var(--color-surface);
+	}
+	.skip:focus {
+		inset-block-start: var(--space-2);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+	}
 	.logo {
 		block-size: var(--space-8);
 		inline-size: auto;

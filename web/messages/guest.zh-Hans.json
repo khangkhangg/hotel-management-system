@@ -164,5 +164,19 @@
 	"manage.checkin.received": "我们已收到您的登记。您可以再次提交以修改。",
 	"manage.checkin.verified": "酒店已核对您的登记。",
 	"manage.checkin.missing": "请填写姓名、出生日期、性别、国籍和证件号码。",
-	"guest.error.already_verified": "酒店已核对您的登记。如有变化请告知前台。"
+	"guest.error.already_verified": "酒店已核对您的登记。如有变化请告知前台。",
+	"guest.skip": "跳到主要内容",
+	"guest.legal.tax": "注册号 {code}",
+	"guest.back": "返回房型",
+	"guest.offline": "没有网络连接。您填写的信息保存在这部手机上。",
+	"guest.tryAgain": "重试",
+	"guest.nextDates": "查看最近的空房日期",
+	"guest.copy": "复制",
+	"guest.copied": "已复制",
+	"guest.done.sent": "我们已将确认信息发送至 {email}。",
+	"guest.done.cancelled": "已取消",
+	"guest.done.released": "因为没有收到付款，我们释放了房间。",
+	"guest.done.again": "重新预订",
+	"manage.summary": "总计 {total}。已付 {paid}。待付 {due}。",
+	"manage.payBy": "请在 {time} 前支付 {amount}。"
 }
