@@ -160,6 +160,7 @@ type result struct {
 	status int
 	body   string
 	took   time.Duration
+	header http.Header
 }
 
 func (r result) want(status int, contains ...string) result {
@@ -199,7 +200,7 @@ func (c *client) send(method, path, body string) result {
 	must(t, err)
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
-	return result{t: t, status: resp.StatusCode, body: string(raw), took: time.Since(start)}
+	return result{t: t, status: resp.StatusCode, body: string(raw), took: time.Since(start), header: resp.Header}
 }
 
 func (c *client) get(path string) result        { return c.send("GET", path, "") }
@@ -614,5 +615,19 @@ func (a *app) deactivateMemberships(orgs ...uuid.UUID) {
 			}
 			return err
 		}))
+	}
+}
+
+func TestLockSendsRetryAfter(t *testing.T) {
+	a := newApp(t)
+	a.seedUser("mai@hotel.com", goodPassword, a.site(), "front_desk")
+	c := a.client()
+	for i := 0; i < 10; i++ {
+		c.signIn("mai@hotel.com", "wrong wrong wrong").want(401, "invalid_credentials")
+	}
+	a.advance(5 * time.Minute)
+	r := c.signIn("mai@hotel.com", goodPassword).want(429, "too_many_attempts")
+	if got := r.header.Get("Retry-After"); got != "600" {
+		t.Fatalf("Retry-After %q, want 600", got)
 	}
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { allowed } from '#lib/nav.ts';
+	import { onMount } from 'svelte';
+	import { formatClock } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import NotificationBell from './NotificationBell.svelte';
 	import GlobalSearch from './GlobalSearch.svelte';
@@ -10,6 +12,12 @@
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
 	let { onsignout }: { onsignout: () => void } = $props();
+
+	let now = $state(new Date());
+	onMount(() => {
+		const timer = setInterval(() => (now = new Date()), 30_000);
+		return () => clearInterval(timer);
+	});
 
 	let stayId = $state<string | null>(null);
 	let changed = false;
@@ -27,6 +35,7 @@
 	<div class="where"><span class="name">{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch onpick={(id) => (stayId = id)} /></div>{/if}
 	<div class="end">
+		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
 		<OfflineChip />
 		<NotificationBell />
 		<UserMenu {onsignout} />
@@ -62,6 +71,12 @@
 		font: var(--font-heading);
 		color: var(--color-text);
 	}
+	.clock {
+		display: none;
+		font: var(--font-caption);
+		color: var(--color-text-subtle);
+		white-space: nowrap;
+	}
 	.find {
 		flex: 0 0 auto;
 	}
@@ -71,6 +86,9 @@
 		gap: var(--gap-tight);
 	}
 	@media (min-width: 640px) {
+		.clock {
+			display: block;
+		}
 		.topbar {
 			padding-inline: var(--space-6);
 		}

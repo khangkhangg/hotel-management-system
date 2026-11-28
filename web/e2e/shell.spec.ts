@@ -340,6 +340,43 @@ for (const [email, name, cells, last] of bars) {
 	});
 }
 
+for (const [email, name] of [['owner@hotel.com', 'owner'], ['daniel@hotel.com', 'front desk'], ['tuan@hotel.com', 'housekeeping']]) {
+	test(`at 320 px the ${name} phone bar fits, keeps 44 px targets and nothing scrolls sideways`, async ({ page }) => {
+		await loginAs(page, email);
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.goto('/');
+		await expect(page.locator('main .screen')).toBeVisible();
+		const bar = page.getByRole('navigation', { name: 'Main, bottom bar' });
+		const boxes = await bar.locator('a, button:not(.backdrop)').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+		expect(boxes.length).toBeGreaterThan(3);
+		for (const b of boxes) {
+			expect(b.width).toBeGreaterThanOrEqual(44);
+			expect(b.height).toBeGreaterThanOrEqual(44);
+			expect(b.right).toBeLessThanOrEqual(320);
+		}
+		for (const t of await page.locator('.topbar button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
+			expect(t.width).toBeGreaterThanOrEqual(44);
+			expect(t.height).toBeGreaterThanOrEqual(44);
+		}
+		expect((await page.locator('.topbar .where').boundingBox())!.width, 'the hotel name keeps 96 px').toBeGreaterThanOrEqual(96);
+		expect(await page.locator('.topbar').evaluate((el) => el.scrollWidth <= el.clientWidth), 'the top bar fits').toBe(true);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+	});
+}
+
+test('the bar clock shows the hotel time zone, even when the browser is elsewhere', async ({ browser }) => {
+	const context = await browser.newContext({ timezoneId: 'Pacific/Honolulu' });
+	const page = await context.newPage();
+	await loginAs(page, 'owner@hotel.com');
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/');
+	const [property] = (await (await page.request.get('/api/properties')).json()) as { timeZone: string }[];
+	const hotel = (d: Date) => new Intl.DateTimeFormat('en', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: property.timeZone }).format(d).replace(',', '');
+	const text = (await page.locator('.topbar .clock').textContent())!;
+	expect([hotel(new Date()), hotel(new Date(Date.now() - 60_000))]).toContain(text);
+	await context.close();
+});
+
 test('offline, a chip and one banner appear, and the sheet lists what the phone kept', async ({ page }) => {
 	await loginAs(page, 'tuan@hotel.com');
 	await page.setViewportSize({ width: 390, height: 844 });
