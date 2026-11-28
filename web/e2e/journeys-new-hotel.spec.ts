@@ -57,9 +57,9 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 		await page.getByRole('button', { name: 'Create plan' }).click();
 		await page.getByRole('link', { name: 'Set rates' }).first().click();
 		await page.getByRole('button', { name: 'Set rates' }).first().click();
-		await page.getByLabel('Price per night').fill('80');
+		await page.getByLabel('Standard').fill('80');
 		await page.getByRole('button', { name: 'Save rates' }).click();
-		await expect(page.getByText('Rates saved.')).toBeVisible();
+		await expect(page.getByText(/^Prices changed on /)).toBeVisible();
 		outsideClicks++; // back to the plans list, then the checklist
 		await page.goBack();
 		await toChecklist();

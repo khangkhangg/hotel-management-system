@@ -11,6 +11,7 @@
 	} from '#lib/prices/grid.ts';
 	import ChannelRow from '#lib/prices/ChannelRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -51,6 +52,7 @@
 	let nightOpen = $state(false);
 	let night = $state<Cell | null>(null);
 	let nightPrice = $state('');
+	let nightClosed = $state(false);
 
 	const shown = $derived(narrow ? 7 : 14);
 	const days = $derived(rangeDays(from, shown));
@@ -194,6 +196,7 @@
 		night = { row, col };
 		const d = rows[row].days[col];
 		const s = sugByKey.get(cellKey(rows[row].ratePlanId, d.date));
+		nightClosed = d.closed;
 		nightPrice = s ? plainAmount(s.price, currency) : d.price != null ? plainAmount(d.price, currency) : '';
 		message = '';
 		nightOpen = true;
@@ -210,7 +213,7 @@
 		busy = true;
 		message = '';
 		try {
-			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents }] });
+			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed }] });
 			toasts.show(t('ratesScr.nightSaved', { day: dayLabel(nDay.date) }));
 			nightOpen = false;
 			await load();
@@ -246,7 +249,7 @@
 		{/if}
 	{/snippet}
 	{#snippet primary()}
-		{#if !phone}<Button icon="tag" disabled={!rows.length} onclick={openSet}>{t('ratesScr.set')}</Button>{/if}
+		{#if loaded && !phone}<Button icon="tag" disabled={!rows.length} onclick={openSet}>{t('ratesScr.set')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -343,7 +346,7 @@
 										{@const s = sugByKey.get(cellKey(row.ratePlanId, day.date))}
 										<td class:weekend={isWeekend(day.date)} class:on={selected.has(cellKey(row.ratePlanId, day.date))} class:open={nightOpen && night?.row === r && night?.col === c}>
 											<button type="button" class="cell" onpointerdown={(e) => down(e, r, c)} onpointerenter={() => over(r, c)} onclick={(e) => click(e, r, c)}>
-												<span class="visually-hidden">{t('priceGrid.cell', { room: row.roomType, date: formatDay(day.date), price: day.price === null ? t('priceGrid.noPrice') : money(day.price), sold: day.sold, total: day.total })}{s ? `, ${t(s.held ? 'ratesScr.suggestionHeld' : 'ratesScr.suggestionNew')}` : ''}</span>
+												<span class="visually-hidden">{t('priceGrid.cell', { room: row.roomType, date: formatDay(day.date), price: day.price === null ? t('priceGrid.noPrice') : money(day.price), sold: day.sold, total: day.total })}{day.closed ? `, ${t('rates.closedLabel')}` : ''}{s ? `, ${t(s.held ? 'ratesScr.suggestionHeld' : 'ratesScr.suggestionNew')}` : ''}</span>
 												<span class="p" aria-hidden="true">{day.price === null ? t('priceGrid.noPrice') : money(day.price)}</span>
 												<span class="s" aria-hidden="true">{day.closed ? t('priceGrid.closed') : t('ratesScr.bookedOf', { sold: day.sold, total: day.total })}</span>
 												{#if s}<span class="n" aria-hidden="true"><i></i>{t(s.held ? 'ratesScr.held' : 'ratesScr.new')}</span>{/if}
@@ -397,7 +400,7 @@
 	{/snippet}
 </SidePanel>
 
-<SidePanel title={nRow && nDay ? `${nRow.roomType}, ${dayLabel(nDay.date)}` : ''} bind:open={nightOpen} dirty={nightPrice.trim() !== nStart}>
+<SidePanel title={nRow && nDay ? `${nRow.roomType}, ${dayLabel(nDay.date)}` : ''} bind:open={nightOpen} dirty={nightPrice.trim() !== nStart || nightClosed !== !!nDay?.closed}>
 	{#snippet meta()}{#if nDay && nDay.price !== null}{nSug ? t('ratesScr.nowSuggested', { now: money(nDay.price), suggested: money(nSug.price) }) : t('ratesScr.nowOnly', { now: money(nDay.price) })}{/if}{/snippet}
 	{#if nRow && nDay && nHotel}
 		<form id="night-form" onsubmit={saveNight}>
@@ -432,6 +435,7 @@
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
 				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" bind:value={nightPrice} />
+				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
 				{#if nOutside}
 					<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>
 				{:else if nEffect}

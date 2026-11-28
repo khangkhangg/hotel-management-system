@@ -167,6 +167,30 @@
 	});
 
 	// ---- exports (the old record downloads stay)
+	type WeekPeriod = { from: string; to: string; occupancy: number; adr: number; revpar: number };
+	type Night = { date: string; booked: number; pickup: number; pickupBefore: number };
+	type Weekly = { currency: string; thisWeek: WeekPeriod; lastWeek: WeekPeriod; nights: Night[]; pickup: number; pickupBefore: number };
+	let weekly = $state<Weekly | null>(null);
+	let weeklyMessage = $state('');
+
+	async function loadWeekly() {
+		weeklyMessage = '';
+		try {
+			weekly = await api.get<Weekly>('/api/reports/weekly');
+		} catch (e) {
+			weeklyMessage = errorText(e);
+		}
+	}
+	$effect(() => {
+		void loadWeekly();
+	});
+	const nightColumns = [
+		{ id: 'date', label: t('reports.night'), value: (n: Night) => formatDay(n.date), priority: 'main' as const },
+		{ id: 'booked', label: t('reports.booked'), value: (n: Night) => t('reports.bookedN', { n: n.booked }), align: 'end' as const },
+		{ id: 'pickup', label: t('reports.pickedUp'), value: (n: Night) => t('reports.pickedUpN', { n: n.pickup }), align: 'end' as const },
+		{ id: 'before', label: t('reports.pickedUpBefore'), value: (n: Night) => t('reports.pickedUpBeforeN', { n: n.pickupBefore }), align: 'end' as const }
+	];
+
 	let from = $state(addDays(session.today, -30));
 	let to = $state(session.today);
 	let exportMessage = $state('');
@@ -302,6 +326,24 @@
 			{/if}
 		</Section>
 	{/if}
+
+	<section class="stack" aria-label={t('reports.weekly')}>
+		<LoadState loaded={!!weekly} message={weeklyMessage} what={t('reports.weeklyWhat')} onretry={loadWeekly} />
+		{#if weekly}
+			{@const w = weekly}
+			{@const wmoney = (n: number) => money(n)}
+			<Section title={t('reports.weekly')} note={t('reports.weeklyNote', { from: formatDay(w.thisWeek.from), to: formatDay(addDays(w.thisWeek.to, -1)) })}>
+				<div class="tiles" data-four="true">
+					<StatTile label={t('reports.occupancy')} value={`${w.thisWeek.occupancy.toFixed(1)}%`} note={t('reports.lastWeek', { value: `${w.lastWeek.occupancy.toFixed(1)}%` })} />
+					<StatTile label={t('reports.adr')} value={wmoney(w.thisWeek.adr)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.adr) })} />
+					<StatTile label={t('reports.revpar')} value={wmoney(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.revpar) })} />
+					<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />
+				</div>
+				<DataTable flush label={t('reports.nights')} rows={w.nights} columns={nightColumns} rowKey={(n) => n.date} />
+				{#if canExport}<div><Button variant="secondary" disabled={busy} onclick={() => save('/api/reports/weekly.csv', `weekly-numbers-${w.thisWeek.to}.csv`)}>{t('reports.downloadWeekly')}</Button></div>{/if}
+			</Section>
+		{/if}
+	</section>
 
 	{#if canExport}
 		<div id="exports" class="stack">

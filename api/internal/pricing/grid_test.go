@@ -3,6 +3,7 @@ package pricing_test
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -85,4 +86,23 @@ func TestEditingTheGridSetsOnlyThePriceAndTheLimitsHold(t *testing.T) {
 	edit(h.mgr, uuid.NewString(), "2026-12-10", 12000).Want(t, 404)
 	edit(h.desk, h.rp, "2026-12-10", 12000).Want(t, 403)
 	h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, `{"changes":[]}`).Want(t, 400)
+}
+
+func TestEditingTheGridCanCloseAndReopenANightAndKeepsItsPrice(t *testing.T) {
+	h := newHotel(t)
+	h.mgr.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-11","price":10000,"minNights":2}`, h.rp)).Want(t, 200)
+	put := func(closed string) testkit.Reply {
+		return h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":12000,"closed":%s}]}`, h.rp, closed))
+	}
+	get := func() string {
+		return h.mgr.Do("GET", "/api/rates?ratePlanId="+h.rp+"&from=2026-12-10&to=2026-12-11", &h.w.A1, "").Want(t, 200).Body
+	}
+	put("true").Want(t, 204)
+	if b := get(); !strings.Contains(b, `"price":12000`) || !strings.Contains(b, `"closed":true`) || !strings.Contains(b, `"minNights":2`) {
+		t.Fatal(b)
+	}
+	put("false").Want(t, 204)
+	if b := get(); !strings.Contains(b, `"closed":false`) {
+		t.Fatal(b)
+	}
 }
