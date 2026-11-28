@@ -51,9 +51,9 @@ func TestEachPropertyReportsItsOwnToday(t *testing.T) {
 		_, err := tx.Exec(ctx, `update property set time_zone = 'Asia/Ho_Chi_Minh' where id = $1`, w.a2)
 		return err
 	}))
-	var got []struct{ ID, Name, Today string }
+	var got []struct{ ID, Name, Today, TimeZone string }
 	jsonOf(t, w.do(owner, "GET", "/api/properties", nil, "").want(t, 200), &got)
-	if len(got) != 2 || got[0].Today != "2026-11-23" || got[1].Today != "2026-11-24" {
+	if len(got) != 2 || got[0].Today != "2026-11-23" || got[1].Today != "2026-11-24" || got[1].TimeZone != "Asia/Ho_Chi_Minh" {
 		t.Fatalf("%+v", got)
 	}
 }

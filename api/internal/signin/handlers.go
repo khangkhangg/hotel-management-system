@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -56,10 +57,14 @@ func (h *handler) signIn(w http.ResponseWriter, r *http.Request) {
 	acctKey, ipKey := accountKey(email), clientIP(r)
 
 	var lockedOut bool
+	var wait int
 	var user account.User
 	var found bool
 	err := db.WithoutOrg(ctx, h.Pool, func(tx pgx.Tx) (e error) {
-		if lockedOut, e = locked(ctx, tx, acctKey, ipKey, now); e != nil || lockedOut {
+		if lockedOut, e = locked(ctx, tx, acctKey, ipKey, now); e == nil && lockedOut {
+			wait, e = waitSeconds(ctx, tx, now, acctKey, ipKey)
+		}
+		if e != nil || lockedOut {
 			return
 		}
 		user, e = account.ByEmail(ctx, tx, email)
@@ -74,6 +79,7 @@ func (h *handler) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if lockedOut {
+		w.Header().Set("Retry-After", strconv.Itoa(wait))
 		httpx.Error(w, http.StatusTooManyRequests, "too_many_attempts", "Too many sign-in attempts. Try again in 15 minutes.")
 		return
 	}

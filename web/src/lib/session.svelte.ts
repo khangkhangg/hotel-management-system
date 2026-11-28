@@ -7,7 +7,7 @@ export type Me = {
 	memberships: { propertyId: string; propertyName: string; role: Role }[];
 	viewAs: string;
 };
-export type Property = { id: string; name: string; currency: string; today: string };
+export type Property = { id: string; name: string; currency: string; today: string; timeZone: string };
 
 const remembered = (key: string): string | null => {
 	try {
@@ -48,6 +48,11 @@ class SessionStore {
 	/** The date now at the active property: a hotel day is a date in the property's time zone, not the browser's. */
 	get today(): string {
 		return this.properties.find((p) => p.id === this.activeProperty)?.today ?? new Date().toISOString().slice(0, 10);
+	}
+
+	/** The active property's IANA time zone, for the bar clock. Empty until the properties load. */
+	get timeZone(): string {
+		return this.properties.find((p) => p.id === this.activeProperty)?.timeZone ?? '';
 	}
 
 	get currency(): string {

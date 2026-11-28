@@ -34,6 +34,11 @@ describe('api', () => {
 		expect(header(calls[0], 'X-CSRF-Token')).toBeNull();
 	});
 
+	test('a 429 carries the Retry-After seconds on the error', async () => {
+		replies.push(json(200, { token: 'a' }), new Response(JSON.stringify({ error: { code: 'too_many_attempts', message: 'Slow.' } }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '600' } }));
+		await expect(api.post('/api/sign-in', {})).rejects.toMatchObject({ status: 429, retryAfter: 600 });
+	});
+
 	test('a CSV reply comes back as text, not parsed as JSON', async () => {
 		const csv = 'code,total\nAB12,200.00\n';
 		replies.push(new Response(csv, { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8' } }));
