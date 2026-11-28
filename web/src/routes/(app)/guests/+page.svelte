@@ -7,6 +7,8 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -25,6 +27,42 @@
 	let message = $state('');
 	let open = $state(false);
 	let profile = $state<{ guest: Guest; stays: Stay[] } | null>(null);
+	let forgetting = $state(false);
+	let merging = $state(false);
+	let mergeFrom = $state('');
+	let others = $state<Guest[]>([]);
+
+	async function startMerge() {
+		merging = true;
+		try {
+			others = await api.get<Guest[]>('/api/guests?q=');
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function forget() {
+		if (!profile) return;
+		try {
+			await api.post(`/api/guests/${profile.guest.id}/forget`, {});
+			forgetting = open = false;
+			await search(searched);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function merge() {
+		if (!profile || !mergeFrom) return;
+		try {
+			await api.post(`/api/guests/${profile.guest.id}/merge`, { from: mergeFrom });
+			merging = open = false;
+			mergeFrom = '';
+			await search(searched);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 
 	async function search(term: string) {
 		message = '';
@@ -72,6 +110,7 @@
 	};
 
 	// Revenue sees names only, so the API sends no contact details and the columns stay out.
+	const canManage = $derived(['manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const canContact = $derived(session.effectiveRole !== 'revenue');
 	const columns = $derived([
@@ -143,9 +182,30 @@
 		</PanelSection>
 	{/if}
 	{#snippet actions()}
+		{#if canManage && profile}
+			<Button variant="secondary" onclick={startMerge}>{t('guests.merge')}</Button>
+			<Button variant="secondary" onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
+		{/if}
 		{#if canBook && profile}<Button onclick={() => goto(`/calendar?guest=${profile!.guest.id}`)}>{t('guests.bookAgain')}</Button>{/if}
 	{/snippet}
 </SidePanel>
+
+<Dialog title={t('guests.forgetTitle', { name: profile?.guest.name ?? '' })} bind:open={forgetting}>
+	<p>{t('guests.forgetBody')}</p>
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (forgetting = false)}>{t('guests.keep')}</Button>
+		<Button onclick={forget}>{t('guests.forget')}</Button>
+	{/snippet}
+</Dialog>
+
+<Dialog title={t('guests.mergeTitle', { name: profile?.guest.name ?? '' })} bind:open={merging}>
+	<Select label={t('guests.mergeFrom')} options={others.filter((g) => g.id !== profile?.guest.id).map((g) => ({ id: g.id, label: g.name }))} bind:value={mergeFrom} />
+	<p class="muted">{t('guests.mergeNote', { name: profile?.guest.name ?? '' })}</p>
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (merging = false)}>{t('guests.keep')}</Button>
+		<Button onclick={merge} disabled={!mergeFrom}>{t('guests.merge')}</Button>
+	{/snippet}
+</Dialog>
 
 <style>
 	p {

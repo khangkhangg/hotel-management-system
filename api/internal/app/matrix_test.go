@@ -29,6 +29,8 @@ var matrix = []route{
 	{"GET", "/api/reservations", []access.Permission{access.ReservationsView}},
 	{"POST", "/api/reservations", []access.Permission{access.ReservationsEdit}},
 	{"GET", "/api/guests", []access.Permission{access.ReservationsView}},
+	{"POST", "/api/guests/" + nobody + "/forget", []access.Permission{access.GuestsManage}},
+	{"POST", "/api/guests/" + nobody + "/merge", []access.Permission{access.GuestsManage}},
 	{"GET", "/api/cancel-risk", []access.Permission{access.ReservationsView}},
 	{"GET", "/api/messages", []access.Permission{access.ReservationsView}},
 	{"GET", "/api/reservations/" + nobody + "/messages", []access.Permission{access.ReservationsView}},

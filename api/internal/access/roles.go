@@ -23,6 +23,7 @@ const (
 	ReservationsEdit    Permission = "reservations.edit"
 	CheckIn             Permission = "checkin"
 	GuestContactView    Permission = "guests.contact.view"
+	GuestsManage        Permission = "guests.manage"
 	PaymentsTake        Permission = "payments.take"
 	RefundsRequest      Permission = "refunds.request"
 	RefundsApprove      Permission = "refunds.approve"
@@ -54,6 +55,7 @@ var matrix = map[Permission][]Role{
 	ReservationsEdit:    {Owner, Manager, FrontDesk},
 	CheckIn:             {Owner, Manager, FrontDesk},
 	GuestContactView:    {Owner, Manager, FrontDesk},
+	GuestsManage:        {Owner, Manager},
 	PaymentsTake:        {Owner, Manager, FrontDesk},
 	RefundsRequest:      {Owner, Manager, FrontDesk},
 	RefundsApprove:      {Owner, Manager},
