@@ -1287,3 +1287,15 @@ Go: `TestReplayedOfflineActionAppliesOnce`, `TestReconfirmShowsTheStayAndKeepsTh
 ### Not done
 - Inbox as a work-item queue (claim, give, snooze, close, taken by other), Messages tab, Reviews, Risk states and the Reconfirm night-arrival state: see `docs/specs/wave2/inbox-reviews-risk.md`.
 - No side-by-side look at the boards for Messages, Reviews and Risk. Not looked at in Neo.
+## 2026-11-29 Wave 2 task 6: Guests, Guest profile (partly)
+
+### Changed
+- Owner and manager see Merge and Forget guest in the guest panel. Forget asks first and says it cannot be undone. It keeps the stays and the legal registration and removes the name, contact and notes.
+- Merge asks for the duplicate, moves its stays onto the kept guest and is logged.
+- The front desk, revenue and housekeeping do not get these buttons or routes (new permission `guests.manage`).
+
+### Checked
+Go: `TestForgetGuestKeepsLegalRecords`, `TestMergeKeepsBothHistories` (each failed first, 404 for a missing route). `TestRegistrationRequiresNationalityBeforeSent` passed at once because the table already requires it. Playwright `guests-profile` (4 specs). Looked at 1280, 744 and 390 px: no sideways scroll, buttons wrap inside the panel.
+
+### Not done
+Group, Registration per country, code search, notes, care needs, merge undo, forget-off setting, offline and right-to-left states. See `docs/specs/wave2/guests.md`.
