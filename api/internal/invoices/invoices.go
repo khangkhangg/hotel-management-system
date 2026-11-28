@@ -23,6 +23,7 @@ var (
 	ErrNotSettled      = errors.New("invoices: the folio is not paid in full")
 	ErrAlreadyInvoiced = errors.New("invoices: the folio already has an active invoice")
 	ErrAlreadyVoided   = errors.New("invoices: the invoice is already voided")
+	ErrAlreadyFixed    = errors.New("invoices: the invoice was already fixed or voided")
 	ErrNeedsNumber     = errors.New("invoices: the invoice number from the provider is missing")
 	ErrProvider        = errors.New("invoices: the provider refused")
 	ErrPending         = errors.New("invoices: the provider is still making the invoice")
@@ -63,6 +64,7 @@ type Invoice struct {
 	ExternalNumber string     `json:"externalNumber"`
 	ExternalSeries string     `json:"externalSeries"`
 	VoidReason     string     `json:"voidReason"`
+	ReplacedBy     int        `json:"replacedBy"` // number of the invoice that fixed this one, 0 if none
 	IssuedBy       string     `json:"issuedBy"`
 	IssuedAt       time.Time  `json:"issuedAt"`
 	VoidedAt       *time.Time `json:"voidedAt"`
@@ -108,9 +110,9 @@ func split(amount int64, percent int) (net, vat int64) {
 
 const columns = `i.id, i.number, i.status, i.folio_id, i.reservation_id, r.code, g.name, i.buyer_name, i.buyer_tax_code, i.buyer_address,
 	i.seller_legal_name, i.seller_tax_code, i.seller_address, i.vat_percent, i.currency, i.net, i.vat, i.total,
-	i.external_number, i.external_series, i.void_reason, coalesce(u.name, ''), i.issued_at, i.voided_at`
+	i.external_number, i.external_series, i.void_reason, coalesce(u.name, ''), i.issued_at, i.voided_at, coalesce(rb.number, 0)`
 
-const from = ` from invoice i join reservation r on r.id = i.reservation_id join guest g on g.id = r.guest_id left join app_user u on u.id = i.issued_by `
+const from = ` from invoice i join reservation r on r.id = i.reservation_id join guest g on g.id = r.guest_id left join app_user u on u.id = i.issued_by left join invoice rb on rb.id = i.replaced_by `
 
 // find returns the invoices of a property that match a condition, newest first, with their lines when asked.
 func find(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, withLines bool, cond string, args ...any) ([]Invoice, error) {
@@ -124,7 +126,7 @@ func find(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, withLines bool, 
 		var v Invoice
 		if err := rows.Scan(&v.ID, &v.Number, &v.Status, &v.FolioID, &v.ReservationID, &v.Code, &v.GuestName, &v.BuyerName, &v.BuyerTaxCode, &v.BuyerAddress,
 			&v.Seller.LegalName, &v.Seller.TaxCode, &v.Seller.Address, &v.VATPercent, &v.Currency, &v.Net, &v.VAT, &v.Total,
-			&v.ExternalNumber, &v.ExternalSeries, &v.VoidReason, &v.IssuedBy, &v.IssuedAt, &v.VoidedAt); err != nil {
+			&v.ExternalNumber, &v.ExternalSeries, &v.VoidReason, &v.IssuedBy, &v.IssuedAt, &v.VoidedAt, &v.ReplacedBy); err != nil {
 			return nil, err
 		}
 		v.Lines = []Line{}
@@ -265,4 +267,31 @@ func Void(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, id uuid.UU
 		return err
 	}
 	return audit.Record(ctx, tx, audit.Entry{Action: "invoice.voided", TargetType: "invoice", TargetID: id, TargetLabel: "#" + strconv.Itoa(inv.Number), Reason: reason})
+}
+
+// Fix replaces an issued invoice that has wrong buyer details. The old invoice stays in the list as
+// fixed, with its own number; the new one takes the next number. If the provider refuses, nothing changes.
+func Fix(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, id uuid.UUID, b Buyer, now time.Time) (Invoice, error) {
+	if _, err := tx.Exec(ctx, `select 1 from invoice where id = $1 and property_id = $2 for update`, id, a.PropertyID); err != nil {
+		return Invoice{}, err
+	}
+	old, err := one(ctx, tx, a.PropertyID, `i.id = $2`, id)
+	if err != nil {
+		return Invoice{}, err
+	}
+	if old.Status != "issued" {
+		return Invoice{}, ErrAlreadyFixed
+	}
+	if _, err := tx.Exec(ctx, `update invoice set status = 'fixed' where id = $1`, id); err != nil {
+		return Invoice{}, err
+	}
+	inv, err := Issue(ctx, tx, p, a, old.FolioID, b, now)
+	if err != nil {
+		return Invoice{}, err
+	}
+	if _, err := tx.Exec(ctx, `update invoice set replaced_by = $2 where id = $1`, id, inv.ID); err != nil {
+		return Invoice{}, err
+	}
+	return inv, audit.Record(ctx, tx, audit.Entry{Action: "invoice.fixed", TargetType: "invoice", TargetID: id,
+		TargetLabel: "#" + strconv.Itoa(old.Number), After: map[string]any{"replacedBy": inv.Number}})
 }

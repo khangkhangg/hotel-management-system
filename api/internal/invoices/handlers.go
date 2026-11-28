@@ -39,6 +39,7 @@ func mount(p Provider, key []byte) httpx.Mount {
 		route("/api/invoices", map[string]access.Permission{http.MethodGet: take}, map[string]http.HandlerFunc{http.MethodGet: h.list})
 		route("/api/invoices/{id}", map[string]access.Permission{http.MethodGet: take}, map[string]http.HandlerFunc{http.MethodGet: h.get})
 		route("/api/invoices/{id}/void", map[string]access.Permission{http.MethodPost: access.RefundsApprove}, map[string]http.HandlerFunc{http.MethodPost: h.void})
+		route("/api/invoices/{id}/fix", map[string]access.Permission{http.MethodPost: access.RefundsApprove}, map[string]http.HandlerFunc{http.MethodPost: h.fix})
 		route("/api/invoice-provider", map[string]access.Permission{http.MethodGet: access.PaymentsConfigure, http.MethodPut: access.PaymentsConfigure},
 			map[string]http.HandlerFunc{http.MethodGet: h.getProvider, http.MethodPut: h.putProvider})
 		route("/api/invoice-provider/test", map[string]access.Permission{http.MethodPost: access.PaymentsConfigure}, map[string]http.HandlerFunc{http.MethodPost: h.testProvider})
@@ -81,6 +82,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "not_settled", "The folio must be paid in full before it is invoiced.")
 	case errors.Is(err, ErrAlreadyInvoiced):
 		httpx.Error(w, http.StatusConflict, "already_invoiced", "This folio already has an invoice. Void it to issue another.")
+	case errors.Is(err, ErrAlreadyFixed):
+		httpx.Error(w, http.StatusConflict, "already_fixed", "That invoice was already fixed or voided.")
 	case errors.Is(err, ErrAlreadyVoided):
 		httpx.Error(w, http.StatusConflict, "already_voided", "That invoice was already voided.")
 	case errors.Is(err, ErrNeedsNumber):
@@ -95,7 +98,11 @@ func fail(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-func (h *handler) issue(w http.ResponseWriter, r *http.Request) {
+func (h *handler) issue(w http.ResponseWriter, r *http.Request) { h.issueWith(w, r, false) }
+
+func (h *handler) fix(w http.ResponseWriter, r *http.Request) { h.issueWith(w, r, true) }
+
+func (h *handler) issueWith(w http.ResponseWriter, r *http.Request, fix bool) {
 	a, ok := scope(w, r)
 	if !ok {
 		return
@@ -119,7 +126,11 @@ func (h *handler) issue(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return e
 		}
-		inv, e = Issue(r.Context(), tx, p, a, id, b, h.Clock())
+		if fix {
+			inv, e = Fix(r.Context(), tx, p, a, id, b, h.Clock())
+		} else {
+			inv, e = Issue(r.Context(), tx, p, a, id, b, h.Clock())
+		}
 		return e
 	})
 	if !fail(w, err) {
@@ -175,8 +186,8 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q, status := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q"))), r.URL.Query().Get("status")
-	if status != "" && status != "issued" && status != "voided" {
-		bad(w, "The status is issued or voided.")
+	if status != "" && status != "issued" && status != "voided" && status != "fixed" {
+		bad(w, "The status is issued, voided or fixed.")
 		return
 	}
 	var out []Invoice
