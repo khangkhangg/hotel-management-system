@@ -19,6 +19,10 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import ManagerToday from '#lib/today/ManagerToday.svelte';
+	import HousekeepingToday from '#lib/today/HousekeepingToday.svelte';
+	import OwnerToday from '#lib/today/OwnerToday.svelte';
+	import ManagerShift from '#lib/today/ManagerShift.svelte';
+	import RevenueToday from '#lib/today/RevenueToday.svelte';
 	import RefundsWaiting from '#lib/today/RefundsWaiting.svelte';
 	import { deskChores } from '#lib/today/manager.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -49,7 +53,7 @@
 		}
 	}
 	$effect(() => {
-		load();
+		if (classic) load();
 	});
 
 	async function act(s: Stay, action: 'check-in' | 'check-out') {
@@ -68,7 +72,9 @@
 	// A manager or owner decides first (refunds, risky bookings, forced rooms); the front desk sees the people first.
 	const decider = $derived(['manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const ready = $derived(loaded && attentionReady && (!decider || refundsReady));
-	const canBook = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
+	const canBook = $derived(['front_desk', 'manager'].includes(session.effectiveRole ?? ''));
+	// The owner, housekeeping and revenue have their own Today blocks; this page's lists are the desk's and the manager's.
+	const classic = $derived(['front_desk', 'manager'].includes(session.effectiveRole ?? ''));
 	$effect(() => (canBook ? onNewBooking(() => (newOpen = true)) : undefined)); // the n key
 
 	const reasonText = (r: Reason) => {
@@ -110,9 +116,16 @@
 
 <svelte:head><title>{t('today.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('today.title')} note={t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
+<PageHeader title={t('today.title')} note={!classic ? t('today.noteDate', { date: `${weekday(today)} ${formatDay(today)}` }) : t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
 	{#snippet primary()}{#if canBook}<Button icon="plus" onclick={() => (newOpen = true)}>{t('booking.new')}</Button>{/if}{/snippet}
 </PageHeader>
+{#if session.effectiveRole === 'owner'}
+	<OwnerToday {today} />
+{:else if session.effectiveRole === 'housekeeping'}
+	<HousekeepingToday {today} />
+{:else if session.effectiveRole === 'revenue'}
+	<RevenueToday {today} />
+{:else}
 <LoadState {loaded} {message} what={t('today.title')} onretry={load} />
 
 <!-- The day is shown once the guests, the refunds and the alerts are all in, so the lists do not jump down as each arrives. -->
@@ -124,15 +137,18 @@
 
 <div class="day" hidden={!ready}>
 {#if decider}
+	<div class="block" data-block="needs">
 	<RefundsWaiting bind:loaded={refundsReady} />
 	<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
+	</div>
 {/if}
 
 {#if decider}
 	<ManagerToday {view} {data} {today} onopen={(id) => open(id)} />
+		<ManagerShift />
 {:else}
 {#if view.needs.length}
-	<section class="stack-tight today-list" aria-label={t('today.needsTitle', { count: view.needs.length })}>
+	<section data-block="needs" class="stack-tight today-list" aria-label={t('today.needsTitle', { count: view.needs.length })}>
 		<h2>{t('today.needsTitle', { count: view.needs.length })}</h2>
 		<DataTable label={t('today.needsTitle', { count: view.needs.length })} rows={view.needs} rowKey={(n) => n.reservationId} columns={needCols} onopen={(n) => go(n)}>
 			{#snippet cell(n, column)}
@@ -207,6 +223,7 @@
 <!-- The people come first; the alerts below are about other things than the guests above. -->
 {#if !decider}<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
 </div>
+{/if}
 
 <ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={load} />
 <BookingDialog bind:open={newOpen} from={today} onsaved={(id) => (load(), open(id))} />
@@ -214,6 +231,7 @@
 <style>
 	h2 { margin: 0; font: var(--font-heading); }
 	.day { display: contents; }
+	.block { display: flex; flex-direction: column; gap: var(--gap-group); }
 	.day[hidden] { display: none; }
 	.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 	.muted { color: var(--color-text-muted); }

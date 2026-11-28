@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.ts';
 	import { formatDay, overlapColumns, weekday, type Placement } from './dates.ts';
 	import { cellsToSpan, resizeEdge, shift, type Span } from './drag.ts';
 	import { formatMoney } from './money.ts';
@@ -12,6 +13,8 @@
 		stays: Stay[];
 		today: string;
 		unread: string[];
+		/** Free rooms per night, from every stay, so a filter on the board does not change them. */
+		free?: number[];
 		onpick: (stay: Stay) => void;
 		onday: (date: string) => void;
 		/** Free nights were dragged across (or one was clicked) in a room's row. */
@@ -19,7 +22,7 @@
 		/** A stay was dropped on new dates or another room, or moved with the keyboard. */
 		onchange: (stay: Stay, span: Span, roomId: string) => void;
 	};
-	let { days, rooms, stays, today, unread, onpick, onday, onbook, onchange }: Props = $props();
+	let { days, rooms, stays, today, unread, free, onpick, onday, onbook, onchange }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
@@ -137,6 +140,12 @@
 				</button>
 			{/each}
 		</div>
+		{#if free}
+			<div class="row free" role="group" aria-label={t('calendar.freePerNight')}>
+				<div class="label"><small>{t('calendar.freeShort')}</small></div>
+				{#each free as n, i (i)}<div class="free-n" class:none={n === 0}>{n}</div>{/each}
+			</div>
+		{/if}
 		{#each groups as g (g.name)}
 			<div class="group">{g.name}</div>
 			{#each g.rooms as room (room.id)}
@@ -241,6 +250,9 @@
 	.head {
 		background: var(--color-surface-muted);
 	}
+	.free { background: var(--color-surface-muted); }
+	.free-n { display: flex; align-items: center; justify-content: center; font: var(--font-caption); color: var(--color-text-muted); }
+	.free-n.none { color: var(--color-status-danger-fg); font-weight: var(--font-weight-semibold); }
 	.day {
 		display: flex;
 		flex-direction: column;

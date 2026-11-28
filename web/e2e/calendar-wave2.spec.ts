@@ -7,7 +7,7 @@ test('the calendar starts with the attention items of today, then filters, then 
 	await page.goto('/calendar');
 	const strip = page.getByRole('region', { name: 'Needs attention today' });
 	await expect(strip).toBeVisible();
-	const filter = page.getByRole('search', { name: 'Filter stays' });
+	const filter = page.getByRole('group', { name: 'Filter stays' });
 	const y = async (l: typeof strip) => (await l.first().boundingBox())!.y;
 	expect(await y(strip)).toBeLessThan(await y(filter));
 	expect(await y(filter)).toBeLessThan(await y(page.getByRole('region', { name: 'Calendar' })));
@@ -17,7 +17,7 @@ test('filters narrow the stays and say how many match', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('/calendar');
-	const filter = page.getByRole('search', { name: 'Filter stays' });
+	const filter = page.getByRole('group', { name: 'Filter stays' });
 	await filter.getByLabel('Search stays').fill('zzzz-nobody');
 	await expect(page.getByText(/^0 of \d+ stays match/)).toBeVisible();
 	await filter.getByLabel('Search stays').fill('');
@@ -28,7 +28,7 @@ test('free rooms per night sit under the dates, labelled', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('/calendar');
-	await expect(page.getByRole('row', { name: /Free rooms per night/ })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Free rooms per night' })).toBeVisible();
 });
 
 for (const width of [1280, 744, 390]) {
@@ -36,10 +36,10 @@ for (const width of [1280, 744, 390]) {
 		await loginAs(page, 'daniel@hotel.com');
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto('/calendar');
-		await expect(page.getByRole('search', { name: 'Filter stays' })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Filter stays' })).toBeVisible();
 		const out = await page.evaluate(() => ({
 			sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-			short: [...document.querySelectorAll<HTMLElement>('[role=search] button, [role=search] input, [role=search] select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).length
+			short: [...document.querySelectorAll<HTMLElement>('[aria-label="Filter stays"] button, [aria-label="Filter stays"] input, [aria-label="Filter stays"] select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).length
 		}));
 		expect(out.sideways).toBe(false);
 		if (width === 390) expect(out.short).toBe(0);
@@ -51,7 +51,7 @@ test('an empty hotel shows the calendar empty state, not filters', async ({ page
 	await page.route('**/api/calendar**', (route) => route.fulfill({ json: { rooms: [], stays: [] } }));
 	await page.goto('/calendar');
 	await expect(page.getByText('No rooms yet')).toBeVisible();
-	await expect(page.getByRole('search', { name: 'Filter stays' })).toHaveCount(0);
+	await expect(page.getByRole('group', { name: 'Filter stays' })).toHaveCount(0);
 });
 
 test('a failed load says so and offers Try again', async ({ page }) => {

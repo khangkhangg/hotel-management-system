@@ -23,7 +23,9 @@ const now = (items: unknown[]) => ({
 async function openToday(page: Page, email: string) {
 	await loginAs(page, email);
 	await page.goto('/today');
-	const gated = await page.getByRole('heading', { name: 'You cannot open Today' }).isVisible().catch(() => false);
+	const denied = page.getByRole('heading', { name: 'You cannot open Today' });
+	await page.locator('main [data-block]').or(denied).first().waitFor();
+	const gated = await denied.isVisible();
 	test.fixme(gated, 'the shell does not open Today to this role yet (nav.ts, Task 1)');
 }
 
@@ -76,7 +78,7 @@ test('owner: loading shows skeleton rows, then the screen', async ({ page }) => 
 test('owner: a failed load says what failed and offers Try again', async ({ page }) => {
 	await page.route('**/api/team/now', (route) => route.fulfill({ status: 500, json: { error: 'server_error' } }));
 	await openToday(page, 'owner@hotel.com');
-	await expect(page.getByRole('alert')).toContainText('Today');
+	await expect(page.getByRole('alert')).toContainText(/today/i);
 	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
