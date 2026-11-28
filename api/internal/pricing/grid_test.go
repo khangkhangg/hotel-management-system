@@ -106,3 +106,20 @@ func TestEditingTheGridCanCloseAndReopenANightAndKeepsItsPrice(t *testing.T) {
 		t.Fatal(b)
 	}
 }
+
+func TestEditingTheGridSetsMinimumStayForOneNightAndARange(t *testing.T) {
+	h := newHotel(t)
+	h.mgr.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-13","price":10000,"minNights":1}`, h.rp)).Want(t, 200)
+	put := func(body string) testkit.Reply {
+		return h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, body)
+	}
+	one := fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":10000,"minStay":2}]}`, h.rp)
+	put(one).Want(t, 204)
+	rng := fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-11","price":10000,"minStay":3},{"ratePlanId":%q,"date":"2026-12-12","price":10000,"minStay":3}]}`, h.rp, h.rp)
+	put(rng).Want(t, 204)
+	body := h.mgr.Do("GET", "/api/price-grid?from=2026-12-10&to=2026-12-13", &h.w.A1, "").Want(t, 200).Body
+	if !strings.Contains(string(body), `"minStay":2`) || strings.Count(string(body), `"minStay":3`) != 2 {
+		t.Fatal(string(body))
+	}
+	put(fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":10000,"minStay":0}]}`, h.rp)).Want(t, 400)
+}
