@@ -82,7 +82,7 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
-// putGrid sets prices for single nights and nothing else, so minimum stay and closed rules stay as they were.
+// putGrid sets prices for single nights, and opens or closes a night when a change says closed. Minimum stay and the other rules stay as they were.
 func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -93,6 +93,7 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			RatePlanID uuid.UUID `json:"ratePlanId"`
 			Date       string    `json:"date"`
 			Price      int64     `json:"price"`
+			Closed     *bool     `json:"closed"`
 		} `json:"changes"`
 	}
 	if !read(w, r, &in) {
@@ -118,8 +119,8 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			if l, ok := limits[rt]; ok && ((l.floor != nil && c.Price < *l.floor) || (l.ceiling != nil && c.Price > *l.ceiling)) {
 				return errOutside
 			}
-			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price) values ($1, $2, $3, $4)
-				on conflict (rate_plan_id, date) do update set price = excluded.price`, c.RatePlanID, c.Date, a.OrgID, c.Price); err != nil {
+			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price, closed) values ($1, $2, $3, $4, coalesce($5, false))
+				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed)`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed); err != nil {
 				return err
 			}
 		}

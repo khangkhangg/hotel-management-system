@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
-import { addDays, api, hotelToday, personPage } from './auto-helpers';
+import { api, personPage } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen } from './journey-checks';
 
@@ -11,8 +11,8 @@ test('R1: the pace check is Prices itself: the next 30 nights with price and roo
 	try {
 		await countActs(page);
 		await page.goto('/');
-		await expect(page).toHaveURL(/\/prices\/grid$/);
-		await expect(page.getByRole('button', { name: /^Deluxe, .*\$\d+/ }).first()).toContainText('/');
+		await expect(page).toHaveURL(/\/prices\/rates$/);
+		await expect(page.getByRole('button', { name: /^Deluxe, .*₫\d+/ }).first()).toContainText(/\d+ of \d+ sold/);
 		await expect(page.getByRole('navigation', { name: 'Prices' }).getByRole('button', { name: 'Suggestions' })).toBeVisible();
 		await expectWithin(page, 0, 'R1');
 		await expectCleanScreen(page, 'R1');
@@ -21,29 +21,28 @@ test('R1: the pace check is Prices itself: the next 30 nights with price and roo
 	}
 });
 
-test('R4: a night is closed for sale from Set rates in 3 actions and the rates list says so', async ({ browser, baseURL }) => {
+test('R4: a night is closed for sale from its panel in 3 actions and the grid says so', async ({ browser, baseURL }) => {
 	const { ctx, page } = await rita(browser, baseURL);
 	try {
 		await page.goto('/prices/rates');
-		const today = await hotelToday(page);
-		const night = addDays(today, 20); // far from the nights the other specs book
+		const night = () => page.getByRole('button', { name: /^Deluxe, / }).nth(6); // the last of the 7 nights a tablet shows
 		const set = async (closed: boolean) => {
-			await page.getByRole('button', { name: 'Set rates' }).click();
-			const dialog = page.getByRole('dialog');
-			await dialog.getByLabel('From').fill(night);
-			await dialog.getByLabel('Up to (not including)').fill(addDays(night, 1));
-			await dialog.getByLabel('Price per night').fill('120');
-			if (closed) await dialog.getByLabel('Closed for sale').check();
-			await dialog.getByRole('button', { name: 'Save rates' }).click();
-			await expect(page.getByText('Rates saved.')).toBeVisible();
+			await night().click();
+			const box = page.getByLabel('Closed for sale');
+			if (closed) await box.check();
+			else await box.uncheck();
+			await page.getByRole('button', { name: /^Save / }).click();
+			await expect(page.getByText(/^Price changed for /)).toBeVisible();
 		};
 		await countActs(page);
+		await page.reload();
 		await resetActs(page);
 		await set(true);
-		await expectWithin(page, 3, 'R4'); // the typing is free, the three clicks are Set rates, Closed for sale and Save
-		await expect(page.getByText('Closed.').first()).toBeAttached(); // on a tablet the rules column folds into the row
+		await expectWithin(page, 3, 'R4'); // the typing is free: the three clicks are the night, Closed for sale and Save
+		await expect(night()).toHaveAccessibleName(/closed for sale/i);
 		await expectCleanScreen(page, 'R4');
 		await set(false); // put the night back on sale so the other specs find the hotel as they expect
+		await expect(night()).not.toHaveAccessibleName(/closed for sale/i);
 	} finally {
 		await ctx.close();
 	}
