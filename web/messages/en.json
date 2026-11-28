@@ -1363,6 +1363,7 @@
 	"inbox.badge.request": "New dates",
 	"inbox.badge.alert": "Alert",
 	"inbox.list": "Waiting for an answer",
+	"inbox.offline": "Offline. Last updated {time}. Take and Send need a connection.",
 	"inbox.waiting": "Waiting {wait}",
 	"inbox.emptyTitle": "Nothing is waiting",
 	"inbox.emptyAll": "Guest messages, new reviews and requests for new dates appear here until someone answers them.",

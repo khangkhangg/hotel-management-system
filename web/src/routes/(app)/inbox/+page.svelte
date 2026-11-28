@@ -7,6 +7,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { buildInbox, kindCounts, type AlertRow, type ChangeRequest, type Item, type Kind, type Review, type Thread } from '#lib/inbox/inbox.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { connection } from '#lib/shell/connection.svelte.ts';
 	import { formatWait } from '#lib/today/today.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -21,6 +22,9 @@
 
 	let items = $state<Item[]>([]);
 	let loaded = $state(false);
+	let updated = $state('');
+	// Taking and sending need the network, so they wait until the connection is back.
+	const off = $derived(!connection.online);
 	let failure = $state('');
 	let kind = $state<'all' | Kind>('all');
 	let open = $state<Item | null>(null);
@@ -56,6 +60,7 @@
 		else failure = '';
 		items = buildInbox({ threads: ok(th), reviews: ok(rv), alerts: ok(al), requests: ok(rq) });
 		loaded = true;
+		updated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 		now = Date.now();
 	}
 
@@ -131,6 +136,9 @@
 
 <PageHeader title={t('inbox.title')} note={t('inbox.note')} />
 
+{#if off}
+	<p class="notice" role="status">{t('inbox.offline', { time: updated })}</p>
+{/if}
 {#if failure}
 	<p class="notice danger" role="alert">{t('inbox.loadFailed', { reason: failure })} <Button variant="quiet" onclick={load}>{t('common.retry')}</Button></p>
 {/if}
@@ -209,7 +217,7 @@
 			<label class="area"><span>{t('inbox.issueLabel')}</span><textarea rows="2" maxlength="1000" bind:value={issue}></textarea></label>
 			<small class="muted">{t('inbox.issueNote', { code: open.data.code })}</small>
 			<div class="row">
-				<Button variant="secondary" disabled={busy || !issue.trim()} onclick={() => open?.kind === 'message' && createIssue(open.data)}>{t('inbox.createIssue')}</Button>
+				<Button variant="secondary" disabled={off || busy || !issue.trim()} onclick={() => open?.kind === 'message' && createIssue(open.data)}>{t('inbox.createIssue')}</Button>
 				<Button variant="secondary" onclick={() => { refundFor = open?.kind === 'message' ? open.data.reservationId : null; panelOpen = false; }}>{t('inbox.offerRefund')}</Button>
 				<Button variant="quiet" href={`/calendar?reservation=${open.data.reservationId}`}>{t('inbox.openBooking')}</Button>
 			</div>
@@ -219,30 +227,30 @@
 		<section class="other" aria-label={t('inbox.otherActions')}>
 			<h3>{t('inbox.otherActions')}</h3>
 			<small class="muted">{t('inbox.request.declineNote')}</small>
-			<div><Button variant="secondary" disabled={busy} onclick={() => open?.kind === 'request' && decide(open.data, 'decline')}>{t('inbox.request.decline')}</Button></div>
+			<div><Button variant="secondary" disabled={off || busy} onclick={() => open?.kind === 'request' && decide(open.data, 'decline')}>{t('inbox.request.decline')}</Button></div>
 		</section>
 	{:else if open?.kind === 'alert'}
 		<section class="other" aria-label={t('inbox.otherActions')}>
 			<h3>{t('inbox.otherActions')}</h3>
 			<div class="row">
-				<Button variant="quiet" disabled={busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'snooze')}>{t('inbox.alert.snooze')}</Button>
-				<Button variant="quiet" disabled={busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'dismiss')}>{t('inbox.alert.dismiss')}</Button>
+				<Button variant="quiet" disabled={off || busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'snooze')}>{t('inbox.alert.snooze')}</Button>
+				<Button variant="quiet" disabled={off || busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'dismiss')}>{t('inbox.alert.dismiss')}</Button>
 			</div>
 		</section>
 	{/if}
 
 	{#snippet actions()}
 		{#if open?.kind === 'message'}
-			<Button type="submit" form="reply-form" disabled={busy || !reply.trim()}>{t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
+			<Button type="submit" form="reply-form" disabled={off || busy || !reply.trim()}>{t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
 		{:else if open?.kind === 'review'}
-			<Button type="submit" form="reply-form" disabled={busy || !reply.trim()}>{t('inbox.replyReview')}</Button>
+			<Button type="submit" form="reply-form" disabled={off || busy || !reply.trim()}>{t('inbox.replyReview')}</Button>
 		{:else if open?.kind === 'request'}
-			<Button disabled={busy} onclick={() => open?.kind === 'request' && decide(open.data, 'approve')}>{t('inbox.request.approve')}</Button>
+			<Button disabled={off || busy} onclick={() => open?.kind === 'request' && decide(open.data, 'approve')}>{t('inbox.request.approve')}</Button>
 		{:else if open?.kind === 'alert'}
 			{#if open.data.action?.kind === 'open'}
 				<Button onclick={() => goto(String(open?.kind === 'alert' ? (open.data.action?.params?.path ?? '/') : '/'))}>{open.data.action.label}</Button>
 			{:else if open.data.action}
-				<Button disabled={busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{open.data.action.label}</Button>
+				<Button disabled={off || busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{open.data.action.label}</Button>
 			{/if}
 		{/if}
 	{/snippet}
