@@ -188,4 +188,15 @@
 		color: var(--color-text-muted);
 		font: var(--font-body);
 	}
+	@media (max-width: 640px) {
+		.bell {
+			position: static;
+		}
+		.panel {
+			position: fixed;
+			inset-block-start: auto;
+			inset-inline: var(--space-4);
+			inline-size: auto;
+		}
+	}
 </style>

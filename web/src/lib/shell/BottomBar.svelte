@@ -7,6 +7,7 @@
 
 	let { items, more = [], user = '', role = '', moreLabel = '', onsignout }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; moreLabel?: string; onsignout?: () => void } = $props();
 	let open = $state(false);
+	let button: HTMLButtonElement;
 	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
 	$effect(() => {
 		page.url.pathname;
@@ -15,7 +16,15 @@
 
 	const active = $derived(currentHref(page.url.pathname, [...items, ...more.flatMap((g) => g.items)].map((i) => i.href)));
 	const current = (href: string) => href === active;
+
+	function escape(event: KeyboardEvent) {
+		if (!open || event.key !== 'Escape') return;
+		open = false;
+		button.focus();
+	}
 </script>
+
+<svelte:window onkeydown={escape} />
 
 <nav class="bottom" aria-label={t('nav.bottom')}>
 	<ul style="--count: {items.length + (more.length || user ? 1 : 0)}">
@@ -29,7 +38,7 @@
 		{/each}
 		{#if more.length || user}
 			<li>
-				<button type="button" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onclick={() => (open = !open)}>
+				<button bind:this={button} type="button" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onclick={() => (open = !open)}>
 					<Icon name="list" />
 					<span>{moreLabel || t('nav.more')}</span>
 				</button>
