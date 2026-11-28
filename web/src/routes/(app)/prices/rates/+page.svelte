@@ -413,7 +413,7 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	</form>
 	{#snippet actions()}
-		{#if !anyPrice}<small>{t('priceGrid.needPrice')}</small>{/if}
+		{#if !anySet}<small>{t('ratesScr.needChange')}</small>{/if}
 		<Button variant="quiet" onclick={() => (setOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="set-form" disabled={busy || !anySet || badPrice || badMin || !!outside}>{t('ratesScr.saveSet')}</Button>
 	{/snippet}
