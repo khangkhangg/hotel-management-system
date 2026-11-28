@@ -1311,3 +1311,15 @@ Go: `TestEndOfDayTotalsEqualPayments`, `TestCashCountDifferenceNeedsReason`, `Te
 
 ### Not done
 See the "Not built" table in `docs/specs/wave2/money.md`.
+## 2026-11-29 Wave 2 task 8: Setup (Rates and staff pay only)
+
+### Changed
+- Rates: the night panel has a Minimum stay field next to Closed for sale. The Set rates panel can set a minimum stay and close a block of nights without retyping prices; each night keeps its own price unless one is typed.
+- `PUT /api/price-grid` accepts `minStay` (1 to 30) and the grid returns it per night.
+- Staff pay is owner only at `/api/staff/{id}/pay`. A manager gets 403 and no manager response carries pay.
+
+### Checked
+Go: `TestEditingTheGridSetsMinimumStayForOneNightAndARange`, `TestManagerResponseNeverHasPay` (each failed first). Playwright: R6 (minimum stay in 3 actions), R8 (close 3 nights in 4 actions), R4 still passes. Looked at Rates at 1280, 744 and 390: nothing scrolls sideways.
+
+### Not done
+The other Setup families in `docs/specs/wave2/setup.md` are open, including `TestRulesCountryNeedsVerifiedPack`, the state specs for every Setup page and the Staff and Connections dialogs.

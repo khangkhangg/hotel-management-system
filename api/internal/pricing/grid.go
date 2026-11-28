@@ -13,11 +13,12 @@ import (
 )
 
 type gridDay struct {
-	Date   string `json:"date"`
-	Price  *int64 `json:"price"`
-	Sold   int    `json:"sold"`
-	Total  int    `json:"total"`
-	Closed bool   `json:"closed"`
+	Date    string `json:"date"`
+	Price   *int64 `json:"price"`
+	Sold    int    `json:"sold"`
+	Total   int    `json:"total"`
+	Closed  bool   `json:"closed"`
+	MinStay int    `json:"minStay"`
 }
 
 type gridRow struct {
@@ -49,7 +50,7 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `select rp.id, rp.name, rp.room_type_id, t.name, to_char(d, 'YYYY-MM-DD'), r.price,
-			coalesce(i.sold + i.blocked, 0), coalesce(i.total, 0), coalesce(r.closed, false)
+			coalesce(i.sold + i.blocked, 0), coalesce(i.total, 0), coalesce(r.closed, false), coalesce(r.min_nights, 1)
 			from rate_plan rp join room_type t on t.id = rp.room_type_id
 			cross join generate_series($2::date, $3::date - 1, interval '1 day') d
 			left join rate r on r.rate_plan_id = rp.id and r.date = d::date
@@ -62,7 +63,7 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var g gridRow
 			var d gridDay
-			if err := rows.Scan(&g.RatePlanID, &g.RatePlanName, &g.RoomTypeID, &g.RoomType, &d.Date, &d.Price, &d.Sold, &d.Total, &d.Closed); err != nil {
+			if err := rows.Scan(&g.RatePlanID, &g.RatePlanName, &g.RoomTypeID, &g.RoomType, &d.Date, &d.Price, &d.Sold, &d.Total, &d.Closed, &d.MinStay); err != nil {
 				return err
 			}
 			if n := len(out); n == 0 || out[n-1].RatePlanID != g.RatePlanID {
@@ -94,6 +95,7 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			Date       string    `json:"date"`
 			Price      int64     `json:"price"`
 			Closed     *bool     `json:"closed"`
+			MinStay    *int      `json:"minStay"`
 		} `json:"changes"`
 	}
 	if !read(w, r, &in) {
@@ -109,7 +111,7 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for _, c := range in.Changes {
-			if _, e := time.Parse("2006-01-02", c.Date); e != nil || c.Price < 1 || c.Price > 1e11 {
+			if _, e := time.Parse("2006-01-02", c.Date); e != nil || c.Price < 1 || c.Price > 1e11 || c.MinStay != nil && (*c.MinStay < 1 || *c.MinStay > 30) {
 				return errBad
 			}
 			var rt uuid.UUID
@@ -119,8 +121,8 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			if l, ok := limits[rt]; ok && ((l.floor != nil && c.Price < *l.floor) || (l.ceiling != nil && c.Price > *l.ceiling)) {
 				return errOutside
 			}
-			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price, closed) values ($1, $2, $3, $4, coalesce($5, false))
-				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed)`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed); err != nil {
+			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price, closed, min_nights) values ($1, $2, $3, $4, coalesce($5, false), coalesce($6, 1))
+				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed), min_nights = coalesce($6, rate.min_nights)`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed, c.MinStay); err != nil {
 				return err
 			}
 		}

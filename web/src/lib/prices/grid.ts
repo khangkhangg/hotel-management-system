@@ -1,7 +1,7 @@
 // The price grid: pure helpers for the selection, its effect and the suggestion lines.
 import { formatMoney } from '#lib/booking/money.ts';
 
-export type Day = { date: string; price: number | null; sold: number; total: number; closed: boolean };
+export type Day = { date: string; price: number | null; sold: number; total: number; closed: boolean; minStay: number };
 export type Row = { ratePlanId: string; ratePlanName: string; roomTypeId: string; roomType: string; floor: number | null; ceiling: number | null; days: Day[] };
 export type Cell = { row: number; col: number };
 export type Suggestion = {

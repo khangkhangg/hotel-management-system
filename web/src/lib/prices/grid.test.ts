@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { cellKey, leftEffect, hotelTotals, changes, effect, effectLine, groupRuns, plainMoney, rectangle, signedMoney, suggestionEffect, type Row, type Suggestion } from './grid.ts';
 
-const day = (date: string, price: number | null, sold = 0) => ({ date, price, sold, total: 4, closed: false });
+const day = (date: string, price: number | null, sold = 0) => ({ date, price, sold, total: 4, closed: false, minStay: 1 });
 const rows: Row[] = [
 	{ ratePlanId: 'p1', ratePlanName: 'Flexible', roomTypeId: 't1', roomType: 'Deluxe', floor: 9000, ceiling: 18000, days: [day('2026-12-01', 12000, 2), day('2026-12-02', 12000, 4), day('2026-12-03', 13000, 0)] },
 	{ ratePlanId: 'p2', ratePlanName: 'Flexible', roomTypeId: 't2', roomType: 'Suite', floor: null, ceiling: null, days: [day('2026-12-01', null), day('2026-12-02', 20000, 1), day('2026-12-03', 20000, 1)] }
