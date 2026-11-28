@@ -53,7 +53,6 @@ test('Stay: a booking that does not load says so and offers Try again and Close'
 for (const [name, size] of [['1280', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const) {
 	test(`New booking page at ${name}: one form, name and create`, async ({ browser, baseURL }) => {
 		// '/bookings/new' needs a menu entry in nav.ts (the shell agent owns it); until then every role is sent away.
-		test.fixme(true, 'nav.ts has no /bookings entry yet');
 		const ctx = await browser.newContext({ baseURL, viewport: size });
 		const page = await ctx.newPage();
 		try {

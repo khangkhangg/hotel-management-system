@@ -140,6 +140,8 @@ export const tabAt = (path: string): Tab | undefined => {
 
 /** Whether a role's menu leads to the path (or to a page under it), and, on a tabbed screen, the role has that tab. */
 export const allowed = (role: Role, path: string): boolean => {
+	// New booking is part of the calendar: the same roles open it.
+	if (matches('/bookings', path)) return allowed(role, '/calendar');
 	if (![...menus[role], ...more[role]].some((i) => matches(i.href, path))) return false;
 	// shortcut: a bare screen address (/prices) is open to every role with the menu item; its page sends a role without the first tab to its own.
 	const screen = screenOf(path);
@@ -147,7 +149,7 @@ export const allowed = (role: Role, path: string): boolean => {
 };
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-export const built = ['/', '/today', '/calendar', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team', '/shift', '/kiosk'];
+export const built = ['/', '/today', '/calendar', '/bookings', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team', '/shift', '/kiosk'];
 
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 

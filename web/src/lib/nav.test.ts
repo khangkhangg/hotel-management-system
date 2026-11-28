@@ -213,3 +213,10 @@ describe('menu and access agree', () => {
 		for (const role of roles) for (const i of itemsFor(role)) expect(allowed(role, i.href), `${role}: ${i.href}`).toBe(true);
 	});
 });
+
+describe('new booking page', () => {
+	test('opens for the roles that open the calendar, and for no one else', () => {
+		for (const r of roles) expect(allowed(r, '/bookings/new'), r).toBe(allowed(r, '/calendar'));
+		expect(isBuilt('/bookings/new')).toBe(true);
+	});
+});
