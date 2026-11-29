@@ -20,7 +20,9 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; status: string; currency: string; createdAt: string; takenBy: string };
-	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; mine: boolean; currency: string };
+	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; mine: boolean; currency: string; method: string };
+	type Transfer = { id: string; reservationId: string; amount: number; reference: string; due: string; status: string };
+	let transfers = $state<Transfer[]>([]);
 
 	const today = session.today;
 	// The day, or the days, being looked at. A cash-up that crosses midnight is two days.
@@ -88,6 +90,7 @@
 			const cal = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
 			dueStays = due;
+			transfers = await api.get<Transfer[]>('/api/expected-transfers').catch(() => []);
 			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
 			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
@@ -112,7 +115,14 @@
 		{ id: 'guest', label: t('arrivals.guest'), value: (r: Waiting) => `${r.guestName} (${r.code})`, priority: 'main' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (r: Waiting) => formatMoney(r.amount, r.currency), priority: 'status' as const, align: 'end' as const },
 		{ id: 'reason', label: t('payments.reason'), value: (r: Waiting) => r.reason, priority: 'detail' as const },
+		{ id: 'method', label: t('payments.wayBack'), value: (r: Waiting) => methodWords[r.method] ?? '', priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+	const transferColumns = [
+		{ id: 'reference', label: t('payments.reference'), value: (x: Transfer) => x.reference, priority: 'main' as const },
+		{ id: 'amount', label: t('panel.amount'), value: (x: Transfer) => formatMoney(x.amount, currency), priority: 'status' as const, align: 'end' as const },
+		{ id: 'due', label: t('payments.due'), value: (x: Transfer) => formatDay(x.due), priority: 'detail' as const },
+		{ id: 'status', label: t('arrivals.status'), value: (x: Transfer) => t(`payments.transfer.${x.status}`), priority: 'status' as const }
 	];
 	const paymentColumns = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (p: Pay) => p.guestName, priority: 'main' as const },
@@ -186,6 +196,15 @@
 
 {#if loaded}
 	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}
+
+	{#if loaded && transfers.length}
+		<Section title={t('payments.transfers')} note={t('payments.transfersNote')}>
+			<DataTable flush label={t('payments.transfers')} rows={transfers} columns={transferColumns} rowKey={(x) => x.id}>
+				{#snippet cell(x, column)}{column.value(x)}{/snippet}
+				{#snippet empty()}{''}{/snippet}
+			</DataTable>
+		</Section>
+	{/if}
 
 	<Section title={isToday ? t('payments.list') : t('payments.listRange', { range })}>
 		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
