@@ -2,7 +2,7 @@
 
 Boards: `Book-*` (27), `Manage-*` (18), `Mini-site-*` guest boards (8). The `Mini-site-owner-*` boards are the owner's Site content screens and belong to task 8. Facts win over boards (`docs/specs/wave2-facts.md`).
 Today means the app on `milestone-2-core-pms` before this unit. "Done here" means built in task 9. The specs are `web/e2e/guest-pages.spec.ts` and `TestHoldExpiryReleasesInventoryOnce`, `TestThePublicPageGivesTheLegalDetailsAndVatRate`, `TestTheLinkShowsWhatIsStillToPay` in `api/internal/guestbooking`.
-Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
+Migrations: `0320_room_facts.sql` and `0321_card_failed.sql`, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
 
 | State | App today | Gap | Decision |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free.
 | Book, loading | Page is drawn on the server | None | Exists |
 | Book, Arabic | Right to left | Must hold at all widths | Done here: Arabic and Urdu checked at 320, 390, 744, 1280 |
 | Confirmation, pay at the hotel | Heading, code | Board shows where the email went and Copy | Done here: "We sent this to", Copy, a stay card (room, dates, guests) and a check-in block (address, show the code and an ID). Not done: a check-in time, the hotel does not store one |
-| Confirmation, card pending, failed, slow | Heading and hold time | Board has "Try again", "Check again", bank wait text | Not done: the payment provider's state is not in the booking status |
+| Confirmation, card pending, failed, slow | Heading and hold time | Board has "Try again", "Check again", bank wait text | Done here: the provider's failed and expired events are kept (migration `0321`, `card_failed_at`) and the booking status says `card` is `pending`, `failed` or empty. The page shows the bank wait text with "Check again", or an alert with "Book again". Not done: "Try again" on the same booking, it needs a new checkout for a booking that exists |
 | Confirmation, hold expired | Heading shows a raw state | Board says the room was let go and offers Book again | Done here: cancelled state, reason, Book again. Not done: the kept dates |
 | Confirmation, transfer | Bank text and hold time | Board has a code, a field list with Copy and a reference | Done here: Copy for the code, Copy on each "Label: value" line of the bank text, and the payment reference. Not done: the QR code (needs a bank QR standard) |
 | Confirmation, change email | None | Board has a Change email panel | Done here: "Send it to another email" sends the confirmation to the new address after the code and email on file match. The email on file stays as it was |

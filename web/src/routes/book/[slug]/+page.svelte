@@ -27,7 +27,7 @@
 		reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 	};
 	type Quote = { total: number; currency: string; soldOut: boolean; lines: { description: string; amount: number }[] };
-	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string };
+	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string };
 
 	const slug = page.params.slug ?? '';
 	const saved = (() => {
@@ -279,6 +279,13 @@
 		busy = false;
 	}
 
+	const checkAgain = async () => {
+		try {
+			made = await api.get<Made>(`/api/public/${slug}/bookings/${made?.code}`);
+		} catch (e) {
+			error = oops(e);
+		}
+	};
 	const retry = () => (step === 'details' ? book() : search());
 
 	function nextDates() {
@@ -560,6 +567,12 @@
 				{#if made.status === 'cancelled'}
 					<p>{t('guest.done.released')}</p>
 					<div class="row"><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div>
+				{/if}
+				{#if made.card === 'pending'}
+					<p role="status">{t('guest.done.cardPending')}</p>
+					<div class="row"><Button variant="secondary" onclick={checkAgain}>{t('guest.done.checkAgain')}</Button></div>
+				{:else if made.card === 'failed'}
+					<div class="card stack" role="alert"><p>{t('guest.done.cardFailed')}</p><div><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div></div>
 				{/if}
 				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
 				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}

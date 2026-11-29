@@ -417,3 +417,26 @@ test('the confirmation shows the stay card and what to do at check-in', async ({
 		await sound(page, `stay card at ${width}`);
 	}
 });
+
+test('a card payment the bank has not confirmed says so and can be checked again, and a failed one offers a new booking', async ({ page }) => {
+	let card = 'pending';
+	let asked = 0;
+	await page.route('**/api/public/main-hotel/bookings/ABC12345', (r) => {
+		asked++;
+		return r.fulfill({ json: { code: 'ABC12345', status: 'pending', currency: 'USD', card, holdUntil: new Date(Date.now() + 1800_000).toISOString() } });
+	});
+	await page.clock.install();
+	await open(page, '/book/main-hotel?done=ABC12345');
+	await expect(page.getByText('Your bank is still confirming this payment.')).toBeVisible();
+	const before = asked;
+	await page.getByRole('button', { name: 'Check again' }).click();
+	await expect.poll(() => asked).toBeGreaterThan(before);
+	card = 'failed';
+	await page.getByRole('button', { name: 'Check again' }).click();
+	await expect(page.getByRole('alert')).toContainText('The card payment did not go through.');
+	await expect(page.getByRole('button', { name: 'Book again' })).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `card state at ${width}`);
+	}
+});

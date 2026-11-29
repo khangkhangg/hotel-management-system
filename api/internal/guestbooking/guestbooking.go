@@ -657,6 +657,15 @@ func (h *handler) webhook(w http.ResponseWriter, r *http.Request) {
 	}
 	orgText, code, found := strings.Cut(ev.Reference, ":")
 	org, perr := uuid.Parse(orgText)
+	if ev.Type == payments.Failed && found && perr == nil {
+		if err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+			_, err := tx.Exec(r.Context(), `update reservation set card_failed_at = $2 where code = $1 and status = 'pending'`, code, now)
+			return err
+		}); err != nil {
+			httpx.InternalError(w, err)
+			return
+		}
+	}
 	if ev.Type != payments.Paid || !found || perr != nil {
 		h.ack(w) // nothing for us to do, and an error would only make the provider retry
 		return
@@ -742,10 +751,11 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		Status    string    `json:"status"`
 		Currency  string    `json:"currency"`
 		HoldUntil time.Time `json:"holdUntil,omitzero"`
+		Card      string    `json:"card"`
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time
-		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold)
+		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card)
 		if hold != nil {
 			out.HoldUntil = *hold
 		}

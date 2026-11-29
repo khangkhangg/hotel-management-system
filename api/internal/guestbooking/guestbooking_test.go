@@ -654,3 +654,18 @@ func TestAChildOfTwelveOrMoreIsChargedAsAnAdult(t *testing.T) {
 	quote("[18]").Want(t, 400)  // an adult is not a child
 	quote("[-1]").Want(t, 400)
 }
+
+func TestTheStatusSaysWhetherTheCardPaymentIsPendingOrFailed(t *testing.T) {
+	h := newHotel(t, 2)
+	var m made
+	testkit.Must(t, json.Unmarshal([]byte(h.cardBooking(t, "mai@hotel.com", "Mai Pham", "2026-12-10", "2026-12-12").Want(t, 201).Body), &m))
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"pending"`)
+	h.hook(t, "evt_f1", "failed", m.Code, m.Total).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"failed"`)
+	h.hook(t, "evt_p1", "paid", m.Code, m.Total).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":""`)
+
+	// A booking that is paid at the hotel never shows a card state.
+	hotel := h.book(t, "hotel", "2026-12-14", "2026-12-15")
+	h.w.Anon("GET", "/api/public/a1/bookings/"+hotel.Code, "").Want(t, 200, `"card":""`)
+}
