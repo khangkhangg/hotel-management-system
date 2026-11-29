@@ -77,6 +77,8 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 		map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.createTax},
 		map[string][]access.Permission{http.MethodGet: {access.ReservationsView, access.PaymentsConfigure}, http.MethodPost: {access.PaymentsConfigure}}))
 	mux.HandleFunc("/api/cash-float", one(http.MethodPut, h.putCashFloat, access.RefundsApprove))
+	mux.HandleFunc("/api/end-of-day/shift-count", one(http.MethodPost, h.shiftCount, access.PaymentsTake))
+	mux.HandleFunc("/api/end-of-day/shift-counts", one(http.MethodGet, h.shiftCounts, access.PaymentsTake))
 	mux.HandleFunc("/api/reservations/{id}/expected-transfer", one(http.MethodPost, h.addExpectedTransfer, access.PaymentsTake))
 	mux.HandleFunc("/api/expected-transfers", one(http.MethodGet, h.listExpectedTransfers, access.PaymentsTake))
 	mux.HandleFunc("/api/refund-limits", route(
