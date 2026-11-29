@@ -90,3 +90,10 @@ export const leavingToday = (data: CalendarData, today: string) => {
 	const gone = l.filter((s) => s.status === 'checked_out').length;
 	return { gone, total: l.length, stillHere: l.length - gone };
 };
+
+/** One row per guest leaving today: guests still in the house first, then those already gone. leaveAt is the property's check-out time. */
+export const leavingRows = (data: CalendarData, today: string, leaveAt: string) =>
+	data.stays
+		.filter((s) => s.to === today && (s.status === 'checked_in' || s.status === 'checked_out'))
+		.map((s) => ({ id: s.reservationId, guest: s.guestName, room: data.rooms.find((r) => r.id === s.roomId)?.number ?? '', leaveAt, gone: s.status === 'checked_out', owed: s.balance ?? 0 }))
+		.sort((x, y) => Number(x.gone) - Number(y.gone) || x.room.localeCompare(y.room));

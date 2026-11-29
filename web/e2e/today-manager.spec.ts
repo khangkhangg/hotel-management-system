@@ -77,3 +77,17 @@ for (const [who, email, name] of [['manager', 'mai@hotel.com', 'Ivan Petrov'], [
 		for (const box of await names.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box).toBeLessThan(28);
 	});
 }
+
+test('the room plan panel shows who holds what and what Give all would add', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	const today = new Date().toLocaleDateString('en-CA');
+	const task = (n: string, assignedTo: string | null) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, status: 'open', roomStatus: 'dirty', assignedTo, arrivalToday: false, departureToday: true });
+	await page.route('**/api/housekeeping/tasks?**', (route) => route.fulfill({ json: [task('101', 'u1'), task('102', null)] }));
+	await page.route('**/api/colleagues**', (route) => route.fulfill({ json: [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Lien', role: 'housekeeping' }] }));
+	await page.goto('/today?d=' + today);
+	await page.getByRole('button', { name: 'See the plan' }).click();
+	const panel = page.getByRole('dialog', { name: 'Room plan for today' });
+	await expect(panel.getByText('Holds 101')).toBeVisible();
+	await expect(panel.getByText(/would add 102/)).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Give all (1)' })).toBeVisible();
+});

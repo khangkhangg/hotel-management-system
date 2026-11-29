@@ -5,7 +5,8 @@
 	import { formatMoney } from './money.ts';
 	import HoverCard from '#lib/ui/HoverCard.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import type { Room, Stay } from './types.ts';
+	import { salesRows } from './sales.ts';
+	import type { Block, Hold, Room, Stay, StopSell } from './types.ts';
 
 	type Props = {
 		days: string[];
@@ -15,6 +16,11 @@
 		unread: string[];
 		/** Free rooms per night, from every stay, so a filter on the board does not change them. */
 		free?: number[];
+		/** Open maintenance blocks: the room cannot be sold on these nights. */
+		blocks?: Block[];
+		/** Rooms the desk cannot sell: held group rooms and closed room types. */
+		holds?: Hold[];
+		stopSells?: StopSell[];
 		onpick: (stay: Stay) => void;
 		onday: (date: string) => void;
 		/** Free nights were dragged across (or one was clicked) in a room's row. */
@@ -22,11 +28,12 @@
 		/** A stay was dropped on new dates or another room, or moved with the keyboard. */
 		onchange: (stay: Stay, span: Span, roomId: string) => void;
 	};
-	let { days, rooms, stays, today, unread, free, onpick, onday, onbook, onchange }: Props = $props();
+	let { days, rooms, stays, today, unread, free, blocks = [], holds = [], stopSells = [], onpick, onday, onbook, onchange }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
 
+	const sales = $derived(salesRows(days, rooms, stopSells, holds));
 	const byRoom = $derived(
 		Object.fromEntries(rooms.map((r) => [r.id, stays.filter((s) => s.roomId === r.id).map((s) => ({ s, p: overlapColumns(days, s.from, s.to) })).filter((x) => x.p)]))
 	);
@@ -146,7 +153,13 @@
 				{#each free as n, i (i)}<div class="free-n" class:none={n === 0}>{n}</div>{/each}
 			</div>
 		{/if}
-		{#each groups as g (g.name)}
+		{#each sales as s (s.key)}
+				<div class="row" role="group" aria-label={s.kind === 'hold' ? t('calendar.held', { name: s.name, n: s.unlinked }) : t('calendar.stopSell', { type: s.name })}>
+					<div class="label"><small>{t(s.kind === 'hold' ? 'calendar.heldShort' : 'calendar.stopSellShort')}</small></div>
+					<div class="slot" style="grid-column: {s.start + 2} / span {s.span}"><div class="block" class:hold={s.kind === 'hold'}>{s.kind === 'hold' ? t('calendar.held', { name: s.name, n: s.unlinked }) : t('calendar.stopSell', { type: s.name })}</div></div>
+				</div>
+			{/each}
+			{#each groups as g (g.name)}
 			<div class="group">{g.name}</div>
 			{#each g.rooms as room (room.id)}
 				<div class="row" role="group" aria-label="Room {room.number}" data-room={room.id}>
@@ -155,7 +168,11 @@
 						<!-- svelte-ignore a11y_no_static_element_interactions -- booking by pointer is a shortcut; the day buttons and New booking do the same by keyboard -->
 						<div class="cell" class:today={d === today} style="grid-column: {i + 2}" onpointerdown={(e) => startCreate(e, room.id, i)}></div>
 					{/each}
-					{#each byRoom[room.id] ?? [] as { s, p } (s.id)}
+					{#each blocks.filter((b) => b.roomId === room.id) as b (b.id)}
+					{@const bp = overlapColumns(days, b.from, b.to)}
+					{#if bp}<div class="slot" style="grid-column: {bp.start + 2} / span {bp.span}"><div class="block">{t('calendar.blocked', { reason: b.reason })}</div></div>{/if}
+				{/each}
+				{#each byRoom[room.id] ?? [] as { s, p } (s.id)}
 						{#if p}
 							<div class="slot" style="grid-column: {p.start + 2} / span {p.span}">
 								<HoverCard
@@ -286,6 +303,21 @@
 		font: var(--font-label);
 		color: var(--color-text-subtle);
 	}
+	.block {
+		flex: 1;
+		min-inline-size: 0;
+		display: flex;
+		align-items: center;
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-sm);
+		background: var(--color-status-neutral-bg);
+		color: var(--color-status-neutral-fg);
+		font: var(--font-caption);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.block.hold { background: var(--color-status-info-bg); color: var(--color-status-info-fg); }
 	.slot {
 		grid-row: 1;
 		min-inline-size: 0;

@@ -20,7 +20,10 @@ export type Stay = {
 	/** A foreign guest on a live stay with no stay registration yet. */
 	needsRegistration?: boolean;
 };
-export type CalendarData = { rooms: Room[]; stays: Stay[] };
+export type Block = { id: string; roomId: string; from: string; to: string; reason: string };
+export type Hold = { id: string; name: string; from: string; to: string; rooms: number; unlinked: number; releaseOn: string };
+export type StopSell = { roomTypeId: string; from: string; to: string };
+export type CalendarData = { rooms: Room[]; stays: Stay[]; blocks?: Block[]; holds?: Hold[]; stopSells?: StopSell[] };
 export type RoomType = { id: string; name: string; baseGuests: number; maxGuests: number; rooms: number };
 export type RatePlan = { id: string; roomTypeId: string; name: string; lateCancelPenalty: string; mealPlan: string };
 

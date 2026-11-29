@@ -105,3 +105,46 @@ test('manager: needs you comes before the lists of the day', async ({ page }) =>
 	const blocks = await page.locator('main [data-block]').evaluateAll((els) => els.map((e) => e.getAttribute('data-block')));
 	expect(blocks[0]).toBe('needs');
 });
+
+test('the desk sees each leaving guest with the room and the leave time', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	const today = new Date().toLocaleDateString('en-CA'); // the hotel's day, not UTC
+	const stay = (n: string, status: string, balance: number) => ({ id: 's' + n, reservationId: 'r' + n, code: 'C' + n, status, guestName: 'Guest ' + n, roomId: 'room' + n, roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-01-01', to: today, adults: 1, children: 0, total: 1000, currency: 'USD', source: 'direct', balance });
+	const rooms = ['101', '102'].map((n) => ({ id: 'room' + n, number: n, floor: 1, status: 'clean', roomTypeId: 't', roomTypeName: 'Deluxe' }));
+	await page.route('**/api/calendar**', (route) => route.fulfill({ json: { rooms, stays: [stay('101', 'checked_out', 0), stay('102', 'checked_in', 5000)] } }));
+	await page.route('**/api/checkout-rules', (route) => route.fulfill({ json: { cutoff: '11:30', fee: 0, currency: 'USD' } }));
+	await page.goto('/today');
+	const block = page.getByRole('region', { name: 'Leaving today (2)' });
+	await expect(block.getByText('Room 102, Guest 102')).toBeVisible();
+	await expect(block.getByText('Leaves 11:30')).toBeVisible();
+	await expect(block.getByText('Left', { exact: true })).toBeVisible();
+});
+
+test('housekeeping Today names the planned shift, and an off day hides the rooms', async ({ page }) => {
+	await loginAs(page, 'tuan@hotel.com');
+	const today = new Date().toLocaleDateString('en-CA');
+	const duty = { timeZone: 'Asia/Ho_Chi_Minh', today, shift: null };
+	await page.route('**/api/duty/me', (route) => route.fulfill({ json: duty }));
+	const plan = (shifts: unknown[]) => page.route('**/api/schedule/mine**', (route) => route.fulfill({ json: { published: true, shifts } }));
+	await plan([{ id: 's', userId: 'u', day: today, start: 0, end: 1, team: 'housekeeping' }]);
+	await page.goto('/today');
+	await expect(page.getByText('Your shift ended at 00:01.')).toBeVisible();
+	await page.unroute('**/api/schedule/mine**');
+	await plan([]);
+	await page.goto('/today');
+	await expect(page.getByText('You are off today.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: /^Your rooms/ })).toHaveCount(0);
+});
+
+test('revenue: a price row opens its reasons in a side panel', async ({ page }) => {
+	await loginAs(page, 'rita@hotel.com');
+	const date = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+	const s = { date, ratePlanId: 'p', ratePlanName: 'Flexible', roomType: 'Deluxe', current: 100000, price: 110000, occupancy: 0.9, competitor: 120000, reasons: ['Occupancy is 90 percent, so the price goes up 10 percent.'], held: '', sold: 9, floor: 80000, ceiling: 150000 };
+	await page.route('**/api/price-suggestions**', (route) => route.fulfill({ json: [s] }));
+	await page.goto('/today');
+	await page.getByRole('button', { name: 'Why' }).click();
+	const panel = page.getByRole('dialog', { name: /Why this price: Deluxe/ });
+	await expect(panel.getByText('Occupancy is 90 percent, so the price goes up 10 percent.')).toBeVisible();
+	await expect(panel.getByText(/Competitors charge .* that night/)).toBeVisible();
+	await expect(panel.getByText(/Allowed range/)).toBeVisible();
+});

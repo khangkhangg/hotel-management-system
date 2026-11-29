@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildToday, formatWait, leavingToday } from './today.ts';
+import { buildToday, formatWait, leavingRows, leavingToday } from './today.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -80,4 +80,14 @@ test('leaving today counts who is gone and who is still here', () => {
 	const here = stay('B', { from: '2026-11-23', to: today, status: 'checked_in' });
 	const later = stay('C', { from: '2026-11-23', to: '2026-11-27', status: 'checked_in' });
 	expect(leavingToday({ rooms, stays: [gone, here, later] }, today)).toEqual({ gone: 1, total: 2, stillHere: 1 });
+});
+
+test('each leaving guest gets a row with the room, the leave time and whether they are gone', () => {
+	const gone = stay('A', { from: '2026-11-23', to: today, status: 'checked_out', roomId: 'room101' });
+	const here = stay('B', { from: '2026-11-23', to: today, status: 'checked_in', roomId: 'room102', balance: 5000 });
+	const later = stay('C', { from: '2026-11-23', to: '2026-11-27', status: 'checked_in' });
+	expect(leavingRows({ rooms, stays: [gone, here, later] }, today, '12:00')).toEqual([
+		{ id: 'r-B', guest: 'B', room: '102', leaveAt: '12:00', gone: false, owed: 5000 },
+		{ id: 'r-A', guest: 'A', room: '101', leaveAt: '12:00', gone: true, owed: 0 }
+	]);
 });

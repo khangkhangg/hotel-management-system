@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { filterStays, freePerNight } from './filter.ts';
+import { filterStays, freePerNight, changesRoomType } from './filter.ts';
 import type { Room, Stay } from './types.ts';
 
 const room = (id: string, type: string): Room => ({ id, number: id, floor: 1, status: 'clean', roomTypeId: type, roomTypeName: type });
@@ -31,5 +31,24 @@ describe('freePerNight', () => {
 	test('a room that is out of order is not sellable', () => {
 		const rooms = [room('a', 'std'), { ...room('b', 'std'), status: 'out_of_order' }];
 		expect(freePerNight([], rooms, ['2026-11-27'])).toEqual([1]);
+	});
+});
+
+describe('freePerNight with blocks', () => {
+	test('a blocked room is not free on its blocked nights only', () => {
+		const rooms = [room('a', 'std'), room('b', 'std')];
+		const blocks = [{ id: 't', roomId: 'a', from: '2026-11-28', to: '2026-11-29', reason: 'Leak' }];
+		expect(freePerNight([], rooms, ['2026-11-27', '2026-11-28', '2026-11-29'], blocks)).toEqual([2, 1, 2]);
+	});
+});
+
+describe('changesRoomType', () => {
+	const rooms = [room('a', 'std'), room('b', 'std'), room('c', 'dlx')];
+	test('moving to a room of another type changes the rate, so it needs a confirm', () => {
+		expect(changesRoomType(rooms, stay('1', 'Cy'), 'c')).toBe(true);
+	});
+	test('same type, or no room yet, needs none', () => {
+		expect(changesRoomType(rooms, stay('1', 'Cy'), 'b')).toBe(false);
+		expect(changesRoomType(rooms, stay('1', 'Cy'), 'zzz')).toBe(false);
 	});
 });

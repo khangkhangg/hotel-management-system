@@ -59,3 +59,20 @@ export const openIssues = (tickets: Ticket[], now: Date) =>
 		.filter((t) => t.status !== 'done')
 		.map((t) => ({ ...t, minutes: Math.max(0, Math.floor((now.getTime() - new Date(t.createdAt).getTime()) / 60000)) }))
 		.sort((a, b) => b.minutes - a.minutes);
+
+/** Ruling: a suggestion is a cleaning task nobody holds, offered to whoever has the fewest rooms once the earlier suggestions count. One tap on Give applies it; nothing moves on its own. */
+export function suggestedAssignments(tasks: Task[], people: Person[]) {
+	const { crew, unheld } = shiftLoad(tasks, people);
+	return tasks
+		.filter((t) => t.status !== 'done' && !t.assignedTo && unheld.includes(t.roomNumber))
+		.flatMap((task) => {
+			const to = leastBusy(crew);
+			if (!to) return [];
+			to.rooms.push(task.roomNumber);
+			return [{ task, to }];
+		});
+}
+
+// The plan before and after: each housekeeper's rooms now, and the rooms the suggestions would add.
+export const planAfter = (crew: { id: string; name: string; rooms: string[] }[], suggestions: { task: { roomNumber: string }; to: { id: string } }[]) =>
+	crew.map((p) => ({ ...p, adds: suggestions.filter((s) => s.to.id === p.id).map((s) => s.task.roomNumber) }));

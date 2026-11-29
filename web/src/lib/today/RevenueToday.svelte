@@ -10,6 +10,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { clockTime, safeChanges, type ChannelStatus } from './roles.ts';
 
@@ -21,6 +22,7 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let busy = $state(false);
+	let why = $state<Suggestion | null>(null); // the row whose reasons are open
 	let channel = $state<ChannelStatus | null>(null);
 
 	async function load() {
@@ -74,7 +76,7 @@
 				<DataTable label={t('today.rev.title', { count: safe.length })} rows={safe.slice(0, SHOW)} rowKey={(s) => s.ratePlanId + s.date} {columns}>
 					{#snippet cell(s, column)}
 						{#if column.id === 'actions'}
-							<span class="row-actions"><Button variant="secondary" disabled={busy} onclick={() => apply([s])}>{t('today.rev.apply')}</Button></span>
+							<span class="row-actions"><Button variant="quiet" onclick={() => (why = s)}>{t('today.rev.why')}</Button><Button variant="secondary" disabled={busy} onclick={() => apply([s])}>{t('today.rev.apply')}</Button></span>
 						{:else}
 							{column.value(s)}
 						{/if}
@@ -87,7 +89,19 @@
 	</div>
 {/if}
 
+{#if why}
+	<SidePanel title={t('today.rev.whyTitle', { what: `${why.roomType}, ${formatDay(why.date)}` })} open onclose={() => (why = null)}>
+		<p>{t('today.rev.whyMove', { now: formatMoney(why.current, session.currency), next: formatMoney(why.price, session.currency) })}</p>
+		<ul class="why">
+			{#each why.reasons as r}<li>{r}</li>{/each}
+			<li>{why.competitor === null ? t('today.rev.whyNoComp') : t('today.rev.whyComp', { price: formatMoney(why.competitor, session.currency) })}</li>
+			{#if why.floor !== null && why.ceiling !== null}<li>{t('today.rev.whyLimits', { floor: formatMoney(why.floor, session.currency), ceiling: formatMoney(why.ceiling, session.currency) })}</li>{/if}
+		</ul>
+	</SidePanel>
+{/if}
+
 <style>
+	.why { margin: 0; padding-inline-start: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 	.muted { color: var(--color-text-muted); margin: 0; }
 	.row-actions { display: inline-flex; justify-content: end; }
 </style>
