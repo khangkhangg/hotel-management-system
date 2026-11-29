@@ -26,12 +26,14 @@ test('issues: the row says who stopped selling tonight', async ({ browser, baseU
 	const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const lan = await personPage(browser, baseURL, 'lan@hotel.com', { width: 1280, height: 900 });
 	const rooms = (await api<{ id: string }[]>(mai.page, 'GET', '/api/rooms')).body;
-	await api(mai.page, 'POST', '/api/maintenance-tickets', { roomId: rooms[2].id, description: 'Window will not close' });
+	const ticket = (await api<{ id: string }>(mai.page, 'POST', '/api/maintenance-tickets', { roomId: rooms[2].id, description: 'Window will not close' })).body.id;
 	await lan.page.goto('/issues');
 	const row = lan.page.getByRole('row', { name: /Window will not close/ });
 	await row.getByRole('button', { name: 'Stop selling tonight' }).click();
 	await expect(row).toContainText('Out of sale tonight');
 	await expect(row).toContainText('Stopped by Lan');
+	// closing the problem gives the night back, so the booking specs still find the room
+	expect((await api(mai.page, 'PATCH', `/api/maintenance-tickets/${ticket}`, { status: 'done', resolution: 'Closed' })).status).toBe(204);
 	await mai.ctx.close();
 	await lan.ctx.close();
 });
