@@ -78,6 +78,23 @@
 		}
 	}
 
+	let rooming = $state<{ linked: number; errors: { line: number; code: string; reason: string }[] } | null>(null);
+
+	async function upload(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!detail || !file) return;
+		error = '';
+		try {
+			rooming = await api.post(`/api/group-bookings/${detail.group.id}/rooming-list`, new Blob([await file.text()], { type: 'text/csv' }));
+			await show(detail.group.id);
+			await load();
+		} catch (e) {
+			error = errorText(e);
+		}
+		input.value = '';
+	}
+
 	async function release() {
 		if (!detail) return;
 		try {
@@ -144,6 +161,14 @@
 			{#if canEdit && detail.group.status === 'open'}
 				<Field label={t('groups.linkCode')} bind:value={code} error={error || undefined} />
 				<Button variant="secondary" disabled={!code.trim()} onclick={link}>{t('groups.link')}</Button>
+				<label class="upload">{t('groups.rooming')}<input type="file" accept=".csv,.txt,text/csv,text/plain" onchange={upload} /></label>
+				<p class="muted">{t('groups.roomingNote')}</p>
+				{#if rooming}
+					<p>{t('groups.roomingDone', { count: rooming.linked })}</p>
+					<ul class="stays">
+						{#each rooming.errors as r (r.line)}<li>{t('groups.roomingLine', { line: r.line, code: r.code, reason: t(`groups.roomingReason.${r.reason}`) })}</li>{/each}
+					</ul>
+				{/if}
 			{/if}
 		</PanelSection>
 	{/if}
@@ -194,6 +219,12 @@
 	.stays a {
 		color: var(--color-action-ink);
 		font: var(--font-body-strong);
+	}
+	.upload {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		font: var(--font-body);
 	}
 	.muted {
 		color: var(--color-text-muted);

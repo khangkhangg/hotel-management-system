@@ -5,6 +5,7 @@
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { formatWhen } from '#lib/format.ts';
+	import Switch from '#lib/ui/Switch.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import type { Guest } from '#lib/booking/types.ts';
@@ -92,6 +93,22 @@
 	$effect(() => {
 		untrack(() => search(''));
 	});
+
+	let careNeeds = $state('');
+	let consent = $state(false);
+	$effect(() => {
+		careNeeds = profile?.guest.careNeeds ?? '';
+		consent = profile?.guest.marketingConsent ?? false;
+	});
+	async function saveCare() {
+		if (!profile) return;
+		try {
+			await api.patch(`/api/guests/${profile.guest.id}`, { careNeeds, marketingConsent: consent });
+			await show(profile.guest.id);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 
 	async function addNote() {
 		if (!profile || !noteText.trim()) return;
@@ -224,6 +241,12 @@
 			</PanelSection>
 		{/if}
 		{#if canContact}
+			<PanelSection title={t('guests.care')}>
+				<Field label={t('guests.careNeeds')} bind:value={careNeeds} />
+				<Switch label={t('guests.consent')} checked={consent} on={t('guests.consentOn')} off={t('guests.consentOff')} onchange={(v) => (consent = v)} />
+				{#if canBook}<Button variant="secondary" onclick={saveCare}>{t('guests.careSave')}</Button>{/if}
+				<p class="muted">{t(`guests.reg.${profile.guest.registration ?? 'none'}`)}{#if profile.guest.keptUntil}. {t('guests.keptUntil', { date: profile.guest.keptUntil })}{/if}</p>
+			</PanelSection>
 			<PanelSection title={t('guests.notes')}>
 				{#if profile.guest.notes}<p class="muted">{profile.guest.notes}</p>{/if}
 				<ul class="sub">
@@ -265,6 +288,7 @@
 
 <Dialog title={t('guests.forgetTitle', { name: profile?.guest.name ?? '' })} bind:open={forgetting}>
 	<p>{t('guests.forgetBody')}</p>
+	{#if profile?.guest.keptUntil}<p>{t('guests.keptUntil', { date: profile.guest.keptUntil })}</p>{/if}
 	{#snippet actions()}
 		<Button variant="secondary" onclick={() => (forgetting = false)}>{t('guests.keep')}</Button>
 		<Button onclick={forget}>{t('guests.forget')}</Button>

@@ -2,6 +2,7 @@ package guestbooking
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ func (h *handler) mountGroups(mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("/api/group-bookings/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(access.ReservationsView, h.getGroup)}))
 	mux.HandleFunc("/api/group-bookings/{id}/link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.linkGroupStay)}))
+	mux.HandleFunc("/api/group-bookings/{id}/rooming-list", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.uploadRoomingList)}))
 	mux.HandleFunc("/api/group-bookings/{id}/release", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.releaseGroup)}))
 }
 
@@ -247,4 +249,71 @@ func groupWrite(w http.ResponseWriter, err error) {
 	default:
 		finishGuestWrite(w, err)
 	}
+}
+
+// maxRoomingLines caps one upload. The file is a plain list of booking codes, one per line, with an optional first line "code".
+const maxRoomingLines = 500
+
+type roomingError struct {
+	Line   int    `json:"line"`
+	Code   string `json:"code"`
+	Reason string `json:"reason"`
+}
+
+// uploadRoomingList links every booking code in the file to the group. A bad line does not stop the rest, and each one is named in the answer.
+func (h *handler) uploadRoomingList(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	raw, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+	lines := strings.Split(strings.ReplaceAll(string(raw), "\r", ""), "\n")
+	if len(lines) > 0 && lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	if err != nil || len(lines) == 0 || len(lines) > maxRoomingLines {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Upload a list of 1 to 500 booking codes, one per line.")
+		return
+	}
+	linked, bad := 0, []roomingError{}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(r.Context(), `select status from group_booking where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&status); err != nil {
+			return errNoGuest
+		}
+		if status == "released" {
+			return errGroupReleased
+		}
+		for i, code := range lines {
+			code = strings.TrimSpace(code)
+			if code == "" || (i == 0 && strings.EqualFold(code, "code")) {
+				continue
+			}
+			var res uuid.UUID
+			if err := tx.QueryRow(r.Context(), `select id from reservation where upper(code) = upper($1) and property_id = $2`, code, a.PropertyID).Scan(&res); err != nil {
+				bad = append(bad, roomingError{i + 1, code, "not_found"})
+				continue
+			}
+			tag, err := tx.Exec(r.Context(), `insert into group_booking_stay (group_id, organization_id, reservation_id, linked_at) values ($1, $2, $3, $4) on conflict (reservation_id) do nothing`, id, a.OrgID, res, h.Clock())
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				bad = append(bad, roomingError{i + 1, code, "already_linked"})
+				continue
+			}
+			linked++
+		}
+		return nil
+	})
+	if err != nil {
+		groupWrite(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"linked": linked, "errors": bad})
 }
