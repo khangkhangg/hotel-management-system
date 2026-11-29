@@ -103,6 +103,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team', Tab[]> = {
 	],
 	'/setup': [
 		tab('checklist', 'Checklist', '/setup', om),
+		tab('rules', 'Hotel rules', '/setup/rules', ['owner']),
 		tab('staff', 'Staff', '/setup/staff', om),
 		tab('activity', 'Activity', '/setup/activity', om),
 		tab('checkout-rules', 'Check-out rules', '/setup/checkout-rules', om),

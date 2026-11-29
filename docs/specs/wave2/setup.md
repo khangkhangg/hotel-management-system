@@ -7,7 +7,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 | Rates screen: night panel, Set rates panel (Rates journeys R4, R6, R8) | `prices/rates` | Minimum stay for one night, minimum stay and Closed for sale for a block of nights | Done |
 | Staff pay never reaches a manager (Staff, roster, export) | `/api/staff/{id}/pay` | No pay figure existed. Added owner-only get and set (403 for others). The Staff list, schedule and exports carry no pay field | Done (API) |
 | Setup checklist (11) | `setup` | Loading, error, manager and no-access states already work. Added the all-done line. The boards also group rows into steps with a "What is set" column and a step panel, which needs a grouping decision (see below) | Open: grouped rows and step panel not built |
-| Hotel rules (22) | none | No page. Needs country pack, cutoff, late, VAT, ask and request panels; `TestRulesCountryNeedsVerifiedPack` | Open: needs a new API and tables, and the pack list is a product decision |
+| Hotel rules (22) | `setup/rules` | New owner-only page and `GET/PUT /api/rules` over table `hotel_rules` (tenant columns, FORCE RLS, RLS test). Country pack and VAT done: only Vietnam is verified, other listed countries (IN, BR, MX, SA) are refused with 422 (`TestRulesCountryNeedsVerifiedPack`). Ruling: option A. Cutoff and late fee stay on the Check-out rules page, linked from here. Open: the ask and request panels | Done (country, VAT); ask and request panels open |
 | Branding (9) | `setup/branding` | Colour and logo panels, too-light colour warning, loading, error, no-access | Open: not reached in this pass |
 | Staff (14) | `setup/staff` | Role change panel added (owner and manager; owner rows are fixed). Deactivate and sign-out dialogs, manager invite, empty, error, loading already worked | Done (role change). Open: phone and right-to-left sweep |
 | Connections (17) | `setup/channels` | Steps 1 to 4, test, match, access failed and not updating (status row with fix) already worked. Added the "n of 4 steps done" line. The boards' per-step panels are not built | Done (progress line); step panels open |
@@ -19,7 +19,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 
 Ruling: role change opens in a side panel, not a dialog - a form with one field belongs in a panel under `design-system.md` (Form rule 1) and dialogs are for decisions only.
 
-Migrations used: `0310_staff_pay.sql`, `0315_sync_log_detail.sql`.
+Migrations used: `0310_staff_pay.sql`, `0315_sync_log_detail.sql`, `0316_hotel_rules.sql`.
 
 ## Options for the open product decisions
 
