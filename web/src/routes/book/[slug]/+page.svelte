@@ -563,7 +563,20 @@
 				{/if}
 				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
 				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
-				{#if made.bankDetails}
+				{#if made.status !== 'cancelled'}
+				<section class="stack" aria-label={t('guest.stay.title')}>
+					<h3>{t('guest.stay.title')}</h3>
+					<p><strong>{typeName}</strong></p>
+					<p>{from} → {to}</p>
+					<p class="muted">{t('guest.stay.guests', { adults: +adults || 1, children: +children || 0 })}</p>
+				</section>
+				<section class="stack" aria-label={t('guest.checkin.title')}>
+					<h3>{t('guest.checkin.title')}</h3>
+					{#if info.address}<p>{info.address}</p>{/if}
+					<p class="muted">{t('guest.checkin.code')}</p>
+				</section>
+			{/if}
+			{#if made.bankDetails}
 					<p>{t('guest.done.bank')}</p>
 					<ul class="plain">
 						{#each [...bankFields(made.bankDetails), { label: t('guest.done.reference'), value: made.code }] as f}

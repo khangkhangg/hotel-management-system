@@ -18,7 +18,7 @@ Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free.
 | Book, offline | A raw error line | Board says details are kept and offers Try again | Done here: also on Manage |
 | Book, loading | Page is drawn on the server | None | Exists |
 | Book, Arabic | Right to left | Must hold at all widths | Done here: Arabic and Urdu checked at 320, 390, 744, 1280 |
-| Confirmation, pay at the hotel | Heading, code | Board shows where the email went and Copy | Done here: "We sent this to", Copy. Not done: the stay card and the check-in block |
+| Confirmation, pay at the hotel | Heading, code | Board shows where the email went and Copy | Done here: "We sent this to", Copy, a stay card (room, dates, guests) and a check-in block (address, show the code and an ID). Not done: a check-in time, the hotel does not store one |
 | Confirmation, card pending, failed, slow | Heading and hold time | Board has "Try again", "Check again", bank wait text | Not done: the payment provider's state is not in the booking status |
 | Confirmation, hold expired | Heading shows a raw state | Board says the room was let go and offers Book again | Done here: cancelled state, reason, Book again. Not done: the kept dates |
 | Confirmation, transfer | Bank text and hold time | Board has a code, a field list with Copy and a reference | Done here: Copy for the code, Copy on each "Label: value" line of the bank text, and the payment reference. Not done: the QR code (needs a bank QR standard) |

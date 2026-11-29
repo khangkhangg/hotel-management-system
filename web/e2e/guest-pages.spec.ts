@@ -399,3 +399,21 @@ test('the details step says nothing is held, and after 15 minutes it asks to che
 		await sound(page, `hold line at ${width}`);
 	}
 });
+
+test('the confirmation shows the stay card and what to do at check-in', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const stay = page.getByRole('region', { name: 'Your stay' });
+	await expect(stay).toContainText('Deluxe');
+	await expect(stay).toContainText(day(10));
+	await expect(stay).toContainText(day(12));
+	await expect(stay).toContainText('Adults 2, children 0');
+	await expect(page.getByRole('region', { name: 'At check-in' })).toContainText('Show this code at the front desk');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `stay card at ${width}`);
+	}
+});
