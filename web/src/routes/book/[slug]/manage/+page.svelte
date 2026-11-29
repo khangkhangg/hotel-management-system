@@ -10,6 +10,7 @@
 	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type View = {
@@ -55,6 +56,7 @@
 	let wait = $state(0);
 	let message = $state('');
 	let confirming = $state(false);
+	let panel = $state<'' | 'dates' | 'chat'>('');
 	let busy = $state(false);
 
 	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
@@ -182,14 +184,26 @@
 				</Dialog>
 			{/if}
 			{#if view.cancellable}
-				<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { message = t('manage.dates.sent'); load(); }} />
+				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
+			{#if panel === 'dates'}
+				<SidePanel title={t('manage.dates.title')} open onclose={() => (panel = '')}>
+					<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />
+				</SidePanel>
+			{/if}
 			{:else}
 				<p class="muted">{t('manage.change')}</p>
 			{/if}
 			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
 		</section>
 	{/if}
-	{#if view && token}<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />{/if}
+	{#if view && token}
+		<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
+		{#if panel === 'chat'}
+			<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
+				<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
+			</SidePanel>
+		{/if}
+	{/if}
 </main>
 <GuestFooter {legal} {t} />
 

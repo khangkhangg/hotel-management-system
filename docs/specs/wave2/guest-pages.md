@@ -29,9 +29,9 @@ Migrations: none needed, so `0320` to `0329` stay free. Pass 2 added none either
 | Manage, waiting for payment | Status "Waiting for payment" | Board says "Pay X by time" | Done here |
 | Manage, cancel (card, transfer) | Inline confirm with the refund or fee | Board uses a dialog | Done here: a dialog that shows the refund or fee, with "Yes, cancel my booking" and "Keep my booking" |
 | Manage, cancelled | Message with the refund | None | Exists |
-| Manage, change dates | Form in the page | Board uses a side panel | Not done |
+| Manage, change dates | Form in the page | Board uses a side panel | Done here: a "Change dates" button opens the form in a side panel, which closes after sending |
 | Manage, add to your stay | None | Board lets the guest add extras | Not done: needs a guest extras endpoint |
-| Manage, messages | Chat in the page | Board uses a panel | Not done: kept inline |
+| Manage, messages | Chat in the page | Board uses a panel | Done here: a "Messages" button opens the chat in a side panel |
 | Manage, check in online | `CheckInOnline` form | None | Exists |
 | Manage, after the stay | Review form | None | Exists |
 | Manage, Booking.com booking | None | Board says change it on Booking.com | Done here: the view carries `source`; a booking from another site shows a note and cannot be cancelled here. The cancel route itself still accepts it |

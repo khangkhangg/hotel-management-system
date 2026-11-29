@@ -296,3 +296,38 @@ test('new copy 40% longer, as in German, still fits at 320 and 390', async ({ pa
 		await sound(page, `longer copy at ${width}`);
 	}
 });
+
+// A booked guest on the Manage page, reached the way the cancel test reaches it.
+async function openManage(page: Page) {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.goto('/book/main-hotel/manage');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Booking code').fill(code);
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Send me the link' }).click();
+	await expect(page.getByText(/we have sent a link/)).toBeVisible();
+	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
+	await open(page, await link.text());
+}
+
+test('changing dates and messaging the hotel open in side panels, not in the page', async ({ page }) => {
+	await openManage(page);
+	await expect(page.getByLabel('New arrival')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Change dates' }).click();
+	const panel = page.getByRole('dialog', { name: 'Change your dates' });
+	await expect(panel.getByLabel('New arrival')).toBeVisible();
+	await panel.getByRole('button', { name: 'Close' }).click();
+	await expect(panel).toBeHidden();
+	await page.getByRole('button', { name: 'Messages' }).click();
+	await expect(page.getByRole('dialog', { name: 'Messages with the hotel' }).getByLabel('Write a message')).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `manage panels at ${width}`);
+	}
+});
