@@ -18,6 +18,7 @@ import (
 
 var errNotFound = errors.New("workitems: not found")
 var errTaken = errors.New("workitems: taken")
+var errPastTarget = errors.New("workitems: past target")
 
 // Mount adds the Team Now routes.
 func Mount(mux *http.ServeMux, d httpx.Deps) {
@@ -97,6 +98,7 @@ func (h *handler) now(w http.ResponseWriter, r *http.Request) {
 		OnShift      int            `json:"onShift"`
 		Scheduled    int            `json:"scheduled"`
 		Groups       []group        `json:"groups"`
+		Hidden       []string       `json:"hidden"`
 		Rooms        []roomJSON     `json:"rooms"`
 		Housekeepers []string       `json:"housekeepers"`
 		Today        []Member       `json:"today"`
@@ -106,11 +108,13 @@ func (h *handler) now(w http.ResponseWriter, r *http.Request) {
 	}
 	out.AsOf, out.Groups, out.Rooms, out.Housekeepers, out.Today, out.Off, out.Office = now, []group{}, []roomJSON{}, []string{}, []Member{}, []string{}, []string{}
 	out.Roles = map[string]int{}
+	out.Hidden = []string{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		l, err := load(r.Context(), tx, a.PropertyID, now)
 		if err != nil {
 			return err
 		}
+		out.Hidden = append(out.Hidden, l.hidden...)
 		team, err := roster.Today(r.Context(), tx, a.OrgID, a.PropertyID, now)
 		if err != nil {
 			return err
@@ -198,6 +202,9 @@ func (h *handler) now(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
+// closeReasons are the reasons a person can give for closing an item without a reply.
+var closeReasons = []string{"phone", "in_person", "not_needed", "spam"}
+
 func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -214,8 +221,9 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		UserID uuid.UUID `json:"userId"`
-		Hours  int       `json:"hours"`
+		UserID  uuid.UUID `json:"userId"`
+		Minutes int       `json:"minutes"`
+		Reason  string    `json:"reason"`
 	}
 	if action == "assign" && (!httpx.Decode(w, r, &in) || in.UserID == uuid.Nil) {
 		if in.UserID == uuid.Nil {
@@ -223,11 +231,14 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if action == "snooze" && (!httpx.Decode(w, r, &in) || in.Hours < 1 || in.Hours > 72) {
-		if in.Hours < 1 || in.Hours > 72 {
-			bad(w, "Choose 1 to 72 hours.")
+	if action == "snooze" || action == "close" {
+		if !httpx.Decode(w, r, &in) {
+			return
 		}
-		return
+		if action == "snooze" && in.Minutes != 30 && in.Minutes != 60 || action == "close" && !slices.Contains(closeReasons, in.Reason) {
+			bad(w, "Choose how long to snooze, or why to close.")
+			return
+		}
 	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		l, err := load(r.Context(), tx, a.PropertyID, h.Clock())
@@ -277,7 +288,13 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 			now := h.Clock()
 			var until, closed *time.Time
 			if action == "snooze" {
-				u := now.Add(time.Duration(in.Hours) * time.Hour)
+				if it.PastTarget {
+					return errPastTarget
+				}
+				u := now.Add(time.Duration(in.Minutes) * time.Minute)
+				if it.Due != nil && it.Due.Before(u) {
+					u = *it.Due // it comes back before its target, never after
+				}
 				until = &u
 			} else {
 				closed = &now
@@ -292,7 +309,8 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			return audit.Record(r.Context(), tx, audit.Entry{Action: "team." + action, TargetType: "work_item", TargetID: id,
-				TargetLabel: kind + " " + it.Subject})
+				TargetLabel: kind + " " + it.Subject,
+				After:       map[string]any{"reason": in.Reason, "minutes": in.Minutes}})
 		}
 		// The database decides: a claim only lands while nobody else holds the item, so two people clicking at once cannot both win.
 		tag, err := tx.Exec(r.Context(), `
@@ -314,6 +332,8 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, errNotFound):
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+	case errors.Is(err, errPastTarget):
+		httpx.Error(w, http.StatusConflict, "past_target", "This item is past its target, so it cannot be snoozed.")
 	case errors.Is(err, errTaken):
 		httpx.Error(w, http.StatusConflict, "taken", "Someone else already has this item.")
 	case err != nil:

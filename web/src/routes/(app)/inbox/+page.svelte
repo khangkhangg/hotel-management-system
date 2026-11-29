@@ -5,7 +5,7 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { t } from '#lib/i18n.ts';
-	import { buildInbox, inView, kindCounts, ownersOf, workKey, type AlertRow, type ChangeRequest, type Item, type Kind, type Owner, type Review, type Thread, type View } from '#lib/inbox/inbox.ts';
+	import { buildInbox, notHidden, inView, kindCounts, ownersOf, workKey, type AlertRow, type ChangeRequest, type Item, type Kind, type Owner, type Review, type Thread, type View } from '#lib/inbox/inbox.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import { formatWait } from '#lib/today/today.ts';
@@ -13,6 +13,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -30,6 +31,9 @@
 	let kind = $state<'all' | Kind>('all');
 	let view = $state<View>('all');
 	let owners = $state<Record<string, Owner>>({});
+	let people = $state<{ id: string; name: string }[]>([]);
+	let giveTo = $state('');
+	let closeWhy = $state('');
 	const me = $derived(session.current?.user.id ?? '');
 	let open = $state<Item | null>(null);
 	let panelOpen = $state(false);
@@ -63,13 +67,15 @@
 			api.get<AlertRow[]>('/api/alerts'),
 			api.get<ChangeRequest[]>('/api/change-requests'),
 			// Who holds what; without it every item reads as waiting.
-			api.get<{ groups: Parameters<typeof ownersOf>[0] }>('/api/team/now')
+			api.get<{ groups: Parameters<typeof ownersOf>[0]; hidden?: string[]; today?: { id: string; name: string; status: string }[] }>('/api/team/now')
 		]);
 		owners = tm.status === 'fulfilled' ? ownersOf(tm.value.groups) : {};
+		const hidden = tm.status === 'fulfilled' ? (tm.value.hidden ?? []) : [];
+		people = tm.status === 'fulfilled' ? (tm.value.today ?? []).filter((m) => m.status === 'on_shift') : [];
 		const ok = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
 		if ([th, al, rq].every((r) => r.status === 'rejected')) failure = errorText((th as PromiseRejectedResult).reason);
 		else failure = '';
-		items = buildInbox({ threads: ok(th), reviews: ok(rv), alerts: ok(al), requests: ok(rq) });
+		items = notHidden(buildInbox({ threads: ok(th), reviews: ok(rv), alerts: ok(al), requests: ok(rq) }), hidden);
 		loaded = true;
 		updated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 		now = Date.now();
@@ -92,6 +98,8 @@
 		message = '';
 		reply = '';
 		issue = '';
+		giveTo = '';
+		closeWhy = '';
 		booking = null;
 		messages = [];
 		if (item.kind !== 'message') return;
@@ -127,6 +135,7 @@
 	}
 
 	const claim = (x: Item, action: 'claim' | 'release' | 'take-over', done: string) => act(() => api.post(`/api/team/items/${workKey(x).split('/')[0]}/${workKey(x).split('/')[1]}/${action}`, {}), done);
+	const send = (x: Item, action: string, body: unknown, done: string) => act(() => api.post(`/api/team/items/${workKey(x)}/${action}`, body), done, true);
 	const sendReply = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/messages`, { body: reply }), t('inbox.sent'), true);
 	const replyReview = (x: Review) => act(() => api.post(`/api/reviews/${x.id}/reply`, { text: reply }), t('inbox.replySaved'), true);
 	const createIssue = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/issues`, { description: issue }).then(() => (issue = '')), t('inbox.issueCreated'));
@@ -198,6 +207,16 @@
 			{:else}
 				<Button variant="secondary" disabled={off || busy} onclick={() => open && claim(open, 'claim', t('team.takenOver'))}>{t('inbox.take')}</Button>
 			{/if}
+				{#if open.kind !== 'alert'}
+				<Button variant="quiet" disabled={off || busy || !!lockedBy} onclick={() => open && send(open, 'snooze', { minutes: 30 }, t('inbox.snoozed'))}>{t('inbox.snooze30')}</Button>
+				<Button variant="quiet" disabled={off || busy || !!lockedBy} onclick={() => open && send(open, 'snooze', { minutes: 60 }, t('inbox.snoozed'))}>{t('inbox.snooze60')}</Button>
+				<Select label={t('inbox.closeWhy')} options={[{ id: '', label: t('inbox.closeReason') }, ...['phone', 'in_person', 'not_needed', 'spam'].map((r) => ({ id: r, label: t('inbox.closeReason.' + r) }))]} bind:value={closeWhy} />
+				<Button variant="secondary" disabled={off || busy || !!lockedBy || !closeWhy} onclick={() => open && send(open, 'close', { reason: closeWhy }, t('inbox.closed'))}>{t('inbox.closeItem')}</Button>
+				{/if}
+				{#if canAssign && people.length > 0}
+					<Select label={t('inbox.giveTo')} options={[{ id: '', label: t('inbox.pickPerson') }, ...people.map((m) => ({ id: m.id, label: m.name }))]} bind:value={giveTo} />
+					<Button variant="secondary" disabled={off || busy || !giveTo} onclick={() => open && send(open, 'assign', { userId: giveTo }, t('inbox.assigned'))}>{t('inbox.giveTo')}</Button>
+				{/if}
 		</div>
 	{/if}
 

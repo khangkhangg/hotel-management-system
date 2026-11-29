@@ -115,11 +115,12 @@ type state struct {
 }
 
 type loaded struct {
-	items []Item
-	rooms map[uuid.UUID]int // room priority, 1 = first
-	loc   *time.Location
-	today string
-	level map[string]int // escalation level per kind/id
+	hidden []string // kind/id of items snoozed or closed, so a screen that lists them itself can hide them
+	items  []Item
+	rooms  map[uuid.UUID]int // room priority, 1 = first
+	loc    *time.Location
+	today  string
+	level  map[string]int // escalation level per kind/id
 }
 
 // load reads every waiting item of the property, with its stored state, for someone allowed to see all of it.
@@ -211,6 +212,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 			}
 			if s, ok := states[it.Kind+"/"+it.ID]; ok {
 				if s.snoozed != nil && s.snoozed.After(now) || s.closed != nil && !s.closed.Before(it.Since) {
+					out.hidden = append(out.hidden, it.Kind+"/"+it.ID)
 					continue // snoozed until its time, or closed until something newer arrives
 				}
 				it.Priority = s.priority
