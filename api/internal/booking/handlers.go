@@ -1,6 +1,7 @@
 package booking
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -245,6 +246,9 @@ type guestOut struct {
 	Country *string   `json:"country,omitempty"`
 	Notes   *string   `json:"notes,omitempty"`
 	Locale  string    `json:"locale,omitempty"`
+	// Set on the guest list only.
+	Stays         *int `json:"stays,omitempty"`
+	Registrations *int `json:"registrations,omitempty"`
 }
 
 type detail struct {
@@ -374,7 +378,18 @@ func (h *handler) listGuests(w http.ResponseWriter, r *http.Request) {
 	out := []guestOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
-			`select id, name, coalesce(email, ''), phone, country from guest where ($1 = '%%' or name ilike $1 or ($2 and (email ilike $1 or phone ilike $1))) order by name limit 50`, search, contact)
+			`select g.id, g.name, coalesce(g.email, ''), g.phone, g.country,
+				(select count(*) from reservation r where r.guest_id = g.id and r.property_id = $3 and r.status <> 'cancelled'),
+				(select count(*) from stay_registration s join reservation r on r.id = s.reservation_id where r.guest_id = g.id and s.property_id = $3)
+			 from guest g, (select (now() at time zone time_zone)::date d from property where id = $3) t
+			 where ($1 = '%%' or g.name ilike $1 or ($2 and (g.email ilike $1 or g.phone ilike $1))
+			        or exists (select 1 from reservation r where r.guest_id = g.id and r.property_id = $3 and lower(r.code) = lower($4)))
+			   and ($5 in ('', 'all')
+			        or ($5 = 'here' and exists (select 1 from reservation r where r.guest_id = g.id and r.property_id = $3 and r.status = 'checked_in'))
+			        or ($5 = 'next30' and exists (select 1 from reservation r join reservation_room x on x.reservation_id = r.id
+			             where r.guest_id = g.id and r.property_id = $3 and r.status in ('pending', 'confirmed') and x.active
+			               and lower(x.stay) between t.d and t.d + 30)))
+			 order by g.name limit 50`, search, contact, a.PropertyID, q, r.URL.Query().Get("filter"))
 		if err != nil {
 			return err
 		}
@@ -382,11 +397,13 @@ func (h *handler) listGuests(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var g guestOut
 			var email, phone, country string
-			if err := rows.Scan(&g.ID, &g.Name, &email, &phone, &country); err != nil {
+			var stays, regs int
+			if err := rows.Scan(&g.ID, &g.Name, &email, &phone, &country, &stays, &regs); err != nil {
 				return err
 			}
+			g.Stays = &stays
 			if contact {
-				g.Email, g.Phone, g.Country = &email, &phone, &country
+				g.Email, g.Phone, g.Country, g.Registrations = &email, &phone, &country, &regs
 			}
 			out = append(out, g)
 		}
@@ -410,6 +427,7 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 	contact := access.Can(a.Role, access.GuestContactView)
 	var g guestOut
 	var stays []summary
+	same, noteList := []nameRow{}, []guestNote{}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var email, phone, country, notes string
 		if err := tx.QueryRow(r.Context(), `select id, name, coalesce(email, ''), phone, country, notes, locale from guest where id = $1`, id).Scan(&g.ID, &g.Name, &email, &phone, &country, &notes, &g.Locale); err != nil {
@@ -432,10 +450,31 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 			}
 			stays = append(stays, s)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		// Another guest with the same name or phone may be the same person. Only the name goes out.
+		same, err = nameRows(r.Context(), tx, `select id, name from guest where id <> $1 and (lower(btrim(name)) = lower(btrim($2)) or (btrim(phone) <> '' and phone = $3)) order by name limit 5`, id, g.Name, phone)
+		if err != nil || !contact {
+			return err
+		}
+		// Notes go with the contact details: the roles that see one see the other.
+		nrows, err := tx.Query(r.Context(), `select n.id, n.body, u.name, n.created_at from guest_note n join app_user u on u.id = n.author_id where n.guest_id = $1 order by n.created_at desc`, id)
+		if err != nil {
+			return err
+		}
+		defer nrows.Close()
+		for nrows.Next() {
+			var n guestNote
+			if err := nrows.Scan(&n.ID, &n.Body, &n.Author, &n.CreatedAt); err != nil {
+				return err
+			}
+			noteList = append(noteList, n)
+		}
+		return nrows.Err()
 	})
 	if !fail(w, err) {
-		httpx.JSON(w, http.StatusOK, map[string]any{"guest": g, "stays": stays})
+		httpx.JSON(w, http.StatusOK, map[string]any{"guest": g, "stays": stays, "possibleSame": same, "notes": noteList})
 	}
 }
 
@@ -478,4 +517,33 @@ func (h *handler) patchGuest(w http.ResponseWriter, r *http.Request) {
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+type nameRow struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+type guestNote struct {
+	ID        uuid.UUID `json:"id"`
+	Body      string    `json:"body"`
+	Author    string    `json:"author"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+func nameRows(ctx context.Context, tx pgx.Tx, q string, args ...any) ([]nameRow, error) {
+	rows, err := tx.Query(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []nameRow{}
+	for rows.Next() {
+		var n nameRow
+		if err := rows.Scan(&n.ID, &n.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
 }

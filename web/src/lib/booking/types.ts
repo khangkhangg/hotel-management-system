@@ -38,7 +38,7 @@ export type ReservationRoom = {
 	children: number;
 	nights: Night[];
 };
-export type Guest = { id: string; name: string; email?: string; phone?: string; country?: string; notes?: string };
+export type Guest = { id: string; name: string; email?: string; phone?: string; country?: string; notes?: string; stays?: number; registrations?: number };
 export type Reservation = {
 	id: string;
 	code: string;
