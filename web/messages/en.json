@@ -1624,6 +1624,7 @@
 	"setup.title": "Setup",
 	"setup.note": "Everything the hotel needs before it takes bookings, in one list.",
 	"setup.progress": "{done} of {total} done",
+	"setup.allDone": "Everything is set up.",
 	"setup.done": "Done",
 	"setup.todo": "Not done",
 	"setup.open": "Open",
