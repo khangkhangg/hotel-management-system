@@ -19,3 +19,9 @@ export function freePerNight(stays: Stay[], rooms: Room[], nights: string[]): nu
 	const held = stays.filter((s) => s.status !== 'cancelled' && s.status !== 'no_show');
 	return nights.map((d) => Math.max(0, sellable - held.filter((s) => s.from <= d && d < s.to).length));
 }
+
+/** Ruling: a move to a room of another type can change the rate, so it asks first. Same type moves keep the toast and Undo. */
+export function changesRoomType(rooms: Room[], s: Stay, roomId: string): boolean {
+	const to = rooms.find((r) => r.id === roomId);
+	return !!to && to.roomTypeId !== s.roomTypeId;
+}

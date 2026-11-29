@@ -9,7 +9,7 @@
 	import CalendarAttention from '#lib/booking/CalendarAttention.svelte';
 	import CalendarFilters from '#lib/booking/CalendarFilters.svelte';
 	import CalendarGrid from '#lib/booking/CalendarGrid.svelte';
-	import { filterStays, freePerNight, type StayFilter } from '#lib/booking/filter.ts';
+	import { changesRoomType, filterStays, freePerNight, type StayFilter } from '#lib/booking/filter.ts';
 	import DayList from '#lib/booking/DayList.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
@@ -18,6 +18,7 @@
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -92,7 +93,12 @@
 	}
 
 	// A stay dragged to new dates or another room, or moved with the keyboard. The server checks the nights, the rules and the room.
-	async function change(s: Stay, span: Span, roomId: string, undoing = false) {
+	let pending = $state<{ s: Stay; span: Span; roomId: string } | null>(null);
+	async function change(s: Stay, span: Span, roomId: string, undoing = false, confirmed = false) {
+		if (!undoing && !confirmed && changesRoomType(data.rooms, s, roomId)) {
+			pending = { s, span, roomId };
+			return;
+		}
 		message = '';
 		try {
 			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId });
@@ -156,6 +162,17 @@
 {:else}
 	<CalendarGrid {days} {free} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
+{/if}
+
+{#if pending}
+	{@const p = pending}
+	<Dialog title={t('calendar.moveTitle', { guest: p.s.guestName })} open={true} onclose={() => (pending = null)}>
+		<p>{t('calendar.moveBody', { from: p.s.roomTypeName, to: data.rooms.find((r) => r.id === p.roomId)?.roomTypeName ?? '' })}</p>
+		{#snippet actions()}
+			<Button variant="quiet" onclick={() => (pending = null)}>{t('calendar.moveKeep')}</Button>
+			<Button onclick={() => { pending = null; change(p.s, p.span, p.roomId, false, true); }}>{t('calendar.moveConfirm')}</Button>
+		{/snippet}
+	</Dialog>
 {/if}
 
 <ReservationPanel id={panelId} onclose={() => open(null)} onchange={load} />
