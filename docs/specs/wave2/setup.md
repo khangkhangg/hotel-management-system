@@ -14,7 +14,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 | Sync log (7) | `setup/sync-log` | Empty, error, loading work. Boards show a table (time, site, what, why, status), filters, a row panel and "Send again". `sync_log` holds only status, message and time, so site, why and retry need new columns and an endpoint | Open: needs API |
 | Activity (14) | `setup/activity` | Filters, detail panel, manager view, error, no-access | Open: not reached in this pass |
 | Rate plans (18) | `prices/plans`, `setup/chain-plans` | Chain plans, contract, stop dialog, phone and tablet layouts | Open: not reached in this pass |
-| Site content (12) | `setup/site-content` | Languages, photos, draft and edit panels, right-to-left | Open: not reached in this pass |
+| Site content (12) | `setup/site-content` | Languages, photos, draft and edit panels, right-to-left | Done in part: removing a photo asks first in a dialog that names the effect. Languages, draft note and right-to-left text already worked. Edit panels not built |
 | Mini-site (10) | `booking-site` | Owner view, legal and photo panels, machine draft, footer, right-to-left | Open: not reached in this pass |
 
 Ruling: role change opens in a side panel, not a dialog - a form with one field belongs in a panel under `design-system.md` (Form rule 1) and dialogs are for decisions only.
