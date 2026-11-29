@@ -2,11 +2,11 @@
 
 Boards: `Book-*` (27), `Manage-*` (18), `Mini-site-*` guest boards (8). The `Mini-site-owner-*` boards are the owner's Site content screens and belong to task 8. Facts win over boards (`docs/specs/wave2-facts.md`).
 Today means the app on `milestone-2-core-pms` before this unit. "Done here" means built in task 9. The specs are `web/e2e/guest-pages.spec.ts` and `TestHoldExpiryReleasesInventoryOnce`, `TestThePublicPageGivesTheLegalDetailsAndVatRate`, `TestTheLinkShowsWhatIsStillToPay` in `api/internal/guestbooking`.
-Migrations: none needed, so `0320` to `0329` stay free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
+Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
 
 | State | App today | Gap | Decision |
 | --- | --- | --- | --- |
-| Book, rooms and prices (390, 744, 1280) | Room cards with price and Select | Board adds size, beds, room amenities, "Rooms (1 of 3 free)", the plan name and the "5% less" note | Not done: the room facts are not in the public API |
+| Book, rooms and prices (390, 744, 1280) | Room cards with price and Select | Board adds size, beds, room amenities, "Rooms (1 of 3 free)", the plan name and the "5% less" note | Done here: size, beds and amenities (migration `0320`, in the public API, shown on the card). Not done: "Rooms (1 of 3 free)" and the "5% less" note |
 | Book, change the stay | Arrival, departure, adults, children, promo in one form | Board asks each child's age and the room count | Not done: the API takes no child ages and the child price rule needs the owner. Room count is done, see two rooms |
 | Book, two rooms | One room per booking | Board books 2 rooms of one type | Done here: a Rooms field (1 to 4) of one type, the adults and children shared over the rooms with an adult in each. Not done: the price rule for children |
 | Book, seller price | Seller link is not read | Board shows "Saigon Tours price", no promo | Not done: task 8 owns seller links and prices |

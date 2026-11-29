@@ -15,6 +15,7 @@
 	"guest.selected": "Выбрано",
 	"guest.soldOut": "На эти даты всё продано",
 	"guest.upTo": "До {count} гостей",
+	"guest.size": "{count} м²",
 	"guest.nights.one": "{count} ночь",
 	"guest.nights.other": "{count} ночи",
 	"guest.nights.few": "{count} ночи",

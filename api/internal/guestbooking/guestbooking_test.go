@@ -624,3 +624,13 @@ func TestThePublicPageStatesEachPlansCancellationTerms(t *testing.T) {
 		t.Fatalf("the page leaks bank details: %s", r.Body)
 	}
 }
+
+func TestThePublicPageGivesTheRoomFacts(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"sizeM2":0,"beds":"","amenities":[]`)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update room_type set size_m2 = 28, beds = '1 king bed', amenities = array['Wi-Fi','Air conditioning'] where id = $1`, h.rt)
+		return err
+	}))
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"sizeM2":28,"beds":"1 king bed","amenities":["Wi-Fi","Air conditioning"]`)
+}

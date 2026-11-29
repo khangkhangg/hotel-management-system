@@ -63,6 +63,9 @@ func seedHotel(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 				typeID, org, property, t.name, t.base, t.max, now); err != nil {
 				return err
 			}
+			if _, err := tx.Exec(ctx, `update room_type set size_m2 = $2, beds = '1 king bed', amenities = array['Wi-Fi', 'Air conditioning'] where id = $1`, typeID, 8*t.max); err != nil {
+				return err
+			}
 			for _, n := range t.numbers {
 				if _, err := tx.Exec(ctx, `insert into room (id, organization_id, property_id, room_type_id, number, floor, created_at) values ($1, $2, $3, $4, $5, $6, $7)`, ids.New(), org, property, typeID, n, t.floor, now); err != nil {
 					return err

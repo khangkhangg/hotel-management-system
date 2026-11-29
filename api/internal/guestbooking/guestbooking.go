@@ -244,6 +244,9 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Name       string    `json:"name"`
 		BaseGuests int       `json:"baseGuests"`
 		MaxGuests  int       `json:"maxGuests"`
+		SizeM2     int       `json:"sizeM2"`
+		Beds       string    `json:"beds"`
+		Amenities  []string  `json:"amenities"`
 	}
 	type ratePlan struct {
 		ID         uuid.UUID `json:"id"`
@@ -285,13 +288,13 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if out.Payments, err = h.offered(ctx, tx, org, prop); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `select id, name, base_guests, max_guests from room_type where property_id = $1 order by name`, prop)
+		rows, err := tx.Query(ctx, `select id, name, base_guests, max_guests, size_m2, beds, amenities from room_type where property_id = $1 order by name`, prop)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var t roomType
-			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests); err != nil {
+			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests, &t.SizeM2, &t.Beds, &t.Amenities); err != nil {
 				rows.Close()
 				return err
 			}

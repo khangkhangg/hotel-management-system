@@ -15,6 +15,7 @@
 	"guest.selected": "चुना गया",
 	"guest.soldOut": "इन तारीखों के लिए उपलब्ध नहीं",
 	"guest.upTo": "अधिकतम {count} मेहमान",
+	"guest.size": "{count} वर्ग मीटर",
 	"guest.nights.one": "{count} रात",
 	"guest.nights.other": "{count} रातें",
 	"guest.yourStay": "आपका ठहराव",

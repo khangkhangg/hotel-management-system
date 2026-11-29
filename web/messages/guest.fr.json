@@ -15,6 +15,7 @@
 	"guest.selected": "Choisie",
 	"guest.soldOut": "Complet pour ces dates",
 	"guest.upTo": "Jusqu’à {count} personnes",
+	"guest.size": "{count} m²",
 	"guest.nights.one": "{count} nuit",
 	"guest.nights.other": "{count} nuits",
 	"guest.yourStay": "Votre séjour",

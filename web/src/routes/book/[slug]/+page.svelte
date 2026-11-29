@@ -20,7 +20,7 @@
 		address: string;
 		legal: { name: string; taxCode: string; address: string; vatPercent: number };
 		payments: string[];
-		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number }[];
+		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
 		extras: { id: string; name: string; unit: string; price: number }[];
 		site: { color: string; logo: string; texts: Record<string, Record<string, string>>; amenities: string[]; photos: { id: string; caption: string }[] };
@@ -450,6 +450,7 @@
 							<div>
 								<h2>{rt.name} <span class="muted">{p.name}</span></h2>
 								<p class="muted">{t('guest.upTo', { count: rt.maxGuests })} · {t('guest.nights', { count: nights })}</p>
+								<p class="muted">{[rt.sizeM2 > 0 ? t('guest.size', { count: rt.sizeM2 }) : '', rt.beds, ...rt.amenities].filter(Boolean).join(' · ')}</p>
 								<p class="muted">{t(cancellationTerms(p).key, cancellationTerms(p).params)}</p>
 							</div>
 							<div class="buy">

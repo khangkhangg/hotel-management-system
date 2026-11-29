@@ -15,6 +15,7 @@
 	"guest.selected": "تم الاختيار",
 	"guest.soldOut": "نفدت الغرف في هذه التواريخ",
 	"guest.upTo": "حتى {count} ضيوف",
+	"guest.size": "{count} م²",
 	"guest.nights.one": "ليلة واحدة",
 	"guest.nights.other": "{count} ليلة",
 	"guest.nights.zero": "{count} ليلة",

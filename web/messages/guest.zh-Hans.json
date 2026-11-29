@@ -15,6 +15,7 @@
 	"guest.selected": "已选择",
 	"guest.soldOut": "所选日期已订完",
 	"guest.upTo": "最多 {count} 位客人",
+	"guest.size": "{count} 平方米",
 	"guest.nights.one": "{count} 晚",
 	"guest.nights.other": "{count} 晚",
 	"guest.yourStay": "您的住宿",

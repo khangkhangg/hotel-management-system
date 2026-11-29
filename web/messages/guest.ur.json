@@ -15,6 +15,7 @@
 	"guest.selected": "منتخب",
 	"guest.soldOut": "ان تاریخوں کے لیے فروخت ہو چکا",
 	"guest.upTo": "زیادہ سے زیادہ {count} مہمان",
+	"guest.size": "{count} مربع میٹر",
 	"guest.nights.one": "{count} رات",
 	"guest.nights.other": "{count} راتیں",
 	"guest.yourStay": "آپ کا قیام",

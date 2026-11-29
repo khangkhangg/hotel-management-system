@@ -15,6 +15,7 @@
 	"guest.selected": "বেছে নেওয়া হয়েছে",
 	"guest.soldOut": "এই তারিখগুলোতে সব বিক্রি হয়ে গেছে",
 	"guest.upTo": "সর্বোচ্চ {count} জন অতিথি",
+	"guest.size": "{count} বর্গমিটার",
 	"guest.nights.one": "{count} রাত",
 	"guest.nights.other": "{count} রাত",
 	"guest.yourStay": "আপনার থাকা",

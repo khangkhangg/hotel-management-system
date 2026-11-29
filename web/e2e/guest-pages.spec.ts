@@ -331,3 +331,19 @@ test('changing dates and messaging the hotel open in side panels, not in the pag
 		await sound(page, `manage panels at ${width}`);
 	}
 });
+
+test('a room card says its size, its beds and what is in the room', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await page.getByLabel('Arrival').fill(day(10));
+	await page.getByLabel('Departure').fill(day(12));
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	const card = page.locator('li.card', { hasText: 'Deluxe' }).first();
+	await expect(card).toContainText('24 m²');
+	await expect(card).toContainText('1 king bed');
+	await expect(card).toContainText('Wi-Fi');
+	await expect(card).toContainText('Air conditioning');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `room facts at ${width}`);
+	}
+});
