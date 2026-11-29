@@ -32,6 +32,7 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 | Payouts | Rows page at 25 with "Showing n of total" and Show more; Taken, Refunded and Net cover every row; phone rows stack | Done, Playwright (`money-payouts.spec.ts`) |
 | Payments | Expect a transfer side panel (stay, amount from the balance, reference, due) with its effect line and the reason the button is off | Done, Playwright (`money-transfers.spec.ts`) |
 | Invoices | Refused row opens a panel: the provider's answer, buyer fields from the refused attempt, an effect line and Fix and send again; a repeat refusal keeps the panel open | Done, Go (`TestARefusedInvoiceShowsTheProvidersAnswerAndTheFolioToSendAgain`, `TestSendingARefusedInvoiceAgainAndBeingRefusedAgainKeepsOneRow`) and Playwright |
+| End of day | Shift history as a handover chain: one card per shift (who, opening, expected, counted, difference) and a line between two shifts of a day saying who handed over what; reflows at 390 and 744 | Done, Playwright (`money-shift.spec.ts`) |
 
 ## Rulings
 
@@ -44,11 +45,11 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 - Ruling: Payouts show only what the API stores (taken, refunds and net per provider and day) - the board's Fees, Still to come and Commission bills need provider settlement data that nothing stores, and a guessed figure would break the exact-money rule, so those parts stay open.
 - Ruling: the transfer form offers the same stays as Take payment and the due day starts as tomorrow - a transfer is for a guest who still owes, so one list keeps the two actions the same and a bank usually posts the next day.
 - Ruling: a folio refused twice is listed once, as its newest attempt - each try is stored as its own row for the audit trail, and two rows for one problem would look like two invoices to fix.
+- Ruling: the shift history is a list of cards with named figures, not a table - four questions: value (a short count shows beside the shift that caused it), friendly (every figure carries its name, so a phone needs no column heads), space (one auto-fit grid, no sideways scroll at 390, 744 or 1280), intuitive (the handover line sits between the two shifts it joins).
 
 ## Open (needs the owner's call or more work)
 
 | Board state | Gap | Options and recommendation |
 | --- | --- | --- |
 | End of day: float field | The float is set by `PUT /api/cash-float`, there is no field in Setup yet | Add the field to Setup, Task 8 |
-| End of day: shift table layout | History is a plain table, no handover line between shifts | Match the board at 744 and 390 |
 | Payouts: fees, Still to come, Late, commission bills, Export | The board shows provider fees, expected bank dates, late payouts and OTA commission bills. No table stores a provider fee, a payout date or a commission bill | A: import the provider settlement report into a `payout` table (provider, expected date, fee, paid date). B: stay with taken less refunds. Recommend A, with its own task. Open |

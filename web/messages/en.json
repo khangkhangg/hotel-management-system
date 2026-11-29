@@ -1616,6 +1616,7 @@
 	"endOfDay.shiftSaved": "Shift count saved.",
 	"endOfDay.shiftNoteLabel": "Shift note",
 	"endOfDay.shiftNone": "No shift counted in the last 14 days.",
+	"endOfDay.handover": "{name} handed over {amount}. The {shift} shift opened with it.",
 	"endOfDay.shift": "Shift",
 	"endOfDay.opening": "Opening",
 	"lateFee.title": "Check out {guest}",

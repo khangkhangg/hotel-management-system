@@ -127,12 +127,6 @@
 		}
 	}
 	$effect(() => void loadShifts());
-	const shiftColumns = [
-		{ id: 'shift', label: t('endOfDay.shift'), value: (s: ShiftRow) => `${s.day} ${s.shift}`, priority: 'main' as const },
-		{ id: 'opening', label: t('endOfDay.opening'), value: (s: ShiftRow) => money(s.opening), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'expected', label: t('endOfDay.expected'), value: (s: ShiftRow) => money(s.expected), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'counted', label: t('endOfDay.counted'), value: (s: ShiftRow) => money(s.counted), priority: 'status' as const, align: 'end' as const }
-	];
 	const personColumns = [
 		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => p.name || '-', priority: 'main' as const },
 		{ id: 'count', label: t('endOfDay.count'), value: (p: Person) => (p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })), priority: 'detail' as const, align: 'end' as const },
@@ -221,10 +215,30 @@
 			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
 			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())}>{t('endOfDay.shiftSave')}</Button></div>
 		</form>
-		<DataTable flush label={t('endOfDay.shiftTitle')} rows={shifts} columns={shiftColumns} rowKey={(s) => s.day + s.shift}>
-			{#snippet cell(s, column)}{column.value(s)}{/snippet}
-			{#snippet empty()}<p class="muted">{t('endOfDay.shiftNone')}</p>{/snippet}
-		</DataTable>
+		{#if shifts.length}
+			<ol class="shifts" aria-label={t('endOfDay.shiftTitle')}>
+				{#each shifts as s, i (s.day + s.shift)}
+					{@const gap = s.counted - s.expected}
+					<li>
+						<div class="head">
+							<strong>{formatDay(s.day)}, {s.shift} · {s.countedBy || '-'}</strong>
+							<StatusBadge tone={gap === 0 ? 'success' : gap < 0 ? 'danger' : 'warning'}>{gap === 0 ? t('endOfDay.matches') : gap < 0 ? t('endOfDay.short', { amount: money(-gap) }) : t('endOfDay.over', { amount: money(gap) })}</StatusBadge>
+						</div>
+						<dl class="facts">
+							<div><dt>{t('endOfDay.opening')}</dt><dd>{money(s.opening)}</dd></div>
+							<div><dt>{t('endOfDay.expected')}</dt><dd>{money(s.expected)}</dd></div>
+							<div><dt>{t('endOfDay.counted')}</dt><dd>{money(s.counted)}</dd></div>
+						</dl>
+						{#if s.note}<p class="muted">{s.note}</p>{/if}
+					</li>
+					{#if shifts[i + 1]?.day === s.day}
+						<li class="handover">{t('endOfDay.handover', { name: shifts[i + 1].countedBy || '-', amount: money(shifts[i + 1].counted), shift: s.shift })}</li>
+					{/if}
+				{/each}
+			</ol>
+		{:else}
+			<p class="muted">{t('endOfDay.shiftNone')}</p>
+		{/if}
 	</Section>
 
 <SidePanel title={t('endOfDay.reopenTitle', { day: formatDay(day) })} bind:open={reopening}>
@@ -274,6 +288,53 @@
 	.actions :global(.button) {
 		flex-shrink: 0;
 	}
+	.shifts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+
+	.shifts li:not(.handover) {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		padding: var(--space-3);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		gap: var(--gap-related);
+		margin: 0;
+	}
+
+	.facts dt {
+		color: var(--color-text-muted);
+	}
+
+	.facts dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.handover {
+		color: var(--color-text-muted);
+		padding-inline: var(--space-3);
+	}
+
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
