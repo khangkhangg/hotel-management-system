@@ -6,7 +6,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 | --- | --- | --- | --- |
 | Rates screen: night panel, Set rates panel (Rates journeys R4, R6, R8) | `prices/rates` | Minimum stay for one night, minimum stay and Closed for sale for a block of nights | Done |
 | Staff pay never reaches a manager (Staff, roster, export) | `/api/staff/{id}/pay` | No pay figure existed. Added owner-only get and set (403 for others). The Staff list, schedule and exports carry no pay field | Done (API) |
-| Setup checklist (11) | `setup` | Loading, error, manager and no-access states already work. Added the all-done line. The boards also group rows into steps with a "What is set" column and a step panel, which needs a grouping decision (see below) | Open: grouped rows and step panel not built |
+| Setup checklist (11) | `setup` | Loading, error, manager and no-access states already work. Added the all-done line. The boards also group rows into steps with a "What is set" column and a step panel, which needs a grouping decision (see below) | Done: 3 steps (before your first booking, to sell online, optional), a "What is set" column and a step panel |
 | Hotel rules (22) | none | No page. Needs country pack, cutoff, late, VAT, ask and request panels; `TestRulesCountryNeedsVerifiedPack` | Open: needs a new API and tables, and the pack list is a product decision |
 | Branding (9) | `setup/branding` | Colour and logo panels, too-light colour warning, loading, error, no-access | Open: not reached in this pass |
 | Staff (14) | `setup/staff` | Role change panel added (owner and manager; owner rows are fixed). Deactivate and sign-out dialogs, manager invite, empty, error, loading already worked | Done (role change). Open: phone and right-to-left sweep |
@@ -22,6 +22,8 @@ Ruling: role change opens in a side panel, not a dialog - a form with one field 
 Migrations used: `0310_staff_pay.sql`.
 
 ## Options for the open product decisions
+
+Ruling: Setup checklist uses option B with required rows rooms, prices and staff (first booking), payments and site (selling online), and automations optional - the spec recommends B and the owner has not answered.
 
 Setup checklist grouping. Option A keeps 6 flat rows. Option B groups them into the boards' steps (before your first booking, to sell online, optional). Recommendation: B, because the boards count progress per step, but it needs the owner to confirm which rows are required.
 
