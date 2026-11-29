@@ -144,6 +144,7 @@
 	"calendar.attentionTitle": "Needs attention today ({count})",
 	"calendar.attentionOpen": "Open",
 	"calendar.attentionMore": "{count} more. Today lists them all.",
+	"calendar.filters": "Filters",
 	"calendar.filter.label": "Filter stays",
 	"calendar.filter.stays": "Stays",
 	"calendar.filter.search": "Search stays",
