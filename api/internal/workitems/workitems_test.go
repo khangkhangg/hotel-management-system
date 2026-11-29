@@ -489,3 +489,39 @@ func TestDutyRosterFallsBackToTheRoleWhenNoShiftDataExists(t *testing.T) {
 		t.Fatalf("no shift data: everyone in the role counts: %+v", n.Groups[0])
 	}
 }
+
+func total(n nowJSON) int {
+	c := 0
+	for _, g := range n.Groups {
+		c += len(g.Items)
+	}
+	return c
+}
+
+func TestSnoozeHidesUntilItsTimeAndCloseUntilNewerActivity(t *testing.T) {
+	h := newHotel(t)
+	r := h.reservation("Wei Chen", "en", 100)
+	h.chat(r, 20*time.Minute)
+	path := "/api/team/items/chat/" + r.String()
+	h.desk.Do("POST", path+"/snooze", &h.prop, `{"hours":0}`).Want(t, 400)
+	h.desk.Do("POST", path+"/snooze", &h.prop, `{"hours":2}`).Want(t, 200)
+	if n := total(get(t, h.mgr, h.prop)); n != 0 {
+		t.Fatalf("snoozed item still listed: %d", n)
+	}
+	h.w.Now = h.w.Now.Add(3 * time.Hour)
+	n := get(t, h.mgr, h.prop)
+	if total(n) != 1 || n.Groups[0].Items[0].Waiting < 200 {
+		t.Fatalf("snooze must end on time and keep the wait: %+v", n.Groups)
+	}
+	h.desk.Do("POST", path+"/claim", &h.prop, "").Want(t, 200)
+	h.desk2.Do("POST", path+"/close", &h.prop, "").Want(t, 409) // held by someone else
+	h.desk.Do("POST", path+"/close", &h.prop, "").Want(t, 200)
+	if total(get(t, h.mgr, h.prop)) != 0 {
+		t.Fatal("closed item still listed")
+	}
+	h.w.Now = h.w.Now.Add(time.Minute)
+	h.chat(r, 0)
+	if total(get(t, h.mgr, h.prop)) != 1 {
+		t.Fatal("a newer guest message must reopen a closed chat")
+	}
+}

@@ -205,7 +205,7 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 	}
 	kind, action := r.PathValue("kind"), r.PathValue("action")
 	id, err := uuid.Parse(r.PathValue("id"))
-	if !slices.Contains(Kinds, kind) || err != nil || !slices.Contains([]string{"claim", "release", "assign", "take-over"}, action) {
+	if !slices.Contains(Kinds, kind) || err != nil || !slices.Contains([]string{"claim", "release", "assign", "take-over", "snooze", "close"}, action) {
 		bad(w, "Check the item and the action.")
 		return
 	}
@@ -215,10 +215,17 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		UserID uuid.UUID `json:"userId"`
+		Hours  int       `json:"hours"`
 	}
 	if action == "assign" && (!httpx.Decode(w, r, &in) || in.UserID == uuid.Nil) {
 		if in.UserID == uuid.Nil {
 			bad(w, "Choose who gets the item.")
+		}
+		return
+	}
+	if action == "snooze" && (!httpx.Decode(w, r, &in) || in.Hours < 1 || in.Hours > 72) {
+		if in.Hours < 1 || in.Hours > 72 {
+			bad(w, "Choose 1 to 72 hours.")
 		}
 		return
 	}
@@ -263,6 +270,29 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 			after = &in.UserID
 		case "take-over":
 			after = &a.UserID
+		case "snooze", "close":
+			if before != nil && *before != a.UserID && !access.Can(a.Role, access.TeamAssign) {
+				return errTaken
+			}
+			now := h.Clock()
+			var until, closed *time.Time
+			if action == "snooze" {
+				u := now.Add(time.Duration(in.Hours) * time.Hour)
+				until = &u
+			} else {
+				closed = &now
+			}
+			// a snooze keeps an earlier close, a close ends any snooze
+			if _, err := tx.Exec(r.Context(), `
+				insert into work_item_state (organization_id, property_id, kind, subject_id, snoozed_until, closed_at, updated_at)
+				values ($1, $2, $3, $4, $5, $6, $7)
+				on conflict (property_id, kind, subject_id) do update set snoozed_until = excluded.snoozed_until,
+					closed_at = coalesce(excluded.closed_at, work_item_state.closed_at), updated_at = excluded.updated_at`,
+				a.OrgID, a.PropertyID, kind, id, until, closed, now); err != nil {
+				return err
+			}
+			return audit.Record(r.Context(), tx, audit.Entry{Action: "team." + action, TargetType: "work_item", TargetID: id,
+				TargetLabel: kind + " " + it.Subject})
 		}
 		// The database decides: a claim only lands while nobody else holds the item, so two people clicking at once cannot both win.
 		tag, err := tx.Exec(r.Context(), `
