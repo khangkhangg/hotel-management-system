@@ -17,7 +17,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Row = { id: string; number: number; status: 'issued' | 'voided' | 'fixed'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
+	type Row = { id: string; number: number; status: 'issued' | 'voided' | 'fixed' | 'refused'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
 
 	let q = $state('');
 	let term = $state('');
@@ -87,7 +87,7 @@
 	}
 
 	const columns = $derived([
-		{ id: 'number', label: t('invoices.col.number'), value: (r: Row) => String(r.number).padStart(6, '0'), priority: 'main' as const },
+		{ id: 'number', label: t('invoices.col.number'), value: (r: Row) => (r.number ? String(r.number).padStart(6, '0') : '-'), priority: 'main' as const },
 		{ id: 'buyer', label: t('invoices.col.buyer'), value: (r: Row) => r.buyerName, priority: 'detail' as const },
 		{ id: 'provider', label: t('invoices.col.provider'), value: (r: Row) => `${r.externalSeries} ${r.externalNumber}`.trim(), priority: 'extra' as const },
 		{ id: 'stay', label: t('invoices.col.stay'), value: (r: Row) => r.code, priority: 'extra' as const },
@@ -109,7 +109,8 @@
 		{ id: '', label: t('invoices.status.all') },
 		{ id: 'issued', label: t('invoices.status.issued') },
 		{ id: 'voided', label: t('invoices.status.voided') },
-			{ id: 'fixed', label: t('invoices.status.fixed') }
+			{ id: 'fixed', label: t('invoices.status.fixed') },
+			{ id: 'refused', label: t('invoices.status.refused') }
 	]}
 	bind:value={status}
 />
@@ -120,7 +121,7 @@
 {#if loaded}
 	<DataTable label={t('invoices.title')} {rows} {columns} rowKey={(r) => r.id} onopen={show}>
 		{#snippet cell(row, column)}
-			{#if column.id === 'status'}<StatusBadge tone={row.status === 'issued' ? 'success' : 'neutral'}>{column.value(row)}</StatusBadge>{:else}{column.value(row)}{/if}
+			{#if column.id === 'status'}<StatusBadge tone={row.status === 'issued' ? 'success' : row.status === 'refused' ? 'danger' : 'neutral'}>{column.value(row)}</StatusBadge>{:else}{column.value(row)}{/if}
 		{/snippet}
 		{#snippet empty()}
 			<EmptyState title={term || status ? t('invoices.noMatchTitle') : t('invoices.emptyTitle')} text={term || status ? t('invoices.noMatch') : t('invoices.emptyText')} />

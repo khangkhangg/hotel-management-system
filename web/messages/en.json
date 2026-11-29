@@ -1729,6 +1729,7 @@
 	"invoices.status.issued": "Issued",
 	"invoices.status.voided": "Voided",
 	"invoices.status.fixed": "Fixed",
+	"invoices.status.refused": "Refused",
 	"invoices.fix": "Fix invoice",
 	"invoices.panelTitle": "Invoice {number}",
 	"invoices.openPrint": "Open print view",
