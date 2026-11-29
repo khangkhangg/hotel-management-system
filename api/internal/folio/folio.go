@@ -204,6 +204,11 @@ func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 		id, orgID, folioID, method, amount, strings.TrimSpace(note), by, now); err != nil {
 		return uuid.Nil, err
 	}
+	if method == "bank_transfer" {
+		if _, err := tx.Exec(ctx, `update expected_transfer set status = 'matched', payment_id = $1 where status = 'waiting' and reservation_id = (select reservation_id from folio where id = $2) and position(upper(reference) in upper($3)) > 0`, id, folioID, note); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: method,
 		After: map[string]any{"paymentId": id, "method": method, "amount": amount}})
 }
@@ -289,7 +294,7 @@ func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by 
 	if status == "done" {
 		decided, approver = &now, &by
 	}
-	if _, err = tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+	if _, err = tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at, method) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, (select method from payment where id = $3))`,
 		id, orgID, paymentID, amount, reason, status, by, approver, now, decided); err != nil {
 		return uuid.Nil, "", err
 	}

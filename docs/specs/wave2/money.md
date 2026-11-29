@@ -24,14 +24,32 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 | Payments | Take payment dialog from the tab, amount starts as the balance | Done, Playwright |
 | Payments | Withdraw on a refund request the person made (`mine` on the list) | Done, Go and Playwright |
 | Invoices | Side panel on the list with facts and Fix invoice | Done, Playwright |
+| Payments | `expected_transfer` (reservation, amount, reference, due), matched when a bank transfer payment note holds the reference; Waiting for money list with Expired | Done, Go (`TestBankTransferMatchesByReference`) and Playwright |
+| Payments | Refund keeps the payment method (`refund.method`), shown as Way back on waiting refunds | Done, Go (`TestRefundCarriesThePaymentMethod`) and Playwright |
+| End of day | One cash float per property (`property.cash_float`), added to expected cash | Done, Go (`TestExpectedCashIncludesTheFloat`). Setup field for the float is open |
+| End of day | Blind shift count, handover from the last count, 14-day history (`shift_count`) | Done, Go (`TestShiftCountsHandOverFromTheLastCount`) and Playwright |
+| Invoices | Refused attempt kept as a `refused` row without a number, listed until the folio is invoiced | Done, Go (`TestARefusedInvoiceIsListedUntilItIsIssued`) and Playwright |
+| Payouts | Rows page at 25 with "Showing n of total" and Show more; Taken, Refunded and Net cover every row; phone rows stack | Done, Playwright (`money-payouts.spec.ts`) |
+| Payments | Expect a transfer side panel (stay, amount from the balance, reference, due) with its effect line and the reason the button is off | Done, Playwright (`money-transfers.spec.ts`) |
+| Invoices | Refused row opens a panel: the provider's answer, buyer fields from the refused attempt, an effect line and Fix and send again; a repeat refusal keeps the panel open | Done, Go (`TestARefusedInvoiceShowsTheProvidersAnswerAndTheFolioToSendAgain`, `TestSendingARefusedInvoiceAgainAndBeingRefusedAgainKeepsOneRow`) and Playwright |
+| End of day | Shift history as a handover chain: one card per shift (who, opening, expected, counted, difference) and a line between two shifts of a day saying who handed over what; reflows at 390 and 744 | Done, Playwright (`money-shift.spec.ts`) |
+
+## Rulings
+
+- Ruling: expected bank transfer is its own record, matched by reference in the payment note - recommended option A, and a reference check is enough because staff type it from the bank statement.
+- Ruling: a refund stores the original payment method - recommended option A, so cash goes back to cash.
+- Ruling: one float per property, added to expected cash - recommended option A, it needs no shift definition.
+- Ruling: a shift is the start time of a duty shift ("06:00"), and each shift opens with the last count of the day (or the float) - the roster already names front desk shifts by start time, so Setup needs no new definition.
+- Ruling: the count is blind because the API returns the expected figure only with the saved row - the form never asks for it first.
+- Ruling: a refused invoice attempt is stored as a `refused` row with no number, hidden once the folio has a later issued invoice - recommended option A, and the number sequence keeps no gap.
+- Ruling: Payouts show only what the API stores (taken, refunds and net per provider and day) - the board's Fees, Still to come and Commission bills need provider settlement data that nothing stores, and a guessed figure would break the exact-money rule, so those parts stay open.
+- Ruling: the transfer form offers the same stays as Take payment and the due day starts as tomorrow - a transfer is for a guest who still owes, so one list keeps the two actions the same and a bank usually posts the next day.
+- Ruling: a folio refused twice is listed once, as its newest attempt - each try is stored as its own row for the audit trail, and two rows for one problem would look like two invoices to fix.
+- Ruling: the shift history is a list of cards with named figures, not a table - four questions: value (a short count shows beside the shift that caused it), friendly (every figure carries its name, so a phone needs no column heads), space (one auto-fit grid, no sideways scroll at 390, 744 or 1280), intuitive (the handover line sits between the two shifts it joins).
 
 ## Open (needs the owner's call or more work)
 
 | Board state | Gap | Options and recommendation |
 | --- | --- | --- |
-| Payments: Waiting for money, transfer matching | No record of an expected bank transfer, so nothing to match | A: add `expected_transfer` (reservation, amount, reference, due) and match by reference. B: match on payment note only. Recommend A. Open |
-| Payments: refund rows with way back | Refund has no method | A: store the original payment method on the refund. B: let the approver choose. Recommend A, cash back to cash. Open |
-| End of day: blind count, handover, shift table, 14-day history | One count per day today | Minimal: table `shift_count(day, shift, counted_by, counted, expected_hidden_until_saved)`. Needs the shift definition from Setup first. Open |
-| End of day: float in expected cash | Expected cash has no float | A: one float per property in Setup. B: per shift count. Recommend A. Open |
-| Invoices: Refused by the provider list, fix and send again | A refused attempt leaves no record by design | A: store a `refused` invoice row without a number, numbered only on success. B: log only. Recommend A. Open |
-| Payouts: all states | Not touched, existing page and tests pass | Open |
+| End of day: float field | The float is set by `PUT /api/cash-float`, there is no field in Setup yet | Add the field to Setup, Task 8 |
+| Payouts: fees, Still to come, Late, commission bills, Export | The board shows provider fees, expected bank dates, late payouts and OTA commission bills. No table stores a provider fee, a payout date or a commission bill | A: import the provider settlement report into a `payout` table (provider, expected date, fee, paid date). B: stay with taken less refunds. Recommend A, with its own task. Open |

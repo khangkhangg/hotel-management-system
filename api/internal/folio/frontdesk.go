@@ -182,6 +182,7 @@ type endOfDay struct {
 	Currency       string        `json:"currency"`
 	Total          int64         `json:"total"`
 	ExpectedCash   int64         `json:"expectedCash"`
+	Float          int64         `json:"float"`
 	PaymentCount   int           `json:"paymentCount"`
 	PendingRefunds int           `json:"pendingRefunds"`
 	ByMethod       []methodTotal `json:"byMethod"`
@@ -200,7 +201,7 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 	from := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc)
 	to := from.AddDate(0, 0, 1)
 	v = endOfDay{Day: day.Format("2006-01-02"), ByMethod: []methodTotal{}, ByPerson: []personTotal{}}
-	if err = tx.QueryRow(ctx, `select currency from property where id = $1`, propertyID).Scan(&v.Currency); err != nil {
+	if err = tx.QueryRow(ctx, `select currency, cash_float from property where id = $1`, propertyID).Scan(&v.Currency, &v.Float); err != nil {
 		return
 	}
 	byMethod := map[string]*methodTotal{}
@@ -263,7 +264,7 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 			v.Total += t.Amount
 			v.ByMethod = append(v.ByMethod, *t)
 			if m == "cash" {
-				v.ExpectedCash = t.Amount
+				v.ExpectedCash = t.Amount + v.Float
 			}
 		}
 	}
@@ -398,5 +399,109 @@ func (h *handler) reopenDay(w http.ResponseWriter, r *http.Request) {
 	})
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+type shiftRow struct {
+	Day       string `json:"day"`
+	Shift     string `json:"shift"`
+	Opening   int64  `json:"opening"`
+	Expected  int64  `json:"expected"`
+	Counted   int64  `json:"counted"`
+	Note      string `json:"note"`
+	CountedBy string `json:"countedBy"`
+}
+
+// shiftCount saves a blind count. The expected figure is the last count (or the float) plus the cash
+// taken since it, and it is returned only now, with the saved row.
+func (h *handler) shiftCount(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Day, Shift, Note string
+		Counted          int64
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	in.Note = strings.TrimSpace(in.Note)
+	day, err := parseDay(in.Day)
+	if err != nil || in.Counted < 0 || len(in.Note) > 500 || len(in.Shift) != 5 {
+		bad(w, "Check the day, the shift and the counted cash.")
+		return
+	}
+	var out shiftRow
+	var short, taken bool
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if e := tx.QueryRow(r.Context(), `select exists (select 1 from shift_count where property_id = $1 and day = $2 and shift = $3)`, a.PropertyID, day, in.Shift).Scan(&taken); e != nil || taken {
+			return e
+		}
+		v, e := dayTotals(r.Context(), tx, a.PropertyID, day)
+		if e != nil {
+			return e
+		}
+		net := v.ExpectedCash - v.Float
+		opening, prevNet := v.Float, int64(0)
+		e = tx.QueryRow(r.Context(), `select counted, cash_net from shift_count where property_id = $1 and day = $2 order by counted_at desc, shift desc limit 1`, a.PropertyID, day).Scan(&opening, &prevNet)
+		if e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		out = shiftRow{Day: in.Day, Shift: in.Shift, Opening: opening, Expected: opening + net - prevNet, Counted: in.Counted, Note: in.Note}
+		if out.Counted != out.Expected && in.Note == "" {
+			short = true
+			return nil
+		}
+		tag, e := tx.Exec(r.Context(), `insert into shift_count (id, organization_id, property_id, day, shift, opening, expected, counted, cash_net, note, counted_by, counted_at)
+			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) on conflict do nothing`, ids.New(), a.OrgID, a.PropertyID, day, in.Shift, out.Opening, out.Expected, in.Counted, net, in.Note, a.UserID, h.Clock())
+		if e != nil {
+			return e
+		}
+		taken = tag.RowsAffected() == 0
+		if taken {
+			return nil
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "shift.counted", TargetType: "property", TargetID: a.PropertyID, TargetLabel: in.Day + " " + in.Shift,
+			After: map[string]any{"expected": out.Expected, "counted": in.Counted}, Reason: in.Note})
+	})
+	switch {
+	case err != nil:
+		fail(w, err)
+	case taken:
+		httpx.Error(w, http.StatusConflict, "already_counted", "That shift was already counted.")
+	case short:
+		bad(w, "The counted cash is not the expected cash. Write a note about the difference.")
+	default:
+		httpx.JSON(w, http.StatusCreated, out)
+	}
+}
+
+// shiftCounts lists the saved counts of the last 14 days, newest first.
+func (h *handler) shiftCounts(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	out := []shiftRow{}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `select to_char(s.day, 'YYYY-MM-DD'), s.shift, s.opening, s.expected, s.counted, s.note, coalesce(u.name, '')
+			from shift_count s left join app_user u on u.id = s.counted_by
+			where s.property_id = $1 and s.day >= ($2::timestamptz at time zone (select time_zone from property where id = $1))::date - 14 order by s.day desc, s.shift desc`, a.PropertyID, h.Clock())
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var x shiftRow
+			if err := rows.Scan(&x.Day, &x.Shift, &x.Opening, &x.Expected, &x.Counted, &x.Note, &x.CountedBy); err != nil {
+				return err
+			}
+			out = append(out, x)
+		}
+		return rows.Err()
+	})
+	if !fail(w, err) {
+		httpx.JSON(w, http.StatusOK, out)
 	}
 }

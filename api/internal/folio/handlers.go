@@ -76,6 +76,11 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/tax-rules", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.createTax},
 		map[string][]access.Permission{http.MethodGet: {access.ReservationsView, access.PaymentsConfigure}, http.MethodPost: {access.PaymentsConfigure}}))
+	mux.HandleFunc("/api/cash-float", one(http.MethodPut, h.putCashFloat, access.RefundsApprove))
+	mux.HandleFunc("/api/end-of-day/shift-count", one(http.MethodPost, h.shiftCount, access.PaymentsTake))
+	mux.HandleFunc("/api/end-of-day/shift-counts", one(http.MethodGet, h.shiftCounts, access.PaymentsTake))
+	mux.HandleFunc("/api/reservations/{id}/expected-transfer", one(http.MethodPost, h.addExpectedTransfer, access.PaymentsTake))
+	mux.HandleFunc("/api/expected-transfers", one(http.MethodGet, h.listExpectedTransfers, access.PaymentsTake))
 	mux.HandleFunc("/api/refund-limits", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.getLimits, http.MethodPut: h.putLimits},
 		map[string][]access.Permission{http.MethodGet: {access.RefundsRequest}, http.MethodPut: {access.PaymentsConfigure}}))
@@ -143,6 +148,7 @@ type refundOut struct {
 	Reason    string    `json:"reason"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
+	Method    string    `json:"method"`
 }
 
 type paymentOut struct {
@@ -218,13 +224,13 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for i := range out.Payments {
-			rs, err := tx.Query(ctx, `select id, amount, reason, status, created_at from refund where payment_id = $1 order by created_at, id`, out.Payments[i].ID)
+			rs, err := tx.Query(ctx, `select id, amount, reason, status, created_at, method from refund where payment_id = $1 order by created_at, id`, out.Payments[i].ID)
 			if err != nil {
 				return err
 			}
 			for rs.Next() {
 				var x refundOut
-				if err := rs.Scan(&x.ID, &x.Amount, &x.Reason, &x.Status, &x.CreatedAt); err != nil {
+				if err := rs.Scan(&x.ID, &x.Amount, &x.Reason, &x.Status, &x.CreatedAt, &x.Method); err != nil {
 					rs.Close()
 					return err
 				}
@@ -515,6 +521,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		Reason        string    `json:"reason"`
 		Currency      string    `json:"currency"`
 		Mine          bool      `json:"mine"`
+		Method        string    `json:"method"`
 	}
 	out := struct {
 		Payments       []pay            `json:"payments"`
@@ -570,7 +577,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rs, err := tx.Query(r.Context(),
-			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency, rf.requested_by = $2
+			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency, rf.requested_by = $2, rf.method
 			 from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
 			 where f.property_id = $1 and rf.status = 'pending' order by rf.created_at`, a.PropertyID, a.UserID)
 		if err != nil {
@@ -579,12 +586,113 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		defer rs.Close()
 		for rs.Next() {
 			var x waiting
-			if err := rs.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Amount, &x.Reason, &x.Currency, &x.Mine); err != nil {
+			if err := rs.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Amount, &x.Reason, &x.Currency, &x.Mine, &x.Method); err != nil {
 				return err
 			}
 			out.PendingRefunds = append(out.PendingRefunds, x)
 		}
 		return rs.Err()
+	})
+	if !fail(w, err) {
+		httpx.JSON(w, http.StatusOK, out)
+	}
+}
+
+// putCashFloat sets the cash the tin starts each day with.
+func (h *handler) putCashFloat(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ Amount int64 }
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if in.Amount < 0 {
+		bad(w, "The float cannot be below zero.")
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `update property set cash_float = $2 where id = $1`, a.PropertyID, in.Amount); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "cash_float.changed", TargetType: "property", TargetID: a.PropertyID, After: in.Amount})
+	})
+	if !fail(w, err) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// addExpectedTransfer records a bank transfer the hotel is waiting for.
+func (h *handler) addExpectedTransfer(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	res, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Amount    int64
+		Reference string
+		Due       string
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	due, err := parseDay(in.Due)
+	in.Reference = strings.TrimSpace(in.Reference)
+	if err != nil || in.Amount < 1 || in.Reference == "" || len(in.Reference) > 100 {
+		bad(w, "Give an amount, a reference and the day the transfer is due.")
+		return
+	}
+	id := ids.New()
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `insert into expected_transfer (id, organization_id, property_id, reservation_id, amount, reference, due, created_at)
+			select $1, $2, $3, id, $5, $6, $7, $8 from reservation where id = $4 and property_id = $3`, id, a.OrgID, a.PropertyID, res, in.Amount, in.Reference, due, h.Clock())
+		if err == nil && tag.RowsAffected() == 0 {
+			err = ErrNotFound
+		}
+		return err
+	})
+	if !fail(w, err) {
+		httpx.JSON(w, http.StatusCreated, map[string]any{"id": id})
+	}
+}
+
+// listExpectedTransfers shows transfers still waiting and the ones matched in the last 14 days.
+func (h *handler) listExpectedTransfers(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	type row struct {
+		ID            uuid.UUID `json:"id"`
+		ReservationID uuid.UUID `json:"reservationId"`
+		Amount        int64     `json:"amount"`
+		Reference     string    `json:"reference"`
+		Due           string    `json:"due"`
+		Status        string    `json:"status"`
+	}
+	out := []row{}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `select e.id, e.reservation_id, e.amount, e.reference, to_char(e.due, 'YYYY-MM-DD'),
+				case when e.status = 'waiting' and e.due < ($3::timestamptz at time zone p.time_zone)::date then 'expired' else e.status end
+			from expected_transfer e join property p on p.id = e.property_id
+			where e.property_id = $1 and (e.status = 'waiting' or e.created_at > $2) order by e.due, e.created_at`, a.PropertyID, h.Clock().AddDate(0, 0, -14), h.Clock())
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var x row
+			if err := rows.Scan(&x.ID, &x.ReservationID, &x.Amount, &x.Reference, &x.Due, &x.Status); err != nil {
+				return err
+			}
+			out = append(out, x)
+		}
+		return rows.Err()
 	})
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusOK, out)

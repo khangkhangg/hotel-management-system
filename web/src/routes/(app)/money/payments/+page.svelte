@@ -12,6 +12,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -20,7 +21,9 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; status: string; currency: string; createdAt: string; takenBy: string };
-	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; mine: boolean; currency: string };
+	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; mine: boolean; currency: string; method: string };
+	type Transfer = { id: string; reservationId: string; amount: number; reference: string; due: string; status: string };
+	let transfers = $state<Transfer[]>([]);
 
 	const today = session.today;
 	// The day, or the days, being looked at. A cash-up that crosses midnight is two days.
@@ -67,6 +70,40 @@
 			takeError = errorText(e);
 		}
 	}
+	// A bank transfer the hotel is waiting for. It starts as the balance, due tomorrow, and a payment whose note holds the reference settles it.
+	let expecting = $state(false);
+	let expectStay = $state('');
+	let expectAmount = $state('');
+	let expectRef = $state('');
+	let expectDue = $state('');
+	let expectError = $state('');
+	const expectFor = $derived(dueStays.find((x) => x.id === expectStay));
+	const expectCents = $derived(expectFor ? parseMoney(expectAmount, expectFor.currency) : null);
+	const expectWhy = $derived(expectCents === null ? t('panel.badAmount') : !expectRef.trim() ? t('payments.expectWhy') : !expectDue ? t('payments.expectWhyDue') : '');
+
+	function openExpect() {
+		expectStay = dueStays[0].id;
+		expectRef = expectError = '';
+		expectDue = addDays(today, 1);
+		expecting = true;
+	}
+
+	$effect(() => {
+		if (expectFor) expectAmount = plainAmount(expectFor.balance ?? 0, expectFor.currency);
+	});
+
+	async function addTransfer() {
+		if (!expectFor || expectCents === null || expectWhy) return;
+		try {
+			await api.post(`/api/reservations/${expectFor.reservationId}/expected-transfer`, { amount: expectCents, reference: expectRef.trim(), due: expectDue });
+			expecting = false;
+			toasts.show(t('payments.expectSaved'));
+			await load();
+		} catch (e) {
+			expectError = errorText(e);
+		}
+	}
+
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
 	const methodChoices = Object.entries(methodWords).map(([id, label]) => ({ id, label }));
 	const currency = $derived(data.payments[0]?.currency ?? 'USD');
@@ -88,6 +125,7 @@
 			const cal = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
 			dueStays = due;
+			transfers = await api.get<Transfer[]>('/api/expected-transfers').catch(() => []);
 			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
 			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
@@ -112,7 +150,14 @@
 		{ id: 'guest', label: t('arrivals.guest'), value: (r: Waiting) => `${r.guestName} (${r.code})`, priority: 'main' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (r: Waiting) => formatMoney(r.amount, r.currency), priority: 'status' as const, align: 'end' as const },
 		{ id: 'reason', label: t('payments.reason'), value: (r: Waiting) => r.reason, priority: 'detail' as const },
+		{ id: 'method', label: t('payments.wayBack'), value: (r: Waiting) => methodWords[r.method] ?? '', priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+	const transferColumns = [
+		{ id: 'reference', label: t('payments.reference'), value: (x: Transfer) => x.reference, priority: 'main' as const },
+		{ id: 'amount', label: t('panel.amount'), value: (x: Transfer) => formatMoney(x.amount, currency), priority: 'status' as const, align: 'end' as const },
+		{ id: 'due', label: t('payments.due'), value: (x: Transfer) => formatDay(x.due), priority: 'detail' as const },
+		{ id: 'status', label: t('arrivals.status'), value: (x: Transfer) => t(`payments.transfer.${x.status}`), priority: 'status' as const }
 	];
 	const paymentColumns = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (p: Pay) => p.guestName, priority: 'main' as const },
@@ -128,7 +173,7 @@
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')}>
-	{#snippet primary()}{#if dueStays.length}<Button onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if dueStays.length}<Button variant="secondary" onclick={openExpect}>{t('payments.expect')}</Button><Button onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
 </PageHeader>
 
 <Dialog title={t('panel.takePayment')} bind:open={taking}>
@@ -141,6 +186,18 @@
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
 </Dialog>
+
+<SidePanel title={t('payments.expectTitle')} bind:open={expecting} dirty={expectRef !== ''}>
+	<form id="expect-form" class="take" onsubmit={(e) => (e.preventDefault(), addTransfer())}>
+		<Choice label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} value={expectStay} onchange={(id) => (expectStay = id)} />
+		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" />
+		<Field label={t('payments.reference')} bind:value={expectRef} />
+		<Field label={t('payments.due')} type="date" bind:value={expectDue} />
+		{#if expectFor && expectCents !== null && expectRef.trim()}<p class="muted">{t('payments.expectEffect', { reference: expectRef.trim(), amount: formatMoney(expectCents, expectFor.currency), guest: expectFor.guestName, due: expectDue ? formatDay(expectDue) : '' })}</p>{/if}
+		{#if expectError}<p class="notice danger" role="alert">{expectError}</p>{/if}
+	</form>
+	{#snippet actions()}{#if expectWhy}<p class="muted">{expectWhy}</p>{/if}<Button type="submit" form="expect-form" disabled={!!expectWhy}>{t('payments.expectAdd')}</Button>{/snippet}
+</SidePanel>
 
 
 <div class="range">
@@ -186,6 +243,15 @@
 
 {#if loaded}
 	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}
+
+	{#if loaded && transfers.length}
+		<Section title={t('payments.transfers')} note={t('payments.transfersNote')}>
+			<DataTable flush label={t('payments.transfers')} rows={transfers} columns={transferColumns} rowKey={(x) => x.id}>
+				{#snippet cell(x, column)}{column.value(x)}{/snippet}
+				{#snippet empty()}{''}{/snippet}
+			</DataTable>
+		</Section>
+	{/if}
 
 	<Section title={isToday ? t('payments.list') : t('payments.listRange', { range })}>
 		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>

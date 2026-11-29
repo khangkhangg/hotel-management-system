@@ -72,7 +72,7 @@ func (h *hotel) refund(res uuid.UUID, amount int64, ago time.Duration) uuid.UUID
 	f, p, r := ids.New(), ids.New(), ids.New()
 	h.exec(`insert into folio (id, organization_id, property_id, reservation_id, currency, created_at) values ($1, $2, $3, $4, 'USD', $5)`, f, h.w.OrgA, h.prop, res, h.w.Now)
 	h.exec(`insert into payment (id, organization_id, folio_id, method, amount, created_at) values ($1, $2, $3, 'cash', $4, $5)`, p, h.w.OrgA, f, amount, h.w.Now)
-	h.exec(`insert into refund (id, organization_id, payment_id, amount, reason, status, created_at) values ($1, $2, $3, $4, 'Left early', 'pending', $5)`, r, h.w.OrgA, p, amount, h.w.Now.Add(-ago))
+	h.exec(`insert into refund (id, organization_id, payment_id, amount, reason, status, created_at, method) values ($1, $2, $3, $4, 'Left early', 'pending', $5, 'cash')`, r, h.w.OrgA, p, amount, h.w.Now.Add(-ago))
 	return r
 }
 
