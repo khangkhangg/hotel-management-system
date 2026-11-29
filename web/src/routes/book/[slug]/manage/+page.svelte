@@ -26,6 +26,9 @@
 		refund: number;
 		penalty: number;
 		hotel: string;
+		room: string;
+		email: string;
+		source: string;
 		address: string;
 	};
 
@@ -48,6 +51,7 @@
 	let code = $state('');
 	let email = $state('');
 	let sent = $state(false);
+	let wait = $state(0);
 	let message = $state('');
 	let confirming = $state(false);
 	let busy = $state(false);
@@ -82,6 +86,11 @@
 		try {
 			await api.post(`/api/public/${slug}/manage-link`, { code, email });
 			sent = true;
+			wait = 60;
+			const tick = setInterval(() => {
+				wait -= 1;
+				if (wait <= 0) clearInterval(tick);
+			}, 1000);
 		} catch (e) {
 			message = e instanceof ApiError && e.code === 'slow_down' ? t('guest.error.slow_down') : t('guest.error.generic');
 		}
@@ -134,6 +143,7 @@
 	{#if !token}
 		{#if sent}
 			<p role="status">{t('manage.sent')}</p>
+			{#if wait > 0}<p class="muted">{t('manage.resendWait', { seconds: wait })}</p>{:else}<div><Button variant="quiet" onclick={() => (sent = false)}>{t('manage.newLink')}</Button></div>{/if}
 		{:else}
 			<form class="stack" onsubmit={requestLink}>
 				<p class="muted">{t('manage.intro')}</p>
@@ -151,6 +161,9 @@
 			<p class="muted">{view.address}</p>
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
 			<p>{view.from} → {view.to}</p>
+			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
+			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
+			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
 			<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>
 			{#if view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
