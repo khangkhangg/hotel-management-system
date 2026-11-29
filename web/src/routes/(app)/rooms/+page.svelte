@@ -20,6 +20,8 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import PlanBlock from '#lib/housekeeping/PlanBlock.svelte';
+	import type { Plan } from '#lib/housekeeping/plan.ts';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
 	import { applyHolds, applyPending, type Change } from '#lib/housekeeping/queue.ts';
@@ -35,6 +37,7 @@
 	let loaded = $state(false);
 	type Hold = { roomId: string; hold: string; reason: string };
 	let holds = $state<Hold[]>([]);
+	let plan = $state<Plan | null>(null);
 	let message = $state('');
 	let typeOpen = $state(false);
 	let roomOpen = $state(false);
@@ -67,7 +70,8 @@
 			]);
 			overlay();
 			roomType = roomType || types[0]?.id || '';
-			loaded = true;
+			if (canSetUp) plan = await api.get<Plan>('/api/team/plan').catch(() => null);
+		loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -256,6 +260,7 @@
 </PageHeader>
 <OfflineBanner />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
+{#if plan}<PlanBlock {plan} onchange={load} />{/if}
 {#if canSetUp && housekeepers.length}
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
 {/if}

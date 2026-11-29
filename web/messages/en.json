@@ -2649,5 +2649,16 @@
 	"groups.roomsBlocked": "Rooms in the block",
 	"groups.releaseDate": "Release unused rooms on",
 	"groups.save": "Save group",
-	"guests.groups": "Group bookings"
+	"guests.groups": "Group bookings",
+	"plan.title": "Today's plan",
+	"plan.preview": "Preview of {time}. Apply it to give each cleaner their rooms.",
+	"plan.applied": "Plan applied. {names} have their rooms.",
+	"plan.appliedToast": "Plan applied. {names} have their rooms.",
+	"plan.apply": "Apply plan",
+	"plan.nobody": "Nobody is on shift for housekeeping, so there is no plan yet.",
+	"plan.noRisk": "Every arrival is ready on time.",
+	"plan.risk": "Rooms at risk ({n})",
+	"plan.riskLine": "Room {room}: guest arrives {arrival}, ready {ready} ({late} min late)",
+	"plan.lane": "{n} rooms, {time}, finishes {finish}",
+	"plan.noCleaner": "No cleaner for rooms {rooms}."
 }

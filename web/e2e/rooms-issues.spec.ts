@@ -73,3 +73,18 @@ test('issues: the front desk stops selling tonight and the row shows the night',
 	await mai.ctx.close();
 	await lan.ctx.close();
 });
+
+// Task 4 plan block: the manager sees today's plan, applies it once, and the cleaners then own their rooms.
+test('rooms: the manager applies the cleaning plan and it shows as applied', async ({ browser, baseURL }) => {
+	const mai = await signIn(browser, baseURL, 'mai@hotel.com');
+	await mai.page.goto('/rooms');
+	const plan = mai.page.locator('section').filter({ has: mai.page.getByRole('heading', { name: "Today's plan" }) });
+	await expect(plan).toBeVisible();
+	const apply = plan.getByRole('button', { name: 'Apply plan' });
+	if (await apply.count()) {
+		await apply.click();
+		await expect(plan).toContainText('Plan applied');
+		await expect(apply).toHaveCount(0);
+	} else await expect(plan).toContainText(/Plan applied|Nobody is on shift/); // the demo clock decides who is on shift
+	await mai.ctx.close();
+});

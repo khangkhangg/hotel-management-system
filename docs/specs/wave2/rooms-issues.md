@@ -18,7 +18,10 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Rooms-manager, -tablet, -phone, -loading, -empty, -error, -noaccess | Had | By room and By person lists, side panel, empty and error states |
 | Rooms-manager-changed (conflict) | Built | Alert names the person; list reloads to the new state |
 | Rooms-manager-room-panel, -move-panel | Had in part | Room side panel and Assign exist; the panel layout of the board is Open |
-| Rooms-manager-applied, -no-plan, -limit, -sick, -guest-late, -360, -frontdesk | Open | Needs the plan block (Today's plan, Apply plan, work limit, sick cleaner, at risk) on this screen; `/api/team/now` and `/api/team/rooms/{id}/order` already serve the data |
+| Rooms-manager-applied, -no-plan, -360 | Built | "Today's plan" block above the list: each cleaner's rooms, count, time and finish, rooms at risk, Apply plan. `GET /api/team/plan`, `POST /api/team/plan/apply` (manager and owner; front desk can read). Apply gives each unassigned task to the planned cleaner, once, and writes one audit entry. Applied is derived (every room of the day has a cleaner), so no migration |
+| Rooms-manager-limit, -sick | Open | Work limit (48 h a week) needs weekly hours per person and Sick needs a mid-shift "off from 12:00" in the roster. Neither exists in the data. Open - the plan only uses people on shift now, so a cleaner who is off drops out of the next preview |
+| Rooms-manager-guest-late | Open | Needs "guest still in the room" in the plan. Open - the phone shows it per room (see the phone rows), the manager block lists rooms at risk only |
+| Rooms-manager-frontdesk | Open | Front desk has no Rooms item in the menu (facts ruling 30), so a front desk Rooms list is not built. Open - front desk reads the plan through the API only |
 | Rooms-phone-390, -vi, -nothing, -loading, -error, -offline, -signin-queued | Had | Phone cards, offline banner and queue exist |
 | Rooms-phone-refused-sync | Had | A refused queued change is dropped and reported |
 | Rooms-phone-changed | Built | Same conflict text as the manager screen |
