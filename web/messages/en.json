@@ -730,6 +730,8 @@
 	"channels.partnerNote": "These channel managers take a new system only after their own approval. Until then, use Channex or Beds24, or connect straight to the booking sites.",
 	"branding.title": "Branding",
 	"branding.note": "The colour and logo your guests see on your booking page.",
+	"branding.changeColour": "Change colour",
+	"branding.changeLogo": "Change logo",
 	"branding.colour": "Colour",
 	"branding.code": "Colour code",
 	"branding.codeHelp": "Use six hex digits, like #1F5F4F.",
