@@ -69,6 +69,7 @@
 	<div class="bar" role="progressbar" aria-labelledby="setup-progress" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>
 		<span style="--share: {rows.length ? done / rows.length : 0}"></span>
 	</div>
+	{#if done === rows.length}<p role="status" class="muted">{t('setup.allDone')}</p>{/if}
 	<ul class="rows">
 		{#each rows as row (row.id)}
 			<li>

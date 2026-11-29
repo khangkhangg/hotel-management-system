@@ -6,15 +6,23 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 | --- | --- | --- | --- |
 | Rates screen: night panel, Set rates panel (Rates journeys R4, R6, R8) | `prices/rates` | Minimum stay for one night, minimum stay and Closed for sale for a block of nights | Done |
 | Staff pay never reaches a manager (Staff, roster, export) | `/api/staff/{id}/pay` | No pay figure existed. Added owner-only get and set (403 for others). The Staff list, schedule and exports carry no pay field | Done (API) |
-| Setup checklist (11) | `setup` | Loading, error, no-access, all-done and manager states; step panel | Open |
-| Hotel rules (22) | none | No page. Needs country pack, cutoff, late, VAT, ask and request panels; `TestRulesCountryNeedsVerifiedPack` | Open |
-| Branding (9) | `setup/branding` | Colour and logo panels, too-light colour warning, loading, error, no-access | Open |
-| Staff (14) | `setup/staff` | Role change, deactivate and sign-out dialogs; manager invite; empty, error, loading | Open |
-| Connections (17) | `setup/channels` | Connect steps 1 to 4, access failed, match, not updating, revenue | Open |
-| Sync log (7) | `setup/sync-log` | Empty, failed, unmatched, panel states | Open |
-| Activity (14) | `setup/activity` | Filters, detail panel, manager view, error, no-access | Open |
-| Rate plans (18) | `prices/plans`, `setup/chain-plans` | Chain plans, contract, stop dialog, phone and tablet layouts | Open |
-| Site content (12) | `setup/site-content` | Languages, photos, draft and edit panels, right-to-left | Open |
-| Mini-site (10) | `booking-site` | Owner view, legal and photo panels, machine draft, footer, right-to-left | Open |
+| Setup checklist (11) | `setup` | Loading, error, manager and no-access states already work. Added the all-done line. The boards also group rows into steps with a "What is set" column and a step panel, which needs a grouping decision (see below) | Open: grouped rows and step panel not built |
+| Hotel rules (22) | none | No page. Needs country pack, cutoff, late, VAT, ask and request panels; `TestRulesCountryNeedsVerifiedPack` | Open: needs a new API and tables, and the pack list is a product decision |
+| Branding (9) | `setup/branding` | Colour and logo panels, too-light colour warning, loading, error, no-access | Open: not reached in this pass |
+| Staff (14) | `setup/staff` | Role change, deactivate and sign-out dialogs; manager invite; empty, error, loading | Open: not reached in this pass |
+| Connections (17) | `setup/channels` | Connect steps 1 to 4, access failed, match, not updating, revenue | Open: not reached in this pass |
+| Sync log (7) | `setup/sync-log` | Empty, error, loading work. Boards show a table (time, site, what, why, status), filters, a row panel and "Send again". `sync_log` holds only status, message and time, so site, why and retry need new columns and an endpoint | Open: needs API |
+| Activity (14) | `setup/activity` | Filters, detail panel, manager view, error, no-access | Open: not reached in this pass |
+| Rate plans (18) | `prices/plans`, `setup/chain-plans` | Chain plans, contract, stop dialog, phone and tablet layouts | Open: not reached in this pass |
+| Site content (12) | `setup/site-content` | Languages, photos, draft and edit panels, right-to-left | Open: not reached in this pass |
+| Mini-site (10) | `booking-site` | Owner view, legal and photo panels, machine draft, footer, right-to-left | Open: not reached in this pass |
 
 Migrations used: `0310_staff_pay.sql`.
+
+## Options for the open product decisions
+
+Setup checklist grouping. Option A keeps 6 flat rows. Option B groups them into the boards' steps (before your first booking, to sell online, optional). Recommendation: B, because the boards count progress per step, but it needs the owner to confirm which rows are required.
+
+Sync log detail. Option A adds `channel`, `reason` and `payload` columns to `sync_log` and a "send again" endpoint. Option B keeps the free-text message and parses it. Recommendation: A, because parsing text breaks when messages change.
+
+Hotel rules country pack. Option A ships one verified pack (Vietnam) and blocks other countries until verified (`TestRulesCountryNeedsVerifiedPack`). Option B ships all packs as drafts. Recommendation: A.
