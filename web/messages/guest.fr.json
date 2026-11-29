@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "Cette réservation a été annulée.",
 	"reconfirm.offline": "Pas de connexion. Vos informations sont conservées sur ce téléphone.",
 	"reconfirm.retry": "Réessayer",
-
 	"guest.skip": "Aller au contenu",
 	"guest.legal.tax": "N° d'immatriculation {code}",
 	"guest.back": "Retour aux chambres",
@@ -189,5 +188,18 @@
 	"guest.done.released": "Nous avons libéré la chambre faute de paiement.",
 	"guest.done.again": "Réserver à nouveau",
 	"manage.summary": "Total {total}. Payé {paid}. Reste à payer {due}.",
-	"manage.payBy": "Payez {amount} avant {time}."
+	"manage.payBy": "Payez {amount} avant {time}.",
+	"guest.rooms": "Chambres",
+	"guest.roomsNeedAdults": "Chaque chambre doit avoir au moins un adulte.",
+	"guest.vat": "TVA {rate}% incluse : {amount}",
+	"guest.copyField": "Copier {field}",
+	"guest.done.reference": "Référence de paiement",
+	"guest.done.changeEmail": "L'envoyer à un autre e-mail",
+	"guest.done.newEmail": "Autre e-mail",
+	"guest.done.sendEmail": "Envoyer la confirmation",
+	"guest.done.emailSent": "Nous avons envoyé la confirmation à {email}.",
+	"manage.room": "Chambre",
+	"manage.email": "Confirmation envoyée à",
+	"manage.otherSite": "Cette réservation a été faite sur un autre site. Modifiez-la ou annulez-la là-bas.",
+	"manage.resendWait": "Vous pourrez redemander dans {seconds} secondes."
 }

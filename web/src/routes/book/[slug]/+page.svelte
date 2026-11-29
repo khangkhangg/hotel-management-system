@@ -7,6 +7,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { direction, offered, pickLocale, translate } from '#lib/guest/locale.ts';
 	import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd } from '#lib/guest/seo.ts';
+	import { bankFields, splitGuests, vatIncluded } from '#lib/guest/stay.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -59,6 +60,10 @@
 	let error = $state('');
 	let offline = $state(false);
 	let copied = $state(false);
+	let rooms = $state('1');
+	let moreEmail = $state(false);
+	let otherEmail = $state('');
+	let sentTo = $state('');
 	let lastRoomGone = $state(false);
 	let busy = $state(false);
 	let picked = $state<string[]>([]);
@@ -134,7 +139,9 @@
 		document.documentElement.dir = dir;
 	});
 
-	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: [{ roomTypeId: typeId, ratePlanId: planId, from, to, adults: +adults || 1, children: +children || 0 }] });
+	const nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+rooms) || 1)));
+	const split = $derived(splitGuests(nRooms, +adults || 1, +children || 0));
+	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g })) });
 
 	// Extras change the total, so the quote is asked again with them.
 	async function toggleExtra(id: string) {
@@ -168,6 +175,10 @@
 		requoted = null;
 		chosen = null;
 		if (!info || nights < 1) return;
+		if (!split) {
+			error = t('guest.roomsNeedAdults');
+			return;
+		}
 		busy = true;
 		try {
 			const entries = await Promise.all(
@@ -257,7 +268,33 @@
 	}
 
 	// A new booking needs a new key, or the server would answer with the old one.
+	async function copyValue(text: string) {
+		try {
+			await navigator.clipboard.writeText(text);
+			copied = true;
+			setTimeout(() => (copied = false), 3000);
+		} catch {
+			/* the value is on the screen to copy by hand */
+		}
+	}
+
+	async function sendElsewhere(event: SubmitEvent) {
+		event.preventDefault();
+		busy = true;
+		error = '';
+		try {
+			await api.post(`/api/public/${slug}/bookings/${made?.code}/email`, { email, newEmail: otherEmail.trim() });
+			sentTo = otherEmail.trim();
+			moreEmail = false;
+		} catch (e) {
+			error = oops(e);
+		}
+		busy = false;
+	}
+
 	function bookAgain() {
+		sentTo = '';
+		moreEmail = false;
 		bookingKey = crypto.randomUUID();
 		made = null;
 		step = 'room';
@@ -380,6 +417,7 @@
 				<Field label={t('guest.departure')} type="date" bind:value={to} />
 				<Field label={t('guest.adults')} inputmode="numeric" bind:value={adults} />
 				<Field label={t('guest.children')} inputmode="numeric" bind:value={children} />
+				<Field label={t('guest.rooms')} inputmode="numeric" bind:value={rooms} />
 				<Field label={t('guest.promo')} bind:value={promo} />
 				<Button type="submit" disabled={busy || nights < 1}>{t('guest.search')}</Button>
 			</form>
@@ -462,11 +500,12 @@
 				</form>
 				<aside class="card summary" aria-label={t('guest.yourStay')}>
 					<h2>{t('guest.yourStay')}</h2>
-					<p>{typeName} · {from} → {to} · {t('guest.nights', { count: nights })}</p>
+					<p>{nRooms > 1 ? `${nRooms} × ` : ''}{typeName} · {from} → {to} · {t('guest.nights', { count: nights })}</p>
 					<ul class="plain">
-						{#each current.lines as l (l.description)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
+						{#each current.lines as l, i (i)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
 					</ul>
 					<p class="total"><span>{t('guest.total')}</span><strong>{money(current.total)}</strong></p>
+					{#if info?.legal.vatPercent}<p class="muted">{t('guest.vat', { rate: info.legal.vatPercent, amount: money(vatIncluded(current.total, info.legal.vatPercent)) })}</p>{/if}
 				</aside>
 			</div>
 		{:else if step === 'done' && made}
@@ -477,14 +516,36 @@
 					<Button variant="secondary" onclick={copy}>{t('guest.copy')}</Button>
 					<span role="status">{#if copied}{t('guest.copied')}{/if}</span>
 				</div>
-				{#if email && made.status !== 'cancelled'}<p class="muted">{t('guest.done.sent', { email })}</p>{/if}
+				{#if email && made.status !== 'cancelled'}
+					<p class="muted">{t('guest.done.sent', { email })}</p>
+					{#if sentTo}<p role="status">{t('guest.done.emailSent', { email: sentTo })}</p>{/if}
+					{#if moreEmail}
+						<form class="row" onsubmit={sendElsewhere}>
+							<Field label={t('guest.done.newEmail')} type="email" bind:value={otherEmail} />
+							<Button type="submit" disabled={busy || !otherEmail.trim()}>{t('guest.done.sendEmail')}</Button>
+						</form>
+					{:else}
+						<div><Button variant="quiet" onclick={() => (moreEmail = true)}>{t('guest.done.changeEmail')}</Button></div>
+					{/if}
+				{/if}
 				{#if made.status === 'cancelled'}
 					<p>{t('guest.done.released')}</p>
 					<div class="row"><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div>
 				{/if}
 				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
 				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
-				{#if made.bankDetails}<p>{t('guest.done.bank')}</p><pre>{made.bankDetails}</pre>{/if}
+				{#if made.bankDetails}
+					<p>{t('guest.done.bank')}</p>
+					<ul class="plain">
+						{#each [...bankFields(made.bankDetails), { label: t('guest.done.reference'), value: made.code }] as f}
+							<li class="row">
+								{#if f.label}<span class="muted">{f.label}</span>{/if}
+								<span>{f.value}</span>
+								{#if f.label}<Button variant="quiet" onclick={() => copyValue(f.value)}><span aria-hidden="true">{t('guest.copy')}</span><span class="visually-hidden">{t('guest.copyField', { field: f.label })}</span></Button>{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</section>
 		{/if}
 	</main>

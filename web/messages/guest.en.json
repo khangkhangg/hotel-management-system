@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "This booking was cancelled.",
 	"reconfirm.offline": "No connection. Your details are kept on this phone.",
 	"reconfirm.retry": "Try again",
-
 	"guest.skip": "Skip to content",
 	"guest.legal.tax": "Registration no. {code}",
 	"guest.back": "Back to rooms",
@@ -189,5 +188,18 @@
 	"guest.done.released": "We let the room go because no payment arrived.",
 	"guest.done.again": "Book again",
 	"manage.summary": "Total {total}. Paid {paid}. Still to pay {due}.",
-	"manage.payBy": "Pay {amount} by {time}."
+	"manage.payBy": "Pay {amount} by {time}.",
+	"guest.rooms": "Rooms",
+	"guest.roomsNeedAdults": "Each room needs at least one adult.",
+	"guest.vat": "Includes VAT {rate}%: {amount}",
+	"guest.copyField": "Copy {field}",
+	"guest.done.reference": "Payment reference",
+	"guest.done.changeEmail": "Send it to another email",
+	"guest.done.newEmail": "Other email",
+	"guest.done.sendEmail": "Send confirmation",
+	"guest.done.emailSent": "We sent the confirmation to {email}.",
+	"manage.room": "Room",
+	"manage.email": "Confirmation sent to",
+	"manage.otherSite": "This booking was made on another site. Change or cancel it there.",
+	"manage.resendWait": "You can ask again in {seconds} seconds."
 }

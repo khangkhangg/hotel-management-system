@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	netmail "net/mail"
 	"strings"
 	"time"
 
@@ -36,6 +37,7 @@ func hashOf(secret string) string {
 // mount adds the manage routes next to the booking routes.
 func (h *handler) mountManage(mux *http.ServeMux) {
 	mux.HandleFunc("/api/public/{slug}/manage-link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.requestLink}))
+	mux.HandleFunc("/api/public/{slug}/bookings/{code}/email", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.sendToAnother}))
 	mux.HandleFunc("/api/manage/{token}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.view)}))
 	mux.HandleFunc("/api/manage/{token}/resend", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.withToken(h.resend)}))
 	mux.HandleFunc("/api/manage/{token}/cancel", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.cancel}))
@@ -219,6 +221,9 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		HoldUntil   time.Time `json:"holdUntil,omitzero"`
 		Hotel       string    `json:"hotel"`
 		Address     string    `json:"address"`
+		Room        string    `json:"room"`
+		Email       string    `json:"email"`
+		Source      string    `json:"source"`
 		// ChangeRequest is the new dates the guest asked for, while the hotel has not answered.
 		ChangeRequest *struct {
 			From string `json:"from"`
@@ -226,12 +231,13 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		} `json:"changeRequest,omitempty"`
 	}{Code: a.code}
 	var hold *time.Time
-	if err := tx.QueryRow(ctx, `select r.status, r.currency, r.hold_until, p.name, p.address,
+	if err := tx.QueryRow(ctx, `select r.status, r.currency, r.hold_until, p.name, p.address, r.source_channel,
+		coalesce((select string_agg(distinct t.name, ', ') from reservation_room rr join room_type t on t.id = rr.room_type_id and t.organization_id = rr.organization_id where rr.reservation_id = r.id), ''),
 			(select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id),
 			(select to_char(max(upper(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id),
 			(select coalesce(sum(amount), 0) from payment where folio_id in (select id from folio where reservation_id = r.id))
 			- (select coalesce(sum(f.amount), 0) from refund f join payment py on py.id = f.payment_id join folio fo on fo.id = py.folio_id where fo.reservation_id = r.id and f.status = 'done')
-		from reservation r join property p on p.id = r.property_id where r.id = $1`, a.res).Scan(&out.Status, &out.Currency, &hold, &out.Hotel, &out.Address, &out.From, &out.To, &out.Paid); err != nil {
+		from reservation r join property p on p.id = r.property_id where r.id = $1`, a.res).Scan(&out.Status, &out.Currency, &hold, &out.Hotel, &out.Address, &out.Source, &out.Room, &out.From, &out.To, &out.Paid); err != nil {
 		return err
 	}
 	if hold != nil {
@@ -253,7 +259,9 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 	case !errors.Is(err, pgx.ErrNoRows):
 		return err
 	}
-	if out.Status == "pending" || out.Status == "confirmed" {
+	out.Email = maskEmail(a.email)
+	// shortcut: a booking from another site is only marked here, the cancel route still accepts it, replace when OTA cancels go through the channel
+	if (out.Status == "pending" || out.Status == "confirmed") && (out.Source == "website" || out.Source == "direct") {
 		out.Cancellable = true
 		var err error
 		if out.Refund, out.Penalty, _, err = settle(ctx, tx, a, now); err != nil {
@@ -352,4 +360,57 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"status": "cancelled", "refund": refund, "penalty": penalty, "refundPending": stuck})
+}
+
+// maskEmail keeps the first letter and the domain, so the guest knows which address was used.
+func maskEmail(e string) string {
+	i := strings.LastIndex(e, "@")
+	if i < 1 {
+		return ""
+	}
+	return e[:1] + "**" + e[i:]
+}
+
+// sendToAnother mails the confirmation to a new address when the code and the email on file match.
+// It always answers 204, so it cannot be used to find out which codes exist.
+// shortcut: the guest's own email stays as it was, change it when guests can edit their profile.
+func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
+	org, prop, ok := h.resolve(w, r)
+	if !ok || h.throttled(w, r, "email", 5, 10*time.Minute) {
+		return
+	}
+	var in struct{ Email, NewEmail string }
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if a, err := netmail.ParseAddress(in.NewEmail); err != nil || a.Address != in.NewEmail || len(in.NewEmail) > 200 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the email and try again.")
+		return
+	}
+	var m madeOut
+	var bank string
+	var hold *time.Time
+	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+		var id uuid.UUID
+		if err := tx.QueryRow(r.Context(), `select r.id, r.code, r.status, r.currency, r.hold_until, coalesce(
+			(select bank_details from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer' and r.payment_kind = 'bank_transfer' and r.status = 'pending'), '')
+			from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
+			where r.property_id = $1 and r.code = $2 and p.slug = $3 and g.email = $4`,
+			prop, strings.TrimSpace(r.PathValue("code")), r.PathValue("slug"), booking.NormalizeEmail(in.Email)).Scan(&id, &m.Code, &m.Status, &m.Currency, &hold, &bank); err != nil {
+			return err
+		}
+		var err error
+		m.Total, _, err = folio.Balance(r.Context(), tx, org, prop, id, h.Clock())
+		return err
+	})
+	if err == nil {
+		if hold != nil {
+			m.HoldUntil = *hold
+		}
+		h.mailGuest(booking.NormalizeEmail(in.NewEmail), m, bank)
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		httpx.InternalError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

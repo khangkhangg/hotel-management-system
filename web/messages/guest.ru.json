@@ -179,7 +179,6 @@
 	"reconfirm.cancelled": "Это бронирование было отменено.",
 	"reconfirm.offline": "Нет соединения. Ваши данные сохранены на этом телефоне.",
 	"reconfirm.retry": "Повторить",
-
 	"guest.skip": "Перейти к содержимому",
 	"guest.legal.tax": "Регистрационный номер {code}",
 	"guest.back": "Назад к номерам",
@@ -193,5 +192,18 @@
 	"guest.done.released": "Мы освободили номер, потому что оплата не поступила.",
 	"guest.done.again": "Забронировать снова",
 	"manage.summary": "Всего {total}. Оплачено {paid}. К оплате {due}.",
-	"manage.payBy": "Оплатите {amount} до {time}."
+	"manage.payBy": "Оплатите {amount} до {time}.",
+	"guest.rooms": "Номера",
+	"guest.roomsNeedAdults": "В каждом номере должен быть хотя бы один взрослый.",
+	"guest.vat": "НДС {rate}% включён: {amount}",
+	"guest.copyField": "Скопировать: {field}",
+	"guest.done.reference": "Платёжная ссылка",
+	"guest.done.changeEmail": "Отправить на другой e-mail",
+	"guest.done.newEmail": "Другой e-mail",
+	"guest.done.sendEmail": "Отправить подтверждение",
+	"guest.done.emailSent": "Мы отправили подтверждение на {email}.",
+	"manage.room": "Номер",
+	"manage.email": "Подтверждение отправлено на",
+	"manage.otherSite": "Это бронирование сделано на другом сайте. Измените или отмените его там.",
+	"manage.resendWait": "Повторить запрос можно через {seconds} с."
 }

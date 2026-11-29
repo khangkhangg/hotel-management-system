@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "یہ بکنگ منسوخ کر دی گئی تھی۔",
 	"reconfirm.offline": "کنکشن نہیں ہے۔ آپ کی معلومات اس فون پر محفوظ ہیں۔",
 	"reconfirm.retry": "دوبارہ کوشش کریں",
-
 	"guest.skip": "مرکزی مواد پر جائیں",
 	"guest.legal.tax": "رجسٹریشن نمبر {code}",
 	"guest.back": "کمروں پر واپس جائیں",
@@ -189,5 +188,18 @@
 	"guest.done.released": "ادائیگی نہ آنے کی وجہ سے ہم نے کمرہ چھوڑ دیا۔",
 	"guest.done.again": "دوبارہ بک کریں",
 	"manage.summary": "کل {total}۔ ادا شدہ {paid}۔ باقی {due}۔",
-	"manage.payBy": "{time} تک {amount} ادا کریں۔"
+	"manage.payBy": "{time} تک {amount} ادا کریں۔",
+	"guest.rooms": "کمرے",
+	"guest.roomsNeedAdults": "ہر کمرے میں کم از کم ایک بالغ ہونا چاہیے۔",
+	"guest.vat": "VAT {rate}% شامل: {amount}",
+	"guest.copyField": "{field} کاپی کریں",
+	"guest.done.reference": "ادائیگی کا حوالہ",
+	"guest.done.changeEmail": "دوسرے ای میل پر بھیجیں",
+	"guest.done.newEmail": "دوسرا ای میل",
+	"guest.done.sendEmail": "تصدیق بھیجیں",
+	"guest.done.emailSent": "ہم نے تصدیق {email} پر بھیج دی ہے۔",
+	"manage.room": "کمرہ",
+	"manage.email": "تصدیق بھیجی گئی",
+	"manage.otherSite": "یہ بکنگ کسی اور سائٹ پر کی گئی تھی۔ اسے وہیں تبدیل یا منسوخ کریں۔",
+	"manage.resendWait": "آپ {seconds} سیکنڈ بعد دوبارہ کہہ سکتے ہیں۔"
 }
