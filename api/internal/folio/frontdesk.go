@@ -182,6 +182,7 @@ type endOfDay struct {
 	Currency       string        `json:"currency"`
 	Total          int64         `json:"total"`
 	ExpectedCash   int64         `json:"expectedCash"`
+	Float          int64         `json:"float"`
 	PaymentCount   int           `json:"paymentCount"`
 	PendingRefunds int           `json:"pendingRefunds"`
 	ByMethod       []methodTotal `json:"byMethod"`
@@ -200,7 +201,7 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 	from := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc)
 	to := from.AddDate(0, 0, 1)
 	v = endOfDay{Day: day.Format("2006-01-02"), ByMethod: []methodTotal{}, ByPerson: []personTotal{}}
-	if err = tx.QueryRow(ctx, `select currency from property where id = $1`, propertyID).Scan(&v.Currency); err != nil {
+	if err = tx.QueryRow(ctx, `select currency, cash_float from property where id = $1`, propertyID).Scan(&v.Currency, &v.Float); err != nil {
 		return
 	}
 	byMethod := map[string]*methodTotal{}
@@ -263,7 +264,7 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 			v.Total += t.Amount
 			v.ByMethod = append(v.ByMethod, *t)
 			if m == "cash" {
-				v.ExpectedCash = t.Amount
+				v.ExpectedCash = t.Amount + v.Float
 			}
 		}
 	}

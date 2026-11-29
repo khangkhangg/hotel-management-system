@@ -289,7 +289,7 @@ func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by 
 	if status == "done" {
 		decided, approver = &now, &by
 	}
-	if _, err = tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+	if _, err = tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at, method) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, (select method from payment where id = $3))`,
 		id, orgID, paymentID, amount, reason, status, by, approver, now, decided); err != nil {
 		return uuid.Nil, "", err
 	}

@@ -76,6 +76,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/tax-rules", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.createTax},
 		map[string][]access.Permission{http.MethodGet: {access.ReservationsView, access.PaymentsConfigure}, http.MethodPost: {access.PaymentsConfigure}}))
+	mux.HandleFunc("/api/cash-float", one(http.MethodPut, h.putCashFloat, access.RefundsApprove))
 	mux.HandleFunc("/api/refund-limits", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.getLimits, http.MethodPut: h.putLimits},
 		map[string][]access.Permission{http.MethodGet: {access.RefundsRequest}, http.MethodPut: {access.PaymentsConfigure}}))
@@ -143,6 +144,7 @@ type refundOut struct {
 	Reason    string    `json:"reason"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
+	Method    string    `json:"method"`
 }
 
 type paymentOut struct {
@@ -218,13 +220,13 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for i := range out.Payments {
-			rs, err := tx.Query(ctx, `select id, amount, reason, status, created_at from refund where payment_id = $1 order by created_at, id`, out.Payments[i].ID)
+			rs, err := tx.Query(ctx, `select id, amount, reason, status, created_at, method from refund where payment_id = $1 order by created_at, id`, out.Payments[i].ID)
 			if err != nil {
 				return err
 			}
 			for rs.Next() {
 				var x refundOut
-				if err := rs.Scan(&x.ID, &x.Amount, &x.Reason, &x.Status, &x.CreatedAt); err != nil {
+				if err := rs.Scan(&x.ID, &x.Amount, &x.Reason, &x.Status, &x.CreatedAt, &x.Method); err != nil {
 					rs.Close()
 					return err
 				}
@@ -588,5 +590,30 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 	})
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusOK, out)
+	}
+}
+
+// putCashFloat sets the cash the tin starts each day with.
+func (h *handler) putCashFloat(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ Amount int64 }
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if in.Amount < 0 {
+		bad(w, "The float cannot be below zero.")
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `update property set cash_float = $2 where id = $1`, a.PropertyID, in.Amount); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "cash_float.changed", TargetType: "property", TargetID: a.PropertyID, After: in.Amount})
+	})
+	if !fail(w, err) {
+		w.WriteHeader(http.StatusNoContent)
 	}
 }

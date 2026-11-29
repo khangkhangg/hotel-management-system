@@ -325,7 +325,7 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, s := range shares {
 			id := ids.New()
-			if _, err := tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, created_at) values ($1, $2, $3, $4, 'Guest cancelled within the rate plan policy', 'pending', $5)`, id, org, s.payment, s.amount, now); err != nil {
+			if _, err := tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, created_at, method) values ($1, $2, $3, $4, 'Guest cancelled within the rate plan policy', 'pending', $5, (select method from payment where id = $3))`, id, org, s.payment, s.amount, now); err != nil {
 				return err
 			}
 			todo = append(todo, waiting{id, s})
