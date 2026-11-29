@@ -2674,5 +2674,10 @@
 	"inspect.savedOffline": "Saved on this phone. It is sent when the connection is back.",
 	"inspect.offlineNote": "No signal. The sheet is saved on this phone and sent when the connection is back. Photos need a connection.",
 	"inspect.labelPassed": "Passed inspection",
-	"inspect.labelSentBack": "Sent back to cleaning"
+	"inspect.labelSentBack": "Sent back to cleaning",
+	"inspect.short.bed": "bed",
+	"inspect.short.bathroom": "bathroom",
+	"inspect.short.floor": "floor",
+	"inspect.short.supplies": "supplies",
+	"inspect.short.equipment": "equipment"
 }

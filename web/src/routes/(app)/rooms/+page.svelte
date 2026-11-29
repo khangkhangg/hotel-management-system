@@ -426,7 +426,7 @@
 		<p class="muted">{t('inspect.note')}</p>
 		{#each items as item (item)}
 			<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-			{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.item.${item}`) })} bind:checked={fixed[item]} />{/if}
+			{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} />{/if}
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
