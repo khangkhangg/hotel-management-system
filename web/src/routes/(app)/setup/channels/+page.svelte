@@ -43,6 +43,8 @@
 	const here = (p: Profile) => market !== '' && p.markets.includes(market);
 	const inMarket = (p: Profile) => market === '' || here(p) || p.markets.includes('ALL');
 	const shown = $derived(profiles.filter((p) => p.connectable && inMarket(p)).sort((a, b) => Number(here(b)) - Number(here(a))));
+	// Steps 1 and 2 are done once a connection is saved, step 3 once any plan is matched, step 4 once it is on.
+	const stepsDone = $derived(saved ? 2 + (Object.values(codes).some((c) => c.room) ? 1 : 0) + (enabled && Object.values(codes).some((c) => c.room) ? 1 : 0) : 0);
 	const partners = $derived(profiles.filter((p) => !p.connectable && inMarket(p)));
 	const pairs = $derived(remote.map((r) => ({ id: `${r.RoomID}|${r.RateID}`, label: `${r.RoomName} · ${r.RateName}` })));
 
@@ -149,6 +151,7 @@
 <PageHeader title={t('channels.title')} note={t('channels.note')} />
 <LoadState {loaded} {message} what={t('channels.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
+{#if loaded}<p class="muted">{t('channels.stepsDone', { n: stepsDone })}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 
 <Section title={t('channels.step1')}>

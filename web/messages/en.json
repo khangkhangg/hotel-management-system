@@ -727,6 +727,7 @@
 	"log.direction.push": "Sent",
 	"log.direction.pull": "Brought in",
 	"log.direction.compare": "Checked",
+	"channels.stepsDone": "{n} of 4 steps done",
 	"channels.step1": "Step 1. Choose how to connect",
 	"channels.step2": "Step 2. Connect to {name}",
 	"channels.step3": "Step 3. Match your rooms",
