@@ -34,6 +34,7 @@ type item struct {
 	KeepUntil    string    `json:"keepUntil"`           // empty means 30 days after it was found, 90 for a valuable
 	PoliceRecord string    `json:"policeRecord"`        // the receipt number when the item goes to the police or commune
 	IDChecked    bool      `json:"idChecked,omitempty"` // sent when a valuable is given back, never stored
+	ReceivedBy   string    `json:"receivedBy"`          // the staff member who took it in
 }
 
 func (i item) valid() bool {
@@ -92,7 +93,8 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	status := r.URL.Query().Get("status")
 	out := []item{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select id, description, location, to_char(found_on, 'YYYY-MM-DD'), status, owner_name, owner_contact, note, valuable, to_char(keep_until, 'YYYY-MM-DD'), police_record from lost_item
+		rows, err := tx.Query(r.Context(), `select id, description, location, to_char(found_on, 'YYYY-MM-DD'), status, owner_name, owner_contact, note, valuable, to_char(keep_until, 'YYYY-MM-DD'), police_record,
+				coalesce((select name from app_user u where u.id = received_by), '') from lost_item
 			where property_id = $1 and ($2 = '' or status = $2) order by (status = 'stored') desc, found_on desc, created_at desc limit 500`, a.PropertyID, status)
 		if err != nil {
 			return err
@@ -100,7 +102,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var x item
-			if err := rows.Scan(&x.ID, &x.Description, &x.Location, &x.FoundOn, &x.Status, &x.OwnerName, &x.OwnerContact, &x.Note, &x.Valuable, &x.KeepUntil, &x.PoliceRecord); err != nil {
+			if err := rows.Scan(&x.ID, &x.Description, &x.Location, &x.FoundOn, &x.Status, &x.OwnerName, &x.OwnerContact, &x.Note, &x.Valuable, &x.KeepUntil, &x.PoliceRecord, &x.ReceivedBy); err != nil {
 				return err
 			}
 			// Housekeeping logs what it finds; who the guest is stays with the desk and the managers.
@@ -127,6 +129,10 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if in.Valuable && strings.TrimSpace(in.Location) == "" {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Say which safe the valuable is in.")
+		return
+	}
 	in.ID, in.Status = ids.New(), "stored"
 	if in.KeepUntil == "" {
 		days := 30
@@ -138,8 +144,11 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	now := h.Clock()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into lost_item (id, organization_id, property_id, description, location, found_on, note, valuable, keep_until, created_at, updated_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
-			in.ID, a.OrgID, a.PropertyID, in.Description, in.Location, in.FoundOn, in.Note, in.Valuable, in.KeepUntil, now); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into lost_item (id, organization_id, property_id, description, location, found_on, note, valuable, keep_until, received_by, created_at, updated_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
+			in.ID, a.OrgID, a.PropertyID, in.Description, in.Location, in.FoundOn, in.Note, in.Valuable, in.KeepUntil, a.UserID, now); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(r.Context(), `select coalesce(name, '') from app_user where id = $1`, a.UserID).Scan(&in.ReceivedBy); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "lost_item.logged", TargetType: "lost_item", TargetID: in.ID, TargetLabel: in.Description})

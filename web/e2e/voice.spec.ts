@@ -8,7 +8,7 @@ test('a manager logs a lost item and marks it returned, and the front desk can o
 	await page.goto('/lost-and-found');
 	await page.getByRole('button', { name: 'Log an item' }).click();
 	await page.getByLabel('What is it').fill('Blue umbrella');
-	await page.getByLabel('Where it was found').fill('Room 101');
+	await page.getByLabel('Kept in').fill('Room 101');
 	await page.getByRole('button', { name: 'Log item' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'The item is logged.' })).toBeVisible();
 	await expect(page.getByText('Blue umbrella')).toBeVisible();

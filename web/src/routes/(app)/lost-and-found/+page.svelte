@@ -18,7 +18,7 @@
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 
-	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string; valuable: boolean; keepUntil: string; policeRecord: string };
+	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string; valuable: boolean; keepUntil: string; policeRecord: string; receivedBy: string };
 
 	// Housekeeping, managers and owners may log and close items. The front desk may only look.
 	const canEdit = $derived(['owner', 'manager', 'housekeeping'].includes(session.role ?? ''));
@@ -107,6 +107,7 @@
 		{ id: 'item', label: t('lost.col.item'), value: (i: Item) => i.description, priority: 'main' as const },
 		{ id: 'place', label: t('lost.col.place'), value: (i: Item) => i.location, priority: 'detail' as const },
 		{ id: 'where', label: t('lost.col.where'), value: (i: Item) => formatDay(i.foundOn), priority: 'extra' as const },
+		{ id: 'received', label: t('lost.col.receivedBy'), value: (i: Item) => i.receivedBy, priority: 'extra' as const },
 		{ id: 'keep', label: t('lost.col.keep'), value: (i: Item) => formatDay(i.keepUntil), priority: 'extra' as const },
 		{ id: 'owner', label: t('lost.col.owner'), value: (i: Item) => i.ownerName, priority: 'extra' as const },
 		{ id: 'status', label: t('lost.col.status'), value: (i: Item) => (passed(i) ? t('lost.status.passed') : t(`lost.status.${i.status}`)), priority: 'status' as const },
@@ -155,10 +156,11 @@
 			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
 			<Checkbox label={t('lost.valuable')} bind:checked={valuable} />
 			<p class="hint">{t('lost.valuableHint')}</p>
+			{#if valuable && location.trim() === ''}<p class="hint">{t('lost.safeHint')}</p>{/if}
 		</FormGrid>
 	</form>
 	{#snippet actions()}
-		<Button type="submit" form="lost-form" disabled={busy}>{t('lost.add')}</Button>
+		<Button type="submit" form="lost-form" disabled={busy || (valuable && location.trim() === '')}>{t('lost.add')}</Button>
 	{/snippet}
 </SidePanel>
 

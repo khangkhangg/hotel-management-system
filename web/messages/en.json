@@ -908,7 +908,7 @@
 	"lost.note": "Things guests left behind. Housekeeping logs them and marks them returned or thrown away.",
 	"lost.new": "Log an item",
 	"lost.description": "What is it",
-	"lost.location": "Where it was found",
+	"lost.location": "Kept in",
 	"lost.foundOn": "Found on",
 	"lost.add": "Log item",
 	"lost.items": "Items",
@@ -2649,5 +2649,7 @@
 	"groups.roomsBlocked": "Rooms in the block",
 	"groups.releaseDate": "Release unused rooms on",
 	"groups.save": "Save group",
-	"guests.groups": "Group bookings"
+	"guests.groups": "Group bookings",
+	"lost.col.receivedBy": "Received by",
+	"lost.safeHint": "Say which safe it is in. A valuable is not logged without one."
 }

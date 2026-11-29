@@ -43,7 +43,7 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Lost-housekeeping | Built | No guest names or contacts |
 | Lost hand over conflict | Built | Panel stays open and names the person |
 | Lost-log, -police, -giveback, -keep-passed, -search-none | Built | Keep until (30 days, valuable 90), valuable flag, police record number, ID check on a valuable, search, Keep date passed with Decide. Photo is not built, and Found in, Kept in and Last guest columns are not built |
-| Lost-receive | Open | Needs a "received by" step for a valuable and a safe location, which the facts do not settle |
+| Lost-receive | Built | A valuable cannot be logged without a safe in Kept in, and the list shows Received by (the person who logged it). Ruling: the receiver is the logged-in user, no second sign-off - the facts file has no two-person rule, and a second step would stall a night-shift housekeeper. |
 
 ## Inspection (10 boards)
 
