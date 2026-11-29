@@ -282,7 +282,7 @@ test('housekeeping sees four items and no group labels: Today, Issues, My shift,
 	const more = page.getByRole('navigation', { name: 'More' });
 	await expect(more.getByRole('heading')).toHaveCount(0); // one group, so no label
 	await expect(mainNav(page).getByRole('link')).toHaveText(['Today', 'Issues', 'Lost and found']);
-	await expect(more.getByRole('link')).toHaveText(['My shift']);
+	await expect(more.getByRole('link')).toHaveText(['Your rooms', 'My shift']);
 });
 
 const keptKey = async (page: Page) => `hotel.offline.queue.${((await (await page.request.get('/api/me')).json()) as { user: { id: string } }).user.id}`;

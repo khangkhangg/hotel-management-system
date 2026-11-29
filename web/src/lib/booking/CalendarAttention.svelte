@@ -34,7 +34,7 @@
 <style>
 	.strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-status-warning-border); border-radius: var(--radius-card); background: var(--color-status-warning-bg); }
 	h2 { margin: 0; font: var(--font-heading); }
-	ul { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; min-inline-size: 0; flex-direction: column; gap: var(--space-2); }
+	ul { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; min-inline-size: var(--attention-min); flex-direction: column; gap: var(--space-2); }
 	li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-related, var(--space-3)); }
 	li span { min-inline-size: 0; flex: 1; }
 	.muted { margin: 0; color: var(--color-text-muted); }

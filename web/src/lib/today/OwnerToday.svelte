@@ -10,13 +10,14 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import NeedsYou from './NeedsYou.svelte';
 	import NightBars from './NightBars.svelte';
-	import { ownerView } from './roles.ts';
+	import { channelRow, ownerView, type ChannelStatus } from './roles.ts';
 	import WorkingToday from './WorkingToday.svelte';
 
 	// The owner decides and is informed (docs/personas.md): decisions first, the desk as one line, the next 14 nights, who works.
 	let { today }: { today: string } = $props();
 
 	let now = $state<Now | null>(null);
+	let channel = $state<ChannelStatus | null>(null);
 	let calendar = $state<CalendarData>({ rooms: [], stays: [] });
 	let loaded = $state(false);
 	let message = $state('');
@@ -24,6 +25,7 @@
 	async function load() {
 		try {
 			[now, calendar] = await Promise.all([api.get<Now>('/api/team/now'), api.get<CalendarData>(`/api/calendar?from=${today}&to=${addDays(today, 14)}`)]);
+			channel = await api.get<ChannelStatus>('/api/channel/status').catch(() => null);
 			loaded = true;
 			message = '';
 		} catch (e) {
@@ -44,7 +46,7 @@
 {#if !loaded}
 	<div data-block="loading"><LoadState {loaded} {message} what={t('today.title')} onretry={load} /></div>
 {:else if now}
-	<NeedsYou items={view.needs} />
+	<NeedsYou items={channelRow(channel) ? [...view.needs, channelRow(channel)!] : view.needs} />
 	{#if view.desk.waiting > 0}
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>
 	{/if}

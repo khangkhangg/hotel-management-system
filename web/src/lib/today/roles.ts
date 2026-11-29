@@ -30,3 +30,15 @@ export function myRooms(tasks: Task[], me: string, arrivals: Set<string>) {
 /** Changes inside the owner's floor and ceiling that move the price by 15 percent or less in one step (facts, addendum 4). */
 export const safeChanges = (rows: Suggestion[]) =>
 	rows.filter((s) => (s.floor === null || s.price >= s.floor) && (s.ceiling === null || s.price <= s.ceiling) && Math.abs(s.price - s.current) <= s.current * 0.15);
+
+export type ChannelStatus = { connected: boolean; provider: string; state: string; at: string | null; message: string; fix: string };
+
+/** A failed channel sync is the owner's row: rooms and prices on the booking sites are out of date. */
+export const channelRow = (s: ChannelStatus | null): Item | null =>
+	s?.state === 'error' ? { kind: 'channel_sync', id: 'channel', subject: `${s.provider}: ${s.message}`, role: 'owner', waitingMinutes: 0, pastTarget: false, money: null, owner: null, suggested: null } : null;
+
+/** The hotel's 24 hour clock for a moment, such as "10:40". */
+export const clockTime = (iso: string, timeZone: string) => new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timeZone || undefined }).format(new Date(iso));
+
+/** Reservations whose waiting chat is past its target, from the work item list. */
+export const lateChats = (items: Item[]) => new Set(items.filter((i) => i.kind === 'chat' && i.pastTarget).map((i) => i.id));

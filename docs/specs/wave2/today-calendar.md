@@ -15,15 +15,15 @@ The e2e demo hotel runs on the real clock, not on Fri 27 Nov 11:00, so tests che
 | owner-loading, owner-error | Skeleton rows then "Today did not load" with Try again. | `LoadState` only. | Built (shared `LoadState`). |
 | owner-long | Needs-you list shows 5 rows and "Show all n". | None. | Built. |
 | owner-rtl, owner-phone | Logical CSS, rows stack, 44 px buttons, no sideways scroll. | None. | Built, checked at 390 and 744. |
-| owner-refund-panel, owner-price-panel | The row opens a side panel. | None. | Open: the panel needs the Money and Prices panels (Tasks 7 and 8). The row action links to the owning screen. |
-| owner-sync-failed | Channel sync failure as a needs-you row. | Alerts panel only. | Open: needs the sync-log feed (Task 8). |
-| manager | Needs you (stuck items), Suggested for you (not work items), tiles, arriving and leaving, who works today. | Stuck, moves, shift and issues sections. | Built: needs-you rows and who-works-today block added. Open: "Suggested for you" rows (room plan, clock fix) need the duty and schedule units on this branch. |
-| manager-nothing, -plan-panel, -tablet | Empty state, plan panel, 744 layout. | None. | Built: empty state and 744. Open: plan panel (same reason as above). |
-| desk (1280) | "Needs you now (n)" ranked, then arriving, leaving, in the house, money to collect. | Same lists, no wait-past-target and no "Leaving" block. | Built as before. Open: Past target text and Leaving block (need the work-item due times in the calendar feed). |
+| owner-refund-panel, owner-price-panel | The row opens a side panel. | None. | Open: Money and Prices have no panel a row can open (no `?refund=` or price panel). The row action links to the owning screen. |
+| owner-sync-failed | Channel sync failure as a needs-you row. | Alerts panel only. | Built: `channelRow` turns a failed `/api/channel/status` into an owner row that opens Channels (owner cannot open Sync log). Unit test. |
+| manager | Needs you (stuck items), Suggested for you (not work items), tiles, arriving and leaving, who works today. | Stuck, moves, shift and issues sections. | Built: needs-you rows and who-works-today block added. Open: "Suggested for you" rows. There is no room-plan API, and which clock fixes count as a suggestion is a product decision. |
+| manager-nothing, -plan-panel, -tablet | Empty state, plan panel, 744 layout. | None. | Built: empty state and 744. Open: plan panel (same reason). |
+| desk (1280) | "Needs you now (n)" ranked, then arriving, leaving, in the house, money to collect. | Same lists, no wait-past-target and no "Leaving" block. | Built: "Past target" on a waiting chat (from `/api/team/now`, `lateChats`) and a Leaving line, "n of m gone" (`leavingToday`). Unit tests. Open: a Leaving block with rows, because the board's per-row leave times are not in the calendar feed. |
 | desk-nothing, -loading, -error, -long, -offline, -rtl, -tablet, -phone | States. | Shared states. | Built through shared components. Offline banner belongs to the shell (Task 1). |
-| desk-checkin-panel, -payment-panel, -message-panel | Row opens a panel. | The Stay panel opens. | Open: the Stay panel belongs to Task 2. |
-| hk (all hk boards) | Today is "Your rooms (n)", arrivals first, one Start button each. Off day: "You are off today." | Housekeeping could not open Today. | Built: `HousekeepingToday`. Open: the route is blocked by `nav.ts` (Task 1 gives housekeeping the Today item), so Playwright cannot reach it yet. Shift times need the schedule unit. |
-| rev (all rev boards) | Safe price changes first with "Apply n safe changes", next 14 nights, channels line. | Revenue could not open Today. | Built: `RevenueToday`. Same route block as housekeeping. Open: "Channels took today's prices at 10:40" (sync feed, Task 8). |
+| desk-checkin-panel, -payment-panel, -message-panel | Row opens a panel. | The Stay panel opens. | Built: check-in and payment open the Stay panel on its Booking or Money tab. Open: the message panel, because the Stay panel has no messages tab and Reply goes to Inbox. |
+| hk (all hk boards) | Today is "Your rooms (n)", arrivals first, one Start button each. Off day: "You are off today." | Housekeeping could not open Today. | Built: `HousekeepingToday`. Route open: "Your rooms" is in More (`nav.ts`, unit test). Open: shift times and the before-clock-in, shift-over and off states, because no feed gives a housekeeper their own planned shift (`/api/schedule/week` is for managers). |
+| rev (all rev boards) | Safe price changes first with "Apply n safe changes", next 14 nights, channels line. | Revenue could not open Today. | Built: `RevenueToday`. Route open: Today is in More. Built: "took today's prices at 10:40" line and a failed-send line from `/api/channel/status`. Open: confidence column, why panel and bar popover. Not built in this pass, no API check made. |
 
 ## Calendar
 
@@ -33,7 +33,7 @@ The e2e demo hotel runs on the real clock, not on Fri 27 Nov 11:00, so tests che
 | filtered | "n of m stays tonight match". | None. | Built (`filterStays`, unit test). |
 | empty, error, loading | States. | Shared states. | Built. |
 | tablet, tablet-panel | 744 layout, 480 px panel. | Existing. | Built before. |
-| phone, phone-filters, phone-empty, phone-offline, phone-sheet, phone-mon30 | Day list, filter sheet. | Day list. | Built: filters wrap on the phone. Open: bottom filter sheet and the offline banner (shell). |
-| block, block-clash, block-panel, noroom-popover, free-popover*, bar-popover, type-popover | Block a room, popovers. | None. | Open: needs the room-block API and the Task 2 panel. |
-| held, group | Held group rooms and the Groups tab. | None. | Open: Groups tab is Task 6. |
-| stopsell, move-confirm, prices-failed, search, noaccess | Stop-sell, move confirm, prices failed, search. | Move works with a toast and Undo. | Open: stop-sell data (Task 8), confirm dialog for moves with effects (Task 2). |
+| phone, phone-filters, phone-empty, phone-offline, phone-sheet, phone-mon30 | Day list, filter sheet. | Day list. | Built: filters wrap on the phone. Open: bottom filter sheet (`web/src/lib/ui` has no bottom sheet) and the offline banner (shell). |
+| block, block-clash, block-panel, noroom-popover, free-popover*, bar-popover, type-popover | Block a room, popovers. | None. | Open: there is no room-block API (no route or table). |
+| held, group | Held group rooms and the Groups tab. | None. | Open: the calendar feed has no held group rooms. |
+| stopsell, move-confirm, prices-failed, search, noaccess | Stop-sell, move confirm, prices failed, search. | Move works with a toast and Undo. | Open: no stop-sell data in the API, and the move confirm dialog needs a rule for which moves have effects. |

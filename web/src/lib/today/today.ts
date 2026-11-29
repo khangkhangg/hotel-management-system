@@ -8,7 +8,7 @@ export type Reason =
 	| { kind: 'owes'; amount: number }
 	| { kind: 'not_ready'; room: string; state: string }
 	| { kind: 'leaves_owing'; amount: number }
-	| { kind: 'waiting'; minutes: number; text: string };
+	| { kind: 'waiting'; minutes: number; text: string; late?: true };
 // What the row's button does: open the stay to assign a room, to finish check-in, or to settle; or open the reply.
 export type NeedRow = { reservationId: string; guest: string; reasons: Reason[]; stay: Stay | null; open: 'assign' | 'checkin' | 'money' | 'reply' };
 export type Today = {
@@ -21,7 +21,7 @@ export type Today = {
 
 const ready = (status: string) => status === 'clean' || status === 'inspect';
 
-export function buildToday(data: CalendarData, waiting: Waiting[], today: string, now: Date): Today {
+export function buildToday(data: CalendarData, waiting: Waiting[], today: string, now: Date, late = new Set<string>()): Today {
 	const room = (s: Stay) => data.rooms.find((r) => r.id === s.roomId);
 	const open = (s: Stay) => s.status === 'confirmed' || s.status === 'pending';
 	const arrivals = data.stays.filter((s) => open(s) && s.from === today);
@@ -59,7 +59,7 @@ export function buildToday(data: CalendarData, waiting: Waiting[], today: string
 	for (const w of waiting) {
 		const stay = data.stays.find((s) => s.reservationId === w.reservationId) ?? null;
 		const r = row(w.reservationId, w.guest, stay, 'reply');
-		r.reasons.push({ kind: 'waiting', minutes: minutes(w), text: w.last });
+		r.reasons.push({ kind: 'waiting', minutes: minutes(w), text: w.last, ...(late.has(w.reservationId) ? { late: true as const } : {}) });
 	}
 	const waited = (r: NeedRow) => r.reasons.find((x) => x.kind === 'waiting');
 	const needs = [...rows.values()].sort((a, b) => {
@@ -83,3 +83,10 @@ export function formatWait(minutes: number): string {
 	if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
 	return `${Math.round(minutes / 1440)} days`;
 }
+
+/** Who leaves today: how many are gone and how many are still here (the desk board's Leaving line). */
+export const leavingToday = (data: CalendarData, today: string) => {
+	const l = data.stays.filter((s) => s.to === today && (s.status === 'checked_in' || s.status === 'checked_out'));
+	const gone = l.filter((s) => s.status === 'checked_out').length;
+	return { gone, total: l.length, stillHere: l.length - gone };
+};

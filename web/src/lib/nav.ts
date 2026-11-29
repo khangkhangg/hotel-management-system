@@ -24,6 +24,7 @@ const all = {
 	overview: item('overview', 'Overview', 'grid', '/'),
 	group: item('group', 'All properties', 'grid', '/group'),
 	today: item('today', 'Today', 'today', '/today'),
+	yourRooms: item('your-rooms', 'Your rooms', 'bed', '/today'),
 	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
 	inbox: item('inbox', 'Inbox', 'chat', '/inbox'),
 	guests: item('guests', 'Guests', 'guests', '/guests'),
@@ -54,14 +55,14 @@ const more: Record<Role, NavItem[]> = {
 	owner: [all.overview, all.group, all.inbox, all.rooms, all.guests, all.issues, all.extras, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.channels, all.setup, all.shift, all.kiosk],
 	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
 	front_desk: [all.money, all.lost, all.extras, all.team, all.shift, all.kiosk],
-	revenue: [all.setup, all.shift],
-	housekeeping: [all.shift]
+	revenue: [all.today, all.setup, all.shift],
+	housekeeping: [all.yourRooms, all.shift]
 };
 
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/', '/group', '/calendar', '/inbox', '/rooms', '/guests', '/issues', '/extras', '/lost-and-found']],
+	['hotel', 'Hotel', ['/', '/today', '/group', '/calendar', '/inbox', '/rooms', '/guests', '/issues', '/extras', '/lost-and-found']],
 	['people', 'People', ['/team']],
 	['feedback', 'Reviews and risk', ['/reviews', '/risk']],
 	['admin', 'Money and setup', ['/prices', '/money', '/money/reports', '/setup/channels', '/setup']],
