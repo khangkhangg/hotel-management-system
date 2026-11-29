@@ -9,6 +9,7 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 
 	type Site = {
 		slug: string;
@@ -33,6 +34,8 @@
 	let message = $state('');
 	let ok = $state('');
 	let busy = $state(false);
+	let removing = $state<string | null>(null);
+	let removeOpen = $state(false);
 	// The forms appear once the saved values are in, so typing cannot be overwritten by them.
 	let loaded = $state(false);
 
@@ -163,7 +166,7 @@
 				<li>
 					<img src={`/api/public/${slug}/photos/${p.id}`} alt={p.caption} loading="lazy" />
 					{#if p.caption}<span class="muted">{p.caption}</span>{/if}
-					<Button variant="secondary" disabled={busy} onclick={() => removePhoto(p.id)}>{t('siteContent.removePhoto')}</Button>
+					<Button variant="secondary" disabled={busy} onclick={() => ((removing = p.id), (removeOpen = true))}>{t('siteContent.removePhoto')}</Button>
 				</li>
 			{/each}
 		</ul>
@@ -175,6 +178,13 @@
 	</label>
 </section>
 
+<Dialog title={t('siteContent.removeTitle')} bind:open={removeOpen}>
+<p class="muted">{t('siteContent.removeHelp')}</p>
+{#snippet actions()}
+<Button variant="quiet" onclick={() => (removeOpen = false)}>{t('siteContent.keepPhoto')}</Button>
+<Button onclick={() => { removeOpen = false; if (removing) removePhoto(removing); }}>{t('siteContent.removeConfirm')}</Button>
+{/snippet}
+</Dialog>
 {/if}
 
 <style>

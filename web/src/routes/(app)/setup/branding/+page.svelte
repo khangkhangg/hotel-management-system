@@ -8,6 +8,7 @@
 	import Section from '#lib/ui/Section.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 
 	type Site = { slug: string; color: string; logo: string };
@@ -19,6 +20,8 @@
 	let message = $state('');
 	let ok = $state('');
 	let busy = $state(false);
+	let colourOpen = $state(false);
+	let logoOpen = $state(false);
 	// The forms appear once the saved values are in, so typing cannot be overwritten by them.
 	let loaded = $state(false);
 
@@ -61,6 +64,7 @@
 		return run(async () => {
 			await api.put('/api/site/brand', { color });
 			saved = color;
+			colourOpen = false;
 		}, t('branding.saved'));
 	};
 
@@ -97,25 +101,31 @@
 </Section>
 
 <Section title={t('branding.colour')}>
-<form class="stack" onsubmit={save}>
-	<Segmented options={brandPresets.map((p) => ({ id: p.color, label: p.name }))} bind:value={color} />
-	<Field label={t('branding.code')} placeholder="#1F5F4F" bind:value={color} error={!valid ? t('branding.codeHelp') : readable ? undefined : t('branding.tooLight')} />
-	<p class="muted">{t('branding.contrast')}</p>
-	<div class="row">
-		<Button type="submit" disabled={busy || !readable}>{t('common.save')}</Button>
-	</div>
-</form>
+<div class="row"><Button variant="secondary" onclick={() => (colourOpen = true)}>{t('branding.changeColour')}</Button></div>
 </Section>
 
 <Section title={t('branding.logo')}>
-	<p class="muted">{t('branding.logoNote')}</p>
-	<label class="file">
-		<span>{t('branding.chooseLogo')}</span>
-		<input type="file" accept="image/png,image/jpeg,image/webp" onchange={upload} disabled={busy} />
-	</label>
-	{#if logo}<div class="row"><Button variant="secondary" disabled={busy} onclick={remove}>{t('branding.removeLogo')}</Button></div>{/if}
+<p class="muted">{t('branding.logoNote')}</p>
+<div class="row"><Button variant="secondary" onclick={() => (logoOpen = true)}>{t('branding.changeLogo')}</Button></div>
 </Section>
 
+<SidePanel title={t('branding.changeColour')} bind:open={colourOpen}>
+<form id="colour-form" class="stack" onsubmit={save}>
+<Segmented options={brandPresets.map((p) => ({ id: p.color, label: p.name }))} bind:value={color} />
+<Field label={t('branding.code')} placeholder="#1F5F4F" bind:value={color} error={!valid ? t('branding.codeHelp') : readable ? undefined : t('branding.tooLight')} />
+<p class="muted">{t('branding.contrast')}</p>
+</form>
+{#snippet actions()}<Button type="submit" form="colour-form" disabled={busy || !readable}>{t('common.save')}</Button>{/snippet}
+</SidePanel>
+
+<SidePanel title={t('branding.changeLogo')} bind:open={logoOpen}>
+<p class="muted">{t('branding.logoNote')}</p>
+<label class="file">
+<span>{t('branding.chooseLogo')}</span>
+<input type="file" accept="image/png,image/jpeg,image/webp" onchange={upload} disabled={busy} />
+</label>
+{#if logo}<div class="row"><Button variant="secondary" disabled={busy} onclick={remove}>{t('branding.removeLogo')}</Button></div>{/if}
+</SidePanel>
 {/if}
 
 <style>

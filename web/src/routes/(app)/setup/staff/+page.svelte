@@ -41,6 +41,9 @@
 	let sending = $state(false);
 	let confirming = $state<Row | null>(null);
 	let confirmOpen = $state(false);
+	let roleRow = $state<Row | null>(null);
+	let roleOpen = $state(false);
+	let newRole = $state('');
 
 	const isOwner = $derived(session.role === 'owner');
 	const roleOptions = $derived((isOwner ? (['owner', 'manager', 'front_desk', 'revenue', 'housekeeping'] as Role[]) : (['manager', 'front_desk', 'revenue', 'housekeeping'] as Role[])).map((r) => ({ id: r, label: roleLabels[r] })));
@@ -108,6 +111,26 @@
 		}
 	}
 
+	function askRole(row: Row) {
+		roleRow = row;
+		newRole = row.role;
+		roleOpen = true;
+	}
+
+	async function saveRole(event: SubmitEvent) {
+		event.preventDefault();
+		if (!roleRow) return;
+		message = '';
+		try {
+			await api.patch(`/api/staff/${roleRow.id}`, { role: newRole });
+			toasts.show(t('staff.roleChanged', { name: roleRow.name, role: roleLabels[newRole as Role] }));
+			roleOpen = false;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
 	function askDeactivate(row: Row) {
 		confirming = row;
 		confirmOpen = true;
@@ -137,7 +160,10 @@
 					<Button variant="quiet" onclick={() => revoke(row)}>{t('staff.revoke')}</Button>
 				{:else if row.id !== you && (isOwner || row.role !== 'owner')}
 					{#if row.status === 'active'}
-						<Button variant="quiet" onclick={() => act(row, 'reset-sign-in')}>{t('staff.resetSignIn')}</Button>
+						{#if row.role !== 'owner'}
+						<Button variant="quiet" onclick={() => askRole(row)}>{t('staff.changeRole')}</Button>
+					{/if}
+					<Button variant="quiet" onclick={() => act(row, 'reset-sign-in')}>{t('staff.resetSignIn')}</Button>
 						<Button variant="quiet" onclick={() => askDeactivate(row)}>{t('staff.deactivate')}</Button>
 					{:else}
 						<Button variant="quiet" onclick={() => act(row, 'reactivate')}>{t('staff.reactivate')}</Button>
@@ -165,6 +191,16 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (inviteOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" disabled={sending} form="invite-form">{t('staff.sendInvite')}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={t('staff.changeRole')} bind:open={roleOpen}>
+	<form id="role-form" class="stack" onsubmit={saveRole}>
+		<Select label={t('staff.col.role')} options={roleOptions} bind:value={newRole} />
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (roleOpen = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="role-form">{t('staff.saveRole')}</Button>
 	{/snippet}
 </SidePanel>
 
