@@ -10,6 +10,7 @@
 	"guest.departure": "المغادرة",
 	"guest.adults": "البالغون",
 	"guest.children": "الأطفال",
+	"guest.childAge": "عمر الطفل {n}",
 	"guest.search": "عرض الغرف",
 	"guest.select": "اختيار الغرفة",
 	"guest.selected": "تم الاختيار",

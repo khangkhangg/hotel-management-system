@@ -347,3 +347,21 @@ test('a room card says its size, its beds and what is in the room', async ({ pag
 		await sound(page, `room facts at ${width}`);
 	}
 });
+
+test('each child has an age, and a child of 12 or more is priced as an adult', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await page.getByLabel('Arrival').fill(day(10));
+	await page.getByLabel('Departure').fill(day(12));
+	await page.getByLabel('Adults').fill('2');
+	await page.getByLabel('Children').fill('1');
+	const age = page.getByLabel('Age of child 1');
+	await age.fill('5');
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	const price = page.locator('li.card', { hasText: 'Deluxe' }).first().locator('strong').first();
+	const young = await price.textContent();
+	await age.fill('14');
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await expect(price).not.toHaveText(young ?? '');
+	await page.getByLabel('Children').fill('0');
+	await expect(age).toHaveCount(0);
+});

@@ -10,6 +10,7 @@
 	"guest.departure": "প্রস্থান",
 	"guest.adults": "প্রাপ্তবয়স্ক",
 	"guest.children": "শিশু",
+	"guest.childAge": "শিশু {n}-এর বয়স",
 	"guest.search": "কক্ষ দেখান",
 	"guest.select": "কক্ষ বেছে নিন",
 	"guest.selected": "বেছে নেওয়া হয়েছে",

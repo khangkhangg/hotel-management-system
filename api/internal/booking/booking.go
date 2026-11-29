@@ -45,6 +45,7 @@ type RoomRequest struct {
 	To         string    `json:"to"`
 	Adults     int       `json:"adults"`
 	Children   int       `json:"children"`
+	ChildAges  []int     `json:"childAges,omitempty"` // public booking only: read, then folded into Adults and Children
 }
 
 type CreateInput struct {

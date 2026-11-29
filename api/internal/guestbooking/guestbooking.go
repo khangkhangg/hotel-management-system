@@ -455,6 +455,10 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the extras and try again.")
 		return
 	}
+	if !childAges(&in) {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the children's ages and try again.")
+		return
+	}
 	in.Guest = booking.GuestInput{Name: "Quote"}
 	out := struct {
 		Total    int64     `json:"total"`
@@ -500,7 +504,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if !slices.Contains(kinds, in.PaymentKind) || !sane(in) {
+	if !slices.Contains(kinds, in.PaymentKind) || !childAges(&in) || !sane(in) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check your name, email and the dates, then try again.")
 		return
 	}
@@ -994,4 +998,28 @@ func (h *handler) slugs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// childAges folds each room's child ages into the counts the price rule reads: a child of 12 or more is charged as an adult (ruling in docs/specs/wave2/guest-pages.md).
+func childAges(in *bookIn) bool {
+	for i := range in.Rooms {
+		r := &in.Rooms[i]
+		if r.ChildAges == nil {
+			continue
+		}
+		if len(r.ChildAges) != r.Children {
+			return false
+		}
+		for _, age := range r.ChildAges {
+			if age < 0 || age > 17 {
+				return false
+			}
+			if age >= 12 {
+				r.Adults++
+				r.Children--
+			}
+		}
+		r.ChildAges = nil
+	}
+	return true
 }

@@ -10,6 +10,7 @@
 	"guest.departure": "Выезд",
 	"guest.adults": "Взрослые",
 	"guest.children": "Дети",
+	"guest.childAge": "Возраст ребёнка {n}",
 	"guest.search": "Показать номера",
 	"guest.select": "Выбрать номер",
 	"guest.selected": "Выбрано",

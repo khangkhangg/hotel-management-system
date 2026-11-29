@@ -10,6 +10,7 @@
 	"guest.departure": "Departure",
 	"guest.adults": "Adults",
 	"guest.children": "Children",
+	"guest.childAge": "Age of child {n}",
 	"guest.search": "Show rooms",
 	"guest.select": "Select room",
 	"guest.selected": "Selected",

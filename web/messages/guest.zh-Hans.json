@@ -10,6 +10,7 @@
 	"guest.departure": "退房",
 	"guest.adults": "成人",
 	"guest.children": "儿童",
+	"guest.childAge": "第 {n} 位儿童的年龄",
 	"guest.search": "查看房间",
 	"guest.select": "选择房间",
 	"guest.selected": "已选择",

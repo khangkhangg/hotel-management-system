@@ -7,8 +7,8 @@ Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free.
 | State | App today | Gap | Decision |
 | --- | --- | --- | --- |
 | Book, rooms and prices (390, 744, 1280) | Room cards with price and Select | Board adds size, beds, room amenities, "Rooms (1 of 3 free)", the plan name and the "5% less" note | Done here: size, beds and amenities (migration `0320`, in the public API, shown on the card). Not done: "Rooms (1 of 3 free)" and the "5% less" note |
-| Book, change the stay | Arrival, departure, adults, children, promo in one form | Board asks each child's age and the room count | Not done: the API takes no child ages and the child price rule needs the owner. Room count is done, see two rooms |
-| Book, two rooms | One room per booking | Board books 2 rooms of one type | Done here: a Rooms field (1 to 4) of one type, the adults and children shared over the rooms with an adult in each. Not done: the price rule for children |
+| Book, change the stay | Arrival, departure, adults, children, promo in one form | Board asks each child's age and the room count | Done here: one age field per child, sent as `childAges` per room. Ruling: a child of 12 or more is charged as an adult, a younger child at the child rate - the usual hotel cut-off, one line to change in `childAges` (`guestbooking.go`) if the owner wants another age. Room count is done, see two rooms |
+| Book, two rooms | One room per booking | Board books 2 rooms of one type | Done here: a Rooms field (1 to 4) of one type, the adults and children shared over the rooms with an adult in each. Children are priced by the ruling in the change-the-stay row |
 | Book, seller price | Seller link is not read | Board shows "Saigon Tours price", no promo | Not done: task 8 owns seller links and prices |
 | Book, sold out | Waiting list form | Board offers the next free dates | Done here: button "See the next free dates" |
 | Book, last room taken | Message only, old rooms stay | Board shows the message and fresh rooms | Done here: the rooms are searched again, the message is an alert, next dates one tap away |

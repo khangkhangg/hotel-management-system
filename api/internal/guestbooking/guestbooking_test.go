@@ -634,3 +634,23 @@ func TestThePublicPageGivesTheRoomFacts(t *testing.T) {
 	}))
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"sizeM2":28,"beds":"1 king bed","amenities":["Wi-Fi","Air conditioning"]`)
 }
+
+// Ruling: a child of 12 or more is charged as an adult, a younger child at the child rate.
+func TestAChildOfTwelveOrMoreIsChargedAsAnAdult(t *testing.T) {
+	h := newHotel(t, 1)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update room_type set extra_adult_price = 3000, extra_child_price = 1000 where id = $1`, h.rt)
+		return err
+	}))
+	quote := func(ages string) testkit.Reply {
+		body := strings.Replace(h.booking("card", "2026-12-10", "2026-12-12"), `"children":0`, `"children":1,"childAges":`+ages, 1)
+		return h.w.Anon("POST", "/api/public/a1/quote", body)
+	}
+	quote("[5]").Want(t, 200, `"total":22000`)
+	quote("[14]").Want(t, 200, `"total":26000`)
+	quote("[12]").Want(t, 200, `"total":26000`)
+	quote("[11]").Want(t, 200, `"total":22000`)
+	quote("[5,6]").Want(t, 400) // one child, two ages
+	quote("[18]").Want(t, 400)  // an adult is not a child
+	quote("[-1]").Want(t, 400)
+}

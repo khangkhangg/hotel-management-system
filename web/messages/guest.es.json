@@ -10,6 +10,7 @@
 	"guest.departure": "Salida",
 	"guest.adults": "Adultos",
 	"guest.children": "Niños",
+	"guest.childAge": "Edad del niño {n}",
 	"guest.search": "Ver habitaciones",
 	"guest.select": "Elegir habitación",
 	"guest.selected": "Elegida",

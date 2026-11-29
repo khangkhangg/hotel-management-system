@@ -10,6 +10,7 @@
 	"guest.departure": "प्रस्थान",
 	"guest.adults": "वयस्क",
 	"guest.children": "बच्चे",
+	"guest.childAge": "बच्चे {n} की उम्र",
 	"guest.search": "कमरे दिखाएँ",
 	"guest.select": "कमरा चुनें",
 	"guest.selected": "चुना गया",

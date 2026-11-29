@@ -47,6 +47,7 @@
 	let to = $state('');
 	let adults = $state('2');
 	let children = $state('0');
+	let ages = $state<string[]>([]);
 	let quotes = $state<Record<string, Quote>>({});
 	let chosen = $state<{ typeId: string; planId: string } | null>(null);
 	let name = $state('');
@@ -143,7 +144,17 @@
 
 	const nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+rooms) || 1)));
 	const split = $derived(splitGuests(nRooms, +adults || 1, +children || 0));
-	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g })) });
+	const nChildren = $derived(Math.max(0, Math.min(8, Math.floor(+children) || 0)));
+	$effect(() => {
+		while (ages.length < nChildren) ages.push('5');
+		ages.length = nChildren;
+	});
+	// One age per child, handed to the rooms in order; 5 when the box is empty.
+	const roomAges = $derived.by(() => {
+		let used = 0;
+		return (split ?? []).map((g) => Array.from({ length: g.children }, () => +(ages[used++] || 5)));
+	});
+	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g, i) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g, childAges: roomAges[i] })) });
 
 	// Extras change the total, so the quote is asked again with them.
 	async function toggleExtra(id: string) {
@@ -420,6 +431,7 @@
 				<Field label={t('guest.departure')} type="date" bind:value={to} />
 				<Field label={t('guest.adults')} inputmode="numeric" bind:value={adults} />
 				<Field label={t('guest.children')} inputmode="numeric" bind:value={children} />
+				{#each ages as _, i (i)}<Field label={t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={ages[i]} />{/each}
 				<Field label={t('guest.rooms')} inputmode="numeric" bind:value={rooms} />
 				<Field label={t('guest.promo')} bind:value={promo} />
 				<Button type="submit" disabled={busy || nights < 1}>{t('guest.search')}</Button>
