@@ -25,3 +25,29 @@ test('counts say how many of each kind wait, and the total', () => {
 	const items = buildInbox({ threads: [thread('1', 'guest', '2026-11-24T09:00:00Z')], reviews: [review('a', ''), review('d', '')], alerts: [], requests: [request('r', '2026-11-24T06:00:00Z')] });
 	expect(kindCounts(items)).toEqual({ all: 4, message: 1, review: 2, alert: 0, request: 1 });
 });
+
+import { workKey, ownersOf, inView } from './inbox.ts';
+
+const msg = buildInbox({ threads: [thread('r1', 'guest', '2026-11-24T08:00:00Z')], reviews: [], alerts: [], requests: [] })[0];
+const rev = buildInbox({ threads: [], reviews: [review('v1', '')], alerts: [], requests: [] })[0];
+const me = { id: 'u1', name: 'Lan' };
+
+test('an item has the address the work item API uses', () => {
+	expect(workKey(msg)).toBe('chat/r1');
+	expect(workKey(rev)).toBe('review_reply/v1');
+});
+
+test('owners are read from the team groups by address', () => {
+	const owners = ownersOf([{ items: [{ kind: 'chat', id: 'r1', owner: me }, { kind: 'alert', id: 'a', owner: null }] }]);
+	expect(owners).toEqual({ 'chat/r1': me });
+});
+
+test('mine, all and waiting split the queue by who has an item', () => {
+	const owners = { 'chat/r1': me };
+	expect(inView(msg, owners, me.id, 'mine')).toBe(true);
+	expect(inView(rev, owners, me.id, 'mine')).toBe(false);
+	expect(inView(msg, owners, me.id, 'waiting')).toBe(false);
+	expect(inView(rev, owners, me.id, 'waiting')).toBe(true);
+	expect(inView(msg, { 'chat/r1': { id: 'u2', name: 'Jun' } }, me.id, 'mine')).toBe(false);
+	expect(inView(msg, owners, me.id, 'all')).toBe(true);
+});
