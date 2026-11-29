@@ -521,6 +521,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		Reason        string    `json:"reason"`
 		Currency      string    `json:"currency"`
 		Mine          bool      `json:"mine"`
+		Method        string    `json:"method"`
 	}
 	out := struct {
 		Payments       []pay            `json:"payments"`
@@ -576,7 +577,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rs, err := tx.Query(r.Context(),
-			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency, rf.requested_by = $2
+			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency, rf.requested_by = $2, rf.method
 			 from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
 			 where f.property_id = $1 and rf.status = 'pending' order by rf.created_at`, a.PropertyID, a.UserID)
 		if err != nil {
@@ -585,7 +586,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		defer rs.Close()
 		for rs.Next() {
 			var x waiting
-			if err := rs.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Amount, &x.Reason, &x.Currency, &x.Mine); err != nil {
+			if err := rs.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Amount, &x.Reason, &x.Currency, &x.Mine, &x.Method); err != nil {
 				return err
 			}
 			out.PendingRefunds = append(out.PendingRefunds, x)
