@@ -56,7 +56,8 @@
 	let wait = $state(0);
 	let message = $state('');
 	let confirming = $state(false);
-	let panel = $state<'' | 'dates' | 'chat'>('');
+	let panel = $state<'' | 'dates' | 'chat' | 'extras'>('');
+	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
 	let busy = $state(false);
 
 	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
@@ -74,8 +75,8 @@
 		document.documentElement.lang = locale;
 		document.documentElement.dir = direction(locale);
 		api
-			.get<{ legal: NonNullable<typeof legal> }>(`/api/public/${slug}`)
-			.then((i) => (legal = i.legal))
+			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras }>(`/api/public/${slug}`)
+			.then((i) => { legal = i.legal; extras = i.extras; })
 			.catch(() => undefined);
 	});
 	$effect(() => {
@@ -103,6 +104,19 @@
 	async function resend() {
 		await api.post(`/api/manage/${token}/resend`);
 		message = t('manage.resent');
+	}
+
+	async function addExtra(x: (typeof extras)[number]) {
+		busy = true;
+		try {
+			await api.post(`/api/manage/${token}/extras`, { id: x.id, quantity: 1 });
+			panel = '';
+			message = t('manage.extras.added', { name: x.name });
+			load();
+		} catch {
+			message = t('guest.error.generic');
+		}
+		busy = false;
 	}
 
 	async function cancel() {
@@ -185,6 +199,18 @@
 			{/if}
 			{#if view.cancellable}
 				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
+			{#if extras.length}
+				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
+				{#if panel === 'extras'}
+					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
+						<ul class="stack">
+							{#each extras as x (x.id)}
+								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
+							{/each}
+						</ul>
+					</SidePanel>
+				{/if}
+			{/if}
 			{#if panel === 'dates'}
 				<SidePanel title={t('manage.dates.title')} open onclose={() => (panel = '')}>
 					<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />

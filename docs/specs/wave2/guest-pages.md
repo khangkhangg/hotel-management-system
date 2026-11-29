@@ -30,7 +30,7 @@ Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free.
 | Manage, cancel (card, transfer) | Inline confirm with the refund or fee | Board uses a dialog | Done here: a dialog that shows the refund or fee, with "Yes, cancel my booking" and "Keep my booking" |
 | Manage, cancelled | Message with the refund | None | Exists |
 | Manage, change dates | Form in the page | Board uses a side panel | Done here: a "Change dates" button opens the form in a side panel, which closes after sending |
-| Manage, add to your stay | None | Board lets the guest add extras | Not done: needs a guest extras endpoint |
+| Manage, add to your stay | None | Board lets the guest add extras | Done here: `POST /api/manage/{token}/extras` (1 to 10 of a website extra, only while the booking is pending, confirmed or checked in) and an "Add to your stay" side panel |
 | Manage, messages | Chat in the page | Board uses a panel | Done here: a "Messages" button opens the chat in a side panel |
 | Manage, check in online | `CheckInOnline` form | None | Exists |
 | Manage, after the stay | Review form | None | Exists |

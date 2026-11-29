@@ -365,3 +365,21 @@ test('each child has an age, and a child of 12 or more is priced as an adult', a
 	await page.getByLabel('Children').fill('0');
 	await expect(age).toHaveCount(0);
 });
+
+test('a guest adds an extra to the stay from Manage and the bill goes up', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'POST', '/api/extras', { name: 'Airport pickup', kind: 'service', unit: 'each', price: 2500 })).status).toBe(201);
+	await page.context().clearCookies();
+	await openManage(page);
+	const owed = await page.getByText(/Still to pay/).first().textContent();
+	await page.getByRole('button', { name: 'Add to your stay' }).click();
+	const panel = page.getByRole('dialog', { name: 'Add to your stay' });
+	await panel.getByRole('button', { name: 'Add Airport pickup' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page.getByText('Airport pickup is on your stay.')).toBeVisible();
+	await expect(page.getByText(/Still to pay/).first()).not.toHaveText(owed ?? '');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `manage extras at ${width}`);
+	}
+});
