@@ -270,3 +270,25 @@ func TestInvoiceReissueKeepsOriginal(t *testing.T) {
 	}
 	h.desk.Do("GET", "/api/invoices?status=fixed", &h.prop, "").Want(t, 200, old.ID)
 }
+
+func TestARefusedInvoiceIsListedUntilItIsIssued(t *testing.T) {
+	h := newHotel(t, &flaky{fails: 1})
+	h.setSeller(t)
+	f := h.folioOf(t, "Mai Pham")
+	h.pay(t, f, 20000)
+	h.desk.Do("POST", "/api/folios/"+f+"/invoice", &h.prop, buyer).Want(t, 502)
+	list := func() []invoice {
+		var out []invoice
+		must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/invoices?status=refused", &h.prop, "").Want(t, 200).Body), &out))
+		return out
+	}
+	if l := list(); len(l) != 1 || l[0].Number != 0 || l[0].Status != "refused" || l[0].Total != 20000 {
+		t.Fatalf("refused = %+v", l)
+	}
+	if inv := h.issue(t, f); inv.Number != 1 {
+		t.Fatalf("%+v", inv)
+	}
+	if l := list(); len(l) != 0 {
+		t.Fatalf("a refused invoice stays listed after the fix: %+v", l)
+	}
+}
