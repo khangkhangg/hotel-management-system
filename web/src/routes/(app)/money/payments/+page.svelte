@@ -12,6 +12,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -69,6 +70,40 @@
 			takeError = errorText(e);
 		}
 	}
+	// A bank transfer the hotel is waiting for. It starts as the balance, due tomorrow, and a payment whose note holds the reference settles it.
+	let expecting = $state(false);
+	let expectStay = $state('');
+	let expectAmount = $state('');
+	let expectRef = $state('');
+	let expectDue = $state('');
+	let expectError = $state('');
+	const expectFor = $derived(dueStays.find((x) => x.id === expectStay));
+	const expectCents = $derived(expectFor ? parseMoney(expectAmount, expectFor.currency) : null);
+	const expectWhy = $derived(expectCents === null ? t('panel.badAmount') : !expectRef.trim() ? t('payments.expectWhy') : !expectDue ? t('payments.expectWhyDue') : '');
+
+	function openExpect() {
+		expectStay = dueStays[0].id;
+		expectRef = expectError = '';
+		expectDue = addDays(today, 1);
+		expecting = true;
+	}
+
+	$effect(() => {
+		if (expectFor) expectAmount = plainAmount(expectFor.balance ?? 0, expectFor.currency);
+	});
+
+	async function addTransfer() {
+		if (!expectFor || expectCents === null || expectWhy) return;
+		try {
+			await api.post(`/api/reservations/${expectFor.reservationId}/expected-transfer`, { amount: expectCents, reference: expectRef.trim(), due: expectDue });
+			expecting = false;
+			toasts.show(t('payments.expectSaved'));
+			await load();
+		} catch (e) {
+			expectError = errorText(e);
+		}
+	}
+
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
 	const methodChoices = Object.entries(methodWords).map(([id, label]) => ({ id, label }));
 	const currency = $derived(data.payments[0]?.currency ?? 'USD');
@@ -138,7 +173,7 @@
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')}>
-	{#snippet primary()}{#if dueStays.length}<Button onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if dueStays.length}<Button variant="secondary" onclick={openExpect}>{t('payments.expect')}</Button><Button onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
 </PageHeader>
 
 <Dialog title={t('panel.takePayment')} bind:open={taking}>
@@ -151,6 +186,18 @@
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
 </Dialog>
+
+<SidePanel title={t('payments.expectTitle')} bind:open={expecting} dirty={expectRef !== ''}>
+	<form id="expect-form" class="take" onsubmit={(e) => (e.preventDefault(), addTransfer())}>
+		<Choice label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} value={expectStay} onchange={(id) => (expectStay = id)} />
+		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" />
+		<Field label={t('payments.reference')} bind:value={expectRef} />
+		<Field label={t('payments.due')} type="date" bind:value={expectDue} />
+		{#if expectFor && expectCents !== null && expectRef.trim()}<p class="muted">{t('payments.expectEffect', { reference: expectRef.trim(), amount: formatMoney(expectCents, expectFor.currency), guest: expectFor.guestName, due: expectDue ? formatDay(expectDue) : '' })}</p>{/if}
+		{#if expectError}<p class="notice danger" role="alert">{expectError}</p>{/if}
+	</form>
+	{#snippet actions()}{#if expectWhy}<p class="muted">{expectWhy}</p>{/if}<Button type="submit" form="expect-form" disabled={!!expectWhy}>{t('payments.expectAdd')}</Button>{/snippet}
+</SidePanel>
 
 
 <div class="range">
