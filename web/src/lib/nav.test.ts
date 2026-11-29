@@ -40,8 +40,8 @@ describe('more', () => {
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
 		expect(more('front_desk')).toEqual(['Money', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
-		expect(more('revenue')).toEqual(['Setup', 'My shift']);
-		expect(more('housekeeping')).toEqual(['My shift']);
+		expect(more('revenue')).toEqual(['Today', 'Setup', 'My shift']);
+		expect(more('housekeeping')).toEqual(['Your rooms', 'My shift']);
 	});
 
 	test('a screen is never in a role menu and in its More at once', () => {
@@ -180,6 +180,10 @@ describe('allowed', () => {
 });
 
 describe('home and milestones', () => {
+	test('housekeeping and revenue open their own Today from More', () => {
+		for (const role of ['housekeeping', 'revenue'] as Role[]) expect(allowed(role, '/today'), role).toBe(true);
+	});
+
 	test('home is the first menu item', () => {
 		expect(homeFor('owner')).toBe('/today');
 		expect(homeFor('front_desk')).toBe('/today');
