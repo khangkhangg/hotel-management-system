@@ -11,6 +11,7 @@
 
 	let kinds = $state<Kind[]>([]);
 	let message = $state('');
+	let slug = $state('');
 	let loaded = $state(false);
 	let saved = $state('');
 
@@ -18,6 +19,7 @@
 		try {
 			message = '';
 			kinds = (await api.get<(Omit<Kind, 'holdHours'> & { holdHours: number })[]>('/api/payment-types')).map((k) => ({ ...k, holdHours: String(k.holdHours) }));
+			slug = (await api.get<{ slug: string }>('/api/site')).slug;
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -42,7 +44,9 @@
 
 <svelte:head><title>{t('site.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('site.title')} note={t('site.note')} />
+<PageHeader title={t('site.title')} note={t('site.note')}>
+{#snippet primary()}{#if slug}<Button variant="secondary" href={`/book/${slug}`}>{t('siteContent.preview')}</Button>{/if}{/snippet}
+</PageHeader>
 <LoadState {loaded} {message} what={t('site.title')} onretry={load} />
 
 <ul class="types">

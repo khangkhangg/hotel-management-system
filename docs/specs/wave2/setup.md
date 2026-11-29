@@ -15,7 +15,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 | Activity (14) | `setup/activity` | Filters, detail panel, manager view, error, no-access | Open: not reached in this pass |
 | Rate plans (18) | `prices/plans`, `setup/chain-plans` | Chain plans, contract, stop dialog, phone and tablet layouts | Done in part: a plan opens a contract panel (cancellation, fee, meals) with Add to this property. Open: stop dialog, because the API has no way to stop a chain plan |
 | Site content (12) | `setup/site-content` | Languages, photos, draft and edit panels, right-to-left | Done in part: removing a photo asks first in a dialog that names the effect. Languages, draft note and right-to-left text already worked. Edit panels not built |
-| Mini-site (10) | `booking-site` | Owner view, legal and photo panels, machine draft, footer, right-to-left | Open: not reached in this pass |
+| Mini-site (10) | `booking-site` | Owner view, legal and photo panels, machine draft, footer, right-to-left | Done in part: the owner opens the live booking site from the screen. Open: legal and photo panels, machine draft and footer, because they need new API fields |
 
 Ruling: role change opens in a side panel, not a dialog - a form with one field belongs in a panel under `design-system.md` (Form rule 1) and dialogs are for decisions only.
 
