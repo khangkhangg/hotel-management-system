@@ -321,6 +321,11 @@ func TestThePaymentsListShowsTodaysTakingsAndWaitingRefunds(t *testing.T) {
 	if len(out.Payments) != 1 || out.Payments[0].Amount != 8000 || out.Payments[0].GuestName != "Mai Pham" || len(out.PendingRefunds) != 1 || out.PendingRefunds[0].Amount != 6500 || out.Totals["cash"] != 8000 {
 		t.Fatalf("%s", body)
 	}
+	// Only the person who asked can withdraw a request, so the list says whose it is.
+	if !strings.Contains(body, `"mine":true`) {
+		t.Fatalf("the requester does not see the request as theirs: %s", body)
+	}
+	h.mgr.Do("GET", "/api/payments?from=2026-11-23&to=2026-11-24", &h.prop, "").Want(t, 200, `"mine":false`)
 	h.desk.Do("GET", "/api/payments?from=2026-11-24&to=2026-11-25", &h.prop, "").Want(t, 200, `"payments":[]`)
 	h.desk.Do("GET", "/api/payments?from=2026-11-25&to=2026-11-24", &h.prop, "").Want(t, 400)
 	rev := h.w.Member(h.w.OrgA, &h.prop, "revenue")

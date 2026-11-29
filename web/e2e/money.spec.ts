@@ -43,7 +43,20 @@ test('a fixed invoice stays in the list and says what replaced it', async ({ pag
 	await expect(page.getByRole('row', { name: /000001/ })).toContainText('Fixed');
 	await page.getByRole('row', { name: /000001/ }).getByRole('button').first().click();
 	await expect(page.getByText('Replaced by invoice 000002')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Fix invoice' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Fix invoice' })).toHaveCount(0);
+});
+
+test('an invoice row opens a side panel with its facts and the fix action', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.route(/\/api\/invoices\?/, (r) => r.fulfill({ json: [invoice({})] }));
+	await page.route(/\/api\/invoices\/i1$/, (r) => r.fulfill({ json: invoice({}) }));
+	await page.goto('/money/invoices');
+	await page.getByRole('row', { name: /000001/ }).getByRole('button').first().click();
+	const panel = page.getByRole('dialog');
+	await expect(panel).toContainText('Kara Smith');
+	await expect(panel).toContainText('Total');
+	await panel.getByRole('link', { name: 'Fix invoice' }).click();
+	await expect(page).toHaveURL(/\/money\/invoices\/i1\/print/);
 });
 
 test('a manager fixes the buyer on an issued invoice', async ({ page }) => {

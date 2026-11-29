@@ -21,15 +21,17 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 | End of day and Payments | Same total for one range | Fixed, Go test |
 | Invoices | Fixed status, filter, "Replaced by" on print, Fix invoice panel | Done, Go and Playwright |
 | All four tabs | Error state with Try again | Playwright |
+| Payments | Take payment dialog from the tab, amount starts as the balance | Done, Playwright |
+| Payments | Withdraw on a refund request the person made (`mine` on the list) | Done, Go and Playwright |
+| Invoices | Side panel on the list with facts and Fix invoice | Done, Playwright |
 
-## Not built (needs the owner's call or more work)
+## Open (needs the owner's call or more work)
 
-| Board state | Gap |
-| --- | --- |
-| Payments: take payment dialog, Waiting for money, transfer matching, Still to collect | The page has the day list, tiles and refunds only. Needs bank transfer matching and held-booking data. |
-| Payments: refund rows with way back and Withdraw | Refund choice of method is not shown. |
-| End of day: blind count and handover per shift, shift table, 14-day history, "Before you close" list | Needs per-shift counts (new tables). One count per day today. |
-| End of day: float in expected cash | Expected cash is cash taken less cash refunds, with no float. |
-| Invoices: Refused by the provider list, Needs an invoice list, fix-and-send-again for refused | A refused attempt leaves no record by design (no number gap). Needs a stored refused state. |
-| Invoices: side panel on the list | The detail is the print page. |
-| Payouts: all states | Not touched, existing page and tests pass. |
+| Board state | Gap | Options and recommendation |
+| --- | --- | --- |
+| Payments: Waiting for money, transfer matching | No record of an expected bank transfer, so nothing to match | A: add `expected_transfer` (reservation, amount, reference, due) and match by reference. B: match on payment note only. Recommend A. Open |
+| Payments: refund rows with way back | Refund has no method | A: store the original payment method on the refund. B: let the approver choose. Recommend A, cash back to cash. Open |
+| End of day: blind count, handover, shift table, 14-day history | One count per day today | Minimal: table `shift_count(day, shift, counted_by, counted, expected_hidden_until_saved)`. Needs the shift definition from Setup first. Open |
+| End of day: float in expected cash | Expected cash has no float | A: one float per property in Setup. B: per shift count. Recommend A. Open |
+| Invoices: Refused by the provider list, fix and send again | A refused attempt leaves no record by design | A: store a `refused` invoice row without a number, numbered only on success. B: log only. Recommend A. Open |
+| Payouts: all states | Not touched, existing page and tests pass | Open |

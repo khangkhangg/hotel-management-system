@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { api, errorText } from '#lib/api.ts';
+		import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
@@ -28,6 +27,20 @@
 	let message = $state('');
 	let sellerOpen = $state(false);
 	let saving = $state(false);
+	type Detail = Row & { replacedBy: number; voidReason: string };
+	let shown = $state<Detail | null>(null);
+	let shownOpen = $state(false);
+	const canFix = $derived(shown?.status === 'issued' && (session.effectiveRole === 'owner' || session.effectiveRole === 'manager'));
+
+	async function show(r: Row) {
+		message = '';
+		try {
+			shown = await api.get<Detail>(`/api/invoices/${r.id}`);
+			shownOpen = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 	let seller = $state({ legalName: '', taxCode: '', address: '', vatPercent: '8' });
 
 	const canConfigure = $derived(session.effectiveRole === 'owner');
@@ -105,7 +118,7 @@
 <LoadState {loaded} {message} what={t('invoices.title')} onretry={load} />
 
 {#if loaded}
-	<DataTable label={t('invoices.title')} {rows} {columns} rowKey={(r) => r.id} onopen={(r) => goto(`/money/invoices/${r.id}/print`)}>
+	<DataTable label={t('invoices.title')} {rows} {columns} rowKey={(r) => r.id} onopen={show}>
 		{#snippet cell(row, column)}
 			{#if column.id === 'status'}<StatusBadge tone={row.status === 'issued' ? 'success' : 'neutral'}>{column.value(row)}</StatusBadge>{:else}{column.value(row)}{/if}
 		{/snippet}
@@ -114,6 +127,26 @@
 		{/snippet}
 	</DataTable>
 {/if}
+
+<SidePanel title={shown ? t('invoices.panelTitle', { number: String(shown.number).padStart(6, '0') }) : ''} bind:open={shownOpen}>
+	{#if shown}
+		<dl class="facts">
+			<dt>{t('invoices.col.status')}</dt><dd>{t(`invoices.status.${shown.status}`)}</dd>
+			<dt>{t('invoices.col.buyer')}</dt><dd>{shown.buyerName}</dd>
+			<dt>{t('invoices.col.stay')}</dt><dd>{shown.code}</dd>
+			<dt>{t('invoices.col.issued')}</dt><dd>{formatDay(shown.issuedAt.slice(0, 10))}</dd>
+			<dt>{t('invoices.col.total')}</dt><dd>{formatMoney(shown.total, shown.currency)}</dd>
+		</dl>
+		{#if shown.status === 'fixed'}<p class="muted">{t('invoices.replacedBy', { number: String(shown.replacedBy).padStart(6, '0') })}</p>{/if}
+		{#if shown.status === 'voided'}<p class="muted">{t('invoices.voidReason', { reason: shown.voidReason })}</p>{/if}
+	{/if}
+	{#snippet actions()}
+		{#if shown}
+			<Button href="/money/invoices/{shown.id}/print">{t('invoices.openPrint')}</Button>
+			{#if canFix}<Button href="/money/invoices/{shown.id}/print" variant="secondary">{t('invoices.fix')}</Button>{/if}
+		{/if}
+	{/snippet}
+</SidePanel>
 
 <SidePanel title={t('invoices.seller')} bind:open={sellerOpen}>
 	<form id="seller-form" class="form" onsubmit={saveSeller}>
@@ -135,6 +168,18 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: var(--label-width) 1fr;
+		gap: var(--space-1) var(--gap-group);
+		margin: 0;
+	}
+	.facts dt {
+		color: var(--color-text-muted);
+	}
+	.facts dd {
+		margin: 0;
 	}
 	.form {
 		display: flex;
