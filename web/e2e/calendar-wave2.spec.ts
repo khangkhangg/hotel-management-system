@@ -74,3 +74,19 @@ test('on a phone the filters open from one Filters button', async ({ page }) => 
 	await sheet.getByRole('button', { name: 'Close' }).click();
 	await expect(page.getByText(/^0 of \d+ stays match/)).toBeVisible();
 });
+
+test('a room is blocked from the calendar and shows as a bar until the work is closed', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/calendar');
+	await page.getByRole('button', { name: 'Block a room' }).click();
+	const panel = page.getByRole('dialog', { name: 'Block a room' });
+	await panel.getByLabel('Room').selectOption({ index: 0 });
+	const day = (n: number) => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+	await panel.getByLabel('First night').fill(day(10));
+	await panel.getByLabel('Open again on').fill(day(11));
+	await panel.getByLabel('Reason').fill('Ceiling leak e2e');
+	await panel.getByRole('button', { name: 'Block room' }).click();
+	await expect(panel).toHaveCount(0);
+	await expect(page.getByText('Blocked: Ceiling leak e2e')).toBeVisible();
+});

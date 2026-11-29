@@ -5,7 +5,7 @@
 	import { formatMoney } from './money.ts';
 	import HoverCard from '#lib/ui/HoverCard.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import type { Room, Stay } from './types.ts';
+	import type { Block, Room, Stay } from './types.ts';
 
 	type Props = {
 		days: string[];
@@ -15,6 +15,8 @@
 		unread: string[];
 		/** Free rooms per night, from every stay, so a filter on the board does not change them. */
 		free?: number[];
+		/** Open maintenance blocks: the room cannot be sold on these nights. */
+		blocks?: Block[];
 		onpick: (stay: Stay) => void;
 		onday: (date: string) => void;
 		/** Free nights were dragged across (or one was clicked) in a room's row. */
@@ -22,7 +24,7 @@
 		/** A stay was dropped on new dates or another room, or moved with the keyboard. */
 		onchange: (stay: Stay, span: Span, roomId: string) => void;
 	};
-	let { days, rooms, stays, today, unread, free, onpick, onday, onbook, onchange }: Props = $props();
+	let { days, rooms, stays, today, unread, free, blocks = [], onpick, onday, onbook, onchange }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
@@ -155,7 +157,11 @@
 						<!-- svelte-ignore a11y_no_static_element_interactions -- booking by pointer is a shortcut; the day buttons and New booking do the same by keyboard -->
 						<div class="cell" class:today={d === today} style="grid-column: {i + 2}" onpointerdown={(e) => startCreate(e, room.id, i)}></div>
 					{/each}
-					{#each byRoom[room.id] ?? [] as { s, p } (s.id)}
+					{#each blocks.filter((b) => b.roomId === room.id) as b (b.id)}
+					{@const bp = overlapColumns(days, b.from, b.to)}
+					{#if bp}<div class="slot" style="grid-column: {bp.start + 2} / span {bp.span}"><div class="block">{t('calendar.blocked', { reason: b.reason })}</div></div>{/if}
+				{/each}
+				{#each byRoom[room.id] ?? [] as { s, p } (s.id)}
 						{#if p}
 							<div class="slot" style="grid-column: {p.start + 2} / span {p.span}">
 								<HoverCard
@@ -285,6 +291,20 @@
 		background: var(--color-surface-muted);
 		font: var(--font-label);
 		color: var(--color-text-subtle);
+	}
+	.block {
+		flex: 1;
+		min-inline-size: 0;
+		display: flex;
+		align-items: center;
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-sm);
+		background: var(--color-status-neutral-bg);
+		color: var(--color-status-neutral-fg);
+		font: var(--font-caption);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.slot {
 		grid-row: 1;

@@ -18,6 +18,9 @@
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -41,7 +44,7 @@
 	const panelId = $derived(page.url.searchParams.get('reservation'));
 	let filter = $state<StayFilter>({});
 	const shownStays = $derived(filterStays(data.stays, filter));
-	const free = $derived(freePerNight(data.stays, data.rooms, days));
+	const free = $derived(freePerNight(data.stays, data.rooms, days, data.blocks));
 	const unassigned = $derived(data.stays.filter((s) => s.roomId === null && (s.status === 'confirmed' || s.status === 'pending')));
 	// Dragging needs a mouse: below the desktop width the screen is a list of one day.
 	const desktop = window.matchMedia('(min-width: 1024px)');
@@ -93,6 +96,27 @@
 	}
 
 	// A stay dragged to new dates or another room, or moved with the keyboard. The server checks the nights, the rules and the room.
+	// A block is a maintenance ticket with dates. Ruling: only a manager or owner opens one, and a stay already in those nights is named, never moved.
+	const canBlock = $derived(session.effectiveRole === 'manager' || session.effectiveRole === 'owner');
+	let blocking = $state(false);
+	let blockForm = $state({ roomId: '', from: '', to: '', reason: '' });
+	let blockError = $state('');
+	function openBlock() {
+		blockForm = { roomId: data.rooms[0]?.id ?? '', from: today, to: addDays(today, 1), reason: '' };
+		blockError = '';
+		blocking = true;
+	}
+	async function saveBlock() {
+		try {
+			const r = await api.post<{ clashes: string[] }>('/api/maintenance-tickets', { roomId: blockForm.roomId, description: blockForm.reason, blocksFrom: blockForm.from, blocksTo: blockForm.to });
+			blocking = false;
+			const names = data.stays.filter((s) => r.clashes.includes(s.reservationId)).map((s) => s.guestName);
+			if (names.length) message = t('calendar.blockClash', { guests: names.join(', ') });
+			await load();
+		} catch (e) {
+			blockError = errorText(e);
+		}
+	}
 	let pending = $state<{ s: Stay; span: Span; roomId: string } | null>(null);
 	async function change(s: Stay, span: Span, roomId: string, undoing = false, confirmed = false) {
 		if (!undoing && !confirmed && changesRoomType(data.rooms, s, roomId)) {
@@ -122,6 +146,7 @@
 		{/if}
 	{/snippet}
 	{#snippet primary()}
+		{#if canBlock}<Button variant="secondary" onclick={openBlock}>{t('calendar.block')}</Button>{/if}
 		{#if canBook}<Button icon="plus" onclick={() => newBooking(today)}>{t('booking.new')}</Button>{/if}
 	{/snippet}
 </PageHeader>
@@ -160,9 +185,19 @@
 	<!-- Only once the list has its rows, so the tray does not jump down when they arrive. -->
 	{#if loaded}{@render tray()}{/if}
 {:else}
-	<CalendarGrid {days} {free} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
+	<CalendarGrid {days} {free} blocks={data.blocks} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
 {/if}
+
+<SidePanel title={t('calendar.block')} bind:open={blocking} dirty={blockForm.reason.trim() !== ''}>
+	<Select label={t('calendar.blockRoom')} options={data.rooms.map((r) => ({ id: r.id, label: r.number }))} bind:value={blockForm.roomId} />
+	<Field label={t('calendar.blockFrom')} type="date" bind:value={blockForm.from} />
+	<Field label={t('calendar.blockTo')} type="date" bind:value={blockForm.to} />
+	<Field label={t('calendar.blockReason')} bind:value={blockForm.reason} error={blockError || undefined} />
+	{#snippet actions()}
+		<Button disabled={!blockForm.reason.trim() || blockForm.to <= blockForm.from} onclick={saveBlock}>{t('calendar.blockSave')}</Button>
+	{/snippet}
+</SidePanel>
 
 {#if pending}
 	{@const p = pending}

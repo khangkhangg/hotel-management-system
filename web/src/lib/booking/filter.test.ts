@@ -34,6 +34,14 @@ describe('freePerNight', () => {
 	});
 });
 
+describe('freePerNight with blocks', () => {
+	test('a blocked room is not free on its blocked nights only', () => {
+		const rooms = [room('a', 'std'), room('b', 'std')];
+		const blocks = [{ id: 't', roomId: 'a', from: '2026-11-28', to: '2026-11-29', reason: 'Leak' }];
+		expect(freePerNight([], rooms, ['2026-11-27', '2026-11-28', '2026-11-29'], blocks)).toEqual([2, 1, 2]);
+	});
+});
+
 describe('changesRoomType', () => {
 	const rooms = [room('a', 'std'), room('b', 'std'), room('c', 'dlx')];
 	test('moving to a room of another type changes the rate, so it needs a confirm', () => {
