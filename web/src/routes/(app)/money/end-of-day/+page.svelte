@@ -97,6 +97,42 @@
 		}
 	}
 
+	type ShiftRow = { day: string; shift: string; opening: number; expected: number; counted: number; note: string; countedBy: string };
+	let shifts = $state<ShiftRow[]>([]);
+	let shift = $state('');
+	let shiftCash = $state('');
+	let shiftNote = $state('');
+	let shiftMessage = $state('');
+	const shiftAmount = $derived.by(() => {
+		const text = shiftCash.trim();
+		return /^\d+$/.test(text) ? Number(text) : null;
+	});
+	async function loadShifts() {
+		try {
+			shifts = await api.get<ShiftRow[]>('/api/end-of-day/shift-counts');
+		} catch {
+			shifts = [];
+		}
+	}
+	async function saveShift(e: SubmitEvent) {
+		e.preventDefault();
+		shiftMessage = '';
+		try {
+			await api.post('/api/end-of-day/shift-count', { day, shift: shift.trim(), counted: shiftAmount, note: shiftNote.trim() });
+			shift = shiftCash = shiftNote = '';
+			toasts.show(t('endOfDay.shiftSaved'));
+			await Promise.all([loadShifts(), load()]);
+		} catch (err) {
+			shiftMessage = errorText(err);
+		}
+	}
+	$effect(() => void loadShifts());
+	const shiftColumns = [
+		{ id: 'shift', label: t('endOfDay.shift'), value: (s: ShiftRow) => `${s.day} ${s.shift}`, priority: 'main' as const },
+		{ id: 'opening', label: t('endOfDay.opening'), value: (s: ShiftRow) => money(s.opening), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'expected', label: t('endOfDay.expected'), value: (s: ShiftRow) => money(s.expected), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'counted', label: t('endOfDay.counted'), value: (s: ShiftRow) => money(s.counted), priority: 'status' as const, align: 'end' as const }
+	];
 	const personColumns = [
 		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => p.name || '-', priority: 'main' as const },
 		{ id: 'count', label: t('endOfDay.count'), value: (p: Person) => (p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })), priority: 'detail' as const, align: 'end' as const },
@@ -176,6 +212,20 @@
 		{/if}
 	</Section>
 {/if}
+
+	<Section title={t('endOfDay.shiftTitle')} note={t('endOfDay.shiftNote')}>
+		<form class="count" onsubmit={saveShift}>
+			<Field label={t('endOfDay.shiftStart')} placeholder="06:00" bind:value={shift} />
+			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" bind:value={shiftCash} />
+			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} />
+			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
+			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())}>{t('endOfDay.shiftSave')}</Button></div>
+		</form>
+		<DataTable flush label={t('endOfDay.shiftTitle')} rows={shifts} columns={shiftColumns} rowKey={(s) => s.day + s.shift}>
+			{#snippet cell(s, column)}{column.value(s)}{/snippet}
+			{#snippet empty()}<p class="muted">{t('endOfDay.shiftNone')}</p>{/snippet}
+		</DataTable>
+	</Section>
 
 <SidePanel title={t('endOfDay.reopenTitle', { day: formatDay(day) })} bind:open={reopening}>
 	<form id="reopen-form" class="panel" onsubmit={reopen}>
