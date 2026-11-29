@@ -18,7 +18,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import TicketPhoto from '#lib/housekeeping/TicketPhoto.svelte';
 
-	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string; hasPhoto: boolean };
+	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string; hasPhoto: boolean; askedBy: string; stoppedBy: string; escalated: boolean; waitingMin: number };
 
 	let tickets = $state<Ticket[]>([]);
 	let rooms = $state<Room[]>([]);
@@ -49,6 +49,16 @@
 			message = errorText(e);
 		}
 	}
+	// Nobody took it in for 30 minutes, so it comes to the owner.
+	const waiting = $derived(session.effectiveRole === 'owner' ? tickets.filter((x) => x.escalated) : []);
+	async function takeIn(ticket: Ticket) {
+		try {
+			await api.patch(`/api/maintenance-tickets/${ticket.id}`, { status: 'in_progress', expected: ticket.status });
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 	const canWrite = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager' || session.effectiveRole === 'housekeeping');
 
 	const columns = [
@@ -56,7 +66,7 @@
 		{ id: 'problem', label: t('issues.problem'), value: (x: Ticket) => `${x.description}${x.resolution ? ` — ${x.resolution}` : ''}`, priority: 'detail' as const },
 		{ id: 'photo', label: t('issues.photo'), value: (x: Ticket) => (x.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (x: Ticket) => word(x.status), priority: 'status' as const },
-		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? t('issues.stoppedTonight') : x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
+		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const word = (v: string) => {
@@ -133,10 +143,24 @@
 <LoadState {loaded} {message} what={t('issues.title')} onretry={load} />
 
 {#if loaded}
+	{#if waiting.length}
+		<section class="waiting" aria-labelledby="waiting-title">
+			<h2 id="waiting-title">{t('issues.waitingTitle')}</h2>
+			<ul>
+				{#each waiting as x (x.id)}
+					<li>
+						<span><strong>{x.roomNumber}</strong> {x.description}<br /><span class="muted">{t('issues.waitingBody', { who: x.askedBy, n: x.waitingMin })}</span></span>
+						<Button variant="secondary" onclick={() => takeIn(x)}>{t('issues.takeIn')}<span class="visually-hidden"> {x.roomNumber}</span></Button>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 	<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id}>
 		{#snippet cell(ticket, column)}
 			{#if column.id === 'status'}
 				<StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
+				{#if ticket.escalated}<StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}
 			{:else if column.id === 'photo'}
 				{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{/if}
 			{:else if column.id === 'room'}
@@ -194,6 +218,38 @@ t			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button varia
 		flex-direction: column;
 		gap: var(--space-1);
 		font: var(--font-label);
+	}
+	.waiting {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		padding: var(--pad-control-x);
+		margin-block-end: var(--gap-section);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+	}
+	.waiting h2 {
+		margin: 0;
+		font: var(--font-heading);
+	}
+	.waiting ul {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.waiting li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
+	.muted {
+		color: var(--color-text-muted);
 	}
 	.pair {
 		display: grid;

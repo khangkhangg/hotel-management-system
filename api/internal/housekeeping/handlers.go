@@ -272,9 +272,14 @@ type ticketOut struct {
 	Resolution  string    `json:"resolution"`
 	CreatedAt   time.Time `json:"createdAt"`
 	HasPhoto    bool      `json:"hasPhoto"`
+	AskedBy     string    `json:"askedBy"`
+	StoppedBy   string    `json:"stoppedBy"` // who stopped selling the night
+	Escalated   bool      `json:"escalated"` // nobody took it in for 30 minutes, so the owner is asked
+	WaitingMin  int       `json:"waitingMin"`
 }
 
 func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
+	now := h.Clock()
 	a, ok := scope(w, r)
 	if !ok {
 		return
@@ -282,17 +287,21 @@ func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
 	out := []ticketOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
-			`select t.id, rm.id, rm.number, rm.floor, t.description, t.status, to_char(t.blocks_from, 'YYYY-MM-DD'), to_char(t.blocks_to, 'YYYY-MM-DD'), t.resolution, t.created_at, exists (select 1 from ticket_photo p where p.ticket_id = t.id)
-			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 order by t.status = 'done', t.created_at desc`, a.PropertyID)
+			`select t.id, rm.id, rm.number, rm.floor, t.description, t.status, to_char(t.blocks_from, 'YYYY-MM-DD'), to_char(t.blocks_to, 'YYYY-MM-DD'), t.resolution, t.created_at, exists (select 1 from ticket_photo p where p.ticket_id = t.id),
+				coalesce((select name from app_user u where u.id = t.created_by), ''),
+				case when t.blocks_from is null then '' else coalesce((select name from app_user u where u.id = coalesce(t.blocked_by, t.created_by)), '') end,
+				t.status = 'open' and t.created_at <= $2::timestamptz - interval '30 minutes'
+			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 order by t.status = 'done', t.created_at desc`, a.PropertyID, now)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var x ticketOut
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.Description, &x.Status, &x.BlocksFrom, &x.BlocksTo, &x.Resolution, &x.CreatedAt, &x.HasPhoto); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.Description, &x.Status, &x.BlocksFrom, &x.BlocksTo, &x.Resolution, &x.CreatedAt, &x.HasPhoto, &x.AskedBy, &x.StoppedBy, &x.Escalated); err != nil {
 				return err
 			}
+			x.WaitingMin = int(now.Sub(x.CreatedAt) / time.Minute)
 			out = append(out, x)
 		}
 		return rows.Err()
@@ -466,7 +475,7 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		night, _ := time.Parse(day, today)
-		if _, err := tx.Exec(r.Context(), `update maintenance_ticket set blocks_from = $2, blocks_to = $3 where id = $1`, id, night, night.AddDate(0, 0, 1)); err != nil {
+		if _, err := tx.Exec(r.Context(), `update maintenance_ticket set blocks_from = $2, blocks_to = $3, blocked_by = $4 where id = $1`, id, night, night.AddDate(0, 0, 1), a.UserID); err != nil {
 			return err
 		}
 		if err := block(r.Context(), tx, a.OrgID, id, roomID, night, night.AddDate(0, 0, 1)); err != nil {

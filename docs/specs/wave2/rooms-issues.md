@@ -33,7 +33,8 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Issues-panel, -fixed | Had | Mark fixed panel |
 | Issues-fixed conflict | Built | Panel stays open, names the person, keeps the typed fix |
 | Issues-frontdesk, -stop-tonight | Built | Front desk sees Issues and can Stop selling tonight (one night, hotel date; closing the problem gives it back). Ruling: the night ends when the ticket closes, not at 08:00, because the facts file has no 08:00 rule. Count line "Deluxe left tonight 2 to 1" is Open |
-| Issues-housekeeping, -hold, -escalated | Open | Hold, escalation to the owner and "Waiting for you" are not built |
+| Issues-hold, -escalated, Waiting for you | Built | The row names who stopped the night (Stopped by Lan Vo). A problem still Open after 30 minutes is marked Asked the owner, and the owner sees a Waiting for you block on top of Issues with who asked, the minutes waited and I am on it (moves it to In progress). Rulings: the 30 minutes come from the facts file (a request unanswered after 30 min goes to the owner) and are counted from when it was reported; the hold ends when the ticket closes, not at 08:00 (see the stop-tonight ruling). The owner is told by this block only, not by email or push, because notifications are Task 10. The effect line (Deluxe left tonight 2 to 1) is Open |
+| Issues-housekeeping | Open | The Mine view for a housekeeper (only the problems they reported) is not built; housekeeping sees every problem of the hotel |
 
 ## Lost and found (15 boards)
 
