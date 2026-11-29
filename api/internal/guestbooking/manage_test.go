@@ -38,14 +38,15 @@ func (h *hotel) paidCard(t *testing.T, from, to string) made {
 }
 
 type view struct {
-	Code        string
-	Status      string
-	Cancellable bool
-	Paid        int64
-	Total       int64
-	Due         int64
-	Refund      int64
-	Penalty     int64
+	Room, Email, Source string
+	Code                string
+	Status              string
+	Cancellable         bool
+	Paid                int64
+	Total               int64
+	Due                 int64
+	Refund              int64
+	Penalty             int64
 }
 
 func (h *hotel) view(t *testing.T, token string, status int) view {
@@ -174,6 +175,43 @@ func TestTheGuestCanHaveTheConfirmationSentAgain(t *testing.T) {
 	h.w.Anon("POST", "/api/manage/"+token+"/resend", "").Want(t, 204)
 	sent := h.w.Mail.Sent()
 	if len(sent) != n+1 || !strings.Contains(sent[n].Text, m.Code) {
+		t.Fatalf("%+v", sent)
+	}
+}
+
+func TestTheLinkShowsTheRoomAndOnlyAMaskedEmail(t *testing.T) {
+	h := newHotel(t, 1)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	v := h.view(t, h.link(t, m.Code, "mai@hotel.com"), 200)
+	if v.Room != "Deluxe" || v.Email != "m**@hotel.com" || v.Source != "website" {
+		t.Fatalf("%+v", v)
+	}
+}
+
+func TestABookingFromAnotherSiteCannotBeCancelledHere(t *testing.T) {
+	h := newHotel(t, 1)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	h.row(t, `update reservation set source_channel = 'booking_com' where code = $1 returning id::text`, m.Code)
+	v := h.view(t, h.link(t, m.Code, "mai@hotel.com"), 200)
+	if v.Cancellable || v.Source != "booking_com" {
+		t.Fatalf("%+v", v)
+	}
+}
+
+func TestTheConfirmationCanGoToAnotherEmailWhenTheCodeAndEmailMatch(t *testing.T) {
+	h := newHotel(t, 1)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	n := len(h.w.Mail.Sent())
+	body := func(email string) string {
+		return fmt.Sprintf(`{"email":%q,"newEmail":"lan@example.com"}`, email)
+	}
+	h.w.Anon("POST", "/api/public/a1/bookings/"+m.Code+"/email", body("other@hotel.com")).Want(t, 204)
+	if len(h.w.Mail.Sent()) != n {
+		t.Fatal("a stranger could send mail")
+	}
+	h.w.Anon("POST", "/api/public/a1/bookings/"+m.Code+"/email", body("mai@hotel.com")).Want(t, 204)
+	sent := h.w.Mail.Sent()
+	if len(sent) != n+1 || sent[n].To != "lan@example.com" || !strings.Contains(sent[n].Text, m.Code) {
 		t.Fatalf("%+v", sent)
 	}
 }
