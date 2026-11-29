@@ -112,6 +112,12 @@ var matrix = []route{
 	// automatic actions
 	{"GET", "/api/automations", []access.Permission{access.UsersManage}},
 	{"PUT", "/api/automations/no_show", []access.Permission{access.UsersManage}},
+	{"GET", "/api/messages/automatic", []access.Permission{access.ReservationsEdit}},
+	{"PUT", "/api/messages/automatic/room_ready", []access.Permission{access.UsersManage}},
+	{"GET", "/api/messages/templates", []access.Permission{access.ReservationsEdit}},
+	{"POST", "/api/messages/templates", []access.Permission{access.UsersManage}},
+	{"PUT", "/api/messages/templates/" + nobody + "/texts/en", []access.Permission{access.UsersManage}},
+	{"GET", "/api/messages/sent", []access.Permission{access.ReservationsEdit}},
 	// extras: the catalog is for the people who sell them as well as those who manage them
 	{"POST", "/api/extras", []access.Permission{access.ExtrasManage}},
 	{"POST", "/api/reservations/" + nobody + "/extras", []access.Permission{access.ReservationsEdit, access.PaymentsTake}},

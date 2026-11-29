@@ -20,6 +20,7 @@ import (
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/messaging"
 )
 
 const (
@@ -155,13 +156,18 @@ func act(ctx context.Context, tx pgx.Tx, org, property uuid.UUID, kind string, i
 	if kind == ReviewRequest {
 		action, text = booking.ActionReviewRequest, reviewRequestText
 	}
-	var code string
-	if err := tx.QueryRow(ctx, `select code from reservation where id = $1`, id).Scan(&code); err != nil {
+	var code, guest, hotel, arrive string
+	if err := tx.QueryRow(ctx, `select r.code, g.name, p.name, coalesce((select to_char(min(lower(x.stay)), 'YYYY-MM-DD') from reservation_room x where x.reservation_id = r.id and x.active), '')
+		from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1`, id).Scan(&code, &guest, &hotel, &arrive); err != nil {
 		return err
 	}
+	text = messaging.Fill(messaging.Text(ctx, tx, property, kind, text), map[string]string{"guest name": guest, "booking code": code, "hotel": hotel, "arrival date": arrive})
 	msg := ids.New()
 	if _, err := tx.Exec(ctx, `insert into guest_message (id, organization_id, property_id, reservation_id, sender, body, created_at) values ($1, $2, $3, $4, 'staff', $5, $6)`,
 		msg, org, property, id, text, now); err != nil {
+		return err
+	}
+	if err := messaging.Log(ctx, tx, org, property, id, guest, kind, "chat", "sent", now); err != nil {
 		return err
 	}
 	return audit.RecordSystem(ctx, tx, org, booking.AutomationJob, audit.Entry{Action: action, TargetType: "reservation", TargetID: id, TargetLabel: code,

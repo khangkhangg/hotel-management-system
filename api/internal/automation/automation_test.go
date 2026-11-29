@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"hotelpms/api/internal/automation"
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/notes"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
@@ -35,7 +37,7 @@ func must(t *testing.T, err error) {
 
 func newHotel(t *testing.T) *hotel {
 	t.Helper()
-	w := testkit.New(t, rooms.Mount, booking.Mount, notes.Mount(nil), automation.Mount)
+	w := testkit.New(t, rooms.Mount, booking.Mount, notes.Mount(nil), automation.Mount, messaging.Mount)
 	h := &hotel{w: w, mgr: w.Member(w.OrgA, &w.A1, "manager"), desk: w.Member(w.OrgA, &w.A1, "front_desk")}
 	id := func(r testkit.Reply) string {
 		var v struct{ ID string }
@@ -241,4 +243,40 @@ func TestReviewRequestFollowsCheckOut(t *testing.T) {
 		t.Fatalf("want 1 review request, got %v", m)
 	}
 	h.mgr.Do("GET", "/api/reservations/"+id+"/thread", &h.w.A1, "").Want(t, 200, "reservation.review_requested")
+}
+
+func TestRoomReadyUsesTheHotelsOwnWordsAndIsLogged(t *testing.T) {
+	h := newHotel(t)
+	id := h.book("2026-11-23", "2026-11-25")
+	room := h.room()
+	h.desk.Do("POST", "/api/reservations/"+id+"/assign", &h.w.A1, fmt.Sprintf(`{"roomId":%q}`, room)).Want(t, 204)
+	var ts []struct{ ID, RuleKind string }
+	must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/messages/templates", &h.w.A1, "").Want(t, 200).Body), &ts))
+	for _, x := range ts {
+		if x.RuleKind == "room_ready" {
+			h.mgr.Do("PUT", "/api/messages/templates/"+x.ID+"/texts/en", &h.w.A1, `{"subject":"Ready","body":"Hi {guest name}, room for {booking code} is ready."}`).Want(t, 204)
+		}
+	}
+	h.set("room_ready", true, "")
+	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update room set status = 'dirty' where id = $1`, room)
+		return err
+	}))
+	h.run()
+	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update room set status = 'clean' where id = $1`, room)
+		return err
+	}))
+	h.run()
+	m := h.messages(id)
+	if len(m) != 1 || !strings.HasPrefix(m[0], "Hi Mai Pham, room for ") {
+		t.Fatalf("messages %q", m)
+	}
+	var n int
+	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(*) from message_log where kind = 'room_ready' and status = 'sent'`).Scan(&n)
+	}))
+	if n != 1 {
+		t.Fatalf("%d log rows, want 1", n)
+	}
 }

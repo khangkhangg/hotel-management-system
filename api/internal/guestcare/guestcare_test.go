@@ -196,3 +196,19 @@ func TestReconfirmShowsTheHotelPhoneOnlyWhenOneIsSet(t *testing.T) {
 		t.Fatalf("got %q", p)
 	}
 }
+
+func TestSwitchedOffReconfirmSendsNothingAndASentOneIsLogged(t *testing.T) {
+	h := newHotel(t)
+	h.riskyStay(t)
+	if n, err := guestcare.RunReconfirm(testkit.Ctx, h.w.Pool, h.w.Mail, "https://hotel.test", h.w.Now); err != nil || n != 1 {
+		t.Fatalf("asked %d (%v), want 1", n, err)
+	}
+	if got := h.row(t, `select count(*)::text from message_log where kind = 'reconfirm' and status = 'sent'`); got != "1" {
+		t.Fatalf("%s sent rows, want 1", got)
+	}
+	h.sql(t, `delete from reconfirm`)
+	h.sql(t, `insert into automation_setting (organization_id, property_id, kind, enabled, updated_at) values ($1, $2, 'reconfirm', false, now())`, h.w.OrgA, h.prop)
+	if n, _ := guestcare.RunReconfirm(testkit.Ctx, h.w.Pool, h.w.Mail, "https://hotel.test", h.w.Now); n != 0 || len(h.w.Mail.Sent()) != 1 {
+		t.Fatalf("a switched-off reconfirm asked %d, mails %d", n, len(h.w.Mail.Sent()))
+	}
+}
