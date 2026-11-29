@@ -78,10 +78,17 @@ func (h *hotel) stay(number string) string {
 }
 
 type task struct {
-	ID         string
-	RoomNumber string
-	Status     string
-	RoomStatus string
+	ID           string
+	RoomNumber   string
+	Status       string
+	RoomStatus   string
+	StartedAt    string
+	UsualMinutes int
+	Occupied     bool
+	SentBack     *struct {
+		Items []string
+		Note  string
+	}
 }
 
 func (h *hotel) tasks(p *testkit.Person) []task {
@@ -285,4 +292,51 @@ func TestStopSellingTonightBlocksOneNightForTheDeskAndEndsWithTheTicket(t *testi
 		t.Fatalf("still blocked after closing: %d", b)
 	}
 	h.desk.Do("PATCH", "/api/maintenance-tickets/"+ticket, &h.prop, `{"status":"done"}`).Want(t, 403)
+}
+
+func (h *hotel) exec(sql string, args ...any) {
+	h.w.T.Helper()
+	must(h.w.T, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error { _, err := tx.Exec(ctx, sql, args...); return err }))
+}
+
+func TestATaskShowsWhenItStartedAndWhyAnInspectionSentItBack(t *testing.T) {
+	h := newHotel(t, 1)
+	h.desk.Do("POST", "/api/reservations/"+h.stay("101")+"/check-out", &h.prop, "").Want(t, 204)
+	id, room := h.tasks(h.keeper)[0].ID, h.roomID("101")
+	if h.tasks(h.keeper)[0].StartedAt != "" {
+		t.Fatal("started before anybody started it")
+	}
+	h.keeper.Do("PATCH", "/api/housekeeping/tasks/"+id, &h.prop, `{"status":"in_progress"}`).Want(t, 204)
+	if h.tasks(h.keeper)[0].StartedAt == "" {
+		t.Fatal("no start time after Start")
+	}
+	h.keeper.Do("PATCH", "/api/housekeeping/tasks/"+id, &h.prop, `{"status":"done"}`).Want(t, 204)
+	h.keeper.Do("PATCH", "/api/rooms/"+room+"/status", &h.prop, `{"status":"inspect"}`).Want(t, 204)
+	h.mgr.Do("POST", "/api/rooms/"+room+"/inspection", &h.prop, `{"failed":["bathroom"],"note":"Hair in the drain"}`).Want(t, 204)
+	var open task
+	for _, x := range h.tasks(h.keeper) {
+		if x.Status == "todo" {
+			open = x
+		}
+	}
+	if open.SentBack == nil || len(open.SentBack.Items) != 1 || open.SentBack.Items[0] != "bathroom" || open.SentBack.Note != "Hair in the drain" {
+		t.Fatalf("sent back %+v", open)
+	}
+}
+
+func TestATaskSaysWhenTheGuestIsStillInTheRoomAndHowLongItUsuallyTakes(t *testing.T) {
+	h := newHotel(t, 2)
+	h.stay("101") // checked in, leaves 2026-11-24
+	r1, r2 := h.roomID("101"), h.roomID("102")
+	h.exec(`insert into housekeeping_task (id, organization_id, property_id, room_id, date, created_at) values ($1, $2, $3, $4, '2026-11-24', now()), ($5, $2, $3, $6, '2026-11-24', now())`,
+		uuid.New(), h.w.OrgA, h.prop, r1, uuid.New(), r2)
+	h.exec(`insert into housekeeping_task (id, organization_id, property_id, room_id, date, status, created_at, started_at, done_at) values ($1, $2, $3, $4, '2026-11-20', 'done', now(), '2026-11-20 10:00+00', '2026-11-20 10:38+00')`,
+		uuid.New(), h.w.OrgA, h.prop, r2)
+	var got []task
+	must(t, json.Unmarshal([]byte(h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-24", &h.prop, "").Want(t, 200).Body), &got))
+	for _, x := range got {
+		if x.Occupied != (x.RoomNumber == "101") || x.UsualMinutes != 38 {
+			t.Fatalf("%+v", got)
+		}
+	}
 }

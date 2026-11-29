@@ -25,7 +25,9 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Rooms-phone-390, -vi, -nothing, -loading, -error, -offline, -signin-queued | Had | Phone cards, offline banner and queue exist |
 | Rooms-phone-refused-sync | Had | A refused queued change is dropped and reported |
 | Rooms-phone-changed | Built | Same conflict text as the manager screen |
-| Rooms-phone-alldone, -cleaning, -found, -request, -guest-in, -sentback, -problem | Open | Request, guest in the room, sent back from inspection and Found item states are not drawn as on the boards |
+| Rooms-phone-cleaning, -sentback, -guest-in, -alldone, -found | Built | Card lines: "Started 11:19, usually 38 min" (new `started_at`, migration 0271; usual = median of timed cleanings of the room type, left out when none), "Sent back: <checklist items>. <note>" from the last failed inspection of the day, "Guest still in the room" with Start anyway when the guest who leaves today is checked in, an "All your rooms are done" state, and a Found something panel that logs a lost item. Left out - "leaves by 12:00" (no check-out time is stored), "Done today (5)" list, Found photo and the desk "Received" step (see Lost-receive) |
+| Rooms-phone-request | Open | Guest requests such as "Add: baby cot" are not stored anywhere, so there is nothing to show. Open - needs a request record from the booking or the front desk |
+| Rooms-phone-problem | Had | Report problem opens the Issues report panel (what is wrong, photo, can a guest use the room) |
 
 ## Issues (15 boards)
 

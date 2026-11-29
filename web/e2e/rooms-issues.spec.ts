@@ -88,3 +88,43 @@ test('rooms: the manager applies the cleaning plan and it shows as applied', asy
 	} else await expect(plan).toContainText(/Plan applied|Nobody is on shift/); // the demo clock decides who is on shift
 	await mai.ctx.close();
 });
+
+// Task 4 phone states, as the housekeeper at 390 px.
+test('rooms phone: started time, sent back, all done and found something', async ({ browser, baseURL }) => {
+	const mai = await signIn(browser, baseURL, 'mai@hotel.com');
+	const hoa = await signIn(browser, baseURL, 'hoa@hotel.com', 390);
+	const today = (await api<{ today: string }[]>(mai.page, 'GET', '/api/properties')).body[0].today;
+	const rooms = (await api<{ id: string; number: string; status: string }[]>(mai.page, 'GET', '/api/rooms')).body!;
+	const hoaId = (await api<{ id: string }[]>(mai.page, 'GET', '/api/colleagues?q=Hoa')).body![0].id;
+
+	// A room sent back from inspection shows why on the cleaner's phone.
+	const clean = rooms.find((r) => r.status === 'clean')!;
+	await send(mai.page, 'PATCH', `/api/rooms/${clean.id}/status`, { status: 'inspect' });
+	expect((await send(mai.page, 'POST', `/api/rooms/${clean.id}/inspection`, { failed: ['bathroom'], note: 'Hair in the drain' })).status).toBe(204);
+	const tasks = async () => (await api<{ id: string; roomNumber: string; status: string }[]>(mai.page, 'GET', `/api/housekeeping/tasks?date=${today}`)).body!;
+	const mine = (await tasks()).find((x) => x.roomNumber === clean.number)!;
+	await send(mai.page, 'PATCH', `/api/housekeeping/tasks/${mine.id}`, { status: 'todo', assignedTo: hoaId });
+	await hoa.page.goto('/rooms');
+	await expect(hoa.page.getByText('Sent back: Bathroom clean, towels fresh')).toBeVisible();
+
+	// Start shows when it began.
+	await send(hoa.page, 'PATCH', `/api/housekeeping/tasks/${mine.id}`, { status: 'in_progress' });
+	await hoa.page.reload();
+	await expect(hoa.page.getByText(/^Started \d\d:\d\d/).first()).toBeVisible();
+
+	// Every room of hers done.
+	await send(hoa.page, 'PATCH', `/api/housekeeping/tasks/${mine.id}`, { status: 'done' });
+	await hoa.page.reload();
+	await expect(hoa.page.getByText('All your rooms are done')).toBeVisible();
+
+	// Found something is logged and the manager sees it.
+	await hoa.page.getByRole('button', { name: 'Found something' }).click();
+	await hoa.page.getByLabel('What is it').fill('Blue umbrella');
+	await hoa.page.getByLabel('Where it was found').fill('Room ' + clean.number);
+	await hoa.page.getByRole('button', { name: 'Log item' }).click();
+	await expect(hoa.page.getByText('The item is logged.')).toBeVisible();
+	await mai.page.goto('/lost-and-found');
+	await expect(mai.page.getByText('Blue umbrella').first()).toBeVisible();
+	await mai.ctx.close();
+	await hoa.ctx.close();
+});
