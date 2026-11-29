@@ -12,8 +12,8 @@ Migrations: `0320_room_facts.sql` only, the rest of `0320` to `0329` stays free.
 | Book, seller price | Seller link is not read | Board shows "Saigon Tours price", no promo | Not done: task 8 owns seller links and prices |
 | Book, sold out | Waiting list form | Board offers the next free dates | Done here: button "See the next free dates" |
 | Book, last room taken | Message only, old rooms stay | Board shows the message and fresh rooms | Done here: the rooms are searched again, the message is an alert, next dates one tap away |
-| Book, your details | Form and summary | Board has "Back to rooms" and a hold line | Done here: Back to rooms. Not done: the hold line, a hold starts at booking today |
-| Book, hold ended | No state | Board re-holds the room before booking | Not done: needs a hold before booking, which means inventory held without a reservation and an owner rule for how long. The release at expiry is covered by `TestHoldExpiryReleasesInventoryOnce` |
+| Book, your details | Form and summary | Board has "Back to rooms" and a hold line | Done here: Back to rooms and the hold line. Ruling: nothing is held while the guest types - a pre-booking hold would take inventory with no reservation and needs an owner rule for how long. The line says so and says the room and price are checked again at booking |
+| Book, hold ended | No state | Board re-holds the room before booking | Done here: after 15 minutes on the details step an alert says the room and price may have changed, with "Check rooms again". Ruling: this is a warning, not a held room (see the details row). The release of a card-payment hold at expiry is covered by `TestHoldExpiryReleasesInventoryOnce` |
 | Book, price lines (plain and Tet) | Lines and total | Board adds "includes VAT 8%: amount", 10% at Tet | Done here: "Includes VAT 8%: amount" from `legal.vatPercent`, one rate for the stay. Not done: 10% at Tet, the quote has no tax rule per date |
 | Book, offline | A raw error line | Board says details are kept and offers Try again | Done here: also on Manage |
 | Book, loading | Page is drawn on the server | None | Exists |

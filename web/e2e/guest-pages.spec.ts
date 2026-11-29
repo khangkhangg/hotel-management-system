@@ -383,3 +383,19 @@ test('a guest adds an extra to the stay from Manage and the bill goes up', async
 		await sound(page, `manage extras at ${width}`);
 	}
 });
+
+test('the details step says nothing is held, and after 15 minutes it asks to check the rooms again', async ({ page }) => {
+	await page.clock.install();
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await expect(page.getByText('Nothing is held until you confirm.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	await page.clock.fastForward('15:05');
+	await expect(page.getByRole('alert')).toContainText('may have changed');
+	await page.getByRole('button', { name: 'Check rooms again' }).click();
+	await expect(page.getByRole('button', { name: 'Show rooms' })).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `hold line at ${width}`);
+	}
+});

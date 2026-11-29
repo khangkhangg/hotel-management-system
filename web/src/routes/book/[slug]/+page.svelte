@@ -67,6 +67,14 @@
 	let otherEmail = $state('');
 	let sentTo = $state('');
 	let lastRoomGone = $state(false);
+	let holdEnded = $state(false);
+	// Nothing is held while the guest types, so after 15 minutes the page only warns that the room and price may have moved.
+	$effect(() => {
+		if (step !== 'details') return;
+		holdEnded = false;
+		const id = setTimeout(() => (holdEnded = true), 15 * 60_000);
+		return () => clearTimeout(id);
+	});
 	let busy = $state(false);
 	let viewing = $state<number | null>(null);
 	let picked = $state<string[]>([]);
@@ -486,6 +494,11 @@
 			</ul>
 		{:else if step === 'details' && current}
 			<div class="row"><Button variant="quiet" onclick={() => (step = 'room')}>{t('guest.back')}</Button></div>
+			{#if holdEnded}
+				<div class="card stack" role="alert"><p>{t('guest.holdEnded')}</p><div><Button onclick={() => { step = 'room'; search(); }}>{t('guest.holdAgain')}</Button></div></div>
+			{:else}
+				<p class="muted">{t('guest.holdLine')}</p>
+			{/if}
 			<div class="split">
 				<form id="guest-form" class="stack" onsubmit={book}>
 					<Field label={t('guest.name')} autocomplete="name" bind:value={name} />
