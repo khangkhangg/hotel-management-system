@@ -5,9 +5,10 @@
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { movements, openIssues, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
+	import { movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
 
 	// The manager and owner sections of Today, after the decisions (docs/target-model.md 4.1).
@@ -44,6 +45,20 @@
 	const moves = $derived(movements(data, today));
 	const shift = $derived(shiftLoad(tasks, people));
 	const suggestions = $derived(suggestedAssignments(tasks, people));
+	let planOpen = $state(false);
+	const plan = $derived(planAfter(shiftLoad(tasks, people).crew, suggestions));
+
+	async function giveAll() {
+		message = '';
+		try {
+			for (const s of suggestions) await api.patch(`/api/housekeeping/tasks/${s.task.id}`, { assignedTo: s.to.id });
+			toasts.show(t('today.planGiven', { count: suggestions.length }));
+			planOpen = false;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 	const issues = $derived(openIssues(tickets, new Date()));
 
 	const options = $derived.by(() => {
@@ -100,6 +115,7 @@
 {#if suggestions.length}
 	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
 		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
+		<Button variant="quiet" onclick={() => (planOpen = true)}>{t('today.planOpen')}</Button>
 		<ul class="plain">
 			{#each suggestions as s (s.task.id)}
 				<li>
@@ -151,6 +167,17 @@
 	{/if}
 	<p><a href="/issues">{t('today.openIssues')}</a></p>
 </Section>
+
+<SidePanel title={t('today.planTitle')} bind:open={planOpen}>
+	<ul class="plain">
+		{#each plan as p (p.id)}
+			<li><strong>{p.name}</strong><span>{p.rooms.length ? t('today.planHolds', { list: p.rooms.join(', ') }) : t('today.shiftNone')}{p.adds.length ? t('today.planAdds', { list: p.adds.join(', ') }) : ''}</span></li>
+		{/each}
+	</ul>
+	{#snippet actions()}
+		<Button onclick={giveAll}>{t('today.planGive', { count: suggestions.length })}</Button>
+	{/snippet}
+</SidePanel>
 
 <style>
 	h2 { margin: 0; font: var(--font-heading); }

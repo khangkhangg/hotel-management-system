@@ -72,3 +72,7 @@ export function suggestedAssignments(tasks: Task[], people: Person[]) {
 			return [{ task, to }];
 		});
 }
+
+// The plan before and after: each housekeeper's rooms now, and the rooms the suggestions would add.
+export const planAfter = (crew: { id: string; name: string; rooms: string[] }[], suggestions: { task: { roomNumber: string }; to: { id: string } }[]) =>
+	crew.map((p) => ({ ...p, adds: suggestions.filter((s) => s.to.id === p.id).map((s) => s.task.roomNumber) }));

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildToday } from './today.ts';
-import { leastBusy, movements, openIssues, sendOption, shiftLoad, suggestedAssignments, stuckToday, type Task } from './manager.ts';
+import { leastBusy, movements, openIssues, planAfter, sendOption, shiftLoad, suggestedAssignments, stuckToday, type Task } from './manager.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -71,4 +71,13 @@ test('Suggested for you gives each room nobody holds to whoever has the fewest r
 	const tasks = [task('101', { assignedTo: 'u1' }), task('102'), task('103')];
 	expect(suggestedAssignments(tasks, people).map((s) => [s.task.roomNumber, s.to.name])).toEqual([['102', 'Mai'], ['103', 'Tuan']]);
 	expect(suggestedAssignments(tasks, [])).toEqual([]);
+});
+
+test('the plan shows each housekeeper with the rooms they hold and the rooms the suggestions would add', () => {
+	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Mai', role: 'housekeeping' }];
+	const tasks = [task('101', { assignedTo: 'u1' }), task('102'), task('103')];
+	expect(planAfter(shiftLoad(tasks, people).crew, suggestedAssignments(tasks, people))).toEqual([
+		{ id: 'u1', name: 'Tuan', rooms: ['101'], adds: ['103'] },
+		{ id: 'u2', name: 'Mai', rooms: [], adds: ['102'] }
+	]);
 });
