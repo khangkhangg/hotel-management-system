@@ -9,6 +9,7 @@
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type View = {
@@ -172,15 +173,13 @@
 				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
 			</div>
 			{#if confirming}
-				<div class="stack" role="group" aria-label={t('manage.cancel')}>
-					<p>
-						{#if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}
-					</p>
-					<div class="row">
+				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
+					<p>{#if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
+					{#snippet actions()}
 						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
 						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
-					</div>
-				</div>
+					{/snippet}
+				</Dialog>
 			{/if}
 			{#if view.cancellable}
 				<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { message = t('manage.dates.sent'); load(); }} />

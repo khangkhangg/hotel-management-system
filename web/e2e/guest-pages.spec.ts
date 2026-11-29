@@ -172,6 +172,32 @@ test('the manage page says the total, what is paid and what is still to pay, and
 	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
+test('cancelling asks in a dialog that names the effect, and Keep leaves the booking as it was', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.goto('/book/main-hotel/manage');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Booking code').fill(code);
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Send me the link' }).click();
+	await expect(page.getByText(/we have sent a link/)).toBeVisible();
+	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
+	await open(page, await link.text());
+	await page.getByRole('button', { name: 'Cancel booking' }).click();
+	const ask = page.getByRole('dialog');
+	await expect(ask.getByRole('button', { name: 'Yes, cancel my booking' })).toBeVisible();
+	await ask.getByRole('button', { name: 'Keep my booking' }).click();
+	await expect(ask).toBeHidden();
+	await page.getByRole('button', { name: 'Cancel booking' }).click();
+	await page.getByRole('button', { name: 'Yes, cancel my booking' }).click();
+	await expect(page.getByText(/Your booking is cancelled/)).toBeVisible();
+});
+
 test('two rooms of one type go to the hotel as two rooms, and the price says what VAT it holds', async ({ page }) => {
 	await open(page, '/book/main-hotel');
 	await page.getByLabel('Arrival').fill(day(10));

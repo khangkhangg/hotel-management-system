@@ -27,7 +27,7 @@ Migrations: none needed, so `0320` to `0329` stay free. Pass 2 added none either
 | Skip link | None | Board has "Skip to content" | Done here |
 | Manage, default | Status, dates, paid | Board shows total, paid, still to pay | Done here: total, paid, still to pay, the room line and the masked email (`i**@example.com`) |
 | Manage, waiting for payment | Status "Waiting for payment" | Board says "Pay X by time" | Done here |
-| Manage, cancel (card, transfer) | Inline confirm with the refund or fee | Board uses a dialog | Not done: kept inline, the amounts are the same |
+| Manage, cancel (card, transfer) | Inline confirm with the refund or fee | Board uses a dialog | Done here: a dialog that shows the refund or fee, with "Yes, cancel my booking" and "Keep my booking" |
 | Manage, cancelled | Message with the refund | None | Exists |
 | Manage, change dates | Form in the page | Board uses a side panel | Not done |
 | Manage, add to your stay | None | Board lets the guest add extras | Not done: needs a guest extras endpoint |
