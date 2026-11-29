@@ -162,10 +162,12 @@
 <BookingDialog bind:open={newOpen} from={newFrom} to={newTo} roomId={newRoom} roomTypeId={data.rooms.find((r) => r.id === newRoom)?.roomTypeId ?? ''} roomNumber={data.rooms.find((r) => r.id === newRoom)?.number ?? ''} guest={newGuest} onsaved={(id) => (load(), open(id))} />
 
 <style>
+	/* One row, so the board stays on the first screen however many bookings wait for a room. */
 	.tray {
 		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related) var(--space-4);
 	}
 	h2 {
 		margin: 0;
@@ -176,7 +178,10 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		flex-wrap: wrap;
+		flex: 1;
+		min-inline-size: 0;
+		flex-wrap: nowrap;
+		overflow-x: auto;
 		gap: var(--gap-related);
 	}
 </style>

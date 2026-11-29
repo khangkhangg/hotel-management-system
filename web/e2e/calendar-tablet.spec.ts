@@ -34,17 +34,17 @@ for (const width of [744, 390]) {
 		await bookOnBoard(page, width === 744 ? '108' : '107');
 		await page.setViewportSize({ width, height: 900 });
 
-		await expect(page.getByRole('region', { name: 'Day' })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Day', exact: true })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Calendar' })).toHaveCount(0);
 
-		const heading = page.getByRole('region', { name: 'Day' }).getByRole('heading').first();
+		const heading = page.getByRole('region', { name: 'Day', exact: true }).getByRole('heading').first();
 		const today = await heading.innerText();
 		await page.getByRole('button', { name: 'Next day' }).click();
 		await expect(heading).not.toHaveText(today);
 		await page.getByRole('button', { name: 'Today' }).click();
 		await expect(heading).toHaveText(today);
 
-		await page.getByRole('region', { name: 'Day' }).getByRole('button', { name: /Tablet Guest/ }).first().click();
+		await page.getByRole('region', { name: 'Day', exact: true }).getByRole('button', { name: /Tablet Guest/ }).first().click();
 		await expect(page.getByRole('dialog', { name: /Tablet Guest/ })).toBeVisible();
 		await expect(page).toHaveURL(/reservation=/);
 	});
@@ -55,5 +55,5 @@ test('at 1280px the board is still the calendar', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
-	await expect(page.getByRole('region', { name: 'Day' })).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Day', exact: true })).toHaveCount(0);
 });
