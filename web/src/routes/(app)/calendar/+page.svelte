@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
+	import { channelRow, type ChannelStatus } from '#lib/today/roles.ts';
 	import { t } from '#lib/i18n.ts';
 	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -34,6 +35,8 @@
 	let unread = $state<string[]>([]);
 	let message = $state('');
 	let loaded = $state(false);
+	let denied = $state(false);
+	let channel = $state<ChannelStatus | null>(null);
 	let newOpen = $state(false);
 	let newFrom = $state(today);
 	let newGuest = $state<{ name: string; email?: string; phone?: string } | undefined>(undefined);
@@ -63,8 +66,10 @@
 			[data] = await Promise.all([api.get<CalendarData>(`/api/calendar?from=${start}&to=${addDays(start, DAYS)}`)]);
 			unread = (await api.get<{ reservationIds: string[] }>('/api/notes/unread').catch(() => ({ reservationIds: [] }))).reservationIds;
 			loaded = true;
+			if (canBlock) channel = await api.get<ChannelStatus>('/api/channel/status').catch(() => null);
 		} catch (e) {
-			message = errorText(e);
+			if (e instanceof ApiError && e.status === 403) denied = true;
+			else message = errorText(e);
 		}
 	}
 
@@ -97,6 +102,7 @@
 
 	// A stay dragged to new dates or another room, or moved with the keyboard. The server checks the nights, the rules and the room.
 	// A block is a maintenance ticket with dates. Ruling: only a manager or owner opens one, and a stay already in those nights is named, never moved.
+	const sendFailed = $derived(channelRow(channel)?.subject ?? '');
 	const canBlock = $derived(session.effectiveRole === 'manager' || session.effectiveRole === 'owner');
 	let blocking = $state(false);
 	let blockForm = $state({ roomId: '', from: '', to: '', reason: '' });
@@ -151,9 +157,14 @@
 	{/snippet}
 </PageHeader>
 
-<LoadState {loaded} {message} what={t('calendar.title')} onretry={load} />
+{#if denied}
+	<EmptyState title={t('calendar.noAccessTitle')} text={t('calendar.noAccess')} />
+{:else}
+	<LoadState {loaded} {message} what={t('calendar.title')} onretry={load} />
+{/if}
+{#if sendFailed}<p class="fail" role="status">{t('calendar.pricesFailed', { why: sendFailed })}</p>{/if}
 
-{#if loaded && data.rooms.length > 0}
+{#if loaded && !denied && data.rooms.length > 0}
 	<CalendarAttention {data} {today} onopen={open} />
 	<CalendarFilters bind:filter rooms={data.rooms} stays={data.stays} shown={shownStays.length} />
 {/if}
@@ -185,7 +196,7 @@
 	<!-- Only once the list has its rows, so the tray does not jump down when they arrive. -->
 	{#if loaded}{@render tray()}{/if}
 {:else}
-	<CalendarGrid {days} {free} blocks={data.blocks} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
+	<CalendarGrid {days} {free} blocks={data.blocks} holds={data.holds} stopSells={data.stopSells} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
 {/if}
 
@@ -215,6 +226,14 @@
 
 <style>
 	/* One row, so the board stays on the first screen however many bookings wait for a room. */
+	.fail {
+		margin: 0;
+		padding: var(--space-3) var(--space-4);
+		border: var(--border-width) solid var(--color-status-danger-border);
+		border-radius: var(--radius-card);
+		background: var(--color-status-danger-bg);
+		color: var(--color-status-danger-fg);
+	}
 	.tray {
 		display: flex;
 		flex-wrap: wrap;

@@ -90,3 +90,24 @@ test('a room is blocked from the calendar and shows as a bar until the work is c
 	await expect(panel).toHaveCount(0);
 	await expect(page.getByText('Blocked: Ceiling leak e2e')).toBeVisible();
 });
+
+test('held group rooms and a stop-sell show as bars, and a failed price send is named', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+	const room = { id: 'r1', number: '101', floor: 1, status: 'clean', roomTypeId: 't1', roomTypeName: 'Deluxe' };
+	await page.route('**/api/calendar**', (route) =>
+		route.fulfill({ json: { rooms: [room], stays: [], blocks: [], holds: [{ id: 'g1', name: 'Pham wedding', from: day(1), to: day(3), rooms: 2, unlinked: 2, releaseOn: day(0) }], stopSells: [{ roomTypeId: 't1', from: day(4), to: day(6) }] } })
+	);
+	await page.route('**/api/channel/status', (route) => route.fulfill({ json: { connected: true, provider: 'Beds24', state: 'error', at: new Date().toISOString(), message: 'Login failed', fix: '' } }));
+	await page.goto('/calendar');
+	await expect(page.getByRole('group', { name: 'Held for Pham wedding: 2 unassigned' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Deluxe: closed to sales' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'Today prices did not reach the channels' })).toContainText('Beds24: Login failed');
+});
+
+test('a role without the calendar sees who to ask', async ({ page }) => {
+	await loginAs(page, 'daniel@hotel.com');
+	await page.route('**/api/calendar**', (route) => route.fulfill({ status: 403, json: { error: 'forbidden' } }));
+	await page.goto('/calendar');
+	await expect(page.getByText('Ask the hotel manager to change your role.')).toBeVisible();
+});
