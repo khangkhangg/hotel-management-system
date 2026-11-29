@@ -290,7 +290,7 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 				return err
 			}
 		}
-		_, err := tx.Exec(who, `insert into lost_item (id, organization_id, property_id, description, location, found_on, status, owner_name, created_at, updated_at) values ($1, $2, $3, 'Black umbrella', 'Room 105', $4, 'stored', 'Pia Novak', $5, $5)`, ids.New(), org, property, today, now)
+		_, err := tx.Exec(who, `insert into lost_item (id, organization_id, property_id, description, location, found_on, keep_until, status, owner_name, created_at, updated_at) values ($1, $2, $3, 'Black umbrella', 'Room 105', $4, ($4::date + 30), 'stored', 'Pia Novak', $5, $5)`, ids.New(), org, property, today, now)
 		return err
 	}); err != nil {
 		return err

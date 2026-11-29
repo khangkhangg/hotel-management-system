@@ -15,8 +15,10 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 
-	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string };
+	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string; valuable: boolean; keepUntil: string; policeRecord: string };
 
 	// Housekeeping, managers and owners may log and close items. The front desk may only look.
 	const canEdit = $derived(['owner', 'manager', 'housekeeping'].includes(session.role ?? ''));
@@ -25,6 +27,19 @@
 	let description = $state('');
 	let location = $state('');
 	let foundOn = $state(new Date().toISOString().slice(0, 10));
+	let valuable = $state(false);
+	let query = $state('');
+	let deciding = $state<Item | null>(null);
+	let policing = $state<Item | null>(null);
+	let policeRecord = $state('');
+	let idChecked = $state(false);
+
+	// A stored item whose keep date has gone by needs a decision.
+	const passed = (i: Item) => i.status === 'stored' && i.keepUntil < session.today;
+	const shown = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		return q ? items.filter((i) => [i.description, i.location, i.ownerName].some((v) => v.toLowerCase().includes(q))) : items;
+	});
 	let adding = $state(false);
 	let closing = $state<Item | null>(null);
 	let discarding = $state(false);
@@ -69,31 +84,32 @@
 		}
 	}
 
-	const reset = () => (description = location = '');
+	const reset = () => ((description = location = ''), (valuable = false));
 
 	const add = (event: SubmitEvent) => {
 		event.preventDefault();
 		return run(async () => {
-			await api.post('/api/lost-items', { description, location, foundOn });
+			await api.post('/api/lost-items', { description, location, foundOn, valuable });
 			adding = false;
 			reset();
 		}, t('lost.added'));
 	};
 
-	const close = (i: Item, status: 'returned' | 'discarded') =>
+	const close = (i: Item, status: 'returned' | 'discarded' | 'handed') =>
 		run(async () => {
-			await api.put(`/api/lost-items/${i.id}`, { ...i, status, ownerName, ownerContact });
+			await api.put(`/api/lost-items/${i.id}`, { ...i, status, ownerName, ownerContact, policeRecord: status === 'handed' ? policeRecord.trim() : i.policeRecord, idChecked });
 			marked = i.id;
-			closing = null;
-		}, status === 'returned' ? t('lost.returned') : t('lost.discarded'));
+			closing = deciding = policing = null;
+		}, t(`lost.done.${status}`));
 
 	// Who the guest is stays with the desk and the managers; housekeeping sees the item only.
 	const columns = $derived([
 		{ id: 'item', label: t('lost.col.item'), value: (i: Item) => i.description, priority: 'main' as const },
 		{ id: 'place', label: t('lost.col.place'), value: (i: Item) => i.location, priority: 'detail' as const },
 		{ id: 'where', label: t('lost.col.where'), value: (i: Item) => formatDay(i.foundOn), priority: 'extra' as const },
+		{ id: 'keep', label: t('lost.col.keep'), value: (i: Item) => formatDay(i.keepUntil), priority: 'extra' as const },
 		{ id: 'owner', label: t('lost.col.owner'), value: (i: Item) => i.ownerName, priority: 'extra' as const },
-		{ id: 'status', label: t('lost.col.status'), value: (i: Item) => t(`lost.status.${i.status}`), priority: 'status' as const },
+		{ id: 'status', label: t('lost.col.status'), value: (i: Item) => (passed(i) ? t('lost.status.passed') : t(`lost.status.${i.status}`)), priority: 'status' as const },
 		{ id: 'actions', label: t('lost.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	].filter((c) => !(c.id === 'owner' && session.role === 'housekeeping')));
 </script>
@@ -106,13 +122,16 @@
 <LoadState {loaded} {message} what={t('lost.title')} onretry={load} />
 
 {#if loaded}
-<DataTable label={t('lost.items')} rows={items} {columns} rowKey={(i) => i.id} {marked}>
+	<SearchBox label={t('lost.search')} bind:value={query} />
+<DataTable label={t('lost.items')} rows={shown} {columns} rowKey={(i) => i.id} {marked}>
 	{#snippet cell(i, column)}
 		{#if column.id === 'status'}
-			<StatusBadge tone={i.status === 'stored' ? 'warning' : i.status === 'returned' ? 'success' : 'neutral'}>{column.value(i)}</StatusBadge>
+			<StatusBadge tone={passed(i) ? 'danger' : i.status === 'stored' ? 'warning' : i.status === 'returned' ? 'success' : 'neutral'}>{column.value(i)}</StatusBadge>
 		{:else if column.id === 'actions'}
-			{#if i.status === 'stored' && canEdit}
-				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerName = ''), (ownerContact = ''))}>{t('lost.handOver')}</Button>
+			{#if i.status === 'stored' && canEdit && passed(i)}
+				<Button variant="secondary" disabled={busy} onclick={() => (deciding = i)}>{t('lost.decide')}</Button>
+			{:else if i.status === 'stored' && canEdit}
+				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerName = ''), (ownerContact = ''), (idChecked = false))}>{t('lost.handOver')}</Button>
 			{/if}
 		{:else if column.id === 'item'}
 			<strong>{i.description}</strong>
@@ -121,7 +140,7 @@
 		{/if}
 	{/snippet}
 	{#snippet empty()}
-		<EmptyState title={t('lost.emptyTitle')} text={t('lost.none')}>
+		<EmptyState title={query.trim() ? t('lost.searchNone') : t('lost.emptyTitle')} text={query.trim() ? t('lost.searchNoneBody', { q: query.trim() }) : t('lost.none')}>
 			{#snippet action()}{#if canEdit}<Button icon="plus" onclick={() => (adding = true)}>{t('lost.new')}</Button>{/if}{/snippet}
 		</EmptyState>
 	{/snippet}
@@ -134,6 +153,8 @@
 			<Field label={t('lost.description')} bind:value={description} />
 			<Field label={t('lost.location')} bind:value={location} />
 			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
+			<Checkbox label={t('lost.valuable')} bind:checked={valuable} />
+			<p class="hint">{t('lost.valuableHint')}</p>
 		</FormGrid>
 	</form>
 	{#snippet actions()}
@@ -148,10 +169,14 @@
 		<FormGrid>
 			<Field label={t('lost.ownerName')} bind:value={ownerName} />
 			<Field label={t('lost.ownerContact')} bind:value={ownerContact} />
+			{#if closing.valuable}
+				<Checkbox label={t('lost.idChecked')} bind:checked={idChecked} />
+				<p class="hint">{t('lost.idRequired')}</p>
+			{/if}
 		</FormGrid>
 		{#snippet actions()}
 			<Button variant="quiet" disabled={busy} onclick={() => (discarding = true)}>{t('lost.markDiscarded')}</Button>
-			<Button disabled={busy} onclick={() => close(item, 'returned')}>{t('lost.markReturned')}</Button>
+			<Button disabled={busy || (item.valuable && !idChecked)} onclick={() => close(item, 'returned')}>{t('lost.markReturned')}</Button>
 		{/snippet}
 	</SidePanel>
 	{#if discarding}
@@ -165,5 +190,32 @@
 	{/if}
 {/if}
 
+{#if deciding}
+	{@const item = deciding}
+	<Dialog title={t('lost.decideTitle', { item: item.description })} open={true} onclose={() => (deciding = null)}>
+		<p>{t('lost.decideBody')}</p>
+		{#snippet actions()}
+			<Button variant="quiet" onclick={() => (deciding = null)}>{t('lost.notNow')}</Button>
+			<Button variant="secondary" onclick={() => ((discarding = true), (closing = item), (deciding = null))}>{t('lost.giveAway')}</Button>
+			<Button onclick={() => ((policing = item), (policeRecord = ''), (deciding = null))}>{t('lost.toPolice')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+{#if policing}
+	{@const item = policing}
+	<SidePanel title={t('lost.policeTitle', { item: item.description })} open={true} dirty={policeRecord !== ''} onclose={() => (policing = null)}>
+		{#if notice}<p class="notice danger" role="alert">{notice}</p>{/if}
+		<Field label={t('lost.policeRecord')} bind:value={policeRecord} />
+		<p class="hint">{t('lost.policeHint')}</p>
+		{#snippet actions()}
+			<Button disabled={busy || !policeRecord.trim()} onclick={() => close(item, 'handed')}>{t('lost.policeSave')}</Button>
+		{/snippet}
+	</SidePanel>
+{/if}
+
 <style>
+	.hint {
+		color: var(--color-text-muted);
+	}
 </style>
