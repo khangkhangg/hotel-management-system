@@ -38,7 +38,7 @@ test('the front desk can read a guest but cannot merge or forget one', async ({ 
 
 test('forgetting a guest asks first, keeps the stay and removes the name and contact', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
-	await bookGuest(page, 'Zed Forgetme', 'zed.forgetme@example.com', 200);
+	await bookGuest(page, 'Zed Forgetme', 'zed.forgetme@example.com', 190);
 	await loginAs(page, 'mai@hotel.com');
 	let panel = await openGuest(page, 'Zed Forgetme');
 	await panel.getByRole('button', { name: 'Forget guest' }).click();
@@ -78,4 +78,17 @@ test('housekeeping and revenue cannot open Guests', async ({ page }) => {
 	const read = await page.request.get('/api/guests?q=Ben');
 	const body = await read.text();
 	expect(body).not.toContain('ben@example.com');
+});
+
+test('the desk saves care needs and consent, and the panel shows the registration state', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await bookGuest(page, 'Cara Needs', 'cara.needs@example.com', 170);
+	await loginAs(page, 'lan@hotel.com');
+	const panel = await openGuest(page, 'Cara Needs');
+	await expect(panel).toContainText('No registration yet');
+	await panel.getByLabel('Care needs').fill('Feather-free pillows');
+	await panel.getByRole('switch', { name: 'Marketing messages' }).click();
+	await panel.getByRole('button', { name: 'Save care and consent' }).click();
+	await expect(panel.getByLabel('Care needs')).toHaveValue('Feather-free pillows');
+	await expect(panel.getByRole('switch', { name: 'Marketing messages' })).toHaveAttribute('aria-checked', 'true');
 });

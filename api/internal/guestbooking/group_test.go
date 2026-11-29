@@ -46,3 +46,17 @@ func TestGroupBookingNeedsANameAndDatesInOrder(t *testing.T) {
 	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, `"departure":"2026-12-12"`, `"departure":"2026-12-10"`, 1)).Want(t, 400)
 	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, `"rooms":2`, `"rooms":0`, 1)).Want(t, 400)
 }
+
+func TestRoomingListLinksEachCodeAndNamesTheBadLines(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	a := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	b := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	list := "code\n" + a.Code + "\n" + b.Code + "\nNOPE0000\n" + a.Code + "\n"
+	desk.Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, list).Want(t, 200,
+		`"linked":2`, `"line":4,"code":"NOPE0000","reason":"not_found"`, `"line":5,"code":"`+a.Code+`","reason":"already_linked"`)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"linked":2`)
+	desk.Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, strings.Repeat("x\n", 501)).Want(t, 400)
+	h.w.Member(h.w.OrgA, h.prop, "housekeeping").Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, list).Want(t, 403)
+}

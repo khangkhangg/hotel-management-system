@@ -246,6 +246,11 @@ type guestOut struct {
 	Country *string   `json:"country,omitempty"`
 	Notes   *string   `json:"notes,omitempty"`
 	Locale  string    `json:"locale,omitempty"`
+	// Contact roles only, with the registration state of the guest's stays.
+	CareNeeds        *string `json:"careNeeds,omitempty"`
+	MarketingConsent *bool   `json:"marketingConsent,omitempty"`
+	Registration     string  `json:"registration,omitempty"`
+	KeptUntil        string  `json:"keptUntil,omitempty"`
 	// Set on the guest list only.
 	Stays         *int `json:"stays,omitempty"`
 	Registrations *int `json:"registrations,omitempty"`
@@ -436,6 +441,18 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 		}
 		if contact {
 			g.Email, g.Phone, g.Country, g.Notes = &email, &phone, &country, &notes
+			var care string
+			var consent bool
+			var regs, verified int
+			var last string
+			if err := tx.QueryRow(r.Context(), `select care_needs, marketing_consent, (select count(*) from stay_registration where reservation_id in (select id from reservation where guest_id = $1)), (select count(*) from stay_registration where status = 'verified' and reservation_id in (select id from reservation where guest_id = $1)), coalesce((select to_char(max(departure_date) + interval '5 years', 'YYYY-MM-DD') from stay_registration where reservation_id in (select id from reservation where guest_id = $1)), '') from guest where id = $1`, id).Scan(&care, &consent, &regs, &verified, &last); err != nil {
+				return err
+			}
+			g.CareNeeds, g.MarketingConsent, g.KeptUntil = &care, &consent, last
+			g.Registration = map[bool]string{true: "none", false: "received"}[regs == 0]
+			if regs > 0 && regs == verified {
+				g.Registration = "verified"
+			}
 		}
 		rows, err := tx.Query(r.Context(),
 			`select r.id, r.code, r.status, to_char(min(lower(rr.stay)), 'YYYY-MM-DD'), to_char(max(upper(rr.stay)), 'YYYY-MM-DD'), r.total, r.currency
@@ -497,10 +514,12 @@ func (h *handler) patchGuest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Name    *string `json:"name"`
-		Phone   *string `json:"phone"`
-		Country *string `json:"country"`
-		Notes   *string `json:"notes"`
+		Name             *string `json:"name"`
+		Phone            *string `json:"phone"`
+		Country          *string `json:"country"`
+		Notes            *string `json:"notes"`
+		CareNeeds        *string `json:"careNeeds"`
+		MarketingConsent *bool   `json:"marketingConsent"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -516,8 +535,8 @@ func (h *handler) patchGuest(w http.ResponseWriter, r *http.Request) {
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var name string
 		if err := tx.QueryRow(r.Context(),
-			`update guest set name = coalesce($2, name), phone = coalesce($3, phone), country = coalesce($4, country), notes = coalesce($5, notes) where id = $1 returning name`,
-			id, in.Name, in.Phone, in.Country, in.Notes).Scan(&name); err != nil {
+			`update guest set name = coalesce($2, name), phone = coalesce($3, phone), country = coalesce($4, country), notes = coalesce($5, notes), care_needs = coalesce($6, care_needs), marketing_consent = coalesce($7, marketing_consent) where id = $1 returning name`,
+			id, in.Name, in.Phone, in.Country, in.Notes, in.CareNeeds, in.MarketingConsent).Scan(&name); err != nil {
 			return ErrNotFound
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "guest.changed", TargetType: "guest", TargetID: id, TargetLabel: name})

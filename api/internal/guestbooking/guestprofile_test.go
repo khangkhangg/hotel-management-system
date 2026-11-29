@@ -147,3 +147,28 @@ func TestMergeUndoClosesAfter24Hours(t *testing.T) {
 	h.row(t, `update guest_merge set merged_at = now() - interval '25 hours' returning id::text`)
 	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 410)
 }
+
+func TestProfileHoldsCareNeedsConsentAndRegistrationStatus(t *testing.T) {
+	h := newHotel(t, 2)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	id := stayID(t, h, m.Code)
+	gid := guestOf(t, h, m.Code)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("PATCH", "/api/guests/"+gid, h.prop, `{"careNeeds":"Feather-free pillows","marketingConsent":true}`).Want(t, 204)
+	get := func(who *testkit.Person) string {
+		return who.Do("GET", "/api/guests/"+gid, h.prop, "").Want(t, 200).Body
+	}
+	for _, want := range []string{`"careNeeds":"Feather-free pillows"`, `"marketingConsent":true`, `"registration":"none"`} {
+		if got := get(desk); !strings.Contains(got, want) {
+			t.Fatalf("want %s in %s", want, got)
+		}
+	}
+	desk.Do("POST", "/api/reservations/"+id+"/assign", h.prop, `{"roomId":"`+h.row(t, `select id::text from room where number = '101'`)+`"}`).Want(t, 204)
+	desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, reg("")).Want(t, 200)
+	got := get(desk)
+	if !strings.Contains(got, `"registration":"verified"`) || !strings.Contains(got, `"keptUntil":"2031-12-12"`) {
+		t.Fatalf("want verified and kept until 5 years after departure, got %s", got)
+	}
+	hk := h.w.Member(h.w.OrgA, h.prop, "housekeeping")
+	hk.Do("GET", "/api/guests/"+gid, h.prop, "").Want(t, 403)
+}
