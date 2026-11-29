@@ -13,7 +13,9 @@
 	import FilterChips from '#lib/ui/FilterChips.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 
 	type Page = { items: Entry[]; nextCursor: string | null };
 
@@ -24,6 +26,8 @@
 	let search = $state('');
 	let staff = $state<{ id: string; label: string }[]>([]);
 	let loaded = $state(false);
+	let open = $state(false);
+	let picked = $state<Entry | null>(null);
 	let message = $state('');
 
 	// Entries are grouped by the day they happened, so a long log can be scanned.
@@ -99,6 +103,7 @@
 		<ol class="list">
 		{#each group.items as entry (entry.id)}
 			<li>
+					<button type="button" class="row" onclick={() => ((picked = entry), (open = true))}>
 				<p class="line">
 					<span class="actor">{entry.actor.name || t('activity.system')}</span>
 					{describeEntry(entry)}
@@ -110,12 +115,32 @@
 				</p>
 				{#if describeChange(entry)}<p class="change">{describeChange(entry)}</p>{/if}
 				{#if entry.reason}<p class="change">{entry.reason}</p>{/if}
-			</li>
+								</button>
+				</li>
 		{/each}
 		</ol>
 	{/each}
 	{#if cursor}<div><Button variant="secondary" onclick={() => load(true)}>{t('activity.more')}</Button></div>{/if}
 {/if}
+
+<SidePanel title={t('activity.panel.title')} bind:open>
+	{#if picked}
+		<PanelSection title={describeEntry(picked)}>
+			{#if describeChange(picked)}<p>{describeChange(picked)}</p>{/if}
+			{#if picked.reason}<p><strong>{t('activity.panel.reason')}</strong> {picked.reason}</p>{/if}
+		</PanelSection>
+		<PanelSection title={t('activity.panel.who')}>
+			<dl class="facts">
+				<dt>{t('activity.panel.person')}</dt><dd>{picked.actor.name || t('activity.system')}</dd>
+				<dt>{t('activity.panel.when')}</dt><dd>{formatWhen(picked.at)}</dd>
+				{#if picked.device}<dt>{t('activity.panel.device')}</dt><dd>{picked.device}</dd>{/if}
+				{#if picked.place}<dt>{t('activity.panel.place')}</dt><dd>{picked.place}</dd>{/if}
+				{#if picked.ip}<dt>{t('activity.panel.ip')}</dt><dd>{picked.ip}</dd>{/if}
+				{#if picked.traceId}<dt>{t('activity.panel.trace')}</dt><dd>{picked.traceId}</dd>{/if}
+			</dl>
+		</PanelSection>
+	{/if}
+</SidePanel>
 
 <style>
 	.list {
@@ -142,6 +167,25 @@
 	.line {
 		font: var(--font-body);
 		color: var(--color-text);
+	}
+	.row {
+		all: unset;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		inline-size: 100%;
+		cursor: pointer;
+	}
+	.row:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--border-width-strong);
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: var(--space-1) var(--space-3);
+		margin: 0;
 	}
 	.day {
 		margin: 0;
