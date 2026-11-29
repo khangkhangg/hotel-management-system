@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { deskKinds, firstBlock, myRooms, ownerView, safeChanges } from './roles.ts';
+import { deskKinds, firstBlock, myRooms, ownerView, safeChanges, channelRow, clockTime, lateChats } from './roles.ts';
 import type { Item } from '#lib/team/team.ts';
 import type { Suggestion } from '#lib/prices/grid.ts';
 
@@ -58,4 +58,22 @@ describe('revenue Today', () => {
 		const rows = [s(1000, 1100, 900, 1600), s(1000, 1200, 900, 1600), s(1000, 1700, 900, 1600), s(1000, 800, 900, 1600)];
 		expect(safeChanges(rows)).toEqual([rows[0]]);
 	});
+});
+
+describe('channel sync', () => {
+	const at = '2026-11-27T03:40:00Z';
+	test('a failed run is an owner row that opens Channels, anything else is no row', () => {
+		expect(channelRow({ connected: true, provider: 'Beds24', state: 'error', at, message: 'Login failed', fix: '' })).toMatchObject({ kind: 'channel_sync', role: 'owner', subject: 'Beds24: Login failed' });
+		for (const state of ['ok', 'never', 'off']) expect(channelRow({ connected: true, provider: 'x', state, at, message: '', fix: '' })).toBeNull();
+		expect(channelRow(null)).toBeNull();
+	});
+
+	test('the time is the hotel clock, 24 hours', () => {
+		expect(clockTime(at, 'Asia/Ho_Chi_Minh')).toBe('10:40');
+	});
+});
+
+test('chats past their target are found by reservation', () => {
+	const it = (kind: string, id: string, pastTarget: boolean) => ({ kind, id, subject: '', role: 'front_desk', waitingMinutes: 0, pastTarget, money: null, owner: null, suggested: null });
+	expect([...lateChats([it('chat', 'a', true), it('chat', 'b', false), it('refund', 'c', true)])]).toEqual(['a']);
 });

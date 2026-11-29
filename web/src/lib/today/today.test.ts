@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildToday, formatWait } from './today.ts';
+import { buildToday, formatWait, leavingToday } from './today.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -67,4 +67,17 @@ test('guests with more to do come first, then the one who has waited longest', (
 
 test('a wait reads as minutes, hours or days, whichever the desk thinks in', () => {
 	expect([0, 1, 40, 59, 60, 119, 180, 47 * 60, 48 * 60, 50 * 60].map(formatWait)).toEqual(['0 min', '1 min', '40 min', '59 min', '1 h', '2 h', '3 h', '47 h', '2 days', '2 days']);
+});
+
+test('a chat past its target says so on its row', () => {
+	const ivan = stay('Ivan', { from: '2026-11-28', to: '2026-11-30' });
+	const r = buildToday({ rooms, stays: [ivan] }, [said('Ivan', 120, 'A cot')], today, now, new Set(['r-Ivan']));
+	expect(r.needs[0].reasons).toEqual([{ kind: 'waiting', minutes: 120, text: 'A cot', late: true }]);
+});
+
+test('leaving today counts who is gone and who is still here', () => {
+	const gone = stay('A', { from: '2026-11-23', to: today, status: 'checked_out' });
+	const here = stay('B', { from: '2026-11-23', to: today, status: 'checked_in' });
+	const later = stay('C', { from: '2026-11-23', to: '2026-11-27', status: 'checked_in' });
+	expect(leavingToday({ rooms, stays: [gone, here, later] }, today)).toEqual({ gone: 1, total: 2, stillHere: 1 });
 });

@@ -11,7 +11,7 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { safeChanges } from './roles.ts';
+	import { clockTime, safeChanges, type ChannelStatus } from './roles.ts';
 
 	// Revenue's Today: the price changes waiting, the ones inside the owner's limits first, one button to apply them.
 	let { today }: { today: string } = $props();
@@ -21,10 +21,12 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let busy = $state(false);
+	let channel = $state<ChannelStatus | null>(null);
 
 	async function load() {
 		try {
 			rows = await api.get<Suggestion[]>(`/api/price-suggestions?days=90`);
+			channel = await api.get<ChannelStatus>('/api/channel/status').catch(() => null);
 			loaded = true;
 			message = '';
 		} catch (e) {
@@ -81,6 +83,7 @@
 				{#if safe.length > SHOW}<p class="muted">{t('today.rev.more', { count: safe.length - SHOW, net: formatMoney(net(safe.slice(SHOW)), session.currency) })} <a href="/prices/suggestions">{t('today.rev.open')}</a></p>{/if}
 			{/if}
 		</Section>
+		{#if channel?.state === 'ok' && channel.at}<p class="muted">{t('today.rev.channels', { time: clockTime(channel.at, session.timeZone) })}</p>{:else if channel?.state === 'error'}<p class="muted">{t('today.rev.channelsFailed')} <a href="/setup/sync-log">{t('today.rev.openLog')}</a></p>{/if}
 	</div>
 {/if}
 

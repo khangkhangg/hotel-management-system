@@ -10,7 +10,9 @@
 	import { t } from '#lib/i18n.ts';
 	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { buildToday, formatWait, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
+	import { buildToday, formatWait, leavingToday as leavingCount, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
+	import { lateChats } from '#lib/today/roles.ts';
+	import type { Now } from '#lib/team/team.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -38,7 +40,9 @@
 	let refundsReady = $state(false);
 	let attentionReady = $state(false);
 
-	const view = $derived(buildToday(data, waiting, today, new Date()));
+	let late = $state(new Set<string>());
+	const view = $derived(buildToday(data, waiting, today, new Date(), late));
+	const leaving = $derived(leavingCount(data, today));
 	const money = (n: number, currency = view.collect.currency) => formatMoney(n, currency);
 
 	async function load() {
@@ -46,6 +50,8 @@
 			message = '';
 			data = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const threads = await api.get<(Waiting & { lastSender: string })[]>('/api/messages').catch(() => []);
+			const now = await api.get<Now>('/api/team/now').catch(() => null);
+			late = lateChats(now?.groups.flatMap((g) => g.items) ?? []);
 			waiting = threads.filter((x) => x.lastSender === 'guest');
 			loaded = true;
 		} catch (e) {
@@ -83,7 +89,7 @@
 			case 'owes': return t('today.owes', { amount: money(r.amount) });
 			case 'not_ready': return t('today.notReady', { room: r.room, state: r.state });
 			case 'leaves_owing': return t('today.leavesOwing', { amount: money(r.amount) });
-			case 'waiting': return t('today.waiting', { wait: formatWait(r.minutes), text: r.text });
+			case 'waiting': return t('today.waiting', { wait: formatWait(r.minutes), text: r.text }) + (r.late ? ` ${t('today.pastTarget')}` : '');
 		}
 	};
 	const buttonText = (n: NeedRow) => (n.open === 'assign' ? t('panel.assign') : n.open === 'checkin' ? t('panel.checkIn') : n.open === 'money' ? t('today.settle') : t('today.reply'));
@@ -181,7 +187,8 @@
 	</section>
 {/if}
 
-<section class="stack-tight today-list" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
+{#if leaving.total > 0}<p class="muted">{t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>{/if}
+		<section class="stack-tight today-list" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
 	<h2>{t('today.inHouseTitle', { count: view.inHouse.length })}</h2>
 	<DataTable label={t('today.inHouseTitle', { count: view.inHouse.length })} rows={view.inHouse} rowKey={(s) => s.id} columns={stayCols} onopen={(s) => open(s.reservationId)}>
 		{#snippet cell(s, column)}

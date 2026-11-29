@@ -13,7 +13,7 @@
 
 	let all = $state(false);
 	const shown = $derived(all ? items : items.slice(0, limit));
-	const where: Record<string, string> = { refund: '/money/payments', price_exception: '/prices/suggestions', risky_booking: '/risk', review_reply: '/reviews', alert: '/inbox' };
+	const where: Record<string, string> = { refund: '/money/payments', price_exception: '/prices/suggestions', risky_booking: '/risk', review_reply: '/reviews', alert: '/inbox', channel_sync: '/setup/channels' };
 	const label = (kind: string) => (['refund', 'price_exception', 'risky_booking', 'review_reply'].includes(kind) ? t(`today.open.${kind}`) : t('today.open.other'));
 	const detail = (i: Item) => (i as Item & { detail?: string }).detail ?? '';
 
