@@ -9,6 +9,8 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { myRooms } from './roles.ts';
+	import { minuteOfDay, shiftState, type PlannedShift } from './shift.ts';
+	import { mondayOf } from '#lib/schedule.ts';
 
 	// Housekeeping's Today is their rooms: the ones to clean first, arrivals before the rest. One button each.
 	let { today }: { today: string } = $props();
@@ -16,11 +18,18 @@
 
 	let tasks = $state<Task[]>([]);
 	let loaded = $state(false);
+	let shift = $state<ReturnType<typeof shiftState> | null>(null);
 	let message = $state('');
 
 	async function load() {
 		try {
 			tasks = await api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`);
+			// The week must be published, or the person has no plan to show yet.
+			const [plan, duty] = await Promise.all([
+				api.get<{ published: boolean; shifts: PlannedShift[] }>(`/api/schedule/mine?start=${mondayOf(today)}`).catch(() => null),
+				api.get<{ timeZone: string; shift: unknown }>('/api/duty/me').catch(() => null)
+			]);
+			shift = plan?.published && duty ? shiftState(plan.shifts, today, minuteOfDay(new Date(), duty.timeZone), !!duty.shift) : null;
 			loaded = true;
 			message = '';
 		} catch (e) {
@@ -47,6 +56,8 @@
 	<div data-block="loading"><LoadState {loaded} {message} what={t('today.title')} onretry={load} /></div>
 {:else}
 	<div data-block="rooms">
+		{#if shift}<p class="shift" role="status">{shift.kind === 'off' ? t('today.hk.off') : t('today.hk.' + shift.kind, { start: shift.start, end: shift.end })}</p>{/if}
+		{#if shift?.kind !== 'off'}
 		<Section title={t('today.hk.title', { count: rooms.length })}>
 			{#if rooms.length === 0}
 				<p class="muted">{t('today.hk.allDone')}</p>
@@ -63,10 +74,12 @@
 				</ul>
 			{/if}
 		</Section>
+		{/if}
 	</div>
 {/if}
 
 <style>
+	.shift { margin: 0; font: var(--font-body-strong); }
 	.muted { color: var(--color-text-muted); margin: 0; }
 	.rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 	li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-related, var(--space-3)); }

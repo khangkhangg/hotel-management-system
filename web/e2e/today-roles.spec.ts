@@ -119,3 +119,19 @@ test('the desk sees each leaving guest with the room and the leave time', async 
 	await expect(block.getByText('Leaves 11:30')).toBeVisible();
 	await expect(block.getByText('Left', { exact: true })).toBeVisible();
 });
+
+test('housekeeping Today names the planned shift, and an off day hides the rooms', async ({ page }) => {
+	await loginAs(page, 'tuan@hotel.com');
+	const today = new Date().toLocaleDateString('en-CA');
+	const duty = { timeZone: 'Asia/Ho_Chi_Minh', today, shift: null };
+	await page.route('**/api/duty/me', (route) => route.fulfill({ json: duty }));
+	const plan = (shifts: unknown[]) => page.route('**/api/schedule/mine**', (route) => route.fulfill({ json: { published: true, shifts } }));
+	await plan([{ id: 's', userId: 'u', day: today, start: 0, end: 1, team: 'housekeeping' }]);
+	await page.goto('/today');
+	await expect(page.getByText('Your shift ended at 00:01.')).toBeVisible();
+	await page.unroute('**/api/schedule/mine**');
+	await plan([]);
+	await page.goto('/today');
+	await expect(page.getByText('You are off today.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: /^Your rooms/ })).toHaveCount(0);
+});
