@@ -302,6 +302,7 @@
 	"payments.approve": "Approve",
 	"payments.reject": "Reject",
 	"payments.withdraw": "Withdraw",
+	"payments.stay": "Stay",
 	"payments.empty": "No payments yet today. Card and cash payments appear here as they are taken.",
 	"payments.emptyTitle": "No payments yet",
 	"payments.emptyAction": "Open the calendar",

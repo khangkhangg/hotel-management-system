@@ -92,3 +92,22 @@ test('the desk can withdraw a refund request she made, and no one elses', async 
 	await page.getByRole('button', { name: 'Withdraw' }).click();
 	await expect.poll(() => withdrawn).toMatch(/refunds\/f1\/withdraw/);
 });
+
+test('the desk takes a payment for a guest who still owes, from the Payments tab', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	const stay = { id: 's1', reservationId: 'r1', code: 'ABC123', status: 'checked_in', guestName: 'Ana Reyes', roomId: null, roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-11-20', to: '2026-12-31', adults: 1, children: 0, total: 9000, currency: 'USD', source: 'direct', balance: 5000 };
+	await page.route(/\/api\/calendar\?/, (r) => r.fulfill({ json: { rooms: [], stays: [stay] } }));
+	await page.route(/\/api\/reservations\/r1\/folio$/, (r) => r.fulfill({ json: { folioId: 'f1', currency: 'USD', lines: [], payments: [], total: 9000, paid: 4000, refunded: 0, balance: 5000 } }));
+	let posted: unknown = null;
+	await page.route(/\/api\/folios\/f1\/payments$/, (r) => {
+		posted = r.request().postDataJSON();
+		return r.fulfill({ status: 201, json: { id: 'p9' } });
+	});
+	await page.goto('/payments');
+	await page.getByRole('button', { name: 'Take payment' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Take payment' });
+	await expect(dialog.getByLabel('Amount')).toHaveValue('50.00');
+	await dialog.getByRole('button', { name: 'Bank transfer' }).click();
+	await dialog.getByRole('button', { name: 'Take payment' }).click();
+	await expect.poll(() => posted).toMatchObject({ method: 'bank_transfer', amount: 5000 });
+});

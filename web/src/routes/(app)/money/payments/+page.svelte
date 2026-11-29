@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
-	import type { CalendarData } from '#lib/booking/types.ts';
+	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import type { CalendarData, Stay } from '#lib/booking/types.ts';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -31,7 +34,41 @@
 	// What guests here today still owe: the front desk's cash-up question, and a way to the people who owe it.
 	let owed = $state<{ amount: number; guests: number; currency: string } | null>(null);
 	let message = $state('');
+	let dueStays = $state<Stay[]>([]);
+	let taking = $state(false);
+	let takeStay = $state('');
+	let takeMethod = $state('cash');
+	let takeAmount = $state('');
+	let takeNote = $state('');
+	let takeError = $state('');
+	const takeFor = $derived(dueStays.find((x) => x.id === takeStay));
+
+	function openTake() {
+		takeStay = dueStays[0].id;
+		takeMethod = 'cash';
+		takeNote = takeError = '';
+		taking = true;
+	}
+	// The amount starts as what the chosen stay still owes.
+	$effect(() => {
+		if (takeFor) takeAmount = plainAmount(takeFor.balance ?? 0, takeFor.currency);
+	});
+
+	async function takePayment() {
+		const cents = takeFor && parseMoney(takeAmount, takeFor.currency);
+		if (!takeFor || cents == null) return void (takeError = t('panel.badAmount'));
+		try {
+			const folio = await api.get<{ folioId: string }>(`/api/reservations/${takeFor.reservationId}/folio`);
+			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote });
+			taking = false;
+			toasts.show(t('panel.paymentTaken'));
+			await load();
+		} catch (e) {
+			takeError = errorText(e);
+		}
+	}
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
+	const methodChoices = Object.entries(methodWords).map(([id, label]) => ({ id, label }));
 	const currency = $derived(data.payments[0]?.currency ?? 'USD');
 	const count = $derived(t(data.payments.length === 1 ? 'payments.countOne' : 'payments.count', { n: data.payments.length }));
 	const total = $derived(Object.values(data.totals).reduce((a, b) => a + b, 0));
@@ -50,6 +87,7 @@
 			yesterday = Object.values(before.totals).reduce((a, b) => a + b, 0);
 			const cal = await api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 1)}`);
 			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
+			dueStays = due;
 			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
 			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
@@ -89,7 +127,20 @@
 
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')} />
+<PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')}>
+	{#snippet primary()}{#if dueStays.length}<Button onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
+</PageHeader>
+
+<Dialog title={t('panel.takePayment')} bind:open={taking}>
+	<form id="take-form" class="take" onsubmit={(e) => (e.preventDefault(), takePayment())}>
+		<Choice label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} value={takeStay} onchange={(id) => (takeStay = id)} />
+		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
+		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" />
+		<Field label={t('panel.note')} bind:value={takeNote} />
+		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
+	</form>
+	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
+</Dialog>
 
 
 <div class="range">
@@ -168,6 +219,12 @@
 	.muted a {
 		color: var(--color-action-ink);
 	}
+	.take {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
