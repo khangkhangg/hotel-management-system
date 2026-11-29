@@ -31,3 +31,23 @@ export const kindCounts = (items: Item[]) => ({
 	alert: items.filter((i) => i.kind === 'alert').length,
 	request: items.filter((i) => i.kind === 'request').length
 });
+
+export type Owner = { id: string; name: string };
+export type View = 'all' | 'mine' | 'waiting';
+
+const workKind = { message: 'chat', review: 'review_reply', request: 'date_change', alert: 'alert' } as const;
+
+/** The address of an item in the work item API: `kind/id`. */
+export const workKey = (i: Item) => `${workKind[i.kind]}/${i.kind === 'message' ? i.data.reservationId : i.data.id}`;
+
+/** Who holds each item, read from the groups of `/api/team/now`. */
+export const ownersOf = (groups: { items: { kind: string; id: string; owner: Owner | null }[] }[]) => {
+	const out: Record<string, Owner> = {};
+	for (const g of groups) for (const x of g.items) if (x.owner) out[`${x.kind}/${x.id}`] = x.owner;
+	return out;
+};
+
+export const inView = (i: Item, owners: Record<string, Owner>, me: string, view: View) => {
+	const o = owners[workKey(i)];
+	return view === 'all' || (view === 'mine' ? o?.id === me : !o);
+};

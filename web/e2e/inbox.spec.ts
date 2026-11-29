@@ -108,3 +108,27 @@ test('a star in the review email sends that rating at once on the guest page', a
 	expect(JSON.parse(posts[0])).toEqual({ rating: 4, comment: '' });
 	await expect(page.getByText('Thank you for your review.')).toBeVisible();
 });
+
+test('an item someone else holds is locked, and Take claims a free one', async ({ page }) => {
+	const calls: { path: string; body: string }[] = [];
+	await loginAs(page, 'lan@hotel.com');
+	await stub(page, calls);
+	let owner: { id: string; name: string } | null = { id: 'other', name: 'Jun Park' };
+	await page.route('**/api/team/now', (r) => r.fulfill({ json: { groups: [{ items: [{ kind: 'chat', id: RES, owner }] }] } }));
+	await page.route(/\/api\/team\/items\/chat\/[^/]+\/claim$/, (r) => {
+		calls.push({ path: 'claim', body: '' });
+		return r.fulfill({ json: { ok: true } });
+	});
+	await page.goto('/inbox');
+	await expect(page.getByText('Taken by Jun Park')).toBeVisible();
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
+	await expect(panel.getByText(/Jun Park has this item/)).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Send reply to Waiting' })).toBeDisabled();
+	owner = null;
+	await panel.getByRole('button', { name: 'Close' }).first().click();
+	await page.reload();
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	await page.getByRole('dialog', { name: /Waiting Guest/ }).getByRole('button', { name: 'Take', exact: true }).click();
+	await expect.poll(() => calls.map((c) => c.path)).toContain('claim');
+});

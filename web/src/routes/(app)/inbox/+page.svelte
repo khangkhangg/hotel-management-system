@@ -5,7 +5,7 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { t } from '#lib/i18n.ts';
-	import { buildInbox, kindCounts, type AlertRow, type ChangeRequest, type Item, type Kind, type Review, type Thread } from '#lib/inbox/inbox.ts';
+	import { buildInbox, inView, kindCounts, ownersOf, workKey, type AlertRow, type ChangeRequest, type Item, type Kind, type Owner, type Review, type Thread, type View } from '#lib/inbox/inbox.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import { formatWait } from '#lib/today/today.ts';
@@ -13,6 +13,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -27,6 +28,9 @@
 	const off = $derived(!connection.online);
 	let failure = $state('');
 	let kind = $state<'all' | Kind>('all');
+	let view = $state<View>('all');
+	let owners = $state<Record<string, Owner>>({});
+	const me = $derived(session.current?.user.id ?? '');
 	let open = $state<Item | null>(null);
 	let panelOpen = $state(false);
 	let message = $state('');
@@ -39,7 +43,11 @@
 	let now = $state(Date.now());
 
 	const counts = $derived(kindCounts(items));
-	const shown = $derived(kind === 'all' ? items : items.filter((i) => i.kind === kind));
+	const shown = $derived(items.filter((i) => (kind === 'all' || i.kind === kind) && inView(i, owners, me, view)));
+	const lockedBy = $derived(open && owners[workKey(open)]?.id !== me ? (owners[workKey(open)] ?? null) : null);
+	const mine = $derived(!!open && owners[workKey(open)]?.id === me);
+	const canAssign = $derived(['owner', 'manager'].includes(session.effectiveRole ?? ''));
+	const views = $derived((['all', 'mine', 'waiting'] as const).map((id) => ({ id, label: t(`inbox.view.${id}`, { n: items.filter((i) => inView(i, owners, me, id)).length }) })));
 	const options = $derived((['all', 'message', 'review', 'request', 'alert'] as const).map((id) => ({ id, label: t(`inbox.kind.${id}`, { n: counts[id] }) })));
 	const tones = { message: 'info', review: 'neutral', request: 'warning', alert: 'danger' } as const;
 
@@ -48,13 +56,16 @@
 
 	async function load() {
 		// A role that may not see one of the sources still sees the rest.
-		const [th, rv, al, rq] = await Promise.allSettled([
+		const [th, rv, al, rq, tm] = await Promise.allSettled([
 			api.get<Thread[]>('/api/messages'),
 			// Only the owner and the manager read reviews; asking as anyone else is refused and shows in the console.
 			['owner', 'manager'].includes(session.effectiveRole ?? '') ? api.get<Review[]>('/api/reviews') : Promise.resolve<Review[]>([]),
 			api.get<AlertRow[]>('/api/alerts'),
-			api.get<ChangeRequest[]>('/api/change-requests')
+			api.get<ChangeRequest[]>('/api/change-requests'),
+			// Who holds what; without it every item reads as waiting.
+			api.get<{ groups: Parameters<typeof ownersOf>[0] }>('/api/team/now')
 		]);
+		owners = tm.status === 'fulfilled' ? ownersOf(tm.value.groups) : {};
 		const ok = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
 		if ([th, al, rq].every((r) => r.status === 'rejected')) failure = errorText((th as PromiseRejectedResult).reason);
 		else failure = '';
@@ -115,6 +126,7 @@
 		}
 	}
 
+	const claim = (x: Item, action: 'claim' | 'release' | 'take-over', done: string) => act(() => api.post(`/api/team/items/${workKey(x).split('/')[0]}/${workKey(x).split('/')[1]}/${action}`, {}), done);
 	const sendReply = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/messages`, { body: reply }), t('inbox.sent'), true);
 	const replyReview = (x: Review) => act(() => api.post(`/api/reviews/${x.id}/reply`, { text: reply }), t('inbox.replySaved'), true);
 	const createIssue = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/issues`, { description: issue }).then(() => (issue = '')), t('inbox.issueCreated'));
@@ -146,7 +158,8 @@
 {#if !loaded}
 	<SkeletonRows rows={4} />
 {:else}
-	<div class="filter" role="group" aria-label={t('inbox.filter')}>
+	<Segmented options={views} bind:value={view} />
+		<div class="filter" role="group" aria-label={t('inbox.filter')}>
 		{#each options as o (o.id)}<button type="button" aria-pressed={kind === o.id} onclick={() => (kind = o.id)}>{o.label}</button>{/each}
 	</div>
 	{#if shown.length === 0}
@@ -160,7 +173,8 @@
 					<button type="button" class:on={open?.key === item.key && panelOpen} aria-pressed={open?.key === item.key && panelOpen} onclick={() => select(item)}>
 						<span class="top"><strong>{titleOf(item)}</strong><span class="when">{wait(item.at)}</span></span>
 						<span class="said">{lineOf(item)}</span>
-						<span class="badges"><StatusBadge tone={tones[item.kind]}>{t(`inbox.badge.${item.kind}`)}</StatusBadge></span>
+						<span class="badges"><StatusBadge tone={tones[item.kind]}>{t(`inbox.badge.${item.kind}`)}</StatusBadge>
+							{#if owners[workKey(item)]}<span class="muted">{t('inbox.takenBy', { name: owners[workKey(item)].name })}</span>{/if}</span>
 					</button>
 				</li>
 			{/each}
@@ -173,6 +187,19 @@
 		{#if open}<span class="muted">{wait(open.at)}</span>{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+
+	{#if open}
+		<div class="row">
+			{#if lockedBy}
+				<p class="notice" role="status">{t('inbox.takenByOther', { name: lockedBy.name })}</p>
+				{#if canAssign}<Button variant="secondary" disabled={off || busy} onclick={() => open && claim(open, 'take-over', t('team.takenOver'))}>{t('team.takeOver')}</Button>{/if}
+			{:else if mine}
+				<Button variant="quiet" disabled={off || busy} onclick={() => open && claim(open, 'release', t('inbox.given'))}>{t('inbox.give')}</Button>
+			{:else}
+				<Button variant="secondary" disabled={off || busy} onclick={() => open && claim(open, 'claim', t('team.takenOver'))}>{t('inbox.take')}</Button>
+			{/if}
+		</div>
+	{/if}
 
 	{#if open?.kind === 'message'}
 		<ul class="thread">
@@ -217,7 +244,7 @@
 			<label class="area"><span>{t('inbox.issueLabel')}</span><textarea rows="2" maxlength="1000" bind:value={issue}></textarea></label>
 			<small class="muted">{t('inbox.issueNote', { code: open.data.code })}</small>
 			<div class="row">
-				<Button variant="secondary" disabled={off || busy || !issue.trim()} onclick={() => open?.kind === 'message' && createIssue(open.data)}>{t('inbox.createIssue')}</Button>
+				<Button variant="secondary" disabled={off || busy || !!lockedBy || !issue.trim()} onclick={() => open?.kind === 'message' && createIssue(open.data)}>{t('inbox.createIssue')}</Button>
 				<Button variant="secondary" onclick={() => { refundFor = open?.kind === 'message' ? open.data.reservationId : null; panelOpen = false; }}>{t('inbox.offerRefund')}</Button>
 				<Button variant="quiet" href={`/calendar?reservation=${open.data.reservationId}`}>{t('inbox.openBooking')}</Button>
 			</div>
@@ -227,30 +254,30 @@
 		<section class="other" aria-label={t('inbox.otherActions')}>
 			<h3>{t('inbox.otherActions')}</h3>
 			<small class="muted">{t('inbox.request.declineNote')}</small>
-			<div><Button variant="secondary" disabled={off || busy} onclick={() => open?.kind === 'request' && decide(open.data, 'decline')}>{t('inbox.request.decline')}</Button></div>
+			<div><Button variant="secondary" disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'request' && decide(open.data, 'decline')}>{t('inbox.request.decline')}</Button></div>
 		</section>
 	{:else if open?.kind === 'alert'}
 		<section class="other" aria-label={t('inbox.otherActions')}>
 			<h3>{t('inbox.otherActions')}</h3>
 			<div class="row">
-				<Button variant="quiet" disabled={off || busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'snooze')}>{t('inbox.alert.snooze')}</Button>
-				<Button variant="quiet" disabled={off || busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'dismiss')}>{t('inbox.alert.dismiss')}</Button>
+				<Button variant="quiet" disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'snooze')}>{t('inbox.alert.snooze')}</Button>
+				<Button variant="quiet" disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'dismiss')}>{t('inbox.alert.dismiss')}</Button>
 			</div>
 		</section>
 	{/if}
 
 	{#snippet actions()}
 		{#if open?.kind === 'message'}
-			<Button type="submit" form="reply-form" disabled={off || busy || !reply.trim()}>{t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
+			<Button type="submit" form="reply-form" disabled={off || busy || !!lockedBy || !reply.trim()}>{t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
 		{:else if open?.kind === 'review'}
-			<Button type="submit" form="reply-form" disabled={off || busy || !reply.trim()}>{t('inbox.replyReview')}</Button>
+			<Button type="submit" form="reply-form" disabled={off || busy || !!lockedBy || !reply.trim()}>{t('inbox.replyReview')}</Button>
 		{:else if open?.kind === 'request'}
-			<Button disabled={off || busy} onclick={() => open?.kind === 'request' && decide(open.data, 'approve')}>{t('inbox.request.approve')}</Button>
+			<Button disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'request' && decide(open.data, 'approve')}>{t('inbox.request.approve')}</Button>
 		{:else if open?.kind === 'alert'}
 			{#if open.data.action?.kind === 'open'}
 				<Button onclick={() => goto(String(open?.kind === 'alert' ? (open.data.action?.params?.path ?? '/') : '/'))}>{open.data.action.label}</Button>
 			{:else if open.data.action}
-				<Button disabled={off || busy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{open.data.action.label}</Button>
+				<Button disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{open.data.action.label}</Button>
 			{/if}
 		{/if}
 	{/snippet}
