@@ -11,7 +11,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 | Branding (9) | `setup/branding` | Colour and logo panels, too-light colour warning, loading, error, no-access | Open: not reached in this pass |
 | Staff (14) | `setup/staff` | Role change panel added (owner and manager; owner rows are fixed). Deactivate and sign-out dialogs, manager invite, empty, error, loading already worked | Done (role change). Open: phone and right-to-left sweep |
 | Connections (17) | `setup/channels` | Connect steps 1 to 4, access failed, match, not updating, revenue | Open: not reached in this pass |
-| Sync log (7) | `setup/sync-log` | Empty, error, loading work. Boards show a table (time, site, what, why, status), filters, a row panel and "Send again". `sync_log` holds only status, message and time, so site, why and retry need new columns and an endpoint | Open: needs API |
+| Sync log (7) | `setup/sync-log` | Table (time, site, what, why, status), All and Needs you filter, row panel, Send again for failed lines. `sync_log` gained `channel` and `reason` (migration 0315); `POST /api/channel/log/again?id=` re-runs the sync for a failed line (404 other hotel, 409 not failed). Ruling: option A | Done |
 | Activity (14) | `setup/activity` | Filters, detail panel, manager view, error, no-access | Open: not reached in this pass |
 | Rate plans (18) | `prices/plans`, `setup/chain-plans` | Chain plans, contract, stop dialog, phone and tablet layouts | Open: not reached in this pass |
 | Site content (12) | `setup/site-content` | Languages, photos, draft and edit panels, right-to-left | Open: not reached in this pass |
@@ -19,7 +19,7 @@ Boards are the Setup family of the wave 2 canvas (about 250 files at 3 widths). 
 
 Ruling: role change opens in a side panel, not a dialog - a form with one field belongs in a panel under `design-system.md` (Form rule 1) and dialogs are for decisions only.
 
-Migrations used: `0310_staff_pay.sql`.
+Migrations used: `0310_staff_pay.sql`, `0315_sync_log_detail.sql`.
 
 ## Options for the open product decisions
 
