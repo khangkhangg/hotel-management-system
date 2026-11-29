@@ -168,6 +168,7 @@
 	"reconfirm.nights": "রাত: {count}",
 	"reconfirm.arrival": "আপনি কখন পৌঁছাবেন বলে মনে করেন? (হোটেলের সময়)",
 	"reconfirm.notSure": "এখনও নিশ্চিত নই",
+	"reconfirm.night": "রাতে পৌঁছালে {phone} নম্বরে কল করুন।",
 	"reconfirm.button": "হ্যাঁ, আমি আসছি",
 	"reconfirm.change": "আমার বদলাতে বা বাতিল করতে হবে",
 	"reconfirm.changeHelp": "বদলাতে বা বাতিল করতে আপনার বুকিং ইমেলের লিংক ব্যবহার করুন।",

@@ -168,6 +168,7 @@
 	"reconfirm.nights": "晚数：{count}",
 	"reconfirm.arrival": "您预计何时到达？（酒店当地时间）",
 	"reconfirm.notSure": "我还不确定",
+	"reconfirm.night": "夜间抵达。到达后请致电 {phone}。",
 	"reconfirm.button": "是的，我会来",
 	"reconfirm.change": "我需要更改或取消",
 	"reconfirm.changeHelp": "请使用预订邮件中的链接更改或取消。",

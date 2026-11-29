@@ -51,3 +51,6 @@ export const inView = (i: Item, owners: Record<string, Owner>, me: string, view:
 	const o = owners[workKey(i)];
 	return view === 'all' || (view === 'mine' ? o?.id === me : !o);
 };
+
+/** Drops the items the work item API reports as snoozed or closed. */
+export const notHidden = (items: Item[], hidden: string[]) => items.filter((i) => !hidden.includes(workKey(i)));

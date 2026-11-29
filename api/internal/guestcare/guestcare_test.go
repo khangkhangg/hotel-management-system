@@ -175,3 +175,24 @@ func TestReconfirmShowsTheStayAndKeepsTheFirstAnswer(t *testing.T) {
 	h.w.Anon("GET", path, "").Want(t, 200, `"state":"already"`)
 	h.w.Anon("GET", path[:len(path)-2]+"00", "").Want(t, 404)
 }
+
+func TestReconfirmShowsTheHotelPhoneOnlyWhenOneIsSet(t *testing.T) {
+	h := newHotel(t)
+	h.riskyStay(t)
+	if n, err := guestcare.RunReconfirm(testkit.Ctx, h.w.Pool, h.w.Mail, "https://hotel.test", h.w.Now); err != nil || n != 1 {
+		t.Fatalf("asked %d: %v", n, err)
+	}
+	path := "/api/" + strings.TrimPrefix(link.FindString(h.w.Mail.Sent()[0].Text), "https://hotel.test")
+	phone := func() string {
+		var v struct{ Phone string }
+		testkit.Must(t, json.Unmarshal([]byte(h.w.Anon("GET", path, "").Want(t, 200).Body), &v))
+		return v.Phone
+	}
+	if p := phone(); p != "" {
+		t.Fatalf("no phone is set, got %q", p)
+	}
+	h.sql(t, `update property set phone = '+84 28 3822 0000' where id = $1`, h.prop)
+	if p := phone(); p != "+84 28 3822 0000" {
+		t.Fatalf("got %q", p)
+	}
+}

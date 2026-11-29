@@ -110,14 +110,17 @@ type state struct {
 	due      *time.Time
 	priority int
 	level    int
+	snoozed  *time.Time
+	closed   *time.Time
 }
 
 type loaded struct {
-	items []Item
-	rooms map[uuid.UUID]int // room priority, 1 = first
-	loc   *time.Location
-	today string
-	level map[string]int // escalation level per kind/id
+	hidden []string // kind/id of items snoozed or closed, so a screen that lists them itself can hide them
+	items  []Item
+	rooms  map[uuid.UUID]int // room priority, 1 = first
+	loc    *time.Location
+	today  string
+	level  map[string]int // escalation level per kind/id
 }
 
 // load reads every waiting item of the property, with its stored state, for someone allowed to see all of it.
@@ -147,7 +150,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 	prows.Close()
 
 	states := map[string]state{}
-	rows, err := tx.Query(ctx, `select kind, subject_id, owner_id, due_at, priority, escalated from work_item_state where property_id = $1`, property)
+	rows, err := tx.Query(ctx, `select kind, subject_id, owner_id, due_at, priority, escalated, snoozed_until, closed_at from work_item_state where property_id = $1`, property)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +158,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 		var k string
 		var id uuid.UUID
 		var s state
-		if err := rows.Scan(&k, &id, &s.owner, &s.due, &s.priority, &s.level); err != nil {
+		if err := rows.Scan(&k, &id, &s.owner, &s.due, &s.priority, &s.level, &s.snoozed, &s.closed); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -208,6 +211,10 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 				it.Due = &d
 			}
 			if s, ok := states[it.Kind+"/"+it.ID]; ok {
+				if s.snoozed != nil && s.snoozed.After(now) || s.closed != nil && !s.closed.Before(it.Since) {
+					out.hidden = append(out.hidden, it.Kind+"/"+it.ID)
+					continue // snoozed until its time, or closed until something newer arrives
+				}
 				it.Priority = s.priority
 				out.level[it.Kind+"/"+it.ID] = s.level
 				if s.due != nil {

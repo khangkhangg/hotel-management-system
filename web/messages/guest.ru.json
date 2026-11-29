@@ -172,6 +172,7 @@
 	"reconfirm.nights": "Ночей: {count}",
 	"reconfirm.arrival": "Когда, по-вашему, вы приедете? (время отеля)",
 	"reconfirm.notSure": "Пока не уверен",
+	"reconfirm.night": "Ночной заезд. Позвоните по номеру {phone}, когда прилетите.",
 	"reconfirm.button": "Да, я приеду",
 	"reconfirm.change": "Мне нужно изменить или отменить",
 	"reconfirm.changeHelp": "Для изменения или отмены используйте ссылку из письма с бронированием.",

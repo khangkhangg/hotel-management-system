@@ -132,3 +132,51 @@ test('an item someone else holds is locked, and Take claims a free one', async (
 	await page.getByRole('dialog', { name: /Waiting Guest/ }).getByRole('button', { name: 'Take', exact: true }).click();
 	await expect.poll(() => calls.map((c) => c.path)).toContain('claim');
 });
+
+test('Snooze and Close send the action and take the item off the list', async ({ page }) => {
+	const calls: { path: string; body: string }[] = [];
+	await loginAs(page, 'lan@hotel.com');
+	await stub(page, calls);
+	let hidden: string[] = [];
+	await page.route('**/api/team/now', (r) => r.fulfill({ json: { groups: [], today: [], hidden } }));
+	await page.route(/\/api\/team\/items\/chat\/[^/]+\/(snooze|close)$/, (r) => {
+		calls.push({ path: r.request().url().split('/').pop() ?? '', body: r.request().postData() ?? '' });
+		hidden = ['chat/' + RES];
+		return r.fulfill({ json: { ok: true } });
+	});
+	await page.goto('/inbox');
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	await page.getByRole('dialog', { name: /Waiting Guest/ }).getByRole('button', { name: 'Snooze 30 minutes' }).click();
+	await expect.poll(() => calls.map((c) => c.path)).toContain('snooze');
+	expect(calls.find((c) => c.path === 'snooze')?.body).toContain('"minutes":30');
+	await expect(page.getByRole('button', { name: /Waiting Guest/ })).toBeHidden();
+
+	hidden = [];
+	await page.reload();
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
+	await expect(panel.getByRole('button', { name: 'Close item' })).toBeDisabled();
+	await panel.getByLabel('Why close?').selectOption('phone');
+	await panel.getByRole('button', { name: 'Close item' }).click();
+	await expect.poll(() => calls.map((c) => c.path)).toContain('close');
+	expect(calls.find((c) => c.path === 'close')?.body).toContain('"reason":"phone"');
+});
+
+test('a manager gives an item to a named person', async ({ page }) => {
+	const calls: { path: string; body: string }[] = [];
+	await loginAs(page, 'mai@hotel.com');
+	await stub(page, calls);
+	await page.route('**/api/team/now', (r) => r.fulfill({ json: { groups: [], hidden: [], today: [{ id: 'u-bao', name: 'Bao Tran', role: 'front_desk', status: 'on_shift' }] } }));
+	await page.route(/\/api\/team\/items\/chat\/[^/]+\/assign$/, (r) => {
+		calls.push({ path: 'assign', body: r.request().postData() ?? '' });
+		return r.fulfill({ json: { ok: true } });
+	});
+	await page.goto('/inbox');
+	await page.getByRole('button', { name: /Waiting Guest/ }).click();
+	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
+	await expect(panel.getByRole('button', { name: 'Give to', exact: true })).toBeDisabled();
+	await panel.getByLabel('Give to').selectOption('u-bao');
+	await panel.getByRole('button', { name: 'Give to', exact: true }).click();
+	await expect.poll(() => calls.map((c) => c.path)).toContain('assign');
+	expect(calls.find((c) => c.path === 'assign')?.body).toContain('u-bao');
+});

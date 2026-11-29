@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildInbox, kindCounts } from './inbox.ts';
+import { buildInbox, kindCounts, notHidden } from './inbox.ts';
 
 const thread = (id: string, lastSender: string, lastAt: string) => ({ reservationId: id, code: 'C' + id, guest: 'G' + id, last: 'hi ' + id, lastSender, lastAt, unread: 1 });
 const review = (id: string, reply: string, status = 'published') => ({ id, rating: 2, comment: 'cold room', name: 'Zed', reply, status, createdAt: '2026-11-24T09:00:00Z' });
@@ -50,4 +50,9 @@ test('mine, all and waiting split the queue by who has an item', () => {
 	expect(inView(rev, owners, me.id, 'waiting')).toBe(true);
 	expect(inView(msg, { 'chat/r1': { id: 'u2', name: 'Jun' } }, me.id, 'mine')).toBe(false);
 	expect(inView(msg, owners, me.id, 'all')).toBe(true);
+});
+
+test('snoozed and closed items leave the list, found by the address the work item API uses', () => {
+	const items = buildInbox({ threads: [thread('1', 'guest', '2026-11-24T08:00:00Z')], reviews: [review('a', '')], alerts: [alert('x', '2026-11-24T10:00:00Z')], requests: [] });
+	expect(notHidden(items, ['chat/1', 'alert/x']).map((i) => i.key)).toEqual(['review:a']);
 });

@@ -168,6 +168,7 @@
 	"reconfirm.nights": "راتیں: {count}",
 	"reconfirm.arrival": "آپ کے خیال میں آپ کب پہنچیں گے؟ (ہوٹل کا وقت)",
 	"reconfirm.notSure": "ابھی یقین نہیں",
+	"reconfirm.night": "رات کی آمد۔ پہنچنے پر {phone} پر کال کریں۔",
 	"reconfirm.button": "جی ہاں، میں آ رہا ہوں",
 	"reconfirm.change": "مجھے تبدیل یا منسوخ کرنا ہے",
 	"reconfirm.changeHelp": "تبدیل یا منسوخ کرنے کے لیے اپنی بکنگ ای میل کا لنک استعمال کریں۔",

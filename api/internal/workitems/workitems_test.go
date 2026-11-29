@@ -92,9 +92,10 @@ type itemJSON struct {
 }
 
 type nowJSON struct {
-	Waiting    int `json:"waiting"`
-	PastTarget int `json:"pastTarget"`
-	OnShift    int `json:"onShift"`
+	Hidden     []string `json:"hidden"`
+	Waiting    int      `json:"waiting"`
+	PastTarget int      `json:"pastTarget"`
+	OnShift    int      `json:"onShift"`
 	Groups     []struct {
 		Role  string     `json:"role"`
 		Items []itemJSON `json:"items"`
@@ -490,17 +491,41 @@ func TestDutyRosterFallsBackToTheRoleWhenNoShiftDataExists(t *testing.T) {
 	}
 }
 
-type planJSON struct {
-	Applied bool `json:"applied"`
-	Lanes   []struct {
-		Name     string `json:"name"`
-		Finishes string `json:"finishes"`
-		Rooms    []struct {
-			Number      string `json:"number"`
-			LateMinutes int    `json:"lateMinutes"`
-		} `json:"rooms"`
-	} `json:"lanes"`
-	NoCleaner []struct{ Number string } `json:"noCleaner"`
+func total(n nowJSON) int {
+	c := 0
+	for _, g := range n.Groups {
+		c += len(g.Items)
+	}
+	return c
+}
+
+func TestSnoozeStaysBeforeTargetAndCloseNeedsReasonUntilNewerActivity(t *testing.T) {
+	h := newHotel(t)
+	r := h.reservation("Wei Chen", "en", 100)
+	h.chat(r, 5*time.Minute) // due in 10 minutes
+	path := "/api/team/items/chat/" + r.String()
+	h.desk.Do("POST", path+"/snooze", &h.prop, `{"minutes":45}`).Want(t, 400)
+	h.desk.Do("POST", path+"/snooze", &h.prop, `{"minutes":60}`).Want(t, 200)
+	if n := get(t, h.mgr, h.prop); total(n) != 0 || len(n.Hidden) != 1 || n.Hidden[0] != "chat/"+r.String() {
+		t.Fatalf("snoozed item still listed or not reported as hidden: %+v", n)
+	}
+	h.w.Now = h.w.Now.Add(11 * time.Minute) // the hour is cut at the target, so it is back before it
+	if total(get(t, h.mgr, h.prop)) != 1 {
+		t.Fatal("snooze must end at the target, not after it")
+	}
+	h.desk.Do("POST", path+"/snooze", &h.prop, `{"minutes":30}`).Want(t, 409) // past target now
+	h.desk.Do("POST", path+"/claim", &h.prop, "").Want(t, 200)
+	h.desk2.Do("POST", path+"/close", &h.prop, `{"reason":"spam"}`).Want(t, 409) // held by someone else
+	h.desk.Do("POST", path+"/close", &h.prop, `{}`).Want(t, 400)
+	h.desk.Do("POST", path+"/close", &h.prop, `{"reason":"phone"}`).Want(t, 200)
+	if total(get(t, h.mgr, h.prop)) != 0 {
+		t.Fatal("closed item still listed")
+	}
+	h.w.Now = h.w.Now.Add(time.Minute)
+	h.chat(r, 0)
+	if total(get(t, h.mgr, h.prop)) != 1 {
+		t.Fatal("a newer guest message must reopen a closed chat")
+	}
 }
 
 func TestPlanShowsEachCleanersRoomsAndApplyAssignsOnce(t *testing.T) {
@@ -539,4 +564,17 @@ func TestPlanWithNobodyOnDutyListsRoomsWithoutCleaner(t *testing.T) {
 	if len(p.Lanes) != 0 || len(p.NoCleaner) != 1 {
 		t.Fatalf("plan %+v", p)
 	}
+}
+
+type planJSON struct {
+	Applied bool `json:"applied"`
+	Lanes   []struct {
+		Name     string `json:"name"`
+		Finishes string `json:"finishes"`
+		Rooms    []struct {
+			Number      string `json:"number"`
+			LateMinutes int    `json:"lateMinutes"`
+		} `json:"rooms"`
+	} `json:"lanes"`
+	NoCleaner []struct{ Number string } `json:"noCleaner"`
 }

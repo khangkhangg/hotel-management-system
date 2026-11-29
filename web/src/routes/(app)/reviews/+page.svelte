@@ -1,14 +1,17 @@
 <script lang="ts">
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import { privateDetail } from '#lib/reviews/reply.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
-	type Review = { id: string; rating: number; comment: string; name: string; reply: string; createdAt: string; status: string };
+	type Review = { id: string; rating: number; comment: string; name: string; reply: string; createdAt: string; status: string; source: string; reportedReason: string; replyState: string };
 
 	let reviews = $state<Review[]>([]);
 	let replies = $state<Record<string, string>>({});
@@ -16,6 +19,10 @@
 	let message = $state('');
 	let ok = $state('');
 	let busy = $state(false);
+	let noAccess = $state(false);
+	let reporting = $state<Review | null>(null);
+	let reason = $state('abuse');
+	const reasons = ['abuse', 'private_data', 'not_about_stay'];
 
 	async function load() {
 		try {
@@ -24,6 +31,7 @@
 			replies = Object.fromEntries(reviews.map((r) => [r.id, r.reply]));
 			loaded = true;
 		} catch (e) {
+			noAccess = e instanceof ApiError && e.status === 403;
 			message = errorText(e);
 		}
 	}
@@ -47,14 +55,29 @@
 	}
 
 	const toggle = (r: Review) => run(() => api.post(`/api/reviews/${r.id}/${r.status === 'published' ? 'hide' : 'show'}`));
+	const bad = (r: Review) => privateDetail(replies[r.id] ?? '');
+	const report = (r: Review) =>
+		run(async () => {
+			await api.post(`/api/reviews/${r.id}/report`, { reason });
+			reporting = null;
+		});
 	const reply = (r: Review) => run(() => api.post(`/api/reviews/${r.id}/reply`, { text: replies[r.id] ?? '' }));
 </script>
 
 <svelte:head><title>{t('reviews.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('reviews.title')} note={t('reviews.note')} />
-<LoadState {loaded} {message} what={t('reviews.title')} onretry={load} />
+{#if noAccess}
+	<EmptyState title={t('reviews.noAccessTitle')} text={t('reviews.noAccess')}>
+		{#snippet action()}<Button href="/today" variant="secondary">{t('reviews.noAccessAction')}</Button>{/snippet}
+	</EmptyState>
+{:else if message && !loaded}
+	<EmptyState title={t('reviews.errorTitle')} text={t('reviews.errorText')}>
+		{#snippet action()}<Button variant="secondary" onclick={load}>{t('common.retry')}</Button>{/snippet}
+	</EmptyState>
+{:else}
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
+	{#if message && loaded}<p class="notice danger" role="alert">{message}</p>{/if}
 
 {#if loaded}
 	{#if reviews.length === 0}
@@ -65,19 +88,32 @@
 		<ul class="items">
 			{#each reviews as r (r.id)}
 				<li class="card" class:off={r.status === 'hidden'}>
-					<h2>{r.name} · {t('reviews.rating', { rating: r.rating })}{r.status === 'hidden' ? ` · ${t('reviews.hidden')}` : ''}</h2>
+					<h2>{r.name} · {t('reviews.rating', { rating: r.rating })}{r.status === 'hidden' && !r.reportedReason ? ` · ${t('reviews.hidden')}` : ''}</h2>
+				{#if r.reportedReason}<p class="muted" role="status">{t('reviews.reported')}</p>{/if}
 					<p class="muted">{formatWhen(r.createdAt)}</p>
 					{#if r.comment}<p>{r.comment}</p>{/if}
 					<Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} />
-					<div class="row">
-						<Button variant="secondary" disabled={busy} onclick={() => reply(r)}>{t('reviews.reply')}</Button>
-						<Button variant="quiet" disabled={busy} onclick={() => toggle(r)}>{r.status === 'published' ? t('reviews.hide') : t('reviews.show')}</Button>
-					</div>
+								{#if bad(r)}<p class="notice danger" role="alert">{t('reviews.blocked', { text: bad(r) })}</p>{/if}
+			{#if r.replyState === 'sent'}<p class="muted" role="status">{t('reviews.sent', { source: t(`reviews.source.${r.source}`) })}. {t('reviews.sentNote', { source: t(`reviews.source.${r.source}`) })}</p>{/if}
+			<div class="row">
+				<Button variant="secondary" disabled={busy || !!bad(r)} onclick={() => reply(r)}>{t(r.source === 'booking_page' ? 'reviews.reply' : 'reviews.send')}</Button>
+				{#if !r.reportedReason}
+					<Button variant="quiet" disabled={busy} onclick={() => toggle(r)}>{r.status === 'published' ? t('reviews.hide') : t('reviews.show')}</Button>
+					<Button variant="quiet" disabled={busy} onclick={() => ((reporting = r), (reason = 'abuse'))}>{t('reviews.report')}</Button>
+				{/if}
+			</div>
 				</li>
 			{/each}
 		</ul>
 	{/if}
+	{/if}
 {/if}
+
+<SidePanel title={t('reviews.reportTitle')} open={!!reporting} onclose={() => (reporting = null)}>
+	<Choice label={t('reviews.reportWhy')} options={reasons.map((id) => ({ id, label: t(`reviews.reason.${id}`) }))} value={reason} onchange={(id) => (reason = id)} />
+	<p class="muted">{t('reviews.reportHint')}</p>
+	{#snippet actions()}<Button disabled={busy} onclick={() => reporting && report(reporting)}>{t('reviews.reportConfirm')}</Button>{/snippet}
+</SidePanel>
 
 <style>
 	h2 {

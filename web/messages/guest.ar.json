@@ -176,6 +176,7 @@
 	"reconfirm.nights": "الليالي: {count}",
 	"reconfirm.arrival": "وقت الوصول المتوقع (بتوقيت الفندق)",
 	"reconfirm.notSure": "لست متأكداً بعد",
+	"reconfirm.night": "وصول ليلي. اتصل بالرقم {phone} عند وصولك.",
 	"reconfirm.button": "نعم، سأحضر",
 	"reconfirm.change": "أحتاج إلى التغيير أو الإلغاء",
 	"reconfirm.changeHelp": "استخدم الرابط في رسالة الحجز لتغيير الحجز أو إلغائه.",

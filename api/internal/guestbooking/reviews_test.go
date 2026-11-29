@@ -59,3 +59,41 @@ func (h *hotel) sql(t *testing.T, q string, args ...any) {
 	t.Helper()
 	h.row(t, q+" returning 'x'", args...)
 }
+
+// oneReview books, checks out and reviews one stay, and returns the review id.
+func oneReview(t *testing.T, h *hotel, comment string) string {
+	t.Helper()
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	h.sql(t, `update reservation set status = 'checked_out' where code = $1`, m.Code)
+	tok := h.link(t, m.Code, "mai@hotel.com")
+	h.w.Anon("POST", "/api/manage/"+tok+"/review", fmt.Sprintf(`{"rating":2,"comment":%q}`, comment)).Want(t, 201)
+	return h.row(t, `select id::text from review order by created_at desc limit 1`)
+}
+
+func TestReportHidesTheReviewAndKeepsTheReason(t *testing.T) {
+	h := newHotel(t, 2)
+	id := oneReview(t, h, "Rude staff")
+	h.w.Member(h.w.OrgA, h.prop, "front_desk").Do("POST", "/api/reviews/"+id+"/report", h.prop, `{"reason":"abuse"}`).Want(t, 403)
+	h.mgr.Do("POST", "/api/reviews/"+id+"/report", h.prop, `{"reason":"because"}`).Want(t, 400)
+	h.mgr.Do("POST", "/api/reviews/"+uuid.NewString()+"/report", h.prop, `{"reason":"abuse"}`).Want(t, 404)
+	h.mgr.Do("POST", "/api/reviews/"+id+"/report", h.prop, `{"reason":"abuse"}`).Want(t, 204)
+	h.mgr.Do("GET", "/api/reviews", h.prop, "").Want(t, 200, `"reportedReason":"abuse"`, `"status":"hidden"`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"count":0`)
+}
+
+func TestPublicReplyNeverNamesARoomOrADate(t *testing.T) {
+	h := newHotel(t, 2)
+	id := oneReview(t, h, "Dirty room")
+	for _, bad := range []string{"Sorry about room 105", "We saw you on 26 Nov", "See you on 26/11"} {
+		h.mgr.Do("POST", "/api/reviews/"+id+"/reply", h.prop, fmt.Sprintf(`{"text":%q}`, bad)).Want(t, 400, "private_detail")
+	}
+	h.mgr.Do("POST", "/api/reviews/"+id+"/reply", h.prop, `{"text":"We are sorry and will do better"}`).Want(t, 204)
+}
+
+func TestReplyToAChannelReviewIsSentNotPublished(t *testing.T) {
+	h := newHotel(t, 2)
+	id := oneReview(t, h, "Noisy")
+	h.sql(t, `update review set source = 'booking_com' where id = $1`, id)
+	h.mgr.Do("POST", "/api/reviews/"+id+"/reply", h.prop, `{"text":"Thank you"}`).Want(t, 204)
+	h.mgr.Do("GET", "/api/reviews", h.prop, "").Want(t, 200, `"source":"booking_com"`, `"replyState":"sent"`)
+}

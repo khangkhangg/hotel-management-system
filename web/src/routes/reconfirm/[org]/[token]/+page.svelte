@@ -6,7 +6,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
-	type Stay = { state: 'ask' | 'already' | 'cancelled'; hotel: string; roomType: string; checkIn: string; checkOut: string; nights: number; guest: string };
+	type Stay = { state: 'ask' | 'already' | 'cancelled'; hotel: string; phone: string; roomType: string; checkIn: string; checkOut: string; nights: number; guest: string };
 
 	const locale = pickLocale({ browser: typeof navigator === 'undefined' ? [] : navigator.languages, fallback: 'en' });
 	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
@@ -83,6 +83,7 @@
 			<p role="alert" class="offline">{t('reconfirm.offline')}</p>
 		{/if}
 		<Select label={t('reconfirm.arrival')} options={arrivals} bind:value={arrival} />
+		{#if arrival === '23:00' && stay?.phone}<p class="stay">{t('reconfirm.night', { phone: stay.phone })}</p>{/if}
 		<Button block disabled={busy} onclick={confirm}>{phase === 'offline' ? t('reconfirm.retry') : t('reconfirm.button')}</Button>
 		<Button block variant="secondary" onclick={() => (help = !help)}>{t('reconfirm.change')}</Button>
 		{#if help}<p>{t('reconfirm.changeHelp')}</p>{/if}
