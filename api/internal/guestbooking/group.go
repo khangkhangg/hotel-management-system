@@ -1,0 +1,250 @@
+package guestbooking
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/access"
+	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/ids"
+)
+
+var (
+	errGroupReleased = errors.New("guestbooking: the group is released")
+	errAlreadyLinked = errors.New("guestbooking: the stay is already in a group")
+)
+
+// mountGroups adds group bookings: a party with a block of rooms, and the stays linked to it by booking code.
+func (h *handler) mountGroups(mux *http.ServeMux) {
+	wrap := func(p access.Permission, f http.HandlerFunc) http.HandlerFunc {
+		return httpx.Wrap(access.Require(h.Deps, p)(f))
+	}
+	mux.HandleFunc("/api/group-bookings", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet:  wrap(access.ReservationsView, h.listGroups),
+		http.MethodPost: wrap(access.ReservationsEdit, h.createGroup),
+	}))
+	mux.HandleFunc("/api/group-bookings/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(access.ReservationsView, h.getGroup)}))
+	mux.HandleFunc("/api/group-bookings/{id}/link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.linkGroupStay)}))
+	mux.HandleFunc("/api/group-bookings/{id}/release", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.releaseGroup)}))
+}
+
+func (h *handler) createGroup(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Name         string `json:"name"`
+		ContactName  string `json:"contactName"`
+		ContactEmail string `json:"contactEmail"`
+		Arrival      string `json:"arrival"`
+		Departure    string `json:"departure"`
+		Rooms        int    `json:"rooms"`
+		ReleaseOn    string `json:"releaseOn"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	name := strings.TrimSpace(in.Name)
+	from, e1 := time.Parse(day, in.Arrival)
+	to, e2 := time.Parse(day, in.Departure)
+	_, e3 := time.Parse(day, in.ReleaseOn)
+	if name == "" || len(name) > 200 || len(in.ContactName) > 200 || len(in.ContactEmail) > 200 || e1 != nil || e2 != nil || !to.After(from) ||
+		in.Rooms < 1 || in.Rooms > 500 || (in.ReleaseOn != "" && e3 != nil) {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Give the group a name, dates in order, and 1 to 500 rooms.")
+		return
+	}
+	id := ids.New()
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(r.Context(), `insert into group_booking (id, organization_id, property_id, name, contact_name, contact_email, arrival, departure, rooms, release_on, created_by, created_at)
+			values ($1, $2, $3, $4, $5, $6, $7::date, $8::date, $9, nullif($10, '')::date, $11, $12)`,
+			id, a.OrgID, a.PropertyID, name, strings.TrimSpace(in.ContactName), strings.TrimSpace(in.ContactEmail), in.Arrival, in.Departure, in.Rooms, in.ReleaseOn, a.UserID, h.Clock())
+		return err
+	})
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
+		return
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]uuid.UUID{"id": id})
+}
+
+type groupRow struct {
+	ID         uuid.UUID `json:"id"`
+	Name       string    `json:"name"`
+	Arrival    string    `json:"arrival"`
+	Departure  string    `json:"departure"`
+	Rooms      int       `json:"rooms"`
+	Status     string    `json:"status"`
+	ReleaseOn  string    `json:"releaseOn"`
+	Linked     int       `json:"linked"`
+	RoomsTaken int       `json:"roomsTaken"`
+}
+
+func (h *handler) listGroups(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	out := []groupRow{}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''),
+			(select count(*) from group_booking_stay s where s.group_id = g.id),
+			(select count(*) from group_booking_stay s join reservation_room x on x.reservation_id = s.reservation_id where s.group_id = g.id and x.active)
+			from group_booking g where g.property_id = $1 order by g.arrival desc, g.name limit 200`, a.PropertyID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var g groupRow
+			if err := rows.Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &g.Linked, &g.RoomsTaken); err != nil {
+				return err
+			}
+			out = append(out, g)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	type stay struct {
+		Code     string `json:"code"`
+		Guest    string `json:"guest"`
+		Status   string `json:"status"`
+		Total    int64  `json:"total"`
+		Currency string `json:"currency"`
+	}
+	var g groupRow
+	var contactName, contactEmail, currency string
+	stays := []stay{}
+	var revenue int64
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency
+			from group_booking g join property p on p.id = g.property_id where g.id = $1 and g.property_id = $2`, id, a.PropertyID).
+			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency); err != nil {
+			return errNoGuest
+		}
+		rows, err := tx.Query(r.Context(), `select r.code, gu.name, r.status, r.total, r.currency from group_booking_stay s join reservation r on r.id = s.reservation_id join guest gu on gu.id = r.guest_id where s.group_id = $1 order by r.code`, id)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var s stay
+			if err := rows.Scan(&s.Code, &s.Guest, &s.Status, &s.Total, &s.Currency); err != nil {
+				return err
+			}
+			if s.Status != "cancelled" {
+				revenue += s.Total
+			}
+			stays = append(stays, s)
+		}
+		g.Linked = len(stays)
+		return rows.Err()
+	})
+	if err != nil {
+		finishGuestWrite(w, err)
+		return
+	}
+	out := map[string]any{"group": g, "stays": stays, "revenue": map[string]any{"total": revenue, "currency": currency}}
+	// The contact is a guest's contact detail, so it stays with the roles that see those.
+	if access.Can(a.Role, access.GuestContactView) {
+		out["contact"] = map[string]string{"name": contactName, "email": contactEmail}
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+func (h *handler) linkGroupStay(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	var in struct {
+		Code string `json:"code"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(r.Context(), `select status from group_booking where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&status); err != nil {
+			return errNoGuest
+		}
+		if status == "released" {
+			return errGroupReleased
+		}
+		var res uuid.UUID
+		if err := tx.QueryRow(r.Context(), `select id from reservation where upper(code) = upper(btrim($1)) and property_id = $2`, in.Code, a.PropertyID).Scan(&res); err != nil {
+			return errNoGuest
+		}
+		tag, err := tx.Exec(r.Context(), `insert into group_booking_stay (group_id, organization_id, reservation_id, linked_at) values ($1, $2, $3, $4) on conflict (reservation_id) do nothing`, id, a.OrgID, res, h.Clock())
+		if err == nil && tag.RowsAffected() == 0 {
+			return errAlreadyLinked
+		}
+		return err
+	})
+	groupWrite(w, err)
+}
+
+func (h *handler) releaseGroup(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `update group_booking set status = 'released', released_at = $3 where id = $1 and property_id = $2 and status = 'open'`, id, a.PropertyID, h.Clock())
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			var one int
+			if tx.QueryRow(r.Context(), `select 1 from group_booking where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&one) != nil {
+				return errNoGuest
+			}
+			return errGroupReleased
+		}
+		return nil
+	})
+	groupWrite(w, err)
+}
+
+func groupWrite(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, errAlreadyLinked):
+		httpx.Error(w, http.StatusConflict, "already_linked", "This booking is already in a group.")
+	case errors.Is(err, errGroupReleased):
+		httpx.Error(w, http.StatusConflict, "group_released", "This group is released. Its rooms went back.")
+	default:
+		finishGuestWrite(w, err)
+	}
+}

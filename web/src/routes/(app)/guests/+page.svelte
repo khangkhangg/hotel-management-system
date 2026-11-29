@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import { formatWhen } from '#lib/format.ts';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import type { Guest } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -26,14 +30,24 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let open = $state(false);
-	let profile = $state<{ guest: Guest; stays: Stay[] } | null>(null);
+	type Note = { id: string; body: string; author: string; createdAt: string };
+	let profile = $state<{
+		guest: Guest;
+		stays: Stay[];
+		notes: Note[];
+		possibleSame: { id: string; name: string }[];
+		lastMerge: { name: string; mergedAt: string } | null;
+	} | null>(null);
+	let filter = $state('all');
+	let noteText = $state('');
 	let forgetting = $state(false);
 	let merging = $state(false);
 	let mergeFrom = $state('');
 	let others = $state<Guest[]>([]);
 
-	async function startMerge() {
+	async function startMerge(from = '') {
 		merging = true;
+		mergeFrom = from;
 		try {
 			others = await api.get<Guest[]>('/api/guests?q=');
 		} catch (e) {
@@ -68,7 +82,7 @@
 		message = '';
 		try {
 			searched = term;
-			guests = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(term)}`);
+			guests = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(term)}&filter=${filter}`);
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -76,8 +90,30 @@
 	}
 
 	$effect(() => {
-		search('');
+		untrack(() => search(''));
 	});
+
+	async function addNote() {
+		if (!profile || !noteText.trim()) return;
+		try {
+			await api.post(`/api/guests/${profile.guest.id}/notes`, { body: noteText });
+			noteText = '';
+			await show(profile.guest.id);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function undoMerge() {
+		if (!profile) return;
+		try {
+			await api.post(`/api/guests/${profile.guest.id}/merge/undo`, {});
+			await show(profile.guest.id);
+			await search(searched);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 
 	async function show(id: string) {
 		try {
@@ -115,10 +151,12 @@
 	const canContact = $derived(session.effectiveRole !== 'revenue');
 	const columns = $derived([
 		{ id: 'name', label: t('guests.name'), value: (g: Guest) => g.name, priority: 'main' as const },
+		{ id: 'stays', label: t('guests.stays'), value: (g: Guest) => String(g.stays ?? 0), priority: 'status' as const },
 		...(canContact
 			? [
 					{ id: 'email', label: t('guests.col.email'), value: (g: Guest) => g.email ?? '', priority: 'detail' as const },
-					{ id: 'phone', label: t('guests.col.phone'), value: (g: Guest) => g.phone ?? '', priority: 'extra' as const }
+					{ id: 'phone', label: t('guests.col.phone'), value: (g: Guest) => g.phone ?? '', priority: 'extra' as const },
+					{ id: 'registrations', label: t('guests.col.registrations'), value: (g: Guest) => String(g.registrations ?? 0), priority: 'extra' as const }
 				]
 			: [])
 	]);
@@ -127,12 +165,21 @@
 <svelte:head><title>{t('guests.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('guests.title')} note={t('guests.note')}>
-	{#snippet secondary()}
+	{#snippet secondary()}<Button variant="secondary" href="/guests/groups">{t('guests.groups')}</Button>
 		{#if canBook}<Button variant="secondary" icon="file" onclick={exportRegistrations}>{t('registrations.export')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 {#if canBook}<p class="muted">{t('registrations.exportNote')}</p>{/if}
 <SearchBox focus label={t('guests.search')} bind:value={q} onsearch={search} />
+<Segmented
+	options={[
+		{ id: 'all', label: t('guests.filter.all') },
+		{ id: 'here', label: t('guests.filter.here') },
+		{ id: 'next30', label: t('guests.filter.next30') }
+	]}
+	bind:value={filter}
+	onchange={() => search(searched)}
+/>
 <LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 
 {#if loaded}
@@ -161,8 +208,34 @@
 				</ul>
 			</PanelSection>
 		{/if}
-		{#if profile.guest.notes}
-			<PanelSection title={t('guests.notes')}><p class="muted">{profile.guest.notes}</p></PanelSection>
+		{#if canManage && profile.lastMerge}
+			<PanelSection title={t('guests.merged')}>
+				<p class="muted">{t('guests.mergedNote', { name: profile.lastMerge.name })}</p>
+				<Button variant="secondary" onclick={undoMerge}>{t('guests.undoMerge')}</Button>
+			</PanelSection>
+		{/if}
+		{#if canManage && profile.possibleSame.length}
+			<PanelSection title={t('guests.possibleSame')}>
+				<ul class="sub">
+					{#each profile.possibleSame as g (g.id)}
+						<li>{g.name} <Button variant="secondary" onclick={() => startMerge(g.id)}>{t('guests.merge')}</Button></li>
+					{/each}
+				</ul>
+			</PanelSection>
+		{/if}
+		{#if canContact}
+			<PanelSection title={t('guests.notes')}>
+				{#if profile.guest.notes}<p class="muted">{profile.guest.notes}</p>{/if}
+				<ul class="sub">
+					{#each profile.notes as n (n.id)}
+						<li><span>{n.body}</span> <span class="muted">{n.author}, <time datetime={n.createdAt}>{formatWhen(n.createdAt)}</time></span></li>
+					{/each}
+				</ul>
+				{#if canBook}
+					<Field label={t('guests.noteAdd')} bind:value={noteText} />
+					<Button variant="secondary" disabled={!noteText.trim()} onclick={addNote}>{t('guests.noteSave')}</Button>
+				{/if}
+			</PanelSection>
 		{/if}
 		<PanelSection title={t('guests.stays')}>
 			{#if profile.stays.length === 0}
@@ -183,7 +256,7 @@
 	{/if}
 	{#snippet actions()}
 		{#if canManage && profile}
-			<Button variant="secondary" onclick={startMerge}>{t('guests.merge')}</Button>
+			<Button variant="secondary" onclick={() => startMerge()}>{t('guests.merge')}</Button>
 			<Button variant="secondary" onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
 		{/if}
 		{#if canBook && profile}<Button onclick={() => goto(`/calendar?guest=${profile!.guest.id}`)}>{t('guests.bookAgain')}</Button>{/if}
@@ -222,7 +295,8 @@
 	.contact a {
 		color: var(--color-action-ink);
 	}
-	.stays {
+	.stays,
+	.sub {
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -230,7 +304,8 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 	}
-	.stays li {
+	.stays li,
+	.sub li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

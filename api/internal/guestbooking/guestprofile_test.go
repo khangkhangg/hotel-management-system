@@ -77,3 +77,73 @@ func TestRegistrationRequiresNationalityBeforeSent(t *testing.T) {
 		t.Fatalf("a sent registration has no nationality")
 	}
 }
+
+func TestGuestSearchFindsOneGuestByBookingCode(t *testing.T) {
+	h := newHotel(t, 2)
+	a := bookAs(t, h, "Ana Reyes", "ana.reyes@example.com", "2026-12-10", "2026-12-12")
+	bookAs(t, h, "Ben Cole", "ben.cole@example.com", "2026-12-20", "2026-12-22")
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	got := desk.Do("GET", "/api/guests?q="+strings.ToLower(a), h.prop, "").Want(t, 200, "Ana Reyes")
+	if strings.Contains(got.Body, "Ben Cole") {
+		t.Fatalf("a booking code matched two guests: %s", got.Body)
+	}
+}
+
+func TestGuestFiltersHereTodayAndNextThirtyDays(t *testing.T) {
+	h := newHotel(t, 2)
+	a := bookAs(t, h, "Ana Reyes", "ana.reyes@example.com", "2026-12-10", "2026-12-12")
+	b := bookAs(t, h, "Ben Cole", "ben.cole@example.com", "2026-12-20", "2026-12-22")
+	h.row(t, `update reservation set status = 'checked_in' where code = $1 returning id::text`, a)
+	h.row(t, `update reservation_room set stay = daterange(current_date + 2, current_date + 4) where reservation_id = (select id from reservation where code = $1) returning id::text`, b)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	here := desk.Do("GET", "/api/guests?filter=here", h.prop, "").Want(t, 200, "Ana Reyes")
+	if strings.Contains(here.Body, "Ben Cole") {
+		t.Fatalf("here today lists a guest who is not in the house: %s", here.Body)
+	}
+	soon := desk.Do("GET", "/api/guests?filter=next30", h.prop, "").Want(t, 200, "Ben Cole")
+	if strings.Contains(soon.Body, "Ana Reyes") {
+		t.Fatalf("next 30 days lists a guest who already arrived: %s", soon.Body)
+	}
+	desk.Do("GET", "/api/guests?filter=all", h.prop, "").Want(t, 200, "Ana Reyes", "\"stays\":1")
+}
+
+func TestGuestNotesKeepAuthorAndDate(t *testing.T) {
+	h := newHotel(t, 2)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	gid := guestOf(t, h, m.Code)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("POST", "/api/guests/"+gid+"/notes", h.prop, `{"body":"Prefers a quiet room"}`).Want(t, 201)
+	desk.Do("POST", "/api/guests/"+gid+"/notes", h.prop, `{"body":"  "}`).Want(t, 400)
+	got := desk.Do("GET", "/api/guests/"+gid, h.prop, "").Want(t, 200, "Prefers a quiet room", desk.Name, "createdAt")
+	rev := h.w.Member(h.w.OrgA, h.prop, "revenue")
+	rev.Do("POST", "/api/guests/"+gid+"/notes", h.prop, `{"body":"x"}`).Want(t, 403)
+	if strings.Contains(got.Body, "Prefers a quiet room") == false {
+		t.Fatal("note missing")
+	}
+}
+
+func TestMergeWarnsOfAPossibleSameGuestAndCanBeUndoneWithin24Hours(t *testing.T) {
+	h := newHotel(t, 2)
+	a := bookAs(t, h, "Ana Reyes", "ana.reyes@example.com", "2026-12-10", "2026-12-12")
+	b := bookAs(t, h, "ana reyes", "areyes@example.com", "2026-12-20", "2026-12-22")
+	ga, gb := guestOf(t, h, a), guestOf(t, h, b)
+	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"possibleSame"`, gb)
+	h.mgr.Do("POST", "/api/guests/"+ga+"/merge", h.prop, `{"from":"`+gb+`"}`).Want(t, 204)
+	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"lastMerge":{`, `"mergedAt"`)
+	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 204)
+	h.mgr.Do("GET", "/api/guests/"+gb, h.prop, "").Want(t, 200, "areyes@example.com")
+	if n := h.row(t, `select count(*) from reservation where guest_id = $1`, gb); n != "1" {
+		t.Fatalf("the stay did not go back to the guest, found %s", n)
+	}
+	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 404)
+}
+
+func TestMergeUndoClosesAfter24Hours(t *testing.T) {
+	h := newHotel(t, 2)
+	a := bookAs(t, h, "Ana Reyes", "ana.reyes@example.com", "2026-12-10", "2026-12-12")
+	b := bookAs(t, h, "Ana R", "areyes@example.com", "2026-12-20", "2026-12-22")
+	ga, gb := guestOf(t, h, a), guestOf(t, h, b)
+	h.mgr.Do("POST", "/api/guests/"+ga+"/merge", h.prop, `{"from":"`+gb+`"}`).Want(t, 204)
+	h.row(t, `update guest_merge set merged_at = now() - interval '25 hours' returning id::text`)
+	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 410)
+}
