@@ -141,8 +141,8 @@
 	</section>
 {/if}
 {/snippet}
-<!-- On a narrow screen the day comes first and the tray follows it -->
-{#if wide}{@render tray()}{/if}
+<!-- Narrow: the day comes first and the tray follows it. Wide: the board comes first, so its place never depends on how many bookings wait for a room. -->
+
 
 
 {#if loaded && data.rooms.length === 0}
@@ -156,6 +156,7 @@
 {:else}
 	<CalendarGrid {days} {free} rooms={data.rooms} stays={shownStays} {today} {unread} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => newBooking(d)} onbook={(room: string, span: Span) => newBooking(span.from, span.to, room)} onchange={change} />
 	{#if canBook}<p class="muted">{t('calendar.dragHint')}</p>{/if}
+	{#if loaded}{@render tray()}{/if}
 {/if}
 
 <ReservationPanel id={panelId} onclose={() => open(null)} onchange={load} />
