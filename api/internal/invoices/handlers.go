@@ -135,7 +135,7 @@ func (h *handler) issueWith(w http.ResponseWriter, r *http.Request, fix bool) {
 	})
 	if errors.Is(err, ErrProvider) { // the failed transaction rolled back, so the refusal is kept in its own
 		_ = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-			return RecordRefusal(r.Context(), tx, a, id, b, err.Error(), h.Clock())
+			return RecordRefusal(r.Context(), tx, a, id, b, strings.TrimPrefix(err.Error(), ErrProvider.Error()+"\n"), h.Clock())
 		})
 	}
 	if !fail(w, err) {
@@ -197,7 +197,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	var out []Invoice
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
-		out, e = find(r.Context(), tx, a.PropertyID, false, `(i.status <> 'refused' or not exists (select 1 from invoice j where j.folio_id = i.folio_id and j.status = 'issued' and j.issued_at >= i.issued_at)) and ($2 = '' or i.status = $2) and ($3 = '' or i.number::text = $3
+		out, e = find(r.Context(), tx, a.PropertyID, false, `(i.status <> 'refused' or not exists (select 1 from invoice j where j.folio_id = i.folio_id and (j.status = 'issued' and j.issued_at >= i.issued_at or j.status = 'refused' and (j.issued_at, j.id) > (i.issued_at, i.id)))) and ($2 = '' or i.status = $2) and ($3 = '' or i.number::text = $3
 			or position($3 in lower(i.buyer_name || ' ' || g.name || ' ' || r.code || ' ' || i.external_number)) > 0)`, status, q)
 		return e
 	})

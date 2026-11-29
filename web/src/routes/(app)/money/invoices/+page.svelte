@@ -17,7 +17,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Row = { id: string; number: number; status: 'issued' | 'voided' | 'fixed' | 'refused'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
+	type Row = { id: string; folioId: string; number: number; status: 'issued' | 'voided' | 'fixed' | 'refused'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
 
 	let q = $state('');
 	let term = $state('');
@@ -27,7 +27,7 @@
 	let message = $state('');
 	let sellerOpen = $state(false);
 	let saving = $state(false);
-	type Detail = Row & { replacedBy: number; voidReason: string };
+	type Detail = Row & { replacedBy: number; voidReason: string; refusedReason: string; buyerTaxCode: string; buyerAddress: string };
 	let shown = $state<Detail | null>(null);
 	let shownOpen = $state(false);
 	const canFix = $derived(shown?.status === 'issued' && (session.effectiveRole === 'owner' || session.effectiveRole === 'manager'));
@@ -36,11 +36,39 @@
 		message = '';
 		try {
 			shown = await api.get<Detail>(`/api/invoices/${r.id}`);
+			buyer = { name: shown.buyerName, taxCode: shown.buyerTaxCode, address: shown.buyerAddress };
+			sendError = '';
 			shownOpen = true;
 		} catch (e) {
 			message = errorText(e);
 		}
 	}
+	// A refused attempt is sent again with the buyer fixed; the provider's answer says what to fix.
+	let buyer = $state({ name: '', taxCode: '', address: '' });
+	let sending = $state(false);
+	let sendError = $state('');
+	const sendWhy = $derived(buyer.name.trim() ? '' : t('invoices.needsName'));
+
+	async function sendAgain(event: SubmitEvent) {
+		event.preventDefault();
+		if (!shown || sendWhy) return;
+		sending = true;
+		sendError = '';
+		try {
+			await api.post(`/api/folios/${shown.folioId}/invoice`, { buyerName: buyer.name.trim(), buyerTaxCode: buyer.taxCode.trim(), buyerAddress: buyer.address.trim(), externalNumber: '', externalSeries: '' });
+			shownOpen = false;
+			toasts.show(t('invoices.sentAgain'));
+			await load();
+		} catch (e) {
+			sendError = errorText(e);
+			await load(); // a refusal is kept as the newest attempt, so the panel shows its answer
+			const again = rows.find((x) => x.status === 'refused' && x.folioId === shown?.folioId);
+			if (again && again.id !== shown.id) shown = await api.get<Detail>(`/api/invoices/${again.id}`).catch(() => shown);
+		} finally {
+			sending = false;
+		}
+	}
+
 	let seller = $state({ legalName: '', taxCode: '', address: '', vatPercent: '8' });
 
 	const canConfigure = $derived(session.effectiveRole === 'owner');
@@ -129,7 +157,7 @@
 	</DataTable>
 {/if}
 
-<SidePanel title={shown ? t('invoices.panelTitle', { number: String(shown.number).padStart(6, '0') }) : ''} bind:open={shownOpen}>
+<SidePanel title={shown ? (shown.status === 'refused' ? t('invoices.refusedTitle') : t('invoices.panelTitle', { number: String(shown.number).padStart(6, '0') })) : ''} bind:open={shownOpen} dirty={shown?.status === 'refused' && buyer.name + buyer.taxCode + buyer.address !== shown.buyerName + shown.buyerTaxCode + shown.buyerAddress}>
 	{#if shown}
 		<dl class="facts">
 			<dt>{t('invoices.col.status')}</dt><dd>{t(`invoices.status.${shown.status}`)}</dd>
@@ -140,9 +168,22 @@
 		</dl>
 		{#if shown.status === 'fixed'}<p class="muted">{t('invoices.replacedBy', { number: String(shown.replacedBy).padStart(6, '0') })}</p>{/if}
 		{#if shown.status === 'voided'}<p class="muted">{t('invoices.voidReason', { reason: shown.voidReason })}</p>{/if}
+		{#if shown.status === 'refused'}
+			<p class="muted">{t('invoices.refusedAnswer', { reason: shown.refusedReason || '-' })}</p>
+			<form id="refused-form" class="form" onsubmit={sendAgain}>
+				<Field label={t('invoice.buyerName')} bind:value={buyer.name} autocomplete="organization" />
+				<Field label={t('invoice.buyerTaxCode')} bind:value={buyer.taxCode} inputmode="numeric" />
+				<Field label={t('invoice.buyerAddress')} bind:value={buyer.address} autocomplete="street-address" />
+				<p class="muted">{t('invoices.sendEffect', { total: formatMoney(shown.total, shown.currency) })}</p>
+				{#if sendError}<p class="notice danger" role="alert">{sendError}</p>{/if}
+			</form>
+		{/if}
 	{/if}
 	{#snippet actions()}
-		{#if shown}
+		{#if shown?.status === 'refused'}
+			{#if sendWhy}<small class="muted">{sendWhy}</small>{/if}
+			<Button type="submit" form="refused-form" disabled={!!sendWhy || sending}>{t('invoices.sendAgain')}</Button>
+		{:else if shown}
 			<Button href="/money/invoices/{shown.id}/print">{t('invoices.openPrint')}</Button>
 			{#if canFix}<Button href="/money/invoices/{shown.id}/print" variant="secondary">{t('invoices.fix')}</Button>{/if}
 		{/if}

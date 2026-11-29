@@ -31,6 +31,7 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 | Invoices | Refused attempt kept as a `refused` row without a number, listed until the folio is invoiced | Done, Go (`TestARefusedInvoiceIsListedUntilItIsIssued`) and Playwright |
 | Payouts | Rows page at 25 with "Showing n of total" and Show more; Taken, Refunded and Net cover every row; phone rows stack | Done, Playwright (`money-payouts.spec.ts`) |
 | Payments | Expect a transfer side panel (stay, amount from the balance, reference, due) with its effect line and the reason the button is off | Done, Playwright (`money-transfers.spec.ts`) |
+| Invoices | Refused row opens a panel: the provider's answer, buyer fields from the refused attempt, an effect line and Fix and send again; a repeat refusal keeps the panel open | Done, Go (`TestARefusedInvoiceShowsTheProvidersAnswerAndTheFolioToSendAgain`, `TestSendingARefusedInvoiceAgainAndBeingRefusedAgainKeepsOneRow`) and Playwright |
 
 ## Rulings
 
@@ -42,6 +43,7 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 - Ruling: a refused invoice attempt is stored as a `refused` row with no number, hidden once the folio has a later issued invoice - recommended option A, and the number sequence keeps no gap.
 - Ruling: Payouts show only what the API stores (taken, refunds and net per provider and day) - the board's Fees, Still to come and Commission bills need provider settlement data that nothing stores, and a guessed figure would break the exact-money rule, so those parts stay open.
 - Ruling: the transfer form offers the same stays as Take payment and the due day starts as tomorrow - a transfer is for a guest who still owes, so one list keeps the two actions the same and a bank usually posts the next day.
+- Ruling: a folio refused twice is listed once, as its newest attempt - each try is stored as its own row for the audit trail, and two rows for one problem would look like two invoices to fix.
 
 ## Open (needs the owner's call or more work)
 
@@ -49,5 +51,4 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 | --- | --- | --- |
 | End of day: float field | The float is set by `PUT /api/cash-float`, there is no field in Setup yet | Add the field to Setup, Task 8 |
 | End of day: shift table layout | History is a plain table, no handover line between shifts | Match the board at 744 and 390 |
-| Invoices: refused list actions | Rows show Refused, but "Fix and send again" opens nothing | Open the issue panel with the buyer prefilled from the row |
 | Payouts: fees, Still to come, Late, commission bills, Export | The board shows provider fees, expected bank dates, late payouts and OTA commission bills. No table stores a provider fee, a payout date or a commission bill | A: import the provider settlement report into a `payout` table (provider, expected date, fee, paid date). B: stay with taken less refunds. Recommend A, with its own task. Open |

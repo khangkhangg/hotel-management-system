@@ -95,6 +95,8 @@ type invoice struct {
 	ExternalNumber  string
 	ExternalSeries  string
 	VoidReason      string
+	FolioID         string `json:"folioId"`
+	RefusedReason   string
 	ReplacedBy      int
 }
 
@@ -290,5 +292,37 @@ func TestARefusedInvoiceIsListedUntilItIsIssued(t *testing.T) {
 	}
 	if l := list(); len(l) != 0 {
 		t.Fatalf("a refused invoice stays listed after the fix: %+v", l)
+	}
+}
+
+func TestARefusedInvoiceShowsTheProvidersAnswerAndTheFolioToSendAgain(t *testing.T) {
+	h := newHotel(t, &flaky{fails: 1})
+	h.setSeller(t)
+	f := h.folioOf(t, "Mai Pham")
+	h.pay(t, f, 20000)
+	h.desk.Do("POST", "/api/folios/"+f+"/invoice", &h.prop, buyer).Want(t, 502)
+	var list []invoice
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/invoices?status=refused", &h.prop, "").Want(t, 200).Body), &list))
+	if len(list) != 1 || list[0].RefusedReason != "portal down" || list[0].FolioID != f {
+		t.Fatalf("list = %+v", list)
+	}
+	var one invoice
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/invoices/"+list[0].ID, &h.prop, "").Want(t, 200).Body), &one))
+	if one.Status != "refused" || one.RefusedReason != "portal down" || one.BuyerName != "Acme Travel Ltd" {
+		t.Fatalf("detail = %+v", one)
+	}
+}
+
+func TestSendingARefusedInvoiceAgainAndBeingRefusedAgainKeepsOneRow(t *testing.T) {
+	h := newHotel(t, &flaky{fails: 2})
+	h.setSeller(t)
+	f := h.folioOf(t, "Mai Pham")
+	h.pay(t, f, 20000)
+	h.desk.Do("POST", "/api/folios/"+f+"/invoice", &h.prop, buyer).Want(t, 502)
+	h.desk.Do("POST", "/api/folios/"+f+"/invoice", &h.prop, buyer).Want(t, 502)
+	var list []invoice
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/invoices?status=refused", &h.prop, "").Want(t, 200).Body), &list))
+	if len(list) != 1 {
+		t.Fatalf("two refusals of one folio are listed as %d rows", len(list))
 	}
 }
