@@ -217,6 +217,7 @@
 	"guest.rooms": "Номера",
 	"guest.roomsNeedAdults": "В каждом номере должен быть хотя бы один взрослый.",
 	"guest.vat": "НДС {rate}% включён: {amount}",
+	"guest.vatMixed": "НДС включён ({rates}): {amount}",
 	"guest.copyField": "Скопировать: {field}",
 	"guest.done.reference": "Платёжная ссылка",
 	"guest.done.changeEmail": "Отправить на другой e-mail",

@@ -213,6 +213,7 @@
 	"guest.rooms": "Quartos",
 	"guest.roomsNeedAdults": "Cada quarto precisa de pelo menos um adulto.",
 	"guest.vat": "IVA {rate}% incluído: {amount}",
+	"guest.vatMixed": "IVA incluído ({rates}): {amount}",
 	"guest.copyField": "Copiar {field}",
 	"guest.done.reference": "Referência de pagamento",
 	"guest.done.changeEmail": "Enviar para outro e-mail",

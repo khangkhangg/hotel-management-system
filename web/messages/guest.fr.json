@@ -213,6 +213,7 @@
 	"guest.rooms": "Chambres",
 	"guest.roomsNeedAdults": "Chaque chambre doit avoir au moins un adulte.",
 	"guest.vat": "TVA {rate}% incluse : {amount}",
+	"guest.vatMixed": "TVA incluse ({rates}) : {amount}",
 	"guest.copyField": "Copier {field}",
 	"guest.done.reference": "Référence de paiement",
 	"guest.done.changeEmail": "L'envoyer à un autre e-mail",

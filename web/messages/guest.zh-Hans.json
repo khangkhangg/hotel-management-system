@@ -213,6 +213,7 @@
 	"guest.rooms": "房间数",
 	"guest.roomsNeedAdults": "每间房至少需要一位成人。",
 	"guest.vat": "含增值税 {rate}%：{amount}",
+	"guest.vatMixed": "含增值税（{rates}）：{amount}",
 	"guest.copyField": "复制{field}",
 	"guest.done.reference": "付款参考",
 	"guest.done.changeEmail": "发送到另一个邮箱",

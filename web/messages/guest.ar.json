@@ -221,6 +221,7 @@
 	"guest.rooms": "الغرف",
 	"guest.roomsNeedAdults": "تحتاج كل غرفة إلى بالغ واحد على الأقل.",
 	"guest.vat": "تشمل ضريبة القيمة المضافة {rate}%: {amount}",
+	"guest.vatMixed": "تشمل ضريبة القيمة المضافة ({rates}): {amount}",
 	"guest.copyField": "نسخ {field}",
 	"guest.done.reference": "مرجع الدفع",
 	"guest.done.changeEmail": "أرسلها إلى بريد إلكتروني آخر",

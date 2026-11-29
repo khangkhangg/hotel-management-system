@@ -79,6 +79,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 			return httpx.Methods(map[string]http.HandlerFunc{method: f})
 		}
 		mux.HandleFunc("/api/payment-types", owner(h.listTypes, http.MethodGet))
+		mux.HandleFunc("/api/vat-periods", owner(h.putVat, http.MethodPut))
 		mux.HandleFunc("/api/payment-types/{kind}", owner(h.putType, http.MethodPut))
 		mux.HandleFunc("/api/public", public(h.slugs, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}", public(h.info, http.MethodGet))
@@ -279,6 +280,9 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var err error
+		if out.Legal.VATPeriods, err = loadVatPeriods(ctx, tx, prop); err != nil {
+			return err
+		}
 		if out.Site, err = siteprofile.LoadPublic(ctx, tx, prop); err != nil {
 			return err
 		}
@@ -333,10 +337,11 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 
 // legalOut is the seller line the law wants under every public page.
 type legalOut struct {
-	Name       string `json:"name"`
-	TaxCode    string `json:"taxCode"`
-	Address    string `json:"address"`
-	VATPercent int    `json:"vatPercent"`
+	Name       string      `json:"name"`
+	TaxCode    string      `json:"taxCode"`
+	Address    string      `json:"address"`
+	VATPercent int         `json:"vatPercent"`
+	VATPeriods []vatPeriod `json:"vatPeriods"`
 }
 
 type extraReq struct {

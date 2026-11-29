@@ -213,6 +213,7 @@
 	"guest.rooms": "কক্ষ",
 	"guest.roomsNeedAdults": "প্রতিটি কক্ষে অন্তত একজন প্রাপ্তবয়স্ক থাকতে হবে।",
 	"guest.vat": "ভ্যাটসহ {rate}%: {amount}",
+	"guest.vatMixed": "ভ্যাটসহ ({rates}): {amount}",
 	"guest.copyField": "{field} কপি করুন",
 	"guest.done.reference": "পেমেন্টের রেফারেন্স",
 	"guest.done.changeEmail": "অন্য ইমেইলে পাঠান",

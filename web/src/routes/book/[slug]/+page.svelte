@@ -7,7 +7,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { direction, offered, pickLocale, translate } from '#lib/guest/locale.ts';
 	import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd } from '#lib/guest/seo.ts';
-	import { bankFields, splitGuests, vatIncluded } from '#lib/guest/stay.ts';
+	import { bankFields, splitGuests, vatForStay } from '#lib/guest/stay.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
@@ -18,7 +18,7 @@
 		currency: string;
 		defaultLocale: string;
 		address: string;
-		legal: { name: string; taxCode: string; address: string; vatPercent: number };
+		legal: { name: string; taxCode: string; address: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
 		payments: string[];
 		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
@@ -541,7 +541,7 @@
 						{#each current.lines as l, i (i)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
 					</ul>
 					<p class="total"><span>{t('guest.total')}</span><strong>{money(current.total)}</strong></p>
-					{#if info?.legal.vatPercent}<p class="muted">{t('guest.vat', { rate: info.legal.vatPercent, amount: money(vatIncluded(current.total, info.legal.vatPercent)) })}</p>{/if}
+					{#if info?.legal.vatPercent}{@const vat = vatForStay(current.total, from, to, info.legal.vatPercent, info.legal.vatPeriods)}<p class="muted">{vat.rates.length === 1 ? t('guest.vat', { rate: vat.rates[0], amount: money(vat.amount) }) : t('guest.vatMixed', { rates: vat.rates.map((r) => r + '%').join(' / '), amount: money(vat.amount) })}</p>{/if}
 				</aside>
 			</div>
 		{:else if step === 'done' && made}

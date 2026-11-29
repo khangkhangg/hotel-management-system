@@ -498,12 +498,12 @@ func TestThePublicPageShowsTheHotelsTextAmenitiesBrandAndPhotos(t *testing.T) {
 // Vietnamese law wants the seller's legal name and tax code on the page.
 func TestThePublicPageGivesTheLegalDetailsAndVatRate(t *testing.T) {
 	h := newHotel(t, 1)
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8,"vatPeriods":[]}`)
 	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
 		_, err := tx.Exec(testkit.Ctx, `update property set seller_legal_name = 'Sunrise Hotel Co., Ltd', seller_tax_code = '0312345678', seller_address = '12 Le Loi', vat_percent = 8 where id = $1`, h.prop)
 		return err
 	}))
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8,"vatPeriods":[]}`)
 }
 
 func TestAPhotoCannotBeReadThroughAnotherHotelsAddress(t *testing.T) {
@@ -668,4 +668,19 @@ func TestTheStatusSaysWhetherTheCardPaymentIsPendingOrFailed(t *testing.T) {
 	// A booking that is paid at the hotel never shows a card state.
 	hotel := h.book(t, "hotel", "2026-12-14", "2026-12-15")
 	h.w.Anon("GET", "/api/public/a1/bookings/"+hotel.Code, "").Want(t, 200, `"card":""`)
+}
+
+// Tet carries 10% VAT in place of the usual rate. Only the owner sets it, and the public page lists it.
+func TestTheOwnerSetsVatPeriodsAndThePublicPageListsThem(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPercent":8,"vatPeriods":[]`)
+	tet := `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]}`
+	h.mgr.Do("PUT", "/api/vat-periods", h.prop, tet).Want(t, 403)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, tet).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPeriods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]`)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-09","to":"2027-02-05","percent":10}]}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-01","to":"2027-02-06","percent":10},{"from":"2027-02-06","to":"2027-02-09","percent":10}]}`).Want(t, 400) // they overlap
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":101}]}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[]}`).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPeriods":[]`)
 }

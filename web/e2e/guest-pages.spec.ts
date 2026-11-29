@@ -440,3 +440,22 @@ test('a card payment the bank has not confirmed says so and can be checked again
 		await sound(page, `card state at ${width}`);
 	}
 });
+
+test('the VAT line follows the rate of each night, so Tet nights carry the Tet rate', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	const periods = (list: unknown[]) => api(page, 'PUT', '/api/vat-periods', { periods: list });
+	expect((await periods([{ from: day(10), to: day(11), percent: 10 }])).status).toBe(204);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await expect(page.getByText(/Includes VAT 10%: /)).toBeVisible();
+	await page.getByRole('button', { name: 'Back to rooms' }).click();
+	await page.getByLabel('Departure').fill(day(13));
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await expect(page.getByText(/Includes VAT \(10% \/ 8%\): /)).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `vat line at ${width}`);
+	}
+});

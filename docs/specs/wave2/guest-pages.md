@@ -2,7 +2,7 @@
 
 Boards: `Book-*` (27), `Manage-*` (18), `Mini-site-*` guest boards (8). The `Mini-site-owner-*` boards are the owner's Site content screens and belong to task 8. Facts win over boards (`docs/specs/wave2-facts.md`).
 Today means the app on `milestone-2-core-pms` before this unit. "Done here" means built in task 9. The specs are `web/e2e/guest-pages.spec.ts` and `TestHoldExpiryReleasesInventoryOnce`, `TestThePublicPageGivesTheLegalDetailsAndVatRate`, `TestTheLinkShowsWhatIsStillToPay` in `api/internal/guestbooking`.
-Migrations: `0320_room_facts.sql` and `0321_card_failed.sql`, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
+Migrations: `0320_room_facts.sql`, `0321_card_failed.sql` and `0322_vat_period.sql`, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
 
 | State | App today | Gap | Decision |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Migrations: `0320_room_facts.sql` and `0321_card_failed.sql`, the rest of `0320`
 | Book, last room taken | Message only, old rooms stay | Board shows the message and fresh rooms | Done here: the rooms are searched again, the message is an alert, next dates one tap away |
 | Book, your details | Form and summary | Board has "Back to rooms" and a hold line | Done here: Back to rooms and the hold line. Ruling: nothing is held while the guest types - a pre-booking hold would take inventory with no reservation and needs an owner rule for how long. The line says so and says the room and price are checked again at booking |
 | Book, hold ended | No state | Board re-holds the room before booking | Done here: after 15 minutes on the details step an alert says the room and price may have changed, with "Check rooms again". Ruling: this is a warning, not a held room (see the details row). The release of a card-payment hold at expiry is covered by `TestHoldExpiryReleasesInventoryOnce` |
-| Book, price lines (plain and Tet) | Lines and total | Board adds "includes VAT 8%: amount", 10% at Tet | Done here: "Includes VAT 8%: amount" from `legal.vatPercent`, one rate for the stay. Not done: 10% at Tet, the quote has no tax rule per date |
+| Book, price lines (plain and Tet) | Lines and total | Board adds "includes VAT 8%: amount", 10% at Tet | Done here: "Includes VAT 8%: amount", and a rate per night: the owner sets periods (`PUT /api/vat-periods`, table `vat_period`, migration `0322`, public in `legal.vatPeriods`) such as Tet 5 to 9 Feb 2027 at 10%, and the line reads "Includes VAT (10% / 8%)" when a stay crosses a boundary. The total is shared equally over the nights. Not done: invoices still use the hotel's one `vat_percent`, so a period is shown to the guest but not yet issued on the invoice (task 7 owns invoices), and no screen for the owner to edit periods |
 | Book, offline | A raw error line | Board says details are kept and offers Try again | Done here: also on Manage |
 | Book, loading | Page is drawn on the server | None | Exists |
 | Book, Arabic | Right to left | Must hold at all widths | Done here: Arabic and Urdu checked at 320, 390, 744, 1280 |

@@ -213,6 +213,7 @@
 	"guest.rooms": "कमरे",
 	"guest.roomsNeedAdults": "हर कमरे में कम से कम एक वयस्क होना चाहिए।",
 	"guest.vat": "VAT {rate}% सहित: {amount}",
+	"guest.vatMixed": "VAT ({rates}) सहित: {amount}",
 	"guest.copyField": "{field} कॉपी करें",
 	"guest.done.reference": "भुगतान संदर्भ",
 	"guest.done.changeEmail": "दूसरे ईमेल पर भेजें",

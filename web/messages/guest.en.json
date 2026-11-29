@@ -213,6 +213,7 @@
 	"guest.rooms": "Rooms",
 	"guest.roomsNeedAdults": "Each room needs at least one adult.",
 	"guest.vat": "Includes VAT {rate}%: {amount}",
+	"guest.vatMixed": "Includes VAT ({rates}): {amount}",
 	"guest.copyField": "Copy {field}",
 	"guest.done.reference": "Payment reference",
 	"guest.done.changeEmail": "Send it to another email",

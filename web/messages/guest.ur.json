@@ -213,6 +213,7 @@
 	"guest.rooms": "کمرے",
 	"guest.roomsNeedAdults": "ہر کمرے میں کم از کم ایک بالغ ہونا چاہیے۔",
 	"guest.vat": "VAT {rate}% شامل: {amount}",
+	"guest.vatMixed": "VAT ({rates}) شامل: {amount}",
 	"guest.copyField": "{field} کاپی کریں",
 	"guest.done.reference": "ادائیگی کا حوالہ",
 	"guest.done.changeEmail": "دوسرے ای میل پر بھیجیں",
