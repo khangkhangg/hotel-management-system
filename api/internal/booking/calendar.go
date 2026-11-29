@@ -43,6 +43,24 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		Reason string    `json:"reason"`
 	}
 
+	// hold is a group booking that still keeps rooms back: rooms not yet linked to a stay.
+	type hold struct {
+		ID        uuid.UUID `json:"id"`
+		Name      string    `json:"name"`
+		From      string    `json:"from"`
+		To        string    `json:"to"`
+		Rooms     int       `json:"rooms"`
+		Unlinked  int       `json:"unlinked"`
+		ReleaseOn string    `json:"releaseOn"`
+	}
+
+	// stopSell is a run of nights when every rate plan of a room type is closed.
+	type stopSell struct {
+		RoomTypeID uuid.UUID `json:"roomTypeId"`
+		From       string    `json:"from"`
+		To         string    `json:"to"`
+	}
+
 	type stay struct {
 		ID            uuid.UUID  `json:"id"`
 		ReservationID uuid.UUID  `json:"reservationId"`
@@ -64,10 +82,12 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		NeedsRegistration bool `json:"needsRegistration,omitempty"`
 	}
 	out := struct {
-		Rooms  []roomRow `json:"rooms"`
-		Stays  []stay    `json:"stays"`
-		Blocks []block   `json:"blocks"`
-	}{Rooms: []roomRow{}, Stays: []stay{}, Blocks: []block{}}
+		Rooms     []roomRow  `json:"rooms"`
+		Stays     []stay     `json:"stays"`
+		Holds     []hold     `json:"holds"`
+		StopSells []stopSell `json:"stopSells"`
+		Blocks    []block    `json:"blocks"`
+	}{Rooms: []roomRow{}, Stays: []stay{}, Blocks: []block{}, Holds: []hold{}, StopSells: []stopSell{}}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
 			`select rm.id, rm.number, rm.floor, rm.status, t.id, t.name from room rm join room_type t on t.id = rm.room_type_id where rm.property_id = $1 order by t.name, rm.number`, a.PropertyID)
@@ -121,6 +141,47 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 			out.Blocks = append(out.Blocks, b)
 		}
 		if err := bl.Err(); err != nil {
+			return err
+		}
+
+		gb, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.rooms - (select count(*) from group_booking_stay s where s.group_id = g.id)::int, to_char(g.release_on, 'YYYY-MM-DD')
+			from group_booking g where g.property_id = $1 and g.status = 'open' and g.arrival < $3 and g.departure > $2 order by g.arrival, g.name`, a.PropertyID, from, to)
+		if err != nil {
+			return err
+		}
+		for gb.Next() {
+			var x hold
+			if err := gb.Scan(&x.ID, &x.Name, &x.From, &x.To, &x.Rooms, &x.Unlinked, &x.ReleaseOn); err != nil {
+				gb.Close()
+				return err
+			}
+			if x.Unlinked > 0 {
+				out.Holds = append(out.Holds, x)
+			}
+		}
+		gb.Close()
+		if err := gb.Err(); err != nil {
+			return err
+		}
+		// Gaps and islands: dates minus their row number stay equal inside one unbroken run.
+		ss, err := tx.Query(r.Context(), `select room_type_id, to_char(min(d), 'YYYY-MM-DD'), to_char(max(d) + 1, 'YYYY-MM-DD') from (
+				select room_type_id, d, d - (row_number() over (partition by room_type_id order by d))::int g from (
+					select p.room_type_id, r.date d from rate r join rate_plan p on p.id = r.rate_plan_id
+					where p.property_id = $1 and r.date >= $2 and r.date < $3 group by p.room_type_id, r.date having bool_and(r.closed)) c) x
+			group by room_type_id, g order by 2, 1`, a.PropertyID, from, to)
+		if err != nil {
+			return err
+		}
+		for ss.Next() {
+			var x stopSell
+			if err := ss.Scan(&x.RoomTypeID, &x.From, &x.To); err != nil {
+				ss.Close()
+				return err
+			}
+			out.StopSells = append(out.StopSells, x)
+		}
+		ss.Close()
+		if err := ss.Err(); err != nil {
 			return err
 		}
 
