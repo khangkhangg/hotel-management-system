@@ -32,7 +32,8 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Issues-clash | Had in part | Clash count shows in a toast; the board's clash panel with "Move him first" is Open |
 | Issues-panel, -fixed | Had | Mark fixed panel |
 | Issues-fixed conflict | Built | Panel stays open, names the person, keeps the typed fix |
-| Issues-housekeeping, -frontdesk, -hold, -stop-tonight, -escalated | Open | Hold, Stop selling tonight, escalation to the owner and "Waiting for you" are not built |
+| Issues-frontdesk, -stop-tonight | Built | Front desk sees Issues and can Stop selling tonight (one night, hotel date; closing the problem gives it back). Ruling: the night ends when the ticket closes, not at 08:00, because the facts file has no 08:00 rule. Count line "Deluxe left tonight 2 to 1" is Open |
+| Issues-housekeeping, -hold, -escalated | Open | Hold, escalation to the owner and "Waiting for you" are not built |
 
 ## Lost and found (15 boards)
 

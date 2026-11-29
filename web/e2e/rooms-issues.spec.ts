@@ -59,3 +59,17 @@ test('lost and found: housekeeping never sees the guest, the manager does', asyn
 	await mai.ctx.close();
 	await tuan.ctx.close();
 });
+
+// Issues-stop-tonight: the front desk stops selling a room for one night from the problem row.
+test('issues: the front desk stops selling tonight and the row shows the night', async ({ browser, baseURL }) => {
+	const mai = await signIn(browser, baseURL, 'mai@hotel.com');
+	const lan = await signIn(browser, baseURL, 'lan@hotel.com');
+	const rooms = (await api<{ id: string }[]>(mai.page, 'GET', '/api/rooms')).body!;
+	await send(mai.page, 'POST', '/api/maintenance-tickets', { roomId: rooms[1].id, description: 'Safe will not lock' });
+	await lan.page.goto('/issues');
+	await lan.page.getByRole('row', { name: /Safe will not lock/ }).getByRole('button', { name: 'Stop selling tonight' }).click();
+	await expect(lan.page.getByRole('row', { name: /Safe will not lock/ })).toContainText('Out of sale tonight');
+	await expect(lan.page.getByRole('row', { name: /Safe will not lock/ }).getByRole('button', { name: 'Stop selling tonight' })).toHaveCount(0);
+	await mai.ctx.close();
+	await lan.ctx.close();
+});
