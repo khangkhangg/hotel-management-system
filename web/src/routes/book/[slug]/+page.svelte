@@ -10,6 +10,7 @@
 	import { bankFields, splitGuests, vatIncluded } from '#lib/guest/stay.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type Info = {
@@ -66,6 +67,7 @@
 	let sentTo = $state('');
 	let lastRoomGone = $state(false);
 	let busy = $state(false);
+	let viewing = $state<number | null>(null);
 	let picked = $state<string[]>([]);
 	let requoted = $state<Quote | null>(null);
 	let made = $state<Made | null>(null);
@@ -382,10 +384,11 @@
 					{/if}
 					{#if info.site.photos.length}
 						<ul class="gallery" aria-label={t('guest.photos')}>
-							{#each info.site.photos as ph (ph.id)}
-								<li><figure><img src={`/api/public/${slug}/photos/${ph.id}`} alt="" loading="lazy" />{#if ph.caption}<figcaption class="muted">{ph.caption}</figcaption>{/if}</figure></li>
+							{#each info.site.photos as ph, n (ph.id)}
+								<li><figure><button type="button" class="thumb" aria-label={t('guest.openPhoto', { n: n + 1 })} onclick={() => (viewing = n)}><img src={`/api/public/${slug}/photos/${ph.id}`} alt="" loading="lazy" /></button>{#if ph.caption}<figcaption class="muted">{ph.caption}</figcaption>{/if}</figure></li>
 							{/each}
 						</ul>
+						{#if viewing !== null}<PhotoViewer photos={info.site.photos.map((p) => ({ src: `/api/public/${slug}/photos/${p.id}`, caption: p.caption }))} start={viewing} {t} onclose={() => (viewing = null)} />{/if}
 					{/if}
 					{#if info.site.amenities.length}
 						<h3>{t('guest.amenities')}</h3>
@@ -605,6 +608,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
+	}
+	.thumb {
+		all: unset;
+		cursor: pointer;
+		border-radius: var(--radius-md);
+	}
+	.thumb:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--space-1);
 	}
 	.gallery img {
 		display: block;

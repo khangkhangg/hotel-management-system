@@ -38,7 +38,7 @@ Migrations: none needed, so `0320` to `0329` stay free. Pass 2 added none either
 | Manage, link expired, request, sent | Invalid message and request form | Board adds a 60 second resend note | Done here: a 60 second wait note, then "Get a new link" |
 | Manage, offline | None | Board keeps the page and offers Try again | Done here |
 | Mini-site, about, photos, amenities, reviews, policies | One page with all sections | None | Exists |
-| Mini-site, photo viewer | A grid of photos | Board opens a viewer with Previous and Next | Not done |
+| Mini-site, photo viewer | A grid of photos | Board opens a viewer with Previous and Next | Done here: a photo opens in a dialog with caption, "Photo 2 of 5", Previous and Next (disabled at the ends). Unit test only, since the seed has no photos |
 | Mini-site, machine draft label | None | Board labels machine text | Not done: texts carry no machine flag |
 | Mini-site, no content | Sections are left out | None | Exists |
 | Languages | English only is offered, nine drafts wait | Decision 2026-11-27: guest pages ship in nine languages | Done here: all 10 are offered, see the note below. Fourteen new keys in each file |
