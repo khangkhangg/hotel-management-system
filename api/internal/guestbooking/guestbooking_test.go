@@ -498,12 +498,12 @@ func TestThePublicPageShowsTheHotelsTextAmenitiesBrandAndPhotos(t *testing.T) {
 // Vietnamese law wants the seller's legal name and tax code on the page.
 func TestThePublicPageGivesTheLegalDetailsAndVatRate(t *testing.T) {
 	h := newHotel(t, 1)
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8,"vatPeriods":[],"phone":"","email":""}`)
 	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
 		_, err := tx.Exec(testkit.Ctx, `update property set seller_legal_name = 'Sunrise Hotel Co., Ltd', seller_tax_code = '0312345678', seller_address = '12 Le Loi', vat_percent = 8 where id = $1`, h.prop)
 		return err
 	}))
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8,"vatPeriods":[],"phone":"","email":""}`)
 }
 
 func TestAPhotoCannotBeReadThroughAnotherHotelsAddress(t *testing.T) {
@@ -623,4 +623,77 @@ func TestThePublicPageStatesEachPlansCancellationTerms(t *testing.T) {
 	if strings.Contains(r.Body, "bank_transfer") && strings.Contains(r.Body, "IBAN") {
 		t.Fatalf("the page leaks bank details: %s", r.Body)
 	}
+}
+
+func TestThePublicPageGivesTheRoomFacts(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"sizeM2":0,"beds":"","amenities":[]`)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update room_type set size_m2 = 28, beds = '1 king bed', amenities = array['Wi-Fi','Air conditioning'] where id = $1`, h.rt)
+		return err
+	}))
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"sizeM2":28,"beds":"1 king bed","amenities":["Wi-Fi","Air conditioning"]`)
+}
+
+// Ruling: a child of 12 or more is charged as an adult, a younger child at the child rate.
+func TestAChildOfTwelveOrMoreIsChargedAsAnAdult(t *testing.T) {
+	h := newHotel(t, 1)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update room_type set extra_adult_price = 3000, extra_child_price = 1000 where id = $1`, h.rt)
+		return err
+	}))
+	quote := func(ages string) testkit.Reply {
+		body := strings.Replace(h.booking("card", "2026-12-10", "2026-12-12"), `"children":0`, `"children":1,"childAges":`+ages, 1)
+		return h.w.Anon("POST", "/api/public/a1/quote", body)
+	}
+	quote("[5]").Want(t, 200, `"total":22000`)
+	quote("[14]").Want(t, 200, `"total":26000`)
+	quote("[12]").Want(t, 200, `"total":26000`)
+	quote("[11]").Want(t, 200, `"total":22000`)
+	quote("[5,6]").Want(t, 400) // one child, two ages
+	quote("[18]").Want(t, 400)  // an adult is not a child
+	quote("[-1]").Want(t, 400)
+}
+
+func TestTheStatusSaysWhetherTheCardPaymentIsPendingOrFailed(t *testing.T) {
+	h := newHotel(t, 2)
+	var m made
+	testkit.Must(t, json.Unmarshal([]byte(h.cardBooking(t, "mai@hotel.com", "Mai Pham", "2026-12-10", "2026-12-12").Want(t, 201).Body), &m))
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"pending"`)
+	h.hook(t, "evt_f1", "failed", m.Code, m.Total).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"failed"`)
+	h.hook(t, "evt_p1", "paid", m.Code, m.Total).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":""`)
+
+	// A booking that is paid at the hotel never shows a card state.
+	hotel := h.book(t, "hotel", "2026-12-14", "2026-12-15")
+	h.w.Anon("GET", "/api/public/a1/bookings/"+hotel.Code, "").Want(t, 200, `"card":""`)
+}
+
+// Tet carries 10% VAT in place of the usual rate. Only the owner sets it, and the public page lists it.
+func TestTheOwnerSetsVatPeriodsAndThePublicPageListsThem(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPercent":8,"vatPeriods":[]`)
+	tet := `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]}`
+	h.mgr.Do("PUT", "/api/vat-periods", h.prop, tet).Want(t, 403)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, tet).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPeriods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]`)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-09","to":"2027-02-05","percent":10}]}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-01","to":"2027-02-06","percent":10},{"from":"2027-02-06","to":"2027-02-09","percent":10}]}`).Want(t, 400) // they overlap
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":101}]}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[]}`).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPeriods":[]`)
+}
+
+func TestTheOwnerSetsTheContactTheFooterShows(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
+	ok := `{"phone":"+84 28 1234 5678","email":"hello@sunrise.example"}`
+	h.mgr.Do("PUT", "/api/public-contact", h.prop, ok).Want(t, 403)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":"not an email"}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"`+strings.Repeat("1", 51)+`","email":""}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, ok).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"+84 28 1234 5678","email":"hello@sunrise.example"}`)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":""}`).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
 }

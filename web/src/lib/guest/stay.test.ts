@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankFields, splitGuests, vatIncluded } from './stay.ts';
+import { bankFields, splitGuests, vatForStay, vatIncluded } from './stay.ts';
 
 describe('splitGuests', () => {
 	it('gives every room an adult and shares the rest in order', () => {
@@ -26,4 +26,20 @@ describe('bankFields', () => {
 		]);
 	});
 	it('skips empty lines', () => expect(bankFields('\n IBAN 123 \n')).toEqual([{ value: 'IBAN 123' }]));
+});
+
+describe('vatForStay', () => {
+	const tet = [{ from: '2027-02-05', to: '2027-02-09', percent: 10 }];
+	it('uses the usual rate for nights outside every period', () => {
+		expect(vatForStay(10800, '2027-01-10', '2027-01-12', 8, tet)).toEqual({ amount: 800, rates: [8] });
+	});
+	it('uses the period rate for a night inside it, both ends included', () => {
+		expect(vatForStay(11000, '2027-02-05', '2027-02-07', 8, tet)).toEqual({ amount: 1000, rates: [10] });
+		expect(vatForStay(11000, '2027-02-09', '2027-02-10', 8, tet).rates).toEqual([10]);
+		expect(vatForStay(11000, '2027-02-10', '2027-02-11', 8, tet).rates).toEqual([8]);
+	});
+	it('shares the total equally over the nights and lists each rate once, in order', () => {
+		const r = vatForStay(21800, '2027-02-04', '2027-02-06', 8, tet);
+		expect(r).toEqual({ amount: Math.round(10900 * 8 / 108) + Math.round(10900 * 10 / 110), rates: [8, 10] });
+	});
 });

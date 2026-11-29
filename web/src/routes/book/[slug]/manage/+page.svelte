@@ -9,6 +9,8 @@
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type View = {
@@ -47,13 +49,15 @@
 	let view = $state<View | null>(null);
 	let invalid = $state(false);
 	let offline = $state(false);
-	let legal = $state<{ name: string; taxCode: string; address: string } | null>(null);
+	let legal = $state<{ name: string; taxCode: string; address: string; phone: string; email: string } | null>(null);
 	let code = $state('');
 	let email = $state('');
 	let sent = $state(false);
 	let wait = $state(0);
 	let message = $state('');
 	let confirming = $state(false);
+	let panel = $state<'' | 'dates' | 'chat' | 'extras'>('');
+	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
 	let busy = $state(false);
 
 	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
@@ -71,8 +75,8 @@
 		document.documentElement.lang = locale;
 		document.documentElement.dir = direction(locale);
 		api
-			.get<{ legal: NonNullable<typeof legal> }>(`/api/public/${slug}`)
-			.then((i) => (legal = i.legal))
+			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras }>(`/api/public/${slug}`)
+			.then((i) => { legal = i.legal; extras = i.extras; })
 			.catch(() => undefined);
 	});
 	$effect(() => {
@@ -100,6 +104,19 @@
 	async function resend() {
 		await api.post(`/api/manage/${token}/resend`);
 		message = t('manage.resent');
+	}
+
+	async function addExtra(x: (typeof extras)[number]) {
+		busy = true;
+		try {
+			await api.post(`/api/manage/${token}/extras`, { id: x.id, quantity: 1 });
+			panel = '';
+			message = t('manage.extras.added', { name: x.name });
+			load();
+		} catch {
+			message = t('guest.error.generic');
+		}
+		busy = false;
 	}
 
 	async function cancel() {
@@ -172,27 +189,49 @@
 				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
 			</div>
 			{#if confirming}
-				<div class="stack" role="group" aria-label={t('manage.cancel')}>
-					<p>
-						{#if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}
-					</p>
-					<div class="row">
+				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
+					<p>{#if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
+					{#snippet actions()}
 						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
 						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
-					</div>
-				</div>
+					{/snippet}
+				</Dialog>
 			{/if}
 			{#if view.cancellable}
-				<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { message = t('manage.dates.sent'); load(); }} />
+				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
+			{#if extras.length}
+				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
+				{#if panel === 'extras'}
+					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
+						<ul class="stack">
+							{#each extras as x (x.id)}
+								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
+							{/each}
+						</ul>
+					</SidePanel>
+				{/if}
+			{/if}
+			{#if panel === 'dates'}
+				<SidePanel title={t('manage.dates.title')} open onclose={() => (panel = '')}>
+					<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />
+				</SidePanel>
+			{/if}
 			{:else}
 				<p class="muted">{t('manage.change')}</p>
 			{/if}
 			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
 		</section>
 	{/if}
-	{#if view && token}<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />{/if}
+	{#if view && token}
+		<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
+		{#if panel === 'chat'}
+			<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
+				<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
+			</SidePanel>
+		{/if}
+	{/if}
 </main>
-<GuestFooter {legal} {t} />
+<GuestFooter {legal} {slug} {t} />
 
 <style>
 	h1,

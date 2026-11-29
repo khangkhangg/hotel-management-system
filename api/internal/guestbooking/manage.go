@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/extras"
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
@@ -39,6 +40,7 @@ func (h *handler) mountManage(mux *http.ServeMux) {
 	mux.HandleFunc("/api/public/{slug}/manage-link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.requestLink}))
 	mux.HandleFunc("/api/public/{slug}/bookings/{code}/email", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.sendToAnother}))
 	mux.HandleFunc("/api/manage/{token}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.view)}))
+	mux.HandleFunc("/api/manage/{token}/extras", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.withToken(h.addExtra)}))
 	mux.HandleFunc("/api/manage/{token}/resend", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.withToken(h.resend)}))
 	mux.HandleFunc("/api/manage/{token}/cancel", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.cancel}))
 	mux.HandleFunc("/api/manage/{token}/review", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.reviewState), http.MethodPost: h.withToken(h.postReview)}))
@@ -413,4 +415,32 @@ func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// addExtra puts a service on the guest's own bill. It prices like the website does, because extras.Add reads the booking's source.
+func (h *handler) addExtra(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
+	var in extraReq
+	if !readJSON(w, r, &in) {
+		return errRollbackPreview
+	}
+	var status string
+	if err := tx.QueryRow(r.Context(), `select status from reservation where id = $1`, a.res).Scan(&status); err != nil {
+		return err
+	}
+	if status != "pending" && status != "confirmed" && status != "checked_in" {
+		httpx.Error(w, http.StatusConflict, "cannot_add", "This booking can no longer take extras.")
+		return errRollbackPreview
+	}
+	if in.Quantity < 1 || in.Quantity > 10 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the extra and try again.")
+		return errRollbackPreview
+	}
+	if _, err := extras.Add(r.Context(), tx, a.org, a.prop, a.res, in.ID, in.Quantity, uuid.Nil, h.Clock()); errors.Is(err, folio.ErrBad) || errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the extra and try again.")
+		return errRollbackPreview
+	} else if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusCreated)
+	return nil
 }

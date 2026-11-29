@@ -215,3 +215,26 @@ func TestTheConfirmationCanGoToAnotherEmailWhenTheCodeAndEmailMatch(t *testing.T
 		t.Fatalf("%+v", sent)
 	}
 }
+
+func TestTheGuestCanAddAnExtraFromTheLinkAndOwesMore(t *testing.T) {
+	h := newHotel(t, 2)
+	pick := idOf(t, h.owner.Do("POST", "/api/extras", h.prop, `{"name":"Airport pickup","kind":"service","unit":"each","price":2500}`).Want(t, 201))
+	off := idOf(t, h.owner.Do("POST", "/api/extras", h.prop, `{"name":"Tour","kind":"tour","unit":"each","price":9000}`).Want(t, 201))
+	h.owner.Do("PATCH", "/api/extras/"+off, h.prop, `{"active":false}`).Want(t, 200)
+	m := h.book(t, "hotel", "2026-12-14", "2026-12-15")
+	token := h.link(t, m.Code, "mai@hotel.com")
+	before := h.view(t, token, 200)
+
+	h.w.Anon("POST", "/api/manage/"+token+"/extras", fmt.Sprintf(`{"id":%q,"quantity":2}`, pick)).Want(t, 201)
+	after := h.view(t, token, 200)
+	if after.Total != before.Total+5000 || after.Due != before.Due+5000 {
+		t.Fatalf("two pickups should add 5000: before %+v after %+v", before, after)
+	}
+	h.w.Anon("POST", "/api/manage/"+token+"/extras", fmt.Sprintf(`{"id":%q,"quantity":1}`, off)).Want(t, 400)
+	h.w.Anon("POST", "/api/manage/"+token+"/extras", fmt.Sprintf(`{"id":%q,"quantity":0}`, pick)).Want(t, 400)
+	h.w.Anon("POST", "/api/manage/"+token+"/extras", fmt.Sprintf(`{"id":%q,"quantity":11}`, pick)).Want(t, 400)
+
+	h.w.Anon("POST", "/api/manage/"+token+"/cancel", "").Want(t, 200)
+	h.w.Anon("POST", "/api/manage/"+token+"/extras", fmt.Sprintf(`{"id":%q,"quantity":1}`, pick)).Want(t, 409)
+	h.w.Anon("POST", "/api/manage/not-a-token/extras", `{}`).Want(t, 404)
+}

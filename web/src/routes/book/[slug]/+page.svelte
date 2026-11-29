@@ -7,9 +7,10 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { direction, offered, pickLocale, translate } from '#lib/guest/locale.ts';
 	import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd } from '#lib/guest/seo.ts';
-	import { bankFields, splitGuests, vatIncluded } from '#lib/guest/stay.ts';
+	import { bankFields, splitGuests, vatForStay } from '#lib/guest/stay.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type Info = {
@@ -17,16 +18,16 @@
 		currency: string;
 		defaultLocale: string;
 		address: string;
-		legal: { name: string; taxCode: string; address: string; vatPercent: number };
+		legal: { name: string; taxCode: string; address: string; phone: string; email: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
 		payments: string[];
-		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number }[];
+		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
 		extras: { id: string; name: string; unit: string; price: number }[];
 		site: { color: string; logo: string; texts: Record<string, Record<string, string>>; amenities: string[]; photos: { id: string; caption: string }[] };
 		reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 	};
 	type Quote = { total: number; currency: string; soldOut: boolean; lines: { description: string; amount: number }[] };
-	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string };
+	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string };
 
 	const slug = page.params.slug ?? '';
 	const saved = (() => {
@@ -46,6 +47,7 @@
 	let to = $state('');
 	let adults = $state('2');
 	let children = $state('0');
+	let ages = $state<string[]>([]);
 	let quotes = $state<Record<string, Quote>>({});
 	let chosen = $state<{ typeId: string; planId: string } | null>(null);
 	let name = $state('');
@@ -65,7 +67,16 @@
 	let otherEmail = $state('');
 	let sentTo = $state('');
 	let lastRoomGone = $state(false);
+	let holdEnded = $state(false);
+	// Nothing is held while the guest types, so after 15 minutes the page only warns that the room and price may have moved.
+	$effect(() => {
+		if (step !== 'details') return;
+		holdEnded = false;
+		const id = setTimeout(() => (holdEnded = true), 15 * 60_000);
+		return () => clearTimeout(id);
+	});
 	let busy = $state(false);
+	let viewing = $state<number | null>(null);
 	let picked = $state<string[]>([]);
 	let requoted = $state<Quote | null>(null);
 	let made = $state<Made | null>(null);
@@ -141,7 +152,17 @@
 
 	const nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+rooms) || 1)));
 	const split = $derived(splitGuests(nRooms, +adults || 1, +children || 0));
-	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g })) });
+	const nChildren = $derived(Math.max(0, Math.min(8, Math.floor(+children) || 0)));
+	$effect(() => {
+		while (ages.length < nChildren) ages.push('5');
+		ages.length = nChildren;
+	});
+	// One age per child, handed to the rooms in order; 5 when the box is empty.
+	const roomAges = $derived.by(() => {
+		let used = 0;
+		return (split ?? []).map((g) => Array.from({ length: g.children }, () => +(ages[used++] || 5)));
+	});
+	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g, i) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g, childAges: roomAges[i] })) });
 
 	// Extras change the total, so the quote is asked again with them.
 	async function toggleExtra(id: string) {
@@ -258,6 +279,13 @@
 		busy = false;
 	}
 
+	const checkAgain = async () => {
+		try {
+			made = await api.get<Made>(`/api/public/${slug}/bookings/${made?.code}`);
+		} catch (e) {
+			error = oops(e);
+		}
+	};
 	const retry = () => (step === 'details' ? book() : search());
 
 	function nextDates() {
@@ -382,10 +410,11 @@
 					{/if}
 					{#if info.site.photos.length}
 						<ul class="gallery" aria-label={t('guest.photos')}>
-							{#each info.site.photos as ph (ph.id)}
-								<li><figure><img src={`/api/public/${slug}/photos/${ph.id}`} alt="" loading="lazy" />{#if ph.caption}<figcaption class="muted">{ph.caption}</figcaption>{/if}</figure></li>
+							{#each info.site.photos as ph, n (ph.id)}
+								<li><figure><button type="button" class="thumb" aria-label={t('guest.openPhoto', { n: n + 1 })} onclick={() => (viewing = n)}><img src={`/api/public/${slug}/photos/${ph.id}`} alt="" loading="lazy" /></button>{#if ph.caption}<figcaption class="muted">{ph.caption}</figcaption>{/if}</figure></li>
 							{/each}
 						</ul>
+						{#if viewing !== null}<PhotoViewer photos={info.site.photos.map((p) => ({ src: `/api/public/${slug}/photos/${p.id}`, caption: p.caption }))} start={viewing} {t} onclose={() => (viewing = null)} />{/if}
 					{/if}
 					{#if info.site.amenities.length}
 						<h3>{t('guest.amenities')}</h3>
@@ -417,6 +446,7 @@
 				<Field label={t('guest.departure')} type="date" bind:value={to} />
 				<Field label={t('guest.adults')} inputmode="numeric" bind:value={adults} />
 				<Field label={t('guest.children')} inputmode="numeric" bind:value={children} />
+				{#each ages as _, i (i)}<Field label={t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={ages[i]} />{/each}
 				<Field label={t('guest.rooms')} inputmode="numeric" bind:value={rooms} />
 				<Field label={t('guest.promo')} bind:value={promo} />
 				<Button type="submit" disabled={busy || nights < 1}>{t('guest.search')}</Button>
@@ -447,6 +477,7 @@
 							<div>
 								<h2>{rt.name} <span class="muted">{p.name}</span></h2>
 								<p class="muted">{t('guest.upTo', { count: rt.maxGuests })} · {t('guest.nights', { count: nights })}</p>
+								<p class="muted">{[rt.sizeM2 > 0 ? t('guest.size', { count: rt.sizeM2 }) : '', rt.beds, ...rt.amenities].filter(Boolean).join(' · ')}</p>
 								<p class="muted">{t(cancellationTerms(p).key, cancellationTerms(p).params)}</p>
 							</div>
 							<div class="buy">
@@ -470,6 +501,11 @@
 			</ul>
 		{:else if step === 'details' && current}
 			<div class="row"><Button variant="quiet" onclick={() => (step = 'room')}>{t('guest.back')}</Button></div>
+			{#if holdEnded}
+				<div class="card stack" role="alert"><p>{t('guest.holdEnded')}</p><div><Button onclick={() => { step = 'room'; search(); }}>{t('guest.holdAgain')}</Button></div></div>
+			{:else}
+				<p class="muted">{t('guest.holdLine')}</p>
+			{/if}
 			<div class="split">
 				<form id="guest-form" class="stack" onsubmit={book}>
 					<Field label={t('guest.name')} autocomplete="name" bind:value={name} />
@@ -505,7 +541,7 @@
 						{#each current.lines as l, i (i)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
 					</ul>
 					<p class="total"><span>{t('guest.total')}</span><strong>{money(current.total)}</strong></p>
-					{#if info?.legal.vatPercent}<p class="muted">{t('guest.vat', { rate: info.legal.vatPercent, amount: money(vatIncluded(current.total, info.legal.vatPercent)) })}</p>{/if}
+					{#if info?.legal.vatPercent}{@const vat = vatForStay(current.total, from, to, info.legal.vatPercent, info.legal.vatPeriods)}<p class="muted">{vat.rates.length === 1 ? t('guest.vat', { rate: vat.rates[0], amount: money(vat.amount) }) : t('guest.vatMixed', { rates: vat.rates.map((r) => r + '%').join(' / '), amount: money(vat.amount) })}</p>{/if}
 				</aside>
 			</div>
 		{:else if step === 'done' && made}
@@ -532,9 +568,28 @@
 					<p>{t('guest.done.released')}</p>
 					<div class="row"><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div>
 				{/if}
+				{#if made.card === 'pending'}
+					<p role="status">{t('guest.done.cardPending')}</p>
+					<div class="row"><Button variant="secondary" onclick={checkAgain}>{t('guest.done.checkAgain')}</Button></div>
+				{:else if made.card === 'failed'}
+					<div class="card stack" role="alert"><p>{t('guest.done.cardFailed')}</p><div><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div></div>
+				{/if}
 				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
 				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
-				{#if made.bankDetails}
+				{#if made.status !== 'cancelled'}
+				<section class="stack" aria-label={t('guest.stay.title')}>
+					<h3>{t('guest.stay.title')}</h3>
+					<p><strong>{typeName}</strong></p>
+					<p>{from} → {to}</p>
+					<p class="muted">{t('guest.stay.guests', { adults: +adults || 1, children: +children || 0 })}</p>
+				</section>
+				<section class="stack" aria-label={t('guest.checkin.title')}>
+					<h3>{t('guest.checkin.title')}</h3>
+					{#if info.address}<p>{info.address}</p>{/if}
+					<p class="muted">{t('guest.checkin.code')}</p>
+				</section>
+			{/if}
+			{#if made.bankDetails}
 					<p>{t('guest.done.bank')}</p>
 					<ul class="plain">
 						{#each [...bankFields(made.bankDetails), { label: t('guest.done.reference'), value: made.code }] as f}
@@ -549,7 +604,7 @@
 			</section>
 		{/if}
 	</main>
-	<GuestFooter legal={info.legal} {t} />
+	<GuestFooter legal={info.legal} {slug} {t} />
 {/if}
 
 <style>
@@ -605,6 +660,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);
+	}
+	.thumb {
+		all: unset;
+		cursor: pointer;
+		border-radius: var(--radius-md);
+	}
+	.thumb:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--space-1);
 	}
 	.gallery img {
 		display: block;

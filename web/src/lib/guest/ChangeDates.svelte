@@ -38,7 +38,6 @@
 </script>
 
 <section class="stack" aria-label={t('manage.dates.title')}>
-	<h2>{t('manage.dates.title')}</h2>
 	{#if pending}
 		<p role="status">{t('manage.dates.waiting', { from: pending.from, to: pending.to })}</p>
 	{:else}

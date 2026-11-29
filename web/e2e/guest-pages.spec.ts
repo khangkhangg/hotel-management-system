@@ -172,6 +172,32 @@ test('the manage page says the total, what is paid and what is still to pay, and
 	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
+test('cancelling asks in a dialog that names the effect, and Keep leaves the booking as it was', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.goto('/book/main-hotel/manage');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Booking code').fill(code);
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Send me the link' }).click();
+	await expect(page.getByText(/we have sent a link/)).toBeVisible();
+	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
+	await open(page, await link.text());
+	await page.getByRole('button', { name: 'Cancel booking' }).click();
+	const ask = page.getByRole('dialog');
+	await expect(ask.getByRole('button', { name: 'Yes, cancel my booking' })).toBeVisible();
+	await ask.getByRole('button', { name: 'Keep my booking' }).click();
+	await expect(ask).toBeHidden();
+	await page.getByRole('button', { name: 'Cancel booking' }).click();
+	await page.getByRole('button', { name: 'Yes, cancel my booking' }).click();
+	await expect(page.getByText(/Your booking is cancelled/)).toBeVisible();
+});
+
 test('two rooms of one type go to the hotel as two rooms, and the price says what VAT it holds', async ({ page }) => {
 	await open(page, '/book/main-hotel');
 	await page.getByLabel('Arrival').fill(day(10));
@@ -270,3 +296,196 @@ test('new copy 40% longer, as in German, still fits at 320 and 390', async ({ pa
 		await sound(page, `longer copy at ${width}`);
 	}
 });
+
+// A booked guest on the Manage page, reached the way the cancel test reaches it.
+async function openManage(page: Page) {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.goto('/book/main-hotel/manage');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Booking code').fill(code);
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Send me the link' }).click();
+	await expect(page.getByText(/we have sent a link/)).toBeVisible();
+	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
+	await open(page, await link.text());
+}
+
+test('changing dates and messaging the hotel open in side panels, not in the page', async ({ page }) => {
+	await openManage(page);
+	await expect(page.getByLabel('New arrival')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Change dates' }).click();
+	const panel = page.getByRole('dialog', { name: 'Change your dates' });
+	await expect(panel.getByLabel('New arrival')).toBeVisible();
+	await panel.getByRole('button', { name: 'Close' }).click();
+	await expect(panel).toBeHidden();
+	await page.getByRole('button', { name: 'Messages' }).click();
+	await expect(page.getByRole('dialog', { name: 'Messages with the hotel' }).getByLabel('Write a message')).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `manage panels at ${width}`);
+	}
+});
+
+test('a room card says its size, its beds and what is in the room', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await page.getByLabel('Arrival').fill(day(10));
+	await page.getByLabel('Departure').fill(day(12));
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	const card = page.locator('li.card', { hasText: 'Deluxe' }).first();
+	await expect(card).toContainText('24 m²');
+	await expect(card).toContainText('1 king bed');
+	await expect(card).toContainText('Wi-Fi');
+	await expect(card).toContainText('Air conditioning');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `room facts at ${width}`);
+	}
+});
+
+test('each child has an age, and a child of 12 or more is priced as an adult', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await page.getByLabel('Arrival').fill(day(10));
+	await page.getByLabel('Departure').fill(day(12));
+	await page.getByLabel('Adults').fill('2');
+	await page.getByLabel('Children').fill('1');
+	const age = page.getByLabel('Age of child 1');
+	await age.fill('5');
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	const price = page.locator('li.card', { hasText: 'Deluxe' }).first().locator('strong').first();
+	const young = await price.textContent();
+	await age.fill('14');
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await expect(price).not.toHaveText(young ?? '');
+	await page.getByLabel('Children').fill('0');
+	await expect(age).toHaveCount(0);
+});
+
+test('a guest adds an extra to the stay from Manage and the bill goes up', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'POST', '/api/extras', { name: 'Airport pickup', kind: 'service', unit: 'each', price: 2500 })).status).toBe(201);
+	await page.context().clearCookies();
+	await openManage(page);
+	const owed = await page.getByText(/Still to pay/).first().textContent();
+	await page.getByRole('button', { name: 'Add to your stay' }).click();
+	const panel = page.getByRole('dialog', { name: 'Add to your stay' });
+	await panel.getByRole('button', { name: 'Add Airport pickup' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page.getByText('Airport pickup is on your stay.')).toBeVisible();
+	await expect(page.getByText(/Still to pay/).first()).not.toHaveText(owed ?? '');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `manage extras at ${width}`);
+	}
+});
+
+test('the details step says nothing is held, and after 15 minutes it asks to check the rooms again', async ({ page }) => {
+	await page.clock.install();
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await expect(page.getByText('Nothing is held until you confirm.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	await page.clock.fastForward('15:05');
+	await expect(page.getByRole('alert')).toContainText('may have changed');
+	await page.getByRole('button', { name: 'Check rooms again' }).click();
+	await expect(page.getByRole('button', { name: 'Show rooms' })).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `hold line at ${width}`);
+	}
+});
+
+test('the confirmation shows the stay card and what to do at check-in', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const stay = page.getByRole('region', { name: 'Your stay' });
+	await expect(stay).toContainText('Deluxe');
+	await expect(stay).toContainText(day(10));
+	await expect(stay).toContainText(day(12));
+	await expect(stay).toContainText('Adults 2, children 0');
+	await expect(page.getByRole('region', { name: 'At check-in' })).toContainText('Show this code at the front desk');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `stay card at ${width}`);
+	}
+});
+
+test('a card payment the bank has not confirmed says so and can be checked again, and a failed one offers a new booking', async ({ page }) => {
+	let card = 'pending';
+	let asked = 0;
+	await page.route('**/api/public/main-hotel/bookings/ABC12345', (r) => {
+		asked++;
+		return r.fulfill({ json: { code: 'ABC12345', status: 'pending', currency: 'USD', card, holdUntil: new Date(Date.now() + 1800_000).toISOString() } });
+	});
+	await page.clock.install();
+	await open(page, '/book/main-hotel?done=ABC12345');
+	await expect(page.getByText('Your bank is still confirming this payment.')).toBeVisible();
+	const before = asked;
+	await page.getByRole('button', { name: 'Check again' }).click();
+	await expect.poll(() => asked).toBeGreaterThan(before);
+	card = 'failed';
+	await page.getByRole('button', { name: 'Check again' }).click();
+	await expect(page.getByRole('alert')).toContainText('The card payment did not go through.');
+	await expect(page.getByRole('button', { name: 'Book again' })).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `card state at ${width}`);
+	}
+});
+
+test('the VAT line follows the rate of each night, so Tet nights carry the Tet rate', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	const periods = (list: unknown[]) => api(page, 'PUT', '/api/vat-periods', { periods: list });
+	expect((await periods([{ from: day(10), to: day(11), percent: 10 }])).status).toBe(204);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await expect(page.getByText(/Includes VAT 10%: /)).toBeVisible();
+	await page.getByRole('button', { name: 'Back to rooms' }).click();
+	await page.getByLabel('Departure').fill(day(13));
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await expect(page.getByText(/Includes VAT \(10% \/ 8%\): /)).toBeVisible();
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `vat line at ${width}`);
+	}
+});
+
+test('the footer gives the hotel phone and email and links the terms and the privacy page', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'PUT', '/api/public-contact', { phone: '+84 28 1234 5678', email: 'hello@sunrise.example' })).status).toBe(204);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel');
+	const footer = page.getByRole('contentinfo');
+	await expect(footer.getByRole('link', { name: '+84 28 1234 5678' })).toHaveAttribute('href', 'tel:+842812345678');
+	await expect(footer.getByRole('link', { name: 'hello@sunrise.example' })).toHaveAttribute('href', 'mailto:hello@sunrise.example');
+	await footer.getByRole('link', { name: 'Terms' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Terms of booking' })).toBeVisible();
+	await expect(page.getByText(/Free cancellation|cancel/i).first()).toBeVisible();
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+	await expect(page.getByText('hello@sunrise.example').first()).toBeVisible();
+});
+
+for (const code of codes) {
+	test(`the ${code} terms and privacy pages hold at every width`, async ({ page }) => {
+		for (const path of ['terms', 'privacy']) {
+			await open(page, `/book/main-hotel/${path}?lang=${code}`);
+			await expect(page.locator('html')).toHaveAttribute('dir', rtl.has(code) ? 'rtl' : 'ltr');
+			await expect(page.getByRole('heading', { level: 1 })).toContainText(t(code, `guest.${path}.title`));
+			for (const width of widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await sound(page, `${path} in ${code} at ${width}`);
+			}
+		}
+	});
+}

@@ -79,6 +79,8 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 			return httpx.Methods(map[string]http.HandlerFunc{method: f})
 		}
 		mux.HandleFunc("/api/payment-types", owner(h.listTypes, http.MethodGet))
+		mux.HandleFunc("/api/vat-periods", owner(h.putVat, http.MethodPut))
+		mux.HandleFunc("/api/public-contact", owner(h.putContact, http.MethodPut))
 		mux.HandleFunc("/api/payment-types/{kind}", owner(h.putType, http.MethodPut))
 		mux.HandleFunc("/api/public", public(h.slugs, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}", public(h.info, http.MethodGet))
@@ -244,6 +246,9 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Name       string    `json:"name"`
 		BaseGuests int       `json:"baseGuests"`
 		MaxGuests  int       `json:"maxGuests"`
+		SizeM2     int       `json:"sizeM2"`
+		Beds       string    `json:"beds"`
+		Amenities  []string  `json:"amenities"`
 	}
 	type ratePlan struct {
 		ID         uuid.UUID `json:"id"`
@@ -272,10 +277,13 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent); err != nil {
+		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email); err != nil {
 			return err
 		}
 		var err error
+		if out.Legal.VATPeriods, err = loadVatPeriods(ctx, tx, prop); err != nil {
+			return err
+		}
 		if out.Site, err = siteprofile.LoadPublic(ctx, tx, prop); err != nil {
 			return err
 		}
@@ -285,13 +293,13 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if out.Payments, err = h.offered(ctx, tx, org, prop); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `select id, name, base_guests, max_guests from room_type where property_id = $1 order by name`, prop)
+		rows, err := tx.Query(ctx, `select id, name, base_guests, max_guests, size_m2, beds, amenities from room_type where property_id = $1 order by name`, prop)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var t roomType
-			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests); err != nil {
+			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests, &t.SizeM2, &t.Beds, &t.Amenities); err != nil {
 				rows.Close()
 				return err
 			}
@@ -330,10 +338,13 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 
 // legalOut is the seller line the law wants under every public page.
 type legalOut struct {
-	Name       string `json:"name"`
-	TaxCode    string `json:"taxCode"`
-	Address    string `json:"address"`
-	VATPercent int    `json:"vatPercent"`
+	Name       string      `json:"name"`
+	TaxCode    string      `json:"taxCode"`
+	Address    string      `json:"address"`
+	VATPercent int         `json:"vatPercent"`
+	VATPeriods []vatPeriod `json:"vatPeriods"`
+	Phone      string      `json:"phone"`
+	Email      string      `json:"email"`
 }
 
 type extraReq struct {
@@ -452,6 +463,10 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the extras and try again.")
 		return
 	}
+	if !childAges(&in) {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the children's ages and try again.")
+		return
+	}
 	in.Guest = booking.GuestInput{Name: "Quote"}
 	out := struct {
 		Total    int64     `json:"total"`
@@ -497,7 +512,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if !slices.Contains(kinds, in.PaymentKind) || !sane(in) {
+	if !slices.Contains(kinds, in.PaymentKind) || !childAges(&in) || !sane(in) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check your name, email and the dates, then try again.")
 		return
 	}
@@ -650,6 +665,15 @@ func (h *handler) webhook(w http.ResponseWriter, r *http.Request) {
 	}
 	orgText, code, found := strings.Cut(ev.Reference, ":")
 	org, perr := uuid.Parse(orgText)
+	if ev.Type == payments.Failed && found && perr == nil {
+		if err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+			_, err := tx.Exec(r.Context(), `update reservation set card_failed_at = $2 where code = $1 and status = 'pending'`, code, now)
+			return err
+		}); err != nil {
+			httpx.InternalError(w, err)
+			return
+		}
+	}
 	if ev.Type != payments.Paid || !found || perr != nil {
 		h.ack(w) // nothing for us to do, and an error would only make the provider retry
 		return
@@ -735,10 +759,11 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		Status    string    `json:"status"`
 		Currency  string    `json:"currency"`
 		HoldUntil time.Time `json:"holdUntil,omitzero"`
+		Card      string    `json:"card"`
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time
-		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold)
+		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card)
 		if hold != nil {
 			out.HoldUntil = *hold
 		}
@@ -991,4 +1016,28 @@ func (h *handler) slugs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// childAges folds each room's child ages into the counts the price rule reads: a child of 12 or more is charged as an adult (ruling in docs/specs/wave2/guest-pages.md).
+func childAges(in *bookIn) bool {
+	for i := range in.Rooms {
+		r := &in.Rooms[i]
+		if r.ChildAges == nil {
+			continue
+		}
+		if len(r.ChildAges) != r.Children {
+			return false
+		}
+		for _, age := range r.ChildAges {
+			if age < 0 || age > 17 {
+				return false
+			}
+			if age >= 12 {
+				r.Adults++
+				r.Children--
+			}
+		}
+		r.ChildAges = nil
+	}
+	return true
 }
