@@ -70,7 +70,7 @@ test('H6: an umbrella found in a room is logged on the phone and is on the shelf
 		await resetActs(page);
 		await page.getByRole('button', { name: 'Log an item' }).click();
 		await page.getByLabel('What is it').fill('Green umbrella');
-		await page.getByLabel('Where it was found').fill('Room 103');
+		await page.getByLabel('Kept in').fill('Room 103');
 		await page.getByRole('button', { name: 'Log item' }).click();
 		await expect(page.getByText('The item is logged.').first()).toBeVisible();
 		await expect(page.getByRole('row', { name: /Green umbrella/ })).toContainText('On the shelf');

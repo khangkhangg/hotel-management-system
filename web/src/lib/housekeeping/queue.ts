@@ -3,8 +3,8 @@ import { api, ApiError } from '../api.ts';
 /** One tap made without a connection: sent again, in the order it was made, when the connection is back. */
 export type Change = {
 	id: string;
-	kind: 'task' | 'hold';
-	method: 'PATCH' | 'PUT';
+	kind: 'task' | 'hold' | 'inspection';
+	method: 'PATCH' | 'PUT' | 'POST';
 	path: string;
 	body: unknown;
 	room: string;
@@ -84,6 +84,9 @@ export function applyHolds<T extends { roomId: string; hold: string; reason: str
 	return out;
 }
 
+/** The rooms whose inspection is waiting to be sent: the sheet shows them as checked, not yet sent. */
+export const inspectedRooms = (q: Change[]): Set<string> => new Set(q.filter((c) => c.kind === 'inspection').map((c) => c.path.split('/')[3]));
+
 /** Sends one waiting change with its own id as the key, so a send that was lost on the way back is not applied twice. */
 export const sendChange = (c: Change) =>
-	c.method === 'PUT' ? api.put(c.path, c.body, c.id) : api.patch(c.path, c.body, c.id);
+	c.method === 'PUT' ? api.put(c.path, c.body, c.id) : c.method === 'POST' ? api.post(c.path, c.body, c.id) : api.patch(c.path, c.body, c.id);

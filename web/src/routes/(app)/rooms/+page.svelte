@@ -24,7 +24,7 @@
 	import type { Plan } from '#lib/housekeeping/plan.ts';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
-	import { applyHolds, applyPending, type Change } from '#lib/housekeeping/queue.ts';
+	import { applyHolds, applyPending, inspectedRooms, sendChange, type Change } from '#lib/housekeeping/queue.ts';
 	import { onMount } from 'svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
@@ -101,7 +101,7 @@
 		message = '';
 		if (offline.online) {
 			try {
-				await (c.method === 'PUT' ? api.put(c.path, c.body) : api.patch(c.path, c.body));
+				await sendChange(c);
 				return await load();
 			} catch (e) {
 				if (e instanceof ApiError) {
@@ -126,13 +126,23 @@
 	let inspecting = $state<Line | null>(null);
 	const none = () => Object.fromEntries(items.map((i) => [i, false]));
 	let ok = $state<Record<string, boolean>>(none());
+	let fixed = $state<Record<string, boolean>>(none());
 	let inspectNote = $state('');
 	let inspectOpen = $state(false);
-	const missing = $derived(items.filter((i) => !ok[i]));
+	let photo = $state<File | null>(null);
+	const maxPhoto = 2 * 1024 * 1024;
+	// An unticked point is a problem. A problem the inspector fixed on the spot is kept on record and does not send the room back.
+	const problems = $derived(items.filter((i) => !ok[i]));
+	const missing = $derived(problems.filter((i) => !fixed[i]));
+	const pendingInspection = $derived(inspectedRooms(offline.queue));
+	const extraMinutes = 15;
 	function openInspection(line: Line) {
 		inspecting = line;
 		ok = none();
+		fixed = none();
+		photo = null;
 		inspectNote = '';
+		message = '';
 		inspectOpen = true;
 	}
 	async function submitInspection(event: SubmitEvent) {
@@ -140,11 +150,15 @@
 		const line = inspecting;
 		if (!line) return;
 		const passed = missing.length === 0;
-		await run(async () => {
-			await api.post(`/api/rooms/${line.roomId}/inspection`, { failed: missing, note: inspectNote });
-			inspectOpen = false;
-			toasts.show(t(passed ? 'inspect.passed' : 'inspect.sentBack', { room: line.number }));
-		});
+		if (photo && photo.size > maxPhoto) return void (message = t('issues.photoBig'));
+		const sheet: Change = { id: stamp(), kind: 'inspection', method: 'POST', path: `/api/rooms/${line.roomId}/inspection`, body: { failed: problems, fixed: problems.filter((i) => fixed[i]), note: inspectNote }, room: line.number, label: t(passed ? 'inspect.labelPassed' : 'inspect.labelSentBack') };
+		const file = photo;
+		await change(sheet);
+		if (message) return;
+		inspectOpen = false;
+		if (offline.queue.some((q) => q.id === sheet.id)) return void toasts.show(t('inspect.savedOffline'));
+		toasts.show(t(passed ? 'inspect.passed' : 'inspect.sentBack', { room: line.number }));
+		if (file && problems.length) await api.post(`/api/rooms/${line.roomId}/inspection-photo`, file).catch((e) => toasts.show(t('inspect.photoLost', { reason: errorText(e) })));
 	}
 
 	async function run(f: () => Promise<unknown>, done?: string, undo?: () => void) {
@@ -281,7 +295,7 @@
 {/if}
 
 {#snippet mainAction(r: Line, single = false)}
-		{#if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
 			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -446,13 +460,23 @@
 <SidePanel title={t('inspect.title', { room: inspecting?.number ?? '' })} bind:open={inspectOpen}>
 	<form id="inspect-form" class="stack" onsubmit={submitInspection}>
 		<p class="muted">{t('inspect.note')}</p>
-		{#each items as item (item)}<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />{/each}
+		{#each items as item (item)}
+			<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
+			{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} />{/if}
+		{/each}
+		{#if problems.length && offline.online}
+			<div class="file">
+				<label for="inspect-photo">{t('inspect.photo')}</label>
+				<input id="inspect-photo" type="file" accept="image/*" capture="environment" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
+			</div>
+		{/if}
+		{#if missing.length}<p class="muted">{t('inspect.addsMinutes', { n: extraMinutes })}</p>{/if}
 		<Field label={t('inspect.noteLabel')} bind:value={inspectNote} />
-		{#if !offline.online}<p class="notice danger" role="alert">{t('inspect.needsSignal')}</p>{/if}
+		{#if message}<p class="notice danger" role="alert">{message}</p>{:else if !offline.online}<p class="notice" role="status">{t('inspect.offlineNote')}</p>{/if}
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="inspect-form" disabled={!offline.online}>{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
+		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -635,6 +659,12 @@
 	}
 	.nowrap {
 		white-space: nowrap;
+	}
+	.file {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		font: var(--font-label);
 	}
 	.muted {
 		color: var(--color-text-muted);

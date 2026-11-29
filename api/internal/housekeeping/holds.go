@@ -28,6 +28,9 @@ func (h *handler) mountHolds(mux *http.ServeMux) {
 		http.MethodPut: httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(http.HandlerFunc(h.setHold)))}))
 	mux.HandleFunc("/api/rooms/{id}/inspection", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodPost: httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(http.HandlerFunc(h.inspect)))}))
+	mux.HandleFunc("/api/rooms/{id}/inspection-photo", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet:  httpx.Wrap(access.Require(d, access.HousekeepingView)(http.HandlerFunc(h.getInspectionPhoto))),
+		http.MethodPost: httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(http.HandlerFunc(h.putInspectionPhoto)))}))
 }
 
 type holdOut struct {
@@ -139,12 +142,19 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		Failed []string `json:"failed"`
+		Fixed  []string `json:"fixed"` // problems the inspector fixed on the spot; they are kept but do not send the room back
 		Note   string   `json:"note"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
 	in.Note = strings.TrimSpace(in.Note)
+	for _, f := range in.Fixed {
+		if !slices.Contains(in.Failed, f) {
+			bad(w, "Only a problem you marked can be fixed on the spot.")
+			return
+		}
+	}
 	for _, f := range in.Failed {
 		if !slices.Contains(InspectionItems, f) {
 			bad(w, "Choose items from the checklist.")
@@ -154,6 +164,9 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 	if utf8.RuneCountInString(in.Note) > 500 {
 		bad(w, "The note is too long.")
 		return
+	}
+	if in.Fixed == nil {
+		in.Fixed = []string{}
 	}
 	if in.Failed == nil {
 		in.Failed = []string{}
@@ -167,7 +180,7 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 			return ErrBad
 		}
 		now := h.Clock()
-		passed := len(in.Failed) == 0
+		passed := len(in.Failed) == len(in.Fixed)
 		to := "clean"
 		if !passed {
 			to = "dirty"
@@ -175,8 +188,8 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `update room set status = $2 where id = $1`, id, to); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(r.Context(), `insert into room_inspection (id, organization_id, property_id, room_id, inspector, passed, failed, note, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			ids.New(), a.OrgID, a.PropertyID, id, a.UserID, passed, in.Failed, in.Note, now); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into room_inspection (id, organization_id, property_id, room_id, inspector, passed, failed, fixed, note, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+			ids.New(), a.OrgID, a.PropertyID, id, a.UserID, passed, in.Failed, in.Fixed, in.Note, now); err != nil {
 			return err
 		}
 		if !passed {
@@ -185,6 +198,10 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if err := EnsureCheckoutTask(r.Context(), tx, a.OrgID, a.PropertyID, id, today, now); err != nil {
+				return err
+			}
+			// Sending a room back costs the cleaner 15 minutes more (Inspection-sendback).
+			if _, err := tx.Exec(r.Context(), `update housekeeping_task set extra_minutes = 15 where room_id = $1 and date = $2 and kind = 'checkout_clean' and status <> 'done'`, id, today); err != nil {
 				return err
 			}
 		}

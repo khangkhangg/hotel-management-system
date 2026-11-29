@@ -15,10 +15,11 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import TicketPhoto from '#lib/housekeeping/TicketPhoto.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 
-	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string; valuable: boolean; keepUntil: string; policeRecord: string };
+	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string; valuable: boolean; keepUntil: string; policeRecord: string; receivedBy: string; foundIn: string; lastGuest: string; hasPhoto: boolean };
 
 	// Housekeeping, managers and owners may log and close items. The front desk may only look.
 	const canEdit = $derived(['owner', 'manager', 'housekeeping'].includes(session.role ?? ''));
@@ -28,6 +29,9 @@
 	let location = $state('');
 	let foundOn = $state(new Date().toISOString().slice(0, 10));
 	let valuable = $state(false);
+	let foundIn = $state('');
+	let photo = $state<File | null>(null);
+	const maxPhoto = 2 * 1024 * 1024;
 	let query = $state('');
 	let deciding = $state<Item | null>(null);
 	let policing = $state<Item | null>(null);
@@ -84,12 +88,14 @@
 		}
 	}
 
-	const reset = () => ((description = location = ''), (valuable = false));
+	const reset = () => ((description = location = foundIn = ''), (valuable = false), (photo = null));
 
 	const add = (event: SubmitEvent) => {
 		event.preventDefault();
 		return run(async () => {
-			await api.post('/api/lost-items', { description, location, foundOn, valuable });
+			if (photo && photo.size > maxPhoto) throw new Error(t('lost.photoBig'));
+			const made = await api.post<{ id: string }>('/api/lost-items', { description, location, foundIn, foundOn, valuable });
+			if (photo) await api.post(`/api/lost-items/${made.id}/photo`, photo).catch((e) => toasts.show(t('lost.photoLost', { reason: errorText(e) })));
 			adding = false;
 			reset();
 		}, t('lost.added'));
@@ -106,12 +112,16 @@
 	const columns = $derived([
 		{ id: 'item', label: t('lost.col.item'), value: (i: Item) => i.description, priority: 'main' as const },
 		{ id: 'place', label: t('lost.col.place'), value: (i: Item) => i.location, priority: 'detail' as const },
+		{ id: 'foundIn', label: t('lost.col.foundIn'), value: (i: Item) => i.foundIn, priority: 'detail' as const },
+		{ id: 'lastGuest', label: t('lost.col.lastGuest'), value: (i: Item) => i.lastGuest, priority: 'extra' as const },
+		{ id: 'photo', label: t('lost.col.photo'), value: (i: Item) => (i.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'where', label: t('lost.col.where'), value: (i: Item) => formatDay(i.foundOn), priority: 'extra' as const },
+		{ id: 'received', label: t('lost.col.receivedBy'), value: (i: Item) => i.receivedBy, priority: 'extra' as const },
 		{ id: 'keep', label: t('lost.col.keep'), value: (i: Item) => formatDay(i.keepUntil), priority: 'extra' as const },
 		{ id: 'owner', label: t('lost.col.owner'), value: (i: Item) => i.ownerName, priority: 'extra' as const },
 		{ id: 'status', label: t('lost.col.status'), value: (i: Item) => (passed(i) ? t('lost.status.passed') : t(`lost.status.${i.status}`)), priority: 'status' as const },
 		{ id: 'actions', label: t('lost.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
-	].filter((c) => !(c.id === 'owner' && session.role === 'housekeeping')));
+	].filter((c) => !((c.id === 'owner' || c.id === 'lastGuest') && session.role === 'housekeeping')));
 </script>
 
 <svelte:head><title>{t('lost.title')} · {t('app.name')}</title></svelte:head>
@@ -133,6 +143,8 @@
 			{:else if i.status === 'stored' && canEdit}
 				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerName = ''), (ownerContact = ''), (idChecked = false))}>{t('lost.handOver')}</Button>
 			{/if}
+		{:else if column.id === 'photo'}
+			{#if i.hasPhoto}<TicketPhoto id={i.id} path="lost-items" label={t('lost.photoOf', { item: i.description })} />{/if}
 		{:else if column.id === 'item'}
 			<strong>{i.description}</strong>
 		{:else}
@@ -152,13 +164,20 @@
 		<FormGrid>
 			<Field label={t('lost.description')} bind:value={description} />
 			<Field label={t('lost.location')} bind:value={location} />
+			<Field label={t('lost.foundIn')} bind:value={foundIn} />
 			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
+			<div class="file">
+				<label for="lost-photo">{t('lost.photo')}</label>
+				<input id="lost-photo" type="file" accept="image/*" capture="environment" aria-describedby="lost-photo-help" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
+				<span id="lost-photo-help" class="hint">{t('lost.photoHelp')}</span>
+			</div>
 			<Checkbox label={t('lost.valuable')} bind:checked={valuable} />
 			<p class="hint">{t('lost.valuableHint')}</p>
+			{#if valuable && location.trim() === ''}<p class="hint">{t('lost.safeHint')}</p>{/if}
 		</FormGrid>
 	</form>
 	{#snippet actions()}
-		<Button type="submit" form="lost-form" disabled={busy}>{t('lost.add')}</Button>
+		<Button type="submit" form="lost-form" disabled={busy || (valuable && location.trim() === '')}>{t('lost.add')}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -215,6 +234,12 @@
 {/if}
 
 <style>
+	.file {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		font: var(--font-label);
+	}
 	.hint {
 		color: var(--color-text-muted);
 	}

@@ -38,7 +38,8 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Issues-panel, -fixed | Had | Mark fixed panel |
 | Issues-fixed conflict | Built | Panel stays open, names the person, keeps the typed fix |
 | Issues-frontdesk, -stop-tonight | Built | Front desk sees Issues and can Stop selling tonight (one night, hotel date; closing the problem gives it back). Ruling: the night ends when the ticket closes, not at 08:00, because the facts file has no 08:00 rule. Count line "Deluxe left tonight 2 to 1" is Open |
-| Issues-housekeeping, -hold, -escalated | Open | Hold, escalation to the owner and "Waiting for you" are not built |
+| Issues-hold, -escalated, Waiting for you | Built | The row names who stopped the night (Stopped by Lan Vo). A problem still Open after 30 minutes is marked Asked the owner, and the owner sees a Waiting for you block on top of Issues with who asked, the minutes waited and I am on it (moves it to In progress). Rulings: the 30 minutes come from the facts file (a request unanswered after 30 min goes to the owner) and are counted from when it was reported; the hold ends when the ticket closes, not at 08:00 (see the stop-tonight ruling). The owner is told by this block only, not by email or push, because notifications are Task 10. The effect line (Deluxe left tonight 2 to 1) is Open |
+| Issues-housekeeping | Open | The Mine view for a housekeeper (only the problems they reported) is not built; housekeeping sees every problem of the hotel |
 
 ## Lost and found (15 boards)
 
@@ -47,12 +48,13 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Lost, -tablet, -loading, -empty, -error, -write, -panel | Had | List, log and hand over |
 | Lost-housekeeping | Built | No guest names or contacts |
 | Lost hand over conflict | Built | Panel stays open and names the person |
-| Lost-log, -police, -giveback, -keep-passed, -search-none | Built | Keep until (30 days, valuable 90), valuable flag, police record number, ID check on a valuable, search, Keep date passed with Decide. Photo is not built, and Found in, Kept in and Last guest columns are not built |
-| Lost-receive | Open | Needs a "received by" step for a valuable and a safe location, which the facts do not settle |
+| Lost-log, -police, -giveback, -keep-passed, -search-none | Built | Keep until (30 days, valuable 90), valuable flag, police record number, ID check on a valuable, search, Keep date passed with Decide. Photo (one, up to 2 MB, PNG/JPEG/WebP, sniffed by the server), Found in, Kept in, Received by and Last guest are built. Ruling: Last guest is the guest of the latest checked-in or checked-out stay in the room named in Found in (matched by room number, stay starting on or before the found date), shown to desk, manager and owner only - housekeeping never gets it, as with Owner. Found in is free text, so a place that is not a room number has no Last guest |
+| Lost-receive | Built | A valuable cannot be logged without a safe in Kept in, and the list shows Received by (the person who logged it). Ruling: the receiver is the logged-in user, no second sign-off - the facts file has no two-person rule, and a second step would stall a night-shift housekeeper. |
 
 ## Inspection (10 boards)
 
 | Board | Status | Note |
 | --- | --- | --- |
-| Inspection-sheet, -list, -sendback, -empty, -setting | Had in part | Five-point sheet and send back exist; photo, "Fixed it myself" and "adds 15 min" are Open |
-| Inspection-offline, -second, -frontdesk, -desk-panel, -fixed-myself | Open | Offline sheet, second inspector, front desk view |
+| Inspection-sheet, -list, -sendback, -empty, -setting | Built | Five-point sheet and send back, plus one photo of the problem (up to 2 MB, kept with the latest inspection of the room; needs a connection, so it is hidden with no signal), Fixed it myself per problem, and the line Sending it back adds 15 min. Rulings: a problem fixed on the spot is saved on the inspection record and passes the room; sending back stores 15 extra minutes on the room's cleaning task (`extraMinutes`) because the facts file has no figure and 15 min is the target on the boards; the Rooms plan block (another task) may read `extraMinutes` |
+| Inspection-offline, -fixed-myself | Built | The sheet works with no signal: it is saved on the phone, the room shows Ready (not sent yet), and it is sent once with its own key when the connection is back, so a replay applies once. A stale or refused sheet is dropped and reported like other queued taps |
+| Inspection-second, -frontdesk, -desk-panel | Open | Second inspector and the front desk view of inspections are not built |
