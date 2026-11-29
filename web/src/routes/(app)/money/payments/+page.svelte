@@ -17,7 +17,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; status: string; currency: string; createdAt: string; takenBy: string };
-	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; currency: string };
+	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; mine: boolean; currency: string };
 
 	const today = session.today;
 	// The day, or the days, being looked at. A cash-up that crosses midnight is two days.
@@ -60,7 +60,7 @@
 		load();
 	});
 
-	async function decide(r: Waiting, action: 'approve' | 'reject') {
+	async function decide(r: Waiting, action: 'approve' | 'reject' | 'withdraw') {
 		message = '';
 		try {
 			await api.post(`/api/refunds/${r.id}/${action}`);
@@ -103,10 +103,13 @@
 		<DataTable flush label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
-					{#if canApprove}
+					{#if canApprove || r.mine}
 						<span class="row-actions">
-							<Button onclick={() => decide(r, 'approve')}>{t('payments.approve')}</Button>
-							<Button variant="secondary" onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
+							{#if canApprove}
+								<Button onclick={() => decide(r, 'approve')}>{t('payments.approve')}</Button>
+								<Button variant="secondary" onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
+							{/if}
+							{#if r.mine}<Button variant="secondary" onclick={() => decide(r, 'withdraw')}>{t('payments.withdraw')}</Button>{/if}
 						</span>
 					{/if}
 				{:else}

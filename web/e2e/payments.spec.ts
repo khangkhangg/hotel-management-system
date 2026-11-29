@@ -77,3 +77,18 @@ test('on a tablet the From and To days sit side by side and nothing scrolls side
 	const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 	expect(wide).toBe(false);
 });
+
+test('the desk can withdraw a refund request she made, and no one elses', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	const refund = (id: string, mine: boolean) => ({ id, reservationId: 'r1', code: 'ABC123', guestName: id === 'f1' ? 'Ana Reyes' : 'Bo Chen', amount: 900, reason: 'x', currency: 'USD', mine });
+	await page.route(/\/api\/payments\?/, (r) => r.fulfill({ json: { payments: [], pendingRefunds: [refund('f1', true), refund('f2', false)], totals: {} } }));
+	let withdrawn = '';
+	await page.route(/\/api\/refunds\/\w+\/withdraw$/, (r) => {
+		withdrawn = r.request().url();
+		return r.fulfill({ status: 204 });
+	});
+	await page.goto('/payments');
+	await expect(page.getByRole('button', { name: 'Withdraw' })).toHaveCount(1);
+	await page.getByRole('button', { name: 'Withdraw' }).click();
+	await expect.poll(() => withdrawn).toMatch(/refunds\/f1\/withdraw/);
+});
