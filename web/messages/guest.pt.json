@@ -168,6 +168,7 @@
 	"reconfirm.nights": "Noites: {count}",
 	"reconfirm.arrival": "Quando acha que vai chegar? (hora do hotel)",
 	"reconfirm.notSure": "Ainda não tenho certeza",
+	"reconfirm.night": "Chegada noturna. Ligue para {phone} quando chegar.",
 	"reconfirm.button": "Sim, eu vou",
 	"reconfirm.change": "Preciso alterar ou cancelar",
 	"reconfirm.changeHelp": "Use o link do e-mail da sua reserva para alterar ou cancelar.",

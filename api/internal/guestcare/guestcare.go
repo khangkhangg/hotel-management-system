@@ -259,6 +259,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request) {
 	var v struct {
 		State    string `json:"state"`
 		Hotel    string `json:"hotel"`
+		Phone    string `json:"phone"`
 		RoomType string `json:"roomType"`
 		CheckIn  string `json:"checkIn"`
 		CheckOut string `json:"checkOut"`
@@ -269,12 +270,12 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request) {
 		var confirmed, cancelled bool
 		var name string
 		var in, out time.Time
-		if e := tx.QueryRow(r.Context(), `select p.name, t.name, g.name, lower(rr.stay), upper(rr.stay),
+		if e := tx.QueryRow(r.Context(), `select p.name, coalesce(p.phone, ''), t.name, g.name, lower(rr.stay), upper(rr.stay),
 				c.confirmed_at is not null, res.status = 'cancelled'
 			from reconfirm c join reservation res on res.id = c.reservation_id
 			join property p on p.id = c.property_id join guest g on g.id = res.guest_id
 			join reservation_room rr on rr.reservation_id = res.id join room_type t on t.id = rr.room_type_id
-			where c.token_hash = $1 order by lower(rr.stay) limit 1`, hashToken(token)).Scan(&v.Hotel, &v.RoomType, &name, &in, &out, &confirmed, &cancelled); e != nil {
+			where c.token_hash = $1 order by lower(rr.stay) limit 1`, hashToken(token)).Scan(&v.Hotel, &v.Phone, &v.RoomType, &name, &in, &out, &confirmed, &cancelled); e != nil {
 			return e
 		}
 		v.CheckIn, v.CheckOut, v.Nights, v.Guest = in.Format("2006-01-02"), out.Format("2006-01-02"), int(out.Sub(in).Hours()/24), shortName(name)

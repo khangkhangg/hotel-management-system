@@ -62,3 +62,16 @@ test('right to left: the page mirrors and nothing scrolls sideways', async ({ pa
 	const h = await page.getByRole('heading').boundingBox();
 	expect(h!.x + h!.width).toBeGreaterThan(300); // the heading sits at the right edge
 });
+
+test('night arrival: after 23:00 the page tells the guest to call the hotel when they land', async ({ page }) => {
+	await page.route('**/api/reconfirm/**', (r) =>
+		r.request().method() === 'GET'
+			? r.fulfill({ json: { state: 'ask', hotel: 'Sunrise Hotel', phone: '+84 28 3822 0000', roomType: 'Deluxe', checkIn: '2026-11-25', checkOut: '2026-11-27', nights: 2, guest: 'Ivan P.' } })
+			: r.continue()
+	);
+	await page.goto(await link(page));
+	await expect(page.getByText('+84 28 3822 0000')).toBeHidden();
+	await page.getByLabel(/When do you think you will arrive/).selectOption('23:00');
+	await expect(page.getByText('Night arrival. Call +84 28 3822 0000 when you land.')).toBeVisible();
+	expect(await noSideScroll(page)).toBe(true);
+});
