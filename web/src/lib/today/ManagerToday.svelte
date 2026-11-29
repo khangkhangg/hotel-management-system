@@ -7,7 +7,7 @@
 	import Section from '#lib/ui/Section.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { movements, openIssues, sendOption, shiftLoad, stuckToday, type Person, type Task, type Ticket } from './manager.ts';
+	import { movements, openIssues, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
 
 	// The manager and owner sections of Today, after the decisions (docs/target-model.md 4.1).
@@ -43,6 +43,7 @@
 	const stuck = $derived(stuckToday(view));
 	const moves = $derived(movements(data, today));
 	const shift = $derived(shiftLoad(tasks, people));
+	const suggestions = $derived(suggestedAssignments(tasks, people));
 	const issues = $derived(openIssues(tickets, new Date()));
 
 	const options = $derived.by(() => {
@@ -95,6 +96,20 @@
 		{#snippet empty()}<p class="muted">{t('today.stuckEmpty')}</p>{/snippet}
 	</DataTable>
 </section>
+
+{#if suggestions.length}
+	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
+		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
+		<ul class="plain">
+			{#each suggestions as s (s.task.id)}
+				<li>
+					<span>{t('today.suggestRow', { room: s.task.roomNumber, name: s.to.name })}</span>
+					<Button variant="secondary" onclick={() => send(s.task, s.task.roomNumber, s.to)}>{t('today.suggestGive', { name: s.to.name })}</Button>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 <section class="stack-tight today-list" aria-label={t('today.movesTitle', { count: moves.length })}>
 	<h2>{t('today.movesTitle', { count: moves.length })}</h2>

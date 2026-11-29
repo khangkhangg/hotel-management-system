@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildToday } from './today.ts';
-import { leastBusy, movements, openIssues, sendOption, shiftLoad, stuckToday, type Task } from './manager.ts';
+import { leastBusy, movements, openIssues, sendOption, shiftLoad, suggestedAssignments, stuckToday, type Task } from './manager.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -64,4 +64,11 @@ test('open issues leave out finished ones, oldest first, with their age in minut
 		{ id: 'c', roomNumber: '105', description: 'Lamp', status: 'done', createdAt: '2026-11-20T12:00:00Z' }
 	];
 	expect(openIssues(tickets, now).map((i) => [i.roomNumber, i.minutes])).toEqual([['104', 3 * 1440], ['201', 1440]]);
+});
+
+test('Suggested for you gives each room nobody holds to whoever has the fewest rooms so far', () => {
+	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Mai', role: 'housekeeping' }];
+	const tasks = [task('101', { assignedTo: 'u1' }), task('102'), task('103')];
+	expect(suggestedAssignments(tasks, people).map((s) => [s.task.roomNumber, s.to.name])).toEqual([['102', 'Mai'], ['103', 'Tuan']]);
+	expect(suggestedAssignments(tasks, [])).toEqual([]);
 });
