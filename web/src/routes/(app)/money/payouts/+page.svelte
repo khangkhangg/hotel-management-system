@@ -7,6 +7,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Row = { date: string; provider: string; currency: string; payments: number; gross: number; refunds: number; net: number };
@@ -20,6 +21,7 @@
 
 	async function load() {
 		message = '';
+		shown = 25;
 		try {
 			rows = await api.get<Row[]>(`/api/payouts?from=${from}&to=${to}`);
 			loaded = true;
@@ -35,6 +37,17 @@
 	});
 
 	const total = $derived(rows.reduce((n, r) => n + r.net, 0));
+	const taken = $derived(rows.reduce((n, r) => n + r.gross, 0));
+	const refunded = $derived(rows.reduce((n, r) => n + r.refunds, 0));
+	// The list pages at 25 rows; the totals always cover every row.
+	let shown = $state(25);
+	const columns = [
+		{ id: 'date', label: t('payouts.date'), value: (r: Row) => r.date, priority: 'main' as const },
+		{ id: 'provider', label: t('payouts.provider'), value: (r: Row) => `${r.provider} · ${r.payments === 1 ? t('payments.countOne') : t('payments.count', { n: r.payments })}`, priority: 'detail' as const },
+		{ id: 'gross', label: t('payouts.gross'), value: (r: Row) => formatMoney(r.gross, r.currency), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'refunds', label: t('payouts.refunds'), value: (r: Row) => formatMoney(r.refunds, r.currency), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'net', label: t('payouts.net'), value: (r: Row) => formatMoney(r.net, r.currency), priority: 'status' as const, align: 'end' as const }
+	];
 	const currency = $derived(rows[0]?.currency ?? 'USD');
 </script>
 
@@ -55,19 +68,10 @@
 				{#snippet action()}<Button variant="secondary" onclick={() => (from = iso(new Date(Date.now() - 89 * 86400000)))}>{t('payouts.emptyAction')}</Button>{/snippet}
 			</EmptyState>
 		{:else}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div class="scroll" role="region" aria-label={t('payouts.title')} tabindex="0">
-				<table>
-					<thead>
-						<tr><th scope="col">{t('payouts.date')}</th><th scope="col">{t('payouts.provider')}</th><th scope="col">{t('payouts.payments')}</th><th scope="col">{t('payouts.gross')}</th><th scope="col">{t('payouts.refunds')}</th><th scope="col">{t('payouts.net')}</th></tr>
-					</thead>
-					<tbody>
-						{#each rows as r (r.date + r.provider)}
-							<tr><td>{r.date}</td><td>{r.provider}</td><td>{r.payments}</td><td>{formatMoney(r.gross, r.currency)}</td><td>{formatMoney(r.refunds, r.currency)}</td><td>{formatMoney(r.net, r.currency)}</td></tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
+			<DataTable flush label={t('payouts.title')} rows={rows.slice(0, shown)} {columns} rowKey={(r) => r.date + r.provider} />
+			<p class="muted">{t('payouts.showing', { n: Math.min(shown, rows.length), total: rows.length })}</p>
+			{#if shown < rows.length}<div><Button variant="secondary" onclick={() => (shown += 25)}>{t('payouts.more')}</Button></div>{/if}
+			<p class="muted">{t('payouts.takenLine', { taken: formatMoney(taken, currency), refunds: formatMoney(refunded, currency) })}</p>
 			<p><strong>{t('payouts.total', { amount: formatMoney(total, currency) })}</strong></p>
 		{/if}
 	{/if}
@@ -92,18 +96,7 @@
 		flex-wrap: wrap;
 		gap: var(--gap-related);
 	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		inline-size: 100%;
-		border-collapse: collapse;
-		font-variant-numeric: tabular-nums;
-	}
-	th,
-	td {
-		padding: var(--space-2) var(--space-3);
-		text-align: start;
-		border-block-end: var(--border-width) solid var(--color-border);
+	.muted {
+		color: var(--color-text-muted);
 	}
 </style>
