@@ -14,9 +14,10 @@ import (
 )
 
 var (
-	ErrNotFound      = errors.New("housekeeping: not found")
-	ErrBad           = errors.New("housekeeping: bad input")
-	ErrAlreadyClosed = errors.New("housekeeping: already closed")
+	ErrNotFound       = errors.New("housekeeping: not found")
+	ErrBad            = errors.New("housekeeping: bad input")
+	ErrAlreadyClosed  = errors.New("housekeeping: already closed")
+	ErrAlreadyBlocked = errors.New("housekeeping: already blocked")
 )
 
 // EnsureCheckoutTask makes sure the room has an open cleaning task for the day. Calling it again changes nothing.

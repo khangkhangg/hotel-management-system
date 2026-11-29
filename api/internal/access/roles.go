@@ -32,6 +32,7 @@ const (
 	ChannelsManage      Permission = "channels.manage"
 	HousekeepingView    Permission = "housekeeping.view"
 	HousekeepingUpdate  Permission = "housekeeping.update"
+	StopSelling         Permission = "housekeeping.stop_selling"
 	ExtrasManage        Permission = "extras.manage"
 	ReportsView         Permission = "reports.view"
 	ReportsRevenueView  Permission = "reports.revenue.view"
@@ -64,6 +65,7 @@ var matrix = map[Permission][]Role{
 	ChannelsManage:      {Owner, Manager, Revenue},
 	HousekeepingView:    {Owner, Manager, FrontDesk, Housekeeping},
 	HousekeepingUpdate:  {Owner, Manager, Housekeeping},
+	StopSelling:         {Owner, Manager, FrontDesk, Housekeeping},
 	ExtrasManage:        {Owner, Manager},
 	ReportsView:         {Owner, Manager},
 	ReportsRevenueView:  {Owner, Manager, Revenue},

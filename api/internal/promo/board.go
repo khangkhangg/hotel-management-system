@@ -125,7 +125,7 @@ func ratio(n, num, den int) int { return (n*num + den/2) / den }
 
 // estimate works out the preview for a code over the quiet room nights ahead (60 days at most).
 func estimate(ctx context.Context, tx pgx.Tx, prop uuid.UUID, c Code, now time.Time) (Preview, error) {
-	from := now.UTC().Truncate(24 * time.Hour).AddDate(0, 0, 1)
+	from := now.UTC().Truncate(24*time.Hour).AddDate(0, 0, 1)
 	to := from.AddDate(0, 0, 45)
 	if c.ArriveFrom != "" {
 		if d, _ := time.Parse("2006-01-02", c.ArriveFrom); d.After(from) {

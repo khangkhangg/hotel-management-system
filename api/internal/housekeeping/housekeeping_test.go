@@ -265,3 +265,24 @@ func TestSecondSaveKeepsTypingAndNamesEditor(t *testing.T) {
 	h.mgr.Do("PUT", "/api/housekeeping/holds/"+room, &h.prop, `{"date":"2026-11-23","hold":"dnd"}`).Want(t, 204)
 	h.keeper.Do("PUT", "/api/housekeeping/holds/"+room, &h.prop, `{"date":"2026-11-23","hold":"refused","expected":""}`).Want(t, 409, "changed", h.mgr.Name, `"current":"dnd"`)
 }
+
+// Ruling: front desk may stop selling one night, but not edit tickets, because the board gives the desk this one button.
+func TestStopSellingTonightBlocksOneNightForTheDeskAndEndsWithTheTicket(t *testing.T) {
+	h := newHotel(t, 3)
+	r := h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Safe will not lock"}`, h.roomID("101"))).Want(t, 201)
+	ticket := idOf(t, r)
+	tonight := "2026-11-23" // the test world's today
+	if b, _ := h.blocked(tonight); b != 0 {
+		t.Fatalf("blocked before: %d", b)
+	}
+	h.desk.Do("POST", "/api/maintenance-tickets/"+ticket+"/stop-tonight", &h.prop, "").Want(t, 204)
+	if b, _ := h.blocked(tonight); b != 1 {
+		t.Fatalf("tonight blocked %d, want 1", b)
+	}
+	h.desk.Do("POST", "/api/maintenance-tickets/"+ticket+"/stop-tonight", &h.prop, "").Want(t, 409, "already_blocked")
+	h.mgr.Do("PATCH", "/api/maintenance-tickets/"+ticket, &h.prop, `{"status":"done","resolution":"New safe"}`).Want(t, 204)
+	if b, _ := h.blocked(tonight); b != 0 {
+		t.Fatalf("still blocked after closing: %d", b)
+	}
+	h.desk.Do("PATCH", "/api/maintenance-tickets/"+ticket, &h.prop, `{"status":"done"}`).Want(t, 403)
+}

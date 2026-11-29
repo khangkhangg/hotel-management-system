@@ -21,7 +21,7 @@ type handler struct{ httpx.Deps }
 
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
-	view, update := access.HousekeepingView, access.HousekeepingUpdate
+	view, update, stop := access.HousekeepingView, access.HousekeepingUpdate, access.StopSelling
 	route := func(m map[string]http.HandlerFunc, p map[string]access.Permission) http.HandlerFunc {
 		out := map[string]http.HandlerFunc{}
 		for method, f := range m {
@@ -38,6 +38,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/maintenance-tickets", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTickets, http.MethodPost: h.createTicket},
 		map[string]access.Permission{http.MethodGet: view, http.MethodPost: update}))
+	mux.HandleFunc("/api/maintenance-tickets/{id}/stop-tonight", route(map[string]http.HandlerFunc{http.MethodPost: h.stopTonight}, map[string]access.Permission{http.MethodPost: stop}))
 	mux.HandleFunc("/api/maintenance-tickets/{id}", route(map[string]http.HandlerFunc{http.MethodPatch: h.patchTicket}, map[string]access.Permission{http.MethodPatch: update}))
 }
 
@@ -78,6 +79,9 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.Is(err, ErrBad):
 		bad(w, "Check the status, the dates and the text.")
+	case errors.Is(err, ErrAlreadyBlocked):
+		httpx.Error(w, http.StatusConflict, "already_blocked", "This room is already out of sale for this problem.")
+		return true
 	case errors.Is(err, ErrAlreadyClosed):
 		httpx.Error(w, http.StatusConflict, "already_closed", "That ticket is already closed.")
 	default:
@@ -432,4 +436,46 @@ func (h *handler) patchTicket(w http.ResponseWriter, r *http.Request) {
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// stopTonight takes the ticket's room out of sale for the property's tonight; closing the ticket gives the night back.
+func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var roomID uuid.UUID
+		var status string
+		var blocked bool
+		if err := tx.QueryRow(r.Context(), `select room_id, status, blocks_from is not null from maintenance_ticket where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&roomID, &status, &blocked); err != nil {
+			return ErrNotFound
+		}
+		if status == "done" {
+			return ErrAlreadyClosed
+		}
+		if blocked {
+			return ErrAlreadyBlocked
+		}
+		var today string // the hotel's own date, not the server's
+		if err := tx.QueryRow(r.Context(), `select to_char($1::timestamptz at time zone time_zone, 'YYYY-MM-DD') from property where id = $2`, h.Clock(), a.PropertyID).Scan(&today); err != nil {
+			return err
+		}
+		night, _ := time.Parse(day, today)
+		if _, err := tx.Exec(r.Context(), `update maintenance_ticket set blocks_from = $2, blocks_to = $3 where id = $1`, id, night, night.AddDate(0, 0, 1)); err != nil {
+			return err
+		}
+		if err := block(r.Context(), tx, a.OrgID, id, roomID, night, night.AddDate(0, 0, 1)); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "maintenance.stop_tonight", TargetType: "room", TargetID: roomID, After: map[string]string{"night": night.Format(day)}})
+	})
+	if fail(w, err) {
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
