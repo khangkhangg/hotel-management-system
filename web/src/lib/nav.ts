@@ -82,7 +82,8 @@ const om: Role[] = ['owner', 'manager'];
 const omr: Role[] = ['owner', 'manager', 'revenue'];
 
 /** One screen, several tabs. Each tab is open only to the roles that could open that page before the merge. */
-export const tabs: Record<'/prices' | '/money' | '/setup' | '/team', Tab[]> = {
+export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox', Tab[]> = {
+	'/inbox': [tab('inbox', 'Inbox', '/inbox', ['owner', 'manager', 'front_desk']), tab('messages', 'Messages', '/messages', ['owner', 'manager', 'front_desk'])],
 	'/team': [tab('now', 'Now', '/team', ['owner', 'manager', 'front_desk']), tab('schedule', 'Schedule', '/team/schedule', om), tab('time-off', 'Time off', '/team/time-off', om)],
 	'/prices': [
 		tab('rates', 'Rates', '/prices/rates', omr),
@@ -119,7 +120,10 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team', Tab[]> = {
 
 const matches = (href: string, path: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 
-const screenOf = (path: string) => (Object.keys(tabs) as (keyof typeof tabs)[]).find((s) => matches(s, path));
+// A screen can hold more than one address: Messages is a tab inside Inbox.
+const alsoOn: Partial<Record<keyof typeof tabs, string[]>> = { '/inbox': ['/messages'] };
+const homeOf = (path: string) => Object.keys(alsoOn).find((s) => alsoOn[s as keyof typeof alsoOn]?.some((p) => matches(p, path))) ?? path;
+const screenOf = (path: string) => (Object.keys(tabs) as (keyof typeof tabs)[]).find((s) => [s, ...(alsoOn[s] ?? [])].some((p) => matches(p, path)));
 
 /** The tabs a role sees on the screen that holds this path, or none when the screen has no tabs. */
 export function tabsFor(role: Role, path: string): Tab[] {
@@ -143,14 +147,15 @@ export const tabAt = (path: string): Tab | undefined => {
 export const allowed = (role: Role, path: string): boolean => {
 	// New booking is part of the calendar: the same roles open it.
 	if (matches('/bookings', path)) return allowed(role, '/calendar');
-	if (![...menus[role], ...more[role]].some((i) => matches(i.href, path))) return false;
+	if (![...menus[role], ...more[role]].some((i) => matches(i.href, path) || matches(i.href, homeOf(path))))
+		return false;
 	// shortcut: a bare screen address (/prices) is open to every role with the menu item; its page sends a role without the first tab to its own.
 	const screen = screenOf(path);
 	return !screen || path === screen || !!tabAt(path)?.roles.includes(role);
 };
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-export const built = ['/', '/today', '/calendar', '/bookings', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team', '/shift', '/kiosk'];
+export const built = ['/', '/today', '/calendar', '/bookings', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/messages', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team', '/shift', '/kiosk'];
 
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 

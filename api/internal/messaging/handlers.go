@@ -87,6 +87,7 @@ type rule struct {
 
 func (h *handler) automatic(w http.ResponseWriter, r *http.Request) {
 	var out struct {
+		Country   string   `json:"country"`
 		Languages []string `json:"languages"`
 		CanEdit   bool     `json:"canEdit"`
 		Items     []rule   `json:"items"`
@@ -96,7 +97,7 @@ func (h *handler) automatic(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		out.Languages, out.CanEdit = RequiredLanguages(c), access.Can(a.Role, access.UsersManage)
+		out.Country, out.Languages, out.CanEdit = c, RequiredLanguages(c), access.Can(a.Role, access.UsersManage)
 		since := h.Clock().AddDate(0, 0, -30)
 		for _, k := range Kinds {
 			x := rule{Kind: k, Always: k == "booking_confirmation", Timed: slices.Contains(timed, k), Channel: "email"}

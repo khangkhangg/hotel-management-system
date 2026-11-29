@@ -131,7 +131,7 @@ describe('tabs', () => {
 
 	test('other screens have no tabs', () => {
 		expect(tabsFor('owner', '/rooms')).toEqual([]);
-		expect(tabsFor('owner', '/inbox')).toEqual([]);
+		expect(tabsFor('owner', '/guests')).toEqual([]);
 	});
 
 	test('a tab that is a role has it is allowed, and nothing more', () => {
@@ -222,5 +222,17 @@ describe('new booking page', () => {
 	test('opens for the roles that open the calendar, and for no one else', () => {
 		for (const r of roles) expect(allowed(r, '/bookings/new'), r).toBe(allowed(r, '/calendar'));
 		expect(isBuilt('/bookings/new')).toBe(true);
+	});
+});
+
+describe('messages tab', () => {
+	test('Messages is a tab beside Inbox for the roles that open Inbox, and for nobody else', () => {
+		for (const r of ['owner', 'manager', 'front_desk'] as const) {
+			expect(tabsFor(r, '/messages').map((t) => t.label)).toEqual(['Inbox', 'Messages']);
+			expect(allowed(r, '/messages')).toBe(true);
+			expect(tabsFor(r, '/inbox').map((t) => t.label)).toEqual(['Inbox', 'Messages']);
+		}
+		for (const r of ['housekeeping', 'revenue'] as const) expect(allowed(r, '/messages')).toBe(false);
+		expect(isBuilt('/messages')).toBe(true);
 	});
 });

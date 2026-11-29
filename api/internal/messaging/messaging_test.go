@@ -22,6 +22,7 @@ type item struct {
 }
 
 type list struct {
+	Country   string   `json:"country"`
 	Languages []string `json:"languages"`
 	CanEdit   bool     `json:"canEdit"`
 	Items     []item   `json:"items"`
@@ -148,7 +149,7 @@ func TestBrazilNeedsPortugueseNotVietnamese(t *testing.T) {
 	}
 	var l list
 	get(t, m, w, "/api/messages/automatic", &l)
-	if strings.Join(l.Languages, ",") != "en,pt" {
+	if strings.Join(l.Languages, ",") != "en,pt" || l.Country != "BR" {
 		t.Fatalf("languages %v", l.Languages)
 	}
 }
