@@ -77,6 +77,8 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 		map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.createTax},
 		map[string][]access.Permission{http.MethodGet: {access.ReservationsView, access.PaymentsConfigure}, http.MethodPost: {access.PaymentsConfigure}}))
 	mux.HandleFunc("/api/cash-float", one(http.MethodPut, h.putCashFloat, access.RefundsApprove))
+	mux.HandleFunc("/api/reservations/{id}/expected-transfer", one(http.MethodPost, h.addExpectedTransfer, access.PaymentsTake))
+	mux.HandleFunc("/api/expected-transfers", one(http.MethodGet, h.listExpectedTransfers, access.PaymentsTake))
 	mux.HandleFunc("/api/refund-limits", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.getLimits, http.MethodPut: h.putLimits},
 		map[string][]access.Permission{http.MethodGet: {access.RefundsRequest}, http.MethodPut: {access.PaymentsConfigure}}))
@@ -615,5 +617,81 @@ func (h *handler) putCashFloat(w http.ResponseWriter, r *http.Request) {
 	})
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// addExpectedTransfer records a bank transfer the hotel is waiting for.
+func (h *handler) addExpectedTransfer(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	res, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Amount    int64
+		Reference string
+		Due       string
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	due, err := parseDay(in.Due)
+	in.Reference = strings.TrimSpace(in.Reference)
+	if err != nil || in.Amount < 1 || in.Reference == "" || len(in.Reference) > 100 {
+		bad(w, "Give an amount, a reference and the day the transfer is due.")
+		return
+	}
+	id := ids.New()
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `insert into expected_transfer (id, organization_id, property_id, reservation_id, amount, reference, due, created_at)
+			select $1, $2, $3, id, $5, $6, $7, $8 from reservation where id = $4 and property_id = $3`, id, a.OrgID, a.PropertyID, res, in.Amount, in.Reference, due, h.Clock())
+		if err == nil && tag.RowsAffected() == 0 {
+			err = ErrNotFound
+		}
+		return err
+	})
+	if !fail(w, err) {
+		httpx.JSON(w, http.StatusCreated, map[string]any{"id": id})
+	}
+}
+
+// listExpectedTransfers shows transfers still waiting and the ones matched in the last 14 days.
+func (h *handler) listExpectedTransfers(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	type row struct {
+		ID            uuid.UUID `json:"id"`
+		ReservationID uuid.UUID `json:"reservationId"`
+		Amount        int64     `json:"amount"`
+		Reference     string    `json:"reference"`
+		Due           string    `json:"due"`
+		Status        string    `json:"status"`
+	}
+	out := []row{}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `select e.id, e.reservation_id, e.amount, e.reference, to_char(e.due, 'YYYY-MM-DD'),
+				case when e.status = 'waiting' and e.due < ($3::timestamptz at time zone p.time_zone)::date then 'expired' else e.status end
+			from expected_transfer e join property p on p.id = e.property_id
+			where e.property_id = $1 and (e.status = 'waiting' or e.created_at > $2) order by e.due, e.created_at`, a.PropertyID, h.Clock().AddDate(0, 0, -14), h.Clock())
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var x row
+			if err := rows.Scan(&x.ID, &x.ReservationID, &x.Amount, &x.Reference, &x.Due, &x.Status); err != nil {
+				return err
+			}
+			out = append(out, x)
+		}
+		return rows.Err()
+	})
+	if !fail(w, err) {
+		httpx.JSON(w, http.StatusOK, out)
 	}
 }
