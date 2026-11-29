@@ -135,3 +135,16 @@ test('housekeeping Today names the planned shift, and an off day hides the rooms
 	await expect(page.getByText('You are off today.')).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Your rooms/ })).toHaveCount(0);
 });
+
+test('revenue: a price row opens its reasons in a side panel', async ({ page }) => {
+	await loginAs(page, 'rita@hotel.com');
+	const date = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+	const s = { date, ratePlanId: 'p', ratePlanName: 'Flexible', roomType: 'Deluxe', current: 100000, price: 110000, occupancy: 0.9, competitor: 120000, reasons: ['Occupancy is 90 percent, so the price goes up 10 percent.'], held: '', sold: 9, floor: 80000, ceiling: 150000 };
+	await page.route('**/api/price-suggestions**', (route) => route.fulfill({ json: [s] }));
+	await page.goto('/today');
+	await page.getByRole('button', { name: 'Why' }).click();
+	const panel = page.getByRole('dialog', { name: /Why this price: Deluxe/ });
+	await expect(panel.getByText('Occupancy is 90 percent, so the price goes up 10 percent.')).toBeVisible();
+	await expect(panel.getByText(/Competitors charge .* that night/)).toBeVisible();
+	await expect(panel.getByText(/Allowed range/)).toBeVisible();
+});
