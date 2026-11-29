@@ -10,7 +10,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { buildToday, formatWait, leavingToday as leavingCount, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
+	import { buildToday, formatWait, leavingRows, leavingToday as leavingCount, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
 	import { lateChats } from '#lib/today/roles.ts';
 	import type { Now } from '#lib/team/team.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
@@ -45,6 +45,9 @@
 	const leaving = $derived(leavingCount(data, today));
 	const money = (n: number, currency = view.collect.currency) => formatMoney(n, currency);
 
+	let cutoff = $state('12:00');
+	const leavers = $derived(leavingRows(data, today, cutoff));
+
 	async function load() {
 		try {
 			message = '';
@@ -53,6 +56,7 @@
 			const now = await api.get<Now>('/api/team/now').catch(() => null);
 			late = lateChats(now?.groups.flatMap((g) => g.items) ?? []);
 			waiting = threads.filter((x) => x.lastSender === 'guest');
+			cutoff = (await api.get<{ cutoff: string }>('/api/checkout-rules').catch(() => null))?.cutoff ?? '12:00';
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -187,7 +191,21 @@
 	</section>
 {/if}
 
-{#if leaving.total > 0}<p class="muted">{t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>{/if}
+{#if leaving.total > 0}
+	<section class="stack-tight today-list" aria-label={t('today.leavingTitle', { count: leaving.total })}>
+		<h2>{t('today.leavingTitle', { count: leaving.total })}</h2>
+		<p class="muted">{t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>
+		<ul class="plain">
+			{#each leavers as l (l.id)}
+				<li>
+					<Button variant="quiet" onclick={() => open(l.id)}>{t('today.leavingRow', { room: l.room, guest: l.guest })}</Button>
+					<span class="muted">{l.gone ? t('today.left') : t('today.leavesAt', { time: l.leaveAt })}</span>
+					{#if l.owed > 0}<span class="owed">{t('arrivals.due', { amount: formatMoney(l.owed, session.currency) })}</span>{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 		<section class="stack-tight today-list" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
 	<h2>{t('today.inHouseTitle', { count: view.inHouse.length })}</h2>
 	<DataTable label={t('today.inHouseTitle', { count: view.inHouse.length })} rows={view.inHouse} rowKey={(s) => s.id} columns={stayCols} onopen={(s) => open(s.reservationId)}>
