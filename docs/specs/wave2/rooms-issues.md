@@ -50,5 +50,6 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 
 | Board | Status | Note |
 | --- | --- | --- |
-| Inspection-sheet, -list, -sendback, -empty, -setting | Had in part | Five-point sheet and send back exist; photo, "Fixed it myself" and "adds 15 min" are Open |
-| Inspection-offline, -second, -frontdesk, -desk-panel, -fixed-myself | Open | Offline sheet, second inspector, front desk view |
+| Inspection-sheet, -list, -sendback, -empty, -setting | Built | Five-point sheet and send back, plus one photo of the problem (up to 2 MB, kept with the latest inspection of the room; needs a connection, so it is hidden with no signal), Fixed it myself per problem, and the line Sending it back adds 15 min. Rulings: a problem fixed on the spot is saved on the inspection record and passes the room; sending back stores 15 extra minutes on the room's cleaning task (`extraMinutes`) because the facts file has no figure and 15 min is the target on the boards; the Rooms plan block (another task) may read `extraMinutes` |
+| Inspection-offline, -fixed-myself | Built | The sheet works with no signal: it is saved on the phone, the room shows Ready (not sent yet), and it is sent once with its own key when the connection is back, so a replay applies once. A stale or refused sheet is dropped and reported like other queued taps |
+| Inspection-second, -frontdesk, -desk-panel | Open | Second inspector and the front desk view of inspections are not built |

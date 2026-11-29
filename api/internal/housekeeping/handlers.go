@@ -122,6 +122,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		AssignedTo     *uuid.UUID `json:"assignedTo"`
 		ArrivalToday   bool       `json:"arrivalToday"`
 		DepartureToday bool       `json:"departureToday"`
+		ExtraMinutes   int        `json:"extraMinutes"`
 	}
 	out := []row{}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
@@ -129,7 +130,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(r.Context(),
 			`select t.id, rm.id, rm.number, rm.floor, rt.name, t.kind, t.status, rm.status, t.assigned_to,
 			        exists (select 1 from reservation_room x join reservation rv on rv.id = x.reservation_id where x.room_id = rm.id and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2),
-			        exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and upper(x.stay) = $2)
+			        exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and upper(x.stay) = $2), t.extra_minutes
 			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id
 			 where t.property_id = $1 and t.date = $2 order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)
 		if err != nil {
@@ -138,7 +139,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var x row
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.ExtraMinutes); err != nil {
 				return err
 			}
 			out = append(out, x)

@@ -2665,5 +2665,14 @@
 	"issues.waitingBody": "Asked by {who}, waiting {n} min. Nobody took it in, so it came to you.",
 	"issues.takeIn": "I am on it",
 	"issues.escalated": "Asked the owner",
-	"issues.stoppedBy": "Out of sale tonight. Stopped by {name}"
+	"issues.stoppedBy": "Out of sale tonight. Stopped by {name}",
+	"inspect.fixedMyself": "Fixed it myself: {item}",
+	"inspect.photo": "Photo of the problem",
+	"inspect.photoLost": "The inspection is saved, but the photo was not. {reason}",
+	"inspect.addsMinutes": "Sending it back adds 15 min to the cleaning.",
+	"inspect.readyNotSent": "Ready (not sent yet)",
+	"inspect.savedOffline": "Saved on this phone. It is sent when the connection is back.",
+	"inspect.offlineNote": "No signal. The sheet is saved on this phone and sent when the connection is back. Photos need a connection.",
+	"inspect.labelPassed": "Passed inspection",
+	"inspect.labelSentBack": "Sent back to cleaning"
 }

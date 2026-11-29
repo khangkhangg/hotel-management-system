@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { ApiError } from '../api.ts';
-import { applyHolds, applyPending, enqueue, flush, loadQueue, saveQueue, type Change } from './queue.ts';
+import { applyHolds, applyPending, enqueue, inspectedRooms, flush, loadQueue, saveQueue, type Change } from './queue.ts';
 
 const task = (id: string, status: string, room = '101'): Change => ({
 	id: `${id}-${status}`,
@@ -78,4 +78,14 @@ test('a waiting hold change shows at once: set, replaced, or taken away', () => 
 	const now = [{ roomId: 'r1', hold: 'dnd', reason: '' }, { roomId: 'r2', hold: 'refused', reason: '' }];
 	const out = applyHolds(now, [hold('r1', ''), hold('r3', 'dnd'), hold('r2', 'dnd')]);
 	expect(out.map((h) => `${h.roomId}:${h.hold}`).sort()).toEqual(['r2:dnd', 'r3:dnd']);
+});
+
+test('an inspection made with no signal waits in the queue and marks its room as checked', async () => {
+	const inspection = (room: string): Change => ({ id: `i-${room}`, kind: 'inspection', method: 'POST', path: `/api/rooms/${room}/inspection`, body: { failed: [], fixed: [], note: '' }, room: '205', label: 'Passed' });
+	const q = enqueue(enqueue([], task('a', 'done')), inspection('r1'));
+	expect([...inspectedRooms(q)]).toEqual(['r1']);
+	const sent: string[] = [];
+	const r = await flush(q, async (c: Change) => void sent.push(c.id));
+	expect(sent).toEqual(['a-done', 'i-r1']);
+	expect(r.left).toEqual([]);
 });
