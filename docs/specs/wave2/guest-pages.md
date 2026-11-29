@@ -2,30 +2,30 @@
 
 Boards: `Book-*` (27), `Manage-*` (18), `Mini-site-*` guest boards (8). The `Mini-site-owner-*` boards are the owner's Site content screens and belong to task 8. Facts win over boards (`docs/specs/wave2-facts.md`).
 Today means the app on `milestone-2-core-pms` before this unit. "Done here" means built in task 9. The specs are `web/e2e/guest-pages.spec.ts` and `TestHoldExpiryReleasesInventoryOnce`, `TestThePublicPageGivesTheLegalDetailsAndVatRate`, `TestTheLinkShowsWhatIsStillToPay` in `api/internal/guestbooking`.
-Migrations: none needed, so `0320` to `0329` stay free.
+Migrations: none needed, so `0320` to `0329` stay free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
 
 | State | App today | Gap | Decision |
 | --- | --- | --- | --- |
 | Book, rooms and prices (390, 744, 1280) | Room cards with price and Select | Board adds size, beds, room amenities, "Rooms (1 of 3 free)", the plan name and the "5% less" note | Not done: the room facts are not in the public API |
-| Book, change the stay | Arrival, departure, adults, children, promo in one form | Board asks each child's age and the room count | Not done: the API takes no child ages |
-| Book, two rooms | One room per booking | Board books 2 rooms of one type | Not done: the API accepts up to 4 rooms, the form and the price rule for children are a later unit |
+| Book, change the stay | Arrival, departure, adults, children, promo in one form | Board asks each child's age and the room count | Not done: the API takes no child ages and the child price rule needs the owner. Room count is done, see two rooms |
+| Book, two rooms | One room per booking | Board books 2 rooms of one type | Done here: a Rooms field (1 to 4) of one type, the adults and children shared over the rooms with an adult in each. Not done: the price rule for children |
 | Book, seller price | Seller link is not read | Board shows "Saigon Tours price", no promo | Not done: task 8 owns seller links and prices |
 | Book, sold out | Waiting list form | Board offers the next free dates | Done here: button "See the next free dates" |
 | Book, last room taken | Message only, old rooms stay | Board shows the message and fresh rooms | Done here: the rooms are searched again, the message is an alert, next dates one tap away |
 | Book, your details | Form and summary | Board has "Back to rooms" and a hold line | Done here: Back to rooms. Not done: the hold line, a hold starts at booking today |
-| Book, hold ended | No state | Board re-holds the room before booking | Not done: needs a hold before booking. The release at expiry is covered by `TestHoldExpiryReleasesInventoryOnce` |
-| Book, price lines (plain and Tet) | Lines and total | Board adds "includes VAT 8%: amount", 10% at Tet | Not done: the quote has no VAT split and the tax rule per date is not in the quote. The VAT rate is in the public data now (`legal.vatPercent`) |
+| Book, hold ended | No state | Board re-holds the room before booking | Not done: needs a hold before booking, which means inventory held without a reservation and an owner rule for how long. The release at expiry is covered by `TestHoldExpiryReleasesInventoryOnce` |
+| Book, price lines (plain and Tet) | Lines and total | Board adds "includes VAT 8%: amount", 10% at Tet | Done here: "Includes VAT 8%: amount" from `legal.vatPercent`, one rate for the stay. Not done: 10% at Tet, the quote has no tax rule per date |
 | Book, offline | A raw error line | Board says details are kept and offers Try again | Done here: also on Manage |
 | Book, loading | Page is drawn on the server | None | Exists |
 | Book, Arabic | Right to left | Must hold at all widths | Done here: Arabic and Urdu checked at 320, 390, 744, 1280 |
 | Confirmation, pay at the hotel | Heading, code | Board shows where the email went and Copy | Done here: "We sent this to", Copy. Not done: the stay card and the check-in block |
 | Confirmation, card pending, failed, slow | Heading and hold time | Board has "Try again", "Check again", bank wait text | Not done: the payment provider's state is not in the booking status |
 | Confirmation, hold expired | Heading shows a raw state | Board says the room was let go and offers Book again | Done here: cancelled state, reason, Book again. Not done: the kept dates |
-| Confirmation, transfer | Bank text and hold time | Board has a code, a field list with Copy and a reference | Done here: Copy for the code. Not done: per-field Copy and the QR code |
-| Confirmation, change email | None | Board has a Change email panel | Not done: needs an endpoint that resends |
+| Confirmation, transfer | Bank text and hold time | Board has a code, a field list with Copy and a reference | Done here: Copy for the code, Copy on each "Label: value" line of the bank text, and the payment reference. Not done: the QR code (needs a bank QR standard) |
+| Confirmation, change email | None | Board has a Change email panel | Done here: "Send it to another email" sends the confirmation to the new address after the code and email on file match. The email on file stays as it was |
 | Footer on every guest page | None | Legal name, registration no., address, Terms, Privacy | Done here: legal name, registration no. and address from the hotel's invoice details. Not done: phone, email, Terms and Privacy (no pages yet) |
 | Skip link | None | Board has "Skip to content" | Done here |
-| Manage, default | Status, dates, paid | Board shows total, paid, still to pay | Done here: the API gives `total` and `due`. Not done: the room line and the masked email (not in the view) |
+| Manage, default | Status, dates, paid | Board shows total, paid, still to pay | Done here: total, paid, still to pay, the room line and the masked email (`i**@example.com`) |
 | Manage, waiting for payment | Status "Waiting for payment" | Board says "Pay X by time" | Done here |
 | Manage, cancel (card, transfer) | Inline confirm with the refund or fee | Board uses a dialog | Not done: kept inline, the amounts are the same |
 | Manage, cancelled | Message with the refund | None | Exists |
@@ -34,8 +34,8 @@ Migrations: none needed, so `0320` to `0329` stay free.
 | Manage, messages | Chat in the page | Board uses a panel | Not done: kept inline |
 | Manage, check in online | `CheckInOnline` form | None | Exists |
 | Manage, after the stay | Review form | None | Exists |
-| Manage, Booking.com booking | None | Board says change it on Booking.com | Not done: the view has no booking source |
-| Manage, link expired, request, sent | Invalid message and request form | Board adds a 60 second resend note | Not done |
+| Manage, Booking.com booking | None | Board says change it on Booking.com | Done here: the view carries `source`; a booking from another site shows a note and cannot be cancelled here. The cancel route itself still accepts it |
+| Manage, link expired, request, sent | Invalid message and request form | Board adds a 60 second resend note | Done here: a 60 second wait note, then "Get a new link" |
 | Manage, offline | None | Board keeps the page and offers Try again | Done here |
 | Mini-site, about, photos, amenities, reviews, policies | One page with all sections | None | Exists |
 | Mini-site, photo viewer | A grid of photos | Board opens a viewer with Previous and Next | Not done |

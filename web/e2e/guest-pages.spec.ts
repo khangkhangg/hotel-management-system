@@ -46,6 +46,7 @@ test.beforeEach(async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	const seller = { legalName: 'Sunrise Hotel Co., Ltd', taxCode: '0312345678', address: '12 Le Loi Street, District 1', vatPercent: 8 };
 	expect((await api(page, 'PUT', '/api/invoice-settings', seller)).status).toBe(204);
+	expect((await api(page, 'PUT', '/api/payment-types/bank_transfer', { enabled: true, holdHours: 24, bankDetails: 'Bank: ACB\nIBAN: 123 456' })).status).toBe(204);
 	await page.context().clearCookies();
 });
 
@@ -169,4 +170,103 @@ test('the manage page says the total, what is paid and what is still to pay, and
 	await page.reload();
 	await expect(page.getByRole('status').filter({ hasText: 'No connection. Your details are kept on this phone.' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('two rooms of one type go to the hotel as two rooms, and the price says what VAT it holds', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await page.getByLabel('Arrival').fill(day(10));
+	await page.getByLabel('Departure').fill(day(12));
+	await page.getByLabel('Adults').fill('1');
+	await page.getByLabel('Rooms').fill('2');
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await expect(page.getByText('Each room needs at least one adult.')).toBeVisible();
+	await page.getByLabel('Adults').fill('3');
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await expect(page.getByText(/^Includes VAT 8%: /)).toBeVisible();
+	await expect(page.getByText(/^2 × /)).toBeVisible();
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/bookings'));
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	expect((await sent).postDataJSON().rooms.map((r: { adults: number }) => r.adults)).toEqual([2, 1]);
+});
+
+test('a bank transfer gives each field its own Copy, and the confirmation can go to another email', async ({ page }) => {
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Omar Haddad');
+	await page.getByLabel('Email').fill('omar@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.getByRole('button', { name: 'Copy IBAN' }).click();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('123 456');
+	await page.getByRole('button', { name: 'Copy Payment reference' }).click();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+	await page.getByRole('button', { name: 'Send it to another email' }).click();
+	await page.getByLabel('Other email').fill('lan@example.com');
+	await page.getByRole('button', { name: 'Send confirmation' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'We sent the confirmation to lan@example.com.' })).toBeVisible();
+});
+
+test('the manage page names the room and hides most of the email', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Ines Costa');
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
+	await page.goto('/book/main-hotel/manage');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Booking code').fill(code);
+	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('button', { name: 'Send me the link' }).click();
+	await expect(page.getByText(/You can ask again in \d+ seconds\./)).toBeVisible();
+	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
+	await open(page, await link.text());
+	await expect(page.getByText(/^Room: /)).toBeVisible();
+	await expect(page.getByText('Confirmation sent to: i**@example.com')).toBeVisible();
+});
+
+for (const code of ['ar', 'ur']) {
+	test(`the ${code} confirmation with bank fields and the email panel holds at every width`, async ({ page }) => {
+		await open(page, `/book/main-hotel?lang=${code}`);
+		await page.getByLabel(t(code, 'guest.arrival')).fill(day(14));
+		await page.getByLabel(t(code, 'guest.departure')).fill(day(16));
+		await page.getByRole('button', { name: t(code, 'guest.search') }).click();
+		await page.getByRole('button', { name: t(code, 'guest.select'), exact: true }).first().click();
+		await page.getByLabel(t(code, 'guest.name')).fill('Omar Haddad');
+		await page.getByLabel(t(code, 'guest.email'), { exact: true }).fill('omar@example.com');
+		await page.getByRole('radio', { name: new RegExp(t(code, 'guest.pay.bank_transfer')) }).check();
+		await page.getByRole('button', { name: t(code, 'guest.confirm') }).click();
+		await page.getByRole('button', { name: t(code, 'guest.done.changeEmail') }).click();
+		for (const width of widths) {
+			await page.setViewportSize({ width, height: 900 });
+			await sound(page, `${code} confirmation at ${width}`);
+		}
+	});
+}
+
+test('new copy 40% longer, as in German, still fits at 320 and 390', async ({ page }) => {
+	await open(page, '/book/main-hotel');
+	await page.getByLabel('Rooms').fill('2');
+	await page.getByLabel('Adults').fill('2');
+	await search(page, 18, 20);
+	await page.getByLabel('Full name').fill('Omar Haddad');
+	await page.getByLabel('Email').fill('omar@example.com');
+	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	await page.getByRole('button', { name: 'Send it to another email' }).click();
+	await page.evaluate(() => {
+		for (const e of document.querySelectorAll('main label, main p, main button, main li span, main legend'))
+			if (!e.children.length && e.textContent) e.textContent += ' ' + e.textContent.slice(0, Math.ceil(e.textContent.length * 0.4));
+	});
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `longer copy at ${width}`);
+	}
 });
