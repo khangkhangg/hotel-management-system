@@ -24,6 +24,8 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	view, assign := access.TeamView, access.TeamAssign
 	mux.HandleFunc("/api/team/now", httpx.Wrap(access.Require(d, view)(http.HandlerFunc(h.now))))
+	mux.HandleFunc("/api/team/plan", httpx.Wrap(access.Require(d, view)(http.HandlerFunc(h.plan))))
+	mux.HandleFunc("/api/team/plan/apply", httpx.Wrap(access.Require(d, assign)(http.HandlerFunc(h.applyPlan))))
 	mux.HandleFunc("/api/team/items/{kind}/{id}/{action}", httpx.Wrap(access.Require(d, view)(http.HandlerFunc(h.act))))
 	mux.HandleFunc("/api/team/rooms/{id}/order", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet:  httpx.Wrap(access.Require(d, assign)(http.HandlerFunc(h.previewOrder))),

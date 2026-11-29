@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatDay } from '#lib/booking/dates.ts';
+	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import type { Room } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -38,6 +38,17 @@
 	let resolution = $state('');
 	let closeNotice = $state('');
 
+	const canStop = $derived(session.effectiveRole !== 'revenue');
+	const tonight = (x: Ticket) => x.blocksFrom === session.today && x.blocksTo === addDays(session.today, 1);
+	async function stop(ticket: Ticket) {
+		try {
+			await api.post(`/api/maintenance-tickets/${ticket.id}/stop-tonight`, {});
+			toasts.show(t('issues.stopped', { room: ticket.roomNumber }));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 	const canWrite = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager' || session.effectiveRole === 'housekeeping');
 
 	const columns = [
@@ -45,7 +56,7 @@
 		{ id: 'problem', label: t('issues.problem'), value: (x: Ticket) => `${x.description}${x.resolution ? ` — ${x.resolution}` : ''}`, priority: 'detail' as const },
 		{ id: 'photo', label: t('issues.photo'), value: (x: Ticket) => (x.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (x: Ticket) => word(x.status), priority: 'status' as const },
-		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
+		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? t('issues.stoppedTonight') : x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const word = (v: string) => {
@@ -131,6 +142,7 @@
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
+t			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => stop(ticket)}>{t('issues.stopTonight')}</Button>{/if}
 				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			{:else}
 				{column.value(ticket)}

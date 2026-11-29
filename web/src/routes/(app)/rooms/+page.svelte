@@ -16,17 +16,19 @@
 	import Select from '#lib/ui/Select.svelte';
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import { goto } from '$app/navigation';
-	import { splitRooms } from '#lib/housekeeping/rooms.ts';
+	import { allDone, hotelClock, splitRooms } from '#lib/housekeeping/rooms.ts';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import PlanBlock from '#lib/housekeeping/PlanBlock.svelte';
+	import type { Plan } from '#lib/housekeeping/plan.ts';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
 	import { applyHolds, applyPending, type Change } from '#lib/housekeeping/queue.ts';
 	import { onMount } from 'svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; occupied: boolean; sentBack: { items: string[]; note: string } | null };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -35,6 +37,7 @@
 	let loaded = $state(false);
 	type Hold = { roomId: string; hold: string; reason: string };
 	let holds = $state<Hold[]>([]);
+	let plan = $state<Plan | null>(null);
 	let message = $state('');
 	let typeOpen = $state(false);
 	let roomOpen = $state(false);
@@ -67,7 +70,8 @@
 			]);
 			overlay();
 			roomType = roomType || types[0]?.id || '';
-			loaded = true;
+			if (canSetUp) plan = await api.get<Plan>('/api/team/plan').catch(() => null);
+		loaded = true;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -188,6 +192,10 @@
 	}
 	let pickedId = $state<string | null>(null);
 	let panelOpen = $state(false);
+	let foundOpen = $state(false);
+	let foundWhat = $state('');
+	let foundWhere = $state('');
+	let foundValuable = $state(false);
 	function open(r: Line) {
 		pickedId = r.id;
 		panelOpen = true;
@@ -238,6 +246,16 @@
 			typeName = '';
 		});
 	}
+	async function logFound(event: SubmitEvent) {
+		event.preventDefault();
+		await run(async () => {
+			await api.post('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
+			foundOpen = false;
+			foundWhat = foundWhere = '';
+			foundValuable = false;
+		}, t('lost.added'));
+	}
+
 	async function addRoom(event: SubmitEvent) {
 		event.preventDefault();
 		await run(async () => {
@@ -252,10 +270,12 @@
 
 <PageHeader title={t('rooms.title')} note={t('rooms.note')}>
 	{#snippet secondary()}{#if canSetUp}<Button variant="secondary" onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
-	{#snippet primary()}{#if canSetUp}<Button icon="plus" disabled={types.length === 0} onclick={() => (roomOpen = true)}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if !canSetUp}<Button variant="secondary" icon="box" onclick={() => (foundOpen = true)}>{t('rooms.found')}</Button>{/if}{#if canSetUp}<Button icon="plus" disabled={types.length === 0} onclick={() => (roomOpen = true)}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
 </PageHeader>
 <OfflineBanner />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
+{#if plan}<PlanBlock {plan} onchange={load} />{/if}
+{#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
 {#if canSetUp && housekeepers.length}
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
 {/if}
@@ -263,7 +283,7 @@
 {#snippet mainAction(r: Line, single = false)}
 		{#if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
-			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t('rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{:else}
 			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -280,7 +300,10 @@
 					<button type="button" class="peek" onclick={() => open(r)}>
 						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge></span>
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
-						{#if r.arrival}<span class="line due">{t('rooms.arrivalToday')}</span>{:else if holdOf(r.roomId)}<span class="line due">{holdWord(holdOf(r.roomId))}</span>{/if}
+						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
+{#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
+{#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn')}</span>{/if}
+{#if r.arrival}<span class="line due">{t('rooms.arrivalToday')}</span>{:else if holdOf(r.roomId)}<span class="line due">{holdWord(holdOf(r.roomId))}</span>{/if}
 					</button>
 					<div class="foot">{@render mainAction(r, true)}</div>
 				</li>
@@ -392,6 +415,19 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (typeOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="type-form" disabled={typeName.trim() === ''}>{t('rooms.createType')}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={t('rooms.found')} bind:open={foundOpen}>
+	<form id="found-form" class="stack" onsubmit={logFound}>
+		<Field label={t('lost.description')} bind:value={foundWhat} />
+		<Field label={t('lost.location')} bind:value={foundWhere} />
+		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
+		<p class="muted">{t('lost.valuableHint')}</p>
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (foundOpen = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="found-form" disabled={foundWhat.trim() === ''}>{t('lost.add')}</Button>
 	{/snippet}
 </SidePanel>
 

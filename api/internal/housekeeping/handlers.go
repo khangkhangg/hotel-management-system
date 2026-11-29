@@ -21,7 +21,7 @@ type handler struct{ httpx.Deps }
 
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
-	view, update := access.HousekeepingView, access.HousekeepingUpdate
+	view, update, stop := access.HousekeepingView, access.HousekeepingUpdate, access.StopSelling
 	route := func(m map[string]http.HandlerFunc, p map[string]access.Permission) http.HandlerFunc {
 		out := map[string]http.HandlerFunc{}
 		for method, f := range m {
@@ -38,6 +38,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/maintenance-tickets", route(
 		map[string]http.HandlerFunc{http.MethodGet: h.listTickets, http.MethodPost: h.createTicket},
 		map[string]access.Permission{http.MethodGet: view, http.MethodPost: update}))
+	mux.HandleFunc("/api/maintenance-tickets/{id}/stop-tonight", route(map[string]http.HandlerFunc{http.MethodPost: h.stopTonight}, map[string]access.Permission{http.MethodPost: stop}))
 	mux.HandleFunc("/api/maintenance-tickets/{id}", route(map[string]http.HandlerFunc{http.MethodPatch: h.patchTicket}, map[string]access.Permission{http.MethodPatch: update}))
 }
 
@@ -78,6 +79,9 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.Is(err, ErrBad):
 		bad(w, "Check the status, the dates and the text.")
+	case errors.Is(err, ErrAlreadyBlocked):
+		httpx.Error(w, http.StatusConflict, "already_blocked", "This room is already out of sale for this problem.")
+		return true
 	case errors.Is(err, ErrAlreadyClosed):
 		httpx.Error(w, http.StatusConflict, "already_closed", "That ticket is already closed.")
 	default:
@@ -106,6 +110,10 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		bad(w, "Give the date like 2026-12-31.")
 		return
 	}
+	type sentBack struct {
+		Items []string `json:"items"`
+		Note  string   `json:"note"`
+	}
 	type row struct {
 		ID             uuid.UUID  `json:"id"`
 		RoomID         uuid.UUID  `json:"roomId"`
@@ -118,6 +126,10 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		AssignedTo     *uuid.UUID `json:"assignedTo"`
 		ArrivalToday   bool       `json:"arrivalToday"`
 		DepartureToday bool       `json:"departureToday"`
+		Occupied       bool       `json:"occupied"` // the guest who leaves today is still in the room
+		StartedAt      *time.Time `json:"startedAt"`
+		UsualMinutes   int        `json:"usualMinutes"` // median of finished cleanings of this room type, 0 when none was timed
+		SentBack       *sentBack  `json:"sentBack"`
 	}
 	out := []row{}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
@@ -125,8 +137,15 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(r.Context(),
 			`select t.id, rm.id, rm.number, rm.floor, rt.name, t.kind, t.status, rm.status, t.assigned_to,
 			        exists (select 1 from reservation_room x join reservation rv on rv.id = x.reservation_id where x.room_id = rm.id and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2),
-			        exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and upper(x.stay) = $2)
-			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id
+			        exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and upper(x.stay) = $2),
+			        exists (select 1 from reservation_room x join reservation rv on rv.id = x.reservation_id where x.room_id = rm.id and x.active and rv.status = 'checked_in' and upper(x.stay) = $2),
+			        t.started_at,
+			        (select coalesce(round(percentile_cont(0.5) within group (order by extract(epoch from d.done_at - d.started_at) / 60)), 0)::int
+			           from housekeeping_task d join room dr on dr.id = d.room_id
+			          where d.property_id = t.property_id and dr.room_type_id = rm.room_type_id and d.status = 'done' and d.started_at is not null and d.done_at is not null),
+			        si.failed, coalesce(si.note, '')
+			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id join property pr on pr.id = t.property_id
+			 left join lateral (select failed, note from (select passed, failed, note from room_inspection i where i.room_id = rm.id and (i.created_at at time zone pr.time_zone)::date = t.date order by i.created_at desc limit 1) z where not z.passed and t.status <> 'done') si on true
 			 where t.property_id = $1 and t.date = $2 order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)
 		if err != nil {
 			return err
@@ -134,8 +153,13 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var x row
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday); err != nil {
+			var failed []string
+			var note string
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note); err != nil {
 				return err
+			}
+			if failed != nil {
+				x.SentBack = &sentBack{Items: failed, Note: note}
 			}
 			out = append(out, x)
 		}
@@ -192,7 +216,7 @@ func (h *handler) patchTask(w http.ResponseWriter, r *http.Request) {
 				now := h.Clock()
 				done = &now
 			}
-			if _, err := tx.Exec(ctx, `update housekeeping_task set status = $2, done_at = $3 where id = $1`, id, *in.Status, done); err != nil {
+			if _, err := tx.Exec(ctx, `update housekeeping_task set status = $2, done_at = $3, started_at = case when $2 = 'in_progress' and started_at is null then $4 else started_at end where id = $1`, id, *in.Status, done, h.Clock()); err != nil {
 				return err
 			}
 			if *in.Status == "done" && before != "done" {
@@ -432,4 +456,46 @@ func (h *handler) patchTicket(w http.ResponseWriter, r *http.Request) {
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// stopTonight takes the ticket's room out of sale for the property's tonight; closing the ticket gives the night back.
+func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var roomID uuid.UUID
+		var status string
+		var blocked bool
+		if err := tx.QueryRow(r.Context(), `select room_id, status, blocks_from is not null from maintenance_ticket where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&roomID, &status, &blocked); err != nil {
+			return ErrNotFound
+		}
+		if status == "done" {
+			return ErrAlreadyClosed
+		}
+		if blocked {
+			return ErrAlreadyBlocked
+		}
+		var today string // the hotel's own date, not the server's
+		if err := tx.QueryRow(r.Context(), `select to_char($1::timestamptz at time zone time_zone, 'YYYY-MM-DD') from property where id = $2`, h.Clock(), a.PropertyID).Scan(&today); err != nil {
+			return err
+		}
+		night, _ := time.Parse(day, today)
+		if _, err := tx.Exec(r.Context(), `update maintenance_ticket set blocks_from = $2, blocks_to = $3 where id = $1`, id, night, night.AddDate(0, 0, 1)); err != nil {
+			return err
+		}
+		if err := block(r.Context(), tx, a.OrgID, id, roomID, night, night.AddDate(0, 0, 1)); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "maintenance.stop_tonight", TargetType: "room", TargetID: roomID, After: map[string]string{"night": night.Format(day)}})
+	})
+	if fail(w, err) {
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

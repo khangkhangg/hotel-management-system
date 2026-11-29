@@ -54,7 +54,7 @@ const menus: Record<Role, NavItem[]> = {
 const more: Record<Role, NavItem[]> = {
 	owner: [all.overview, all.group, all.inbox, all.rooms, all.guests, all.issues, all.extras, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.channels, all.setup, all.shift, all.kiosk],
 	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
-	front_desk: [all.money, all.lost, all.extras, all.team, all.shift, all.kiosk],
+	front_desk: [all.money, all.issues, all.lost, all.extras, all.team, all.shift, all.kiosk],
 	revenue: [all.today, all.setup, all.shift],
 	housekeeping: [all.yourRooms, all.shift]
 };

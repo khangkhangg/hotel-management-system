@@ -8,3 +8,9 @@ export function splitRooms(rooms: Room[], tasks: { roomId: string; status: strin
 	const needs = (r: Room) => (r.status === 'dirty' || r.status === 'inspect') && !onList.has(r.id);
 	return { toClean: rooms.filter(needs).sort(order), others: rooms.filter((r) => !needs(r) && !onList.has(r.id)).sort(order) };
 }
+
+export const allDone = (mine: { status: string }[]) => mine.length > 0 && mine.every((t) => t.status === 'done');
+
+/** The hotel's own clock time, such as 11:19, for a moment stored in UTC. */
+export const hotelClock = (iso: string, timeZone: string) =>
+	new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso));

@@ -489,3 +489,54 @@ func TestDutyRosterFallsBackToTheRoleWhenNoShiftDataExists(t *testing.T) {
 		t.Fatalf("no shift data: everyone in the role counts: %+v", n.Groups[0])
 	}
 }
+
+type planJSON struct {
+	Applied bool `json:"applied"`
+	Lanes   []struct {
+		Name     string `json:"name"`
+		Finishes string `json:"finishes"`
+		Rooms    []struct {
+			Number      string `json:"number"`
+			LateMinutes int    `json:"lateMinutes"`
+		} `json:"rooms"`
+	} `json:"lanes"`
+	NoCleaner []struct{ Number string } `json:"noCleaner"`
+}
+
+func TestPlanShowsEachCleanersRoomsAndApplyAssignsOnce(t *testing.T) {
+	h := newHotel(t)
+	workitems.SetRoster(fakeRoster{{ID: h.hk.ID, Name: "Tuan Le", Role: access.Housekeeping, Status: "on_shift"}})
+	h.room("205", "12:00")
+	h.room("112", "12:20")
+	var p planJSON
+	testkit.Must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/team/plan", &h.prop, "").Want(t, 200).Body), &p))
+	if p.Applied || len(p.Lanes) != 1 || p.Lanes[0].Name != "Tuan Le" || len(p.Lanes[0].Rooms) != 2 || p.Lanes[0].Rooms[0].Number != "205" || p.Lanes[0].Rooms[0].LateMinutes != 30 {
+		t.Fatalf("plan %+v", p)
+	}
+	h.desk.Do("POST", "/api/team/plan/apply", &h.prop, "{}").Want(t, 403)
+	h.mgr.Do("POST", "/api/team/plan/apply", &h.prop, "{}").Want(t, 200)
+	h.mgr.Do("POST", "/api/team/plan/apply", &h.prop, "{}").Want(t, 200)
+	p = planJSON{}
+	testkit.Must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/team/plan", &h.prop, "").Want(t, 200).Body), &p))
+	if !p.Applied {
+		t.Fatalf("not applied %+v", p)
+	}
+	var n int
+	testkit.Must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(*) from audit_log where action = 'team.plan_applied'`).Scan(&n)
+	}))
+	if n != 1 {
+		t.Fatalf("audit rows %d, want 1 because the second apply had nothing to give", n)
+	}
+}
+
+func TestPlanWithNobodyOnDutyListsRoomsWithoutCleaner(t *testing.T) {
+	h := newHotel(t)
+	workitems.SetRoster(fakeRoster{})
+	h.room("205", "12:00")
+	var p planJSON
+	testkit.Must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/team/plan", &h.prop, "").Want(t, 200).Body), &p))
+	if len(p.Lanes) != 0 || len(p.NoCleaner) != 1 {
+		t.Fatalf("plan %+v", p)
+	}
+}

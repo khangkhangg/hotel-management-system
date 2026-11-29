@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { splitRooms } from './rooms.ts';
+import { allDone, hotelClock, splitRooms } from './rooms.ts';
 
 const room = (number: string, status: string) => ({ id: 'id' + number, number, floor: 1, status, roomTypeId: 't', roomTypeName: 'Deluxe' });
 const task = (roomId: string, status = 'todo') => ({ id: 'task' + roomId, roomId, status });
@@ -23,4 +23,11 @@ test('with no tasks every room is in exactly one list, ordered by floor then num
 	rooms[0].floor = 2;
 	const r = splitRooms(rooms, []);
 	expect([...r.toClean, ...r.others].map((x) => x.number)).toEqual(['101', '102', '201']);
+});
+
+test('a housekeeper is all done only when they have rooms and every one is done; the clock shows the hotel time', () => {
+	expect(allDone([])).toBe(false);
+	expect(allDone([{ status: 'done' }, { status: 'in_progress' }])).toBe(false);
+	expect(allDone([{ status: 'done' }, { status: 'done' }])).toBe(true);
+	expect(hotelClock('2026-11-27T04:19:00Z', 'Asia/Ho_Chi_Minh')).toBe('11:19');
 });
