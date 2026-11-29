@@ -165,12 +165,21 @@
 <svelte:head><title>{t('guests.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('guests.title')} note={t('guests.note')}>
-	{#snippet secondary()}
+	{#snippet secondary()}<Button variant="secondary" href="/guests/groups">{t('guests.groups')}</Button>
 		{#if canBook}<Button variant="secondary" icon="file" onclick={exportRegistrations}>{t('registrations.export')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 {#if canBook}<p class="muted">{t('registrations.exportNote')}</p>{/if}
 <SearchBox focus label={t('guests.search')} bind:value={q} onsearch={search} />
+<Segmented
+	options={[
+		{ id: 'all', label: t('guests.filter.all') },
+		{ id: 'here', label: t('guests.filter.here') },
+		{ id: 'next30', label: t('guests.filter.next30') }
+	]}
+	bind:value={filter}
+	onchange={() => search(searched)}
+/>
 <LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 
 {#if loaded}
@@ -199,8 +208,34 @@
 				</ul>
 			</PanelSection>
 		{/if}
-		{#if profile.guest.notes}
-			<PanelSection title={t('guests.notes')}><p class="muted">{profile.guest.notes}</p></PanelSection>
+		{#if canManage && profile.lastMerge}
+			<PanelSection title={t('guests.merged')}>
+				<p class="muted">{t('guests.mergedNote', { name: profile.lastMerge.name })}</p>
+				<Button variant="secondary" onclick={undoMerge}>{t('guests.undoMerge')}</Button>
+			</PanelSection>
+		{/if}
+		{#if canManage && profile.possibleSame.length}
+			<PanelSection title={t('guests.possibleSame')}>
+				<ul class="sub">
+					{#each profile.possibleSame as g (g.id)}
+						<li>{g.name} <Button variant="secondary" onclick={() => startMerge(g.id)}>{t('guests.merge')}</Button></li>
+					{/each}
+				</ul>
+			</PanelSection>
+		{/if}
+		{#if canContact}
+			<PanelSection title={t('guests.notes')}>
+				{#if profile.guest.notes}<p class="muted">{profile.guest.notes}</p>{/if}
+				<ul class="sub">
+					{#each profile.notes as n (n.id)}
+						<li><span>{n.body}</span> <span class="muted">{n.author}, <time datetime={n.createdAt}>{formatWhen(n.createdAt)}</time></span></li>
+					{/each}
+				</ul>
+				{#if canBook}
+					<Field label={t('guests.noteAdd')} bind:value={noteText} />
+					<Button variant="secondary" disabled={!noteText.trim()} onclick={addNote}>{t('guests.noteSave')}</Button>
+				{/if}
+			</PanelSection>
 		{/if}
 		<PanelSection title={t('guests.stays')}>
 			{#if profile.stays.length === 0}
@@ -221,7 +256,7 @@
 	{/if}
 	{#snippet actions()}
 		{#if canManage && profile}
-			<Button variant="secondary" onclick={startMerge}>{t('guests.merge')}</Button>
+			<Button variant="secondary" onclick={() => startMerge()}>{t('guests.merge')}</Button>
 			<Button variant="secondary" onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
 		{/if}
 		{#if canBook && profile}<Button onclick={() => goto(`/calendar?guest=${profile!.guest.id}`)}>{t('guests.bookAgain')}</Button>{/if}
@@ -260,7 +295,8 @@
 	.contact a {
 		color: var(--color-action-ink);
 	}
-	.stays {
+	.stays,
+	.sub {
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -268,7 +304,8 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 	}
-	.stays li {
+	.stays li,
+	.sub li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

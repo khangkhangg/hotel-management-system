@@ -428,6 +428,7 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 	var g guestOut
 	var stays []summary
 	same, noteList := []nameRow{}, []guestNote{}
+	var merged *lastMerge
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var email, phone, country, notes string
 		if err := tx.QueryRow(r.Context(), `select id, name, coalesce(email, ''), phone, country, notes, locale from guest where id = $1`, id).Scan(&g.ID, &g.Name, &email, &phone, &country, &notes, &g.Locale); err != nil {
@@ -458,6 +459,13 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 		if err != nil || !contact {
 			return err
 		}
+		var m lastMerge
+		switch err := tx.QueryRow(r.Context(), `select m.dropped->>'name', m.merged_at from guest_merge m where m.kept_id = $1 and m.undone_at is null and m.merged_at > now() - interval '24 hours' order by m.merged_at desc limit 1`, id).Scan(&m.Name, &m.MergedAt); {
+		case err == nil:
+			merged = &m
+		case !errors.Is(err, pgx.ErrNoRows):
+			return err
+		}
 		// Notes go with the contact details: the roles that see one see the other.
 		nrows, err := tx.Query(r.Context(), `select n.id, n.body, u.name, n.created_at from guest_note n join app_user u on u.id = n.author_id where n.guest_id = $1 order by n.created_at desc`, id)
 		if err != nil {
@@ -474,7 +482,7 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 		return nrows.Err()
 	})
 	if !fail(w, err) {
-		httpx.JSON(w, http.StatusOK, map[string]any{"guest": g, "stays": stays, "possibleSame": same, "notes": noteList})
+		httpx.JSON(w, http.StatusOK, map[string]any{"guest": g, "stays": stays, "possibleSame": same, "notes": noteList, "lastMerge": merged})
 	}
 }
 
@@ -522,6 +530,12 @@ func (h *handler) patchGuest(w http.ResponseWriter, r *http.Request) {
 type nameRow struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
+}
+
+// lastMerge is a merge into the guest that can still be undone.
+type lastMerge struct {
+	Name     string    `json:"name"`
+	MergedAt time.Time `json:"mergedAt"`
 }
 
 type guestNote struct {

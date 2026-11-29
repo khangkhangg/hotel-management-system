@@ -129,6 +129,7 @@ func TestMergeWarnsOfAPossibleSameGuestAndCanBeUndoneWithin24Hours(t *testing.T)
 	ga, gb := guestOf(t, h, a), guestOf(t, h, b)
 	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"possibleSame"`, gb)
 	h.mgr.Do("POST", "/api/guests/"+ga+"/merge", h.prop, `{"from":"`+gb+`"}`).Want(t, 204)
+	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"lastMerge":{`, `"mergedAt"`)
 	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 204)
 	h.mgr.Do("GET", "/api/guests/"+gb, h.prop, "").Want(t, 200, "areyes@example.com")
 	if n := h.row(t, `select count(*) from reservation where guest_id = $1`, gb); n != "1" {
