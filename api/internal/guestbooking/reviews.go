@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -138,8 +139,16 @@ func reviewError(w http.ResponseWriter, err error) bool {
 type staffReview struct {
 	ID uuid.UUID `json:"id"`
 	reviewOut
-	Status string `json:"status"`
+	Status         string `json:"status"`
+	Source         string `json:"source"`
+	ReportedReason string `json:"reportedReason"`
+	ReplyState     string `json:"replyState"` // none, published, or sent (a channel review: the channel checks the reply first)
 }
+
+// privateDetail finds what a public reply must never name: a room number or a date.
+var privateDetail = regexp.MustCompile(`(?i)\broom\s*#?\d|\b\d{1,2}\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{1,2}[/.-]\d{1,2}\b`)
+
+var reportReasons = map[string]bool{"abuse": true, "private_data": true, "not_about_stay": true}
 
 func (h *handler) mountReviews(mux *http.ServeMux) {
 	staff := func(f http.HandlerFunc) http.HandlerFunc {
@@ -148,6 +157,7 @@ func (h *handler) mountReviews(mux *http.ServeMux) {
 	mux.HandleFunc("/api/reviews", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: staff(h.listReviews)}))
 	mux.HandleFunc("/api/reviews/{id}/hide", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("hide"))}))
 	mux.HandleFunc("/api/reviews/{id}/show", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("show"))}))
+	mux.HandleFunc("/api/reviews/{id}/report", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("report"))}))
 	mux.HandleFunc("/api/reviews/{id}/reply", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("reply"))}))
 }
 
@@ -155,14 +165,15 @@ func (h *handler) listReviews(w http.ResponseWriter, r *http.Request) {
 	a := access.ActorFrom(r.Context())
 	out := []staffReview{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select id, rating, comment, name, reply, created_at, status from review where property_id = $1 order by created_at desc limit 200`, a.PropertyID)
+		rows, err := tx.Query(r.Context(), `select id, rating, comment, name, reply, created_at, status, source, coalesce(reported_reason, ''),
+			case when reply = '' then 'none' when source = 'booking_page' then 'published' else 'sent' end from review where property_id = $1 order by created_at desc limit 200`, a.PropertyID)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var x staffReview
-			if err := rows.Scan(&x.ID, &x.Rating, &x.Comment, &x.Name, &x.Reply, &x.CreatedAt, &x.Status); err != nil {
+			if err := rows.Scan(&x.ID, &x.Rating, &x.Comment, &x.Name, &x.Reply, &x.CreatedAt, &x.Status, &x.Source, &x.ReportedReason, &x.ReplyState); err != nil {
 				return err
 			}
 			out = append(out, x)
@@ -185,7 +196,17 @@ func (h *handler) setReview(action string) http.HandlerFunc {
 			return
 		}
 		var in struct {
-			Text string `json:"text"`
+			Text   string `json:"text"`
+			Reason string `json:"reason"`
+		}
+		if action == "report" {
+			if !readJSON(w, r, &in) {
+				return
+			}
+			if !reportReasons[in.Reason] {
+				httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose one of the reasons.")
+				return
+			}
 		}
 		if action == "reply" {
 			if !readJSON(w, r, &in) {
@@ -194,6 +215,10 @@ func (h *handler) setReview(action string) http.HandlerFunc {
 			in.Text = strings.TrimSpace(in.Text)
 			if utf8.RuneCountInString(in.Text) > 1000 {
 				httpx.Error(w, http.StatusBadRequest, "bad_request", "The reply is too long.")
+				return
+			}
+			if privateDetail.MatchString(in.Text) {
+				httpx.Error(w, http.StatusBadRequest, "private_detail", "A public reply never names a room or a date.")
 				return
 			}
 		}
@@ -205,6 +230,8 @@ func (h *handler) setReview(action string) http.HandlerFunc {
 				tag, e = tx.Exec(r.Context(), `update review set status = 'hidden' where id = $1 and property_id = $2`, id, a.PropertyID)
 			case "show":
 				tag, e = tx.Exec(r.Context(), `update review set status = 'published' where id = $1 and property_id = $2`, id, a.PropertyID)
+			case "report":
+				tag, e = tx.Exec(r.Context(), `update review set status = 'hidden', reported_reason = $3 where id = $1 and property_id = $2`, id, a.PropertyID, in.Reason)
 			default:
 				tag, e = tx.Exec(r.Context(), `update review set reply = $3 where id = $1 and property_id = $2`, id, a.PropertyID, in.Text)
 			}

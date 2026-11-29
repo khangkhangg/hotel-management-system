@@ -100,6 +100,7 @@ var matrix = []route{
 	{"POST", "/api/site/photos", []access.Permission{access.BrandingConfigure}},
 	{"GET", "/api/reviews", []access.Permission{access.RefundsApprove}},
 	{"POST", "/api/reviews/" + nobody + "/hide", []access.Permission{access.RefundsApprove}},
+	{"POST", "/api/reviews/" + nobody + "/report", []access.Permission{access.RefundsApprove}},
 	{"GET", "/api/risk", []access.Permission{access.RefundsApprove}},
 	{"POST", "/api/risk/" + nobody + "/approve", []access.Permission{access.RefundsApprove}},
 	// housekeeping
