@@ -31,11 +31,9 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/ratelimit"
 )
-
-// reconfirmDays is how many days before arrival a guest at high risk is asked to reconfirm.
-const reconfirmDays = 3
 
 func hashToken(token string) []byte {
 	h := sha256.Sum256([]byte(token))
@@ -84,7 +82,15 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 			if err != nil {
 				return err
 			}
-			items, err := cancelrisk.Upcoming(ctx, tx, p.prop, today, today.AddDate(0, 0, reconfirmDays))
+			on, err := messaging.Enabled(ctx, tx, p.prop, "reconfirm")
+			if err != nil || !on {
+				return err
+			}
+			days, err := messaging.Days(ctx, tx, p.prop, "reconfirm")
+			if err != nil {
+				return err
+			}
+			items, err := cancelrisk.Upcoming(ctx, tx, p.prop, today, today.AddDate(0, 0, days))
 			if err != nil {
 				return err
 			}
@@ -123,6 +129,9 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 			text := fmt.Sprintf("Hello %s,\n\nWe look forward to your stay from %s (booking %s).\nPlease confirm that you are coming:\n%s/reconfirm/%s/%s\n\n"+
 				"If your plans changed, please cancel from your booking link so that another guest can have the room.\n", a.name, a.arrival, a.code, strings.TrimRight(baseURL, "/"), p.org, a.token)
 			if err := sender.Send(ctx, mail.Message{To: a.email, Subject: "Please confirm your stay, booking " + a.code, Text: text}); err != nil {
+				if e := logSend(ctx, pool, p.org, p.prop, a.res, a.name, "reconfirm", "bounced", now); e != nil {
+					failures = append(failures, e)
+				}
 				// Forget the request, so the next run tries again.
 				_ = db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error {
 					_, e := tx.Exec(ctx, `delete from reconfirm where reservation_id = $1`, a.res)
@@ -130,6 +139,9 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 				})
 				failures = append(failures, err)
 				continue
+			}
+			if err := logSend(ctx, pool, p.org, p.prop, a.res, a.name, "reconfirm", "sent", now); err != nil {
+				failures = append(failures, err)
 			}
 			asked++
 		}
@@ -155,6 +167,9 @@ func NotifyWaitlist(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender,
 		err := db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error {
 			today, _, err := booking.HotelToday(ctx, tx, p.org, p.prop, now)
 			if err != nil {
+				return err
+			}
+			if on, err := messaging.Enabled(ctx, tx, p.prop, "waiting_list"); err != nil || !on {
 				return err
 			}
 			if err := tx.QueryRow(ctx, `select slug from property where id = $1`, p.prop).Scan(&slug); err != nil {
@@ -190,6 +205,9 @@ func NotifyWaitlist(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender,
 				continue
 			}
 			if err := db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error {
+				if e := messaging.Log(ctx, tx, p.org, p.prop, uuid.Nil, x.name, "waiting_list", "email", "sent", now); e != nil {
+					return e
+				}
 				_, e := tx.Exec(ctx, `update waitlist set notified_at = $2 where id = $1`, x.id, now)
 				return e
 			}); err != nil {
@@ -448,4 +466,11 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// logSend writes the Sent tab row for one message, in its own transaction because the mail has already gone.
+func logSend(ctx context.Context, pool *pgxpool.Pool, org, property, reservation uuid.UUID, guest, kind, status string, at time.Time) error {
+	return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		return messaging.Log(ctx, tx, org, property, reservation, guest, kind, "email", status, at)
+	})
 }
