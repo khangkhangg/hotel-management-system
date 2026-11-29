@@ -17,7 +17,7 @@ function mock() {
 		if (path === '/api/site') return { photos: [], amenities: [] };
 		return [];
 	});
-	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }] };
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' };
 }
 
 test('rows are grouped into steps and each step counts its own progress', async () => {

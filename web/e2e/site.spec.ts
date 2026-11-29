@@ -11,13 +11,17 @@ test.describe.configure({ mode: 'serial' });
 test('the owner brands the booking page and fills in its content, and a guest sees it', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
 	await page.goto('/branding');
+	await page.getByRole('button', { name: 'Change colour' }).click();
 	await page.getByRole('button', { name: 'Ocean' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('The colour is saved.');
+	await page.getByRole('button', { name: 'Change colour' }).click();
 	await page.getByLabel('Colour code').fill('#FFE680');
 	await expect(page.getByText('too light')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Ocean' }).click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Change logo' }).click();
 	await page.getByLabel('Choose a logo').setInputFiles(png);
 	await expect(page.getByRole('status')).toHaveText('The logo is saved.');
 	await expect(page.getByRole('img', { name: 'Your logo' })).toBeVisible();
