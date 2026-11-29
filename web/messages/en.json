@@ -2651,5 +2651,14 @@
 	"groups.save": "Save group",
 	"guests.groups": "Group bookings",
 	"lost.col.receivedBy": "Received by",
-	"lost.safeHint": "Say which safe it is in. A valuable is not logged without one."
+	"lost.safeHint": "Say which safe it is in. A valuable is not logged without one.",
+	"lost.foundIn": "Found in",
+	"lost.col.foundIn": "Found in",
+	"lost.col.lastGuest": "Last guest",
+	"lost.col.photo": "Photo",
+	"lost.photo": "Photo",
+	"lost.photoHelp": "Optional. Take a photo of the item, up to 2 MB. Do not photograph ID documents.",
+	"lost.photoOf": "Photo of {item}",
+	"lost.photoBig": "The photo is over 2 MB. Take it again at a lower size.",
+	"lost.photoLost": "The item is logged, but the photo was not saved. {reason}"
 }

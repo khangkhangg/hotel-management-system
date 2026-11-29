@@ -42,7 +42,7 @@ Status words: **Built** (done and tested in this task), **Had** (the app already
 | Lost, -tablet, -loading, -empty, -error, -write, -panel | Had | List, log and hand over |
 | Lost-housekeeping | Built | No guest names or contacts |
 | Lost hand over conflict | Built | Panel stays open and names the person |
-| Lost-log, -police, -giveback, -keep-passed, -search-none | Built | Keep until (30 days, valuable 90), valuable flag, police record number, ID check on a valuable, search, Keep date passed with Decide. Photo is not built, and Found in, Kept in and Last guest columns are not built |
+| Lost-log, -police, -giveback, -keep-passed, -search-none | Built | Keep until (30 days, valuable 90), valuable flag, police record number, ID check on a valuable, search, Keep date passed with Decide. Photo (one, up to 2 MB, PNG/JPEG/WebP, sniffed by the server), Found in, Kept in, Received by and Last guest are built. Ruling: Last guest is the guest of the latest checked-in or checked-out stay in the room named in Found in (matched by room number, stay starting on or before the found date), shown to desk, manager and owner only - housekeeping never gets it, as with Owner. Found in is free text, so a place that is not a room number has no Last guest |
 | Lost-receive | Built | A valuable cannot be logged without a safe in Kept in, and the list shows Received by (the person who logged it). Ruling: the receiver is the logged-in user, no second sign-off - the facts file has no two-person rule, and a second step would stall a night-shift housekeeper. |
 
 ## Inspection (10 boards)
