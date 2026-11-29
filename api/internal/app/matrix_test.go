@@ -50,6 +50,8 @@ var matrix = []route{
 	{"GET", "/api/folios/" + nobody + "/invoice", []access.Permission{access.PaymentsTake}},
 	{"POST", "/api/invoices/" + nobody + "/void", []access.Permission{access.RefundsApprove}},
 	{"PUT", "/api/invoice-settings", []access.Permission{access.PaymentsConfigure}},
+	{"GET", "/api/rules", []access.Permission{access.PaymentsConfigure}},
+	{"PUT", "/api/rules", []access.Permission{access.PaymentsConfigure}},
 	{"GET", "/api/payouts?from=2026-11-01&to=2026-11-30", []access.Permission{access.ReportsView}},
 	{"GET", "/api/reports/reservations.csv?from=2026-11-01&to=2026-11-30", []access.Permission{access.ReportsView}},
 	{"GET", "/api/reports/summary?period=month&compare=last_year", []access.Permission{access.ReportsRevenueView}},
@@ -71,6 +73,7 @@ var matrix = []route{
 	{"GET", "/api/channel/parity", []access.Permission{access.ChannelsManage}},
 	{"GET", "/api/channel/providers", []access.Permission{access.ChannelsManage}},
 	{"GET", "/api/channel/log", []access.Permission{access.ChannelsManage}},
+	{"POST", "/api/channel/log/again?id=00000000-0000-0000-0000-000000000000", []access.Permission{access.ChannelsManage}},
 	// sales channels: price rules and commission per seller
 	{"POST", "/api/pricing/engine/run", []access.Permission{access.RatesEdit}},
 	{"POST", "/api/pricing/engine/" + nobody + "/ask-owner", []access.Permission{access.RatesEdit}},

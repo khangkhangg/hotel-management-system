@@ -60,6 +60,7 @@ func Mount(factory Factory) httpx.Mount {
 		mux.HandleFunc("/api/channel/remote", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.remote)}))
 		mux.HandleFunc("/api/channel/status", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.status)}))
 		mux.HandleFunc("/api/channel/log", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.log)}))
+		mux.HandleFunc("/api/channel/log/again", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.again)}))
 	}
 }
 
@@ -244,6 +245,9 @@ func (h *handler) putMap(w http.ResponseWriter, r *http.Request) {
 }
 
 type logOut struct {
+	ID        uuid.UUID `json:"id"`
+	Channel   string    `json:"channel"`
+	Reason    string    `json:"reason"`
 	Direction string    `json:"direction"`
 	Status    string    `json:"status"`
 	Message   string    `json:"message"`
@@ -257,14 +261,14 @@ func (h *handler) log(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []logOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select direction, status, message, created_at from sync_log where property_id = $1 order by created_at desc, id desc limit 200`, a.PropertyID)
+		rows, err := tx.Query(r.Context(), `select id, channel, reason, direction, status, message, created_at from sync_log where property_id = $1 order by created_at desc, id desc limit 200`, a.PropertyID)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var l logOut
-			if err := rows.Scan(&l.Direction, &l.Status, &l.Message, &l.At); err != nil {
+			if err := rows.Scan(&l.ID, &l.Channel, &l.Reason, &l.Direction, &l.Status, &l.Message, &l.At); err != nil {
 				return err
 			}
 			out = append(out, l)
@@ -276,6 +280,33 @@ func (h *handler) log(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// again is "Send again" on a failed log line: it runs the same sync as the button on the connection.
+func (h *handler) again(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.URL.Query().Get("id"))
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose a log line.")
+		return
+	}
+	var status string
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `select status from sync_log where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&status)
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		httpx.Error(w, http.StatusNotFound, "not_found", "That line is not in this hotel's log.")
+	case err != nil:
+		internal(w)
+	case status != "error":
+		httpx.Error(w, http.StatusConflict, "not_failed", "Only a failed line can be sent again.")
+	default:
+		h.syncNow(w, r)
+	}
 }
 
 func (h *handler) syncNow(w http.ResponseWriter, r *http.Request) {
@@ -399,8 +430,12 @@ func syncWith(ctx context.Context, pool *pgxpool.Pool, factory Factory, org, pro
 	}
 	err = db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
 		for _, n := range notes {
-			if _, err := tx.Exec(ctx, `insert into sync_log (id, organization_id, property_id, connection_id, direction, status, message, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-				ids.New(), org, prop, l.id, n.direction, n.status, n.message, now); err != nil {
+			why := ""
+			if n.status == "error" {
+				why = fixFor(n.message)
+			}
+			if _, err := tx.Exec(ctx, `insert into sync_log (id, organization_id, property_id, connection_id, direction, status, message, created_at, channel, reason) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+				ids.New(), org, prop, l.id, n.direction, n.status, n.message, now, l.conn.Provider, why); err != nil {
 				return err
 			}
 		}

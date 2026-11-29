@@ -478,3 +478,33 @@ func TestABookingOrARateChangeMarksTheChannelAndTheNextRunPushesItOnceAndAFailur
 		t.Fatalf("a rate change did not mark the hotel: %d", n)
 	}
 }
+
+func TestSyncLogRowsNameTheSiteAndWhyAndCanBeSentAgain(t *testing.T) {
+	h := newHotel(t, 1)
+	h.connect(t, "direct", "fake", true)
+	h.fake.Inbox = []channels.Booking{{ExternalID: "C", Status: "new", GuestName: "Three", Arrival: "2026-12-20", Departure: "2026-12-21", ExternalRoomID: "NOPE", ExternalRateID: "P1", Adults: 2}}
+	h.manager.Do("POST", "/api/channel/sync", &h.w.A1, "").Want(t, 200)
+	body := h.manager.Do("GET", "/api/channel/log", &h.w.A1, "").Want(t, 200).Body
+	var rows []struct{ ID, Status, Channel, Reason string }
+	if err := json.Unmarshal([]byte(body), &rows); err != nil {
+		t.Fatal(err)
+	}
+	var bad, good string
+	for _, r := range rows {
+		if r.Channel != "fake" {
+			t.Fatalf("row without a site: %s", body)
+		}
+		if r.Status == "error" {
+			bad = r.ID
+			if r.Reason != "mapping" {
+				t.Fatalf("reason %q in %s", r.Reason, body)
+			}
+		} else if good == "" {
+			good = r.ID
+		}
+	}
+	h.manager.Do("POST", "/api/channel/log/again?id="+bad, &h.w.A1, "").Want(t, 200)
+	h.manager.Do("POST", "/api/channel/log/again?id="+good, &h.w.A1, "").Want(t, 409)
+	h.manager.Do("POST", "/api/channel/log/again?id="+uuid.NewString(), &h.w.A1, "").Want(t, 404)
+	h.desk.Do("POST", "/api/channel/log/again?id="+bad, &h.w.A1, "").Want(t, 403)
+}
