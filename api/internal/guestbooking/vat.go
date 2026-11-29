@@ -3,6 +3,7 @@ package guestbooking
 import (
 	"context"
 	"net/http"
+	netmail "net/mail"
 	"slices"
 	"strings"
 
@@ -68,6 +69,34 @@ func (h *handler) putVat(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "vat_periods.updated", TargetType: "property", TargetID: a.PropertyID})
+	})
+	if err != nil {
+		httpx.InternalError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// putContact sets the phone and email the guest pages show in the footer. Empty means not shown.
+func (h *handler) putContact(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ Phone, Email string }
+	if !readJSON(w, r, &in) {
+		return
+	}
+	in.Phone, in.Email = strings.TrimSpace(in.Phone), strings.TrimSpace(in.Email)
+	if m, err := netmail.ParseAddress(in.Email); (in.Email != "" && (err != nil || m.Address != in.Email)) || len(in.Email) > 200 || len(in.Phone) > 50 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the phone and email and try again.")
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `update property set contact_phone = $2, contact_email = $3 where id = $1`, a.PropertyID, in.Phone, in.Email); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "public_contact.updated", TargetType: "property", TargetID: a.PropertyID})
 	})
 	if err != nil {
 		httpx.InternalError(w, err)

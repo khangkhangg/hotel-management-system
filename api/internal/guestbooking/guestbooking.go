@@ -80,6 +80,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		}
 		mux.HandleFunc("/api/payment-types", owner(h.listTypes, http.MethodGet))
 		mux.HandleFunc("/api/vat-periods", owner(h.putVat, http.MethodPut))
+		mux.HandleFunc("/api/public-contact", owner(h.putContact, http.MethodPut))
 		mux.HandleFunc("/api/payment-types/{kind}", owner(h.putType, http.MethodPut))
 		mux.HandleFunc("/api/public", public(h.slugs, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}", public(h.info, http.MethodGet))
@@ -276,7 +277,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent); err != nil {
+		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email); err != nil {
 			return err
 		}
 		var err error
@@ -342,6 +343,8 @@ type legalOut struct {
 	Address    string      `json:"address"`
 	VATPercent int         `json:"vatPercent"`
 	VATPeriods []vatPeriod `json:"vatPeriods"`
+	Phone      string      `json:"phone"`
+	Email      string      `json:"email"`
 }
 
 type extraReq struct {

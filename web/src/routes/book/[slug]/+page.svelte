@@ -18,7 +18,7 @@
 		currency: string;
 		defaultLocale: string;
 		address: string;
-		legal: { name: string; taxCode: string; address: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
+		legal: { name: string; taxCode: string; address: string; phone: string; email: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
 		payments: string[];
 		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
@@ -604,7 +604,7 @@
 			</section>
 		{/if}
 	</main>
-	<GuestFooter legal={info.legal} {t} />
+	<GuestFooter legal={info.legal} {slug} {t} />
 {/if}
 
 <style>

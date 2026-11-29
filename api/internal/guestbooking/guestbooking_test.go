@@ -498,12 +498,12 @@ func TestThePublicPageShowsTheHotelsTextAmenitiesBrandAndPhotos(t *testing.T) {
 // Vietnamese law wants the seller's legal name and tax code on the page.
 func TestThePublicPageGivesTheLegalDetailsAndVatRate(t *testing.T) {
 	h := newHotel(t, 1)
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8,"vatPeriods":[]}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"","taxCode":"","address":"","vatPercent":8,"vatPeriods":[],"phone":"","email":""}`)
 	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
 		_, err := tx.Exec(testkit.Ctx, `update property set seller_legal_name = 'Sunrise Hotel Co., Ltd', seller_tax_code = '0312345678', seller_address = '12 Le Loi', vat_percent = 8 where id = $1`, h.prop)
 		return err
 	}))
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8,"vatPeriods":[]}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8,"vatPeriods":[],"phone":"","email":""}`)
 }
 
 func TestAPhotoCannotBeReadThroughAnotherHotelsAddress(t *testing.T) {
@@ -683,4 +683,17 @@ func TestTheOwnerSetsVatPeriodsAndThePublicPageListsThem(t *testing.T) {
 	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":101}]}`).Want(t, 400)
 	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[]}`).Want(t, 204)
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"vatPeriods":[]`)
+}
+
+func TestTheOwnerSetsTheContactTheFooterShows(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
+	ok := `{"phone":"+84 28 1234 5678","email":"hello@sunrise.example"}`
+	h.mgr.Do("PUT", "/api/public-contact", h.prop, ok).Want(t, 403)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":"not an email"}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"`+strings.Repeat("1", 51)+`","email":""}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, ok).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"+84 28 1234 5678","email":"hello@sunrise.example"}`)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":""}`).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
 }

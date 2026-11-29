@@ -2,7 +2,7 @@
 
 Boards: `Book-*` (27), `Manage-*` (18), `Mini-site-*` guest boards (8). The `Mini-site-owner-*` boards are the owner's Site content screens and belong to task 8. Facts win over boards (`docs/specs/wave2-facts.md`).
 Today means the app on `milestone-2-core-pms` before this unit. "Done here" means built in task 9. The specs are `web/e2e/guest-pages.spec.ts` and `TestHoldExpiryReleasesInventoryOnce`, `TestThePublicPageGivesTheLegalDetailsAndVatRate`, `TestTheLinkShowsWhatIsStillToPay` in `api/internal/guestbooking`.
-Migrations: `0320_room_facts.sql`, `0321_card_failed.sql` and `0322_vat_period.sql`, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
+Migrations: `0320_room_facts.sql`, `0321_card_failed.sql` and `0322_vat_period.sql` and `0323_public_contact.sql`, the rest of `0320` to `0329` stays free. Pass 2 added none either; its plan file names `0330` to `0339`, which does not match this block.
 
 | State | App today | Gap | Decision |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Migrations: `0320_room_facts.sql`, `0321_card_failed.sql` and `0322_vat_period.s
 | Confirmation, hold expired | Heading shows a raw state | Board says the room was let go and offers Book again | Done here: cancelled state, reason, Book again. Not done: the kept dates |
 | Confirmation, transfer | Bank text and hold time | Board has a code, a field list with Copy and a reference | Done here: Copy for the code, Copy on each "Label: value" line of the bank text, and the payment reference. Not done: the QR code (needs a bank QR standard) |
 | Confirmation, change email | None | Board has a Change email panel | Done here: "Send it to another email" sends the confirmation to the new address after the code and email on file match. The email on file stays as it was |
-| Footer on every guest page | None | Legal name, registration no., address, Terms, Privacy | Done here: legal name, registration no. and address from the hotel's invoice details. Not done: phone, email, Terms and Privacy (no pages yet) |
+| Footer on every guest page | None | Legal name, registration no., address, Terms, Privacy | Done here: legal name, registration no. and address from the hotel's invoice details, phone and email (owner sets them with `PUT /api/public-contact`, migration `0323`, no Setup screen yet), and links to the new Terms and Privacy pages (`/book/{slug}/terms` lists each rate plan's cancellation terms, `/privacy` says what is kept and who to write to). The copy is a plain draft in all 10 languages and needs the owner's or a lawyer's review |
 | Skip link | None | Board has "Skip to content" | Done here |
 | Manage, default | Status, dates, paid | Board shows total, paid, still to pay | Done here: total, paid, still to pay, the room line and the masked email (`i**@example.com`) |
 | Manage, waiting for payment | Status "Waiting for payment" | Board says "Pay X by time" | Done here |

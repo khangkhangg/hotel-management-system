@@ -49,7 +49,7 @@
 	let view = $state<View | null>(null);
 	let invalid = $state(false);
 	let offline = $state(false);
-	let legal = $state<{ name: string; taxCode: string; address: string } | null>(null);
+	let legal = $state<{ name: string; taxCode: string; address: string; phone: string; email: string } | null>(null);
 	let code = $state('');
 	let email = $state('');
 	let sent = $state(false);
@@ -231,7 +231,7 @@
 		{/if}
 	{/if}
 </main>
-<GuestFooter {legal} {t} />
+<GuestFooter {legal} {slug} {t} />
 
 <style>
 	h1,

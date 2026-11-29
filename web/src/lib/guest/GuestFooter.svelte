@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The seller line the law wants on every public page (Vietnam). It stays out when the hotel has not given its details.
-	type Props = { legal: { name: string; taxCode: string; address: string } | null; t: (key: string, params?: Record<string, string | number>) => string };
-	let { legal, t }: Props = $props();
+	type Props = { legal: { name: string; taxCode: string; address: string; phone?: string; email?: string } | null; slug?: string; t: (key: string, params?: Record<string, string | number>) => string };
+	let { legal, slug = '', t }: Props = $props();
 </script>
 
 {#if legal?.name}
@@ -9,6 +9,9 @@
 		<p dir="auto"><strong>{legal.name}</strong></p>
 		{#if legal.taxCode}<p>{t('guest.legal.tax', { code: legal.taxCode })}</p>{/if}
 		{#if legal.address}<p dir="auto">{legal.address}</p>{/if}
+		{#if legal.phone}<p><a href={`tel:${legal.phone.replace(/[^+\d]/g, '')}`}>{legal.phone}</a></p>{/if}
+		{#if legal.email}<p><a href={`mailto:${legal.email}`}>{legal.email}</a></p>{/if}
+		{#if slug}<p class="links"><a href={`/book/${slug}/terms`}>{t('guest.footer.terms')}</a> <a href={`/book/${slug}/privacy`}>{t('guest.footer.privacy')}</a></p>{/if}
 	</footer>
 {/if}
 
@@ -25,5 +28,16 @@
 	}
 	p {
 		margin: 0;
+	}
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	a {
+		color: var(--color-action-ink);
+		min-block-size: var(--control-height);
+		display: inline-flex;
+		align-items: center;
 	}
 </style>

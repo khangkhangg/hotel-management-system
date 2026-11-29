@@ -459,3 +459,33 @@ test('the VAT line follows the rate of each night, so Tet nights carry the Tet r
 		await sound(page, `vat line at ${width}`);
 	}
 });
+
+test('the footer gives the hotel phone and email and links the terms and the privacy page', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'PUT', '/api/public-contact', { phone: '+84 28 1234 5678', email: 'hello@sunrise.example' })).status).toBe(204);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel');
+	const footer = page.getByRole('contentinfo');
+	await expect(footer.getByRole('link', { name: '+84 28 1234 5678' })).toHaveAttribute('href', 'tel:+842812345678');
+	await expect(footer.getByRole('link', { name: 'hello@sunrise.example' })).toHaveAttribute('href', 'mailto:hello@sunrise.example');
+	await footer.getByRole('link', { name: 'Terms' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Terms of booking' })).toBeVisible();
+	await expect(page.getByText(/Free cancellation|cancel/i).first()).toBeVisible();
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+	await expect(page.getByText('hello@sunrise.example').first()).toBeVisible();
+});
+
+for (const code of codes) {
+	test(`the ${code} terms and privacy pages hold at every width`, async ({ page }) => {
+		for (const path of ['terms', 'privacy']) {
+			await open(page, `/book/main-hotel/${path}?lang=${code}`);
+			await expect(page.locator('html')).toHaveAttribute('dir', rtl.has(code) ? 'rtl' : 'ltr');
+			await expect(page.getByRole('heading', { level: 1 })).toContainText(t(code, `guest.${path}.title`));
+			for (const width of widths) {
+				await page.setViewportSize({ width, height: 900 });
+				await sound(page, `${path} in ${code} at ${width}`);
+			}
+		}
+	});
+}
