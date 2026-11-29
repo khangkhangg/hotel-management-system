@@ -23,6 +23,8 @@
 	let roomType = $state('');
 	let message = $state('');
 	let open = $state(false);
+	let shown = $state<Template | null>(null);
+	let shownOpen = $state(false);
 	let name = $state('');
 	let days = $state('');
 	let penalty = $state('none');
@@ -98,11 +100,9 @@
 
 {#if loaded}
 	<Select label={t('chain.roomType')} options={roomTypes.map((r) => ({ id: r.id, label: r.name }))} value={roomType} onchange={(id) => (roomType = id)} />
-	<DataTable label={t('chain.title')} rows={templates} {columns} rowKey={(x) => x.id}>
+	<DataTable label={t('chain.title')} rows={templates} {columns} rowKey={(x) => x.id} onopen={(x) => ((shown = x), (shownOpen = true))}>
 		{#snippet cell(x, column)}
-			{#if column.id === 'name'}
-				<strong>{x.name}</strong>
-			{:else if column.id === 'actions'}
+			{#if column.id === 'actions'}
 				<Button variant="secondary" disabled={!roomType} onclick={() => link(x)}>{t('chain.link')}</Button>
 			{:else}
 				{column.value(x)}
@@ -114,6 +114,15 @@
 			</EmptyState>
 		{/snippet}
 	</DataTable>
+{/if}
+
+{#if shown}
+<SidePanel title={shown.name} bind:open={shownOpen}>
+<ul class="facts">
+{#each rule(shown).split(' · ') as fact (fact)}<li>{fact}</li>{/each}
+</ul>
+{#snippet actions()}<Button disabled={!roomType} onclick={() => { link(shown!); shownOpen = false; }}>{t('chain.link')}</Button>{/snippet}
+</SidePanel>
 {/if}
 
 <SidePanel title={t('chain.new')} bind:open dirty={name.trim() !== '' || days !== ''}>
