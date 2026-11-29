@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "此预订已取消。",
 	"reconfirm.offline": "没有网络连接。您的信息已保存在这部手机上。",
 	"reconfirm.retry": "重试",
-
 	"guest.skip": "跳到主要内容",
 	"guest.legal.tax": "注册号 {code}",
 	"guest.back": "返回房型",
@@ -189,5 +188,18 @@
 	"guest.done.released": "因为没有收到付款，我们释放了房间。",
 	"guest.done.again": "重新预订",
 	"manage.summary": "总计 {total}。已付 {paid}。待付 {due}。",
-	"manage.payBy": "请在 {time} 前支付 {amount}。"
+	"manage.payBy": "请在 {time} 前支付 {amount}。",
+	"guest.rooms": "房间数",
+	"guest.roomsNeedAdults": "每间房至少需要一位成人。",
+	"guest.vat": "含增值税 {rate}%：{amount}",
+	"guest.copyField": "复制{field}",
+	"guest.done.reference": "付款参考",
+	"guest.done.changeEmail": "发送到另一个邮箱",
+	"guest.done.newEmail": "其他邮箱",
+	"guest.done.sendEmail": "发送确认",
+	"guest.done.emailSent": "我们已将确认发送到 {email}。",
+	"manage.room": "房间",
+	"manage.email": "确认发送至",
+	"manage.otherSite": "此预订是在其他网站上完成的，请在那里更改或取消。",
+	"manage.resendWait": "您可以在 {seconds} 秒后再次请求。"
 }

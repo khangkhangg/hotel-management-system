@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "এই বুকিং বাতিল করা হয়েছে।",
 	"reconfirm.offline": "সংযোগ নেই। আপনার তথ্য এই ফোনে রাখা আছে।",
 	"reconfirm.retry": "আবার চেষ্টা করুন",
-
 	"guest.skip": "মূল বিষয়বস্তুতে যান",
 	"guest.legal.tax": "নিবন্ধন নম্বর {code}",
 	"guest.back": "ঘরের তালিকায় ফিরুন",
@@ -189,5 +188,18 @@
 	"guest.done.released": "পেমেন্ট না আসায় আমরা ঘরটি ছেড়ে দিয়েছি।",
 	"guest.done.again": "আবার বুক করুন",
 	"manage.summary": "মোট {total}। পরিশোধিত {paid}। বাকি {due}।",
-	"manage.payBy": "{time}-এর মধ্যে {amount} পরিশোধ করুন।"
+	"manage.payBy": "{time}-এর মধ্যে {amount} পরিশোধ করুন।",
+	"guest.rooms": "কক্ষ",
+	"guest.roomsNeedAdults": "প্রতিটি কক্ষে অন্তত একজন প্রাপ্তবয়স্ক থাকতে হবে।",
+	"guest.vat": "ভ্যাটসহ {rate}%: {amount}",
+	"guest.copyField": "{field} কপি করুন",
+	"guest.done.reference": "পেমেন্টের রেফারেন্স",
+	"guest.done.changeEmail": "অন্য ইমেইলে পাঠান",
+	"guest.done.newEmail": "অন্য ইমেইল",
+	"guest.done.sendEmail": "নিশ্চিতকরণ পাঠান",
+	"guest.done.emailSent": "আমরা নিশ্চিতকরণ {email} ঠিকানায় পাঠিয়েছি।",
+	"manage.room": "কক্ষ",
+	"manage.email": "নিশ্চিতকরণ পাঠানো হয়েছে",
+	"manage.otherSite": "এই বুকিং অন্য সাইটে করা হয়েছিল। সেখানেই পরিবর্তন বা বাতিল করুন।",
+	"manage.resendWait": "আপনি {seconds} সেকেন্ড পরে আবার অনুরোধ করতে পারবেন।"
 }

@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "Esta reserva foi cancelada.",
 	"reconfirm.offline": "Sem conexão. Seus dados ficam guardados neste telefone.",
 	"reconfirm.retry": "Tentar de novo",
-
 	"guest.skip": "Ir para o conteúdo",
 	"guest.legal.tax": "N.º de registo {code}",
 	"guest.back": "Voltar aos quartos",
@@ -189,5 +188,18 @@
 	"guest.done.released": "Libertámos o quarto porque o pagamento não chegou.",
 	"guest.done.again": "Reservar de novo",
 	"manage.summary": "Total {total}. Pago {paid}. Por pagar {due}.",
-	"manage.payBy": "Pague {amount} até {time}."
+	"manage.payBy": "Pague {amount} até {time}.",
+	"guest.rooms": "Quartos",
+	"guest.roomsNeedAdults": "Cada quarto precisa de pelo menos um adulto.",
+	"guest.vat": "IVA {rate}% incluído: {amount}",
+	"guest.copyField": "Copiar {field}",
+	"guest.done.reference": "Referência de pagamento",
+	"guest.done.changeEmail": "Enviar para outro e-mail",
+	"guest.done.newEmail": "Outro e-mail",
+	"guest.done.sendEmail": "Enviar confirmação",
+	"guest.done.emailSent": "Enviámos a confirmação para {email}.",
+	"manage.room": "Quarto",
+	"manage.email": "Confirmação enviada para",
+	"manage.otherSite": "Esta reserva foi feita noutro site. Altere-a ou cancele-a lá.",
+	"manage.resendWait": "Pode pedir de novo dentro de {seconds} segundos."
 }

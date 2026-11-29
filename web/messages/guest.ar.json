@@ -183,7 +183,6 @@
 	"reconfirm.cancelled": "تم إلغاء هذا الحجز.",
 	"reconfirm.offline": "لا يوجد اتصال. تفاصيلك محفوظة على هذا الهاتف.",
 	"reconfirm.retry": "حاول مرة أخرى",
-
 	"guest.skip": "انتقل إلى المحتوى",
 	"guest.legal.tax": "رقم التسجيل {code}",
 	"guest.back": "العودة إلى الغرف",
@@ -197,5 +196,18 @@
 	"guest.done.released": "أفرجنا عن الغرفة لأن الدفع لم يصل.",
 	"guest.done.again": "احجز مرة أخرى",
 	"manage.summary": "الإجمالي {total}. المدفوع {paid}. المتبقي {due}.",
-	"manage.payBy": "ادفع {amount} قبل {time}."
+	"manage.payBy": "ادفع {amount} قبل {time}.",
+	"guest.rooms": "الغرف",
+	"guest.roomsNeedAdults": "تحتاج كل غرفة إلى بالغ واحد على الأقل.",
+	"guest.vat": "تشمل ضريبة القيمة المضافة {rate}%: {amount}",
+	"guest.copyField": "نسخ {field}",
+	"guest.done.reference": "مرجع الدفع",
+	"guest.done.changeEmail": "أرسلها إلى بريد إلكتروني آخر",
+	"guest.done.newEmail": "بريد إلكتروني آخر",
+	"guest.done.sendEmail": "إرسال التأكيد",
+	"guest.done.emailSent": "أرسلنا التأكيد إلى {email}.",
+	"manage.room": "الغرفة",
+	"manage.email": "أُرسل التأكيد إلى",
+	"manage.otherSite": "تم هذا الحجز على موقع آخر. غيّره أو ألغه هناك.",
+	"manage.resendWait": "يمكنك الطلب مرة أخرى بعد {seconds} ثانية."
 }

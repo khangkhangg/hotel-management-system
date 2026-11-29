@@ -175,7 +175,6 @@
 	"reconfirm.cancelled": "यह बुकिंग रद्द कर दी गई थी।",
 	"reconfirm.offline": "कनेक्शन नहीं है। आपकी जानकारी इस फ़ोन पर रखी है।",
 	"reconfirm.retry": "फिर कोशिश करें",
-
 	"guest.skip": "मुख्य सामग्री पर जाएँ",
 	"guest.legal.tax": "पंजीकरण संख्या {code}",
 	"guest.back": "कमरों पर वापस जाएँ",
@@ -189,5 +188,18 @@
 	"guest.done.released": "भुगतान नहीं मिला, इसलिए हमने कमरा छोड़ दिया।",
 	"guest.done.again": "फिर से बुक करें",
 	"manage.summary": "कुल {total}। भुगतान किया {paid}। बाकी {due}।",
-	"manage.payBy": "{time} तक {amount} का भुगतान करें।"
+	"manage.payBy": "{time} तक {amount} का भुगतान करें।",
+	"guest.rooms": "कमरे",
+	"guest.roomsNeedAdults": "हर कमरे में कम से कम एक वयस्क होना चाहिए।",
+	"guest.vat": "VAT {rate}% सहित: {amount}",
+	"guest.copyField": "{field} कॉपी करें",
+	"guest.done.reference": "भुगतान संदर्भ",
+	"guest.done.changeEmail": "दूसरे ईमेल पर भेजें",
+	"guest.done.newEmail": "दूसरा ईमेल",
+	"guest.done.sendEmail": "पुष्टि भेजें",
+	"guest.done.emailSent": "हमने पुष्टि {email} पर भेज दी है।",
+	"manage.room": "कमरा",
+	"manage.email": "पुष्टि यहाँ भेजी गई",
+	"manage.otherSite": "यह बुकिंग किसी दूसरी साइट पर की गई थी। इसे वहीं बदलें या रद्द करें।",
+	"manage.resendWait": "आप {seconds} सेकंड बाद फिर से कह सकते हैं।"
 }
