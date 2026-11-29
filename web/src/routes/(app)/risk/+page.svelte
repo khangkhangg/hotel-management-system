@@ -1,12 +1,15 @@
 <script lang="ts">
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
-	type Item = { reservationId: string; code: string; guest: string; score: number; level: string; reasons: { code: string; text: string }[]; status: string; createdAt: string };
+	type Item = { reservationId: string; code: string; guest: string; score: number; level: string; reasons: { code: string; text: string }[]; status: string; createdAt: string; askedAt: string | null };
 
 	type Upcoming = { reservationId: string; code: string; guest: string; arrival: string; score: number; level: string; reasons: { code: string; text: string }[] };
 	type Hint = { date: string; roomType: string; rooms: number; booked: number; expected: number; suggestedExtra: number };
@@ -16,6 +19,12 @@
 	let hints = $state<Hint[]>([]);
 	let waiting = $state<Waiting[]>([]);
 	let loaded = $state(false);
+	let noAccess = $state(false);
+	let upcomingFailed = $state(false);
+	let checking = $state<Item | null>(null);
+	let step = $state<'check' | 'ask'>('check');
+	let draft = $state('');
+	let cancelling = $state(false);
 	let message = $state('');
 	let ok = $state('');
 	let busy = $state(false);
@@ -25,12 +34,13 @@
 			message = '';
 			[items, upcoming, hints, waiting] = await Promise.all([
 				api.get<Item[]>('/api/risk'),
-				api.get<Upcoming[]>('/api/cancel-risk?days=14').catch(() => []),
+				api.get<Upcoming[]>('/api/cancel-risk?days=14').then((u) => ((upcomingFailed = false), u), () => ((upcomingFailed = true), [] as Upcoming[])),
 				api.get<Hint[]>('/api/overbooking-hints?days=30').catch(() => []),
 				api.get<Waiting[]>('/api/waitlist').catch(() => [])
 			]);
 			loaded = true;
 		} catch (e) {
+			noAccess = e instanceof ApiError && e.status === 403;
 			message = errorText(e);
 		}
 	}
@@ -39,6 +49,27 @@
 		load();
 	});
 
+	const first = (i: Item) => i.guest.split(' ')[0];
+	function check(i: Item) {
+		checking = i;
+		step = 'check';
+		cancelling = false;
+		draft = t('risk.askDraft', { name: first(i), code: i.code });
+	}
+	async function sendAsk(i: Item) {
+		busy = true;
+		try {
+			await api.post(`/api/risk/${i.reservationId}/ask`, { text: draft });
+			message = '';
+			ok = t('risk.asked', { name: first(i) });
+			checking = null;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			busy = false;
+		}
+	}
 	async function decide(i: Item, verb: 'approve' | 'decline') {
 		message = ok = '';
 		busy = true;
@@ -57,6 +88,11 @@
 <svelte:head><title>{t('risk.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('risk.title')} note={t('risk.note')} />
+{#if noAccess}
+	<EmptyState title={t('risk.noAccessTitle')} text={t('risk.noAccess')}>
+		{#snippet action()}<Button href="/today" variant="secondary">{t('risk.noAccessAction')}</Button>{/snippet}
+	</EmptyState>
+{:else}
 <LoadState {loaded} {message} what={t('risk.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
@@ -70,15 +106,10 @@
 			{#each items as i (i.reservationId)}
 				<li class="card">
 					<h2>{t('risk.booking', { code: i.code, guest: i.guest })}</h2>
-					<p class="muted">{t('risk.score', { score: i.score })}</p>
-					<ul class="reasons">
-						{#each i.reasons as r (r.code)}<li>{r.text}</li>{/each}
-					</ul>
+					<p class="muted">{t('risk.score', { score: i.score })}{i.askedAt ? ` ${t('risk.askedNote')}` : ''}</p>
 					<div class="row">
-						<Button disabled={busy} onclick={() => decide(i, 'approve')}>{t('risk.approve')}</Button>
-						<Button variant="secondary" disabled={busy} onclick={() => decide(i, 'decline')}>{t('risk.decline')}</Button>
+						<Button disabled={busy} onclick={() => check(i)}>{t('risk.check', { name: i.guest })}</Button>
 					</div>
-					<p class="muted">{t('risk.declineNote')}</p>
 				</li>
 			{/each}
 		</ul>
@@ -89,7 +120,9 @@
 	<section class="card">
 		<h2>{t('risk.upcoming')}</h2>
 		<p class="muted">{t('risk.upcomingNote')}</p>
-		{#if upcoming.filter((u) => u.level !== 'low').length === 0}
+		{#if upcomingFailed}
+				<p class="notice danger" role="alert">{t('risk.upcomingFailed')} <Button variant="quiet" onclick={load}>{t('common.retry')}</Button></p>
+			{:else if upcoming.filter((u) => u.level !== 'low').length === 0}
 			<p class="muted">{t('risk.upcomingNone')}</p>
 		{:else}
 			<ul class="reasons plain">
@@ -127,8 +160,53 @@
 		{/if}
 	</section>
 {/if}
+{/if}
+
+{#if checking}
+	{@const c = checking}
+	<SidePanel title={t('risk.check', { name: c.guest })} open onclose={() => (checking = null)}>
+		{#if step === 'check'}
+			<h3>{t('risk.why')}</h3>
+			<ul class="reasons">{#each c.reasons as r (r.code)}<li>{r.text}</li>{/each}</ul>
+			<h3>{t('risk.choices')}</h3>
+			<dl>
+				<dt>{t('risk.keep')}</dt><dd>{t('risk.keepNote')}</dd>
+				<dt>{t('risk.ask')}</dt><dd>{t('risk.askNote')}</dd>
+				<dt>{t('risk.cancel')}</dt><dd>{t('risk.cancelNote')}</dd>
+			</dl>
+		{:else}
+			<label class="area"><span>{t('risk.askLabel', { name: first(c) })}</span><textarea rows="6" maxlength="2000" bind:value={draft}></textarea></label>
+			<p class="muted">{t('risk.askDraftNote')}</p>
+		{/if}
+		{#snippet actions()}
+			{#if step === 'check'}
+				<Button variant="secondary" disabled={busy} onclick={() => decide(c, 'approve').then(() => (checking = null))}>{t('risk.keep')}</Button>
+				<Button variant="secondary" disabled={busy} onclick={() => (step = 'ask')}>{t('risk.ask')}</Button>
+				<Button variant="secondary" disabled={busy} onclick={() => (cancelling = true)}>{t('risk.cancel')}</Button>
+			{:else}
+				<Button variant="quiet" onclick={() => (step = 'check')}>{t('risk.back')}</Button>
+				<Button disabled={busy || !draft.trim()} onclick={() => sendAsk(c)}>{t('risk.send', { name: first(c) })}</Button>
+			{/if}
+		{/snippet}
+	</SidePanel>
+	<Dialog title={t('risk.cancelTitle', { name: c.guest })} bind:open={cancelling}>
+		<p>{t('risk.cancelEffect')}</p>
+		<p><strong>{t('risk.cancelFinal')}</strong></p>
+		{#snippet actions()}
+			<Button variant="secondary" onclick={() => (cancelling = false)}>{t('risk.cancelKeep')}</Button>
+			<Button variant="secondary" disabled={busy} onclick={() => decide(c, 'decline').then(() => ((cancelling = false), (checking = null)))}>{t('risk.cancel')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
 
 <style>
+	h2, p { overflow-wrap: anywhere; }
+	.row :global(button), .row :global(button span) { white-space: normal; overflow-wrap: anywhere; }
+	.area { display: flex; flex-direction: column; gap: var(--space-1); font: var(--font-label); }
+	textarea { inline-size: 100%; box-sizing: border-box; padding: var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); font: var(--font-input); color: var(--color-text); background: var(--color-surface); resize: vertical; }
+	textarea:focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: var(--border-width-strong); }
+	dt { font: var(--font-body-strong); }
+	dd { margin: 0 0 var(--gap-related); color: var(--color-text-muted); }
 	h2 {
 		margin: 0;
 		font: var(--font-heading);

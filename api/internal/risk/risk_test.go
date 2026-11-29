@@ -185,3 +185,21 @@ func TestAHighRiskBookingRaisesOneAlertForManagersUntilItIsDecided(t *testing.T)
 		t.Fatalf("the alert stayed after the decision: %s", n)
 	}
 }
+
+func TestAskingTheGuestToConfirmSendsTheMessageAndKeepsTheBookingInTheQueue(t *testing.T) {
+	h := newHotel(t)
+	res := h.flagged(t, "high")
+	h.desk.Do("POST", "/api/risk/"+res+"/ask", &h.prop, `{"text":"Please reply"}`).Want(t, 403)
+	h.mgr.Do("POST", "/api/risk/"+res+"/ask", &h.prop, `{"text":"  "}`).Want(t, 400)
+	h.mgr.Do("POST", "/api/risk/"+res+"/ask", &h.prop, `{"text":"Please reply and show your card"}`).Want(t, 204)
+	var n string
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select count(*)::text from guest_message where reservation_id = $1 and sender = 'staff' and body = 'Please reply and show your card'`, uuid.MustParse(res)).Scan(&n)
+	}))
+	if n != "1" {
+		t.Fatalf("the guest got %s messages", n)
+	}
+	h.mgr.Do("GET", "/api/risk", &h.prop, "").Want(t, 200, `"status":"review"`, `"askedAt":"20`)
+	h.mgr.Do("POST", "/api/risk/"+res+"/approve", &h.prop, "").Want(t, 204)
+	h.mgr.Do("POST", "/api/risk/"+res+"/ask", &h.prop, `{"text":"Again"}`).Want(t, 409)
+}

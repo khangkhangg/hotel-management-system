@@ -22,6 +22,7 @@ import (
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/ids"
 )
 
 // Signals are what is known about a booking when it is made.
@@ -137,6 +138,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	}
 	mux.HandleFunc("/api/risk", wrap(http.MethodGet, h.list))
 	mux.HandleFunc("/api/risk/{id}/approve", wrap(http.MethodPost, h.decide(true)))
+	mux.HandleFunc("/api/risk/{id}/ask", wrap(http.MethodPost, h.ask))
 	mux.HandleFunc("/api/risk/{id}/decline", wrap(http.MethodPost, h.decide(false)))
 }
 
@@ -158,6 +160,7 @@ type queued struct {
 	Reasons       []Reason  `json:"reasons"`
 	Status        string    `json:"status"`
 	CreatedAt     time.Time `json:"createdAt"`
+	AskedAt       *time.Time `json:"askedAt"`
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
@@ -168,7 +171,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	all := r.URL.Query().Get("all") == "1"
 	out := []queued{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select b.reservation_id, r.code, g.name, b.score, b.level, b.reasons, b.status, b.created_at
+		rows, err := tx.Query(r.Context(), `select b.reservation_id, r.code, g.name, b.score, b.level, b.reasons, b.status, b.created_at, b.asked_at
 			from booking_risk b join reservation r on r.id = b.reservation_id join guest g on g.id = r.guest_id
 			where b.property_id = $1 and ($2 or b.status = 'review') order by b.created_at desc limit 200`, a.PropertyID, all)
 		if err != nil {
@@ -178,7 +181,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var q queued
 			var reasons []byte
-			if err := rows.Scan(&q.ReservationID, &q.Code, &q.Guest, &q.Score, &q.Level, &reasons, &q.Status, &q.CreatedAt); err != nil {
+			if err := rows.Scan(&q.ReservationID, &q.Code, &q.Guest, &q.Score, &q.Level, &reasons, &q.Status, &q.CreatedAt, &q.AskedAt); err != nil {
 				return err
 			}
 			if err := json.Unmarshal(reasons, &q.Reasons); err != nil {
@@ -241,5 +244,54 @@ func (h *handler) decide(approve bool) http.HandlerFunc {
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
+	}
+}
+
+// ask sends the guest a message asking them to confirm; the booking stays in the queue until a manager decides.
+func (h *handler) ask(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	var in struct {
+		Text string `json:"text"`
+	}
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+		return
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&in) != nil || strings.TrimSpace(in.Text) == "" || len([]rune(in.Text)) > 2000 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Write the message to the guest, up to 2000 characters.")
+		return
+	}
+	now := h.Clock()
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(r.Context(), `select status from booking_risk where reservation_id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&status); err != nil {
+			return err
+		}
+		if status != "review" {
+			return errDecided
+		}
+		if _, err := tx.Exec(r.Context(), `update booking_risk set asked_at = $2 where reservation_id = $1`, id, now); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(r.Context(), `insert into guest_message (id, organization_id, property_id, reservation_id, sender, body, created_at) values ($1, $2, $3, $4, 'staff', $5, $6)`, ids.New(), a.OrgID, a.PropertyID, id, strings.TrimSpace(in.Text), now); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "booking_risk.ask", TargetType: "reservation", TargetID: id})
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+	case errors.Is(err, errDecided):
+		httpx.Error(w, http.StatusConflict, "already_decided", "That booking was already decided.")
+	case err != nil:
+		httpx.InternalError(w, err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
 	}
 }
