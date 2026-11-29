@@ -24,14 +24,27 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 | Payments | Take payment dialog from the tab, amount starts as the balance | Done, Playwright |
 | Payments | Withdraw on a refund request the person made (`mine` on the list) | Done, Go and Playwright |
 | Invoices | Side panel on the list with facts and Fix invoice | Done, Playwright |
+| Payments | `expected_transfer` (reservation, amount, reference, due), matched when a bank transfer payment note holds the reference; Waiting for money list with Expired | Done, Go (`TestBankTransferMatchesByReference`) and Playwright |
+| Payments | Refund keeps the payment method (`refund.method`), shown as Way back on waiting refunds | Done, Go (`TestRefundCarriesThePaymentMethod`) and Playwright |
+| End of day | One cash float per property (`property.cash_float`), added to expected cash | Done, Go (`TestExpectedCashIncludesTheFloat`). Setup field for the float is open |
+| End of day | Blind shift count, handover from the last count, 14-day history (`shift_count`) | Done, Go (`TestShiftCountsHandOverFromTheLastCount`) and Playwright |
+| Invoices | Refused attempt kept as a `refused` row without a number, listed until the folio is invoiced | Done, Go (`TestARefusedInvoiceIsListedUntilItIsIssued`) and Playwright |
+
+## Rulings
+
+- Ruling: expected bank transfer is its own record, matched by reference in the payment note - recommended option A, and a reference check is enough because staff type it from the bank statement.
+- Ruling: a refund stores the original payment method - recommended option A, so cash goes back to cash.
+- Ruling: one float per property, added to expected cash - recommended option A, it needs no shift definition.
+- Ruling: a shift is the start time of a duty shift ("06:00"), and each shift opens with the last count of the day (or the float) - the roster already names front desk shifts by start time, so Setup needs no new definition.
+- Ruling: the count is blind because the API returns the expected figure only with the saved row - the form never asks for it first.
+- Ruling: a refused invoice attempt is stored as a `refused` row with no number, hidden once the folio has a later issued invoice - recommended option A, and the number sequence keeps no gap.
 
 ## Open (needs the owner's call or more work)
 
 | Board state | Gap | Options and recommendation |
 | --- | --- | --- |
-| Payments: Waiting for money, transfer matching | No record of an expected bank transfer, so nothing to match | A: add `expected_transfer` (reservation, amount, reference, due) and match by reference. B: match on payment note only. Recommend A. Open |
-| Payments: refund rows with way back | Refund has no method | A: store the original payment method on the refund. B: let the approver choose. Recommend A, cash back to cash. Open |
-| End of day: blind count, handover, shift table, 14-day history | One count per day today | Minimal: table `shift_count(day, shift, counted_by, counted, expected_hidden_until_saved)`. Needs the shift definition from Setup first. Open |
-| End of day: float in expected cash | Expected cash has no float | A: one float per property in Setup. B: per shift count. Recommend A. Open |
-| Invoices: Refused by the provider list, fix and send again | A refused attempt leaves no record by design | A: store a `refused` invoice row without a number, numbered only on success. B: log only. Recommend A. Open |
+| Payments: transfer form in the UI | The API takes a new expected transfer, the Payments tab only lists them | Add a side panel form (stay, amount, reference, due) |
+| End of day: float field | The float is set by `PUT /api/cash-float`, there is no field in Setup yet | Add the field to Setup, Task 8 |
+| End of day: shift table layout | History is a plain table, no handover line between shifts | Match the board at 744 and 390 |
+| Invoices: refused list actions | Rows show Refused, but "Fix and send again" opens nothing | Open the issue panel with the buyer prefilled from the row |
 | Payouts: all states | Not touched, existing page and tests pass | Open |
