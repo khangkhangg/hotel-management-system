@@ -34,6 +34,15 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		RoomTypeID   uuid.UUID `json:"roomTypeId"`
 		RoomTypeName string    `json:"roomTypeName"`
 	}
+	// block is an open maintenance ticket with dates: the room cannot be sold on those nights.
+	type block struct {
+		ID     uuid.UUID `json:"id"`
+		RoomID uuid.UUID `json:"roomId"`
+		From   string    `json:"from"`
+		To     string    `json:"to"`
+		Reason string    `json:"reason"`
+	}
+
 	type stay struct {
 		ID            uuid.UUID  `json:"id"`
 		ReservationID uuid.UUID  `json:"reservationId"`
@@ -55,9 +64,10 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		NeedsRegistration bool `json:"needsRegistration,omitempty"`
 	}
 	out := struct {
-		Rooms []roomRow `json:"rooms"`
-		Stays []stay    `json:"stays"`
-	}{Rooms: []roomRow{}, Stays: []stay{}}
+		Rooms  []roomRow `json:"rooms"`
+		Stays  []stay    `json:"stays"`
+		Blocks []block   `json:"blocks"`
+	}{Rooms: []roomRow{}, Stays: []stay{}, Blocks: []block{}}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
 			`select rm.id, rm.number, rm.floor, rm.status, t.id, t.name from room rm join room_type t on t.id = rm.room_type_id where rm.property_id = $1 order by t.name, rm.number`, a.PropertyID)
@@ -97,6 +107,23 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		if err := st.Err(); err != nil {
 			return err
 		}
+		bl, err := tx.Query(r.Context(), `select id, room_id, to_char(blocks_from, 'YYYY-MM-DD'), to_char(blocks_to, 'YYYY-MM-DD'), description
+			from maintenance_ticket where property_id = $1 and status <> 'done' and blocks_from is not null and blocks_from < $3 and blocks_to > $2 order by blocks_from`, a.PropertyID, from, to)
+		if err != nil {
+			return err
+		}
+		defer bl.Close()
+		for bl.Next() {
+			var b block
+			if err := bl.Scan(&b.ID, &b.RoomID, &b.From, &b.To, &b.Reason); err != nil {
+				return err
+			}
+			out.Blocks = append(out.Blocks, b)
+		}
+		if err := bl.Err(); err != nil {
+			return err
+		}
+
 		// The desk settles today's arrivals and the guests in the house, so those carry what is still owed.
 		today, _, err := HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
 		if err != nil {

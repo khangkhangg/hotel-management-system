@@ -265,3 +265,24 @@ func TestSecondSaveKeepsTypingAndNamesEditor(t *testing.T) {
 	h.mgr.Do("PUT", "/api/housekeeping/holds/"+room, &h.prop, `{"date":"2026-11-23","hold":"dnd"}`).Want(t, 204)
 	h.keeper.Do("PUT", "/api/housekeeping/holds/"+room, &h.prop, `{"date":"2026-11-23","hold":"refused","expected":""}`).Want(t, 409, "changed", h.mgr.Name, `"current":"dnd"`)
 }
+
+func TestTheCalendarListsRoomBlocksUntilTheyAreClosed(t *testing.T) {
+	h := newHotel(t, 3)
+	r := h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Ceiling leak","blocksFrom":"2026-12-10","blocksTo":"2026-12-12"}`, h.roomID("101"))).Want(t, 201)
+	ticket := idOf(t, r)
+	h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Squeaky door"}`, h.roomID("102"))).Want(t, 201)
+	read := func() (out struct {
+		Blocks []struct{ ID, RoomID, From, To, Reason string }
+	}) {
+		must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/calendar?from=2026-12-09&to=2026-12-16", &h.prop, "").Want(t, 200).Body), &out))
+		return
+	}
+	got := read().Blocks
+	if len(got) != 1 || got[0].ID != ticket || got[0].RoomID != h.roomID("101") || got[0].From != "2026-12-10" || got[0].To != "2026-12-12" || got[0].Reason != "Ceiling leak" {
+		t.Fatalf("blocks = %+v, want only the dated ticket", got)
+	}
+	h.mgr.Do("PATCH", "/api/maintenance-tickets/"+ticket, &h.prop, `{"status":"done","resolution":"Roof fixed"}`).Want(t, 204)
+	if n := len(read().Blocks); n != 0 {
+		t.Fatalf("a closed ticket still blocks: %d", n)
+	}
+}
