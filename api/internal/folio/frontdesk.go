@@ -83,7 +83,11 @@ func ChargeLateCheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, reser
 	}
 	_, err = tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, created_at) values ($1, $2, $3, 'extra', $4, $5, $6)`,
 		ids.New(), orgID, folioID, "Late check-out fee (after "+v.Cutoff+")", v.Fee, now)
-	return err
+	if err != nil {
+		return err
+	}
+	// Checkout freezes the folio, so the fee's tax is written now.
+	return sync(ctx, tx, orgID, propertyID, folioID, reservationID, now)
 }
 
 // CancelPreview is what cancelling now would cost or give back, worked out the way the folio will.
@@ -111,6 +115,13 @@ func CancelPreviewFor(ctx context.Context, tx pgx.Tx, propertyID, reservationID 
 		- coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
 		reservationID).Scan(&manual, &v.Paid); err != nil {
 		return
+	}
+	taxes, _, err := extraTaxes(ctx, tx, propertyID, reservationID)
+	if err != nil {
+		return
+	}
+	for _, l := range taxes {
+		manual += l.amount
 	}
 	v.Free = v.Fee == 0
 	due := v.Fee + manual

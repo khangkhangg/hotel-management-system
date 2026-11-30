@@ -155,6 +155,35 @@ func TestAnExclusiveTaxIsNotChargedOnTaxAlreadyInThePrice(t *testing.T) {
 	}
 }
 
+func TestATaxRuleForExtrasTaxesExtraLinesOnly(t *testing.T) {
+	h := newHotel(t)
+	h.owner.Do("POST", "/api/tax-rules", &h.prop, `{"name":"Service","percent":10,"appliesTo":"extra"}`).Want(t, 201)
+	h.owner.Do("POST", "/api/tax-rules", &h.prop, `{"name":"Food","percent":8,"inclusive":true,"appliesTo":"extra"}`).Want(t, 201)
+	res := h.reservation()
+	f := h.folio(h.desk, res).FolioID
+	h.desk.Do("POST", "/api/folios/"+f+"/lines", &h.prop, `{"kind":"extra","description":"Dinner","quantity":2,"unitPrice":5400}`).Want(t, 201)
+	// 10800 holds 8% tax of 800, and 10% on the 10000 left is 1000. Rooms stay untaxed.
+	v := h.folio(h.desk, res)
+	if v.Total != 20000+10800+1000 || len(v.Lines) != 4 {
+		t.Fatalf("total %d: %+v", v.Total, v.Lines)
+	}
+	for _, l := range v.Lines {
+		if l.Kind == "extra" && l.TaxIncluded != 800 {
+			t.Fatalf("included %+v", l)
+		}
+	}
+	// The extra stays on a cancelled bill, so its tax does too.
+	h.desk.Do("GET", "/api/reservations/"+res+"/cancel-preview", &h.prop, "").Want(t, 200, `"owed":11800`)
+	h.desk.Do("POST", "/api/reservations/"+res+"/cancel", &h.prop, "").Want(t, 204)
+	taxed := false
+	for _, l := range h.folio(h.desk, res).Lines {
+		taxed = taxed || l.Kind == "tax" && l.Amount == 1000
+	}
+	if !taxed {
+		t.Fatal("cancelled stay lost the tax on its extra")
+	}
+}
+
 func TestInvalidTaxRulesAreRefused(t *testing.T) {
 	h := newHotel(t)
 	for _, bad := range []string{`{"name":"","percent":10}`, `{"name":"x","percent":-1}`, `{"name":"x","percent":101}`, `{bad`} {
