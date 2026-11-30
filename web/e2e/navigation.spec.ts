@@ -82,7 +82,17 @@ test('revenue lands on its first Setup tab, not the checklist', async ({ page })
 	await expect(page.getByRole('navigation', { name: 'Setup' }).getByRole('button')).toHaveText(['Channels', 'Sync log', 'Chain plans']);
 });
 
-test('Prices tabs switch screens and mark the open one', async ({ page }) => {
+test('owner and manager open the sync log from the Setup tabs', async ({ page }) => {
+	for (const role of ['owner', 'manager'] as const) {
+		await signIn(page, role);
+		await page.goto('/setup/channels');
+		await page.getByRole('navigation', { name: 'Setup' }).getByRole('button', { name: 'Sync log' }).click();
+		await expect(page).toHaveURL('/setup/sync-log');
+		await expect(page.getByRole('heading', { name: 'Sync log', level: 1 })).toBeVisible();
+	}
+});
+
+test('Prices tabs switch screens and mark the open one',async ({ page }) => {
 	await signIn(page, 'owner');
 	await page.goto('/prices');
 	const bar = page.getByRole('navigation', { name: 'Prices' });

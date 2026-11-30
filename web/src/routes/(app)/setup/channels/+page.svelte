@@ -9,6 +9,7 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
@@ -33,6 +34,10 @@
 	let suggested = $state(0);
 	let tested = $state<{ ok: boolean; message?: string } | null>(null);
 	let message = $state('');
+	let open2 = $state(false);
+	let open3 = $state(false);
+	let open4 = $state(false);
+	const anyOpen = $derived(open2 || open3 || open4);
 	let loaded = $state(false);
 	let ok = $state('');
 	let busy = $state(false);
@@ -82,6 +87,7 @@
 			secretSetting = '';
 			saved = true;
 			ok = t('channels.saved');
+			open2 = open4 = false;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -127,6 +133,7 @@
 				if (codes[p.id].room.trim()) await api.put('/api/channel/map', { ratePlanId: p.id, externalRoomId: codes[p.id].room, externalRateId: codes[p.id].rate });
 			}
 			ok = t('channels.matchesSaved');
+			open3 = false;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -146,11 +153,16 @@
 	}
 </script>
 
+{#snippet feedback()}
+	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+	{#if ok}<p class="notice success" role="status">{ok}</p>{/if}
+{/snippet}
+
 <svelte:head><title>{t('channels.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('channels.title')} note={t('channels.note')} />
-<LoadState {loaded} {message} what={t('channels.title')} onretry={load} />
-{#if ok}<p class="notice success" role="status">{ok}</p>{/if}
+<LoadState {loaded} message={anyOpen ? '' : message} what={t('channels.title')} onretry={load} />
+{#if ok && !anyOpen}<p class="notice success" role="status">{ok}</p>{/if}
 {#if loaded}<p class="muted">{t('channels.stepsDone', { n: stepsDone })}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 
@@ -184,8 +196,17 @@
 	</Section>
 
 {#if profile}
+	<ol class="stepList" aria-label={t('channels.stepsLabel')}>
+		{#each [{ title: t('channels.step2', { name: profile.name }), done: saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: Object.values(codes).some((c) => c.room), can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: saved && enabled, can: saved, go: () => (open4 = true) }] as st (st.title)}
+			<li>
+				<Button variant="quiet" disabled={!st.can} onclick={st.go}>{st.title}</Button>
+				<StatusBadge tone={st.done ? 'success' : 'neutral'}>{st.done ? t('channels.stepDone') : t('channels.stepTodo')}</StatusBadge>
+			</li>
+		{/each}
+	</ol>
 	<span id="channel-step2"></span>
-	<Section title={t('channels.step2', { name: profile.name })}>
+	<SidePanel title={t('channels.step2', { name: profile.name })} bind:open={open2}>
+		{@render feedback()}
 		<form class="stack" onsubmit={save}>
 		{#if !profile.verified}<p class="notice" role="note">{t('channels.unverified')}</p>{/if}
 		{#if !profile.bookings}<p class="notice" role="note">{t('channels.noBookings')}</p>{/if}
@@ -208,12 +229,13 @@
 			<p role="status" class="notice" class:success={tested.ok} class:danger={!tested.ok}>{tested.ok ? t('channels.testOk') : t('channels.testFailed', { reason: tested.message ?? '' })}</p>
 		{/if}
 	</form>
-	</Section>
+	</SidePanel>
 {/if}
 
 {#if saved}
 	<span id="channel-step3"></span>
-	<Section title={t('channels.step3')}>
+	<SidePanel title={t('channels.step3')} bind:open={open3}>
+		{@render feedback()}
 		<p class="muted">{t('channels.mappingNote')}</p>
 		<div><Button variant="secondary" disabled={busy} onclick={findMatches}>{t('channels.findMatches')}</Button></div>
 		{#each plans as p (p.id)}
@@ -228,19 +250,35 @@
 			</div>
 		{/each}
 		<div><Button disabled={busy} onclick={saveMatches}>{t('channels.saveMatches')}</Button></div>
-	</Section>
+	</SidePanel>
 
-	<Section title={t('channels.step4')}>
+	<SidePanel title={t('channels.step4')} bind:open={open4}>
+		{@render feedback()}
 		<Checkbox label={t('channels.enabled')} bind:checked={enabled} />
 		<div class="row">
 			<Button disabled={busy} onclick={() => save()}>{t('common.save')}</Button>
 			<Button variant="secondary" onclick={syncNow} disabled={busy || !enabled}>{t('channels.syncNow')}</Button>
 			<Button variant="quiet" href="/setup/sync-log">{t('channels.openLog')}</Button>
 		</div>
-	</Section>
+	</SidePanel>
 {/if}
 
 <style>
+	.stepList {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.stepList li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
 	p {
 		margin: 0;
 	}
