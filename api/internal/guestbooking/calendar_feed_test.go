@@ -59,3 +59,10 @@ func TestCalendarShowsAGroupWithNoReleaseDate(t *testing.T) {
 		t.Fatalf("holds = %+v, want the group with no release date", got)
 	}
 }
+
+func TestCalendarCarriesTheCheckoutCutoffTheFrontDeskNeeds(t *testing.T) {
+	h := newHotel(t, 3)
+	h.mgr.Do("PUT", "/api/checkout-rules", h.prop, `{"cutoff":"11:30","fee":0}`).Want(t, 204)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("GET", "/api/calendar?from=2026-12-09&to=2026-12-16", h.prop, "").Want(t, 200, `"checkoutCutoff":"11:30"`)
+}

@@ -86,9 +86,14 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		Stays     []stay     `json:"stays"`
 		Holds     []hold     `json:"holds"`
 		StopSells []stopSell `json:"stopSells"`
-		Blocks    []block    `json:"blocks"`
+		// The front desk may not read the check-out rules, and Today needs the time to list who is leaving.
+		CheckoutCutoff string  `json:"checkoutCutoff"`
+		Blocks         []block `json:"blocks"`
 	}{Rooms: []roomRow{}, Stays: []stay{}, Blocks: []block{}, Holds: []hold{}, StopSells: []stopSell{}}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(r.Context(), `select to_char(checkout_cutoff, 'HH24:MI') from property where id = $1`, a.PropertyID).Scan(&out.CheckoutCutoff); err != nil {
+			return err
+		}
 		rows, err := tx.Query(r.Context(),
 			`select rm.id, rm.number, rm.floor, rm.status, t.id, t.name from room rm join room_type t on t.id = rm.room_type_id where rm.property_id = $1 order by t.name, rm.number`, a.PropertyID)
 		if err != nil {
