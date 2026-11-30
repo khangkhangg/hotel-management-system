@@ -1,7 +1,10 @@
 package pricing
 
 import (
+	"context"
+	"errors"
 	"net/http"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -83,6 +86,43 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
+// seen is a night as the person saw it before typing.
+type seen struct {
+	Price   *int64 `json:"price"`
+	Closed  bool   `json:"closed"`
+	MinStay int    `json:"minStay"`
+}
+
+// changed is a save that lost to somebody else.
+type changed struct {
+	who string
+	at  time.Time
+}
+
+func (*changed) Error() string { return "pricing: changed by someone else" }
+
+func unchanged(ctx context.Context, tx pgx.Tx, property, plan uuid.UUID, date string, expected seen) error {
+	now := seen{MinStay: 1}
+	err := tx.QueryRow(ctx, `select price, closed, min_nights from rate where rate_plan_id = $1 and date = $2::date for update`, plan, date).Scan(&now.Price, &now.Closed, &now.MinStay)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if reflect.DeepEqual(now, expected) {
+		return nil
+	}
+	// shortcut: a price changed by an approved suggestion or a job names nobody or an earlier editor, record the editor on the rate row when that matters
+	c := &changed{}
+	err = tx.QueryRow(ctx, `select coalesce(u.name, ''), a.occurred_at from audit_log a left join app_user u on u.id = a.actor_user_id
+		where a.property_id = $1 and (
+			a.action in ('price_grid.changed', 'price_suggestions.applied') and a.after @> jsonb_build_array(jsonb_build_object('ratePlanId', $2::text, 'date', $4::text))
+			or a.action = 'rates.changed' and a.target_id = $3 and a.after->>'from' <= $4::text and a.after->>'to' > $4::text)
+		order by a.seq desc limit 1`, property, plan.String(), plan, date).Scan(&c.who, &c.at)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	return c
+}
+
 // putGrid sets prices for single nights, and opens or closes a night when a change says closed. Minimum stay and the other rules stay as they were.
 func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
@@ -96,6 +136,7 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			Price      int64     `json:"price"`
 			Closed     *bool     `json:"closed"`
 			MinStay    *int      `json:"minStay"`
+			Expected   *seen     `json:"expected,omitempty"`
 		} `json:"changes"`
 	}
 	if !read(w, r, &in) {
@@ -110,6 +151,10 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		// one grid save per hotel at a time, so two saves cannot both pass the check below
+		if _, err := tx.Exec(r.Context(), `select pg_advisory_xact_lock(hashtextextended($1, 7303))`, a.PropertyID.String()); err != nil {
+			return err
+		}
 		for _, c := range in.Changes {
 			if _, e := time.Parse("2006-01-02", c.Date); e != nil || c.Price < 1 || c.Price > 1e11 || c.MinStay != nil && (*c.MinStay < 1 || *c.MinStay > 30) {
 				return errBad
@@ -120,6 +165,11 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			}
 			if l, ok := limits[rt]; ok && ((l.floor != nil && c.Price < *l.floor) || (l.ceiling != nil && c.Price > *l.ceiling)) {
 				return errOutside
+			}
+			if c.Expected != nil {
+				if err := unchanged(r.Context(), tx, a.PropertyID, c.RatePlanID, c.Date, *c.Expected); err != nil {
+					return err
+				}
 			}
 			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price, closed, min_nights) values ($1, $2, $3, $4, coalesce($5, false), coalesce($6, 1))
 				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed), min_nights = coalesce($6, rate.min_nights)`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed, c.MinStay); err != nil {

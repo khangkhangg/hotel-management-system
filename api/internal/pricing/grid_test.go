@@ -88,6 +88,22 @@ func TestEditingTheGridSetsOnlyThePriceAndTheLimitsHold(t *testing.T) {
 	h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, `{"changes":[]}`).Want(t, 400)
 }
 
+func TestSecondPriceSaveIsRefusedAndNamesTheFirstEditor(t *testing.T) {
+	h := newHotel(t)
+	owner := h.w.Member(h.w.OrgA, nil, "owner")
+	save := func(who *testkit.Person, price, seen int) testkit.Reply {
+		return who.Do("PUT", "/api/price-grid", &h.w.A1, fmt.Sprintf(
+			`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":%d,"expected":{"price":%d,"closed":false,"minStay":1}}]}`, h.rp, price, seen))
+	}
+	save(h.mgr, 14000, 10000).Want(t, 204)
+	save(owner, 12000, 10000).Want(t, 409, "changed", h.mgr.Name)
+	h.mgr.Do("GET", "/api/rates?ratePlanId="+h.rp+"&from=2026-12-10&to=2026-12-11", &h.w.A1, "").Want(t, 200, `"price":14000`)
+	save(owner, 12000, 14000).Want(t, 204)
+	// a price set for a whole range also names who set it
+	owner.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-01","to":"2026-12-20","price":11000}`, h.rp)).Want(t, 200)
+	save(h.mgr, 13000, 12000).Want(t, 409, "changed", owner.Name)
+}
+
 func TestEditingTheGridCanCloseAndReopenANightAndKeepsItsPrice(t *testing.T) {
 	h := newHotel(t)
 	h.mgr.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-11","price":10000,"minNights":2}`, h.rp)).Want(t, 200)

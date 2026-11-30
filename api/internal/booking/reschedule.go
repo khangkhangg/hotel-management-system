@@ -22,6 +22,14 @@ type Rescheduled struct {
 	PreviousTotal int64 `json:"previousTotal"`
 }
 
+var errChanged = errors.New("booking: changed by someone else")
+
+type seenStay struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	RoomID string `json:"roomId"`
+}
+
 // Reschedule gives one room of a booking new dates, and optionally another room of the same type.
 // The old nights go back to inventory and the new ones are taken in one transaction, so a refused
 // change leaves the booking as it was. A guest who has checked in can only stay longer or shorter:
@@ -190,16 +198,40 @@ func (h *handler) reschedule(w http.ResponseWriter, r *http.Request) {
 		To              string     `json:"to"`
 		RoomID          *uuid.UUID `json:"roomId"`
 		ReservationRoom *uuid.UUID `json:"reservationRoomId"`
+		// the room's stay as the person saw it before changing it
+		Expected *seenStay `json:"expected"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
 	var out Rescheduled
+	var who string
+	var at time.Time
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var e error
+		if in.Expected != nil {
+			// lock first, so a second save cannot pass the check while the first is still writing
+			if _, _, e = lock(r.Context(), tx, a.PropertyID, id); e != nil {
+				return e
+			}
+			var now seenStay
+			if e = tx.QueryRow(r.Context(), `select to_char(lower(stay), 'YYYY-MM-DD'), to_char(upper(stay), 'YYYY-MM-DD'), coalesce(room_id::text, '')
+				from reservation_room where reservation_id = $1 and active and ($2::uuid is null or id = $2) order by lower(stay), id limit 1`,
+				id, in.ReservationRoom).Scan(&now.From, &now.To, &now.RoomID); e != nil {
+				return e
+			}
+			if now != *in.Expected {
+				who, at = audit.LastChange(r.Context(), tx, a.OrgID, "reservation", id, "reservation.")
+				return errChanged
+			}
+		}
 		out, e = Reschedule(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ReservationRoom, in.From, in.To, in.RoomID, h.Clock())
 		return e
 	})
+	if errors.Is(err, errChanged) {
+		httpx.Conflict(w, "changed", "Someone saved this before you did.", map[string]any{"changedBy": who, "at": at})
+		return
+	}
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusOK, out)
 	}

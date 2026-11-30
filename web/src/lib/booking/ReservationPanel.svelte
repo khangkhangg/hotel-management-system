@@ -19,6 +19,7 @@
 	import CancelRisk from './CancelRisk.svelte';
 	import Thread from './Thread.svelte';
 	import RegistrationForm from '#lib/registration/RegistrationForm.svelte';
+	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
 	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -118,12 +119,18 @@
 		message = '';
 		const was = { from: room.from, to: room.to, room: room.roomId ?? '' };
 		try {
-			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${id}/reschedule`, { reservationRoomId: room.id, from: target.from, to: target.to, roomId: target.room || undefined });
-			toasts.show(r.total === r.previousTotal ? t('panel.stayChanged') : t('panel.stayChangedPrice', { total: money(r.total), was: money(r.previousTotal) }), undoing ? {} : { undo: { label: t('common.undo'), run: () => void changeStay(room, was, true) } });
+			const expected = { from: room.from, to: room.to, roomId: room.roomId ?? '' };
+			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${id}/reschedule`, { reservationRoomId: room.id, from: target.from, to: target.to, roomId: target.room || undefined, expected });
+			const now = { ...room, from: target.from, to: target.to, roomId: target.room || room.roomId };
+			toasts.show(r.total === r.previousTotal ? t('panel.stayChanged') : t('panel.stayChangedPrice', { total: money(r.total), was: money(r.previousTotal) }), undoing ? {} : { undo: { label: t('common.undo'), run: () => void changeStay(now, was, true) } });
 			await load(id!);
 			onchange?.();
 		} catch (err) {
-			message = errorText(err);
+			const lost = changedText(err, true);
+			if (!lost) return void (message = errorText(err));
+			await load(id!);
+			edit[room.id] = target;
+			message = lost;
 		}
 	}
 

@@ -10,6 +10,7 @@
 		type Cell, type Row, type Suggestion
 	} from '#lib/prices/grid.ts';
 	import ChannelRow from '#lib/prices/ChannelRow.svelte';
+	import { changedText } from '#lib/housekeeping/changed.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -169,6 +170,17 @@
 			: [];
 	}));
 
+	// the night as this screen shows it, so the server can refuse a save over somebody else's
+	const seen = (d: Row['days'][number]) => ({ price: d.price, closed: d.closed, minStay: d.minStay });
+	async function refused(e: unknown) {
+		const lost = changedText(e, true);
+		if (!lost) return void (message = errorText(e));
+		const typed = typePrice;
+		await load();
+		typePrice = typed;
+		message = lost;
+	}
+
 	async function saveSet(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || badPrice || badMin || outside || !anySet) return;
@@ -179,8 +191,9 @@
 			// a night keeps its own price unless a new one is typed for its room type
 			const list = changes(selected, 0).flatMap((c) => {
 				const row = rows.find((r) => r.ratePlanId === c.ratePlanId)!;
-				const price = typeCents[row.roomType] ?? row.days.find((d) => d.date === c.date)?.price ?? null;
-				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}) }];
+				const day = row.days.find((d) => d.date === c.date)!;
+				const price = typeCents[row.roomType] ?? day.price;
+				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}), expected: seen(day) }];
 			});
 			await api.put('/api/price-grid', { changes: list });
 			toasts.show(t('ratesScr.saved', { nights: t(selDates.length === 1 ? 'ratesScr.nights.one' : 'ratesScr.nights.many', { n: selDates.length }) }));
@@ -188,7 +201,7 @@
 			selected = new Set();
 			await load();
 		} catch (e) {
-			message = errorText(e);
+			await refused(e);
 		} finally {
 			busy = false;
 		}
@@ -229,12 +242,12 @@
 		busy = true;
 		message = '';
 		try {
-			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed, minStay: Number(nightMin) }] });
+			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed, minStay: Number(nightMin), expected: seen(nDay) }] });
 			toasts.show(t('ratesScr.nightSaved', { day: dayLabel(nDay.date) }));
 			nightOpen = false;
 			await load();
 		} catch (e) {
-			message = errorText(e);
+			await refused(e);
 		} finally {
 			busy = false;
 		}

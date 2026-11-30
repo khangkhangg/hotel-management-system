@@ -54,7 +54,10 @@ var errBad = errors.New("pricing: bad input")
 var errOutside = errors.New("pricing: the price is outside the limits")
 
 func fail(w http.ResponseWriter, err error) {
+	var c *changed
 	switch {
+	case errors.As(err, &c):
+		httpx.Conflict(w, "changed", "Someone saved this before you did.", map[string]any{"changedBy": c.who, "at": c.at})
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.Is(err, errBad):
