@@ -35,7 +35,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	}))
 	mux.HandleFunc("/api/rate-plan-templates/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: wrap(h.change, access.RatesEdit)}))
 	mux.HandleFunc("/api/rate-plan-templates/{id}/stop", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.stop, access.RatesEdit)}))
-	mux.HandleFunc("/api/rate-plan-templates/{id}/link",httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.link, access.RatesEdit)}))
+	mux.HandleFunc("/api/rate-plan-templates/{id}/link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.link, access.RatesEdit)}))
 }
 
 type templateIn struct {

@@ -34,8 +34,15 @@ type handler struct{ httpx.Deps }
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	mux.HandleFunc("/api/rules", httpx.Methods(map[string]http.HandlerFunc{
-		http.MethodGet: httpx.Wrap(access.Require(d, access.PaymentsConfigure)(http.HandlerFunc(h.get))),
+		http.MethodGet: httpx.Wrap(access.Require(d, access.UsersManage)(http.HandlerFunc(h.get))), // a manager reads the rules and asks the owner
 		http.MethodPut: httpx.Wrap(access.Require(d, access.PaymentsConfigure)(http.HandlerFunc(h.put))),
+	}))
+	mux.HandleFunc("/api/rules/requests", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet:  httpx.Wrap(access.Require(d, access.UsersManage)(http.HandlerFunc(h.listRequests))),
+		http.MethodPost: httpx.Wrap(access.Require(d, access.UsersManage)(http.HandlerFunc(h.ask))),
+	}))
+	mux.HandleFunc("/api/rules/requests/{id}", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodPut: httpx.Wrap(access.Require(d, access.PaymentsConfigure)(http.HandlerFunc(h.answer))),
 	}))
 }
 

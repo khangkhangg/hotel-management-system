@@ -1,6 +1,7 @@
 package rules_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -33,4 +34,34 @@ func TestHotelRulesOfAnotherOrganizationAreInvisible(t *testing.T) {
 	if got := b.Do("GET", "/api/rules", &w.B1, "").Want(t, 200).Body; strings.Contains(got, `"VN","vatPercent"`) || !strings.Contains(got, `"country":""`) {
 		t.Fatalf("org B sees org A rules: %s", got)
 	}
+}
+
+// A manager can read the rules and ask the owner for a change; only the owner answers.
+func TestManagerAsksAndOwnerAnswers(t *testing.T) {
+	w := testkit.New(t, rules.Mount)
+	owner := w.Member(w.OrgA, nil, "owner")
+	mgr := w.Member(w.OrgA, &w.A1, "manager")
+	desk := w.Member(w.OrgA, &w.A1, "front_desk")
+	other := w.Member(w.OrgB, nil, "owner")
+	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"VN","vatPercent":8}`).Want(t, 204)
+
+	mgr.Do("GET", "/api/rules", &w.A1, "").Want(t, 200, `"vatPercent":8`)
+	desk.Do("GET", "/api/rules", &w.A1, "").Want(t, 403)
+	desk.Do("POST", "/api/rules/requests", &w.A1, `{"note":"VAT is 10"}`).Want(t, 403)
+	mgr.Do("POST", "/api/rules/requests", &w.A1, `{"note":"  "}`).Want(t, 400)
+	mgr.Do("POST", "/api/rules/requests", &w.A1, `{"note":"`+strings.Repeat("x", 501)+`"}`).Want(t, 400)
+	made := mgr.Do("POST", "/api/rules/requests", &w.A1, `{"note":"Please set VAT to 10"}`).Want(t, 201)
+	var id struct{ ID string }
+	if err := json.Unmarshal([]byte(made.Body), &id); err != nil || id.ID == "" {
+		t.Fatalf("no id: %s", made.Body)
+	}
+
+	owner.Do("GET", "/api/rules/requests", &w.A1, "").Want(t, 200, "Please set VAT to 10", `"status":"open"`)
+	other.Do("GET", "/api/rules/requests", &w.B1, "").Want(t, 200, "[]") // another organization sees none
+	other.Do("PUT", "/api/rules/requests/"+id.ID, &w.B1, `{"status":"done"}`).Want(t, 404)
+	mgr.Do("PUT", "/api/rules/requests/"+id.ID, &w.A1, `{"status":"done"}`).Want(t, 403)
+	owner.Do("PUT", "/api/rules/requests/"+id.ID, &w.A1, `{"status":"open"}`).Want(t, 400)
+	owner.Do("PUT", "/api/rules/requests/"+id.ID, &w.A1, `{"status":"declined"}`).Want(t, 204)
+	owner.Do("PUT", "/api/rules/requests/"+id.ID, &w.A1, `{"status":"done"}`).Want(t, 409) // already answered
+	mgr.Do("GET", "/api/rules/requests", &w.A1, "").Want(t, 200, `"status":"declined"`)
 }
