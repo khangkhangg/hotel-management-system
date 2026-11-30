@@ -11,6 +11,10 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import { payoutReport } from '#lib/booking/payoutReport.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Row = { date: string; provider: string; currency: string; payments: number; gross: number; refunds: number; net: number; imported?: boolean; fees: number; stillToCome: number; late: number };
 	type Bill = { provider: string; currency: string; reference: string; amount: number; dueOn: string; paidOn: string | null; late: boolean };
@@ -56,6 +60,29 @@
 		a.click();
 		URL.revokeObjectURL(url);
 	}
+	const canImport = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	let importing = $state(false);
+	let provider = $state('');
+	let report = $state<ReturnType<typeof payoutReport> | null>(null);
+	let importError = $state('');
+	async function pickReport(event: Event) {
+		const file = (event.target as HTMLInputElement).files?.[0];
+		importError = '';
+		report = file ? payoutReport(await file.text(), session.currency) : null;
+	}
+	async function importReport(event: SubmitEvent) {
+		event.preventDefault();
+		if (!report?.lines || !provider.trim()) return;
+		try {
+			await api.post('/api/payouts/import', { provider: provider.trim(), currency: session.currency, lines: report.lines });
+			importing = false;
+			report = null;
+			toasts.show(t('payouts.imported'));
+			await load();
+		} catch (e) {
+			importError = errorText(e);
+		}
+	}
 	// The list pages at 25 rows; the totals always cover every row.
 	let shown = $state(25);
 	const columns = [
@@ -82,10 +109,25 @@
 
 <PageHeader title={t('payouts.title')} note={t('payouts.note')}>
 	{#snippet secondary()}
+		{#if canImport}<Button variant="secondary" onclick={() => ((importing = true), (report = null), (importError = ''))}>{t('payouts.import')}</Button>{/if}
 		{#if rows.length}<Button variant="secondary" icon="file" onclick={exportCsv}>{t('payouts.export')}</Button>{/if}
 	{/snippet}
 </PageHeader>
 <LoadState {loaded} {message} what={t('payouts.title')} onretry={load} />
+
+<SidePanel title={t('payouts.import')} bind:open={importing} dirty={report !== null}>
+	<form id="import-form" class="import" onsubmit={importReport}>
+		<p class="muted">{t('payouts.importHelp', { currency: session.currency })}</p>
+		<Field label={t('payouts.provider')} bind:value={provider} />
+		<label>{t('payouts.file')} <input type="file" accept=".csv,text/csv" onchange={pickReport} /></label>
+		{#if report?.badLine}<p class="notice danger" role="alert">{t('payouts.badLine', { line: report.badLine })}</p>{/if}
+		{#if report?.lines}<p role="status">{t('payouts.read', { n: report.lines.length })}</p>{/if}
+		{#if importError}<p class="notice danger" role="alert">{importError}</p>{/if}
+	</form>
+	{#snippet actions()}
+		<Button type="submit" form="import-form" disabled={!report?.lines || !provider.trim()}>{t('payouts.importAdd')}</Button>
+	{/snippet}
+</SidePanel>
 
 <section class="card">
 	<div class="row">
@@ -131,6 +173,11 @@
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		font: var(--font-body);
+	}
+	.import {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
 	}
 	.row {
 		display: flex;

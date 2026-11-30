@@ -1,9 +1,10 @@
-import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
+import { session } from '#lib/session.svelte.ts';
 
-const get = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get }, errorText: (e: unknown) => String(e) }));
+const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('#lib/api.ts', () => ({ api: { get, post }, errorText: (e: unknown) => String(e) }));
 
 const day = { date: '2026-11-23', provider: 'stripe', currency: 'USD', payments: 1, gross: 20000, refunds: 3000, net: 17000 };
 const settled = { ...day, imported: true, fees: 1000, stillToCome: 16000, late: 16000 };
@@ -56,4 +57,19 @@ test('export is not offered with no rows', async () => {
 	render(Page);
 	await screen.findByText('No online payments');
 	expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
+});
+
+test('a manager imports a settlement report from a file', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'manager' }], viewAs: '' };
+	session.activeProperty = 'p';
+	feed([]);
+	post.mockResolvedValue(undefined);
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Import report' }));
+	await fireEvent.input(screen.getByLabelText('Provider'), { target: { value: 'stripe' } });
+	const file = new File(['reference,forDate,expectedOn,amount,fee\npo_1,2026-11-23,2026-11-25,170.00,10'], 'r.csv');
+	await fireEvent.change(screen.getByLabelText('Report file'), { target: { files: [file] } });
+	await screen.findByText('1 lines read from the file.');
+	await fireEvent.submit(document.getElementById('import-form')!);
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payouts/import', { provider: 'stripe', currency: 'USD', lines: [{ reference: 'po_1', kind: '', forDate: '2026-11-23', expectedOn: '2026-11-25', paidOn: null, amount: 17000, fee: 1000 }] }));
 });
