@@ -12,8 +12,9 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 
-	type Template = { id: string; name: string; freeCancelUntilDays: number | null; lateCancelPenalty: string; lateCancelPercent: number | null; mealPlan: string };
+	type Template = { id: string; name: string; freeCancelUntilDays: number | null; lateCancelPenalty: string; lateCancelPercent: number | null; mealPlan: string; stopped: boolean };
 	type RoomType = { id: string; name: string };
 
 	const penalties = ['none', 'first_night', 'percent', 'full'];
@@ -83,6 +84,22 @@
 		}
 	}
 
+	let askStop = $state(false);
+
+	async function stop(x: Template) {
+		message = '';
+		try {
+			await api.post(`/api/rate-plan-templates/${x.id}/stop`);
+			askStop = false;
+			shownOpen = false;
+			toasts.show(t('chain.stoppedDone', { name: x.name }));
+			await load();
+		} catch (e) {
+			askStop = false;
+			message = errorText(e);
+		}
+	}
+
 	const rule = (x: Template) =>
 		[
 			x.freeCancelUntilDays === null ? t('chain.noDeadline') : t('chain.freeUntil', { days: x.freeCancelUntilDays }),
@@ -103,9 +120,9 @@
 	<DataTable label={t('chain.title')} rows={templates} {columns} rowKey={(x) => x.id} onopen={(x) => ((shown = x), (shownOpen = true))}>
 		{#snippet cell(x, column)}
 			{#if column.id === 'actions'}
-				<Button variant="secondary" disabled={!roomType} onclick={() => link(x)}>{t('chain.link')}</Button>
+				{#if !x.stopped}<Button variant="secondary" disabled={!roomType} onclick={() => link(x)}>{t('chain.link')}</Button>{/if}
 			{:else}
-				{column.value(x)}
+				{x.stopped ? t('chain.stoppedShort') : column.value(x)}
 			{/if}
 		{/snippet}
 		{#snippet empty()}
@@ -121,8 +138,23 @@
 <ul class="facts">
 {#each rule(shown).split(' · ') as fact (fact)}<li>{fact}</li>{/each}
 </ul>
-{#snippet actions()}<Button disabled={!roomType} onclick={() => { link(shown!); shownOpen = false; }}>{t('chain.link')}</Button>{/snippet}
+{#if shown.stopped}<p class="notice">{t('chain.stoppedNote')}</p>{/if}
+{#snippet actions()}
+{#if !shown!.stopped}
+{#if session.effectiveRole === 'owner'}<Button variant="quiet" onclick={() => (askStop = true)}>{t('chain.stop')}</Button>{/if}
+<Button disabled={!roomType} onclick={() => { link(shown!); shownOpen = false; }}>{t('chain.link')}</Button>
+{/if}
+{/snippet}
 </SidePanel>
+{#if askStop}
+<Dialog title={t('chain.stopTitle', { name: shown.name })} bind:open={askStop}>
+<p>{t('chain.stopHelp')}</p>
+{#snippet actions()}
+<Button variant="quiet" onclick={() => (askStop = false)}>{t('chain.stopKeep')}</Button>
+<Button onclick={() => stop(shown!)}>{t('chain.stopConfirm')}</Button>
+{/snippet}
+</Dialog>
+{/if}
 {/if}
 
 <SidePanel title={t('chain.new')} bind:open dirty={name.trim() !== '' || days !== ''}>
