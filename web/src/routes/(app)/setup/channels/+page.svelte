@@ -59,7 +59,8 @@
 			profiles = await api.get<Profile[]>('/api/channel/providers');
 			provider = profiles[0]?.id ?? '';
 			const c = await api.get<{ connection: Connection | null; maps: Map[] }>('/api/channel');
-			plans = await api.get<Plan[]>('/api/rate-plans');
+			// Long stay plans are not sold on booking sites.
+			plans = (await api.get<(Plan & { monthlyRent?: number })[]>('/api/rate-plans')).filter((p) => !p.monthlyRent);
 			codes = Object.fromEntries(plans.map((p) => [p.id, { room: '', rate: '' }]));
 			for (const m of c.maps) codes[m.ratePlanId] = { room: m.externalRoomId, rate: m.externalRateId };
 			if (c.connection) {

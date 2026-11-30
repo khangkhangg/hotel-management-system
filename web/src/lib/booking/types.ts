@@ -25,7 +25,7 @@ export type Hold = { id: string; name: string; from: string; to: string; rooms: 
 export type StopSell = { roomTypeId: string; from: string; to: string };
 export type CalendarData = { rooms: Room[]; stays: Stay[]; blocks?: Block[]; holds?: Hold[]; stopSells?: StopSell[] };
 export type RoomType = { id: string; name: string; baseGuests: number; maxGuests: number; rooms: number };
-export type RatePlan = { id: string; roomTypeId: string; name: string; lateCancelPenalty: string; mealPlan: string };
+export type RatePlan = { id: string; roomTypeId: string; name: string; lateCancelPenalty: string; mealPlan: string; monthlyRent?: number; minNights?: number; maxNights?: number; freeCancelDays?: number; lateCancelCost?: string };
 
 export type Night = { date: string; price: number };
 export type ReservationRoom = {
