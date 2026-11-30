@@ -4,6 +4,13 @@ export type Ingredient = { id: string; name: string; kind: string; unit: string;
 export type Line = { ingredientId: string; name: string; unit: string; grade: string; qualityNote: string; quantity: number; unitCost?: number };
 export type Dish = { id: string; name: string; allergens: string[]; allergensRecorded: boolean; inUse: boolean; hasPhoto: boolean; cost?: number; lines: Line[] };
 
+export type Part = { dishId: string | null; name: string; cost?: number; quantity: number; day: string; choice: number; isDefault: boolean; priceShare: number; vatPercent: number | null };
+export type Package = {
+	id: string; name: string; category: string; priceModel: string; price: number; active: boolean; mealSlot: string;
+	cutoffHours: number | null; noticeHours: number | null; description: string; hasPhoto: boolean; cost?: number; marginPct?: number;
+	parts: Part[]; roomTypeIds: string[]; roomIds: string[];
+};
+
 export const allergenLabel = (code: string) => t(`meals.allergen.${code}`);
 
 /** "None of these" is an answer; a dish nobody has checked says so. */

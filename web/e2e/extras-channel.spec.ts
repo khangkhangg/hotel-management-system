@@ -32,7 +32,8 @@ test('the owner sets a seller price, hides an extra there and sells a package; t
 	await page.getByRole('button', { name: 'Save City tour' }).click();
 	await expect(row).toContainText('not on Saigon Tours');
 
-	await page.getByRole('button', { name: 'New package' }).click();
+	await page.getByRole('button', { name: 'Seller packages' }).click();
+	await page.getByRole('button', { name: 'New seller package' }).click();
 	await page.getByLabel('Package name').fill('Tour plan');
 	await page.getByLabel('Seller').selectOption({ label: 'Saigon Tours' });
 	await page.getByLabel('Room price for the stay').fill('100');
@@ -40,7 +41,7 @@ test('the owner sets a seller price, hides an extra there and sells a package; t
 	await page.getByLabel('Price the guest sees').fill('150');
 	await expect(page.getByText('Commission 12%')).toBeVisible();
 	await page.getByRole('button', { name: 'Save package' }).click();
-	await expect(page.getByRole('heading', { name: 'Packages (1)' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Seller packages (1)' })).toBeVisible();
 	await expect(page.getByRole('row', { name: /Tour plan/ })).toContainText('150');
 	expect(await new AxeBuilder({ page }).analyze().then((r) => r.violations)).toEqual([]);
 

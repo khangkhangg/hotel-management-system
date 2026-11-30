@@ -14,4 +14,5 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	h.mountSettings(mux)
 	h.mountDishes(mux)
+	h.mountPackages(mux)
 }

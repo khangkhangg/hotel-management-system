@@ -94,7 +94,7 @@ func (h *handler) mountDishes(mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("/api/meals/dishes/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPatch: edit(h.saveDish)}))
 	mux.HandleFunc("/api/meals/dishes/{id}/photo", httpx.Methods(map[string]http.HandlerFunc{
-		http.MethodGet: view(h.getPhoto), http.MethodPost: edit(h.putPhoto),
+		http.MethodGet: view(h.getPhoto("dish")), http.MethodPost: edit(h.putPhoto("dish")),
 	}))
 	mux.HandleFunc("/api/meals/ingredients", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet: view(h.listIngredients), http.MethodPost: edit(h.saveIngredient),
@@ -374,42 +374,46 @@ func (h *handler) saveIngredient(w http.ResponseWriter, r *http.Request) {
 
 const maxPhoto = 2 << 20
 
-// putPhoto stores the body as the dish's photo. The type comes from the bytes, not from the request.
-func (h *handler) putPhoto(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxPhoto+1))
-	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
-		if err != nil {
-			return bad("The photo could not be read.")
-		}
-		if len(body) > maxPhoto {
-			return refusal{http.StatusRequestEntityTooLarge, "photo_too_big", "The photo is over 2 MB. Take it again at a lower size."}
-		}
-		kind := http.DetectContentType(body)
-		if !slices.Contains([]string{"image/png", "image/jpeg", "image/webp"}, kind) {
-			return refusal{http.StatusBadRequest, "bad_photo", "Use a PNG, JPEG or WebP photo."}
-		}
-		id, err := uuid.Parse(r.PathValue("id"))
-		if err != nil {
-			return pgx.ErrNoRows
-		}
-		return tx.QueryRow(r.Context(), `update dish set photo = $3, photo_type = $4 where id = $1 and property_id = $2 returning id`,
-			id, a.PropertyID, body, kind).Scan(&id)
-	}, func() { w.WriteHeader(http.StatusNoContent) })
+// putPhoto stores the body as the photo of a dish or a package. The type comes from the bytes, not from the request.
+func (h *handler) putPhoto(table string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(io.LimitReader(r.Body, maxPhoto+1))
+		h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
+			if err != nil {
+				return bad("The photo could not be read.")
+			}
+			if len(body) > maxPhoto {
+				return refusal{http.StatusRequestEntityTooLarge, "photo_too_big", "The photo is over 2 MB. Take it again at a lower size."}
+			}
+			kind := http.DetectContentType(body)
+			if !slices.Contains([]string{"image/png", "image/jpeg", "image/webp"}, kind) {
+				return refusal{http.StatusBadRequest, "bad_photo", "Use a PNG, JPEG or WebP photo."}
+			}
+			id, err := uuid.Parse(r.PathValue("id"))
+			if err != nil {
+				return pgx.ErrNoRows
+			}
+			return tx.QueryRow(r.Context(), `update `+table+` set photo = $3, photo_type = $4 where id = $1 and property_id = $2 returning id`,
+				id, a.PropertyID, body, kind).Scan(&id)
+		}, func() { w.WriteHeader(http.StatusNoContent) })
+	}
 }
 
-func (h *handler) getPhoto(w http.ResponseWriter, r *http.Request) {
-	var body []byte
-	var kind string
-	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
-		id, err := uuid.Parse(r.PathValue("id"))
-		if err != nil {
-			return pgx.ErrNoRows
-		}
-		return tx.QueryRow(r.Context(), `select photo, photo_type from dish where id = $1 and property_id = $2 and photo is not null`,
-			id, a.PropertyID).Scan(&body, &kind)
-	}, func() {
-		w.Header().Set("Content-Type", kind)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		_, _ = w.Write(body)
-	})
+func (h *handler) getPhoto(table string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var body []byte
+		var kind string
+		h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
+			id, err := uuid.Parse(r.PathValue("id"))
+			if err != nil {
+				return pgx.ErrNoRows
+			}
+			return tx.QueryRow(r.Context(), `select photo, photo_type from `+table+` where id = $1 and property_id = $2 and photo is not null`,
+				id, a.PropertyID).Scan(&body, &kind)
+		}, func() {
+			w.Header().Set("Content-Type", kind)
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			_, _ = w.Write(body)
+		})
+	}
 }
