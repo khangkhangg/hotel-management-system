@@ -3129,6 +3129,7 @@
 	"rooms.startedUsually": "Started {time}, usually {n} min",
 	"rooms.guestStillIn": "Guest still in, leaves by {time}",
 	"rooms.startAnyway": "Start anyway",
+	"rooms.stayover": "Stay-over clean",
 	"rooms.allMineDone": "All your rooms are done",
 	"rooms.allMineDoneNote": "{n} rooms cleaned today. Tell your manager if you can help with more.",
 	"plan.title": "Today's plan",

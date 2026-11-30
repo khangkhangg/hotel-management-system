@@ -31,7 +31,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -334,7 +334,7 @@
 {#snippet mainAction(r: Line, single = false)}{#if !isDesk}
 		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
-			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{:else}
 			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -351,7 +351,7 @@
 					<button type="button" class="peek" onclick={() => open(r)}>
 						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge></span>
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
-						{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
+						{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
 {#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
 {#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn', { time: r.task.leavesBy })}</span>{/if}{#if r.task?.requests}<span class="line">{t('rooms.requests', { what: r.task.requests })}</span>{/if}
@@ -384,7 +384,7 @@
 					{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
 					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}
 					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>
-				{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
+				{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 			{:else if column.id === 'type'}
 				<span class="nowrap">{column.value(r)}</span>
 			{:else if column.id === 'status'}
@@ -458,7 +458,7 @@
 <SidePanel title={t('rooms.roomN', { n: picked?.number ?? '' })} bind:open={panelOpen} onclose={() => (pickedId = null)}>
 	{#snippet meta()}{#if picked}<StatusBadge tone={picked.tone as 'neutral'}>{picked.status === 'Inspect' ? t('inspect.status') : picked.status}</StatusBadge>{/if}{/snippet}
 	{#if picked}
-		<p class="muted">{columns(true).find((c) => c.id === 'type')!.value(picked)}{#if picked.arrival} · {t('rooms.arrivalToday')}{/if}</p>
+		<p class="muted">{columns(true).find((c) => c.id === 'type')!.value(picked)}{#if picked.task?.kind === 'stayover'} · {t('rooms.stayover')}{/if}{#if picked.arrival} · {t('rooms.arrivalToday')}{/if}</p>
 		{#if session.effectiveRole !== 'housekeeping' && inspections.length}
 				<h3 class="other">{t('inspect.todayTitle')}</h3>
 				<ul class="rows plain">
