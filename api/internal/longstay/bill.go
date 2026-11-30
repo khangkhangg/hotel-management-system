@@ -115,7 +115,7 @@ func jobs(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, now time.
 	}
 	// Bills to draft, and drafts to work out again as readings arrive.
 	err = each(`select p.id from billing_period p join reservation r on r.id = p.reservation_id
-		where r.property_id = $1 and r.status in ('confirmed', 'checked_in') and (p.status = 'draft' or p.status = 'upcoming' and p.due_on <= $2::date + $3::int)
+		where r.property_id = $1 and r.status in ('confirmed', 'checked_in', 'checked_out') and (p.status = 'draft' or p.status = 'upcoming' and p.due_on <= $2::date + $3::int)
 		order by p.due_on`, func(tx pgx.Tx, id uuid.UUID) error {
 		if err := Draft(ctx, tx, id); err != nil {
 			return err
