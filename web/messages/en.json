@@ -425,7 +425,7 @@
 	"issues.close": "Mark fixed",
 	"issues.stopTonight": "Stop selling tonight",
 	"issues.stoppedTonight": "Out of sale tonight",
-	"issues.stopped": "Room {room} is out of sale tonight. Closing the problem gives the night back.",
+	"issues.stopped": "Room {room} is out of sale tonight. {type} left tonight {before} to {after}. Closing the problem gives the night back.",
 	"issues.closeTitle": "Mark the problem in room {room} as fixed",
 	"issues.resolution": "What was done",
 	"issues.blockHelp": "Fill in both dates to take the room out of sale for those nights. Leave them empty if it stays in use.",
@@ -3004,5 +3004,7 @@
 	"msgs.sent.status.no_email": "No email yet",
 	"msgs.sent.emptyTitle": "No messages sent yet",
 	"msgs.sent.emptyText": "The first one goes out when a guest books. Check the switches on the Automatic tab.",
-	"msgs.sent.emptyAction": "Open Automatic"
+	"msgs.sent.emptyAction": "Open Automatic",
+	"issues.mineNote": "The problems you reported. Your manager sees the rest.",
+	"rooms.doneToday": "Done today ({n})"
 }

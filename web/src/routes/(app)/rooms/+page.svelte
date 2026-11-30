@@ -210,6 +210,7 @@
 	let foundWhat = $state('');
 	let foundWhere = $state('');
 	let foundValuable = $state(false);
+	let foundPhoto = $state<File | null>(null);
 	function open(r: Line) {
 		pickedId = r.id;
 		panelOpen = true;
@@ -222,6 +223,8 @@
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const split = $derived(splitRooms(rooms, tasks));
+	const openMine = $derived(groups.yours.filter((x) => x.status !== 'done'));
+	const doneMine = $derived(groups.yours.filter((x) => x.status === 'done'));
 	const allLines = $derived([...groups.yours.map(taskLine), ...groups.rest.map(taskLine), ...split.toClean.map(roomLine), ...split.others.map(roomLine)]);
 	const picked = $derived(allLines.find((l) => l.id === pickedId));
 	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id ?? split.toClean.map(roomLine)[0]?.id);
@@ -263,10 +266,13 @@
 	async function logFound(event: SubmitEvent) {
 		event.preventDefault();
 		await run(async () => {
-			await api.post('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
+			if (foundPhoto && foundPhoto.size > maxPhoto) throw new Error(t('lost.photoBig'));
+			const made = await api.post<{ id: string }>('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
+			if (foundPhoto) await api.post(`/api/lost-items/${made.id}/photo`, foundPhoto).catch((e) => toasts.show(t('lost.photoLost', { reason: errorText(e) })));
 			foundOpen = false;
 			foundWhat = foundWhere = '';
 			foundValuable = false;
+			foundPhoto = null;
 		}, t('lost.added'));
 	}
 
@@ -382,10 +388,18 @@
 		</section>
 	{/each}
 {:else if loaded}
-	{#if groups.yours.length}
+	{#if openMine.length}
 		<section class="stack-tight yours" aria-label={t('rooms.mine')}>
-			<h2>{t('rooms.mineCount', { n: groups.yours.length })}</h2>
-			{@render roomTable(groups.yours.map(taskLine), t('rooms.mine'))}
+			<h2>{t('rooms.mineCount', { n: openMine.length })}</h2>
+			{@render roomTable(openMine.map(taskLine), t('rooms.mine'))}
+		</section>
+	{/if}
+	{#if doneMine.length}
+		<section class="stack-tight">
+			<h2>{t('rooms.doneToday', { n: doneMine.length })}</h2>
+			<ul class="rows plain done" aria-label={t('rooms.doneToday', { n: doneMine.length })}>
+				{#each doneMine as x (x.id)}<li><strong>{x.roomNumber}</strong> <span class="muted">{x.roomType}</span></li>{/each}
+			</ul>
 		</section>
 	{/if}
 	{#if groups.rest.length}
@@ -437,6 +451,11 @@
 		<Field label={t('lost.description')} bind:value={foundWhat} />
 		<Field label={t('lost.location')} bind:value={foundWhere} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
+		<div class="file">
+			<label for="found-photo">{t('lost.photo')}</label>
+			<input id="found-photo" type="file" accept="image/*" capture="environment" aria-describedby="found-photo-help" onchange={(e) => (foundPhoto = e.currentTarget.files?.[0] ?? null)} />
+			<span id="found-photo-help" class="muted">{t('lost.photoHelp')}</span>
+		</div>
 		<p class="muted">{t('lost.valuableHint')}</p>
 	</form>
 	{#snippet actions()}
