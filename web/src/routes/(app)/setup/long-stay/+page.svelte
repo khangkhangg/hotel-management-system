@@ -19,6 +19,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import MeterPrices from '#lib/longstay/MeterPrices.svelte';
 
 	type Values = Record<string, any>;
 	type Rules = { pack: string; currency: string; values: Values; defaults: Values; changed: string[] };
@@ -215,6 +216,8 @@
 			</DataTable>
 		</Section>
 	{/each}
+
+	<MeterPrices />
 
 	<Section title={t('longStay.tax.title')} note={t('longStay.tax.unchecked')}>
 		{#snippet actions()}<Button onclick={() => openRule(null)}>{t('longStay.tax.add')}</Button>{/snippet}

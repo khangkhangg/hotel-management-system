@@ -189,7 +189,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 			join payment p on p.id = f2.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
 			where f.property_id = $1 and f2.status = 'pending'`},
 		{"housekeeping_task", `select t.id, rm.number, '', 0::bigint, t.created_at, 'housekeeping', '' from housekeeping_task t
-			join room rm on rm.id = t.room_id where t.property_id = $1 and t.status = 'todo' and t.assigned_to is null and t.date = $2::date`},
+			join room rm on rm.id = t.room_id where t.property_id = $1 and t.status = 'todo' and t.assigned_to is null and t.kind <> 'meter_read' and t.date = $2::date`},
 		{"risky_booking", `select b.reservation_id, g.name, '', r.total, b.created_at, 'manager', '' from booking_risk b
 			join reservation r on r.id = b.reservation_id join guest g on g.id = r.guest_id where b.property_id = $1 and b.status = 'review'`},
 	}

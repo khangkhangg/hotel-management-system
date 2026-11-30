@@ -151,7 +151,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 				coalesce((select left(sr.requests, 140) from stay_registration sr join reservation_room q on q.reservation_id = sr.reservation_id where q.room_id = rm.id and q.active and lower(q.stay) = $2 limit 1), ''), t.note
 			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id join property pr on pr.id = t.property_id
 			 left join lateral (select failed, note from (select passed, failed, note from room_inspection i where i.room_id = rm.id and (i.created_at at time zone pr.time_zone)::date = t.date order by i.created_at desc limit 1) z where not z.passed and t.status <> 'done') si on true
-			 where t.property_id = $1 and t.date = $2 order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)
+			 where t.property_id = $1 and t.date = $2 and t.kind <> 'meter_read' order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)
 		if err != nil {
 			return err
 		}
@@ -209,7 +209,7 @@ func (h *handler) patchTask(w http.ResponseWriter, r *http.Request) {
 	err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var roomID uuid.UUID
 		var before string
-		if err := tx.QueryRow(ctx, `select room_id, status from housekeeping_task where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&roomID, &before); err != nil {
+		if err := tx.QueryRow(ctx, `select room_id, status from housekeeping_task where id = $1 and property_id = $2 and kind <> 'meter_read' for update`, id, a.PropertyID).Scan(&roomID, &before); err != nil {
 			return ErrNotFound
 		}
 		if in.Expected != nil && *in.Expected != before {
