@@ -22,8 +22,21 @@ var (
 
 // EnsureCheckoutTask makes sure the room has an open cleaning task for the day. Calling it again changes nothing.
 func EnsureCheckoutTask(ctx context.Context, tx pgx.Tx, orgID, propertyID, roomID uuid.UUID, date, now time.Time) error {
+	// The guest has left, so the day's open stay-over clean becomes the check-out clean instead of a second card.
+	if _, err := tx.Exec(ctx, `update housekeeping_task set kind = 'checkout_clean' where room_id = $1 and date = $2 and kind = 'stayover' and status <> 'done'
+		and not exists (select 1 from housekeeping_task c where c.room_id = $1 and c.date = $2 and c.kind = 'checkout_clean' and c.status <> 'done')`, roomID, date); err != nil {
+		return err
+	}
 	_, err := tx.Exec(ctx,
 		`insert into housekeeping_task (id, organization_id, property_id, room_id, date, created_at) values ($1, $2, $3, $4, $5, $6)
+		 on conflict (room_id, date, kind) where status <> 'done' do nothing`, ids.New(), orgID, propertyID, roomID, date, now)
+	return err
+}
+
+// EnsureStayoverTask puts an occupied room on the cleaning list for the day. Calling it again changes nothing.
+func EnsureStayoverTask(ctx context.Context, tx pgx.Tx, orgID, propertyID, roomID uuid.UUID, date, now time.Time) error {
+	_, err := tx.Exec(ctx,
+		`insert into housekeeping_task (id, organization_id, property_id, room_id, date, kind, created_at) values ($1, $2, $3, $4, $5, 'stayover', $6)
 		 on conflict (room_id, date, kind) where status <> 'done' do nothing`, ids.New(), orgID, propertyID, roomID, date, now)
 	return err
 }
