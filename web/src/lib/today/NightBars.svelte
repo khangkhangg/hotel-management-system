@@ -5,16 +5,17 @@
 	import Section from '#lib/ui/Section.svelte';
 
 	// The next nights as bars, so gaps are visible. The count is written under each bar, so the bar is never the only way to read it.
-	let { nights, title }: { nights: Night[]; title: string } = $props();
+	let { nights, title, lastYear }: { nights: Night[]; title: string; lastYear?: Night[] } = $props();
 </script>
 
 <Section {title}>
 	<ol class="bars" aria-label={title}>
-		{#each nights as n (n.date)}
+		{#each nights as n, i (n.date)}
 			<li>
 				<span class="bar" aria-hidden="true"><span class="fill" style:block-size="{n.percent}%"></span></span>
 				<span class="count">{t('today.nightCount', { booked: n.booked, total: n.total })}</span>
 				<span class="day">{weekday(n.date)} {Number(n.date.slice(8))}</span>
+				{#if lastYear?.[i]?.total}<span class="day">{t('today.lastYear', { n: lastYear[i].booked })}</span>{/if}
 			</li>
 		{/each}
 	</ol>
