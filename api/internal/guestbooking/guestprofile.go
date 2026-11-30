@@ -29,6 +29,7 @@ func (h *handler) mountGuestProfile(mux *http.ServeMux) {
 	edit := func(f http.HandlerFunc) http.HandlerFunc {
 		return httpx.Wrap(access.Require(h.Deps, access.ReservationsEdit)(f))
 	}
+	mux.HandleFunc("/api/guests/{id}/care-task", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.careTask)}))
 	mux.HandleFunc("/api/guests/{id}/notes", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.addGuestNote)}))
 }
 
