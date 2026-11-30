@@ -215,7 +215,7 @@ func TestATaxStopsAfterTheNightsOfItsRule(t *testing.T) {
 	for _, role := range []string{"housekeeping", "revenue"} {
 		h.w.Member(h.w.OrgA, &h.w.A1, role).Do("PUT", url, &h.prop, `{"on":null}`).Want(t, 403)
 	}
-	h.w.Member(h.w.OrgB, nil, "front_desk").Do("PUT", url, &h.w.B1, `{"on":null}`).Want(t, 404)
+	h.w.Member(h.w.OrgB, &h.w.B1, "front_desk").Do("PUT", url, &h.w.B1, `{"on":null}`).Want(t, 404)
 	nightly := newHotel(t)
 	nightly.desk.Do("PUT", "/api/reservations/"+nightly.reservation()+"/written-agreement", &nightly.prop, `{"on":null}`).Want(t, 404)
 }
