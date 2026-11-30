@@ -19,50 +19,43 @@ func setCountry(t *testing.T, h *hotel, country string) {
 	}))
 }
 
-func TestRegistrationFormFollowsTheHotelCountry(t *testing.T) {
+// A country without a checked pack gets the generic form, so unchecked field lists never refuse a guest.
+func TestRegistrationFormFollowsTheCheckedCountry(t *testing.T) {
 	h := newHotel(t, 1)
 	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
 	keeper := h.w.Member(h.w.OrgA, h.prop, "housekeeping")
 	keeper.Do("GET", "/api/registration/form", h.prop, "").Want(t, 403)
 
-	got := desk.Do("GET", "/api/registration/form", h.prop, "").Want(t, 200, `"country":""`, `"visaType"`, `"other"`).Body
-	if strings.Contains(got, `"required":["entryDate"`) {
-		t.Fatalf("a hotel without a country pack needs no entry date: %s", got)
+	for _, c := range []string{"", "IN", "BR", "MX", "SA", "US"} {
+		if c != "" {
+			setCountry(t, h, c)
+		}
+		got := desk.Do("GET", "/api/registration/form", h.prop, "").Want(t, 200, `"country":""`, `"visaType"`, `"id_card"`).Body
+		if strings.Contains(got, `"documentNumber","entryDate"],"documents"`) {
+			t.Fatalf("%q has no checked pack, so it needs no entry date: %s", c, got)
+		}
 	}
-
-	setCountry(t, h, "BR")
-	got = desk.Do("GET", "/api/registration/form", h.prop, "").Want(t, 200, `"country":"BR"`, `"purposeOfStay"`).Body
-	if strings.Contains(got, `"visaType"`) {
-		t.Fatalf("the Brazil form has no visa fields: %s", got)
-	}
-
-	setCountry(t, h, "XX")
-	desk.Do("GET", "/api/registration/form", h.prop, "").Want(t, 200, `"country":""`, `"visaType"`)
+	setCountry(t, h, "VN")
+	desk.Do("GET", "/api/registration/form", h.prop, "").Want(t, 200, `"country":"VN"`, `"documentNumber","entryDate","portOfEntry"]`)
 }
 
-func TestRegistrationRefusesAFieldTheCountryRequires(t *testing.T) {
+func TestRegistrationRefusesAFieldVietnamRequires(t *testing.T) {
 	h := newHotel(t, 1)
 	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
 	id := stayID(t, h, h.book(t, "hotel", "2026-12-10", "2026-12-12").Code)
-	// VN needs the entry date and the port; IN needs the visa as well; SA the same as IN.
-	for country, drop := range map[string]string{
-		"VN": `"entryDate":"2026-12-09",`, "IN": `"visaType":"DN",`, "SA": `"portOfEntry":"Noi Bai",`,
-	} {
-		setCountry(t, h, country)
-		desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, strings.Replace(reg(""), drop, "", 1)).Want(t, 400, "missing_field")
-		desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, reg("")).Want(t, 200)
-	}
-	// A document the country does not take is refused.
-	setCountry(t, h, "MX")
-	desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, strings.Replace(reg(""), `"passport"`, `"id_card"`, 1)).Want(t, 400, "missing_field")
+	noDate := strings.Replace(reg(""), `"entryDate":"2026-12-09",`, "", 1)
+	setCountry(t, h, "VN")
+	desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, noDate).Want(t, 400, "missing_field")
+	setCountry(t, h, "IN")
+	desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, noDate).Want(t, 200)
 }
 
 func TestOnlineRegistrationAnswersWithTheCountryForm(t *testing.T) {
 	h := newHotel(t, 1)
-	setCountry(t, h, "IN")
+	setCountry(t, h, "VN")
 	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
 	tok := h.link(t, m.Code, "mai@hotel.com")
-	h.w.Anon("GET", "/api/manage/"+tok+"/registration", "").Want(t, 200, `"country":"IN"`, `"visaExpiry"`)
-	h.w.Anon("PUT", "/api/manage/"+tok+"/registration", strings.Replace(reg(""), `"visaExpiry":"2027-01-01",`, "", 1)).Want(t, 400, "missing_field")
+	h.w.Anon("GET", "/api/manage/"+tok+"/registration", "").Want(t, 200, `"country":"VN"`, `"portOfEntry"`)
+	h.w.Anon("PUT", "/api/manage/"+tok+"/registration", strings.Replace(reg(""), `"portOfEntry":"Noi Bai",`, "", 1)).Want(t, 400, "missing_field")
 	h.w.Anon("PUT", "/api/manage/"+tok+"/registration", reg("")).Want(t, 200)
 }

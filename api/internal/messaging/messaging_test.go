@@ -154,6 +154,21 @@ func TestBrazilNeedsPortugueseNotVietnamese(t *testing.T) {
 	}
 }
 
+func TestTheHotelRulesCountryDecidesTheLanguages(t *testing.T) {
+	w, m, _ := setup(t)
+	if err := db.WithOrg(context.Background(), w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), `insert into hotel_rules (property_id, organization_id, country, vat_percent) values ($1, $2, 'US', 0)`, w.A1, w.OrgA)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var l list
+	get(t, m, w, "/api/messages/automatic", &l)
+	if strings.Join(l.Languages, ",") != "en" || l.Country != "US" {
+		t.Fatalf("languages %v of %s", l.Languages, l.Country)
+	}
+}
+
 func TestWhatsAppKeepsTheOldTextUntilApproved(t *testing.T) {
 	w, m, _ := setup(t)
 	id := templateID(t, m, w, "room_ready")

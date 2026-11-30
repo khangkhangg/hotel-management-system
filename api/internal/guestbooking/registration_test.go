@@ -159,4 +159,17 @@ func TestTheCalendarFlagsAForeignGuestWhoHasNotRegistered(t *testing.T) {
 	if f := cal(); f[other.Code] {
 		t.Fatal("a Vietnamese guest needs no registration")
 	}
+	// The flag is Vietnam's rule, so a hotel in another country shows none.
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update guest set country = 'DE'`)
+		return err
+	}))
+	setCountry(t, h, "US")
+	if f := cal(); f[other.Code] {
+		t.Fatal("a US hotel must not apply the Vietnam registration flag")
+	}
+	setCountry(t, h, "VN")
+	if f := cal(); !f[other.Code] {
+		t.Fatal("a Vietnam hotel still flags a foreign guest")
+	}
 }

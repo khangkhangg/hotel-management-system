@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/text/language"
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
@@ -19,9 +20,27 @@ type pack struct {
 	Verified bool   `json:"verified"`
 }
 
-// packs lists the countries a hotel can ask for. Only a verified pack can be chosen, so rules are never guessed.
-// shortcut: Vietnam is the only verified pack, add a country here when its rules are checked.
-var packs = []pack{{"VN", true}, {"IN", false}, {"BR", false}, {"MX", false}, {"SA", false}}
+// Checked says whether the country's legal rules were checked. Features that enforce law apply only then.
+// shortcut: Vietnam is the only checked pack, add a country here when its rules are checked.
+func Checked(country string) bool { return country == "VN" }
+
+func isCountry(code string) bool {
+	r, err := language.ParseRegion(code)
+	// Canonicalize turns old and alias codes such as UK into others, which are refused.
+	return err == nil && r.String() == code && r.IsCountry() && !r.IsPrivateUse() && r.Canonicalize() == r
+}
+
+// packs lists every country, because a hotel can be in any of them.
+var packs = func() (all []pack) {
+	for a := 'A'; a <= 'Z'; a++ {
+		for b := 'A'; b <= 'Z'; b++ {
+			if c := string([]rune{a, b}); isCountry(c) {
+				all = append(all, pack{c, Checked(c)})
+			}
+		}
+	}
+	return all
+}()
 
 type out struct {
 	Country    string `json:"country"`
@@ -71,21 +90,12 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	var known, verified bool
-	for _, p := range packs {
-		if p.Country == in.Country {
-			known, verified = true, p.Verified
-		}
-	}
 	switch {
 	case in.Region != nil && len(strings.TrimSpace(*in.Region)) > 80:
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "A region is 80 characters or fewer.")
 		return
-	case !known || in.VATPercent < 0 || in.VATPercent > 100:
+	case !isCountry(in.Country) || in.VATPercent < 0 || in.VATPercent > 100:
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose a country from the list and a VAT between 0 and 100.")
-		return
-	case !verified:
-		httpx.Error(w, http.StatusUnprocessableEntity, "pack_unverified", "The rules for this country have not been checked yet, so it cannot be chosen.")
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {

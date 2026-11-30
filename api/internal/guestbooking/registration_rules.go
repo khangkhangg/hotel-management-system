@@ -9,6 +9,7 @@ import (
 
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/rules"
 )
 
 // formRules is the registration form of one country: the fields it shows, the ones it needs and the documents it takes.
@@ -26,8 +27,8 @@ var (
 	anyDoc     = []string{"passport", "id_card", "other"}
 )
 
-// countryForms lists what each country's local registration asks beyond the base. A hotel in a country not listed here
-// gets the generic form. shortcut: the field lists are the desk's reading of each country's form, ask a local owner to confirm, then edit this table.
+// countryForms lists what each country's local registration asks beyond the base. A hotel whose country is not listed
+// here, or not checked, gets the generic form. shortcut: the field lists are the desk's reading of each country's form, ask a local owner to confirm, then edit this table.
 var countryForms = map[string]struct {
 	hideVisa bool
 	need     []string
@@ -58,6 +59,10 @@ func rulesFor(country string) formRules {
 func hotelForm(ctx context.Context, tx pgx.Tx, prop any) (formRules, error) {
 	var country string
 	err := tx.QueryRow(ctx, `select coalesce((select country from hotel_rules where property_id = $1), '')`, prop).Scan(&country)
+	// An unchecked field list must never refuse a guest.
+	if !rules.Checked(country) {
+		country = ""
+	}
 	return rulesFor(country), err
 }
 

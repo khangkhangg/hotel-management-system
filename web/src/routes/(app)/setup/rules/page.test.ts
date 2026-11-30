@@ -53,6 +53,18 @@ test('an answered ask opens without answer buttons', async () => {
 	expect(within(panel).getByText('Declined')).toBeInTheDocument();
 });
 
+test('the owner can save a country that is not checked, and the screen says so', async () => {
+	as('owner');
+	get.mockImplementation(async (path: string) => (path === '/api/rules/requests' ? [] : { ...rules, packs: [{ country: 'US', verified: false }, { country: 'VN', verified: true }] }));
+	put.mockReset();
+	put.mockResolvedValue({});
+	render(Page);
+	await fireEvent.change(await screen.findByLabelText('Country'), { target: { value: 'US' } });
+	expect(screen.getByText(/The rules for United States are not checked yet/)).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Save rules' }));
+	expect(put).toHaveBeenCalledWith('/api/rules', { country: 'US', vatPercent: 8 });
+});
+
 test('the owner saves the hotel region with the rules', async () => {
 	as('owner');
 	feed([]);

@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { addDays, api, book, hotelToday, personPage } from './auto-helpers';
 import { stayFromToday } from './journey-checks';
 
-// The registration form follows the hotel's country. The API answer is faked here because a hotel can only
-// choose a country whose pack was checked; the real refusal is a Go test.
+// The registration form follows the hotel's country. The API answer is faked here because only a checked
+// country has its own form; the real refusal is a Go test.
 const all = ['fullName', 'dateOfBirth', 'sex', 'nationality', 'documentType', 'documentNumber', 'documentExpiry', 'visaType', 'visaExpiry', 'entryDate', 'portOfEntry', 'purposeOfStay', 'arrivalTime', 'requests', 'signedName', 'documentPhoto'];
 const base = ['fullName', 'dateOfBirth', 'sex', 'nationality', 'documentType', 'documentNumber'];
 const india = { country: 'IN', fields: all, required: [...base, 'visaType', 'visaExpiry', 'entryDate', 'portOfEntry', 'purposeOfStay'], documents: ['passport', 'other'] };
