@@ -250,3 +250,16 @@ func TestAcceptNeedsABody(t *testing.T) {
 	w := newWorld(t)
 	w.do(nil, "POST", "/api/invites/whatever/accept", nil, "").want(t, 400)
 }
+
+func TestADeadInviteLinkSaysWhyAndWhoInvited(t *testing.T) {
+	w := newWorld(t)
+	mgr := w.member("daniel@hotel.com", w.orgA, ptr(w.a1), "manager")
+	w.invite(mgr, ptr(w.a1), "new@hotel.com", "front_desk").want(t, 201)
+	used := w.lastLinkToken()
+	w.accept(used, "Lan Vo", goodPassword).want(t, 200)
+	w.do(nil, "GET", "/api/invites/"+used, nil, "").want(t, 404, "invite_used", "You already joined.")
+	w.invite(mgr, ptr(w.a1), "late@hotel.com", "front_desk").want(t, 201)
+	late := w.lastLinkToken()
+	w.advance(8 * 24 * time.Hour)
+	w.do(nil, "GET", "/api/invites/"+late, nil, "").want(t, 404, "invite_expired", "This invite has expired. Ask ", " for a new one.")
+}

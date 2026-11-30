@@ -191,7 +191,7 @@ func (h *handler) previewInvite(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, errInviteGone):
-		notFound(w)
+		h.deadInvite(w, r, token)
 	case err != nil:
 		httpx.InternalError(w, err)
 	default:
@@ -349,5 +349,35 @@ func (h *handler) revokeInvite(w http.ResponseWriter, r *http.Request) {
 		httpx.InternalError(w, err)
 	default:
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// deadInvite tells the holder of a used or expired link what happened. A revoked or unknown link says nothing.
+func (h *handler) deadInvite(w http.ResponseWriter, r *http.Request, token string) {
+	var used bool
+	var inviter string
+	err := db.WithInvite(r.Context(), h.Pool, hashOf(token), func(tx pgx.Tx) error {
+		var org uuid.UUID
+		var by *uuid.UUID
+		if err := tx.QueryRow(r.Context(), `select organization_id, invited_by, accepted_at is not null from invite where token_hash = $1`, hashOf(token)).Scan(&org, &by, &used); err != nil {
+			return err
+		}
+		if err := setOrg(r.Context(), tx, org); err != nil || by == nil {
+			return err
+		}
+		return tx.QueryRow(r.Context(), `select name from app_user where id = $1`, *by).Scan(&inviter)
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		notFound(w)
+	case err != nil:
+		httpx.InternalError(w, err)
+	case used:
+		httpx.Error(w, http.StatusNotFound, "invite_used", "You already joined.")
+	default:
+		if inviter == "" {
+			inviter = "your manager"
+		}
+		httpx.Error(w, http.StatusNotFound, "invite_expired", "This invite has expired. Ask "+inviter+" for a new one.")
 	}
 }
