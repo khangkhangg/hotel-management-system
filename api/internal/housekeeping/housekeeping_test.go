@@ -85,7 +85,8 @@ type task struct {
 	StartedAt    string
 	UsualMinutes int
 	Occupied     bool
-	SentBack     *struct {
+	LeavesBy     string
+	SentBack    *struct {
 		Items []string
 		Note  string
 	}
@@ -335,7 +336,7 @@ func TestATaskSaysWhenTheGuestIsStillInTheRoomAndHowLongItUsuallyTakes(t *testin
 	var got []task
 	must(t, json.Unmarshal([]byte(h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-24", &h.prop, "").Want(t, 200).Body), &got))
 	for _, x := range got {
-		if x.Occupied != (x.RoomNumber == "101") || x.UsualMinutes != 38 {
+		if x.Occupied != (x.RoomNumber == "101") || x.UsualMinutes != 38 || x.LeavesBy != "12:00" {
 			t.Fatalf("%+v", got)
 		}
 	}

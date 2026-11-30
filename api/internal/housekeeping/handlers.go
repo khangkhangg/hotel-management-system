@@ -127,6 +127,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		ArrivalToday   bool       `json:"arrivalToday"`
 		DepartureToday bool       `json:"departureToday"`
 		Occupied       bool       `json:"occupied"` // the guest who leaves today is still in the room
+		LeavesBy       string     `json:"leavesBy"` // the hotel's check-out time
 		StartedAt      *time.Time `json:"startedAt"`
 		UsualMinutes   int        `json:"usualMinutes"` // median of finished cleanings of this room type, 0 when none was timed
 		SentBack       *sentBack  `json:"sentBack"`
@@ -146,7 +147,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 			        (select coalesce(round(percentile_cont(0.5) within group (order by extract(epoch from d.done_at - d.started_at) / 60)), 0)::int
 			           from housekeeping_task d join room dr on dr.id = d.room_id
 			          where d.property_id = t.property_id and dr.room_type_id = rm.room_type_id and d.status = 'done' and d.started_at is not null and d.done_at is not null),
-			        si.failed, coalesce(si.note, ''), t.extra_minutes,
+			        si.failed, coalesce(si.note, ''), t.extra_minutes, to_char(pr.checkout_cutoff, 'HH24:MI'),
 				coalesce((select left(sr.requests, 140) from stay_registration sr join reservation_room q on q.reservation_id = sr.reservation_id where q.room_id = rm.id and q.active and lower(q.stay) = $2 limit 1), ''), t.note
 			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id join property pr on pr.id = t.property_id
 			 left join lateral (select failed, note from (select passed, failed, note from room_inspection i where i.room_id = rm.id and (i.created_at at time zone pr.time_zone)::date = t.date order by i.created_at desc limit 1) z where not z.passed and t.status <> 'done') si on true
@@ -159,7 +160,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 			var x row
 			var failed []string
 			var note string
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note, &x.ExtraMinutes, &x.Requests, &x.CareNote); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note, &x.ExtraMinutes, &x.LeavesBy, &x.Requests, &x.CareNote); err != nil {
 				return err
 			}
 			if failed != nil {

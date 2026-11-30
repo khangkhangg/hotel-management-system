@@ -30,7 +30,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; occupied: boolean; sentBack: { items: string[]; note: string } | null; careNote?: string };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -352,7 +352,7 @@
 						{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
 {#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
-{#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn')}</span>{/if}{#if r.task?.requests}<span class="line">{t('rooms.requests', { what: r.task.requests })}</span>{/if}
+{#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn', { time: r.task.leavesBy })}</span>{/if}{#if r.task?.requests}<span class="line">{t('rooms.requests', { what: r.task.requests })}</span>{/if}
 {#if r.arrival}<span class="line due">{t('rooms.arrivalToday')}</span>{:else if holdOf(r.roomId)}<span class="line due">{holdWord(holdOf(r.roomId))}</span>{/if}
 					</button>
 					<div class="foot">{@render mainAction(r, true)}</div>

@@ -3064,7 +3064,7 @@
 	"rooms.sentBack": "Sent back: {items}",
 	"rooms.started": "Started {time}",
 	"rooms.startedUsually": "Started {time}, usually {n} min",
-	"rooms.guestStillIn": "Guest still in the room",
+	"rooms.guestStillIn": "Guest still in, leaves by {time}",
 	"rooms.startAnyway": "Start anyway",
 	"rooms.allMineDone": "All your rooms are done",
 	"rooms.allMineDoneNote": "{n} rooms cleaned today. Tell your manager if you can help with more.",
