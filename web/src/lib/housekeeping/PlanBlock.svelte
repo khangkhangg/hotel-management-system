@@ -14,6 +14,15 @@
 	const risk = $derived(atRisk(plan));
 	const names = $derived(plan.lanes.map((l) => l.name).join(', '));
 
+	async function back(id: string) {
+		try {
+			await api.delete(`/api/team/sick/${id}`);
+			onchange();
+		} catch (e) {
+			toasts.show(errorText(e));
+		}
+	}
+
 	async function apply() {
 		busy = true;
 		try {
@@ -41,10 +50,21 @@
 				<StatusBadge tone="danger">{t('plan.risk', { n: risk.length })}</StatusBadge>
 				{#each risk as r (r.roomId)}
 					<span>{t('plan.riskLine', { room: r.number, arrival: r.arrival, ready: r.readyBy, late: r.lateMinutes })}</span>
+					{#if r.guestIn}<StatusBadge tone="warning">{t('plan.guestIn', { room: r.number })}</StatusBadge>{/if}
 				{/each}
 			</div>
 		{:else if plan.lanes.length}
 			<p class="muted">{t('plan.noRisk')}</p>
+		{/if}
+		{#if plan.off.length || plan.atLimit.length}
+			<ul class="notes">
+				{#each plan.off as o (o.id)}
+					<li>{t('plan.off', { name: o.name, from: o.from })} <Button variant="quiet" onclick={() => back(o.id)}>{t('plan.backAtWork')}<span class="visually-hidden"> {o.name}</span></Button></li>
+				{/each}
+				{#each plan.atLimit as l (l.name)}
+					<li>{t('plan.atLimit', { name: l.name, hours: l.hours, limit: l.limit })}</li>
+				{/each}
+			</ul>
 		{/if}
 		<ul class="lanes">
 			{#each plan.lanes as l (l.id)}
@@ -64,6 +84,7 @@
 <style>
 	p { margin: 0; }
 	.muted { color: var(--color-text-muted); }
+	.notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-related); }
 	.risk { display: flex; flex-wrap: wrap; gap: var(--gap-related); align-items: center; }
 	.lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap-related); }
 	.lanes li { display: flex; flex-wrap: wrap; gap: var(--gap-related); align-items: baseline; }

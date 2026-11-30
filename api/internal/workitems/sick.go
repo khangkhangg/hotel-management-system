@@ -19,6 +19,7 @@ import (
 const defaultWeekMinutes = 2880
 
 type planOff struct {
+	ID   uuid.UUID `json:"id"`
 	Name string `json:"name"`
 	From string `json:"from"`
 }
@@ -47,7 +48,7 @@ func staffToday(ctx context.Context, tx pgx.Tx, property uuid.UUID, l *loaded, t
 			return team, off, limits, err
 		}
 		sick[id] = from
-		off = append(off, planOff{Name: name, From: fmt.Sprintf("%02d:%02d", from/60, from%60)})
+		off = append(off, planOff{ID: id, Name: name, From: fmt.Sprintf("%02d:%02d", from/60, from%60)})
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

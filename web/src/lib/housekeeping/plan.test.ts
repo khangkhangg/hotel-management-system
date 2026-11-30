@@ -5,7 +5,7 @@ const room = (number: string, lateMinutes: number) => ({ roomId: 'id' + number, 
 
 test('rooms at risk are the late ones from every lane, latest first, with the cleaner', () => {
 	const plan: Plan = {
-		asOf: '11:05', applied: false, noCleaner: [],
+		asOf: '11:05', applied: false, noCleaner: [], off: [], atLimit: [],
 		lanes: [
 			{ id: 'a', name: 'Tuan Le', minutes: 60, finishes: '13:00', rooms: [room('205', 2), room('203', 0)] },
 			{ id: 'b', name: 'Hoa Dang', minutes: 30, finishes: '12:30', rooms: [room('112', 20)] }

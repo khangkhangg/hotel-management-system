@@ -39,7 +39,7 @@ describe('more', () => {
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
-		expect(more('front_desk')).toEqual(['Money', 'Issues', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
+		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
 		expect(more('revenue')).toEqual(['Today', 'Setup', 'My shift']);
 		expect(more('housekeeping')).toEqual(['Your rooms', 'My shift']);
 	});
@@ -143,6 +143,7 @@ describe('tabs', () => {
 		expect(allowed('front_desk', '/money/payouts')).toBe(false);
 		expect(allowed('front_desk', '/money/reports')).toBe(false);
 		expect(allowed('front_desk', '/money/end-of-day')).toBe(true);
+		expect(allowed('front_desk', '/rooms')).toBe(true); // read only: inspections and the cleaning state
 		expect(allowed('revenue', '/money/payments')).toBe(false);
 		expect(allowed('manager', '/setup/booking-site')).toBe(false);
 		expect(allowed('manager', '/setup/branding')).toBe(false);
