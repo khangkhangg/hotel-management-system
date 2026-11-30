@@ -59,13 +59,33 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	pool, cleanup, err := testdb.Create(ctx)
-	if err != nil {
-		log.Fatal(err)
+	// KEEP_DB=<name> runs a permanent server on a named database that is seeded once and never dropped.
+	var (
+		pool          *pgxpool.Pool
+		org, property uuid.UUID
+		err           error
+	)
+	if keep := os.Getenv("KEEP_DB"); keep != "" {
+		var created bool
+		if pool, created, err = testdb.Open(ctx, keep); err != nil {
+			log.Fatal(err)
+		}
+		defer pool.Close()
+		if created {
+			org, property = seed(ctx, pool)
+			seedHotel(ctx, pool, org, property)
+		} else if org, property, err = testdb.IDs(ctx, keep); err != nil {
+			log.Fatal(err)
+		}
+	} else {
+		var cleanup func()
+		if pool, cleanup, err = testdb.Create(ctx); err != nil {
+			log.Fatal(err)
+		}
+		defer cleanup()
+		org, property = seed(ctx, pool)
+		seedHotel(ctx, pool, org, property)
 	}
-	defer cleanup()
-	org, property := seed(ctx, pool)
-	seedHotel(ctx, pool, org, property)
 	if err := alerts.Run(ctx, pool, time.Now()); err != nil {
 		log.Fatal(err)
 	}

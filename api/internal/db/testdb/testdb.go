@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -102,4 +104,58 @@ func Create(ctx context.Context) (pool *pgxpool.Pool, cleanup func(), err error)
 		return fail(err)
 	}
 	return pool, func() { pool.Close(); drop() }, nil
+}
+
+var nameRE = regexp.MustCompile(`^[a-z][a-z0-9_]{2,40}$`)
+
+// Open connects to the named database and creates and migrates it when missing. It is never dropped,
+// so a permanent local server keeps its data. created reports a database that was just made.
+func Open(ctx context.Context, name string) (pool *pgxpool.Pool, created bool, err error) {
+	if !nameRE.MatchString(name) {
+		return nil, false, fmt.Errorf("bad database name %q", name)
+	}
+	admin, err := pgx.Connect(ctx, adminURL("postgres"))
+	if err != nil {
+		return nil, false, fmt.Errorf("cannot connect to PostgreSQL (set PGHOST, PGPORT, PGUSER, PGPASSWORD): %w", err)
+	}
+	defer admin.Close(ctx)
+	if _, err = admin.Exec(ctx, `select pg_advisory_lock(7301)`); err != nil {
+		return nil, false, err
+	}
+	defer admin.Exec(ctx, `select pg_advisory_unlock(7301)`)
+	for _, role := range []string{"migrator", "app"} {
+		if _, err = admin.Exec(ctx, fmt.Sprintf(`do $$ begin if not exists (select from pg_roles where rolname = '%[1]s') then create role %[1]s login password '%[2]s'; end if; end $$`, role, rolePassword)); err != nil {
+			return nil, false, err
+		}
+	}
+	var exists bool
+	if err = admin.QueryRow(ctx, `select exists (select from pg_database where datname = $1)`, name).Scan(&exists); err != nil {
+		return nil, false, err
+	}
+	if !exists {
+		if _, err = admin.Exec(ctx, fmt.Sprintf(`create database %s owner migrator`, name)); err != nil {
+			return nil, false, err
+		}
+	}
+	if err = db.Migrate(ctx, roleURL("migrator", name)); err != nil {
+		return nil, false, err
+	}
+	cfg, err := pgxpool.ParseConfig(roleURL("app", name))
+	if err != nil {
+		return nil, false, err
+	}
+	cfg.MaxConns = 8
+	pool, err = pgxpool.NewWithConfig(ctx, cfg)
+	return pool, !exists, err
+}
+
+// IDs returns the first organization and property of a seeded database, read as the superuser so row security does not hide them.
+func IDs(ctx context.Context, name string) (org, property uuid.UUID, err error) {
+	c, err := pgx.Connect(ctx, adminURL(name))
+	if err != nil {
+		return
+	}
+	defer c.Close(ctx)
+	err = c.QueryRow(ctx, `select organization_id, id from property order by created_at limit 1`).Scan(&org, &property)
+	return
 }
