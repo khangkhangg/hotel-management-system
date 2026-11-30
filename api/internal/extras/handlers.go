@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 )
 
 type handler struct{ httpx.Deps }
@@ -72,7 +73,7 @@ func (in *extraIn) valid() bool {
 	in.Name = strings.TrimSpace(in.Name)
 	return in.Name != "" && len(in.Name) <= 100 && in.Price >= 1 && in.Price <= 1e9 && in.Cost >= 0 && in.Cost <= 1e9 &&
 		(in.Kind == "service" || in.Kind == "tour" || in.Kind == "product") &&
-		(in.Unit == "each" || in.Unit == "per_night" || in.Unit == "per_person" || in.Unit == "per_person_night")
+		(in.Unit == "each" || in.Unit == "per_night" || in.Unit == "per_person" || in.Unit == "per_person_night" || in.Unit == "per_month")
 }
 
 func notFound(w http.ResponseWriter) {
@@ -298,6 +299,18 @@ func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID
 	}
 	if !p.Sold {
 		return uuid.Nil, folio.ErrBad
+	}
+	// A monthly extra goes on each bill of a long stay, and only the desk may start one.
+	if p.Unit == "per_month" {
+		if by == uuid.Nil || quantity < 1 || quantity > 1000 {
+			return uuid.Nil, folio.ErrBad
+		}
+		id, err := longstay.AddCharge(ctx, tx, org, prop, reservation, longstay.Charge{ExtraID: &extra, Description: p.Name,
+			Quantity: quantity, Price: p.Price, Cost: p.Cost, CommissionBP: p.CommissionBP}, now)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = folio.ErrBad
+		}
+		return id, err
 	}
 	quantity = s.scale(p.Unit, quantity)
 	if quantity > 1000 {

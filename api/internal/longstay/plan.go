@@ -43,17 +43,25 @@ func NightPrices(rent int64, arrival, departure time.Time, partPeriod string) []
 	return out
 }
 
+// MonthlyLine is a monthly extra of an itemized plan. Required ones are charged to every stay.
+type MonthlyLine struct {
+	Name     string `json:"name"`
+	Price    int64  `json:"price"`
+	Optional bool   `json:"optional"`
+}
+
 // PlanTerms is what one long stay plan sets for itself. The rest comes from the hotel rules.
 type PlanTerms struct {
-	Model          string `json:"model"` // all_in, or mini_apartment for itemized bills
-	MonthlyRent    int64  `json:"monthlyRent"`
-	Deposit        int64  `json:"deposit"`
-	DepositMonths  int    `json:"depositMonths"`
-	CleaningFee    int64  `json:"cleaningFee"`
-	CleanEveryDays int    `json:"cleanEveryDays"`
-	CleanVisit     int64  `json:"cleanVisitPrice"`
-	DueDays        int    `json:"dueDays"`
-	Includes       string `json:"includes"`
+	Model          string        `json:"model"` // all_in, or mini_apartment for itemized bills
+	MonthlyRent    int64         `json:"monthlyRent"`
+	Deposit        int64         `json:"deposit"`
+	DepositMonths  int           `json:"depositMonths"`
+	CleaningFee    int64         `json:"cleaningFee"`
+	CleanEveryDays int           `json:"cleanEveryDays"`
+	CleanVisit     int64         `json:"cleanVisitPrice"`
+	DueDays        int           `json:"dueDays"`
+	Includes       string        `json:"includes"`
+	MonthlyExtras  []MonthlyLine `json:"monthlyExtras"` // for itemized bills
 }
 
 type planIn struct {
@@ -67,7 +75,10 @@ func (p *planIn) valid() bool {
 	money := func(v ...int64) bool {
 		return !slices.ContainsFunc(v, func(n int64) bool { return n < 0 || n > maxMoney })
 	}
-	return p.Name != "" && len(p.Name) <= 120 && len(p.Includes) <= 500 &&
+	return p.Name != "" && len(p.Name) <= 120 && len(p.Includes) <= 500 && len(p.MonthlyExtras) <= 20 &&
+		!slices.ContainsFunc(p.MonthlyExtras, func(l MonthlyLine) bool {
+			return strings.TrimSpace(l.Name) == "" || len(l.Name) > 100 || l.Price < 1 || l.Price > maxMoney
+		}) &&
 		(p.Model == "all_in" || p.Model == "mini_apartment") &&
 		p.MonthlyRent >= minRent && money(p.MonthlyRent, p.Deposit, p.CleaningFee, p.CleanVisit) &&
 		p.DepositMonths >= 0 && p.DepositMonths <= 12 && (p.Deposit == 0 || p.DepositMonths == 0) &&
@@ -95,9 +106,9 @@ func (h *handler) getPlan(w http.ResponseWriter, r *http.Request) {
 				return pgx.ErrNoRows
 			}
 			t := &out.PlanTerms
-			if err := tx.QueryRow(r.Context(), `select p.id::text, p.room_type_id::text, p.name, l.model, l.monthly_rent, l.deposit, l.deposit_months, l.cleaning_fee, l.clean_every_days, l.clean_visit_price, l.due_days, l.includes
+			if err := tx.QueryRow(r.Context(), `select p.id::text, p.room_type_id::text, p.name, l.model, l.monthly_rent, l.deposit, l.deposit_months, l.cleaning_fee, l.clean_every_days, l.clean_visit_price, l.due_days, l.includes, l.monthly_extras
 				from long_stay_plan l join rate_plan p on p.id = l.rate_plan_id where p.id = $1 and p.property_id = $2`, plan, a.PropertyID).
-				Scan(&out.RatePlanID, &out.RoomTypeID, &out.Name, &t.Model, &t.MonthlyRent, &t.Deposit, &t.DepositMonths, &t.CleaningFee, &t.CleanEveryDays, &t.CleanVisit, &t.DueDays, &t.Includes); err != nil {
+				Scan(&out.RatePlanID, &out.RoomTypeID, &out.Name, &t.Model, &t.MonthlyRent, &t.Deposit, &t.DepositMonths, &t.CleaningFee, &t.CleanEveryDays, &t.CleanVisit, &t.DueDays, &t.Includes, &t.MonthlyExtras); err != nil {
 				return err
 			}
 		}
@@ -161,11 +172,11 @@ func (h *handler) putPlan(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() == 0 {
 			return missing
 		}
-		if _, err := tx.Exec(ctx, `insert into long_stay_plan (rate_plan_id, organization_id, model, monthly_rent, deposit, deposit_months, cleaning_fee, clean_every_days, clean_visit_price, due_days, includes)
-			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		if _, err := tx.Exec(ctx, `insert into long_stay_plan (rate_plan_id, organization_id, model, monthly_rent, deposit, deposit_months, cleaning_fee, clean_every_days, clean_visit_price, due_days, includes, monthly_extras)
+			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce($12, '[]'::jsonb))
 			on conflict (rate_plan_id) do update set model = excluded.model, monthly_rent = excluded.monthly_rent, deposit = excluded.deposit, deposit_months = excluded.deposit_months,
-				cleaning_fee = excluded.cleaning_fee, clean_every_days = excluded.clean_every_days, clean_visit_price = excluded.clean_visit_price, due_days = excluded.due_days, includes = excluded.includes`,
-			id, a.OrgID, in.Model, in.MonthlyRent, in.Deposit, in.DepositMonths, in.CleaningFee, in.CleanEveryDays, in.CleanVisit, in.DueDays, in.Includes); err != nil {
+				cleaning_fee = excluded.cleaning_fee, clean_every_days = excluded.clean_every_days, clean_visit_price = excluded.clean_visit_price, due_days = excluded.due_days, includes = excluded.includes, monthly_extras = excluded.monthly_extras`,
+			id, a.OrgID, in.Model, in.MonthlyRent, in.Deposit, in.DepositMonths, in.CleaningFee, in.CleanEveryDays, in.CleanVisit, in.DueDays, in.Includes, in.MonthlyExtras); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "long_stay_plan.saved", TargetType: "rate_plan", TargetID: id, TargetLabel: in.Name, After: in})
@@ -220,5 +231,12 @@ func Book(ctx context.Context, tx pgx.Tx, propertyID, reservationID, ratePlanID 
 			case when deposit_months > 0 then deposit_months * monthly_rent else deposit end, $6, $7, $8, $9, clean_every_days, clean_visit_price, includes
 		from long_stay_plan where rate_plan_id = $2`,
 		reservationID, ratePlanID, rules.PartPeriodPrice, rules.MinNights, rules.MaxNights, rules.NoticeDays, rules.GraceDays, rules.LateFeeFlat, rules.LateFeePercent)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `insert into recurring_charge (id, organization_id, reservation_id, description, quantity, unit_price)
+		select gen_random_uuid(), p.organization_id, $1, e->>'name', 1, (e->>'price')::bigint
+		from long_stay_plan p, jsonb_array_elements(p.monthly_extras) e
+		where p.rate_plan_id = $2 and p.model = 'mini_apartment' and not (e->>'optional')::boolean`, reservationID, ratePlanID)
 	return err
 }

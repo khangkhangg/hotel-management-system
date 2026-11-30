@@ -131,6 +131,9 @@ var matrix = []route{
 	// extras: the catalog is for the people who sell them as well as those who manage them
 	{"POST", "/api/extras", []access.Permission{access.ExtrasManage}},
 	{"POST", "/api/reservations/" + nobody + "/extras", []access.Permission{access.ReservationsEdit, access.PaymentsTake}},
+	{"GET", "/api/reservations/" + nobody + "/recurring-charges", []access.Permission{access.ReservationsView}},
+	{"POST", "/api/reservations/" + nobody + "/recurring-charges", []access.Permission{access.PaymentsTake}},
+	{"DELETE", "/api/reservations/" + nobody + "/recurring-charges/" + nobody, []access.Permission{access.PaymentsTake}},
 }
 
 func TestEveryRoleIsAllowedOrRefusedOnEachRouteExactlyAsThePermissionTableSays(t *testing.T) {

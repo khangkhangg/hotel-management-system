@@ -339,6 +339,9 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		// the same price the desk charges a stay that came through the hotel's own page
 		list, err := extras.ListFor(ctx, tx, prop, "website", false, false)
 		for _, x := range list {
+			if x.Unit == "per_month" { // the desk starts these on a long stay
+				continue
+			}
 			out.Extras = append(out.Extras, extraOut{ID: x.ID, Name: x.Name, Kind: x.Kind, Unit: x.Unit, Price: x.Price})
 		}
 		return err

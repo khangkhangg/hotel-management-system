@@ -9,6 +9,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Card from '#lib/ui/Card.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
@@ -19,7 +20,8 @@
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	type Terms = { model: string; monthlyRent: number; deposit: number; depositMonths: number; cleaningFee: number; cleanEveryDays: number; cleanVisitPrice: number; dueDays: number; includes: string };
+	type Terms = { model: string; monthlyRent: number; deposit: number; depositMonths: number; cleaningFee: number; cleanEveryDays: number; cleanVisitPrice: number; dueDays: number; includes: string; monthlyExtras?: Line[] | null };
+	type Line = { name: string; price: number; optional: boolean };
 	type Rules = { minNights: number; maxNights: number; noticeDays: number; graceDays: number; lateFeeFlat: number; lateFeePercent: number; freeCancelDays: number; lateCancelCost: string };
 	type Plan = Terms & { ratePlanId: string; roomTypeId: string; name: string; currency: string; defaults: Record<string, Terms>; rules: Rules };
 
@@ -34,7 +36,7 @@
 	let busy = $state(false);
 
 	// Money and numbers stay as typed until Save.
-	let form = $state({ name: '', roomType: '', model: 'all_in', rent: '', depositKind: 'amount', deposit: '', months: '', cleaningFee: '', cleaning: 'every', everyDays: '', visit: '', dueDays: '', includes: '' });
+	let form = $state({ name: '', roomType: '', model: 'all_in', rent: '', depositKind: 'amount', deposit: '', months: '', cleaningFee: '', cleaning: 'every', everyDays: '', visit: '', dueDays: '', includes: '', lines: [] as { name: string; price: string; optional: boolean }[] });
 	let saved = '';
 	const dirty = () => plan !== null && JSON.stringify(form) !== saved;
 
@@ -64,7 +66,8 @@
 				model: isNew ? 'all_in' : p.model,
 				rent: isNew ? '' : plainAmount(p.monthlyRent, p.currency),
 				includes: isNew ? '' : p.includes,
-				...termsFields(isNew ? p.defaults.all_in : p)
+				...termsFields(isNew ? p.defaults.all_in : p),
+				lines: (p.monthlyExtras ?? []).map((l) => ({ ...l, price: amount(l.price) }))
 			};
 			saved = JSON.stringify(form);
 		} catch (e) {
@@ -104,11 +107,14 @@
 			cleaningFee: money(form.cleaningFee),
 			cleanEveryDays: form.cleaning === 'every' ? whole(form.everyDays, 90) : 0,
 			cleanVisitPrice: form.cleaning === 'request' ? money(form.visit) : 0,
-			dueDays: whole(form.dueDays, 28)
+			dueDays: whole(form.dueDays, 28),
+			monthlyExtras: form.lines.every((l) => l.name.trim() && money(l.price))
+				? form.lines.map((l) => ({ name: l.name.trim(), price: money(l.price)!, optional: l.optional }))
+				: null
 		};
 	});
 	const why = $derived(
-		!form.name.trim() ? 'name' : !form.roomType ? 'roomType' : !terms || (terms.monthlyRent ?? 0) < 900 ? 'rent' : Object.values(terms).includes(null) ? 'numbers' : ''
+		!form.name.trim() ? 'name' : !form.roomType ? 'roomType' : !terms || (terms.monthlyRent ?? 0) < 900 ? 'rent' : !terms.monthlyExtras ? 'lines' : Object.values(terms).includes(null) ? 'numbers' : ''
 	);
 
 	// A term differs from the pack when its saved value would.
@@ -132,7 +138,8 @@
 			line = t('longStayPlan.card.itemized', values) + (nightly ? t('longStayPlan.card.against', values) : '');
 		}
 		const deposit = terms.depositMonths ? terms.depositMonths * rent : (terms.deposit ?? 0);
-		return { line, deposit: deposit ? t('longStayPlan.card.deposit', { amount: price(deposit) }) : '' };
+		const required = form.model === 'mini_apartment' ? (terms.monthlyExtras ?? []).filter((l) => !l.optional).reduce((sum, l) => sum + l.price, 0) : 0;
+		return { line, extras: required ? t('longStayPlan.card.extras', { amount: price(rent + required) }) : '', deposit: deposit ? t('longStayPlan.card.deposit', { amount: price(deposit) }) : '' };
 	});
 
 	const rulesLine = $derived.by(() => {
@@ -238,6 +245,23 @@
 				</div>
 			</Section>
 
+			{#if form.model === 'mini_apartment' || form.lines.length}
+			<Section title={t('longStayPlan.lines')}>
+				{#if form.model === 'all_in'}<p class="pack">{t('longStayPlan.linesUnused')}</p>{/if}
+				{#each form.lines as line, i (line)}
+					<FormGrid>
+						<Field label={t('longStayPlan.line.name', { n: i + 1 })} bind:value={line.name} />
+						<Field label={t('longStayPlan.line.price', { n: i + 1, currency: plan.currency })} inputmode="decimal" bind:value={line.price} />
+						<Checkbox label={t('longStayPlan.line.optional', { n: i + 1 })} bind:checked={line.optional} />
+						<div><Button variant="quiet" onclick={() => form.lines.splice(i, 1)}>{t('longStayPlan.line.remove', { n: i + 1 })}</Button></div>
+					</FormGrid>
+				{/each}
+				{#if form.model === 'mini_apartment'}
+					<div><Button variant="secondary" icon="plus" disabled={form.lines.length >= 20} onclick={() => form.lines.push({ name: '', price: '', optional: false })}>{t('longStayPlan.line.add')}</Button></div>
+				{/if}
+			</Section>
+			{/if}
+
 			<Section title={t('longStayPlan.terms')} note={t('longStayPlan.billing')}>
 				<FormGrid>
 					<div class="term">
@@ -255,6 +279,7 @@
 				<h2>{t('longStayPlan.card.title')}</h2>
 				{#if card}
 					<p>{card.line}</p>
+					{#if card.extras}<p>{card.extras}</p>{/if}
 					{#if card.deposit}<p class="pack">{card.deposit}</p>{/if}
 				{:else}
 					<p class="pack">{t('longStayPlan.card.empty')}</p>

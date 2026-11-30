@@ -80,6 +80,10 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 		if err := drop(); err != nil {
 			return err
 		}
+		// Months that were not issued charge nothing monthly.
+		if _, err := tx.Exec(ctx, `delete from folio_line where recurring_charge_id is not null and billing_period_id in (select id from billing_period where reservation_id = $1 and status <> 'issued')`, reservationID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `update billing_period set status = 'void' where reservation_id = $1 and status <> 'issued'`, reservationID); err != nil {
 			return err
 		}

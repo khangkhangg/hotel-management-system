@@ -262,8 +262,8 @@ func syncLong(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid
 	if _, err := tx.Exec(ctx, `update billing_period set status = 'void' where reservation_id = $1 and status in ('upcoming', 'draft') and seq <> all($2)`, reservationID, used); err != nil {
 		return err
 	}
-	// A dropped month gives its meter lines back, so the bill that now covers them can take them.
-	if _, err := tx.Exec(ctx, `delete from folio_line where meter_reading_id is not null and billing_period_id in (select id from billing_period where reservation_id = $1 and status = 'void')`, reservationID); err != nil {
+	// A dropped month gives its meter and monthly lines back, so the bill that now covers them can take them.
+	if _, err := tx.Exec(ctx, `delete from folio_line where (meter_reading_id is not null or recurring_charge_id is not null) and billing_period_id in (select id from billing_period where reservation_id = $1 and status = 'void')`, reservationID); err != nil {
 		return err
 	}
 
