@@ -2,7 +2,8 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
-	import type { Dish, Package } from '#lib/meals/dishes.ts';
+	import type { Dish, Offer, OfferPlan, Package } from '#lib/meals/dishes.ts';
+	import OfferEditor from '#lib/meals/OfferEditor.svelte';
 	import PackageEditor from '#lib/meals/PackageEditor.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import { session } from '#lib/session.svelte.ts';
@@ -57,10 +58,20 @@
 		if (reload) load();
 	}
 
+	let offers = $state<Offer[]>([]);
+	let offerPlans = $state<OfferPlan[]>([]);
+	let offerEditor = $state<{ offer: Offer | null } | null>(null);
+	function closeOffer(reload: boolean) {
+		offerEditor = null;
+		if (reload) load();
+	}
+
 	async function load() {
+		const offerList = api.get<{ offers: Offer[]; plans: OfferPlan[] }>('/api/meals/offers');
 		try {
 			message = '';
 			[extras, packages, mealPackages] = await Promise.all([api.get<Extra[]>('/api/extras?all=1'), api.get<Pkg[]>('/api/extras/packages'), api.get<Package[]>('/api/meals/packages')]);
+			({ offers, plans: offerPlans } = await offerList);
 			if (manager) {
 				let menu;
 				[ov, channels, menu] = await Promise.all([api.get<Overview>('/api/extras/overview'), api.get<Channel[]>('/api/sales-channels'), api.get<{ dishes: Dish[] }>('/api/meals/dishes')]);
@@ -269,11 +280,25 @@
 				] as MCol[])
 			: [])
 	]);
+
+	type OCol = { id: string; label: string; value: (o: Offer) => string; priority: 'main' | 'status' | 'detail' | 'extra'; align?: 'end' };
+	const planNames = (o: Offer) => {
+		const mine = offerPlans.filter((p) => o.ratePlanIds.includes(p.id));
+		return `${[...new Set(mine.map((p) => p.name))].join(', ')} · ${mine.map((p) => p.roomType).join(', ')}`;
+	};
+	const ocols = $derived<OCol[]>([
+		{ id: 'name', label: t('meals.offer.col.name'), value: (o) => o.name, priority: 'main' },
+		{ id: 'plan', label: t('meals.offer.col.plan'), value: (o) => planNames(o) + (o.onSale ? '' : `, ${t('extras.off')}`), priority: 'detail' },
+		{ id: 'added', label: t('meals.offer.col.added'), value: (o) => t(`meals.offer.priceLine.${o.priceModel}`, { price: short(o.addedPrice) }), priority: 'status', align: 'end' },
+		...(manager ? ([{ id: 'margin', label: t('meals.offer.col.margin'), value: (o) => (o.margin === undefined ? t('meals.dish.noPrice') : `${o.marginPct}% ${short(o.margin)}`), priority: 'extra', align: 'end' }] as OCol[]) : [])
+	]);
 </script>
 
 <svelte:head><title>{t('extras.title')} · {t('app.name')}</title></svelte:head>
 
-{#if editor}
+{#if offerEditor}
+<OfferEditor offer={offerEditor.offer} plans={offerPlans} packages={mealPackages} onclose={() => closeOffer(false)} onsaved={() => closeOffer(true)} />
+{:else if editor}
 <PackageEditor pkg={editor.pkg} {dishes} onclose={() => closeEditor(false)} onsaved={() => closeEditor(true)} />
 {:else}
 <PageHeader title={t('extras.title')} note={summary || t('extras.note')}>
@@ -285,7 +310,15 @@
 <LoadState {loaded} {message} what={t('extras.title')} onretry={load} />
 
 {#if loaded && tab === 'offers'}
-	<EmptyState title={t('extras.offers.empty')} text={t('extras.offers.emptyText')} />
+	<Section title={t('meals.offer.listTitle', { n: offers.length })}>
+		{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => (offerEditor = { offer: null })}>{t('meals.offer.new')}</Button>{/if}{/snippet}
+		{#snippet children()}
+			<DataTable label={t('extras.tab.offers')} rows={offers} columns={ocols} rowKey={(o) => o.id} onopen={manager ? (o) => (offerEditor = { offer: o }) : undefined}>
+				{#snippet empty()}<EmptyState title={t('extras.offers.empty')} text={t('extras.offers.emptyText')} />{/snippet}
+			</DataTable>
+			{#if manager && offers.length}<p>{t('meals.offer.marginNote')}</p>{/if}
+		{/snippet}
+	</Section>
 {:else if loaded && tab === 'extras'}
 	<Section title={t('meals.package.listTitle', { n: mealPackages.length })}>
 		{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => (editor = { pkg: null })}>{t('meals.package.new')}</Button>{/if}{/snippet}

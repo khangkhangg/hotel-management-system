@@ -90,6 +90,11 @@ var matrix = []route{
 	{"POST", "/api/meals/packages/" + nobody + "/photo", []access.Permission{access.MealsSetup}},
 	{"GET", "/api/meals/plan-packages", []access.Permission{access.MealsSetup}},
 	{"PUT", "/api/meals/plan-packages", []access.Permission{access.MealsSetup}},
+	{"GET", "/api/meals/offers", []access.Permission{access.OrdersView}},
+	{"POST", "/api/meals/offers", []access.Permission{access.MealsSetup}},
+	{"PUT", "/api/meals/offers/" + nobody, []access.Permission{access.MealsSetup}},
+	{"GET", "/api/meals/offers/" + nobody + "/photo", []access.Permission{access.OrdersView}},
+	{"POST", "/api/meals/offers/" + nobody + "/photo", []access.Permission{access.MealsSetup}},
 	// channels
 	{"GET", "/api/channel", []access.Permission{access.ChannelsManage}},
 	{"POST", "/api/channel/sync", []access.Permission{access.ChannelsManage}},

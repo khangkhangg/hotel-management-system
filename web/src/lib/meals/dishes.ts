@@ -11,6 +11,13 @@ export type Package = {
 	parts: Part[]; roomTypeIds: string[]; roomIds: string[];
 };
 
+export type OfferItem = { packageId: string; day: string; time: string };
+export type Offer = {
+	id: string; name: string; ratePlanIds: string[]; addedPrice: number; priceModel: string; saleFrom: string; saleTo: string; minNights: number; onSale: boolean;
+	description: string; hasPhoto: boolean; items: OfferItem[]; cost?: number; margin?: number; marginPct?: number;
+};
+export type OfferPlan = { id: string; name: string; roomTypeId: string; roomType: string; price: number | null; freeCancelDays: number | null; penalty: string };
+
 export const allergenLabel = (code: string) => t(`meals.allergen.${code}`);
 
 /** "None of these" is an answer; a dish nobody has checked says so. */
