@@ -5,7 +5,7 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { t } from '#lib/i18n.ts';
-	import { buildInbox, notHidden, inView, kindCounts, ownersOf, workKey, type AlertRow, type ChangeRequest, type Item, type Kind, type Owner, type Review, type Thread, type View } from '#lib/inbox/inbox.ts';
+	import { buildInbox, notHidden, inView, kindCounts, notesOf, ownersOf, pastTargetOf, workKey, type AlertRow, type ChangeRequest, type Item, type Kind, type Owner, type Review, type Thread, type View } from '#lib/inbox/inbox.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import { formatWait } from '#lib/today/today.ts';
@@ -14,6 +14,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -33,6 +34,10 @@
 	let owners = $state<Record<string, Owner>>({});
 	let people = $state<{ id: string; name: string }[]>([]);
 	let giveTo = $state('');
+	let giveNote = $state('');
+	let sendKind = $state('');
+	let late = $state<Set<string>>(new Set());
+	let notes = $state<Record<string, { note: string; draft: string }>>({});
 	let closeWhy = $state('');
 	const me = $derived(session.current?.user.id ?? '');
 	let open = $state<Item | null>(null);
@@ -70,6 +75,8 @@
 			api.get<{ groups: Parameters<typeof ownersOf>[0]; hidden?: string[]; today?: { id: string; name: string; status: string }[] }>('/api/team/now')
 		]);
 		owners = tm.status === 'fulfilled' ? ownersOf(tm.value.groups) : {};
+		late = tm.status === 'fulfilled' ? pastTargetOf(tm.value.groups) : new Set();
+		notes = tm.status === 'fulfilled' ? notesOf(tm.value.groups) : {};
 		const hidden = tm.status === 'fulfilled' ? (tm.value.hidden ?? []) : [];
 		people = tm.status === 'fulfilled' ? (tm.value.today ?? []).filter((m) => m.status === 'on_shift') : [];
 		const ok = <T,>(r: PromiseSettledResult<T[]>) => (r.status === 'fulfilled' ? r.value : []);
@@ -96,9 +103,11 @@
 		open = item;
 		panelOpen = true;
 		message = '';
-		reply = '';
+		reply = owners[workKey(item)]?.id === me ? (notes[workKey(item)]?.draft ?? '') : '';
 		issue = '';
 		giveTo = '';
+		giveNote = '';
+		sendKind = '';
 		closeWhy = '';
 		booking = null;
 		messages = [];
@@ -138,7 +147,18 @@
 	const send = (x: Item, action: string, body: unknown, done: string) => act(() => api.post(`/api/team/items/${workKey(x)}/${action}`, body), done, true);
 	const sendReply = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/messages`, { body: reply }), t('inbox.sent'), true);
 	const replyReview = (x: Review) => act(() => api.post(`/api/reviews/${x.id}/reply`, { text: reply }), t('inbox.replySaved'), true);
-	const createIssue = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/issues`, { description: issue }).then(() => (issue = '')), t('inbox.issueCreated'));
+	/** The stored texts staff may send by hand from a booking; the API refuses the rest. */
+	const savedKinds = ['booking_confirmation', 'room_ready', 'review_request'];
+	const sendSaved = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/send-template`, { kind: sendKind }).then(() => (sendKind = '')), t('inbox.savedSent'));
+	const snoozeItems = $derived(
+		open
+			? [30, 60].map((m) => {
+					const past = late.has(workKey(open!));
+					return { label: t(`inbox.snooze${m}`), disabled: off || busy || !!lockedBy || past, hint: past ? t('inbox.snoozePast') : '', onclick: () => open && send(open, 'snooze', { minutes: m }, t('inbox.snoozed')) };
+				})
+			: []
+	);
+	const createIssue =(x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/issues`, { description: issue }).then(() => (issue = '')), t('inbox.issueCreated'));
 	const decide = (x: ChangeRequest, path: 'approve' | 'decline') => act(() => api.post(`/api/change-requests/${x.id}/${path}`), t(path === 'approve' ? 'inbox.request.approved' : 'inbox.request.declined'), true);
 	const alertRun = (x: AlertRow, verb: 'apply' | 'dismiss' | 'snooze') => act(() => api.post(`/api/alerts/${x.id}/${verb}`, verb === 'snooze' ? { hours: 3 } : undefined), t('inbox.done'), true);
 
@@ -196,6 +216,7 @@
 		{#if open}<span class="muted">{wait(open.at)}</span>{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+	{#if open && mine && notes[workKey(open)]?.note}<p class="notice" role="status">{t('inbox.givenNote', { note: notes[workKey(open)].note })}</p>{/if}
 
 	{#if open}
 		<div class="row">
@@ -208,14 +229,14 @@
 				<Button variant="secondary" disabled={off || busy} onclick={() => open && claim(open, 'claim', t('team.takenOver'))}>{t('inbox.take')}</Button>
 			{/if}
 				{#if open.kind !== 'alert'}
-				<Button variant="quiet" disabled={off || busy || !!lockedBy} onclick={() => open && send(open, 'snooze', { minutes: 30 }, t('inbox.snoozed'))}>{t('inbox.snooze30')}</Button>
-				<Button variant="quiet" disabled={off || busy || !!lockedBy} onclick={() => open && send(open, 'snooze', { minutes: 60 }, t('inbox.snoozed'))}>{t('inbox.snooze60')}</Button>
+				<MoreMenu label={t('inbox.more')} items={snoozeItems} below />
 				<Select label={t('inbox.closeWhy')} options={[{ id: '', label: t('inbox.closeReason') }, ...['phone', 'in_person', 'not_needed', 'spam'].map((r) => ({ id: r, label: t('inbox.closeReason.' + r) }))]} bind:value={closeWhy} />
 				<Button variant="secondary" disabled={off || busy || !!lockedBy || !closeWhy} onclick={() => open && send(open, 'close', { reason: closeWhy }, t('inbox.closed'))}>{t('inbox.closeItem')}</Button>
 				{/if}
 				{#if canAssign && people.length > 0}
 					<Select label={t('inbox.giveTo')} options={[{ id: '', label: t('inbox.pickPerson') }, ...people.map((m) => ({ id: m.id, label: m.name }))]} bind:value={giveTo} />
-					<Button variant="secondary" disabled={off || busy || !giveTo} onclick={() => open && send(open, 'assign', { userId: giveTo }, t('inbox.assigned'))}>{t('inbox.giveTo')}</Button>
+					<label class="area"><span>{t('inbox.giveNote')}</span><textarea rows="2" maxlength="300" bind:value={giveNote}></textarea></label>
+					<Button variant="secondary" disabled={off || busy || !giveTo} onclick={() => open && send(open, 'assign', { userId: giveTo, note: giveNote, draft: reply }, t('inbox.assigned'))}>{t('inbox.giveTo')}</Button>
 				{/if}
 		</div>
 	{/if}
@@ -260,6 +281,11 @@
 	{#if open?.kind === 'message'}
 		<section class="other" aria-label={t('inbox.otherActions')}>
 			<h3>{t('inbox.otherActions')}</h3>
+			<div class="row">
+				<Select label={t('inbox.savedLabel')} options={[{ id: '', label: t('inbox.savedPick') }, ...savedKinds.map((k) => ({ id: k, label: t(`msgs.kind.${k}`) }))]} bind:value={sendKind} />
+				<Button variant="secondary" disabled={off || busy || !!lockedBy || !sendKind} onclick={() => open?.kind === 'message' && sendSaved(open.data)}>{t('inbox.savedSend')}</Button>
+			</div>
+			<small class="muted">{t('inbox.savedNote')}</small>
 			<label class="area"><span>{t('inbox.issueLabel')}</span><textarea rows="2" maxlength="1000" bind:value={issue}></textarea></label>
 			<small class="muted">{t('inbox.issueNote', { code: open.data.code })}</small>
 			<div class="row">
@@ -438,6 +464,9 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--gap-related);
+	}
+	.row .area {
+		flex-basis: 100%;
 	}
 	.area {
 		display: flex;

@@ -118,6 +118,23 @@ for (const width of [390, 744, 1280]) {
 	});
 }
 
+test('three messages show the one number that tells whether they work', async ({ browser, baseURL }) => {
+	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
+	const rule = (kind: string, extra: object = {}) => ({ kind, enabled: true, always: false, locked: false, missing: [], days: 2, timed: false, channel: 'email', whatsapp: 'none', sent: 3, bounced: 0, filledIn: 0, reviews: 0, waiting: 0, ...extra });
+	try {
+		await mgr.page.route('**/api/messages/automatic', (r) =>
+			r.fulfill({ json: { country: 'VN', languages: ['en'], canEdit: true, items: [rule('booking_confirmation'), rule('checkin_invite', { filledIn: 4 }), rule('reconfirm'), rule('room_ready'), rule('review_request', { reviews: 2 }), rule('waiting_list', { waiting: 1 })] } })
+		);
+		await mgr.page.goto('/messages');
+		await expect(row(mgr.page, 'Online check-in invite')).toContainText('4 filled in');
+		await expect(row(mgr.page, 'Review request')).toContainText('2 left a review');
+		await expect(row(mgr.page, 'Waiting list')).toContainText('1 waiting for a room');
+		await expect(row(mgr.page, 'Room ready')).not.toContainText('filled in');
+	} finally {
+		await mgr.ctx.close();
+	}
+});
+
 test('the page reads right to left', async ({ browser, baseURL }) => {
 	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 390, height: 900 });
 	try {

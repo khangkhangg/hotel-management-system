@@ -23,6 +23,18 @@ test('choosing an action runs it and closes the menu', async () => {
 	expect(screen.queryByRole('menuitem')).toBeNull();
 });
 
+test('a disabled action shows its reason, stays in the menu and does nothing', async () => {
+	const onclick = vi.fn();
+	render(MoreMenu, { label: 'More actions', items: [{ label: 'Snooze 1 hour', onclick, disabled: true, hint: 'Past its target.' }] });
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	const m = screen.getByRole('menuitem');
+	expect(m.getAttribute('aria-disabled')).toBe('true');
+	expect(m.textContent).toContain('Past its target.');
+	await fireEvent.click(m);
+	expect(onclick).not.toHaveBeenCalled();
+	expect(screen.queryByRole('menuitem')).not.toBeNull();
+});
+
 test('Escape closes the menu and is kept from closing the panel around it', async () => {
 	render(MoreMenu, { label: 'More actions', items: items() });
 	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));

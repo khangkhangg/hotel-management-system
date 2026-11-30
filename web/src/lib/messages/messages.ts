@@ -10,6 +10,9 @@ export type Rule = {
 	whatsapp: 'none' | 'pending' | 'approved';
 	sent: number;
 	bounced: number;
+	filledIn: number;
+	reviews: number;
+	waiting: number;
 };
 
 export type Automatic = { country: string; languages: string[]; canEdit: boolean; items: Rule[] };
@@ -43,4 +46,14 @@ const names = new Intl.DisplayNames(['en'], { type: 'language' });
 
 export const languageName = (code: string, country = '') => (code === 'pt' && country === 'BR' ? 'Portuguese (Brazil)' : (names.of(code) ?? code));
 
-export const rowState = (r: Rule): 'always' | 'on' | 'off' | 'locked' => (r.always ? 'always' : r.enabled ? 'on' : r.locked ? 'locked' : 'off');
+/** The one number beside a message that leads somewhere: filled in, reviews left, guests waiting. */
+export const countOf = (r: Rule) =>
+	r.kind === 'checkin_invite'
+		? { key: 'msgs.count.filledIn', n: r.filledIn }
+		: r.kind === 'review_request'
+			? { key: 'msgs.count.reviews', n: r.reviews }
+			: r.kind === 'waiting_list'
+				? { key: 'msgs.count.waiting', n: r.waiting }
+				: null;
+
+export const rowState =(r: Rule): 'always' | 'on' | 'off' | 'locked' => (r.always ? 'always' : r.enabled ? 'on' : r.locked ? 'locked' : 'off');

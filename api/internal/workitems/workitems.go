@@ -71,6 +71,8 @@ type Item struct {
 	Due            *time.Time  `json:"due,omitempty"`
 	PastTarget     bool        `json:"pastTarget"`
 	Money          *int64      `json:"money"`
+	Note           string      `json:"note,omitempty"`  // what the person who gave the item wrote with it
+	Draft          string      `json:"draft,omitempty"` // their half-written reply
 	Priority       int         `json:"-"`
 	Owner          *Person     `json:"owner"`
 	Suggested      *Suggestion `json:"suggested"`
@@ -114,6 +116,8 @@ type state struct {
 	level    int
 	snoozed  *time.Time
 	closed   *time.Time
+	note     string
+	draft    string
 }
 
 type loaded struct {
@@ -152,7 +156,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 	prows.Close()
 
 	states := map[string]state{}
-	rows, err := tx.Query(ctx, `select kind, subject_id, owner_id, due_at, priority, escalated, snoozed_until, closed_at from work_item_state where property_id = $1`, property)
+	rows, err := tx.Query(ctx, `select kind, subject_id, owner_id, due_at, priority, escalated, snoozed_until, closed_at, give_note, draft from work_item_state where property_id = $1`, property)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +164,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 		var k string
 		var id uuid.UUID
 		var s state
-		if err := rows.Scan(&k, &id, &s.owner, &s.due, &s.priority, &s.level, &s.snoozed, &s.closed); err != nil {
+		if err := rows.Scan(&k, &id, &s.owner, &s.due, &s.priority, &s.level, &s.snoozed, &s.closed, &s.note, &s.draft); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -218,6 +222,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 					continue // snoozed until its time, or closed until something newer arrives
 				}
 				it.Priority = s.priority
+				it.Note, it.Draft = s.note, s.draft
 				out.level[it.Kind+"/"+it.ID] = s.level
 				if s.due != nil {
 					it.Due = s.due

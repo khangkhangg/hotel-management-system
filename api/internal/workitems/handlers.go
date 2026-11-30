@@ -14,6 +14,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/notify"
 )
 
 var errNotFound = errors.New("workitems: not found")
@@ -230,11 +231,17 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 		UserID  uuid.UUID `json:"userId"`
 		Minutes int       `json:"minutes"`
 		Reason  string    `json:"reason"`
+		Note    string    `json:"note"`
+		Draft   string    `json:"draft"`
 	}
 	if action == "assign" && (!httpx.Decode(w, r, &in) || in.UserID == uuid.Nil) {
 		if in.UserID == uuid.Nil {
 			bad(w, "Choose who gets the item.")
 		}
+		return
+	}
+	if len([]rune(in.Note)) > 300 || len([]rune(in.Draft)) > 2000 {
+		bad(w, "Keep the message under 300 characters and the draft under 2000.")
 		return
 	}
 	if action == "snooze" || action == "close" {
@@ -330,6 +337,20 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() == 0 {
 			return errTaken
+		}
+		if action == "assign" {
+			var giver string
+			if _, err := tx.Exec(r.Context(), `update work_item_state set give_note = $4, draft = $5 where property_id = $1 and kind = $2 and subject_id = $3`,
+				a.PropertyID, kind, id, in.Note, in.Draft); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(r.Context(), `select name from app_user where id = $1`, a.UserID).Scan(&giver); err != nil {
+				return err
+			}
+			if err := notify.Send(r.Context(), tx, notify.Input{OrgID: a.OrgID, PropertyID: a.PropertyID, ToUser: &in.UserID, Level: notify.ActionNeeded,
+				Key: "workitem:" + kind + "/" + id.String() + ":give", Title: giver + " gave you an item", Body: strings.TrimSpace(it.Subject + ". " + in.Note), ActionURL: "/inbox"}); err != nil {
+				return err
+			}
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "team." + strings.ReplaceAll(action, "-", "_"),
 			TargetType: "work_item", TargetID: id, TargetLabel: kind + " " + it.Subject,

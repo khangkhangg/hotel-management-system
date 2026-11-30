@@ -16,6 +16,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/guestcare"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/payments"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
@@ -36,7 +37,7 @@ func idOf(t *testing.T, r testkit.Reply) string {
 }
 
 func newHotel(t *testing.T) *hotel {
-	w := testkit.New(t, rooms.Mount, booking.Mount, guestbooking.Mount(payments.NewFake(), uuid.New()), guestcare.Mount)
+	w := testkit.New(t, rooms.Mount, booking.Mount, guestbooking.Mount(payments.NewFake(), uuid.New()), guestcare.Mount, messaging.Mount)
 	h := &hotel{w: w, prop: w.A1}
 	h.mgr = w.Member(w.OrgA, &w.A1, "manager")
 	h.desk = w.Member(w.OrgA, &w.A1, "front_desk")

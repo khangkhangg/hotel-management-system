@@ -9,6 +9,19 @@
 	let asking = $state(false);
 	let opener: HTMLElement | null = null;
 	const titleId = $props.id();
+	// A body that scrolls takes the keyboard focus, so a person without a mouse can scroll it.
+	let body = $state<HTMLDivElement>();
+	let scrolls = $state(false);
+	$effect(() => {
+		if (!body) return;
+		const check = () => (scrolls = body!.scrollHeight > body!.clientHeight);
+		const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null; // not in the test DOM
+		const change = new MutationObserver(check);
+		resize?.observe(body);
+		change.observe(body, { childList: true, subtree: true, characterData: true });
+		check();
+		return () => (resize?.disconnect(), change.disconnect());
+	});
 
 	// The browser's modal dialog traps focus and closes on Escape, like Dialog.
 	$effect(() => {
@@ -76,7 +89,8 @@
 			<Button variant="secondary" onclick={finish}>{t('common.discard')}</Button>
 		</div>
 	{/if}
-	<div class="body">{@render children()}</div>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="body" bind:this={body} role="region" aria-labelledby={titleId} tabindex={scrolls ? 0 : undefined}>{@render children()}</div>
 	{#if actions}<footer>{@render actions()}</footer>{/if}
 </dialog>
 
