@@ -23,10 +23,10 @@
 		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
 		extras: { id: string; name: string; unit: string; price: number }[];
-		site: { color: string; logo: string; texts: Record<string, Record<string, string>>; amenities: string[]; photos: { id: string; caption: string }[] };
+		checkIn: string; directSaving: number; site: { color: string; logo: string; texts: Record<string, Record<string, string>>; auto: Record<string, string[]>; amenities: string[]; photos: { id: string; caption: string }[] };
 		reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 	};
-	type Quote = { total: number; currency: string; soldOut: boolean; lines: { description: string; amount: number }[] };
+	type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[] };
 	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string };
 
 	const slug = page.params.slug ?? '';
@@ -120,11 +120,13 @@
 		return () => clearTimeout(timer);
 	});
 	// The hotel's text comes in the guest's language when the hotel wrote it, then in the hotel's own language, then in English.
-	const siteText = (field: string): string => {
+	const siteLocale = (field: string): string => {
 		const x = info?.site.texts;
-		if (!x) return '';
-		return x[locale]?.[field] || x[info!.defaultLocale]?.[field] || x.en?.[field] || Object.values(x).map((l) => l[field]).find(Boolean) || '';
+		return x ? ([locale, info!.defaultLocale, 'en', ...Object.keys(x)].find((l) => x[l]?.[field]) ?? '') : '';
 	};
+	const siteText = (field: string): string => info?.site.texts[siteLocale(field)]?.[field] ?? '';
+	// A text a translation service wrote says so, since nobody has read it.
+	const machine = (field: string): boolean => !!info?.site.auto?.[siteLocale(field)]?.includes(field);
 	const origin = $derived(page.url.origin);
 	const description = $derived(info ? metaDescription(info, siteText('tagline'), siteText('description')) : '');
 	const canonical = $derived(canonicalUrl(origin, slug));
@@ -320,6 +322,19 @@
 		busy = false;
 	}
 
+	// A failed card payment opens a new payment page for the same booking. If the hotel has let it go meanwhile, the status says so.
+	async function tryAgain() {
+		busy = true;
+		error = '';
+		try {
+			window.location.href = (await api.post<{ checkoutUrl: string }>(`/api/public/${slug}/bookings/${made?.code}/retry-card`, {})).checkoutUrl;
+		} catch (e) {
+			if (e instanceof ApiError && e.code === 'not_failed') await checkAgain();
+			else error = oops(e);
+			busy = false;
+		}
+	}
+
 	function bookAgain() {
 		sentTo = '';
 		moreEmail = false;
@@ -403,10 +418,11 @@
 		{#if step === 'room'}
 			{#if hasAbout}
 				<section class="about stack" aria-label={t('guest.about')}>
-					{#if siteText('tagline')}<p class="lead">{siteText('tagline')}</p>{/if}
+					{#if siteText('tagline')}<p class="lead">{siteText('tagline')}</p>{#if machine('tagline')}<p class="muted">{t('guest.machine')}</p>{/if}{/if}
 					{#if siteText('description')}
 						<h2>{t('guest.about')}</h2>
 						<p class="text">{siteText('description')}</p>
+						{#if machine('description')}<p class="muted">{t('guest.machine')}</p>{/if}
 					{/if}
 					{#if info.site.photos.length}
 						<ul class="gallery" aria-label={t('guest.photos')}>
@@ -438,6 +454,7 @@
 					{#if siteText('policies')}
 						<h3>{t('guest.policies')}</h3>
 						<p class="text">{siteText('policies')}</p>
+						{#if machine('policies')}<p class="muted">{t('guest.machine')}</p>{/if}
 					{/if}
 				</section>
 			{/if}
@@ -476,12 +493,13 @@
 						<li class="card">
 							<div>
 								<h2>{rt.name} <span class="muted">{p.name}</span></h2>
-								<p class="muted">{t('guest.upTo', { count: rt.maxGuests })} · {t('guest.nights', { count: nights })}</p>
+								<p class="muted">{t('guest.upTo', { count: rt.maxGuests })} · {t('guest.nights', { count: nights })}{#if q.rooms > 0 && !q.soldOut} · {t('guest.free', { free: q.free, total: q.rooms })}{/if}</p>
 								<p class="muted">{[rt.sizeM2 > 0 ? t('guest.size', { count: rt.sizeM2 }) : '', rt.beds, ...rt.amenities].filter(Boolean).join(' · ')}</p>
 								<p class="muted">{t(cancellationTerms(p).key, cancellationTerms(p).params)}</p>
 							</div>
 							<div class="buy">
 								<p><strong>{money(q.total)}</strong> <span class="muted">{t('guest.withTaxes')}</span></p>
+							{#if info.directSaving > 0}<p class="muted">{t('guest.directSaving', { percent: info.directSaving })}</p>{/if}
 								{#if q.soldOut}
 									<p class="muted">{t('guest.soldOut')}</p>
 								{:else}
@@ -572,7 +590,7 @@
 					<p role="status">{t('guest.done.cardPending')}</p>
 					<div class="row"><Button variant="secondary" onclick={checkAgain}>{t('guest.done.checkAgain')}</Button></div>
 				{:else if made.card === 'failed'}
-					<div class="card stack" role="alert"><p>{t('guest.done.cardFailed')}</p><div><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div></div>
+					<div class="card stack" role="alert"><p>{t('guest.done.cardFailed')}</p><div class="row"><Button onclick={tryAgain} disabled={busy}>{t('guest.done.retry')}</Button><Button variant="secondary" onclick={bookAgain}>{t('guest.done.again')}</Button></div></div>
 				{/if}
 				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
 				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
@@ -586,6 +604,7 @@
 				<section class="stack" aria-label={t('guest.checkin.title')}>
 					<h3>{t('guest.checkin.title')}</h3>
 					{#if info.address}<p>{info.address}</p>{/if}
+					{#if info.checkIn}<p>{t('guest.checkin.time', { time: info.checkIn })}</p>{/if}
 					<p class="muted">{t('guest.checkin.code')}</p>
 				</section>
 			{/if}

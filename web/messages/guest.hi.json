@@ -235,5 +235,10 @@
 	"manage.room": "कमरा",
 	"manage.email": "पुष्टि यहाँ भेजी गई",
 	"manage.otherSite": "यह बुकिंग किसी दूसरी साइट पर की गई थी। इसे वहीं बदलें या रद्द करें।",
-	"manage.resendWait": "आप {seconds} सेकंड बाद फिर से कह सकते हैं।"
+	"manage.resendWait": "आप {seconds} सेकंड बाद फिर से कह सकते हैं।",
+	"guest.free": "{total} में से {free} खाली",
+	"guest.directSaving": "बुकिंग साइटों से {percent}% कम",
+	"guest.checkin.time": "चेक-इन {time} से।",
+	"guest.done.retry": "फिर कोशिश करें",
+	"guest.machine": "मशीन अनुवाद"
 }

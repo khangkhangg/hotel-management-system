@@ -239,5 +239,10 @@
 	"manage.room": "Номер",
 	"manage.email": "Подтверждение отправлено на",
 	"manage.otherSite": "Это бронирование сделано на другом сайте. Измените или отмените его там.",
-	"manage.resendWait": "Повторить запрос можно через {seconds} с."
+	"manage.resendWait": "Повторить запрос можно через {seconds} с.",
+	"guest.free": "Свободно {free} из {total}",
+	"guest.directSaving": "На {percent}% дешевле, чем на сайтах бронирования",
+	"guest.checkin.time": "Заезд с {time}.",
+	"guest.done.retry": "Повторить",
+	"guest.machine": "Машинный перевод"
 }

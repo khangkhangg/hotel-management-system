@@ -235,5 +235,10 @@
 	"manage.room": "Chambre",
 	"manage.email": "Confirmation envoyée à",
 	"manage.otherSite": "Cette réservation a été faite sur un autre site. Modifiez-la ou annulez-la là-bas.",
-	"manage.resendWait": "Vous pourrez redemander dans {seconds} secondes."
+	"manage.resendWait": "Vous pourrez redemander dans {seconds} secondes.",
+	"guest.free": "{free} sur {total} libres",
+	"guest.directSaving": "{percent} % de moins que sur les sites de réservation",
+	"guest.checkin.time": "Arrivée à partir de {time}.",
+	"guest.done.retry": "Réessayer",
+	"guest.machine": "Traduction automatique"
 }

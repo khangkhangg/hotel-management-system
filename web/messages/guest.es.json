@@ -235,5 +235,10 @@
 	"manage.room": "Habitación",
 	"manage.email": "Confirmación enviada a",
 	"manage.otherSite": "Esta reserva se hizo en otro sitio. Cámbiala o cancélala allí.",
-	"manage.resendWait": "Puedes volver a pedirlo en {seconds} segundos."
+	"manage.resendWait": "Puedes volver a pedirlo en {seconds} segundos.",
+	"guest.free": "{free} de {total} libres",
+	"guest.directSaving": "{percent}% menos que en los sitios de reservas",
+	"guest.checkin.time": "Entrada a partir de las {time}.",
+	"guest.done.retry": "Intentar de nuevo",
+	"guest.machine": "Traducción automática"
 }

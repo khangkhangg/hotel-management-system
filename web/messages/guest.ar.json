@@ -243,5 +243,10 @@
 	"manage.room": "الغرفة",
 	"manage.email": "أُرسل التأكيد إلى",
 	"manage.otherSite": "تم هذا الحجز على موقع آخر. غيّره أو ألغه هناك.",
-	"manage.resendWait": "يمكنك الطلب مرة أخرى بعد {seconds} ثانية."
+	"manage.resendWait": "يمكنك الطلب مرة أخرى بعد {seconds} ثانية.",
+	"guest.free": "{free} من {total} متاحة",
+	"guest.directSaving": "أقل بنسبة {percent}% من مواقع الحجز",
+	"guest.checkin.time": "تسجيل الوصول من الساعة {time}.",
+	"guest.done.retry": "حاول مرة أخرى",
+	"guest.machine": "ترجمة آلية"
 }
