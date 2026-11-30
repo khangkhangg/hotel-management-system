@@ -50,3 +50,12 @@ func TestCalendarListsStopSellRunsPerRoomType(t *testing.T) {
 		t.Fatalf("stop sells = %+v, want one run 11 to 13 Dec", got)
 	}
 }
+
+func TestCalendarShowsAGroupWithNoReleaseDate(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("POST", "/api/group-bookings", h.prop, holdGroup(h, 1, "")).Want(t, 201)
+	if got := h.feed(t).Holds; len(got) != 1 || got[0].ReleaseOn != "" {
+		t.Fatalf("holds = %+v, want the group with no release date", got)
+	}
+}

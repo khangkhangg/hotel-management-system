@@ -144,7 +144,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 
-		gb, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.rooms - (select count(*) from group_booking_stay s where s.group_id = g.id)::int, to_char(g.release_on, 'YYYY-MM-DD')
+		gb, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.rooms - (select count(*) from group_booking_stay s where s.group_id = g.id)::int, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), '')
 			from group_booking g where g.property_id = $1 and g.status = 'open' and g.arrival < $3 and g.departure > $2 order by g.arrival, g.name`, a.PropertyID, from, to)
 		if err != nil {
 			return err

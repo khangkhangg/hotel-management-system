@@ -203,7 +203,7 @@
 			{ id: 'name', label: t('calendar.groupName'), value: (h) => h.name, priority: 'main' as const },
 			{ id: 'dates', label: t('calendar.groupDates'), value: (h) => t('calendar.groupSpan', { from: formatDay(h.from), to: formatDay(h.to) }), priority: 'detail' as const },
 			{ id: 'rooms', label: t('calendar.groupRooms'), value: (h) => `${h.rooms}${h.unlinked ? `, ${t('calendar.groupUnlinked', { n: h.unlinked })}` : ''}`, priority: 'detail' as const },
-			{ id: 'release', label: t('calendar.groupRelease'), value: (h) => formatDay(h.releaseOn), priority: 'status' as const },
+			{ id: 'release', label: t('calendar.groupRelease'), value: (h) => (h.releaseOn ? formatDay(h.releaseOn) : ''), priority: 'status' as const },
 			{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true },
 		]}
 	>
