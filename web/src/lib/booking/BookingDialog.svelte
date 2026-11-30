@@ -32,6 +32,27 @@
 	let phone = $state('');
 	let message = $state('');
 	let saving = $state(false);
+	type Known = { id: string; name: string; email?: string; phone?: string; stays?: number };
+	let known = $state<Known | null>(null);
+	// someone who stayed before is offered by name, phone or email, so they are not typed twice
+	let asked = 0;
+	$effect(() => {
+		const term = [email, phone, name].map((v) => v.trim()).find((v) => v.length >= 3);
+		const mine = ++asked;
+		known = null;
+		if (!open || !term) return;
+		const timer = setTimeout(async () => {
+			const list = await api.get<Known[]>(`/api/guests?q=${encodeURIComponent(term)}`).catch(() => []);
+			if (mine === asked) known = list.find((g) => g.stays) ?? null;
+		}, 250);
+		return () => clearTimeout(timer);
+	});
+	const offered = $derived(known && (known.name !== name || (known.email ?? '') !== email || (known.phone ?? '') !== phone) ? known : null);
+	function useKnown(g: Known) {
+		name = g.name;
+		email = g.email ?? '';
+		phone = g.phone ?? '';
+	}
 
 	onMount(async () => {
 		[types, plans] = await Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')]).catch(() => [[], []] as [RoomType[], RatePlan[]]);
@@ -107,6 +128,10 @@
 				<Field label={t('booking.email')} type="email" autocomplete="off" bind:value={email} />
 				<Field label={t('booking.phone')} type="tel" autocomplete="off" bind:value={phone} />
 			</FormGrid>
+			{#if offered}
+				<p class="hint" role="status">{offered.stays === 1 ? t('booking.returningOne', { name: offered.name }) : t('booking.returning', { name: offered.name, n: offered.stays ?? 0 })}</p>
+				<div><Button variant="secondary" onclick={() => useKnown(offered)}>{t('booking.useDetails')}</Button></div>
+			{/if}
 		</PanelSection>
 		<PanelSection title={t('booking.sectionPrice')}>
 			{#each lines as l, i (i)}

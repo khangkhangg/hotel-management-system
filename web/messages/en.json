@@ -3266,5 +3266,14 @@
 	"code.resendIn": "Send a new code in {seconds} seconds",
 	"code.limit": "You asked for 5 codes this hour. Try again at {time}.",
 	"invite.used.title": "You already joined",
-	"back.signIn": "Sign in"
+	"back.signIn": "Sign in",
+	"panel.offline": "No connection. You can act on this booking when you are back online.",
+	"panel.notReady": "Room {number} is not ready. Room {other} is clean and free.",
+	"panel.moveTo": "Move to {number}",
+	"panel.siteCancelTitle": "Mark {guest}'s booking as cancelled",
+	"panel.siteCancelBody": "{site} cancels the booking itself. Any fee is theirs, and you cannot charge it here.",
+	"panel.siteCancelConfirm": "Mark as cancelled",
+	"booking.returning": "Returning guest: {name}, {n} stays.",
+	"booking.returningOne": "Returning guest: {name}, 1 stay.",
+	"booking.useDetails": "Use these details"
 }
