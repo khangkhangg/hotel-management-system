@@ -54,13 +54,14 @@ type Public struct {
 	Color     string                       `json:"color"`
 	Logo      string                       `json:"logo"`
 	Texts     map[string]map[string]string `json:"texts"`
+	Auto      map[string][]string          `json:"auto"` // the fields a translation service wrote, by language
 	Amenities []string                     `json:"amenities"`
 	Photos    []Photo                      `json:"photos"`
 }
 
 // LoadPublic reads the site profile of a property. Call it inside the organization's transaction.
 func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) {
-	out := Public{Texts: map[string]map[string]string{}, Amenities: []string{}, Photos: []Photo{}}
+	out := Public{Texts: map[string]map[string]string{}, Auto: map[string][]string{}, Amenities: []string{}, Photos: []Photo{}}
 	err := tx.QueryRow(ctx, `select color from property_brand where property_id = $1`, prop).Scan(&out.Color)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return out, err
@@ -71,13 +72,14 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return out, err
 	}
-	rows, err := tx.Query(ctx, `select locale, field, body from property_text where property_id = $1`, prop)
+	rows, err := tx.Query(ctx, `select locale, field, body, auto from property_text where property_id = $1 order by locale, field`, prop)
 	if err != nil {
 		return out, err
 	}
 	for rows.Next() {
 		var l, f, b string
-		if err := rows.Scan(&l, &f, &b); err != nil {
+		var au bool
+		if err := rows.Scan(&l, &f, &b, &au); err != nil {
 			rows.Close()
 			return out, err
 		}
@@ -85,6 +87,9 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 			out.Texts[l] = map[string]string{}
 		}
 		out.Texts[l][f] = b
+		if au {
+			out.Auto[l] = append(out.Auto[l], f)
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

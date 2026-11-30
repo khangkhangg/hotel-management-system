@@ -237,5 +237,12 @@
 	"manage.room": "کمرہ",
 	"manage.email": "تصدیق بھیجی گئی",
 	"manage.otherSite": "یہ بکنگ کسی اور سائٹ پر کی گئی تھی۔ اسے وہیں تبدیل یا منسوخ کریں۔",
-	"manage.resendWait": "آپ {seconds} سیکنڈ بعد دوبارہ کہہ سکتے ہیں۔"
+	"manage.resendWait": "آپ {seconds} سیکنڈ بعد دوبارہ کہہ سکتے ہیں۔",
+	"guest.free": "{total} میں سے {free} خالی",
+	"guest.directSaving": "بکنگ سائٹس سے {percent}% کم",
+	"guest.checkin.time": "چیک اِن {time} سے۔",
+	"guest.done.retry": "دوبارہ کوشش کریں",
+	"guest.machine": "مشینی ترجمہ",
+	"guest.sellerPrice": "{name} کی قیمت",
+	"guest.sellerNote": "کمرے کا عام کرایہ، پرومو کوڈ کے بغیر۔"
 }

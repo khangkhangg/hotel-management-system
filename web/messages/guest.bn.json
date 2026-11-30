@@ -237,5 +237,12 @@
 	"manage.room": "কক্ষ",
 	"manage.email": "নিশ্চিতকরণ পাঠানো হয়েছে",
 	"manage.otherSite": "এই বুকিং অন্য সাইটে করা হয়েছিল। সেখানেই পরিবর্তন বা বাতিল করুন।",
-	"manage.resendWait": "আপনি {seconds} সেকেন্ড পরে আবার অনুরোধ করতে পারবেন।"
+	"manage.resendWait": "আপনি {seconds} সেকেন্ড পরে আবার অনুরোধ করতে পারবেন।",
+	"guest.free": "{total}টির মধ্যে {free}টি খালি",
+	"guest.directSaving": "বুকিং সাইটের চেয়ে {percent}% কম",
+	"guest.checkin.time": "চেক-ইন {time} থেকে।",
+	"guest.done.retry": "আবার চেষ্টা করুন",
+	"guest.machine": "মেশিন অনুবাদ",
+	"guest.sellerPrice": "{name} মূল্য",
+	"guest.sellerNote": "ঘরের নিয়মিত ভাড়া, প্রোমো কোড ছাড়া।"
 }

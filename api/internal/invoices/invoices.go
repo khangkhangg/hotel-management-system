@@ -35,6 +35,30 @@ type Line struct {
 	Amount      int64  `json:"amount"` // with VAT
 	Net         int64  `json:"net"`
 	VAT         int64  `json:"vat"`
+	VATPercent  int    `json:"vatPercent"` // the rate this line was issued at, 0 on lines issued before periods existed
+}
+
+// vatPeriod is a run of nights, both ends included, with its own VAT rate (the owner sets them in Setup).
+type vatPeriod struct {
+	from, to time.Time
+	percent  int
+}
+
+func vatPeriods(ctx context.Context, tx pgx.Tx, prop uuid.UUID) ([]vatPeriod, error) {
+	rows, err := tx.Query(ctx, `select from_date, to_date, percent from vat_period where property_id = $1`, prop)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []vatPeriod
+	for rows.Next() {
+		var p vatPeriod
+		if err := rows.Scan(&p.from, &p.to, &p.percent); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 type Seller struct {
@@ -138,13 +162,13 @@ func find(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, withLines bool, 
 		return out, err
 	}
 	for i := range out {
-		ls, err := tx.Query(ctx, `select description, quantity, amount, net, vat from invoice_line where invoice_id = $1 order by position`, out[i].ID)
+		ls, err := tx.Query(ctx, `select description, quantity, amount, net, vat, vat_percent from invoice_line where invoice_id = $1 order by position`, out[i].ID)
 		if err != nil {
 			return nil, err
 		}
 		for ls.Next() {
 			var l Line
-			if err := ls.Scan(&l.Description, &l.Quantity, &l.Amount, &l.Net, &l.VAT); err != nil {
+			if err := ls.Scan(&l.Description, &l.Quantity, &l.Amount, &l.Net, &l.VAT, &l.VATPercent); err != nil {
 				ls.Close()
 				return nil, err
 			}
@@ -199,17 +223,30 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 	if err != nil {
 		return Invoice{}, err
 	}
-	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price from folio_line where folio_id = $1 order by auto desc, night nulls last, created_at, id`, folioID)
+	periods, err := vatPeriods(ctx, tx, a.PropertyID)
+	if err != nil {
+		return Invoice{}, err
+	}
+	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price, night from folio_line where folio_id = $1 order by auto desc, night nulls last, created_at, id`, folioID)
 	if err != nil {
 		return Invoice{}, err
 	}
 	for rows.Next() {
 		var l Line
-		if err := rows.Scan(&l.Description, &l.Quantity, &l.Amount); err != nil {
+		var night *time.Time
+		if err := rows.Scan(&l.Description, &l.Quantity, &l.Amount, &night); err != nil {
 			rows.Close()
 			return Invoice{}, err
 		}
-		l.Net, l.VAT = split(l.Amount, inv.VATPercent)
+		l.VATPercent = inv.VATPercent
+		if night != nil {
+			for _, p := range periods {
+				if !night.Before(p.from) && !night.After(p.to) {
+					l.VATPercent = p.percent
+				}
+			}
+		}
+		l.Net, l.VAT = split(l.Amount, l.VATPercent)
 		inv.Lines = append(inv.Lines, l)
 		inv.Total, inv.Net, inv.VAT = inv.Total+l.Amount, inv.Net+l.Net, inv.VAT+l.VAT
 	}
@@ -240,8 +277,8 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 		return Invoice{}, err
 	}
 	for i, l := range inv.Lines {
-		if _, err := tx.Exec(ctx, `insert into invoice_line (invoice_id, organization_id, position, description, quantity, amount, net, vat) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-			inv.ID, a.OrgID, i, l.Description, l.Quantity, l.Amount, l.Net, l.VAT); err != nil {
+		if _, err := tx.Exec(ctx, `insert into invoice_line (invoice_id, organization_id, position, description, quantity, amount, net, vat, vat_percent) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			inv.ID, a.OrgID, i, l.Description, l.Quantity, l.Amount, l.Net, l.VAT, l.VATPercent); err != nil {
 			return Invoice{}, err
 		}
 	}

@@ -237,5 +237,12 @@
 	"manage.room": "Quarto",
 	"manage.email": "Confirmação enviada para",
 	"manage.otherSite": "Esta reserva foi feita noutro site. Altere-a ou cancele-a lá.",
-	"manage.resendWait": "Pode pedir de novo dentro de {seconds} segundos."
+	"manage.resendWait": "Pode pedir de novo dentro de {seconds} segundos.",
+	"guest.free": "{free} de {total} livres",
+	"guest.directSaving": "{percent}% menos do que nos sites de reservas",
+	"guest.checkin.time": "Check-in a partir das {time}.",
+	"guest.done.retry": "Tentar de novo",
+	"guest.machine": "Tradução automática",
+	"guest.sellerPrice": "Preço da {name}",
+	"guest.sellerNote": "A tarifa do quarto, sem código promocional."
 }

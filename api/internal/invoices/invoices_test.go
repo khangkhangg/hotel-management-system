@@ -9,7 +9,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/jackc/pgx/v5"
+
 	"hotelpms/api/internal/booking"
+	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/invoices"
@@ -122,6 +125,34 @@ func TestAnInvoiceNeedsASettledFolioAndSellerDetails(t *testing.T) {
 	h.desk.Do("POST", "/api/folios/"+f+"/invoice", &h.prop, buyer).Want(t, 409, "not_settled")
 	h.pay(t, f, 20000)
 	h.desk.Do("POST", "/api/folios/"+f+"/invoice", &h.prop, buyer).Want(t, 201)
+}
+
+// A night inside a VAT period (Tet) carries the period's rate, the others carry the hotel's.
+func TestANightInAVatPeriodCarriesThePeriodRateOnTheInvoice(t *testing.T) {
+	h := newHotel(t, invoices.Manual{})
+	h.setSeller(t)
+	f := h.folioOf(t, "Mai Pham") // nights 2026-12-02 and 2026-12-03 at 10000
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `insert into vat_period (id, organization_id, property_id, from_date, to_date, percent) values ($1, $2, $3, '2026-12-02', '2026-12-02', 10)`, uuid.New(), h.w.OrgA, h.w.A1)
+		return err
+	}))
+	h.pay(t, f, 20000)
+	h.issue(t, f)
+	var out struct {
+		Invoice struct {
+			Net, Vat   int64
+			VatPercent int
+			Lines      []struct {
+				Net, Vat   int64
+				VatPercent int `json:"vatPercent"`
+			}
+		}
+	}
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/folios/"+f+"/invoice", &h.prop, "").Want(t, 200).Body), &out))
+	l := out.Invoice.Lines
+	if len(l) != 2 || l[0].VatPercent != 10 || l[0].Vat != 909 || l[1].VatPercent != 8 || l[1].Vat != 741 || out.Invoice.Vat != 1650 || out.Invoice.Net != 18350 || out.Invoice.VatPercent != 8 {
+		t.Fatalf("%+v", out)
+	}
 }
 
 func TestTheInvoiceCopiesTheFolioAndShowsTheVatApart(t *testing.T) {

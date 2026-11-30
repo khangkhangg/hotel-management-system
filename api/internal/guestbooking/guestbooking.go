@@ -79,8 +79,12 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 			return httpx.Methods(map[string]http.HandlerFunc{method: f})
 		}
 		mux.HandleFunc("/api/payment-types", owner(h.listTypes, http.MethodGet))
-		mux.HandleFunc("/api/vat-periods", owner(h.putVat, http.MethodPut))
-		mux.HandleFunc("/api/public-contact", owner(h.putContact, http.MethodPut))
+		ownerRW := func(get, put http.HandlerFunc) http.HandlerFunc {
+			guard := access.Require(d, access.PaymentsConfigure)
+			return httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(guard(get)), http.MethodPut: httpx.Wrap(guard(put))})
+		}
+		mux.HandleFunc("/api/vat-periods", ownerRW(h.getVat, h.putVat))
+		mux.HandleFunc("/api/public-contact", ownerRW(h.getContact, h.putContact))
 		mux.HandleFunc("/api/payment-types/{kind}", owner(h.putType, http.MethodPut))
 		mux.HandleFunc("/api/public", public(h.slugs, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}", public(h.info, http.MethodGet))
@@ -89,6 +93,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		mux.HandleFunc("/api/public/{slug}/bookings", public(h.create, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}", public(h.status, http.MethodGet))
 		h.mountManage(mux)
+		mux.HandleFunc("/api/public/{slug}/bookings/{code}/retry-card", public(h.retryCard, http.MethodPost))
 		mux.HandleFunc("/api/reservations/{id}/confirm-payment", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, access.PaymentsTake)(http.HandlerFunc(h.confirmPayment)))}))
 		mux.HandleFunc("/api/webhooks/{provider}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.webhook, http.MethodGet: h.webhook}))
 	}
@@ -271,13 +276,21 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Site          siteprofile.Public `json:"site"`
 		Reviews       reviewsOut         `json:"reviews"`
 		Legal         legalOut           `json:"legal"`
+		CheckIn       string             `json:"checkIn"`
+		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
+		SellerName    string             `json:"sellerName"`   // the tour agency of the link, empty on the hotel's own page
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email); err != nil {
+		out.SellerName = sellerName(ctx, tx, prop, r.URL.Query().Get("seller"))
+		// A booking site sells at the base price plus its percent rule, so the website is v/(100+v) under it. The smallest gap is the safe claim.
+		if err := tx.QueryRow(ctx, `select coalesce(min(round(100.0 * price_rule_value / (10000 + price_rule_value)))::int, 0) from sales_channel where property_id = $1 and kind = 'booking_site' and active and price_rule_kind = 'percent' and price_rule_value > 0`, prop).Scan(&out.DirectSaving); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email, check_in_time from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email, &out.CheckIn); err != nil {
 			return err
 		}
 		var err error
@@ -368,6 +381,7 @@ type bookIn struct {
 	Extras      []extraReq            `json:"extras"`
 	Attribution attribution           `json:"attribution"`
 	Promo       string                `json:"promo"`
+	Seller      string                `json:"seller"` // a tour agency's channel id, from its link
 }
 
 type lineOut struct {
@@ -377,7 +391,12 @@ type lineOut struct {
 
 // price books the stay inside tx and reads what the folio says is due, so the figure shown is the figure charged.
 func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, now time.Time) (booking.Reservation, uuid.UUID, int64, []lineOut, error) {
-	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: "website"}, now)
+	// A seller's link books under the seller's name and takes no promo code: the seller sells at the room rate.
+	source := "website"
+	if s := sellerName(ctx, tx, prop, in.Seller); s != "" {
+		source, in.Promo = s, ""
+	}
+	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: source}, now)
 	if err != nil {
 		return res, uuid.Nil, 0, nil, err
 	}
@@ -472,9 +491,17 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		Total    int64     `json:"total"`
 		Currency string    `json:"currency"`
 		SoldOut  bool      `json:"soldOut"`
+		Free     int       `json:"free"`  // rooms of this type free on every night of the stay
+		Rooms    int       `json:"rooms"` // rooms of this type the hotel has
 		Lines    []lineOut `json:"lines"`
 	}{Lines: []lineOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+		if len(in.Rooms) > 0 && validDay(in.Rooms[0].From) && validDay(in.Rooms[0].To) {
+			rq := in.Rooms[0]
+			if err := tx.QueryRow(r.Context(), `select coalesce(min(greatest(total - sold - blocked, 0)), 0), coalesce(min(total), 0) from inventory where room_type_id = $1 and date >= $2::date and date < $3::date`, rq.RoomTypeID, rq.From, rq.To).Scan(&out.Free, &out.Rooms); err != nil {
+				return err
+			}
+		}
 		res, _, due, lines, err := price(r.Context(), tx, org, prop, in, h.Clock())
 		if err != nil {
 			return err

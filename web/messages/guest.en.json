@@ -237,5 +237,12 @@
 	"manage.room": "Room",
 	"manage.email": "Confirmation sent to",
 	"manage.otherSite": "This booking was made on another site. Change or cancel it there.",
-	"manage.resendWait": "You can ask again in {seconds} seconds."
+	"manage.resendWait": "You can ask again in {seconds} seconds.",
+	"guest.free": "{free} of {total} free",
+	"guest.directSaving": "{percent}% less than on booking sites",
+	"guest.checkin.time": "Check-in from {time}.",
+	"guest.done.retry": "Try again",
+	"guest.machine": "Machine translated",
+	"guest.sellerPrice": "{name} price",
+	"guest.sellerNote": "The room rate, with no promo code."
 }

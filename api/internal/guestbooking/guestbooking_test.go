@@ -697,3 +697,98 @@ func TestTheOwnerSetsTheContactTheFooterShows(t *testing.T) {
 	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":""}`).Want(t, 204)
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
 }
+
+func TestASellerLinkNamesTheSellerAndBooksThroughIt(t *testing.T) {
+	h := newHotel(t, 2)
+	seller, site := uuid.New(), uuid.New()
+	add := func(id uuid.UUID, name, kind string) {
+		testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			_, err := tx.Exec(testkit.Ctx, `insert into sales_channel (id, organization_id, property_id, name, kind) values ($1, $2, $3, $4, $5)`, id, h.w.OrgA, h.w.A1, name, kind)
+			return err
+		}))
+	}
+	add(seller, "Saigon Tours", "tour_agency")
+	add(site, "Booking.com", "booking_site")
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"sellerName":""`)
+	h.w.Anon("GET", "/api/public/a1?seller="+seller.String(), "").Want(t, 200, `"sellerName":"Saigon Tours"`)
+	h.w.Anon("GET", "/api/public/a1?seller="+site.String(), "").Want(t, 200, `"sellerName":""`) // only a tour agency has a link
+	h.w.Anon("GET", "/api/public/a1?seller=nonsense", "").Want(t, 200, `"sellerName":""`)
+
+	via := func(id string) string {
+		return strings.Replace(h.booking("hotel", "2026-12-10", "2026-12-12"), `{"guest"`, `{"seller":"`+id+`","promo":"ANYTHING","guest"`, 1)
+	}
+	h.w.Anon("POST", "/api/public/a1/quote", via(seller.String())).Want(t, 200, `"total":20000`) // a promo code is not read on a seller's link
+	var m made
+	testkit.Must(t, json.Unmarshal([]byte(h.w.Anon("POST", "/api/public/a1/bookings", via(seller.String())).Want(t, 201).Body), &m))
+	if got := h.row(t, `select source_channel from reservation where code = $1`, m.Code); got != "Saigon Tours" {
+		t.Fatalf("source %q", got)
+	}
+	plain := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	if got := h.row(t, `select source_channel from reservation where code = $1`, plain.Code); got != "website" {
+		t.Fatalf("source %q", got)
+	}
+}
+
+func TestAFailedCardCanBeTriedAgainOnTheSameBooking(t *testing.T) {
+	h := newHotel(t, 2)
+	var m made
+	testkit.Must(t, json.Unmarshal([]byte(h.cardBooking(t, "mai@hotel.com", "Mai Pham", "2026-12-10", "2026-12-12").Want(t, 201).Body), &m))
+	retry := "/api/public/a1/bookings/" + m.Code + "/retry-card"
+	h.w.Anon("POST", retry, "").Want(t, 409, "not_failed") // still waiting for the bank
+	h.w.Anon("POST", "/api/public/a1/bookings/NOSUCH/retry-card", "").Want(t, 404)
+	h.hook(t, "evt_f2", "failed", m.Code, m.Total).Want(t, 204)
+	h.fake.FailCheckout = true
+	h.w.Anon("POST", retry, "").Want(t, 502, "provider_unavailable")
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"failed"`)
+	h.fake.FailCheckout = false
+	h.w.Anon("POST", retry, "").Want(t, 200, `"checkoutUrl"`)
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"pending"`)
+	h.hook(t, "evt_p2", "paid", m.Code, m.Total).Want(t, 204)
+	h.w.Anon("POST", retry, "").Want(t, 409, "not_failed")
+}
+
+func TestTheQuoteSaysHowManyRoomsAreFree(t *testing.T) {
+	h := newHotel(t, 3)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 200, `"free":3,"rooms":3`)
+	h.book(t, "hotel", "2026-12-11", "2026-12-12")
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 200, `"free":2,"rooms":3`)
+}
+
+func TestThePublicPageSaysHowMuchLessTheWebsiteIsThanBookingSites(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"directSaving":0`)
+	add := func(kind string, value int, active bool) {
+		testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			_, err := tx.Exec(testkit.Ctx, `insert into sales_channel (id, organization_id, property_id, name, kind, price_rule_value, active) values ($1, $2, $3, $4, $5, $6, $7)`, uuid.New(), h.w.OrgA, h.w.A1, kind+fmt.Sprint(value), kind, value, active)
+			return err
+		}))
+	}
+	add("tour_agency", 1500, true)
+	add("booking_site", 900, false)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"directSaving":0`)
+	add("booking_site", 526, true)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"directSaving":5`)
+}
+
+func TestThePublicPageMarksTextAMachineWrote(t *testing.T) {
+	h := newHotel(t, 1)
+	h.owner.Do("PUT", "/api/site/texts/fr/description", h.prop, `{"body":"Un hotel calme."}`).Want(t, 204)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `insert into property_text (organization_id, property_id, locale, field, body, auto) values ($1, $2, 'es', 'description', 'Un hotel tranquilo.', true)`, h.w.OrgA, h.w.A1)
+		return err
+	}))
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"auto":{"es":["description"]}`)
+}
+
+func TestTheOwnerCanReadBackTheGuestPageDetailsAndSetCheckInTime(t *testing.T) {
+	h := newHotel(t, 1)
+	h.owner.Do("GET", "/api/vat-periods", h.prop, "").Want(t, 200, `"periods":[]`)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"checkIn":""`)
+	h.mgr.Do("GET", "/api/public-contact", h.prop, "").Want(t, 403)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":"","checkIn":"25:00"}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"+84 28","email":"","checkIn":"14:00"}`).Want(t, 204)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"checkIn":"14:00"`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"checkIn":"14:00"`)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]}`).Want(t, 204)
+	h.owner.Do("GET", "/api/vat-periods", h.prop, "").Want(t, 200, `{"from":"2027-02-05","to":"2027-02-09","percent":10}`)
+}

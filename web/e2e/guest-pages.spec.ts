@@ -489,3 +489,93 @@ for (const code of codes) {
 		}
 	});
 }
+
+test('a room card says how many rooms are free and how much less the website is than booking sites', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	const made = await api<{ id: string }>(page, 'POST', '/api/sales-channels', { name: 'Parity Test Site', kind: 'booking_site', priceRuleKind: 'percent', priceRuleValue: 526, commissionBp: 1800, active: true });
+	expect(made.status).toBe(201);
+	try {
+		await page.context().clearCookies();
+		await open(page, '/book/main-hotel');
+		await page.getByLabel('Arrival').fill(day(10));
+		await page.getByLabel('Departure').fill(day(12));
+		await page.getByRole('button', { name: 'Show rooms' }).click();
+		await expect(page.getByText(/\d+ of \d+ free/).first()).toBeVisible();
+		await expect(page.getByText('5% less than on booking sites').first()).toBeVisible();
+		for (const width of widths) {
+			await page.setViewportSize({ width, height: 900 });
+			await sound(page, `free rooms at ${width}`);
+		}
+	} finally {
+		await loginAs(page, 'owner@hotel.com');
+		expect((await api(page, 'DELETE', `/api/sales-channels/${made.body.id}`)).status).toBe(204);
+	}
+});
+
+test("a tour agency's link shows the seller's price, takes no promo code and books through the seller", async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	const made = await api<{ id: string }>(page, 'POST', '/api/sales-channels', { name: 'E2E Tours', kind: 'tour_agency', priceRuleKind: 'percent', priceRuleValue: 0, commissionBp: 1200, active: true });
+	expect(made.status).toBe(201);
+	try {
+		await page.context().clearCookies();
+		await open(page, '/book/main-hotel');
+		await expect(page.getByText('E2E Tours price')).toHaveCount(0);
+		await expect(page.getByLabel('Promo code')).toBeVisible();
+		await open(page, `/book/main-hotel?seller=${made.body.id}`);
+		await expect(page.getByText('E2E Tours price')).toBeVisible();
+		await expect(page.getByLabel('Promo code')).toHaveCount(0);
+		for (const width of widths) {
+			await page.setViewportSize({ width, height: 900 });
+			await sound(page, `seller link at ${width}`);
+		}
+		await search(page);
+		await page.getByLabel('Full name').fill('Linh Tran');
+		await page.getByLabel('Email').fill('linh@example.com');
+		await page.getByRole('button', { name: 'Confirm booking' }).click();
+		await expect(page.getByRole('heading', { name: /Your booking is (confirmed|waiting for payment)/ })).toBeVisible();
+	} finally {
+		await loginAs(page, 'owner@hotel.com');
+		expect((await api(page, 'DELETE', `/api/sales-channels/${made.body.id}`)).status).toBe(204);
+	}
+});
+
+test('a failed card payment can be tried again on the same booking', async ({ page }) => {
+	let retried = 0;
+	await page.route('**/api/public/main-hotel/bookings/ABC12345', (r) => r.fulfill({ json: { code: 'ABC12345', status: 'pending', currency: 'USD', card: 'failed', holdUntil: new Date(Date.now() + 1800_000).toISOString() } }));
+	await page.route('**/api/public/main-hotel/bookings/ABC12345/retry-card', (r) => {
+		retried++;
+		return r.fulfill({ json: { checkoutUrl: '/book/main-hotel?paid=elsewhere' } });
+	});
+	await open(page, '/book/main-hotel?done=ABC12345');
+	await expect(page.getByRole('alert')).toContainText('The card payment did not go through.');
+	for (const width of widths) {
+		await page.setViewportSize({ width, height: 900 });
+		await sound(page, `try again at ${width}`);
+	}
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page).toHaveURL(/paid=elsewhere/);
+	expect(retried).toBe(1);
+});
+
+test('the confirmation gives the check-in time the hotel set', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'PUT', '/api/public-contact', { phone: '+84 28 1234 5678', email: 'hello@sunrise.example', checkIn: '14:00' })).status).toBe(204);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Tam Nguyen');
+	await page.getByLabel('Email').fill('tam@example.com');
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	await expect(page.getByRole('region', { name: 'At check-in' })).toContainText('Check-in from 14:00.');
+});
+
+test('a hotel text a machine translated says so', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'PUT', '/api/site/texts/en/description', { body: 'A quiet hotel in the old quarter.' })).status).toBe(204);
+	expect((await api(page, 'POST', '/api/site/translate', { from: 'en' })).status).toBe(200);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel?lang=fr');
+	await expect(page.getByText(t('fr', 'guest.machine')).first()).toBeVisible();
+	await open(page, '/book/main-hotel?lang=en');
+	await expect(page.getByText('Machine translated')).toHaveCount(0);
+});
