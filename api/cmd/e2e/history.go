@@ -74,7 +74,17 @@ func seedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 			if k == 0 {
 				last = today.AddDate(0, 0, -1)
 			}
-			price := perDay * 1000 * unit / int64(sold) // perDay is in thousands of millions
+			// The demo's own stays keep their rooms, so the history only fills what they leave free.
+			var free int
+			if err := tx.QueryRow(who, `select (select count(*) from room where room_type_id = $1) - coalesce(max(n), 0) from (
+				select count(*) n from reservation_room rr join reservation r on r.id = rr.reservation_id
+				cross join generate_series($2::date, $3::date, '1 day') d
+				where rr.room_type_id = $1 and rr.active and r.code not like 'HIST%' and r.status not in ('cancelled', 'no_show') and rr.stay @> d::date
+				group by d) x`, typ, mo, last).Scan(&free); err != nil {
+				return err
+			}
+			rented := max(1, min(sold, free))
+			price := perDay * 1000 * unit / int64(rented) // perDay is in thousands of millions
 			price = price / 1000 * 1000
 			var res uuid.UUID
 			if err := tx.QueryRow(who, `insert into reservation (id, organization_id, property_id, code, guest_id, status, total, currency, created_at)
@@ -82,7 +92,7 @@ func seedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 				org, property, "HIST"+mo.Format("200601"), guest, mo).Scan(&res); err != nil {
 				return err
 			}
-			for i := 0; i < sold; i++ {
+			for i := 0; i < rented; i++ {
 				var rr uuid.UUID
 				if err := tx.QueryRow(who, `insert into reservation_room (id, organization_id, reservation_id, room_type_id, rate_plan_id, stay, adults)
 					values (gen_random_uuid(), $1, $2, $3, $4, daterange($5::date, $6::date + 1), 2) returning id`, org, res, typ, plan, mo, last).Scan(&rr); err != nil {
