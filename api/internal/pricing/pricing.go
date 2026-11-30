@@ -89,6 +89,22 @@ func Suggest(in Input) (Suggestion, bool) {
 	return Suggestion{Price: p, Reasons: reasons, Held: held}, true
 }
 
+// Confidence says how much evidence backs a suggestion: occupancy that moved the price counts 1,
+// one competitor price 1, two or more 2. Three or more is high, two medium, else low.
+func Confidence(in Input, samples int) string {
+	n := min(samples, 2)
+	if in.Occupancy >= 0.70 || (in.Occupancy <= 0.30 && in.DaysAhead <= 21) {
+		n++
+	}
+	switch {
+	case n >= 3:
+		return "high"
+	case n == 2:
+		return "medium"
+	}
+	return "low"
+}
+
 // Median is the middle of the prices, so one odd price does not move it. With two middle prices it is their average.
 func Median(prices []int64) (int64, bool) {
 	if len(prices) == 0 {
