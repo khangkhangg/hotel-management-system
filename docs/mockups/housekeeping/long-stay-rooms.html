@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, My rooms with long-stay jobs, housekeeping (journey H8).
+1. Value: Tuan sees which long-stay room needs a weekly clean and which meter is missing, and does both in the same round.
+2. Friendly: one card per job, one button per card. The meter card is the lead because a reading is overdue. The number field is short and the last reading is shown next to it.
+3. Space: three cards on a phone, no tabs, no money. A reading is a number and a photo, nothing else.
+4. Intuitive: same card shape as My rooms. "Stay-over clean" says the guest stays. "Read meter" names the room, the meter and the last reading.
+Weak answer removed: no usage or cost line under the reading field. Housekeeping has no money view (personas), and the front desk checks the bill.
+Numbers come from docs/research/long-stay-facts.md only.
+-->
+<title>Housekeeping: My rooms, long stay</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css"><link rel="stylesheet" href="hk.css">
+<style>
+.phone .top h1{font-size:var(--font-size-xl)}
+.field .input{min-block-size:var(--control-height);display:flex;align-items:center;font-size:var(--font-size-md)}
+.field .input.short{inline-size:10rem;flex:none}
+.field label{font-size:var(--font-size-md)}
+.unit{color:var(--color-text-muted);margin-inline-start:var(--space-2)}
+.note-card{max-inline-size:390px;margin:var(--space-4) auto;padding:var(--space-4);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);font-size:var(--font-size-sm)}
+.note-card h2{font-size:var(--font-size-md);margin-block-end:var(--space-2)}
+.note-card p+p{margin-block-start:var(--space-2)}
+input.input{font-family:inherit}</style></head>
+<body>
+<p class="cap">Journey H8. Tuan, Wednesday 25 November 2026, morning round.</p>
+<div class="phone">
+<div class="top"><div><h1>My rooms</h1><div class="muted">3 jobs today</div></div><span class="spacer"></span><span class="badge warn">1 reading due</span></div>
+<div class="main">
+
+<section class="card"><div class="cardhead"><span class="rn">Room 305</span><span class="badge warn">Due 24 Nov</span></div>
+<div><b class="strong">Read meter</b></div>
+<div class="muted">Water. Last reading 41.8 m3 at move in, 15 Nov.</div>
+<div class="field"><label for="w305">This reading</label><div class="row"><input class="input short num" id="w305" inputmode="decimal" aria-label="This reading in m3"><span class="unit">m3</span></div></div>
+<button class="btn big block" type="button">Take a photo of the meter</button>
+<button class="btn primary big block">Save reading</button></section>
+
+<section class="card"><div class="cardhead"><span class="rn">Room 305</span><span class="badge info">Weekly</span></div>
+<div><b class="strong">Stay-over clean</b></div>
+<div class="muted">Guest stays. Studio. Every 7 days.</div>
+<button class="btn big block">Start cleaning</button>
+<details><summary class="btn quiet big block">&#8943; More</summary><div class="stack"><a class="btn big block" href="dnd-refused.html">Do not disturb</a><a class="btn big block" href="report-problem.html">Report a problem</a></div></details></section>
+
+<section class="card"><div class="cardhead"><span class="rn">Room 101</span><span class="badge info">On request</span></div>
+<div><b class="strong">Clean on request</b></div>
+<div class="muted">Deluxe. Guest stays. The guest asked for it.</div>
+<button class="btn big block">Start cleaning</button></section>
+
+</div>
+<nav class="bottombar"><a class="on" href="my-rooms.html">My rooms</a><a href="report-problem.html">Report</a><a href="lost-item.html">Lost item</a></nav>
+</div>
+<aside class="note-card" aria-label="Decision note">
+<h2>Decision for the owner: who reads the meters</h2>
+<p>This board shows housekeeping reading the meters, because Tuan is in the room for the weekly clean. The front desk can correct a reading.</p>
+<p>The other choice is the front desk reads them. personas.md does not name either role for this. Housekeeping never sees prices or bills.</p>
+</aside>
+</body></html>

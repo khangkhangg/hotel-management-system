@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions
+1. Value: Ana sees what she owes, how to pay it, and what leaving costs before she decides.
+2. Friendly: Every bill line says its basis, and paid months fold into one line.
+3. Space: The open bill is shown in full; the rest is one line each.
+4. Intuitive: Pay options sit right under the bill; notice shows its cost before the send button.
+-->
+<title>Guest: Your bills</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>body{font-size:16px}
+.cap{color:var(--color-text-muted);font-size:14px;padding:12px 24px;margin:0}
+.wrap{max-inline-size:1000px;margin-inline:auto;padding:0 24px 24px;display:flex;flex-direction:column;gap:20px}
+.pair{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.desk{flex:1;min-inline-size:min(480px,100%)}.phone{max-inline-size:100%}
+.phone{font-size:16px;margin:0}
+.phone .muted,.phone .note,.phone .badge,.phone .field label,.phone .btn,.phone th,.phone td{font-size:16px}
+.btn{flex-wrap:wrap;text-align:center;min-block-size:44px;padding-block:6px;white-space:normal}
+.row.between{flex-wrap:wrap;align-items:baseline}
+.row.between>span:first-child{flex:1 1 12ch;min-inline-size:0}
+.tag{align-self:flex-start}
+.big-num{font-size:28px;font-weight:600;line-height:1.2}
+.sub{border-block-start:1px solid var(--color-divider);padding-block-start:12px}
+.mono{font-family:ui-monospace,monospace;font-weight:600}
+.cols{display:flex;flex-direction:column;gap:16px;padding:24px}
+.hd{display:flex;gap:12px;align-items:center;padding:12px 24px;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.frame{border:1px solid var(--color-border);border-radius:16px;overflow:hidden;background:var(--color-page)}
+.sp{flex:1}
+.tbl{overflow-x:auto}
+.phone .cols{padding:0}
+td,th{white-space:normal}
+td.act{white-space:nowrap}</style></head><body>
+<p class="cap">Journey G7, step 1: Manage page, your bills (Itemized plan).</p>
+<div class="wrap"><div class="pair">
+<div class="desk frame"><div class="hd"><b>Sample Hotel</b><span class="sp"></span><a href="manage.html">Manage my booking</a></div><div class="cols"><div class="head"><div><h1>Your bills</h1><p class="muted">Ana Reyes, Room 101, Itemized, moved in 1 Oct 2026, to 31 Mar 2027</p></div></div><div class="card flush"><div style="padding:16px;display:flex;flex-direction:column;gap:8px"><div class="row between"><h2>December bill</h2><span class="badge warn">Due 1 Dec</span></div><div class="big-num num" style="text-align:start">$1,632.90</div></div><table><tr><th>Line and basis</th><th class="act">Amount</th></tr><tr><td>Rent, December<div class="muted">Monthly rent</div></td><td class="act num">$1,500.00</td></tr><tr><td>Internet<div class="muted">Monthly</div></td><td class="act num">$15.00</td></tr><tr><td>Parking<div class="muted">Monthly</div></td><td class="act num">$30.00</td></tr><tr><td>Service fee<div class="muted">Monthly</div></td><td class="act num">$25.00</td></tr><tr><td>Laundry, November<div class="muted">4 loads at $5.00</div></td><td class="act num">$20.00</td></tr><tr><td>Electricity, 25 Oct to 24 Nov<div class="muted">214 kWh at $0.15 (readings 3,996.0 to 4,210.0), 12% more than October</div></td><td class="act num">$32.10</td></tr><tr><td>Water, 25 Oct to 24 Nov<div class="muted">9 m3 at $1.20 (readings 109.4 to 118.4)</div></td><td class="act num">$10.80</td></tr><tr><td><b>Total</b></td><td class="act num"><b>$1,632.90</b></td></tr></table></div><div class="card"><h2>Pay this bill</h2><div class="sec"><h3>Bank transfer</h3><div class="row between"><span class="mono">LS-101-1212</span><button class="btn">Copy reference</button></div><p class="muted">Write this reference in your transfer.</p></div>
+<div class="sub"><button class="btn primary big block">Pay by card link</button></div></div>
+<div class="card"><h2>Earlier and later</h2><div class="list"><div class="row between"><span>Oct and Nov, 2 bills</span><span class="num"><span class="badge ok">Paid</span></span></div><div class="row between"><span>Jan to Mar, 3 bills</span><span class="num"><span class="badge">Not yet issued</span></span></div></div></div>
+<div class="card"><h2>Deposit</h2><span class="badge ok tag">Held</span><div class="row between"><span>Held</span><span class="num">$1,500.00</span></div><p class="muted">Returned after move out, minus unpaid bills and damage.</p></div>
+<div class="card"><h2>Moving out</h2><p class="muted">Notice is 30 days.</p><button class="btn big block">Give notice</button></div></div></div>
+<div class="phone"><div class="top"><b>Sample Hotel</b></div><div class="main"><div class="cols"><div class="head"><div><h1>Your bills</h1><p class="muted">Ana Reyes, Room 101, Itemized, moved in 1 Oct 2026, to 31 Mar 2027</p></div></div><div class="card flush"><div style="padding:16px;display:flex;flex-direction:column;gap:8px"><div class="row between"><h2>December bill</h2><span class="badge warn">Due 1 Dec</span></div><div class="big-num num" style="text-align:start">$1,632.90</div></div><table><tr><th>Line and basis</th><th class="act">Amount</th></tr><tr><td>Rent, December<div class="muted">Monthly rent</div></td><td class="act num">$1,500.00</td></tr><tr><td>Internet<div class="muted">Monthly</div></td><td class="act num">$15.00</td></tr><tr><td>Parking<div class="muted">Monthly</div></td><td class="act num">$30.00</td></tr><tr><td>Service fee<div class="muted">Monthly</div></td><td class="act num">$25.00</td></tr><tr><td>Laundry, November<div class="muted">4 loads at $5.00</div></td><td class="act num">$20.00</td></tr><tr><td>Electricity, 25 Oct to 24 Nov<div class="muted">214 kWh at $0.15 (readings 3,996.0 to 4,210.0), 12% more than October</div></td><td class="act num">$32.10</td></tr><tr><td>Water, 25 Oct to 24 Nov<div class="muted">9 m3 at $1.20 (readings 109.4 to 118.4)</div></td><td class="act num">$10.80</td></tr><tr><td><b>Total</b></td><td class="act num"><b>$1,632.90</b></td></tr></table></div><div class="card"><h2>Pay this bill</h2><div class="sec"><h3>Bank transfer</h3><div class="row between"><span class="mono">LS-101-1212</span><button class="btn">Copy reference</button></div><p class="muted">Write this reference in your transfer.</p></div>
+<div class="sub"><button class="btn primary big block">Pay by card link</button></div></div>
+<div class="card"><h2>Earlier and later</h2><div class="list"><div class="row between"><span>Oct and Nov, 2 bills</span><span class="num"><span class="badge ok">Paid</span></span></div><div class="row between"><span>Jan to Mar, 3 bills</span><span class="num"><span class="badge">Not yet issued</span></span></div></div></div>
+<div class="card"><h2>Deposit</h2><span class="badge ok tag">Held</span><div class="row between"><span>Held</span><span class="num">$1,500.00</span></div><p class="muted">Returned after move out, minus unpaid bills and damage.</p></div>
+<div class="card"><h2>Moving out</h2><p class="muted">Notice is 30 days.</p><button class="btn big block">Give notice</button></div></div></div></div>
+</div></div>
+<p class="cap">Journey G7, step 2: Give notice shows the cost first.</p>
+<div class="wrap"><div class="pair">
+<div class="desk frame"><div class="hd"><b>Sample Hotel</b><span class="sp"></span><a href="manage.html">Manage my booking</a></div><div class="cols"><div class="head"><div><h1>Give notice</h1><p class="muted">Check what it costs first. Nothing is sent yet.</p></div></div>
+<div class="card"><h2>If you give notice today, 25 Nov</h2><div class="list"><div class="row between"><span>Last night</span><span class="num">Fri 25 Dec 2026</span></div><div class="row between"><span>Rent owed through 25 Dec, already on your December bill</span><span class="num">$1,500.00</span></div><div class="row between"><span>Deposit held</span><span class="num">$1,500.00</span></div><div class="row between"><span>Deposit return date</span><span class="num">After move out check</span></div></div><p class="muted">Notice is 30 days. December rent is already on the December bill. Your bills stop after the last night.</p></div>
+<button class="btn primary big block">Send notice</button><button class="btn quiet big block">Keep my stay</button></div></div>
+<div class="phone"><div class="top"><b>Sample Hotel</b></div><div class="main"><div class="cols"><div class="head"><div><h1>Give notice</h1><p class="muted">Check what it costs first. Nothing is sent yet.</p></div></div>
+<div class="card"><h2>If you give notice today, 25 Nov</h2><div class="list"><div class="row between"><span>Last night</span><span class="num">Fri 25 Dec 2026</span></div><div class="row between"><span>Rent owed through 25 Dec, already on your December bill</span><span class="num">$1,500.00</span></div><div class="row between"><span>Deposit held</span><span class="num">$1,500.00</span></div><div class="row between"><span>Deposit return date</span><span class="num">After move out check</span></div></div><p class="muted">Notice is 30 days. December rent is already on the December bill. Your bills stop after the last night.</p></div>
+<button class="btn primary big block">Send notice</button><button class="btn quiet big block">Keep my stay</button></div></div></div>
+</div></div>
+</body></html>

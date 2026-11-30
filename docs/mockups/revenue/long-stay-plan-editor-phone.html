@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, Prices > New long-stay plan on a phone (journey R8).
+1. Value: Rita can set a monthly plan and check the guest price from a phone, with the same lines as the desktop board.
+2. Friendly: 16px text, 44px controls, one column. The save bar names the missing field instead of just turning grey.
+3. Space: cards stack in the same order as the desktop sections. The guest preview comes last, right above the save bar. The Itemized extras table stays on the desktop board.
+4. Intuitive: same words as the 1280 board. The empty Notice days field is the reason the button is off.
+Numbers come from docs/research/long-stay-facts.md only (All-in, Studio).
+-->
+<title>Revenue: Prices, New long-stay plan on a phone</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.phone{font-size:var(--font-size-md);display:flex;flex-direction:column}
+.phone .btn,.phone .badge,.phone .muted,.phone .note{font-size:var(--font-size-md)}
+.phone .badge{font-size:var(--font-size-sm)}
+.phone .top{display:flex;align-items:center;gap:var(--space-3)}
+.phone .top h1{font-size:var(--font-size-xl)}
+.phone .input{min-block-size:var(--control-height);font-size:var(--font-size-md)}
+.phone .main{overflow:auto}
+.phone .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.phone .input{inline-size:100%;min-inline-size:0}
+.phone .card{min-inline-size:0}
+.pick.sel{border-color:var(--color-action);box-shadow:inset 0 0 0 var(--border-width-strong) var(--color-action)}
+input[type=radio]{accent-color:var(--color-action);inline-size:var(--size-checkbox);block-size:var(--size-checkbox)}
+.seg span{min-block-size:var(--control-height);display:inline-flex;align-items:center}
+.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font:var(--font-label);font-size:var(--font-size-md)}
+.bad-in{border-color:var(--color-status-danger-dot)}
+.savebar{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-3) var(--space-4);background:var(--color-surface);border-top:var(--border-width) solid var(--color-border);box-shadow:var(--shadow-bar)}
+.savebar .btn[disabled]{background:var(--color-disabled-bg);border-color:var(--color-disabled-bg);color:var(--color-disabled-text);cursor:not-allowed}
+.cap{max-inline-size:390px;margin:var(--space-4) auto;font-size:var(--font-size-sm);color:var(--color-text-muted)}
+.phone .btn{min-block-size:var(--control-height)}.bottombar a{display:block;padding-block:var(--space-3)}input.input{font-family:inherit}</style></head>
+<body>
+<p class="cap">Journey R8, phone 390. <a href="long-stay-plan-editor.html">Desktop board</a>.</p>
+<div class="phone">
+<div class="top"><a class="btn quiet" href="prices-plans.html">Plans</a><h1>New long-stay plan</h1></div>
+<main class="main">
+
+<div class="stack" role="radiogroup" aria-label="Fee model">
+<label class="card pick sel"><span class="row"><input type="radio" name="model" checked><b>All-in rate</b></span><span class="muted">One price, cleaning fee and deposit included in the terms.</span></label>
+<label class="card pick"><span class="row"><input type="radio" name="model"><b>Itemized bills</b></span><span class="muted">Rent and each bill listed on its own.</span></label>
+</div>
+
+<section class="card"><h2>Plan</h2>
+<div class="field"><label for="n">Name</label><input class="input" id="n" value="Monthly all-in"></div>
+<div class="field"><label>Room type</label><div class="seg"><span class="on">Studio</span><span>Deluxe</span></div></div>
+<div class="grid2"><div class="field"><label for="mn">Minimum nights</label><input class="input num" id="mn" value="28"></div><div class="field"><label for="mx">Maximum nights</label><input class="input num" id="mx" value="365"></div></div>
+</section>
+
+<section class="card"><h2>Price</h2>
+<div class="field"><label for="r">Monthly rent, USD</label><input class="input num" id="r" value="1,400.00"></div>
+<div class="fx">Guest pays 1,400.00 for 30 nights instead of 2,100.00, 33% less</div>
+<p class="muted">Compared with nightly 70.00 for Studio. Billed every 30 nights from arrival.</p>
+</section>
+
+<section class="card"><h2>Deposit and cleaning fee</h2>
+<div class="field"><label for="d">Deposit, USD</label><input class="input num" id="d" value="500.00"></div>
+<div class="field"><label for="c">Cleaning fee, USD</label><input class="input num" id="c" value="60.00"></div>
+<p class="muted">Cleaning fee is charged in the first bill. Included: weekly cleaning, wifi, water and electricity.</p>
+</section>
+
+<section class="card"><h2>Rules</h2>
+<div class="field"><label for="du">Rent due, days after the period starts</label><input class="input num" id="du" value="5"></div>
+<div class="grid2"><div class="field"><label for="g">Grace days</label><input class="input num" id="g" value="5"></div><div class="field"><label for="lf">Late fee, USD</label><input class="input num" id="lf" value="25.00"></div></div>
+<div class="field"><label for="nt">Notice days</label><input class="input num bad-in" id="nt" value="" aria-invalid="true" aria-describedby="nt-e"><span class="muted" id="nt-e">Add the days a guest must give before moving out.</span></div>
+<div class="field"><label for="cl">Cleaning every, days</label><input class="input num" id="cl" value="7"></div><div class="field"><label for="cx">Free cancellation until, days before move in</label><input class="input num" id="cx" value="7"></div>
+</section>
+
+<section class="card"><div class="cardhead"><h2>What the guest sees</h2><span class="badge info">Long stay</span></div>
+<div><b>Monthly all-in</b><div class="muted">Studio, 28 to 365 nights</div></div>
+<div class="list">
+<div class="row between"><span>Monthly rent, 30 nights</span><span class="num">1,400.00</span></div>
+<div class="row between"><span>Cleaning fee</span><span class="num">60.00</span></div>
+<div class="row between"><span>Deposit, returned after move out</span><span class="num">500.00</span></div>
+<div class="row between strong"><span>Pay now</span><span class="num">1,960.00</span></div>
+</div>
+</section>
+
+</main>
+<div class="savebar" role="region" aria-label="Save"><span class="muted" role="status">Add notice days to save.</span><button class="btn primary big block" disabled>Save long-stay plan</button></div>
+<nav class="bottombar"><a class="a" href="prices-rates.html">&#36;<br>Prices</a><a href="calendar-readonly.html">&#9638;<br>Calendar</a><a href="inbox-reviews.html">&#9993;<br>Inbox</a></nav>
+</div></body></html>

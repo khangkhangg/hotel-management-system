@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Four design questions, Stay panel Money tab, Itemized stay (journey F17)
+1. Value: Lan decides whether to take the December payment now. The open bill, its total and the one button that takes it are the first things on the tab.
+2. Friendly: paid months are folded into one line. Only December is opened, with the basis of each line. The e-invoice is quiet and says why it waits. Other actions are in a menu.
+3. Space: 2 cards and one table of 7 lines. Oct and Nov take 1 row.
+4. Intuitive: every line says what it is and how it was counted (<bdi dir="ltr">214 kWh at 0.15</bdi>). The meter line says what it is compared with.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk: Stay panel, Money tab (Itemized)</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.stage{min-height:1390px}
+.app>div{min-inline-size:0}
+.top{flex-wrap:wrap}
+.num,td.act,th.act{text-align:end}
+.kbd{margin-left:0;margin-inline-start:auto}
+.btn,.input,.panel .seg span{min-block-size:var(--control-height)}
+.tabs span{min-block-size:var(--control-height);display:flex;align-items:center}
+.panel .tabs{padding:0 20px;flex-wrap:wrap}
+.pbody .btn.quiet{margin-inline-start:calc(var(--space-4) * -1)}
+.panel .pfoot{flex-wrap:wrap}
+.why{flex-basis:100%;text-align:end;color:var(--color-text-muted);font-size:12px;margin:0}
+.btn[disabled]{color:var(--color-text-muted);cursor:not-allowed;background:var(--color-surface-muted);border-color:var(--color-border)}
+.big{font-size:var(--font-size-xl);font-weight:600;font-variant-numeric:tabular-nums}
+.sub{color:var(--color-text-muted);font-size:12px}
+tr.fold td{background:var(--color-surface-muted)}
+.badge{white-space:nowrap}
+.mt{overflow-x:auto}
+.menu{position:absolute;inset-inline-start:var(--space-4);inset-block-end:112px;min-inline-size:12rem;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-control);box-shadow:var(--shadow-float);padding:var(--space-1);display:flex;flex-direction:column;z-index:3}
+.menu a{display:flex;align-items:center;min-block-size:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-control);color:var(--color-text);text-decoration:none;font-weight:600}
+.menu a:first-child{background:var(--color-action-wash)}
+@media(max-width:1023px){.input{font-size:var(--font-size-md)}}
+@media(max-width:640px){.stage{min-height:0}.stage>*:not(.panel){display:none}.menu{position:static;margin:0 var(--space-4) var(--space-2)}.stage>.panel{position:relative;inset:auto;inline-size:100%;box-shadow:none;border-inline-start:0}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a class="on" href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><span class="muted">Lan Vo</span></div>
+<main class="main"><div class="stage">
+<div class="head"><div><h1>Money</h1><p class="muted">Wednesday 25 November.</p></div></div>
+<div class="tabs"><span>Today</span><span>End of day</span><span>Folios</span><span>Invoices</span><span class="on">Statements</span></div>
+<section class="card flush"><table><tr><th>Guest</th><th>Room</th><th>Bill</th><th class="act">Amount</th><th>Due</th><th>Status</th></tr>
+<tr><td><b>Hugo Tran</b></td><td>210</td><td>November</td><td class="act num">1,605.40</td><td>1 Nov</td><td><span class="badge bad">Late, 24 days</span></td></tr>
+<tr class="hot"><td><b>Ana Reyes</b></td><td>101</td><td>December</td><td class="act num">1,632.90</td><td>1 Dec</td><td><span class="badge warn">Open</span></td></tr>
+<tr><td><b>Marco Lindt</b></td><td>204</td><td>Final</td><td class="act num">82.80</td><td>27 Nov</td><td><span class="badge warn">Due on move out</span></td></tr>
+<tr><td><b>Tom and Grace Wu</b></td><td>305</td><td>Month 2</td><td class="act num">1,400.00</td><td>15 Dec</td><td><span class="badge info">Not due yet</span></td></tr>
+<tr><td><b>Selin Arda</b></td><td>308</td><td>November</td><td class="act num">1,400.00</td><td>14 Nov</td><td><span class="badge ok">Paid</span></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Stay panel">
+<div class="phead"><div class="row between"><h2>Ana Reyes</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div>
+<div class="row" style="flex-wrap:wrap"><span class="badge warn">Open, due 1 Dec</span><span class="strong num">1,632.90</span></div>
+<span class="muted">Room 101 &middot; Deluxe &middot; Long stay &middot; Itemized bills</span></div>
+<div class="tabs"><span>Stay</span><span class="on">Money</span><span>Messages</span><span>History</span></div>
+<div class="pbody">
+<section class="sec"><h3>Monthly bills, Oct to Mar</h3>
+<div class="mt"><table><tr class="fold"><td><b>Oct and Nov</b>, 2 bills</td><td class="num sub"><bdi dir="ltr">1,598.40 and 1,610.20</bdi></td><td><span class="badge ok">Paid</span></td></tr></table></div>
+<div class="row between" style="flex-wrap:wrap"><b>December, 1 to 31 Dec</b><span class="badge warn">Open, due 1 Dec</span></div>
+<div class="mt"><table><tr><th>Line</th><th>Basis</th><th class="num">Amount</th></tr>
+<tr><td>Rent, December</td><td>Monthly rent</td><td class="num">1,500.00</td></tr>
+<tr><td>Internet</td><td>Monthly</td><td class="num">15.00</td></tr>
+<tr><td>Parking</td><td>Monthly</td><td class="num">30.00</td></tr>
+<tr><td>Service fee</td><td>Monthly</td><td class="num">25.00</td></tr>
+<tr><td>Laundry, November</td><td><bdi dir="ltr">4 loads at 5.00</bdi></td><td class="num">20.00</td></tr>
+<tr><td>Electricity<div class="sub"><bdi dir="ltr">25 Oct to 24 Nov</bdi></div></td><td><bdi dir="ltr">214 kWh at 0.15</bdi><div class="sub"><bdi dir="ltr">3,996.0 to 4,210.0, 12% more than October</bdi></div></td><td class="num">32.10</td></tr>
+<tr><td>Water<div class="sub"><bdi dir="ltr">25 Oct to 24 Nov</bdi></div></td><td><bdi dir="ltr">9 m3 at 1.20</bdi><div class="sub"><bdi dir="ltr">109.4 to 118.4</bdi></div></td><td class="num">10.80</td></tr>
+<tr><td class="strong">Total</td><td></td><td class="num strong">1,632.90</td></tr></table></div>
+<p class="muted" style="margin:0">Bank reference LS-101-1212.</p>
+<div class="mt"><table><tr class="fold"><td><b>Jan to Mar</b>, 3 bills</td><td class="sub">Not yet issued</td></tr></table></div></section>
+<section class="sec"><h3>Deposit</h3><div class="card">
+<div class="cardhead"><span class="big">Held 1,500.00</span><span class="badge ok">Held</span></div>
+<div class="muted">Taken 1 Oct. One month rent. It covers unpaid bills and damage. It is not rent paid.</div>
+<div class="row" style="flex-wrap:wrap"><button class="btn">Apply to a bill</button><button class="btn">Refund deposit</button></div></div></section>
+</div>
+<div class="menu" role="menu" aria-label="More actions"><a href="#" role="menuitem">Add charge</a><a href="#" role="menuitem">Add reading</a><a href="#" role="menuitem">Give notice</a></div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto" aria-label="More actions" aria-expanded="true">&#8943;</button><button class="btn" disabled>Issue e-invoice</button><button class="btn primary">Take December payment 1,632.90</button><p class="why">Issue e-invoice waits until the December bill is paid.</p></div>
+</aside></div>
+<p class="muted">Journey F17: take or record money for a long stay.</p></main></div></div></body></html>

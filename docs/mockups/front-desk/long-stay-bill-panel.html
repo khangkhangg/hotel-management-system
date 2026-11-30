@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Four design questions, Build monthly bill panel (journey F18)
+1. Value: Lan decides whether the December bill is right before the guest sees it. The total, the due date and the message come first, then every line that makes the total.
+2. Friendly: fixed lines and last readings are prefilled. Only the new reading is typed. A missing reading is flagged on its row and does not block the bill (state drawn below).
+3. Space: 4 sections in a 480px panel, 3 small tables. No second screen.
+4. Intuitive: sections follow the bill (rent, meters, extras). Each meter row shows last, this, used, price and amount, so the sum can be checked by eye. At phone width the meter rows stack.
+Open for the owner: who reads the meters. The board shows housekeeping reading and front desk correcting.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk: Build monthly bill</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.stage{min-height:1300px}
+.app>div{min-inline-size:0}
+.top{flex-wrap:wrap}
+.num,td.act,th.act{text-align:end}
+.kbd{margin-left:0;margin-inline-start:auto}
+.btn,.input{min-block-size:var(--control-height)}
+.tabs span{min-block-size:var(--control-height);display:flex;align-items:center}
+.pbody .btn.quiet{margin-inline-start:calc(var(--space-4) * -1)}
+.panel .pfoot{flex-wrap:wrap}
+.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font-weight:600}
+.sub{color:var(--color-text-muted);font-size:12px}
+.badge{white-space:nowrap}
+.mt{overflow-x:auto}
+.mt table{min-inline-size:100%}
+.mt th,.mt td{padding:var(--space-2)}
+.meters .input{min-inline-size:5rem;inline-size:5rem;padding-inline:var(--space-2)}
+.input.bad{border-color:var(--color-status-danger-dot)}
+.err{color:var(--color-status-danger-fg);font-size:12px;margin:0}
+.msg{border-inline-start:0;background:var(--color-surface-muted);border-radius:var(--radius-control);padding:var(--space-3);margin:0}
+.toast{position:static;inline-size:26rem;max-inline-size:100%;background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-control);box-shadow:var(--shadow-float);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-1)}
+.states{display:flex;flex-wrap:wrap;gap:var(--space-6);align-items:flex-start}
+.states .panel{position:relative;inset:auto;box-shadow:none;border:var(--border-width) solid var(--color-border);border-radius:var(--radius-panel)}
+.states h2{margin:0}
+.states>.stack{min-inline-size:0;flex:1 1 20rem}
+.states .panel{inline-size:min(480px,100%)}
+@media(max-width:1023px){.input{font-size:var(--font-size-md)}}
+@media(max-width:640px){
+.meters thead{display:none}
+.meters,.meters tbody,.meters tr,.meters td{display:block}
+.meters tr{padding:var(--space-3) 0;border-top:var(--border-width) solid var(--color-divider)}
+.meters td{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-1) 0;border:0}
+.meters td::before{content:attr(data-l);color:var(--color-text-muted);text-align:start}
+.meters td:first-child{font-weight:600}
+.meters td:first-child::before{content:none}
+}
+@media(max-width:640px){.stage{min-height:0}.stage>*:not(.panel){display:none}.stage>.panel{position:relative;inset:auto;inline-size:100%;box-shadow:none;border-inline-start:0}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a class="on" href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><span class="muted">Lan Vo</span></div>
+<main class="main"><div class="stage">
+<div class="head"><div><h1>Money</h1><p class="muted">Wednesday 25 November.</p></div></div>
+<div class="tabs"><span>Today</span><span>End of day</span><span>Folios</span><span>Invoices</span><span class="on">Statements</span></div>
+<section class="card flush"><table><tr><th>Guest</th><th>Room</th><th>Bill</th><th class="act">Amount</th><th>Due</th><th>Status</th></tr>
+<tr><td><b>Hugo Tran</b></td><td>210</td><td>November</td><td class="act num">1,605.40</td><td>1 Nov</td><td><span class="badge bad">Late, 24 days</span></td></tr>
+<tr class="hot"><td><b>Ana Reyes</b></td><td>101</td><td>December</td><td class="act num">1,632.90</td><td>1 Dec</td><td><span class="badge warn">Open</span></td></tr>
+<tr><td><b>Marco Lindt</b></td><td>204</td><td>Final</td><td class="act num">82.80</td><td>27 Nov</td><td><span class="badge warn">Due on move out</span></td></tr>
+<tr><td><b>Tom and Grace Wu</b></td><td>305</td><td>Month 2</td><td class="act num">1,400.00</td><td>15 Dec</td><td><span class="badge info">Not due yet</span></td></tr>
+<tr><td><b>Selin Arda</b></td><td>308</td><td>November</td><td class="act num">1,400.00</td><td>14 Nov</td><td><span class="badge ok">Paid</span></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Build monthly bill">
+<div class="phead"><div class="row between"><h2>Build monthly bill</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div>
+<div class="row" style="flex-wrap:wrap"><b>Ana Reyes</b><span class="muted">Room 101 &middot; December, 1 to 31 Dec</span><span class="badge warn">Open</span></div></div>
+<div class="pbody">
+<div class="fx">Issue bill: Ana Reyes will see 1,632.90, due 1 Dec</div>
+<section class="sec"><h3>Message to the guest</h3><p class="msg">Hello Ana, your December bill is 1,632.90, due 1 Dec. Pay by bank transfer with reference LS-101-1212.</p></section>
+<section class="sec"><h3>Rent and fixed items</h3><div class="mt"><table><tr><th>Line</th><th>Basis</th><th class="num">Amount</th></tr>
+<tr><td>Rent, December</td><td>Monthly rent</td><td class="num">1,500.00</td></tr>
+<tr><td>Internet</td><td>Monthly</td><td class="num">15.00</td></tr>
+<tr><td>Parking</td><td>Monthly</td><td class="num">30.00</td></tr>
+<tr><td>Service fee</td><td>Monthly</td><td class="num">25.00</td></tr></table></div></section>
+<section class="sec"><h3>Meters, 25 Oct to 24 Nov</h3><div class="mt"><table class="meters"><thead><tr><th>Meter</th><th class="num">Last reading</th><th class="num">This reading</th><th class="num">Used</th><th class="num">Amount</th></tr></thead><tbody>
+<tr><td data-l="Meter">Electricity<div class="sub">0.15 per kWh, 12% more than October</div></td><td class="num" data-l="Last reading">3,996.0</td><td class="num" data-l="This reading"><b>4,210.0</b></td><td class="num" data-l="Used" style="white-space:nowrap">214 kWh</td><td class="num" data-l="Amount">32.10</td></tr>
+<tr><td data-l="Meter">Water<div class="sub">1.20 per m3</div></td><td class="num" data-l="Last reading">109.4</td><td class="num" data-l="This reading"><b>118.4</b></td><td class="num" data-l="Used" style="white-space:nowrap">9 m3</td><td class="num" data-l="Amount">10.80</td></tr></tbody></table></div>
+<p class="note" style="margin:0">Open for the owner: who reads the meters. Housekeeping reads, front desk can correct.</p></section>
+<section class="sec"><h3>Extras added by hand</h3><div class="mt"><table><tr><th>Line</th><th>Basis</th><th class="num">Amount</th></tr>
+<tr><td>Laundry, November</td><td><bdi dir="ltr">4 loads at 5.00</bdi></td><td class="num">20.00</td></tr></table></div>
+<div><button class="btn quiet">Add charge</button></div></section>
+<section class="sec"><h3>Total</h3><table>
+<tr><td>Rent and fixed items</td><td class="num">1,570.00</td></tr>
+<tr><td>Meters</td><td class="num">42.90</td></tr>
+<tr><td>Extras added by hand</td><td class="num">20.00</td></tr>
+<tr><td class="strong">Total, due 1 Dec</td><td class="num strong">1,632.90</td></tr></table>
+<p class="muted" style="margin:0">The total updates as you change a reading or a line.</p></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto">Cancel</button><button class="btn primary">Issue monthly bill</button></div>
+</aside></div>
+<section class="states">
+<div class="stack"><h2>State: a reading is missing</h2>
+<aside class="panel" aria-label="Build monthly bill, water reading missing">
+<div class="phead"><div class="row between"><h2>Build monthly bill</h2></div>
+<div class="row" style="flex-wrap:wrap"><b>Ana Reyes</b><span class="muted">Room 101 &middot; December, 1 to 31 Dec</span><span class="badge warn">Open</span></div></div>
+<div class="pbody">
+<div class="fx">Issue bill: Ana Reyes will see 1,622.10, due 1 Dec. Water is added to the next bill.</div>
+<section class="sec"><h3>Meters, 25 Oct to 24 Nov</h3><div class="mt"><table class="meters"><thead><tr><th>Meter</th><th class="num">Last reading</th><th class="num">This reading</th><th class="num">Used</th><th class="num">Amount</th></tr></thead><tbody>
+<tr><td data-l="Meter">Electricity<div class="sub">0.15 per kWh, 12% more than October</div></td><td class="num" data-l="Last reading">3,996.0</td><td class="num" data-l="This reading"><b>4,210.0</b></td><td class="num" data-l="Used" style="white-space:nowrap">214 kWh</td><td class="num" data-l="Amount">32.10</td></tr>
+<tr class="hot"><td data-l="Meter">Water<div class="sub"><span class="badge bad">Reading missing</span></div></td><td class="num" data-l="Last reading">109.4</td><td class="num" data-l="This reading"><input class="input num bad" aria-label="This reading, water" placeholder="0.0" aria-invalid="true" aria-describedby="wm"></td><td class="num" data-l="Used">none</td><td class="num" data-l="Amount">Not billed</td></tr></tbody></table></div>
+<p class="err" id="wm">Enter the water reading to bill it now. Leave it empty to bill it next month.</p></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto">Cancel</button><button class="btn primary">Issue monthly bill</button></div>
+</aside></div>
+<div class="stack"><h2>State: after Issue monthly bill</h2>
+<aside class="toast" role="status" aria-label="Toast after the bill is issued"><b>Bill issued to Ana Reyes</b><span class="muted">There is no Undo, because Ana has already received the bill. It stays here for 5 seconds.</span></aside></div>
+</section>
+<p class="muted">Journey F18: build and issue the monthly bill from Money, Statements.</p></main></div></div></body></html>

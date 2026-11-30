@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, Calendar with long stays, front desk (journey F20).
+1. Value: Lan sees at a glance which rooms are held for months, when the next bill falls, and which long stay has a late bill.
+2. Friendly: a long stay is the same bar as any stay. It only gains an arrow where it runs past the week, and a label that says where it ends.
+3. Space: no new rows or columns. Month and end date sit inside the bar, the next bill date sits in a hover or tap note.
+4. Intuitive: the arrow points the way the stay continues. The small dot is the same unpaid dot as on nightly stays.
+Weak answer removed: no per-month tick marks inside the bars, they would add 6 marks per bar for no decision.
+Numbers come from docs/research/long-stay-facts.md only. Dara Pham is the nightly stay from calendar.html, used for contrast.
+-->
+<title>Front desk: Calendar with long stays</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.cal>div:nth-child(15n+2):not(.h){background:var(--color-action-wash)}
+.cal>div:nth-child(15n+4):not(.h),.cal>div:nth-child(15n+5):not(.h){background:var(--color-surface-muted)}
+.cal .h.wknd{background:var(--color-surface-muted)}
+.cal .bar{font-size:var(--font-size-xs)}
+.bar.long{overflow:visible;gap:var(--space-1);padding-inline:var(--space-2)}
+.bar.long .lbl{flex:1;min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
+.bar.cut-start{border-start-start-radius:0;border-end-start-radius:0;inset-inline-start:0}
+.bar.cut-end{border-start-end-radius:0;border-end-end-radius:0}
+.arr{flex:none}
+[dir=rtl] .arr{transform:scaleX(-1)}
+.tip{display:none;position:absolute;inset-block-start:100%;inset-inline-start:var(--space-4);z-index:3;inline-size:max-content;max-inline-size:18rem;margin-block-start:var(--space-1);padding:var(--space-2) var(--space-3);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-float);font-weight:var(--font-weight-regular);white-space:normal}
+.bar.long:hover .tip,.bar.long:focus .tip,.bar.show .tip{display:block}
+.bar.long:hover,.bar.long:focus,.bar.show{z-index:4}
+.bar.long:focus{outline:2px solid var(--color-focus);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center;font-size:var(--font-size-sm)}
+.legend>span{display:inline-flex;align-items:center;gap:var(--space-2)}
+.sw{display:inline-block;inline-size:var(--space-6);block-size:var(--space-3);border-radius:var(--space-1)}
+.sw.in{background:var(--color-status-success-bg);border:var(--border-width) solid var(--color-status-success-dot)}
+.sw.confirmed{background:var(--color-status-info-bg);border:var(--border-width) solid var(--color-status-info-dot)}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a class="on" href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox</a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="head"><div><h1>Calendar</h1><p class="muted">Wed 25 November to Tue 8 December 2026</p></div>
+<div class="row"><button class="btn" aria-label="Earlier">&lsaquo;</button><button class="btn">Today</button><button class="btn" aria-label="Later">&rsaquo;</button><div class="seg" role="group" aria-label="Filter"><span class="on">All</span><span>Long stays</span><span>Unpaid</span></div></div></div>
+
+<div class="cal" style="margin-block-end:0">
+<div class="h"></div>
+<div class="h today">Wed<br>25</div><div class="h">Thu<br>26</div><div class="h wknd">Fri<br>27</div><div class="h wknd">Sat<br>28</div><div class="h">Sun<br>29</div><div class="h">Mon<br>30</div><div class="h">Tue<br>1 Dec</div><div class="h">Wed<br>2</div><div class="h">Thu<br>3</div><div class="h wknd">Fri<br>4</div><div class="h wknd">Sat<br>5</div><div class="h">Sun<br>6</div><div class="h">Mon<br>7</div><div class="h">Tue<br>8</div>
+
+<div class="rm">101</div>
+<div><span class="bar in long cut-start cut-end" tabindex="0" style="inline-size:calc(14*100% + 14px)"><span class="arr">&larr;</span><span class="lbl">Ana Reyes, Month 2 of 6, next bill 1 Dec</span><span class="arr">&rarr;</span><span class="tip">Ana Reyes, Room 101. Next bill 1 Dec, 1,632.90. Stay ends 31 Mar 2027.</span></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+
+<div class="rm">102</div>
+<div><span class="bar confirmed long cut-end" tabindex="0" style="inline-size:calc(14*100% + 14px)"><span class="lbl">Priya Nair, moves in today, continues</span><span class="arr">&rarr;</span><span class="tip">Priya Nair, Room 102. First bill covers 25 to 30 Nov, 300.00.</span></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+
+<div class="rm">104</div>
+<div><span class="bar in long" tabindex="0" style="inline-size:calc(2*100% + 2px - 4px)"><span class="lbl">Dara Pham</span><span class="tip">Dara Pham, Room 104. 2 nights, a nightly stay.</span></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+
+<div class="rm">204</div>
+<div><span class="bar in long cut-start" tabindex="0" style="inline-size:calc(2*100% + 2px - 4px)"><span class="arr">&larr;</span><span class="lbl">Marco Lindt</span><span class="tip">Marco Lindt, Room 204. Moves out Fri 27 Nov. Final bill 82.80 due on move out.</span></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+
+<div class="rm">210</div>
+<div><span class="bar in long cut-start cut-end show" tabindex="0" style="inline-size:calc(14*100% + 14px)"><span class="arr">&larr;</span><span class="lbl">Hugo Tran, continues <span class="dot" role="img" aria-label="Bill late, 24 days"></span></span><span class="arr">&rarr;</span><span class="tip" style="inset-block-start:auto;inset-block-end:100%;inset-inline-start:40%">Hugo Tran, Room 210. November bill 1,605.40, 24 days late.</span></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+
+<div class="rm">305</div>
+<div><span class="bar in long cut-start cut-end" tabindex="0" style="inline-size:calc(14*100% + 14px)"><span class="arr">&larr;</span><span class="lbl">Tom and Grace Wu, to 15 Feb 2027</span><span class="arr">&rarr;</span><span class="tip">Tom and Grace Wu, Room 305. Next bill 15 Dec, 1,400.00.</span></span></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+</div>
+
+<div class="legend" aria-label="Legend">
+<span><span class="sw in"></span>In the house</span>
+<span><span class="sw confirmed"></span>Arrives this week</span>
+<span><span aria-hidden="true">&larr; &rarr;</span>Long stay, continues past this week</span>
+<span><span class="dot"></span>Bill late</span>
+<span class="muted">Hover or tap a long stay bar to see its next bill.</span>
+</div>
+<p class="muted">Journey F20. The Today column is tinted, Friday and Saturday are shaded. Tom and Grace Wu are on an all-in plan, the others on itemized bills. Dara Pham is a nightly stay, for contrast.</p>
+</main></div></div></body></html>

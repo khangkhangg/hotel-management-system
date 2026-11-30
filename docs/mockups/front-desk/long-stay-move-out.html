@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Four design questions, Stay panel, Move out tab, front desk (journey F21)
+1. Value: Lan closes a long stay in one pass: last meter readings, damage, final bill, then what happens to the deposit.
+2. Friendly: readings are prefilled with the last reading, and the money lines add up on their own.
+3. Space: one 480px panel, one tab. The effect line sits first, so Lan can stop reading after it.
+4. Intuitive: the refund is not a single click. The footer button opens a dialog (drawn below the panel) that names the person, the amount and who must approve.
+Weak answer removed: no "Print final bill" button here, print layout is still open (brief section 7).
+Numbers come from docs/research/long-stay-facts.md only. The 1,417.20 refund is above the front desk limit, as the facts say.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk: Stay panel, Move out tab</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.stage{min-height:1370px}
+.app>div{min-inline-size:0}
+.top{flex-wrap:wrap}
+.num,td.act,th.act{text-align:end}
+.kbd{margin-left:0;margin-inline-start:auto}
+.btn,.input{min-block-size:var(--control-height)}
+.tabs span{min-block-size:var(--control-height);display:flex;align-items:center}
+.panel .tabs{padding-inline:var(--space-4);flex-wrap:wrap}
+.panel .pfoot{flex-wrap:wrap}
+.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font-weight:var(--font-weight-semibold)}
+.step{display:flex;gap:var(--space-3);align-items:center}
+.step h3{margin:0}
+.step .n{flex:none;inline-size:var(--space-6);block-size:var(--space-6);border-radius:var(--radius-badge);background:var(--color-surface-muted);display:inline-flex;align-items:center;justify-content:center;font-size:var(--font-size-sm);font-weight:var(--font-weight-semibold)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));gap:var(--space-3)}
+.field .input.short{max-inline-size:9rem}
+.req{color:var(--color-text-muted);font-weight:var(--font-weight-regular)}
+.photo{display:flex;align-items:center;gap:var(--space-3);border:var(--border-width) dashed var(--color-border-input);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);min-block-size:var(--control-height);font-size:var(--font-size-sm)}
+.tot td{font-weight:var(--font-weight-semibold)}
+.sub{color:var(--color-text-muted);font-size:12px}
+.note{margin:0}
+.badge{white-space:nowrap}
+.states{display:flex;flex-direction:column;gap:var(--space-3)}
+.states h2{margin:0}
+.frame{position:relative;min-block-size:25rem;border:var(--border-width) solid var(--color-border);border-radius:var(--radius-card);background:color-mix(in srgb,var(--color-text) 25%,transparent)}
+.dialog{position:absolute;inset-block-start:var(--space-6);inset-inline:0;margin-inline:auto;inline-size:30rem;max-inline-size:calc(100% - var(--space-8));background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-float);padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-4)}
+.dialog h2{font-size:var(--font-size-lg);margin:0}
+.dialog p{margin:0}
+.dialog .btns{display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:flex-end}
+@media(max-width:1023px){.input{font-size:var(--font-size-md)}}
+@media(max-width:640px){.stage{min-height:0}.stage>*:not(.panel){display:none}.stage>.panel{position:relative;inset:auto;inline-size:100%;box-shadow:none;border-inline-start:0}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a class="on" href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox</a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><span class="muted">Lan Vo</span></div>
+<main class="main"><div class="stage">
+<div class="head"><div><h1>Today</h1><p class="muted">Friday 27 November.</p></div></div>
+<section class="card flush"><div class="cardhead" style="padding:var(--space-4) var(--space-4) 0"><h2>Moving out</h2></div>
+<table><tr><th>Guest</th><th>Room</th><th>Stay</th><th class="act">Action</th></tr>
+<tr class="hot"><td><b>Marco Lindt</b></td><td>204</td><td>Long stay, itemized bills</td><td class="act"><button class="btn">Open</button></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Stay panel">
+<div class="phead"><div class="row between"><h2>Marco Lindt</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div>
+<div class="row" style="flex-wrap:wrap"><span class="badge warn">Moves out Fri 27 Nov</span><span class="muted">Room 204 &middot; Deluxe &middot; Long stay</span></div></div>
+<div class="tabs"><span>Stay</span><span class="on">Move out</span><span>Money</span><span>Messages</span><span>History</span></div>
+<div class="pbody">
+<div class="fx">Effect: the final bill of 82.80 is paid from the deposit of 1,500.00. 1,417.20 goes back to Marco Lindt by bank transfer. The stay ends Fri 27 Nov.</div>
+<section class="sec"><div class="step"><span class="n">1</span><h3>Final readings</h3></div>
+<div class="three"><div class="field"><label for="el0">Electricity, last</label><input class="input num" id="el0" value="5,232.0"></div><div class="field"><label for="el1">Electricity, this</label><input class="input num" id="el1" value="5,420.0"></div><div class="field"><label>Used</label><div class="input num">188 kWh</div></div></div>
+<div class="three"><div class="field"><label for="wa0">Water, last</label><input class="input num" id="wa0" value="77.2"></div><div class="field"><label for="wa1">Water, this</label><input class="input num" id="wa1" value="85.2"></div><div class="field"><label>Used</label><div class="input num">8 m3</div></div></div>
+<p class="note">Open for the owner: who reads the meters. Housekeeping reads, front desk can correct.</p>
+<table><tr><td>Electricity<div class="sub"><bdi dir="ltr">188 kWh at 0.15</bdi></div></td><td class="num">28.20</td></tr><tr><td>Water<div class="sub"><bdi dir="ltr">8 m3 at 1.20</bdi></div></td><td class="num">9.60</td></tr></table></section>
+<section class="sec"><div class="step"><span class="n">2</span><h3>Damage charge</h3></div>
+<div class="field"><label for="why">Reason <span class="req">(required)</span></label><input class="input" id="why" value="Broken lamp"></div>
+<div class="grid2"><div class="field"><label>Photo</label><div class="photo">lamp-204.jpg, attached</div></div><div class="field"><label for="dmg">Amount</label><input class="input num short" id="dmg" value="45.00"></div></div></section>
+<section class="sec"><div class="step"><span class="n">3</span><h3>Final bill</h3></div>
+<table><tr><td>Electricity</td><td class="num">28.20</td></tr><tr><td>Water</td><td class="num">9.60</td></tr><tr><td>Damage charge, broken lamp</td><td class="num">45.00</td></tr><tr class="tot"><td>Final bill</td><td class="num">82.80</td></tr></table></section>
+<section class="sec"><div class="step"><span class="n">4</span><h3>Deposit settlement</h3></div>
+<table><tr><td>Deposit held</td><td class="num">1,500.00</td></tr><tr><td>Apply to the final bill</td><td class="num">82.80</td></tr><tr class="tot"><td>Refund by bank transfer</td><td class="num">1,417.20</td></tr></table>
+<div class="muted">A deposit covers unpaid bills and damage. It comes back within 7 days after move out, once the room is checked. A refund above the front desk limit waits for the manager.</div></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto" aria-label="More actions">&#8943;</button><button class="btn primary">Move out and settle deposit</button></div>
+</aside></div>
+<section class="states"><h2>State: after Move out and settle deposit</h2>
+<div class="frame"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text">
+<h2 id="dlg-title">Refund 1,417.20 to Marco Lindt</h2>
+<div id="dlg-text" class="stack"><p>1,417.20 is sent by bank transfer, after 82.80 is taken from the deposit of 1,500.00. The stay ends Fri 27 Nov.</p>
+<p>This is above the front desk limit, so it needs the manager. Nothing is sent until the manager agrees. A refund that is sent cannot be undone.</p></div>
+<div class="btns"><button class="btn">Keep the stay open</button><button class="btn primary">Ask manager</button></div></div></div></section>
+<p class="muted">Journey F21.</p></main></div></div></body></html>

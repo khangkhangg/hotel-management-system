@@ -164,3 +164,27 @@ Task 0, then Task 1, then Tasks 2 to 9. After Task 1 and Task 2 land, Tasks 3 to
 
 - Sample numbers: Tet dates (5 to 9 Feb 2027) are fixed by the facts file; say if you want other markets' holidays in the demo.
 - Native Vietnamese review of staff copy is still pending, so staff screens stay English.
+
+## Open for you: long stay (proposed, not scheduled)
+
+Long-term stay is not part of Wave 2. Research, the proposal and 17 audited boards are in `docs/research/long-stay-proposal.md`, `long-stay-facts.md`, `long-stay-codebase-fit.md` and `docs/mockups/index.html` (section Long stay). Build waits for these 13 decisions. The default is what the boards show.
+
+| # | Decision | Default on the boards |
+| --- | --- | --- |
+| 1 | The tax rule for a stay over 30 nights, per country. **Decided by the owner on 2026-11-30:** seed it per country (research list, each row marked unverified until an accountant confirms), and let the owner or manager manage it | Seeded country rules, owner and manager edit |
+| 2 | Who reads the meters. **Decided:** housekeeping, manager or owner (front desk does not) | A setting: which roles may record a reading |
+| 3 | Who may waive a late fee. **Decided:** owner | A setting: which role may waive |
+| 4 | Whether Revenue sees guest names on bills | No |
+| 5 | Notice period and what a deposit covers | 30 days. Unpaid bills and damage |
+| 6 | Move in and Move out, or Check in and Check out | Move in and Move out for long stays |
+| 7 | Rent in advance or in arrears | Rent in advance, meters in arrears |
+| 8 | Billing from the arrival day or by calendar month | All-in: from arrival. Itemized: calendar month |
+| 9 | Whether stepped electricity prices are needed | Flat price now, steps later |
+| 10 | One room per stay, or a company renting several | One room in the first release |
+| 11 | Whether long stays appear on booking sites | Off in the first release |
+| 12 | Card hold for the deposit, or bank transfer and cash first | Bank transfer or cash first |
+| 13 | Price of a last part period (for example 2 nights after 3 full months) | Rent divided by 30 times the nights. Shown as "Not priced" until decided |
+
+**Rule for all 13 (decided by the owner):** every long-stay rule is a setting, not code, because the product serves many countries and regions. Each hotel starts from a country pack (defaults for its market) and the owner or manager can change a value. Rules to make settings: minimum and maximum nights, deposit, cleaning fee and cadence, due timing, grace days, late fee, who waives it, notice days, part-period price, who reads meters, tariffs, tax rules by nights, billing basis. The boards must show where each rule is set.
+
+Build order when approved: 10 slices in `long-stay-codebase-fit.md` section 7. Slice 1, lifting the 60 night limit, ships alone. Migrations start at 0330.

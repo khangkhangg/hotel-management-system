@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions
+1. Value: Daniel sees what is fixed, what depends on use, and what he pays today.
+2. Friendly: Costs sit under two plain labels, with one typical month as an example.
+3. Space: Cards in one column; the 6 bills fold into one line.
+4. Intuitive: Parking is a visible switch, and the button total follows it.
+-->
+<title>Guest: Monthly stay price, itemized</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>body{font-size:16px}
+.cap{color:var(--color-text-muted);font-size:14px;padding:12px 24px;margin:0}
+.wrap{max-inline-size:1000px;margin-inline:auto;padding:0 24px 24px;display:flex;flex-direction:column;gap:20px}
+.pair{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.desk{flex:1;min-inline-size:min(480px,100%)}.phone{max-inline-size:100%}
+.phone{font-size:16px;margin:0}
+.phone .muted,.phone .note,.phone .badge,.phone .field label,.phone .btn,.phone th,.phone td{font-size:16px}
+.btn{flex-wrap:wrap;text-align:center;min-block-size:44px;padding-block:6px;white-space:normal}
+.row.between{flex-wrap:wrap;align-items:baseline}
+.row.between>span:first-child{flex:1 1 12ch;min-inline-size:0}
+.tag{align-self:flex-start}
+.big-num{font-size:28px;font-weight:600;line-height:1.2}
+.sub{border-block-start:1px solid var(--color-divider);padding-block-start:12px}
+.mono{font-family:ui-monospace,monospace;font-weight:600}
+.cols{display:flex;flex-direction:column;gap:16px;padding:24px}
+.hd{display:flex;gap:12px;align-items:center;padding:12px 24px;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.frame{border:1px solid var(--color-border);border-radius:16px;overflow:hidden;background:var(--color-page)}
+.sp{flex:1}
+.tbl{overflow-x:auto}
+.phone .cols{padding:0}
+td,th{white-space:normal}
+td.act{white-space:nowrap}.seg span{min-block-size:44px;display:inline-flex;align-items:center;cursor:pointer}</style></head><body>
+<p class="cap">Journey G6, step 2: Your stay, price with itemized bills (Itemized plan).</p>
+<div class="wrap"><div class="pair">
+<div class="desk frame"><div class="hd"><b>Sample Hotel</b><span class="sp"></span><a href="manage.html">Manage my booking</a></div><div class="cols"><div class="card"><span class="badge info tag">Monthly stay</span><h1>Itemized, Deluxe</h1><p class="muted">Daniel Okafor, 1 Jan to 1 Jul 2027, 181 nights</p>
+<div><div class="muted">Monthly rent</div><div class="big-num num" style="text-align:start">$1,500.00</div></div></div><div class="card"><h2>Billed each month</h2><p class="muted">Known costs, same every month.</p><div class="row between"><span>Internet</span><span class="num">$15.00</span></div><div class="row between"><span>Service fee</span><span class="num">$25.00</span></div><div class="row between"><span>Parking, optional</span><span class="num">$30.00</span></div>
+<div class="row between"><span class="muted">Add parking</span><span class="seg"><span>Yes</span><span class="on">No</span></span></div></div><div class="card"><h2>Billed by meter</h2><p class="muted">Depends on use. Billed on the next bill.</p><div class="row between"><span>Electricity, per kWh</span><span class="num">$0.15</span></div><div class="row between"><span>Water, per m3</span><span class="num">$1.20</span></div>
+<div class="note">Example: 214 kWh and 9 m3 in a month cost $42.90.</div></div><div class="card"><h2>Not included</h2><div class="list"><div>Cleaning, on request, $15.00 per visit</div><div>Laundry, $5.00 per load when used</div></div></div><div class="card"><h2>Deposit</h2><div class="row between"><span>Deposit, one month rent</span><span class="num">$1,500.00</span></div><p class="muted">Returned after move out, minus unpaid bills and damage.</p></div><div class="card"><h2>How you pay</h2><p class="muted">6 monthly bills, 1 Jan to 1 Jun. Rent is due on the first day of each month.</p><div class="row between"><span>Late fee, flat, after 5 days grace</span><span class="num">$25.00</span></div></div><div class="card"><h2>Rules</h2><dl class="kv"><dt>Notice</dt><dd>30 days to leave early.</dd><dt>Cancel</dt><dd>Free until 7 days before move in, then the first month of rent is kept.</dd></dl></div><div class="card"><h2>Pay now</h2><div class="row between"><span>First rent</span><span class="num">$1,500.00</span></div><div class="row between"><span>Internet</span><span class="num">$15.00</span></div><div class="row between"><span>Service fee</span><span class="num">$25.00</span></div><div class="row between pk" style="display:none"><span>Parking</span><span class="num">$30.00</span></div><div class="row between"><span>Deposit</span><span class="num">$1,500.00</span></div><div class="row between"><span><b>Pay now</b></span><span class="num"><b class="tot">$3,040.00</b></span></div><p class="muted">Known today: rent, internet, service fee, deposit. Depends on use: electricity and water, on the next bill. No other fees.</p><button class="btn primary big block paybtn">Pay now $3,040.00</button></div></div></div>
+<div class="phone"><div class="top"><b>Sample Hotel</b></div><div class="main"><div class="cols"><div class="card"><span class="badge info tag">Monthly stay</span><h1>Itemized, Deluxe</h1><p class="muted">Daniel Okafor, 1 Jan to 1 Jul 2027, 181 nights</p>
+<div><div class="muted">Monthly rent</div><div class="big-num num" style="text-align:start">$1,500.00</div></div></div><div class="card"><h2>Billed each month</h2><p class="muted">Known costs, same every month.</p><div class="row between"><span>Internet</span><span class="num">$15.00</span></div><div class="row between"><span>Service fee</span><span class="num">$25.00</span></div><div class="row between"><span>Parking, optional</span><span class="num">$30.00</span></div>
+<div class="row between"><span class="muted">Add parking</span><span class="seg"><span>Yes</span><span class="on">No</span></span></div></div><div class="card"><h2>Billed by meter</h2><p class="muted">Depends on use. Billed on the next bill.</p><div class="row between"><span>Electricity, per kWh</span><span class="num">$0.15</span></div><div class="row between"><span>Water, per m3</span><span class="num">$1.20</span></div>
+<div class="note">Example: 214 kWh and 9 m3 in a month cost $42.90.</div></div><div class="card"><h2>Not included</h2><div class="list"><div>Cleaning, on request, $15.00 per visit</div><div>Laundry, $5.00 per load when used</div></div></div><div class="card"><h2>Deposit</h2><div class="row between"><span>Deposit, one month rent</span><span class="num">$1,500.00</span></div><p class="muted">Returned after move out, minus unpaid bills and damage.</p></div><div class="card"><h2>How you pay</h2><p class="muted">6 monthly bills, 1 Jan to 1 Jun. Rent is due on the first day of each month.</p><div class="row between"><span>Late fee, flat, after 5 days grace</span><span class="num">$25.00</span></div></div><div class="card"><h2>Rules</h2><dl class="kv"><dt>Notice</dt><dd>30 days to leave early.</dd><dt>Cancel</dt><dd>Free until 7 days before move in, then the first month of rent is kept.</dd></dl></div><div class="card"><h2>Pay now</h2><div class="row between"><span>First rent</span><span class="num">$1,500.00</span></div><div class="row between"><span>Internet</span><span class="num">$15.00</span></div><div class="row between"><span>Service fee</span><span class="num">$25.00</span></div><div class="row between pk" style="display:none"><span>Parking</span><span class="num">$30.00</span></div><div class="row between"><span>Deposit</span><span class="num">$1,500.00</span></div><div class="row between"><span><b>Pay now</b></span><span class="num"><b class="tot">$3,040.00</b></span></div><p class="muted">Known today: rent, internet, service fee, deposit. Depends on use: electricity and water, on the next bill. No other fees.</p><button class="btn primary big block paybtn">Pay now $3,040.00</button></div></div></div></div>
+</div></div>
+<script>document.querySelectorAll('.seg span').forEach(function(s){s.tabIndex=0;s.setAttribute('role','radio');s.addEventListener('click',go);s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go.call(s)}})});function go(){var f=this.closest('.frame,.phone'),y=this.textContent==='Yes',t=y?'$3,070.00':'$3,040.00',me=this;f.querySelectorAll('.seg span').forEach(function(x){x.className=x===me?'on':'';x.setAttribute('aria-checked',x===me)});f.querySelectorAll('.pk').forEach(function(r){r.style.display=y?'':'none'});f.querySelectorAll('.tot').forEach(function(n){n.textContent=t});f.querySelectorAll('.paybtn').forEach(function(b){b.textContent='Pay now '+t})}</script></body></html>

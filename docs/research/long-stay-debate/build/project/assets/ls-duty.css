@@ -1,0 +1,63 @@
+/* Long-stay duty boards (Manager Today, Owner Today, Housekeeping Rooms). Tokens and logical properties only. */
+.side { border-right: 0; border-inline-end: var(--border-width) solid var(--color-border); }
+.kbd { margin-left: 0; margin-inline-start: auto; }
+th { text-align: start; }
+td.act, th.act { text-align: end; }
+.num { text-align: end; }
+.btn { white-space: normal; text-align: center; line-height: var(--line-height-sm); }
+.phone .btn, .tab .btn, .touch .btn { min-block-size: var(--control-height); }
+.phone .input, .tab .input, .touch .input { min-block-size: var(--control-height); font-size: var(--font-size-md); }
+.input { font-family: inherit; color: var(--color-text); font-size: var(--font-size-sm); }
+.panel { border-left: 0; border-inline-start: var(--border-width) solid var(--color-border); box-shadow: var(--shadow-float); inline-size: 544px; }
+.scrim { z-index: var(--layer-panel); }
+.card.flush > .cardhead { padding: var(--space-4) var(--space-4) 0; }
+.cardhead h2 { font-size: var(--font-size-md); }
+.count { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
+.item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4); border-block-start: var(--border-width) solid var(--color-divider); }
+.item.hot { background: var(--color-surface-sunken); }
+.txt { flex: 1 1 18rem; min-inline-size: 0; display: flex; flex-direction: column; gap: var(--space-1); overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.phone .acts { inline-size: 100%; flex-direction: column; align-items: stretch; }
+.phone .card.flush > .cardhead { flex-wrap: wrap; }
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.empty { padding: var(--space-4); color: var(--color-text-muted); }
+.skel { block-size: var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-sunken); margin: var(--space-4); }
+.alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); border: var(--border-width) solid var(--color-status-warning-border); background: var(--color-status-warning-bg); color: var(--color-status-warning-fg); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; }
+.alert.bad { border-color: var(--color-status-danger-border); background: var(--color-status-danger-bg); color: var(--color-status-danger-fg); }
+.dialog { position: absolute; z-index: var(--layer-toast); inset-block-start: 10rem; inset-inline: 0; margin-inline: auto; inline-size: min(30rem, 90%); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-panel); padding: var(--space-6); box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: var(--space-4); }
+.dialog h2 { font-size: var(--font-size-lg); }
+.dialog .acts { justify-content: flex-end; }
+.phone .dialog { inset-block-start: 8rem; }
+.toast { position: absolute; z-index: var(--layer-toast); inset-block-start: 5rem; inset-inline-end: var(--space-6); max-inline-size: 26rem; background: var(--color-ink); color: var(--color-text-inverse); border-radius: var(--radius-control); padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-float); display: flex; gap: var(--space-4); align-items: center; }
+.toast .btn { color: var(--color-text-inverse); border-color: var(--color-text-inverse); background: transparent; }
+.phone .toast { inset-inline: var(--space-4); max-inline-size: none; }
+.journey { margin: var(--space-6) auto; padding-inline: var(--space-6); max-inline-size: 60rem; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.phone .journey { padding-inline: var(--space-4); margin-inline: 0; }
+.tab { inline-size: 744px; margin: var(--space-6) auto; display: grid; grid-template-columns: var(--rail-width) 1fr; border: var(--border-width) solid var(--color-border); background: var(--color-page); position: relative; }
+.rail { background: var(--color-surface); border-inline-end: var(--border-width) solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-1); font-size: var(--font-size-xs); }
+.rail a { text-align: center; padding: var(--space-3) var(--space-1); border-radius: var(--radius-control); color: var(--color-text); text-decoration: none; font-weight: var(--font-weight-semibold); }
+.rail a.on { background: var(--color-action-wash); color: var(--color-action-ink); }
+.tab .main { padding: var(--space-4); min-inline-size: 0; }
+.tab .top { padding: var(--space-3) var(--space-4); }
+.tab .search { max-inline-size: none; }
+.scroll { overflow-x: auto; }
+.scroll table { min-inline-size: 40rem; }
+.scroll td:first-child, .scroll th:first-child { position: sticky; inset-inline-start: 0; background: var(--color-surface); }
+.g td { background: var(--color-surface-muted); font-weight: var(--font-weight-semibold); }
+.grp { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-block-start: var(--space-2); }
+.job { gap: var(--space-2); }
+.job .rn { font-size: var(--font-size-lg); line-height: var(--line-height-sm); }
+.fold { background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+.fold > summary { min-block-size: var(--control-height); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-4); font-weight: var(--font-weight-semibold); cursor: pointer; }
+.sample { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.used { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.pad { padding: var(--space-4); }
+.why { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.line { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.sheetbar { display: flex; flex-direction: column; gap: var(--space-2); }
+.app > div, .tab > div { min-inline-size: 0; }
+.tags { align-self: flex-start; }
+
+.bottombar a { display: flex; align-items: center; justify-content: center; min-block-size: var(--control-height); }
+
+@media (max-width: 47.99rem) { .scroll .btn, .scroll select, .scroll .input { min-block-size: var(--control-height); } }

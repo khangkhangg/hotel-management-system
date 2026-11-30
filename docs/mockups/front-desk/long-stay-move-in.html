@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- Four design questions, Stay panel tab "Move in" (journey F16)
+1. Value: Lan decides one thing, whether Priya can move in now. Room, deposit and first readings sit in one panel, so nothing is forgotten and the first money is taken once (1,800.00).
+2. Friendly: one tab, three short steps, defaults filled (deposit 1,500.00, bank transfer, first bill prorated). The effect line comes before the button. A disabled button says why, and the blocked state is drawn as its own panel below.
+3. Space: the 480px panel holds 3 steps and one table of 2 lines. No second screen, no dialog.
+4. Intuitive: step names are plain words (Room ready, Deposit, First meter readings). The button names the amount it takes. Reading fields show their unit.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk: Stay panel, Move in (long stay)</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.stage{min-height:1020px}
+.app>div{min-inline-size:0}
+.top{flex-wrap:wrap}
+.num,td.act,th.act{text-align:end}
+.kbd{margin-left:0;margin-inline-start:auto}
+.btn,.input,.panel .seg span{min-block-size:var(--control-height)}
+.panel .tabs{padding:0 20px;flex-wrap:wrap}
+.tabs span{min-block-size:var(--control-height);display:flex;align-items:center}
+.pbody .btn.quiet{margin-inline-start:calc(var(--space-4) * -1)}
+.panel .pfoot{flex-wrap:wrap}
+.seg.full{display:flex;inline-size:100%}.seg.full span{flex:1;text-align:center;display:flex;align-items:center;justify-content:center}
+.why{flex-basis:100%;text-align:end;color:var(--color-text-muted);font-size:12px;margin:0}
+.btn[disabled]{color:var(--color-text-muted);cursor:not-allowed;background:var(--color-surface-muted);border-color:var(--color-border)}
+.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font-weight:600}
+.rd{display:flex;gap:var(--space-3);align-items:flex-end;flex-wrap:wrap}
+.err{color:var(--color-status-danger-fg);font-size:12px;margin:0}
+.input.bad{border-color:var(--color-status-danger-dot)}
+.badge{white-space:nowrap}
+@media(max-width:1023px){.input{font-size:var(--font-size-md)}}
+.states{display:flex;flex-wrap:wrap;gap:var(--space-6)}
+.states .panel{position:relative;inset:auto;box-shadow:none;border:var(--border-width) solid var(--color-border);border-radius:var(--radius-panel)}
+.states h2{margin:0}
+@media(max-width:640px){.stage{min-height:0}.stage>*:not(.panel){display:none}.stage>.panel{position:relative;inset:auto;inline-size:100%;box-shadow:none;border-inline-start:0}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a class="on" href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><span class="muted">Lan Vo</span></div>
+<main class="main"><div class="stage">
+<div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November. Morning shift.</p></div></div>
+<section class="card flush"><div class="cardhead" style="padding:var(--space-4) var(--space-4) 0"><h2>Moving in</h2></div>
+<table><tr><th>Guest</th><th>Room</th><th class="act">Next step</th></tr>
+<tr class="hot"><td><b>Priya Nair</b><div class="muted">Long stay, moves in today</div></td><td>102</td><td class="act"><button class="btn">Move in</button></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Stay panel">
+<div class="phead"><div class="row between"><h2>Priya Nair</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div>
+<div class="row" style="flex-wrap:wrap"><span class="badge info">Moves in today</span><span class="muted">Room 102 &middot; Deluxe &middot; Long stay &middot; Itemized bills</span></div></div>
+<div class="tabs"><span>Stay</span><span class="on">Move in</span><span>Money</span><span>Messages</span><span>History</span></div>
+<div class="pbody">
+<div class="fx">Take 1,800.00 now: deposit 1,500.00 plus first bill 300.00</div>
+<section class="sec"><h3>1. Room ready</h3><div class="row" style="flex-wrap:wrap"><span class="badge ok">Ready</span><span>Room 102, cleaned and checked.</span></div></section>
+<section class="sec"><h3>2. Deposit and payment</h3>
+<div class="field"><label>Payment method</label><div class="seg full" role="group" aria-label="Payment method"><span>Cash</span><span>Card terminal</span><span class="on">Bank transfer</span><span>Other</span></div></div>
+<div class="row" style="flex-wrap:wrap"><div class="field" style="inline-size:10rem"><label for="dep">Deposit</label><input class="input num" id="dep" value="1,500.00"></div>
+<span class="muted" style="flex:1;min-inline-size:12rem">One month rent. It is held, not spent. It is returned after Move out.</span></div></section>
+<section class="sec"><h3>3. First meter readings</h3>
+<div class="rd"><div class="field" style="inline-size:10rem"><label for="el">Electricity first reading (kWh)</label><input class="input num" id="el" value="1,042.0"></div><span class="badge ok">Photo attached</span><button class="btn quiet">Replace photo</button></div>
+<div class="rd"><div class="field" style="inline-size:10rem"><label for="wa">Water first reading (m3)</label><input class="input num" id="wa" value="63.5"></div><span class="badge ok">Photo attached</span><button class="btn quiet">Replace photo</button></div>
+<p class="muted" style="margin:0">These start the count. Electricity and water are billed on the next bill.</p></section>
+<section class="sec"><h3>First bill, prorated</h3><table><tr><th>Line</th><th>Basis</th><th class="num">Amount</th></tr>
+<tr><td>Rent</td><td><bdi dir="ltr">25 to 30 Nov, 6 of 30 days</bdi></td><td class="num">300.00</td></tr>
+<tr><td class="strong">First bill</td><td></td><td class="num strong">300.00</td></tr></table></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto" aria-label="More actions">&#8943;</button><button class="btn primary">Move in and take 1,800.00</button></div>
+</aside></div>
+<section class="states">
+<aside class="panel" aria-label="Move in, water reading empty">
+<div class="phead"><div class="row between"><h2>Priya Nair</h2></div>
+<div class="row" style="flex-wrap:wrap"><span class="badge bad">Blocked</span><span class="muted">State: the water reading is empty</span></div></div>
+<div class="pbody">
+<div class="fx">Take 1,800.00 now: deposit 1,500.00 plus first bill 300.00</div>
+<section class="sec"><h3>3. First meter readings</h3>
+<div class="rd"><div class="field" style="inline-size:10rem"><label for="el2">Electricity first reading (kWh)</label><input class="input num" id="el2" value="1,042.0"></div><span class="badge ok">Photo attached</span></div>
+<div class="field" style="inline-size:10rem"><label for="w0">Water first reading (m3)</label><input class="input num bad" id="w0" placeholder="0.0" aria-invalid="true" aria-describedby="w0e"></div>
+<p class="err" id="w0e">Enter the water reading to move in.</p></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto" aria-label="More actions">&#8943;</button><button class="btn primary" disabled>Move in and take 1,800.00</button><p class="why">Disabled because the water reading is empty.</p></div>
+</aside></section>
+<p class="muted">Journey F16: move in a long stay guest, take the deposit and the first bill.</p></main></div></div></body></html>
