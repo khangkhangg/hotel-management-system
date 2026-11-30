@@ -22,6 +22,8 @@
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import { returning } from '#lib/booking/returning.ts';
 
 	type Stay = { id: string; code: string; status: string; from: string; to: string; total: number; currency: string };
 
@@ -94,6 +96,7 @@
 		untrack(() => search(''));
 	});
 
+	const back = $derived(profile ? returning(profile.stays) : null);
 	let careNeeds = $state('');
 	let consent = $state(false);
 	$effect(() => {
@@ -217,6 +220,9 @@
 
 <SidePanel title={profile?.guest.name ?? t('guests.title')} bind:open>
 	{#if profile}
+		{#if back}
+			<p class="returning"><Icon name="bed" />{t(back.count === 1 ? 'guests.returning.one' : 'guests.returning.many', { n: back.count, date: formatDay(back.last) })}</p>
+		{/if}
 		{#if profile.guest.email || profile.guest.phone}
 			<PanelSection title={t('guests.contact')}>
 				<ul class="contact">
@@ -307,6 +313,12 @@
 <style>
 	p {
 		margin: 0;
+	}
+	.returning {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
+		color: var(--color-text-subtle);
 	}
 	.contact {
 		list-style: none;

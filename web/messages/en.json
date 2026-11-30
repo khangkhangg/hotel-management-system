@@ -2829,6 +2829,8 @@
 	"guests.reg.received": "Registration received, not yet checked",
 	"guests.reg.verified": "Registration checked by the desk",
 	"guests.keptUntil": "Registration records are kept until {date}",
+	"guests.returning.one": "Stayed here once before. Last left on {date}.",
+	"guests.returning.many": "Stayed here {n} times before. Last left on {date}.",
 	"groups.title": "Group bookings",
 	"groups.note": "A party with a block of rooms, and the bookings that belong to it.",
 	"groups.new": "New group",
