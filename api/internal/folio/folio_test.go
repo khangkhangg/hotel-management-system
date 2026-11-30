@@ -465,3 +465,16 @@ func TestThePaymentListSaysWhoTookEachPayment(t *testing.T) {
 		t.Fatalf("payments = %+v, want one taken by %q", out.Payments, want)
 	}
 }
+
+// The booking site cancels its own bookings and keeps any fee, so the hotel is owed nothing.
+func TestACancelledBookingSiteStayOwesNothing(t *testing.T) {
+	h := newHotel(t)
+	strict := idOf(t, h.mgr.Do("POST", "/api/rate-plans", &h.prop, fmt.Sprintf(`{"roomTypeId":%q,"name":"Strict","freeCancelUntilDays":30,"freeCancelUntilTime":"18:00","lateCancelPenalty":"first_night"}`, h.rt)).Want(t, 201))
+	h.mgr.Do("PUT", "/api/rates", &h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-23","to":"2027-01-01","price":10000}`, strict)).Want(t, 200)
+	res := idOf(t, h.desk.Do("POST", "/api/reservations", &h.prop, fmt.Sprintf(
+		`{"source":"booking_com","guest":{"name":"Rosa Lima"},"rooms":[{"roomTypeId":%q,"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-12","adults":1,"children":0}]}`, h.rt, strict)).Want(t, 201))
+	h.desk.Do("POST", "/api/reservations/"+res+"/cancel", &h.prop, "").Want(t, 204)
+	if v := h.folio(h.desk, res); v.Total != 0 {
+		t.Fatalf("a booking site cancellation owes %d", v.Total)
+	}
+}

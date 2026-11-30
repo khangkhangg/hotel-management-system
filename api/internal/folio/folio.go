@@ -404,6 +404,14 @@ func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uu
 // penaltyLines gives a cancelled or no-show booking the fee its rate plan asks for, and nothing else. A cancellation
 // before the plan's free-cancellation deadline costs nothing; a no-show and a non-refundable plan always count as late.
 func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) (int64, string, error) {
+	if status == "cancelled" {
+		// shortcut: known site names only, read the sales channel's kind when a hotel adds its own booking site
+		var site bool
+		if err := tx.QueryRow(ctx, `select lower(regexp_replace(source_channel, '[^a-zA-Z0-9]+', '_', 'g')) in ('booking_com', 'agoda', 'expedia', 'google')
+			from reservation where id = $1`, reservationID).Scan(&site); err != nil || site {
+			return 0, "", err
+		}
+	}
 	rows, err := tx.Query(ctx,
 		`select p.late_cancel_penalty, coalesce(p.late_cancel_percent, 0), p.free_cancel_until_days, coalesce(to_char(p.free_cancel_until_time, 'HH24:MI'), '00:00'), lower(rr.stay),
 		        coalesce((select price from reservation_night where reservation_room_id = rr.id order by date limit 1), 0),
