@@ -64,6 +64,9 @@ func PostMeterLines(ctx context.Context, tx pgx.Tx, orgID, periodID uuid.UUID, n
 		return false, nil
 	}
 	if status == "draft" {
+		if err := postCharges(ctx, tx, periodID, now); err != nil {
+			return false, err
+		}
 		if _, err := tx.Exec(ctx, `delete from folio_line where billing_period_id = $1 and meter_reading_id is not null`, periodID); err != nil {
 			return false, err
 		}

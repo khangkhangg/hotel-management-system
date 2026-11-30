@@ -30,7 +30,7 @@
 	};
 
 	const kinds = ['service', 'tour', 'product'];
-	const units = ['each', 'per_night', 'per_person', 'per_person_night'];
+	const units = ['each', 'per_night', 'per_person', 'per_person_night', 'per_month'];
 	const pageSize = 25;
 	const currency = $derived(session.currency);
 	const manager = $derived(session.role === 'owner' || session.role === 'manager');

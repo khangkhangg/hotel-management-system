@@ -64,8 +64,35 @@ test('Save sends the terms in the smallest unit and keeps what was typed when re
 	await waitFor(() => expect(goto).toHaveBeenCalledWith('/prices/plans'));
 	expect(put).toHaveBeenLastCalledWith('/api/long-stay-plans/new', {
 		roomTypeId: 't', name: 'Monthly', model: 'all_in', monthlyRent: 140000, deposit: 50000, depositMonths: 0,
-		cleaningFee: 6000, cleanEveryDays: 7, cleanVisitPrice: 0, dueDays: 0, includes: ''
+		cleaningFee: 6000, cleanEveryDays: 7, cleanVisitPrice: 0, dueDays: 0, includes: '', monthlyExtras: []
 	});
+});
+
+test('itemized bills take monthly lines, and the required ones show in what a month costs', async () => {
+	render(Page);
+	await screen.findByRole('textbox', { name: 'Deposit (USD)' });
+	await fireEvent.click(screen.getByRole('button', { name: 'Itemized bills' }));
+	await type('Monthly rent (USD)', '1500');
+	await fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+	expect(screen.getByRole('button', { name: 'Save plan' })).toBeDisabled();
+	await type('Line 1 name', 'Internet');
+	await type('Line 1 price a month (USD)', '40');
+	await waitFor(() => expect(screen.getByRole('region', { name: 'Guest sees' })).toHaveTextContent('With the required extras $1,540.00 a month'));
+	await fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+	await type('Line 2 name', 'Parking');
+	await type('Line 2 price a month (USD)', '30');
+	await fireEvent.click(screen.getByRole('checkbox', { name: 'Line 2 is optional' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Remove line 3' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'All-in rate' }));
+	expect(screen.getByText('Not used by All-in. Stays on this plan are not charged these lines.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Itemized bills' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+	await waitFor(() => expect(put).toHaveBeenCalled());
+	expect(put.mock.lastCall![1].monthlyExtras).toEqual([
+		{ name: 'Internet', price: 4000, optional: false },
+		{ name: 'Parking', price: 3000, optional: true }
+	]);
 });
 
 test('itemized bills start from their own defaults', async () => {
