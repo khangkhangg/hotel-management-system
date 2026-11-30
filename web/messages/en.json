@@ -370,6 +370,7 @@
 	"payments.transfer.expired": "Expired",
 	"payments.transfer.matched": "Matched",
 	"payments.expect": "Expect a transfer",
+	"payments.offline": "Needs a connection",
 	"payments.expectTitle": "Expected bank transfer",
 	"payments.expectAdd": "Add expected transfer",
 	"payments.expectWhy": "Enter the reference the guest will put in the transfer.",
