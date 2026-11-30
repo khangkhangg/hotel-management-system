@@ -24,6 +24,11 @@ type Row struct {
 	Gross    int64  `json:"gross"`
 	Refunds  int64  `json:"refunds"`
 	Net      int64  `json:"net"`
+	// Settlement figures come from imported provider reports; Imported says whether any line exists.
+	Imported    bool  `json:"imported"`
+	Fees        int64 `json:"fees"`
+	StillToCome int64 `json:"stillToCome"`
+	Late        int64 `json:"late"`
 }
 
 type handler struct{ httpx.Deps }
@@ -32,6 +37,8 @@ type handler struct{ httpx.Deps }
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	mux.HandleFunc("/api/payouts", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.ReportsView)(http.HandlerFunc(h.get)))}))
+	mux.HandleFunc("/api/payouts/bills", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.ReportsView)(http.HandlerFunc(h.bills)))}))
+	mux.HandleFunc("/api/payouts/import", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, access.RefundsApprove)(http.HandlerFunc(h.importReport)))}))
 }
 
 func (h *handler) get(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +94,29 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			}
 			get(k).Refunds = sum
 		}
-		return refs.Err()
+		if err := refs.Err(); err != nil {
+			return err
+		}
+		// Late means unpaid and past its expected date, by the hotel's own calendar.
+		po, err := tx.Query(r.Context(), `select to_char(o.for_date, 'YYYY-MM-DD'), o.provider, o.currency, sum(o.fee),
+			coalesce(sum(o.amount) filter (where o.paid_on is null), 0),
+			coalesce(sum(o.amount) filter (where o.paid_on is null and o.expected_on < ($4::timestamptz at time zone pr.time_zone)::date), 0)
+			from payout o join property pr on pr.id = o.property_id
+			where o.property_id = $1 and o.kind = 'payout' and o.for_date between $2 and $3 group by 1, 2, 3`, a.PropertyID, from, to, h.Clock())
+		if err != nil {
+			return err
+		}
+		defer po.Close()
+		for po.Next() {
+			var k key
+			var fees, still, late int64
+			if err := po.Scan(&k.date, &k.provider, &k.currency, &fees, &still, &late); err != nil {
+				return err
+			}
+			x := get(k)
+			x.Imported, x.Fees, x.StillToCome, x.Late = true, fees, still, late
+		}
+		return po.Err()
 	})
 	if err != nil {
 		httpx.InternalError(w, err)
