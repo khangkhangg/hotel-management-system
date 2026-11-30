@@ -120,7 +120,7 @@ test('rooms phone: started time, sent back, all done and found something', async
 	// Found something is logged and the manager sees it.
 	await hoa.page.getByRole('button', { name: 'Found something' }).click();
 	await hoa.page.getByLabel('What is it').fill('Blue umbrella');
-	await hoa.page.getByLabel('Where it was found').fill('Room ' + clean.number);
+	await hoa.page.getByLabel('Kept in').fill('Room ' + clean.number);
 	await hoa.page.getByRole('button', { name: 'Log item' }).click();
 	await expect(hoa.page.getByText('The item is logged.')).toBeVisible();
 	await mai.page.goto('/lost-and-found');
