@@ -15,6 +15,9 @@ const login: Record<Role, string> = {
 
 const everyScreen = [...new Set(roles.flatMap((r) => [...itemsFor(r), ...moreFor(r)].map((i) => i.href)))].filter((p) => p !== '/').sort(); // the overview is where everyone lands, and it sends a role to its own home
 
+// A menu link's name is its label, plus what waits behind it, like "Inbox 2" or "Team 2 rooms late".
+const named = (label: string) => new RegExp(`^${label}( \\d+( rooms? late)?)?$`);
+
 for (const role of roles) {
 	test(`${role} sees its own menu and opens exactly the screens it may`, async ({ page }) => {
 		test.setTimeout(240_000);
@@ -22,9 +25,9 @@ for (const role of roles) {
 		await page.goto('/');
 		await page.waitForLoadState('networkidle');
 		const nav = page.getByRole('navigation', { name: 'Main' });
-		for (const item of itemsFor(role)) await expect.soft(nav.getByRole('link', { name: item.label, exact: true }), `${role} menu: ${item.label}`).toBeVisible();
+		for (const item of itemsFor(role)) await expect.soft(nav.getByRole('link', { name: named(item.label) }), `${role} menu: ${item.label}`).toBeVisible();
 		const notInMenu = roles.flatMap((r) => itemsFor(r)).filter((i) => !itemsFor(role).some((m) => m.href === i.href || m.label === i.label));
-		for (const item of notInMenu) await expect.soft(nav.getByRole('link', { name: item.label, exact: true }), `${role} menu hides: ${item.label}`).toHaveCount(0);
+		for (const item of notInMenu) await expect.soft(nav.getByRole('link', { name: named(item.label) }), `${role} menu hides: ${item.label}`).toHaveCount(0);
 
 		for (const path of everyScreen) {
 			await page.goto(path);

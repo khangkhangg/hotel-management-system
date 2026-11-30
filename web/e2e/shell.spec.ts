@@ -334,7 +334,7 @@ for (const [email, name, cells, last] of bars) {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/');
 		const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
-		await expect(bottom.getByRole('link')).toHaveText(cells);
+		await expect(bottom.getByRole('link').locator('> span:not(.count)').filter({ hasText: /\S/ })).toHaveText(cells); // a link may also carry its waiting count
 		await expect(bottom.getByRole('button', { name: last, exact: true })).toBeVisible();
 		await expect(page.locator('.topbar .where')).toBeVisible();
 	});
@@ -354,7 +354,7 @@ for (const [email, name] of [['owner@hotel.com', 'owner'], ['daniel@hotel.com', 
 			expect(b.height).toBeGreaterThanOrEqual(44);
 			expect(b.right).toBeLessThanOrEqual(320);
 		}
-		for (const t of await page.locator('.topbar button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
+		for (const t of await page.locator('.topbar button:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
 			expect(t.width).toBeGreaterThanOrEqual(44);
 			expect(t.height).toBeGreaterThanOrEqual(44);
 		}

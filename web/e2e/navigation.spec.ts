@@ -17,7 +17,8 @@ for (const role of roles) {
 		const links = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link');
 		await expect(links).toHaveCount(itemsFor(role).length);
 		expect(itemsFor(role).length).toBeLessThanOrEqual(5);
-		await expect(links).toHaveText(itemsFor(role).map((i) => i.label));
+		// The link's name also carries what waits behind it, like "Inbox 2", so the label is read on its own.
+		await expect(links.locator('.label')).toHaveText(itemsFor(role).map((i) => i.label));
 	});
 }
 
