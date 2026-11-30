@@ -129,7 +129,7 @@ func TestADeskIsToldOfALateAllergy(t *testing.T) {
 	}
 	h.w.Now = time.Date(2026, 11, 24, 8, 0, 0, 0, time.UTC)
 	h.desk = h.w.Member(h.w.OrgA, &h.w.A1, "front_desk") // yesterday's session has ended
-	h.diet(t, 2, "allergens", `"gluten"`) // nothing new
+	h.diet(t, 2, "allergens", `"gluten"`)                // nothing new
 	if got := h.one(t, told, h.desk.ID); got != "" {
 		t.Fatalf("told about an allergy already known: %q", got)
 	}

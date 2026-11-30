@@ -16,6 +16,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
+	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/promo"
 	"hotelpms/api/internal/rooms"
 )
@@ -57,12 +58,15 @@ type RoomRequest struct {
 	Adults     int       `json:"adults"`
 	Children   int       `json:"children"`
 	ChildAges  []int     `json:"childAges,omitempty"` // public booking only: read, then folded into Adults and Children
+	// A room offer sold with the room. Only a booking made at the desk may carry one.
+	OfferID *uuid.UUID `json:"offerId,omitempty"`
 }
 
 type CreateInput struct {
 	Guest  GuestInput    `json:"guest"`
 	Rooms  []RoomRequest `json:"rooms"`
 	Source string        `json:"source"`
+	By     uuid.UUID     `json:"-"` // the person at the desk, nil for a website or channel booking
 }
 
 type Reservation struct {
@@ -148,7 +152,7 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 		s.from, e1 = time.Parse(day, r.From)
 		s.to, e2 = time.Parse(day, r.To)
 		nights := int(s.to.Sub(s.from).Hours() / 24)
-		if e1 != nil || e2 != nil || nights < 1 || nights > MaxNights || r.Children < 0 {
+		if e1 != nil || e2 != nil || nights < 1 || nights > MaxNights || r.Children < 0 || (r.OfferID != nil && in.By == uuid.Nil) {
 			return Reservation{}, ErrBad
 		}
 		if s.from.Before(today) {
@@ -233,12 +237,17 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 	if err := longstay.Book(ctx, tx, propertyID, res.ID, stays[0].req.RatePlanID); err != nil {
 		return Reservation{}, err
 	}
+	var roomIDs []uuid.UUID
 	for _, s := range stays {
 		roomID := ids.New()
+		roomIDs = append(roomIDs, roomID)
 		if _, err := tx.Exec(ctx,
 			`insert into reservation_room (id, organization_id, reservation_id, room_type_id, rate_plan_id, stay, adults, children)
 			 values ($1, $2, $3, $4, $5, daterange($6, $7, '[)'), $8, $9)`,
 			roomID, orgID, res.ID, s.req.RoomTypeID, s.req.RatePlanID, s.from, s.to, s.req.Adults, s.req.Children); err != nil {
+			return Reservation{}, err
+		}
+		if err := meals.CopyPlan(ctx, tx, res.ID, roomID, s.req.RatePlanID); err != nil {
 			return Reservation{}, err
 		}
 		for _, n := range s.nights {
@@ -252,6 +261,16 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 		return Reservation{}, err
 	} else if long != nil {
 		if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, res.ID, now); err != nil {
+			return Reservation{}, err
+		}
+	}
+	// Offers are billed after the stay exists, so the folio and the sale record can point at it.
+	for i, st := range stays {
+		if st.req.OfferID == nil {
+			continue
+		}
+		if err := meals.SellOffer(ctx, tx, meals.Sale{Org: orgID, Property: propertyID, Reservation: res.ID, Room: roomIDs[i], RatePlan: st.req.RatePlanID, Offer: *st.req.OfferID,
+			By: in.By, Now: now, Stay: meals.OfferStay{Property: propertyID, RoomType: st.req.RoomTypeID, From: st.from, To: st.to, Adults: st.req.Adults, Children: st.req.Children}}); err != nil {
 			return Reservation{}, err
 		}
 	}

@@ -26,16 +26,36 @@ type Conflict struct {
 	Unrecorded bool     `json:"unrecorded"`
 }
 
+// meals is every meal the stay has, included, ordered or waiting.
+func meals(ctx context.Context, tx pgx.Tx, reservation uuid.UUID) (uuid.UUID, []portion, error) {
+	var property uuid.UUID
+	if err := tx.QueryRow(ctx, `select property_id from reservation where id = $1`, reservation).Scan(&property); err != nil {
+		return property, nil, err
+	}
+	// shortcut: no stay or order is outside these years
+	all, err := portions(ctx, tx, property, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2200, 1, 1, 0, 0, 0, 0, time.UTC), &reservation)
+	return property, slices.DeleteFunc(all, func(p portion) bool { return p.Included+p.Ordered+p.Waiting == 0 }), err
+}
+
 // Conflicts compares the stay's allergies with the recipes as they are now, so a recipe change is checked again.
 // It cannot tell who eats which dish, so every allergy is compared with every dish.
 func Conflicts(ctx context.Context, tx pgx.Tx, reservation uuid.UUID) ([]Conflict, error) {
-	rows, err := tx.Query(ctx, `select distinct d.person, o.date::text, o.slot, x.id::text, x.name,
+	_, all, err := meals(ctx, tx, reservation)
+	if err != nil {
+		return nil, err
+	}
+	var dates, slots []string
+	var dishes []uuid.UUID
+	for _, p := range all {
+		dates, slots, dishes = append(dates, p.Date.Format(time.DateOnly)), append(slots, p.Slot), append(dishes, p.Dish)
+	}
+	rows, err := tx.Query(ctx, `select distinct d.person, m.date, m.slot, x.id::text, x.name,
 			array(select a from unnest(d.allergens) a where a = any(x.allergens) order by a), not x.allergens_recorded
-		from reservation_diet d
-		join meal_order o on o.reservation_id = d.reservation_id and o.status in ('ordered', 'waiting')
-		join dish x on x.id = o.dish_id
-		where d.reservation_id = $1 and d.status = 'allergens' and (not x.allergens_recorded or x.allergens && d.allergens)
-		order by 2, 1, 5, 3`, reservation)
+		from unnest($2::text[], $3::text[], $4::uuid[]) m(date, slot, dish)
+		join dish x on x.id = m.dish
+		join reservation_diet d on d.reservation_id = $1 and d.status = 'allergens'
+		where not x.allergens_recorded or x.allergens && d.allergens
+		order by 2, 1, 5, 3`, reservation, dates, slots, dishes)
 	if err != nil {
 		return nil, err
 	}
@@ -150,28 +170,28 @@ func lateForAMeal(ctx context.Context, tx pgx.Tx, property, reservation uuid.UUI
 	if err != nil {
 		return false, err
 	}
-	type meal struct {
-		Date   time.Time
-		Slot   string
-		Cutoff *int
-	}
-	rows, err := tx.Query(ctx, `select o.date, o.slot, e.cutoff_hours from meal_order o join extra e on e.id = o.extra_id
-		where o.reservation_id = $1 and o.status in ('ordered', 'waiting')`, reservation)
+	_, all, err := meals(ctx, tx, reservation)
 	if err != nil {
 		return false, err
 	}
-	meals, err := pgx.CollectRows(rows, pgx.RowToStructByPos[meal])
+	rows, err := tx.Query(ctx, `select id, cutoff_hours from extra where property_id = $1`, property)
 	if err != nil {
 		return false, err
 	}
-	for _, m := range meals {
+	cutoffs := map[uuid.UUID]*int{}
+	var extra uuid.UUID
+	var cutoff *int
+	if _, err := pgx.ForEachRow(rows, []any{&extra, &cutoff}, func() error { cutoffs[extra] = cutoff; return nil }); err != nil {
+		return false, err
+	}
+	for _, m := range all {
 		i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == m.Slot })
 		if i < 0 {
 			continue
 		}
 		end, _ := time.Parse("15:04", rules.Slots[i].To)
 		ends := time.Date(m.Date.Year(), m.Date.Month(), m.Date.Day(), end.Hour(), end.Minute(), 0, 0, zone)
-		if !now.Before(closes(m.Date, rules.Slots[i], m.Cutoff, zone)) && now.Before(ends) {
+		if !now.Before(closes(m.Date, rules.Slots[i], cutoffs[m.Extra], zone)) && now.Before(ends) {
 			return true, nil
 		}
 	}

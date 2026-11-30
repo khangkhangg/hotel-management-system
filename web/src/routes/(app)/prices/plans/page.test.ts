@@ -3,7 +3,8 @@ import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get, post: vi.fn() }, errorText: (e: unknown) => String(e) }));
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get, post }, errorText: (e: unknown) => String(e) }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
 get.mockImplementation(async (path: string) =>
@@ -31,4 +32,13 @@ test('a new long stay plan carries its name and room type to the editor', async 
 	await fireEvent.click(screen.getByRole('button', { name: 'Long stay' }));
 	await fireEvent.input(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Monthly itemized' } });
 	expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/prices/plans/long-stay?plan=new&type=t&name=Monthly+itemized');
+});
+
+test('a new nightly plan carries its meal plan', async () => {
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'New rate plan' }));
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Half board' } });
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Meal plan' }), { target: { value: 'Breakfast included' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Create plan' }));
+	expect(post).toHaveBeenCalledWith('/api/rate-plans', expect.objectContaining({ mealPlan: 'Breakfast included' }));
 });

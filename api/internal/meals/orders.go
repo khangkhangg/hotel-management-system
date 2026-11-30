@@ -34,7 +34,8 @@ type OrderInput struct {
 	Portions                   int        `json:"portions"`
 	Dishes                     []DishPick `json:"dishes"`
 	LateReason                 string     `json:"lateReason"`
-	Key                        string     `json:"key"` // a repeat of the same key returns the first order
+	Included                   bool       `json:"included"` // a choice within what the stay includes, which is not charged
+	Key                        string     `json:"key"`      // a repeat of the same key returns the first order
 	Source                     string     `json:"-"`
 	By                         uuid.UUID  `json:"-"` // nil for a guest
 	Now                        time.Time  `json:"-"`
@@ -203,6 +204,12 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 			return nil, err
 		}
 	}
+	if in.Included {
+		if err := replaceChoices(ctx, tx, in, dates, lines); err != nil {
+			return nil, err
+		}
+		model = "included"
+	}
 	out := []uuid.UUID{}
 	for n, date := range dates {
 		billed := []uuid.UUID{}
@@ -222,9 +229,9 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 			if in.By != uuid.Nil {
 				by = &in.By
 			}
-			if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, folio_line_ids, entered_by, late_reason, idempotency_key, created_at)
-				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-				id, in.Org, in.Property, in.Reservation, in.PackageID, line.dish, date, in.Slot, line.portions, in.Source, billed, by, late[n], in.Key, in.Now); err != nil {
+			if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, folio_line_ids, entered_by, late_reason, idempotency_key, created_at, included)
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+				id, in.Org, in.Property, in.Reservation, in.PackageID, line.dish, date, in.Slot, line.portions, in.Source, billed, by, late[n], in.Key, in.Now, in.Included); err != nil {
 				return nil, err
 			}
 			out = append(out, id)
@@ -236,6 +243,40 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		return out, audit.RecordSystem(ctx, tx, in.Org, "website", entry)
 	}
 	return out, audit.Record(ctx, tx, entry)
+}
+
+// replaceChoices checks that the stay includes these dishes on these dates, and cancels the choice made before.
+// A choice carries no money, so cancelling it reverses nothing.
+func replaceChoices(ctx context.Context, tx pgx.Tx, in OrderInput, dates []time.Time, lines []orderLine) error {
+	all, groups, err := included(ctx, tx, in.Property, dates[0], dates[len(dates)-1], &in.Reservation)
+	if err != nil {
+		return err
+	}
+	for _, date := range dates {
+		left := map[int]int{} // portions of each "pick 1 of" included on the date
+		for _, p := range all {
+			if p.Date.Equal(date) && p.Slot == in.Slot && p.Extra == in.PackageID {
+				left[groups[[2]uuid.UUID{p.Extra, p.Dish}]] += p.Included
+			}
+		}
+		for _, line := range lines {
+			if line.dish == nil {
+				return bad("That meal is not included on that date.")
+			}
+			group, known := groups[[2]uuid.UUID{in.PackageID, *line.dish}]
+			if group > 0 {
+				left[group] -= line.portions
+			}
+			if !known || len(left) == 0 || left[group] < 0 {
+				return bad("That many portions are not included on that date.")
+			}
+		}
+		if _, err := tx.Exec(ctx, `update meal_order set status = 'cancelled' where reservation_id = $1 and extra_id = $2 and date = $3 and slot = $4
+			and included and status = 'ordered'`, in.Reservation, in.PackageID, date, in.Slot); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // bill adds 1 date's sale to the folio, as 1 line for each tax rate in the package.
@@ -298,12 +339,13 @@ func (h *handler) mountOrders(mux *http.ServeMux) {
 
 func (h *handler) listOrders(w http.ResponseWriter, r *http.Request) {
 	var res struct {
-		From   string     `json:"from"`
-		To     string     `json:"to"`
-		Orders []orderOut `json:"orders"`
-		Diet      []dietOut  `json:"diet"`
-		Conflicts []Conflict `json:"conflicts"`
-		Allergens []string   `json:"allergens"`
+		From      string      `json:"from"`
+		To        string      `json:"to"`
+		Orders    []orderOut  `json:"orders"`
+		Diet      []dietOut   `json:"diet"`
+		Conflicts []Conflict  `json:"conflicts"`
+		Allergens []string    `json:"allergens"`
+		Included  []uuid.UUID `json:"included"` // the packages this stay includes
 	}
 	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
 		ctx := r.Context()
@@ -334,6 +376,13 @@ func (h *handler) listOrders(w http.ResponseWriter, r *http.Request) {
 		if res.Conflicts, err = Conflicts(ctx, tx, id); err != nil {
 			return err
 		}
+		rows, err = tx.Query(ctx, `select distinct extra_id from reservation_meal where reservation_id = $1 and not ordered order by 1`, id)
+		if err != nil {
+			return err
+		}
+		if res.Included, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID]); err != nil {
+			return err
+		}
 		rules, err := Settings(ctx, tx, a.PropertyID)
 		res.Allergens = rules.Allergens
 		return err
@@ -355,7 +404,7 @@ func (h *handler) addOrder(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(r.Context(), `select price_model from extra where id = $1 and property_id = $2`, in.PackageID, a.PropertyID).Scan(&model); err != nil {
 			return err
 		}
-		if model == "included" {
+		if model == "included" && !in.Included {
 			return bad("This package is only sold as part of a room offer.")
 		}
 		in.Org, in.Property, in.Source, in.By, in.Now = a.OrgID, a.PropertyID, "staff", a.UserID, h.Clock()

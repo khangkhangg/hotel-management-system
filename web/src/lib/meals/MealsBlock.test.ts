@@ -15,7 +15,7 @@ const dishes = [
 	{ id: 'eggs', name: 'Eggs and bread', allergens: ['eggs', 'milk'], allergensRecorded: true },
 	{ id: 'pho', name: 'Pho bo', allergens: [], allergensRecorded: true }
 ];
-let meals: { from: string; to: string; orders: unknown[]; diet?: unknown[]; conflicts?: unknown[]; allergens?: string[] };
+let meals: { from: string; to: string; orders: unknown[]; diet?: unknown[]; conflicts?: unknown[]; allergens?: string[]; included?: string[] };
 
 beforeEach(() => {
 	meals = { from: '2026-11-30', to: '2026-12-03', orders: [] };
@@ -99,4 +99,16 @@ test('an allergy is saved for 1 guest', async () => {
 	await fireEvent.click(screen.getByLabelText('Gluten'));
 	await fireEvent.click(screen.getByRole('button', { name: 'Save dietary needs' }));
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/reservations/r1/diet', { people: [{ person: 2, status: 'allergens', allergens: ['gluten'] }] }));
+});
+
+test('a dish inside what the stay includes is saved as a free choice', async () => {
+	meals.included = ['brekky'];
+	open();
+	await fireEvent.click(await screen.findByRole('button', { name: 'Add meal' }));
+	await fireEvent.change(await screen.findByLabelText('Package'), { target: { value: 'brekky' } });
+	expect(screen.getByLabelText('Included in the room, no charge')).toBeChecked();
+	expect(screen.queryByText(/to the room 305 bill/)).toBeNull();
+	await fireEvent.click(screen.getByRole('button', { name: 'Save choice' }));
+	await waitFor(() => expect(post).toHaveBeenCalled());
+	expect(post.mock.calls[0][1]).toMatchObject({ packageId: 'brekky', included: true });
 });

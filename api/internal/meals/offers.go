@@ -13,7 +13,6 @@ import (
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
-	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/rooms"
@@ -201,7 +200,8 @@ func (h *handler) listOffers(w http.ResponseWriter, r *http.Request) {
 			q.setCost(cost)
 			o.Cost, o.Margin, o.MarginPct = q.Cost, q.Margin, q.MarginPct
 		}
-		today, _, err := booking.HotelToday(ctx, tx, a.OrgID, a.PropertyID, h.Clock())
+		var today time.Time // not booking.HotelToday, because booking imports this package
+		err = tx.QueryRow(ctx, `select ($2::timestamptz at time zone time_zone)::date from property where id = $1`, a.PropertyID, h.Clock()).Scan(&today)
 		if err != nil {
 			return err
 		}

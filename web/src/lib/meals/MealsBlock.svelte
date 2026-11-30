@@ -6,6 +6,7 @@
 	import { allergenLabel, allergenText, type Dish, type Package, type Part } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DietFields from '#lib/meals/DietFields.svelte';
 	import { dietAnswer, dietDraft, dietUnfinished, type Diet, type DietDraft } from '#lib/meals/diet.ts';
 	import Field from '#lib/ui/Field.svelte';
@@ -23,7 +24,7 @@
 		dishes: { name: string; portions: number }[];
 	};
 	type Conflict = { person: number; date: string; slot: string; dishName: string; allergens: string[]; unrecorded: boolean };
-	let meals = $state<{ from: string; to: string; orders: Order[]; diet?: Diet[]; conflicts?: Conflict[]; allergens?: string[] } | null>(null);
+	let meals = $state<{ from: string; to: string; orders: Order[]; diet?: Diet[]; conflicts?: Conflict[]; allergens?: string[]; included?: string[] } | null>(null);
 	let loadMessage = $state('');
 	async function load() {
 		loadMessage = '';
@@ -55,12 +56,15 @@
 	let key = '';
 
 	const dates = $derived(meals ? rangeDays(meals.from, daysBetween(meals.from, meals.to) + 1) : []);
-	const offered = $derived(packages.filter((p) => p.active && p.priceModel !== 'included' && (!p.mealSlot || p.mealSlot === slot)));
+	const offered = $derived(packages.filter((p) => p.active && (p.priceModel !== 'included' || meals?.included?.includes(p.id)) && (!p.mealSlot || p.mealSlot === slot)));
 	const pkg = $derived(offered.find((p) => p.id === packageId));
 	const choices = $derived(pkg?.parts.filter((p): p is Part & { dishId: string } => p.choice > 0 && p.dishId !== null) ?? []);
 	const portions = $derived(
 		choices.length ? choices.filter((p) => p.choice === choices[0].choice).reduce((sum, p) => sum + (Number(counts[p.dishId]) || 0), 0) : Number(many) || 0
 	);
+	const inStay = $derived(!!pkg && !!meals?.included?.includes(pkg.id));
+	let free = $state(true);
+	const asIncluded = $derived(inStay && (free || pkg?.priceModel === 'included'));
 	const total = $derived((pkg?.price ?? 0) * portions);
 	const allergens = (dishId: string) => {
 		const dish = dishes.find((d) => d.id === dishId);
@@ -88,6 +92,7 @@
 	}
 
 	function choose(chosen: string) {
+		free = true;
 		many = String(guests);
 		const parts = offered.find((p) => p.id === chosen)?.parts.filter((p) => p.choice > 0) ?? [];
 		counts = Object.fromEntries(parts.map((p) => [p.dishId, p.isDefault ? String(guests) : '0']));
@@ -131,7 +136,7 @@
 		saving = true;
 		try {
 			await api.post(`/api/reservations/${id}/meals`, {
-				packageId, slot, dates: [date], portions, dishes: choices.map((p) => ({ dishId: p.dishId, portions: Number(counts[p.dishId]) || 0 })), lateReason, key
+				packageId, slot, dates: [date], portions, dishes: choices.map((p) => ({ dishId: p.dishId, portions: Number(counts[p.dishId]) || 0 })), lateReason, key, ...(asIncluded ? { included: true } : {})
 			});
 			adding = false;
 			await load();
@@ -201,13 +206,14 @@
 							{#if part.dishId}<small class="muted">{part.name}. {allergens(part.dishId)}</small>{/if}
 						{/each}
 					{/each}
-					<p>{t('meals.order.adds', { amount: money(total), room: roomNumber })}</p>
+					{#if inStay && pkg.priceModel !== 'included'}<Checkbox label={t('meals.order.included')} bind:checked={free} />{/if}
+					{#if !asIncluded}<p>{t('meals.order.adds', { amount: money(total), room: roomNumber })}</p>{/if}
 				{/if}
 				{#if late}<Field label={t('meals.order.lateReason')} bind:value={lateReason} />{/if}
 				{#if message}<p class="error" role="alert">{message}</p>{/if}
 				<div class="actions">
 					<Button variant="quiet" onclick={() => (adding = false)}>{t('common.cancel')}</Button>
-					<Button type="submit" disabled={saving || !pkg || portions < 1}>{t(portions === 1 ? 'meals.order.save1' : 'meals.order.save', { n: portions, amount: money(total) })}</Button>
+					<Button type="submit" disabled={saving || !pkg || portions < 1}>{asIncluded ? t('meals.order.saveChoice') : t(portions === 1 ? 'meals.order.save1' : 'meals.order.save', { n: portions, amount: money(total) })}</Button>
 				</div>
 			</form>
 		{:else}
