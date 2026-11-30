@@ -14,6 +14,7 @@ import (
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 )
 
 var (
@@ -206,6 +207,10 @@ var methods = map[string]bool{"cash": true, "card_terminal": true, "bank_transfe
 
 // AddPayment records money taken by hand at the desk.
 func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
+	return addPayment(ctx, tx, orgID, propertyID, folioID, by, "stay", method, amount, note, now)
+}
+
+func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, purpose, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
 	if !methods[method] || amount < 1 || len(note) > 500 {
 		return uuid.Nil, ErrBad
 	}
@@ -219,8 +224,8 @@ func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 		return uuid.Nil, ErrDayClosed
 	}
 	id := ids.New()
-	if _, err := tx.Exec(ctx, `insert into payment(id, organization_id, folio_id, method, amount, note, taken_by, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		id, orgID, folioID, method, amount, strings.TrimSpace(note), by, now); err != nil {
+	if _, err := tx.Exec(ctx, `insert into payment(id, organization_id, folio_id, method, amount, note, taken_by, created_at, purpose) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		id, orgID, folioID, method, amount, strings.TrimSpace(note), by, now, purpose); err != nil {
 		return uuid.Nil, err
 	}
 	if method == "bank_transfer" {
@@ -229,7 +234,7 @@ func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 		}
 	}
 	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: method,
-		After: map[string]any{"paymentId": id, "method": method, "amount": amount}})
+		After: map[string]any{"paymentId": id, "method": method, "amount": amount, "purpose": purpose}})
 }
 
 // RefundLimit is how much the role may refund without approval at the property.
@@ -284,13 +289,35 @@ func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by 
 	// Lock the payment first and count its refunds in a second statement. In one statement the count would use the
 	// snapshot taken before the lock, and two refunds sent at once would not see each other.
 	var paid, taken int64
-	if err = tx.QueryRow(ctx, `select p.amount from payment p join folio f on f.id = p.folio_id where p.id = $1 and f.property_id = $2 for update of p`, paymentID, propertyID).Scan(&paid); err != nil {
+	var method, purpose string
+	var folioID, reservationID uuid.UUID
+	if err = tx.QueryRow(ctx, `select p.amount, p.method, p.purpose, f.id, f.reservation_id from payment p join folio f on f.id = p.folio_id where p.id = $1 and f.property_id = $2 for update of p`, paymentID, propertyID).
+		Scan(&paid, &method, &purpose, &folioID, &reservationID); err != nil {
 		return uuid.Nil, "", ErrNotFound
+	}
+	// An applied deposit moved no money, so there is none to give back.
+	if method == "deposit" {
+		return uuid.Nil, "", ErrBad
 	}
 	if err = tx.QueryRow(ctx, `select coalesce(sum(amount), 0) from refund where payment_id = $1 and status in ('done', 'pending')`, paymentID).Scan(&taken); err != nil {
 		return uuid.Nil, "", err
 	}
-	if amount > paid-taken {
+	room, given := paid-taken, taken
+	if purpose == "deposit" {
+		if _, err = tx.Exec(ctx, `select 1 from folio where id = $1 for update`, folioID); err != nil {
+			return uuid.Nil, "", err
+		}
+		held, err := longstay.Held(ctx, tx, reservationID)
+		if err != nil {
+			return uuid.Nil, "", err
+		}
+		room = min(room, held)
+		// The limit covers the whole deposit, so several deposit payments do not get around it.
+		if err = tx.QueryRow(ctx, `select coalesce(sum(r.amount), 0) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'deposit' and r.status in ('done', 'pending')`, folioID).Scan(&given); err != nil {
+			return uuid.Nil, "", err
+		}
+	}
+	if amount > room {
 		return uuid.Nil, "", ErrRefundTooLarge
 	}
 	limit, err := RefundLimit(ctx, tx, propertyID, role)
@@ -299,7 +326,7 @@ func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by 
 	}
 	status = "pending"
 	// The limit covers what this payment has already given back, so splitting a refund does not get around it.
-	if taken+amount <= limit {
+	if given+amount <= limit {
 		status = "done"
 	}
 	id = ids.New()
@@ -316,6 +343,11 @@ func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by 
 	if _, err = tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at, method) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, (select method from payment where id = $3))`,
 		id, orgID, paymentID, amount, reason, status, by, approver, now, decided); err != nil {
 		return uuid.Nil, "", err
+	}
+	if purpose == "deposit" {
+		if err = entry(ctx, tx, orgID, reservationID, "refund", amount, paymentID, id, reason, by, now); err != nil {
+			return uuid.Nil, "", err
+		}
 	}
 	if status == "done" {
 		if err = refreshPayment(ctx, tx, paymentID); err != nil {
@@ -415,8 +447,8 @@ func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uu
 	}
 	err = tx.QueryRow(ctx,
 		`select coalesce((select sum(quantity * unit_price) from folio_line where folio_id = $1), 0)
-		      - coalesce((select sum(amount) from payment where folio_id = $1), 0)
-		      + coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and r.status = 'done'), 0)`, id).Scan(&balance)
+		      - coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
+		      + coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`, id).Scan(&balance)
 	return balance, currency, err
 }
 
