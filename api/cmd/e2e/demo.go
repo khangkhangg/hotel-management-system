@@ -135,6 +135,12 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		return deskRun(func(tx pgx.Tx) error { return f(deskWho, tx, org, property, id, now) })
 	}
 
+	// these guests leave on their last night, so there is no rent to confirm
+	checkOut := func(ctx context.Context, tx pgx.Tx, org, property, id uuid.UUID, now time.Time) error {
+		_, _, err := booking.CheckOut(ctx, tx, org, property, id, booking.Leaving{Confirm: true}, now)
+		return err
+	}
+
 	// Arriving today: one with no room and nothing paid, one ready and paid, one with a room that still owes.
 	cy, err := book("Cy Dao", "cy.dao@example.com", 0, 0, 2)
 	if err != nil {
@@ -226,7 +232,7 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		if err != nil {
 			return err
 		}
-		if err := step(booking.CheckOut, id); err != nil {
+		if err := step(checkOut, id); err != nil {
 			return err
 		}
 		left, leftPay = append(left, id), append(leftPay, p)
