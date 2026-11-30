@@ -111,8 +111,7 @@ test('the desk sees each leaving guest with the room and the leave time', async 
 	const today = new Date().toLocaleDateString('en-CA'); // the hotel's day, not UTC
 	const stay = (n: string, status: string, balance: number) => ({ id: 's' + n, reservationId: 'r' + n, code: 'C' + n, status, guestName: 'Guest ' + n, roomId: 'room' + n, roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-01-01', to: today, adults: 1, children: 0, total: 1000, currency: 'USD', source: 'direct', balance });
 	const rooms = ['101', '102'].map((n) => ({ id: 'room' + n, number: n, floor: 1, status: 'clean', roomTypeId: 't', roomTypeName: 'Deluxe' }));
-	await page.route('**/api/calendar**', (route) => route.fulfill({ json: { rooms, stays: [stay('101', 'checked_out', 0), stay('102', 'checked_in', 5000)] } }));
-	await page.route('**/api/checkout-rules', (route) => route.fulfill({ json: { cutoff: '11:30', fee: 0, currency: 'USD' } }));
+	await page.route('**/api/calendar**', (route) => route.fulfill({ json: { rooms, stays: [stay('101', 'checked_out', 0), stay('102', 'checked_in', 5000)], checkoutCutoff: '11:30' } }));
 	await page.goto('/today');
 	const block = page.getByRole('region', { name: 'Leaving today (2)' });
 	await expect(block.getByText('Room 102, Guest 102')).toBeVisible();
