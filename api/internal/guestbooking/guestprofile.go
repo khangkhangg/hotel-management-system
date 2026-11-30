@@ -19,6 +19,10 @@ func (h *handler) mountGuestProfile(mux *http.ServeMux) {
 	own := func(f http.HandlerFunc) http.HandlerFunc {
 		return httpx.Wrap(access.Require(h.Deps, access.GuestsManage)(f))
 	}
+	mux.HandleFunc("/api/guests/settings", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet: own(h.getGuestSettings),
+		http.MethodPut: httpx.Wrap(access.Require(h.Deps, access.PaymentsConfigure)(http.HandlerFunc(h.putGuestSettings))), // owner only, like the other hotel choices
+	}))
 	mux.HandleFunc("/api/guests/{id}/forget", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: own(h.forgetGuest)}))
 	mux.HandleFunc("/api/guests/{id}/merge", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: own(h.mergeGuests)}))
 	mux.HandleFunc("/api/guests/{id}/merge/undo", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: own(h.undoMerge)}))
@@ -36,6 +40,12 @@ func (h *handler) forgetGuest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = db.WithOrg(r.Context(), h.Pool, access.ActorFrom(r.Context()).OrgID, func(tx pgx.Tx) error {
+		if on, err := forgetEnabled(r.Context(), tx, access.ActorFrom(r.Context()).OrgID); err != nil || !on {
+			if err != nil {
+				return err
+			}
+			return errForgetOff
+		}
 		tag, err := tx.Exec(r.Context(), `update guest set name = 'Former guest', email = null, phone = '', notes = '' where id = $1`, id)
 		if err != nil {
 			return err
@@ -109,6 +119,8 @@ func finishGuestWrite(w http.ResponseWriter, err error) {
 	switch {
 	case err == nil:
 		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, errForgetOff):
+		httpx.Error(w, http.StatusForbidden, "forget_off", "Forgetting guests is turned off for this hotel group. The owner can turn it on.")
 	case errors.Is(err, errNoGuest):
 		notFoundHere(w)
 	default:
