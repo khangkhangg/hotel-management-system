@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,7 +42,7 @@ func TakeDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationI
 }
 
 // ApplyDeposit pays part of the bill, rent or damage, from the deposit. No money moves.
-func ApplyDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID, by uuid.UUID, amount int64, reason string, now time.Time) (uuid.UUID, error) {
+func ApplyDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID, by uuid.UUID, amount int64, use, reason string, now time.Time) (uuid.UUID, error) {
 	reason = strings.TrimSpace(reason)
 	if amount < 1 || reason == "" || len(reason) > 500 {
 		return uuid.Nil, ErrBad
@@ -71,7 +72,7 @@ func ApplyDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservation
 		return uuid.Nil, err
 	}
 	return id, audit.Record(ctx, tx, audit.Entry{Action: "deposit.applied", TargetType: "folio", TargetID: folioID, Reason: reason,
-		After: map[string]any{"paymentId": id, "amount": amount}})
+		After: map[string]any{"paymentId": id, "amount": amount, "use": use}})
 }
 
 // RefundDeposit gives deposit money back through the refund flow, oldest payment first.
@@ -124,12 +125,29 @@ func RefundDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservatio
 	return status, nil
 }
 
+// depositUses reads from the long stay rules what the role may spend a held deposit on.
+func depositUses(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, role access.Role) ([]string, error) {
+	rules, err := longstay.Rules(ctx, tx, propertyID)
+	if err != nil {
+		return nil, err
+	}
+	uses := []string{}
+	if slices.Contains(rules.DepositUseRoles, role) {
+		uses = append(uses, "bill")
+	}
+	if slices.Contains(rules.DepositDamageRoles, role) {
+		uses = append(uses, "damage")
+	}
+	return uses, nil
+}
+
 type depositOut struct {
 	Due      int64 `json:"due"`  // asked for by the terms of the stay
 	Held     int64 `json:"held"` // still with the hotel, the waiting refunds included
 	Waiting  int64 `json:"waiting"`
 	Applied  int64 `json:"applied"`
 	Returned int64 `json:"returned"`
+	Uses     []string `json:"uses"` // what this person may spend it on
 }
 
 func depositView(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID) (d depositOut, err error) {
@@ -182,15 +200,32 @@ func (h *handler) applyDeposit(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Amount int64
 		Reason string
+		Use    string // "bill" (the default) or "damage"
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
+	if in.Use == "" {
+		in.Use = "bill"
+	}
+	if in.Use != "bill" && in.Use != "damage" {
+		bad(w, "Say whether the deposit pays the bill or damage.")
+		return
+	}
 	var id uuid.UUID
-	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
-		id, e = ApplyDeposit(r.Context(), tx, a.OrgID, a.PropertyID, res, a.UserID, in.Amount, in.Reason, h.Clock())
-		return e
+	var allowed bool
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		uses, err := depositUses(r.Context(), tx, a.PropertyID, a.Role)
+		if allowed = slices.Contains(uses, in.Use); err != nil || !allowed {
+			return err
+		}
+		id, err = ApplyDeposit(r.Context(), tx, a.OrgID, a.PropertyID, res, a.UserID, in.Amount, in.Use, in.Reason, h.Clock())
+		return err
 	})
+	if err == nil && !allowed {
+		httpx.Error(w, http.StatusForbidden, "forbidden", "You do not have permission to do that.")
+		return
+	}
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusCreated, map[string]any{"id": id})
 	}

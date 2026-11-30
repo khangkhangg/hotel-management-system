@@ -32,6 +32,10 @@
 	let take = $derived(toTake ? plainAmount(toTake, currency) : '');
 	let apply = $derived(toApply ? plainAmount(toApply, currency) : '');
 	let why = $state('');
+	const uses = $derived(deposit.uses ?? []);
+	let picked = $state('bill');
+	const use = $derived(uses.includes(picked) ? picked : uses[0]);
+	const useLabels: Record<string, string> = { bill: t('deposit.useBill'), damage: t('deposit.useDamage') };
 	let back = $derived(free > 0 ? plainAmount(free, currency) : '');
 	let reason = $state(t('deposit.returnReason'));
 	let message = $state('');
@@ -67,11 +71,12 @@
 		</form>
 	{/if}
 
-	{#if (role === 'owner' || role === 'manager') && toApply}
+	{#if uses.length && toApply}
 		<details>
 			<summary>{t('deposit.apply')}</summary>
-			<form onsubmit={(e) => { e.preventDefault(); void send('/apply', apply, (amount) => ({ amount, reason: why.trim() }), t('deposit.appliedDone')); }}>
+			<form onsubmit={(e) => { e.preventDefault(); void send('/apply', apply, (amount) => ({ amount, use, reason: why.trim() }), t('deposit.appliedDone')); }}>
 				<Field label={t('panel.amount')} inputmode="decimal" bind:value={apply} />
+				{#if uses.length > 1}<Choice label={t('deposit.use')} options={uses.map((id) => ({ id, label: useLabels[id] }))} value={use} onchange={(u) => (picked = u)} />{/if}
 				<Field label={t('deposit.why')} bind:value={why} />
 				<div><Button type="submit" variant="secondary" disabled={!connection.online || !apply.trim() || !why.trim()}>{t('deposit.applyButton')}</Button></div>
 			</form>

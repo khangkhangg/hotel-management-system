@@ -30,12 +30,14 @@
 
 	const groups = [
 		{ id: 'stay', keys: ['minNights', 'maxNights', 'noticeDays', 'partPeriodPrice', 'billDaysBefore'] },
-		{ id: 'cancel', keys: ['freeCancelDays', 'lateCancelCost', 'depositReturnDays', 'depositCovers', 'bankHoldDays'] },
+		{ id: 'cancel', keys: ['freeCancelDays', 'lateCancelCost', 'depositReturnDays', 'depositCovers', 'bankHoldDays', 'depositUseRoles', 'depositDamageRoles'] },
 		{ id: 'late', keys: ['graceDays', 'lateFeeFlat', 'lateFeePercent', 'waiveRoles', 'readingRoles'] }
 	];
 	const choices: Record<string, string[]> = { partPeriodPrice: ['per_30'], lateCancelCost: ['first_month', 'whole_stay', 'nothing'] };
 	const waiveChoices = ['owner', 'manager,owner', 'front_desk,manager,owner'];
-	const readers = ['housekeeping', 'manager', 'owner'];
+	// Rules that are a set of roles, with the roles each may name.
+	const staff = ['front_desk', 'manager', 'owner'];
+	const roleSets: Record<string, string[]> = { readingRoles: ['housekeeping', 'manager', 'owner'], depositUseRoles: staff, depositDamageRoles: staff };
 	const isOwner = $derived(session.effectiveRole === 'owner');
 
 	let rules = $state<Rules | null>(null);
@@ -80,7 +82,7 @@
 	};
 	function shown(key: string, v: Values): string {
 		if (key === 'lateFeeFlat') return t('longStay.value.lateFeeFlat', { value: formatMoney(v[key], rules!.currency) });
-		if (key === 'waiveRoles' || key === 'readingRoles') return roles(v[key]);
+		if (key === 'waiveRoles' || key in roleSets) return roles(v[key]);
 		if (key in choices) return t(`longStay.choice.${v[key]}`);
 		if (key === 'depositCovers') return v[key];
 		return t(`longStay.value.${key}`, { value: v[key] });
@@ -90,14 +92,15 @@
 	let group = $state(groups[0]);
 	let groupOpen = $state(false);
 	let draft = $state<Record<string, string>>({});
-	let ticked = $state<Record<string, boolean>>({});
+	let ticked = $state<Record<string, Record<string, boolean>>>({});
+	const ticks = (key: string, v: Values) => Object.fromEntries(roleSets[key].map((r) => [r, v[key].includes(r)]));
 	let opened = $state('');
 	const text = (key: string, v: Values) =>
 		key === 'lateFeeFlat' ? plainAmount(v[key], rules!.currency) : Array.isArray(v[key]) ? v[key].join(',') : String(v[key]);
 	function edit(g: (typeof groups)[number]) {
 		group = g;
 		draft = Object.fromEntries(g.keys.map((k) => [k, text(k, rules!.values)]));
-		ticked = Object.fromEntries(readers.map((r) => [r, rules!.values.readingRoles.includes(r)]));
+		ticked = Object.fromEntries(Object.keys(roleSets).map((k) => [k, ticks(k, rules!.values)]));
 		opened = JSON.stringify([draft, ticked]);
 		problem = '';
 		groupOpen = true;
@@ -105,7 +108,7 @@
 	function parsed(key: string): unknown {
 		const raw = draft[key].trim();
 		if (key === 'waiveRoles') return raw.split(',');
-		if (key === 'readingRoles') return readers.filter((r) => ticked[r]);
+		if (key in roleSets) return roleSets[key].filter((r) => ticked[key][r]);
 		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseMoney(raw, rules!.currency);
 		if (key in choices || key === 'depositCovers') return raw || null;
 		return /^\d+$/.test(raw) ? Number(raw) : null;
@@ -114,7 +117,7 @@
 	const valid = $derived(Object.values(body).every((v) => v !== null && !(Array.isArray(v) && v.length === 0)));
 	function usePack(key: string) {
 		draft[key] = text(key, rules!.defaults);
-		if (key === 'readingRoles') ticked = Object.fromEntries(readers.map((r) => [r, rules!.defaults.readingRoles.includes(r)]));
+		if (key in roleSets) ticked[key] = ticks(key, rules!.defaults);
 	}
 	function saveGroup(event: SubmitEvent) {
 		event.preventDefault();
@@ -291,12 +294,12 @@
 						<small>{t('longStay.waiveOwnerOnly')}</small>
 					{:else if k === 'waiveRoles'}
 						<Select label={t(`longStay.field.${k}`)} options={waiveChoices.map((id) => ({ id, label: roles(id.split(',')) }))} bind:value={draft[k]} />
-					{:else if k === 'readingRoles'}
+					{:else if k in roleSets}
 						<fieldset>
 							<legend>{t(`longStay.field.${k}`)}</legend>
-							{#each readers as r (r)}<Checkbox label={roles([r])} bind:checked={ticked[r]} />{/each}
+							{#each roleSets[k] as r (r)}<Checkbox label={roles([r])} bind:checked={ticked[k][r]} />{/each}
 						</fieldset>
-						<small>{t('longStay.frontDeskSees')}</small>
+						{#if k === 'readingRoles'}<small>{t('longStay.frontDeskSees')}</small>{/if}
 					{:else if k in choices}
 						<Select label={t(`longStay.field.${k}`)} options={options(choices[k], 'longStay.choice')} bind:value={draft[k]} />
 					{:else}

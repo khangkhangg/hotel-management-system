@@ -11,7 +11,8 @@ vi.mock('#lib/api.ts', () => ({ api: { get, post, put }, errorText: (e: unknown)
 const values = {
 	minNights: 28, maxNights: 365, noticeDays: 30, partPeriodPrice: 'per_30', billDaysBefore: 7,
 	freeCancelDays: 7, lateCancelCost: 'first_month', depositReturnDays: 7, depositCovers: 'Unpaid bills and damage', bankHoldDays: 3,
-	graceDays: 5, lateFeeFlat: 2500, lateFeePercent: 0, waiveRoles: ['owner'], readingRoles: ['housekeeping', 'manager', 'owner']
+	graceDays: 5, lateFeeFlat: 2500, lateFeePercent: 0, waiveRoles: ['owner'], readingRoles: ['housekeeping', 'manager', 'owner'],
+	depositUseRoles: ['front_desk', 'manager', 'owner'], depositDamageRoles: ['manager', 'owner']
 };
 const texas = {
 	id: 'us-texas', country: 'US', region: 'Texas', taxName: 'Hotel occupancy tax', threshold: 30, unit: 'nights', effect: 'exempt',
@@ -80,4 +81,15 @@ test('a second rule for the same place and tax offers to turn the other off', as
 	const dialog = await screen.findByRole('dialog', { name: 'Texas Hotel occupancy tax is already on.' });
 	await fireEvent.click(within(dialog).getByRole('button', { name: 'Turn the other off' }));
 	expect(put).toHaveBeenCalledWith('/api/long-stay/tax-rules/us-texas', expect.objectContaining({ active: false }));
+});
+
+test('who may use a deposit is set with the cancel and deposit rules', async () => {
+	as('owner');
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Edit Cancel and deposit' }));
+	const panel = await screen.findByRole('dialog', { name: 'Cancel and deposit' });
+	const damage = within(panel).getByRole('group', { name: 'Who may use a deposit for damage' });
+	await fireEvent.click(within(damage).getByLabelText('Front desk'));
+	await fireEvent.click(within(panel).getByRole('button', { name: /^Save/ }));
+	expect(put).toHaveBeenCalledWith('/api/long-stay/rules', expect.objectContaining({ depositUseRoles: ['front_desk', 'manager', 'owner'], depositDamageRoles: ['front_desk', 'manager', 'owner'] }));
 });

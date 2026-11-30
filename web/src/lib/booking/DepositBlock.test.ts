@@ -25,7 +25,7 @@ test('the desk takes the deposit that is still due', async () => {
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit', { method: 'cash', amount: 150000, note: '' }));
 });
 
-test('a held deposit is not rent, the desk cannot apply it and it is not returned before move out', () => {
+test('a held deposit is not rent, someone with no use cannot apply it and it is not returned before move out', () => {
 	render(DepositBlock, props({ deposit: { ...none, held: 150000 } }));
 	expect(screen.getByText('Deposit held $1,500.00, not rent')).toBeTruthy();
 	expect(screen.getByText('Returned after move out, once the room is checked.')).toBeTruthy();
@@ -34,14 +34,31 @@ test('a held deposit is not rent, the desk cannot apply it and it is not returne
 	expect(screen.queryByRole('button', { name: /^Refund/ })).toBeNull();
 });
 
+test('the desk applies it to rent and charges, with no damage choice', async () => {
+	render(DepositBlock, props({ deposit: { ...none, held: 150000, uses: ['bill'] } }));
+	expect(screen.queryByText('Damage')).toBeNull();
+	await fireEvent.input(screen.getByLabelText('What it pays for'), { target: { value: 'Rent' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Apply deposit' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit/apply', { amount: 8280, use: 'bill', reason: 'Rent' }));
+});
+
+test('a manager picks damage', async () => {
+	as('manager');
+	render(DepositBlock, props({ deposit: { ...none, held: 150000, uses: ['bill', 'damage'] } }));
+	await fireEvent.click(screen.getByText('Damage'));
+	await fireEvent.input(screen.getByLabelText('What it pays for'), { target: { value: 'Lamp' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Apply deposit' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit/apply', { amount: 8280, use: 'damage', reason: 'Lamp' }));
+});
+
 test('a manager applies no more than the bill, with a reason', async () => {
 	as('manager');
-	render(DepositBlock, props({ deposit: { ...none, held: 150000 } }));
+	render(DepositBlock, props({ deposit: { ...none, held: 150000, uses: ['bill', 'damage'] } }));
 	const apply = screen.getByRole('button', { name: 'Apply deposit' }) as HTMLButtonElement;
 	expect(apply.disabled).toBe(true);
 	await fireEvent.input(screen.getByLabelText('What it pays for'), { target: { value: 'Final bill' } });
 	await fireEvent.click(apply);
-	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit/apply', { amount: 8280, reason: 'Final bill' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit/apply', { amount: 8280, use: 'bill', reason: 'Final bill' }));
 });
 
 test('after move out the desk returns what is free, and a waiting return is named', async () => {
