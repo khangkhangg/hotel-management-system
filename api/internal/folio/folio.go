@@ -537,7 +537,8 @@ func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status s
 	}
 	// A long stay follows the cancel terms it was booked on: free until some days before move in.
 	var long int64
-	err := tx.QueryRow(ctx, `select case when $2 = 'no_show' or ($3::timestamptz at time zone p.time_zone)::date > lower(rr.stay) - l.free_cancel_days then
+	err := tx.QueryRow(ctx, `select case when $2 = 'cancelled' and r.hold_until <= $3 then 0 -- an unpaid hold that ran out owes no fee
+		when $2 = 'no_show' or ($3::timestamptz at time zone p.time_zone)::date > lower(rr.stay) - l.free_cancel_days then
 		  (select coalesce(sum(n.price), 0) from reservation_night n where n.reservation_room_id = rr.id
 		   and (l.late_cancel_cost = 'whole_stay' or l.late_cancel_cost = 'first_month' and n.date < lower(rr.stay) + 30))
 		  else 0 end::bigint

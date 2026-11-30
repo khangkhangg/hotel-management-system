@@ -1,9 +1,12 @@
 package folio
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,6 +17,8 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/longstay"
+	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/money"
 )
 
 var (
@@ -39,6 +44,7 @@ func (h *handler) issueBill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, now := r.Context(), h.Clock()
+	var notice *mail.Message
 	err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var reservationID, folioID uuid.UUID
 		if err := tx.QueryRow(ctx, `select p.reservation_id, p.folio_id from billing_period p join reservation r on r.id = p.reservation_id
@@ -72,6 +78,9 @@ func (h *handler) issueBill(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, `update billing_period set status = 'open', issued_at = $2 where id = $1`, id, now); err != nil {
 			return err
 		}
+		if notice, err = h.billMail(ctx, tx, a.OrgID, reservationID, folioID, id); err != nil {
+			return err
+		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "bill.issued", TargetType: "folio", TargetID: folioID,
 			After: map[string]any{"billingPeriodId": id, "withoutReading": missing}})
 	})
@@ -81,8 +90,39 @@ func (h *handler) issueBill(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errManagerOnly):
 		httpx.Error(w, http.StatusForbidden, "forbidden", "Only a manager or the owner can send a bill without a reading.")
 	case !fail(w, err):
+		if m := notice; m != nil && h.Mail != nil {
+			h.Spawn(func() { _ = h.Mail.Send(context.Background(), *m) })
+		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// billMail tells the guest a bill is out: the amount, the due day, the reference and a link that lasts the stay.
+// It is nil when the guest has no email address.
+func (h *handler) billMail(ctx context.Context, tx pgx.Tx, orgID, reservationID, folioID, periodID uuid.UUID) (*mail.Message, error) {
+	var to, hotel, slug, reference, currency string
+	var due time.Time
+	var total int64
+	if err := tx.QueryRow(ctx, `select coalesce(g.email, ''), pr.name, coalesce(pr.slug, ''), p.reference, r.currency, p.due_on,
+			coalesce((select sum(quantity * unit_price) from folio_line where billing_period_id = p.id), 0)::bigint
+		from billing_period p join reservation r on r.id = p.reservation_id join guest g on g.id = r.guest_id join property pr on pr.id = r.property_id
+		where p.id = $1`, periodID).Scan(&to, &hotel, &slug, &reference, &currency, &due, &total); err != nil || to == "" {
+		return nil, err
+	}
+	owed, err := longstay.Owed(ctx, tx, folioID, &periodID)
+	if err != nil {
+		return nil, err
+	}
+	text := fmt.Sprintf("Your bill from %s.\nAmount to pay: %s\nDue: %s\nBank reference: %s\n",
+		hotel, money.Format(max(min(owed, total), 0), currency), due.Format("2 Jan 2006"), reference)
+	if slug != "" {
+		secret, err := longstay.Link(ctx, tx, orgID, reservationID)
+		if err != nil {
+			return nil, err
+		}
+		text += "See your bills: " + strings.TrimRight(h.BaseURL, "/") + "/book/" + slug + "/manage?token=" + orgID.String() + "." + secret + "\n"
+	}
+	return &mail.Message{To: to, Subject: "Your bill from " + hotel, Text: text}, nil
 }
 
 type billLine struct {
@@ -108,6 +148,9 @@ type billRow struct {
 	Waiver        string     `json:"waiver"`  // "pending" while a waiver waits
 	Reference     string     `json:"reference"`
 	Lines         []billLine `json:"lines"`
+	// What the guest said about sending the money. It changes no status.
+	GuestSentOn   string `json:"guestSentOn,omitempty"`
+	GuestSentNote string `json:"guestSentNote,omitempty"`
 }
 
 // statements lists every built bill of the property: late first, then open, draft and paid.
@@ -149,7 +192,8 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 				greatest(0, least(b.total, sum(b.total) filter (where b.status <> 'draft') over (partition by b.reservation_id order by b.due_on, b.seq) - coalesce(m.paid, 0)))::bigint,
 				b.meters_missing, coalesce(b.reference, ''), coalesce((b.issued_at at time zone pr.time_zone) >= date_trunc('month', $2::date), false),
 				case when w.status = 'approved' then 0 else coalesce((select unit_price from folio_line where id = b.late_fee_line_id), 0) end,
-				case when w.status = 'pending' then 'pending' else '' end
+				case when w.status = 'pending' then 'pending' else '' end,
+				coalesce(b.guest_sent_on::text, ''), b.guest_sent_note
 			from bill b join reservation r on r.id = b.reservation_id join guest g on g.id = r.guest_id join property pr on pr.id = r.property_id
 				left join money m on m.reservation_id = r.id
 			left join late_fee_waiver w on w.billing_period_id = b.id and w.status <> 'rejected'
@@ -161,7 +205,7 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 		var due time.Time
 		var owed *int64
 		var thisMonth bool
-		if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.ReservationID, &x.FolioID, &x.Guest, &x.Room, &x.Seq, &x.From, &due, &x.Status, &x.Total, &owed, &x.MetersMissing, &x.Reference, &thisMonth, &x.LateFee, &x.Waiver}, func() error {
+		if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.ReservationID, &x.FolioID, &x.Guest, &x.Room, &x.Seq, &x.From, &due, &x.Status, &x.Total, &owed, &x.MetersMissing, &x.Reference, &thisMonth, &x.LateFee, &x.Waiver, &x.GuestSentOn, &x.GuestSentNote}, func() error {
 			x.DueOn, x.DaysLate, x.Owed = due.Format(day), 0, x.Total
 			if x.Status != "draft" {
 				x.Owed = *owed

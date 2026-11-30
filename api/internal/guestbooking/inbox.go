@@ -56,16 +56,21 @@ func (h *handler) askDates(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a 
 	from, e1 := time.Parse(day, in.From)
 	to, e2 := time.Parse(day, in.To)
 	in.Note = strings.TrimSpace(in.Note)
-	if e1 != nil || e2 != nil || !to.After(from) || to.Sub(from) > 60*24*time.Hour || utf8.RuneCountInString(in.Note) > 1000 {
+	if e1 != nil || e2 != nil || !to.After(from) || to.Sub(from) > booking.MaxNights*24*time.Hour || utf8.RuneCountInString(in.Note) > 1000 {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Give a first night and a later last day, up to 60 nights, and a note of up to 1000 characters.")
 		return errRollbackPreview
 	}
 	var status string
-	if err := tx.QueryRow(r.Context(), `select status from reservation where id = $1`, a.res).Scan(&status); err != nil {
+	var long bool
+	if err := tx.QueryRow(r.Context(), `select status, exists (select 1 from long_stay where reservation_id = $1) from reservation where id = $1`, a.res).Scan(&status, &long); err != nil {
 		return err
 	}
 	if status != "confirmed" && status != "pending" {
 		httpx.Error(w, http.StatusConflict, "cannot_change", "The dates of this booking can no longer be changed here. Contact the hotel.")
+		return errRollbackPreview
+	}
+	if !long && to.Sub(from) > 60*24*time.Hour {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Give a first night and a later last day, up to 60 nights.")
 		return errRollbackPreview
 	}
 	id, now := ids.New(), h.Clock()
