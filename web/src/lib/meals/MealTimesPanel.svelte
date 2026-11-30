@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import type { Package } from '#lib/meals/dishes.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -26,13 +27,25 @@
 	let charge = $state('');
 	let before = $state('');
 
-	const form = () => JSON.stringify([slots, days, charge]);
+	// Included meals: which package, and which dish when a guest has not chosen, serves each meal plan.
+	type Link = { mealPlan: string; packageId: string; dishId: string };
+	let links = $state<Link[]>([]);
+	let packages = $state<Package[]>([]);
+	const dishesOf = (id: string) => [...new Map((packages.find((p) => p.id === id)?.parts ?? []).filter((p) => p.dishId).map((p) => [p.dishId!, { id: p.dishId!, label: p.name }])).values()];
+
+	const form = () => JSON.stringify([slots, days, charge, links]);
 	const dirty = $derived(loaded && form() !== before);
 
 	async function load() {
 		try {
 			message = '';
-			const r = await api.get<Reply>('/api/meals/settings');
+			const [r, plans, sold] = await Promise.all([
+				api.get<Reply>('/api/meals/settings'),
+				api.get<{ plans: string[]; links: Link[] }>('/api/meals/plan-packages'),
+				api.get<Package[]>('/api/meals/packages')
+			]);
+			packages = sold;
+			links = plans.plans.map((mealPlan) => plans.links.find((l) => l.mealPlan === mealPlan) ?? { mealPlan, packageId: '', dishId: '' });
 			saved = r.saved;
 			slots = r.values.slots.map(({ cutoffHours, ...s }) => ({ ...s, cutoff: String(cutoffHours ?? '') }));
 			days = week.map((d) => r.values.marketDays.includes(d));
@@ -63,6 +76,7 @@
 				marketDays: week.filter((_, i) => days[i]),
 				lateChargePercent: Number(charge)
 			});
+			if (links.length) await api.put('/api/meals/plan-packages', { links: links.filter((l) => l.packageId) });
 			open = false;
 		} catch (e) {
 			message = errorText(e);
@@ -90,6 +104,24 @@
 					</div>
 				</fieldset>
 			{/each}
+			{#if links.length}
+				<h3>{t('meals.times.included')}</h3>
+				{#each links as link (link.mealPlan)}
+					<fieldset>
+						<legend>{link.mealPlan}</legend>
+						<div class="row">
+							<Select
+								label={t('meals.times.package')}
+								options={[{ id: '', label: t('meals.times.noPackage') }, ...packages.filter((p) => dishesOf(p.id).length).map((p) => ({ id: p.id, label: p.name }))]}
+								bind:value={link.packageId}
+								onchange={(id) => (link.dishId = dishesOf(id)[0]?.id ?? '')}
+							/>
+							{#if link.packageId}<Select label={t('meals.times.defaultDish')} options={dishesOf(link.packageId)} bind:value={link.dishId} />{/if}
+						</div>
+					</fieldset>
+				{/each}
+				<p>{t('meals.times.includedNote')}</p>
+			{/if}
 			<fieldset>
 				<legend>{t('meals.times.marketDays')}</legend>
 				<div class="days">
@@ -116,6 +148,13 @@
 		padding: 0;
 		margin-block-end: var(--gap-related);
 		font: var(--font-body-strong);
+	}
+	h3,
+	p {
+		margin: 0;
+	}
+	h3 {
+		font: var(--font-heading);
 	}
 	.stack {
 		display: flex;

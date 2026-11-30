@@ -2,6 +2,9 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
+	import type { Dish, Package } from '#lib/meals/dishes.ts';
+	import PackageEditor from '#lib/meals/PackageEditor.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -44,11 +47,25 @@
 	let q = $state('');
 	let page = $state(0);
 
+	// Packages with dishes, and the full page editor that sells them.
+	let tab = $state('extras');
+	let mealPackages = $state<Package[]>([]);
+	let dishes = $state<Dish[]>([]);
+	let editor = $state<{ pkg: Package | null } | null>(null);
+	function closeEditor(reload: boolean) {
+		editor = null;
+		if (reload) load();
+	}
+
 	async function load() {
 		try {
 			message = '';
-			[extras, packages] = await Promise.all([api.get<Extra[]>('/api/extras?all=1'), api.get<Pkg[]>('/api/extras/packages')]);
-			if (manager) [ov, channels] = await Promise.all([api.get<Overview>('/api/extras/overview'), api.get<Channel[]>('/api/sales-channels')]);
+			[extras, packages, mealPackages] = await Promise.all([api.get<Extra[]>('/api/extras?all=1'), api.get<Pkg[]>('/api/extras/packages'), api.get<Package[]>('/api/meals/packages')]);
+			if (manager) {
+				let menu;
+				[ov, channels, menu] = await Promise.all([api.get<Overview>('/api/extras/overview'), api.get<Channel[]>('/api/sales-channels'), api.get<{ dishes: Dish[] }>('/api/meals/dishes')]);
+				dishes = menu.dishes ?? [];
+			}
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -167,7 +184,7 @@
 		}
 	}
 
-	async function toggle(x: Extra) {
+	async function toggle(x: { id: string; active: boolean }) {
 		message = '';
 		try {
 			await api.patch(`/api/extras/${x.id}`, { active: !x.active });
@@ -238,17 +255,54 @@
 		{ id: 'without', label: t('extras.col.without'), value: (p) => (p.effect ? t('extras.withoutLine') + ' ' + short(p.effect.without) : ''), priority: 'extra', align: 'end' },
 		{ id: 'open', label: t('extras.open'), value: () => '', priority: 'detail', align: 'end', hideLabel: true }
 	]);
+
+	type MCol = { id: string; label: string; value: (p: Package) => string; priority: 'main' | 'status' | 'detail' | 'extra'; align?: 'end'; hideLabel?: boolean };
+	const mcols = $derived<MCol[]>([
+		{ id: 'name', label: t('extras.col.package'), value: (p) => p.name, priority: 'main' },
+		{ id: 'category', label: t('meals.package.category'), value: (p) => t(`meals.category.${p.category}`) + (p.active ? '' : `, ${t('extras.off')}`), priority: 'detail' },
+		{ id: 'price', label: t('meals.package.price'), value: (p) => t(`meals.priceLine.${p.priceModel}`, { price: short(p.price) }), priority: 'status', align: 'end' },
+		...(manager
+			? ([
+					{ id: 'cost', label: t('extras.col.cost'), value: (p) => (p.cost === undefined ? t('meals.dish.noPrice') : short(p.cost)), priority: 'extra', align: 'end' },
+					{ id: 'margin', label: t('extras.col.margin'), value: (p) => (p.marginPct === undefined ? '' : `${p.marginPct}%`), priority: 'extra', align: 'end' },
+					{ id: 'actions', label: t('extras.col.actions'), value: () => '', priority: 'detail', align: 'end', hideLabel: true }
+				] as MCol[])
+			: [])
+	]);
 </script>
 
 <svelte:head><title>{t('extras.title')} · {t('app.name')}</title></svelte:head>
 
+{#if editor}
+<PackageEditor pkg={editor.pkg} {dishes} onclose={() => closeEditor(false)} onsaved={() => closeEditor(true)} />
+{:else}
 <PageHeader title={t('extras.title')} note={summary || t('extras.note')}>
-	{#snippet primary()}{#if manager}<Button icon="plus" disabled={!loaded} onclick={() => openExtra(null)}>{t('extras.add')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if manager && tab === 'extras'}<Button icon="plus" disabled={!loaded} onclick={() => openExtra(null)}>{t('extras.add')}</Button>{/if}{/snippet}
 </PageHeader>
+
+<Segmented options={[{ id: 'extras', label: t('meals.package.tab') }, { id: 'offers', label: t('extras.tab.offers') }, { id: 'sellers', label: t('extras.tab.sellers') }]} bind:value={tab} />
 
 <LoadState {loaded} {message} what={t('extras.title')} onretry={load} />
 
-{#if loaded}
+{#if loaded && tab === 'offers'}
+	<EmptyState title={t('extras.offers.empty')} text={t('extras.offers.emptyText')} />
+{:else if loaded && tab === 'extras'}
+	<Section title={t('meals.package.listTitle', { n: mealPackages.length })}>
+		{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => (editor = { pkg: null })}>{t('meals.package.new')}</Button>{/if}{/snippet}
+		{#snippet children()}
+			<DataTable label={t('meals.package.list')} rows={mealPackages} columns={mcols} rowKey={(p) => p.id} onopen={manager ? (p) => (editor = { pkg: p }) : undefined}>
+				{#snippet cell(p, column)}
+					{#if column.id === 'actions'}
+						<MoreMenu label={t('extras.col.actions')} items={[{ label: p.active ? t('extras.switchOff') : t('extras.switchOn'), onclick: () => toggle(p) }]} />
+					{:else}
+						{column.value(p)}
+					{/if}
+				{/snippet}
+				{#snippet empty()}<EmptyState title={t('meals.package.empty')} text={t('meals.package.emptyText')} />{/snippet}
+			</DataTable>
+		{/snippet}
+	</Section>
+
 	{#if ov}
 		<div class="tiles">
 			<StatTile label={t('extras.col.revenue')} value={short(ov.revenue)} note={ov.lastYearRevenue ? t(ov.revenue >= ov.lastYearRevenue ? 'extras.up' : 'extras.down', { amount: short(Math.abs(ov.revenue - ov.lastYearRevenue)), pct: Math.round((Math.abs(ov.revenue - ov.lastYearRevenue) * 100) / ov.lastYearRevenue) }) : ''} />
@@ -295,6 +349,7 @@
 		{/snippet}
 	</Section>
 
+{:else if loaded}
 	{#if packages.length || manager}
 		<Section title={t('extras.packagesTitle', { n: packages.length })}>
 			{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => openPackage(null)}>{t('extras.packageNew')}</Button>{/if}{/snippet}
@@ -312,7 +367,10 @@
 				{/if}
 			{/snippet}
 		</Section>
+	{:else}
+		<EmptyState title={t('extras.sellers.empty')} text="" />
 	{/if}
+{/if}
 {/if}
 
 <SidePanel title={editing ? t('extras.editTitle', { name: editing.name }) : t('extras.addTitle')} bind:open={panel} dirty={name.trim() !== '' || price.trim() !== ''}>
