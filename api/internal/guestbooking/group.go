@@ -158,9 +158,10 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 	stays := []stay{}
 	var revenue int64
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency
+		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency,
+			coalesce((select max(h.rooms) from group_hold_night h where h.group_id = g.id), 0)
 			from group_booking g join property p on p.id = g.property_id where g.id = $1 and g.property_id = $2`, id, a.PropertyID).
-			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency); err != nil {
+			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency, &g.Held); err != nil {
 			return errNoGuest
 		}
 		rows, err := tx.Query(r.Context(), `select r.code, gu.name, r.status, r.total, r.currency from group_booking_stay s join reservation r on r.id = s.reservation_id join guest gu on gu.id = r.guest_id where s.group_id = $1 order by r.code`, id)

@@ -14,8 +14,9 @@
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import Select from '#lib/ui/Select.svelte';
 
-	type Group = { id: string; name: string; arrival: string; departure: string; rooms: number; status: string; releaseOn: string; linked: number; roomsTaken: number };
+	type Group = { id: string; name: string; arrival: string; departure: string; rooms: number; status: string; releaseOn: string; linked: number; roomsTaken: number; held: number };
 	type Detail = {
 		group: Group;
 		stays: { code: string; guest: string; status: string; total: number; currency: string }[];
@@ -31,7 +32,9 @@
 	let creating = $state(false);
 	let releasing = $state(false);
 	let code = $state('');
-	let form = $state({ name: '', contactName: '', contactEmail: '', arrival: session.today, departure: '', rooms: '5', releaseOn: '' });
+	let form = $state({ name: '', contactName: '', contactEmail: '', arrival: session.today, departure: '', rooms: '5', releaseOn: '', roomTypeId: '' });
+	let types = $state<{ id: string; name: string }[]>([]);
+	api.get<{ id: string; name: string }[]>('/api/room-types').then((r) => (types = r), () => {});
 	let error = $state('');
 
 	async function load() {
@@ -141,6 +144,7 @@
 		<PanelSection title={t('groups.details')}>
 			<p>{formatDay(detail.group.arrival)} to {formatDay(detail.group.departure)}</p>
 			<p>{t('groups.roomsOf', { taken: detail.group.roomsTaken, rooms: detail.group.rooms })}</p>
+			{#if detail.group.held}<p>{t('groups.held', { n: detail.group.held })}</p>{/if}
 			<StatusBadge tone={detail.group.status === 'open' ? 'info' : 'neutral'}>{t(`groups.status.${detail.group.status}`)}</StatusBadge>
 			{#if detail.group.releaseOn}<p class="muted">{t('groups.releaseOn', { date: formatDay(detail.group.releaseOn) })}</p>{/if}
 			{#if detail.contact}<p class="muted">{detail.contact.name} {detail.contact.email}</p>{/if}
@@ -184,6 +188,7 @@
 	<Field label={t('groups.arrival')} type="date" bind:value={form.arrival} />
 	<Field label={t('groups.departure')} type="date" bind:value={form.departure} />
 	<Field label={t('groups.roomsBlocked')} type="number" bind:value={form.rooms} />
+		<Select label={t('groups.holdType')} options={[{ id: '', label: t('groups.holdNone') }, ...types.map((x) => ({ id: x.id, label: x.name }))]} bind:value={form.roomTypeId} />
 	<Field label={t('groups.releaseDate')} type="date" bind:value={form.releaseOn} error={error || undefined} />
 	{#snippet actions()}
 		<Button disabled={!form.name.trim() || !form.departure} onclick={create}>{t('groups.save')}</Button>

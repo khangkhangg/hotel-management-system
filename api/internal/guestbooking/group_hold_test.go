@@ -37,6 +37,7 @@ func TestGroupHoldTakesRoomsOffSaleUntilTheyAreLinkedOrReleased(t *testing.T) {
 	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 201)
 	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 409, "sold_out")
 	desk.Do("GET", "/api/group-bookings", h.prop, "").Want(t, 200, `"id":"`+id+`"`, `"held":2`)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"held":2`)
 }
 
 func TestGroupHoldIsGivenBackOnReleaseAndOnTheReleaseDate(t *testing.T) {

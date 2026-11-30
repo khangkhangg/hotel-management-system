@@ -25,6 +25,40 @@ test('the desk makes a group, sees it in the list and releases its rooms after a
 	await expect(panel.getByRole('button', { name: 'Release rooms' })).toHaveCount(0);
 });
 
+test('a group can hold rooms off sale, shows how many, and gives them back on release', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.goto('/guests/groups');
+	await page.getByRole('button', { name: 'New group' }).first().click();
+	const form = page.getByRole('dialog', { name: 'New group' });
+	await form.getByLabel('Group name').fill('Spec hold party');
+	await form.getByLabel('Arrival').fill(day(20));
+	await form.getByLabel('Departure').fill(day(23));
+	await form.getByLabel('Rooms in the block').fill('2');
+	await form.getByLabel('Hold these rooms off sale').selectOption({ index: 1 });
+	await form.getByRole('button', { name: 'Save group' }).click();
+
+	const panel = page.getByRole('dialog', { name: 'Spec hold party' });
+	await expect(panel.getByText('Rooms held off sale: 2')).toBeVisible();
+	await panel.getByRole('button', { name: 'Release rooms' }).click();
+	await page.getByRole('dialog', { name: 'Release the rooms of Spec hold party?' }).getByRole('button', { name: 'Release rooms' }).click();
+	await expect(panel.getByText('Released')).toBeVisible();
+	await expect(panel.getByText('Rooms held off sale')).toHaveCount(0);
+});
+
+test('a hold bigger than the rooms on sale is refused and says why', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.goto('/guests/groups');
+	await page.getByRole('button', { name: 'New group' }).first().click();
+	const form = page.getByRole('dialog', { name: 'New group' });
+	await form.getByLabel('Group name').fill('Spec big hold');
+	await form.getByLabel('Arrival').fill(day(20));
+	await form.getByLabel('Departure').fill(day(22));
+	await form.getByLabel('Rooms in the block').fill('400');
+	await form.getByLabel('Hold these rooms off sale').selectOption({ index: 1 });
+	await form.getByRole('button', { name: 'Save group' }).click();
+	await expect(form.getByText('There is no room left on one of those nights.')).toBeVisible();
+});
+
 test('a code that is not a booking says so in the panel', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/guests/groups');
