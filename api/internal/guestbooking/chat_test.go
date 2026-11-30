@@ -55,3 +55,18 @@ func TestMessagesBelongToOneBookingAndOneProperty(t *testing.T) {
 	desk.Do("GET", "/api/reservations/"+uuid.NewString()+"/messages", h.prop, "").Want(t, 404)
 	h.w.Anon("GET", "/api/manage/nope.nope/messages", "").Want(t, 404)
 }
+
+func TestAReplyIsHeldWhenTheThreadMovedOnSinceItWasRead(t *testing.T) {
+	h := newHotel(t, 2)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	tok := h.link(t, m.Code, "mai@hotel.com")
+	res := h.row(t, `select id::text from reservation where code = $1`, m.Code)
+	path := "/api/reservations/" + res + "/messages"
+	h.w.Anon("POST", "/api/manage/"+tok+"/messages", `{"body":"A cot, please"}`).Want(t, 201)
+	h.w.Anon("POST", "/api/manage/"+tok+"/messages", `{"body":"And a lift?"}`).Want(t, 201)
+	desk.Do("POST", path, h.prop, `{"body":"Yes","seen":1}`).Want(t, 409, "wrote_again")
+	desk.Do("POST", path, h.prop, `{"body":"Yes","seen":2}`).Want(t, 201)
+	desk.Do("POST", path, h.prop, `{"body":"Yes too","seen":2}`).Want(t, 409, "already_replied")
+	desk.Do("POST", path, h.prop, `{"body":"Anything else?","seen":3}`).Want(t, 201)
+}
