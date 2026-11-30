@@ -151,6 +151,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	clock(http.MethodPost, "/api/duty/kiosk/fix", h.kioskFix)
 	manage(http.MethodGet, "/api/duty/now", h.now)
 	manage(http.MethodGet, "/api/duty/shifts", h.shifts)
+	manage(http.MethodGet, "/api/duty/fixes", h.fixes)
 	manage(http.MethodPost, "/api/duty/shifts/{id}/correct", h.correct)
 	manage(http.MethodPut, "/api/duty/staff/{id}", h.staffPutOther)
 	manage(http.MethodPut, "/api/duty/staff/{id}/pin", h.pinSet)
@@ -483,6 +484,47 @@ func (h *handler) shifts(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			out = append(out, s)
+		}
+		return rows.Err()
+	}) {
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// Fix is a shift the system closed at the planned end, waiting for a manager. The suggested end is the last
+// cleaning task the person finished in that shift; anyone else has none. Nothing changes until /correct is called.
+type Fix struct {
+	ShiftID      uuid.UUID  `json:"shiftId"`
+	Name         string     `json:"name"`
+	StartedAt    time.Time  `json:"startedAt"`
+	EndedAt      time.Time  `json:"endedAt"`
+	SuggestedEnd *time.Time `json:"suggestedEnd"`
+}
+
+// fixes lists the shifts closed by the system in the last 7 days.
+func (h *handler) fixes(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	out := []Fix{}
+	if !h.run(w, r, a, func(tx pgx.Tx, now time.Time) error {
+		rows, err := tx.Query(r.Context(), `select s.id, u.name, s.started_at, s.ended_at,
+			(select max(t.done_at) from housekeeping_task t where t.assigned_to = s.user_id and t.property_id = s.property_id and t.done_at > s.started_at and t.done_at < s.ended_at)
+			from duty_shift s join app_user u on u.id = s.user_id
+			where s.property_id = $1 and s.end_kind = 'auto_closed' and s.ended_at >= $2 order by s.started_at desc`, a.PropertyID, now.AddDate(0, 0, -7))
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var f Fix
+			if err := rows.Scan(&f.ShiftID, &f.Name, &f.StartedAt, &f.EndedAt, &f.SuggestedEnd); err != nil {
+				return err
+			}
+			f.StartedAt, f.EndedAt, f.SuggestedEnd = utc(f.StartedAt), utc(f.EndedAt), utcp(f.SuggestedEnd)
+			out = append(out, f)
 		}
 		return rows.Err()
 	}) {
