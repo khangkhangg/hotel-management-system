@@ -180,8 +180,8 @@
 	.facts li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--gap-related); }
 	.facts li div { display: flex; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
 	.stack { display: flex; flex-direction: column; gap: var(--gap-related); }
-	.photo { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: var(--gap-related); inline-size: 100%; padding: var(--space-2); text-align: start; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: var(--font-body); cursor: pointer; }
-	.photo[aria-pressed='true'] { border-color: var(--color-ink); border-width: 2px; }
+	.photo { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: var(--gap-related); inline-size: 100%; padding: var(--space-2); text-align: start; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: var(--font-body); cursor: pointer; }
+	.photo[aria-pressed='true'] { border-color: var(--color-ink); box-shadow: 0 0 0 var(--border-width) var(--color-ink); }
 	.photo img { display: block; inline-size: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-md); }
 	h2 {
 		margin: 0;
