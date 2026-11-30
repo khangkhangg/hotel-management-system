@@ -712,7 +712,8 @@
 			justify-content: flex-end;
 			inline-size: auto;
 		}
-		.actions :global(.button.button) {
+		/* the same specificity as the phone rule above, or its flex: 1 stretches every button to the widest */
+		.actions :global(.button.button:not(.menu .button)) {
 			flex: none;
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);
