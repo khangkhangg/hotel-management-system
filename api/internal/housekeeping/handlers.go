@@ -312,7 +312,7 @@ func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
 				coalesce((select name from app_user u where u.id = t.created_by), ''),
 				case when t.blocks_from is null then '' else coalesce((select name from app_user u where u.id = coalesce(t.blocked_by, t.created_by)), '') end,
 				t.status = 'open' and t.created_at <= $2::timestamptz - interval '30 minutes'
-			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 order by t.status = 'done', t.created_at desc`, a.PropertyID, now)
+			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 and (t.created_by = $3 or $4 <> 'housekeeping') order by t.status = 'done', t.created_at desc`, a.PropertyID, now, a.UserID, string(a.Role))
 		if err != nil {
 			return err
 		}
