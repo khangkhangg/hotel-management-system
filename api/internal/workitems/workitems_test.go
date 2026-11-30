@@ -582,3 +582,12 @@ type planJSON struct {
 	} `json:"lanes"`
 	NoCleaner []struct{ Number string } `json:"noCleaner"`
 }
+
+func TestAnItemCannotBeGivenToACook(t *testing.T) {
+	h := newHotel(t)
+	r := h.reservation("Wei Chen", "en", 100)
+	h.chat(r, 20*time.Minute)
+	cook := h.w.Member(h.w.OrgA, &h.w.A1, "kitchen")
+	// the message to the new owner names the guest
+	h.mgr.Do("POST", "/api/team/items/chat/"+r.String()+"/assign", &h.prop, `{"userId":"`+cook.ID.String()+`"}`).Want(t, 404)
+}

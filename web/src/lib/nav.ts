@@ -1,6 +1,6 @@
 import type { IconName } from './ui/Icon.svelte';
 
-export type Role = 'owner' | 'manager' | 'front_desk' | 'revenue' | 'housekeeping';
+export type Role = 'owner' | 'manager' | 'front_desk' | 'revenue' | 'housekeeping' | 'kitchen';
 export type NavItem = { id: string; label: string; icon: IconName; href: string };
 export type Tab = { id: string; label: string; href: string; roles: Role[] };
 
@@ -9,7 +9,8 @@ export const roleLabels: Record<Role, string> = {
 	manager: 'Manager',
 	front_desk: 'Front desk',
 	revenue: 'Revenue',
-	housekeeping: 'Housekeeping'
+	housekeeping: 'Housekeeping',
+	kitchen: 'Kitchen'
 };
 
 export const roles = Object.keys(roleLabels) as Role[];
@@ -39,7 +40,9 @@ const all = {
 	reviews: item('reviews', 'Reviews', 'chat', '/reviews'),
 	reviewQueue: item('risk', 'Review queue', 'alert', '/risk'),
 	shift: item('shift', 'My shift', 'clock', '/shift'),
-	kiosk: item('kiosk', 'Desk kiosk', 'users', '/kiosk')
+	kiosk: item('kiosk', 'Desk kiosk', 'users', '/kiosk'),
+	mealsToday: item('meals', 'Meals today', 'today', '/meals'), meals: item('meals', 'Meals', 'utensils', '/meals'),
+	dishes: item('dishes', 'Dishes', 'utensils', '/meals/dishes'), buy: item('buy', 'Buy', 'basket', '/meals/buy')
 };
 
 const menus: Record<Role, NavItem[]> = {
@@ -47,22 +50,24 @@ const menus: Record<Role, NavItem[]> = {
 	manager: [all.today, all.inbox, all.rooms, all.team],
 	front_desk: [all.today, all.inbox, all.calendar, all.guests],
 	revenue: [all.prices, all.channels, all.reports],
-	housekeeping: [all.roomsToday, all.issues, all.lost]
+	housekeeping: [all.roomsToday, all.issues, all.lost],
+	kitchen: [all.mealsToday, all.dishes, all.buy]
 };
 
 // Screens a role may open that do not fit the five-item menu. The overview links to them.
 const more: Record<Role, NavItem[]> = {
-	owner: [all.overview, all.group, all.inbox, all.rooms, all.guests, all.issues, all.extras, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.channels, all.setup, all.shift, all.kiosk],
-	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
-	front_desk: [all.money, all.rooms, all.issues, all.lost, all.extras, all.team, all.shift, all.kiosk],
+	owner: [all.overview, all.group, all.inbox, all.rooms, all.guests, all.issues, all.extras, all.meals, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.channels, all.setup, all.shift, all.kiosk],
+	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.meals, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
+	front_desk: [all.money, all.rooms, all.issues, all.meals, all.lost, all.extras, all.team, all.shift, all.kiosk],
 	revenue: [all.today, all.setup, all.shift],
-	housekeeping: [all.yourRooms, all.shift]
+	housekeeping: [all.yourRooms, all.shift],
+	kitchen: [all.shift]
 };
 
 export const moreFor = (role: Role): NavItem[] => more[role];
 
 const areas: [string, string, string[]][] = [
-	['hotel', 'Hotel', ['/', '/today', '/group', '/calendar', '/inbox', '/rooms', '/guests', '/issues', '/extras', '/lost-and-found']],
+	['hotel', 'Hotel', ['/', '/today', '/group', '/calendar', '/inbox', '/rooms', '/guests', '/issues', '/extras', '/meals', '/lost-and-found']],
 	['people', 'People', ['/team']],
 	['feedback', 'Reviews and risk', ['/reviews', '/risk']],
 	['admin', 'Money and setup', ['/prices', '/money', '/money/reports', '/setup/channels', '/setup']],
@@ -82,7 +87,13 @@ const om: Role[] = ['owner', 'manager'];
 const omr: Role[] = ['owner', 'manager', 'revenue'];
 
 /** One screen, several tabs. Each tab is open only to the roles that could open that page before the merge. */
-export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox', Tab[]> = {
+export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' | '/meals', Tab[]> = {
+	'/meals': [
+		tab('today', 'Today', '/meals', ['owner', 'manager', 'front_desk', 'kitchen']),
+		tab('orders', 'Orders', '/meals/orders', ['owner', 'manager', 'front_desk']),
+		tab('dishes', 'Dishes', '/meals/dishes', ['owner', 'manager', 'front_desk', 'kitchen']),
+		tab('buy', 'Buy', '/meals/buy', ['owner', 'manager', 'kitchen'])
+	],
 	'/inbox': [tab('inbox', 'Inbox', '/inbox', ['owner', 'manager', 'front_desk']), tab('messages', 'Messages', '/messages', ['owner', 'manager', 'front_desk'])],
 	'/team': [tab('now', 'Now', '/team', ['owner', 'manager', 'front_desk']), tab('schedule', 'Schedule', '/team/schedule', om), tab('time-off', 'Time off', '/team/time-off', om)],
 	'/prices': [
@@ -132,7 +143,8 @@ const screenOf = (path: string) => (Object.keys(tabs) as (keyof typeof tabs)[]).
 
 /** The tabs a role sees on the screen that holds this path, or none when the screen has no tabs. */
 export function tabsFor(role: Role, path: string, longStay = false): Tab[] {
-	const screen = screenOf(path);
+	// the kitchen's menu already is the meals screens, so a second row of tabs would repeat it
+	const screen = role === 'kitchen' ? undefined : screenOf(path);
 	return screen ? tabs[screen].filter((t) => t.roles.includes(role) && (t.id !== 'statements' || longStay)) : [];
 }
 
@@ -160,7 +172,7 @@ export const allowed = (role: Role, path: string): boolean => {
 };
 
 /** Screens that exist in this milestone. The rest open a placeholder. */
-export const built = ['/', '/today', '/calendar', '/bookings', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/messages', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team', '/shift', '/kiosk'];
+export const built = ['/', '/today', '/calendar', '/bookings', '/guests', '/rooms', '/prices', '/money', '/setup', '/inbox', '/messages', '/issues', '/extras', '/group', '/lost-and-found', '/reviews', '/risk', '/team', '/shift', '/kiosk', '/meals'];
 
 export const isBuilt = (path: string): boolean => built.some((href) => matches(href, path));
 
@@ -184,7 +196,9 @@ export const currentHref = (path: string, hrefs: string[]): string | undefined =
 /** The name of a screen for a message: the menu item that holds the path, or its tab when no menu item does. */
 export const screenName = (path: string): string | undefined => {
 	const longest = (list: { href: string; label: string }[]) => list.filter((x) => matches(x.href, path)).sort((a, b) => b.href.length - a.href.length)[0]?.label;
-	return longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
+	// a meals tab names itself, because the cook can open "Meals today" and not the Orders tab under it
+	const meals = tabs['/meals'].find((x) => x.href !== '/meals' && matches(x.href, path))?.label;
+	return meals ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
 };
 
 /** The roles that may open a path, in the order of `roles`. */

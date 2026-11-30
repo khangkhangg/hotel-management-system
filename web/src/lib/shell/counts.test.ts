@@ -17,3 +17,9 @@ test('the owner gets no inbox count, and a source that fails leaves its count ou
 	expect(await menuCounts('housekeeping', get)).toEqual({});
 	expect(await menuCounts('revenue', async () => { throw new Error('no'); })).toEqual({});
 });
+
+test('the kitchen menu reads nothing, because every count comes from guest or price data', async () => {
+	const spy = vi.fn(async () => []);
+	expect(await menuCounts('kitchen', spy as never)).toEqual({});
+	expect(spy).not.toHaveBeenCalled();
+});

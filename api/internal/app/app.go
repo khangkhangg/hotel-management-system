@@ -28,6 +28,7 @@ import (
 	"hotelpms/api/internal/invoices"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/lostfound"
+	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/notes"
 	"hotelpms/api/internal/notify"
@@ -55,7 +56,7 @@ import (
 
 // Mounts lists every area of the API. google is nil when Google sign-in is not configured.
 func Mounts(hub *notify.Hub, google httpx.Mount, card payments.Provider, cardOrg uuid.UUID, tr translate.Translator) []httpx.Mount {
-	mounts := []httpx.Mount{signin.Mount, signup.Mount, access.Mount, staff.Mount, activity.Mount, notify.Mount(hub), rooms.Mount, chain.Mount, extras.Mount, siteprofile.MountWith(tr), yieldrules.Mount, risk.Mount, cancelrisk.Mount, promo.Mount, pricing.Mount, suggest.Mount, guestcare.Mount, lostfound.Mount, payouts.Mount, group.Mount, reports.Mount, forecast.Mount, booking.Mount, folio.MountWith(card), invoices.Mount, housekeeping.Mount, automation.Mount, messaging.Mount, alerts.Mount, notes.Mount(hub), guestbooking.Mount(card, cardOrg), channels.Mount(channels.Real(os.Getenv)), rules.Mount, longstay.Mount, channelpricing.Mount, sources.Mount, profit.Mount(hours.Source{}), duty.Mount, workitems.Mount, schedule.Mount, pricingengine.Mount}
+	mounts := []httpx.Mount{signin.Mount, signup.Mount, access.Mount, staff.Mount, activity.Mount, notify.Mount(hub), rooms.Mount, chain.Mount, extras.Mount, siteprofile.MountWith(tr), yieldrules.Mount, risk.Mount, cancelrisk.Mount, promo.Mount, pricing.Mount, suggest.Mount, guestcare.Mount, lostfound.Mount, payouts.Mount, group.Mount, reports.Mount, forecast.Mount, booking.Mount, folio.MountWith(card), invoices.Mount, housekeeping.Mount, automation.Mount, messaging.Mount, alerts.Mount, notes.Mount(hub), guestbooking.Mount(card, cardOrg), channels.Mount(channels.Real(os.Getenv)), rules.Mount, longstay.Mount, channelpricing.Mount, sources.Mount, profit.Mount(hours.Source{}), duty.Mount, workitems.Mount, schedule.Mount, pricingengine.Mount, meals.Mount}
 	if google != nil {
 		mounts = append(mounts, google)
 	}

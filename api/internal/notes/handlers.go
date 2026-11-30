@@ -439,7 +439,7 @@ func (h *handler) colleagues(w http.ResponseWriter, r *http.Request) {
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
 			`select distinct on (u.id) u.id, u.name, m.role from membership m join app_user u on u.id = m.user_id
-			 where m.organization_id = $1 and m.status = 'active' and (m.property_id = $2 or m.property_id is null) and u.name ilike $3
+			 where m.organization_id = $1 and m.status = 'active' and (m.property_id = $2 or m.property_id is null) and m.role <> 'kitchen' and u.name ilike $3
 			 order by u.id, m.property_id nulls last`, a.OrgID, a.PropertyID, q)
 		if err != nil {
 			return err

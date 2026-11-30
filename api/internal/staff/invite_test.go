@@ -263,3 +263,13 @@ func TestADeadInviteLinkSaysWhyAndWhoInvited(t *testing.T) {
 	w.advance(8 * 24 * time.Hour)
 	w.do(nil, "GET", "/api/invites/"+late, nil, "").want(t, 404, "invite_expired", "This invite has expired. Ask ", " for a new one.")
 }
+
+func TestOwnerCanInviteACook(t *testing.T) {
+	w := newWorld(t)
+	owner := w.member("linh@hotel.com", w.orgA, nil, "owner")
+	w.invite(owner, ptr(w.a1), "cook@hotel.com", "kitchen").want(t, 201)
+	w.accept(w.lastLinkToken(), "Chi Bep", goodPassword).want(t, 200)
+	if got := w.list(owner, ptr(w.a1))["cook@hotel.com"]; got.Role != "kitchen" {
+		t.Fatalf("the cook is not listed as kitchen: %+v", got)
+	}
+}

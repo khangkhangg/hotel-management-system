@@ -72,7 +72,8 @@ func recipients(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, men
 			err := tx.QueryRow(ctx,
 				`select role from membership where user_id = $1 and organization_id = $2 and status = 'active' and (property_id = $3 or property_id is null) order by property_id nulls last limit 1`,
 				*m.UserID, orgID, propertyID).Scan(&role)
-			if err != nil {
+			// a note can name the guest, so it never reaches the kitchen
+			if err != nil || role == string(access.Kitchen) {
 				return nil, ErrCannotTag
 			}
 			add(*m.UserID, role)

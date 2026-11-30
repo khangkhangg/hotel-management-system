@@ -9,7 +9,7 @@ type Team = { groups: Parameters<typeof ownersOf>[0]; hidden?: string[]; rooms: 
 /** What waits behind a menu item, by item id. A count that cannot be read is left out. */
 export async function menuCounts(role: Role, get: <T>(path: string) => Promise<T> = api.get): Promise<Record<string, Count>> {
 	const out: Record<string, Count> = {};
-	if (role === 'housekeeping') return out;
+	if (role === 'housekeeping' || role === 'kitchen') return out;
 	const read = <T>(path: string, when: boolean): Promise<T | null> => (when ? get<T>(path).catch(() => null) : Promise.resolve(null));
 	const desk = role === 'manager' || role === 'front_desk';
 	const leads = role === 'owner' || role === 'manager';

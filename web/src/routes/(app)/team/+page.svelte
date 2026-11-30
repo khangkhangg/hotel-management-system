@@ -224,7 +224,7 @@
 	{#if someone}
 		<p>{someone.pastTarget ? t('team.panel.past', { item: itemName(someone), wait: waitText(someone.waitingMinutes) }) : t('team.panel.waiting', { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
 		{#if onShift.length}
-			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />
+			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.filter((m) => m.role !== 'kitchen').map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />
 		{:else}
 			<EmptyState title={t('team.panel.none')} />
 		{/if}
