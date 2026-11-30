@@ -221,6 +221,7 @@
 	"guest.done.sent": "我们已将确认信息发送至 {email}。",
 	"guest.done.cancelled": "已取消",
 	"guest.done.released": "因为没有收到付款，我们释放了房间。",
+	"guest.done.kept": "您的日期已保留:{from} 至 {to}。",
 	"guest.done.again": "重新预订",
 	"manage.summary": "总计 {total}。已付 {paid}。待付 {due}。",
 	"manage.payBy": "请在 {time} 前支付 {amount}。",

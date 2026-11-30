@@ -9,6 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
@@ -173,8 +174,9 @@
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('payments.title')} note={t(canApprove ? 'payments.note' : 'payments.noteDesk')}>
-	{#snippet primary()}{#if dueStays.length}<Button variant="secondary" onclick={openExpect}>{t('payments.expect')}</Button><Button onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if dueStays.length}<Button variant="secondary" disabled={!connection.online} onclick={openExpect}>{t('payments.expect')}</Button><Button disabled={!connection.online} onclick={openTake}>{t('panel.takePayment')}</Button>{/if}{/snippet}
 </PageHeader>
+{#if !connection.online}<p class="muted">{t('payments.offline')}</p>{/if}
 
 <Dialog title={t('panel.takePayment')} bind:open={taking}>
 	<form id="take-form" class="take" onsubmit={(e) => (e.preventDefault(), takePayment())}>
@@ -214,10 +216,10 @@
 					{#if canApprove || r.mine}
 						<span class="row-actions">
 							{#if canApprove}
-								<Button onclick={() => decide(r, 'approve')}>{t('payments.approve')}</Button>
-								<Button variant="secondary" onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
+								<Button disabled={!connection.online} onclick={() => decide(r, 'approve')}>{t('payments.approve')}</Button>
+								<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
 							{/if}
-							{#if r.mine}<Button variant="secondary" onclick={() => decide(r, 'withdraw')}>{t('payments.withdraw')}</Button>{/if}
+							{#if r.mine}<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'withdraw')}>{t('payments.withdraw')}</Button>{/if}
 						</span>
 					{/if}
 				{:else}

@@ -59,3 +59,17 @@ Boards: Payments 14, Payouts 9, End of day 15, Invoices 19, Invoicing 14, Invoic
 - Ruling: commission bills list every unpaid bill whatever its date plus bills due in the chosen dates - an old unpaid bill must not hide when the range moves - cost if wrong: the list can grow long if bills are never marked paid in a later import.
 - Ruling: Export is a CSV of all rows made in the browser, amounts typed the way a person types them, with empty settlement cells for days with no report - the rows are already loaded and the figures never touch a float - cost if wrong: a very large range exports what the 400-day cap allows, no more.
 - Ruling: the float field is its own Setup tab, Cash float, for owner and manager - Setup pages for hotel rules belong to the Setup task, and the float is set by the same roles that approve refunds - cost if wrong: it moves into Hotel rules later with one line in `nav.ts`.
+- Ruling: Payouts has an Import report panel for owner and manager that reads a CSV in the browser and sends it to the same endpoint, in the property's currency - no provider file format is known yet - cost if wrong: someone renames the columns of the provider's file by hand.
+
+## Invoicing boards against `setup/invoicing` (compared 2026-11-30, nothing built)
+
+| Boards show | App today |
+| --- | --- |
+| Settings table of 5 rows (provider, seller details, series, VAT, when made) with who changed each and Edit | One page with provider cards and the connection form |
+| Month counts (issued, fixed, refused) and a refused banner that links to Invoices | Last test line only, and refused invoices are on Money, Invoices |
+| Provider change in a side panel with a password check and an email to the owner | Saved from the page with no second check |
+| Own system secret shown by its last 4 characters, with Replace while both work | A password field that keeps the saved secret |
+| New year series warning (register C27TSR) | Not built |
+| "Not needed" state from the country rules | Not built, only Vietnam is verified |
+| Test failed with Technical details | The failure reason as one line |
+| No access page | Done by the shared no-access page |

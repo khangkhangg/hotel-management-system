@@ -221,6 +221,7 @@
 	"guest.done.sent": "हमने यह {email} पर भेजा है।",
 	"guest.done.cancelled": "रद्द हो गई",
 	"guest.done.released": "भुगतान नहीं मिला, इसलिए हमने कमरा छोड़ दिया।",
+	"guest.done.kept": "आपकी तारीखें सहेजी गई हैं: {from} से {to}।",
 	"guest.done.again": "फिर से बुक करें",
 	"manage.summary": "कुल {total}। भुगतान किया {paid}। बाकी {due}।",
 	"manage.payBy": "{time} तक {amount} का भुगतान करें।",

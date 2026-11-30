@@ -221,6 +221,7 @@
 	"guest.done.sent": "আমরা এটি {email} ঠিকানায় পাঠিয়েছি।",
 	"guest.done.cancelled": "বাতিল",
 	"guest.done.released": "পেমেন্ট না আসায় আমরা ঘরটি ছেড়ে দিয়েছি।",
+	"guest.done.kept": "আপনার তারিখ সংরক্ষিত আছে: {from} থেকে {to}।",
 	"guest.done.again": "আবার বুক করুন",
 	"manage.summary": "মোট {total}। পরিশোধিত {paid}। বাকি {due}।",
 	"manage.payBy": "{time}-এর মধ্যে {amount} পরিশোধ করুন।",

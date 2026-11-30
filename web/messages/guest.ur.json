@@ -221,6 +221,7 @@
 	"guest.done.sent": "ہم نے یہ {email} پر بھیج دیا ہے۔",
 	"guest.done.cancelled": "منسوخ",
 	"guest.done.released": "ادائیگی نہ آنے کی وجہ سے ہم نے کمرہ چھوڑ دیا۔",
+	"guest.done.kept": "آپ کی تاریخیں محفوظ ہیں: {from} سے {to} تک۔",
 	"guest.done.again": "دوبارہ بک کریں",
 	"manage.summary": "کل {total}۔ ادا شدہ {paid}۔ باقی {due}۔",
 	"manage.payBy": "{time} تک {amount} ادا کریں۔",

@@ -229,6 +229,7 @@
 	"guest.done.sent": "أرسلنا هذا إلى {email}.",
 	"guest.done.cancelled": "ملغى",
 	"guest.done.released": "أفرجنا عن الغرفة لأن الدفع لم يصل.",
+	"guest.done.kept": "تواريخك محفوظة: من {from} إلى {to}.",
 	"guest.done.again": "احجز مرة أخرى",
 	"manage.summary": "الإجمالي {total}. المدفوع {paid}. المتبقي {due}.",
 	"manage.payBy": "ادفع {amount} قبل {time}.",

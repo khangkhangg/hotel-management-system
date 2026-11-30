@@ -221,6 +221,7 @@
 	"guest.done.sent": "Nous l'avons envoyé à {email}.",
 	"guest.done.cancelled": "annulée",
 	"guest.done.released": "Nous avons libéré la chambre faute de paiement.",
+	"guest.done.kept": "Vos dates sont conservées : du {from} au {to}.",
 	"guest.done.again": "Réserver à nouveau",
 	"manage.summary": "Total {total}. Payé {paid}. Reste à payer {due}.",
 	"manage.payBy": "Payez {amount} avant {time}.",

@@ -3,8 +3,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
 
-const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put } }));
+const { get, put, post } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put, post } }));
 
 const as = (role: 'owner' | 'manager') => {
 	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role }], viewAs: '' };
@@ -43,4 +43,14 @@ test('a manager gets no pay column, no pay button and no pay request', async () 
 	expect(screen.queryByText('No pay')).toBeNull();
 	expect(screen.queryByRole('button', { name: 'Set pay' })).toBeNull();
 	expect(get).not.toHaveBeenCalledWith('/api/profit/setup');
+});
+
+test('reset sign-in asks before it signs somebody out everywhere', async () => {
+	as('manager');
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: 'Reset sign-in' }))[0]);
+	expect(post).not.toHaveBeenCalled();
+	expect(screen.getByText('Sign Lan Vo out of every device?')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Sign Lan Vo out' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/staff/s1/reset-sign-in'));
 });
