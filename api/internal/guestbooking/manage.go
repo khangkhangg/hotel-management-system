@@ -313,7 +313,15 @@ func (h *handler) resend(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a bo
 		return err
 	}
 	m.Total = due
-	defer h.mailGuest(a.email, m, "")
+	long, err := h.longAgain(r.Context(), tx, a.org, a.prop, a.res, true, h.Clock())
+	if err != nil {
+		return err
+	}
+	if long != "" {
+		defer h.mailText(a.email, a.code, long)
+	} else {
+		defer h.mailGuest(a.email, m, "")
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -422,6 +430,7 @@ func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
 	var m madeOut
 	var bank string
 	var hold *time.Time
+	var long string
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var id uuid.UUID
 		if err := tx.QueryRow(r.Context(), `select r.id, r.code, r.status, r.currency, r.hold_until, coalesce(
@@ -432,14 +441,22 @@ func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var err error
-		m.Total, _, err = folio.Balance(r.Context(), tx, org, prop, id, h.Clock())
+		if m.Total, _, err = folio.Balance(r.Context(), tx, org, prop, id, h.Clock()); err != nil {
+			return err
+		}
+		// No link here: this address is not the one on the booking, and the link would open the stay.
+		long, err = h.longAgain(r.Context(), tx, org, prop, id, false, h.Clock())
 		return err
 	})
 	if err == nil {
 		if hold != nil {
 			m.HoldUntil = *hold
 		}
-		h.mailGuest(booking.NormalizeEmail(in.NewEmail), m, bank)
+		if long != "" {
+			h.mailText(booking.NormalizeEmail(in.NewEmail), m.Code, long)
+		} else {
+			h.mailGuest(booking.NormalizeEmail(in.NewEmail), m, bank)
+		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		httpx.InternalError(w, err)
 		return

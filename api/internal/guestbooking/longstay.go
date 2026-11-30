@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/money"
@@ -175,11 +176,83 @@ func (h *handler) mailLongStay(to string, made madeOut, link string) {
 	m := made.Monthly
 	text := fmt.Sprintf("Your booking code is %s.\nSend %s by %s.\nBank reference: %s\nSend the transfer to:\n%s\nSee your bills: %s\n",
 		made.Code, money.Format(m.Today, made.Currency), m.PayBy, m.Reference, made.BankDetails, link)
+	h.mailText(to, made.Code, text)
+}
+
+func (h *handler) mailText(to, code, text string) {
 	if h.Mail != nil {
 		h.Spawn(func() {
-			_ = h.Mail.Send(context.Background(), mail.Message{To: to, Subject: "Your booking " + made.Code, Text: text})
+			_ = h.Mail.Send(context.Background(), mail.Message{To: to, Subject: "Your booking " + code, Text: text})
 		})
 	}
+}
+
+// longAgain is a long stay's confirmation sent again: the oldest unpaid bill and its reference, never the whole
+// stay. It is "" for a nightly booking. withLink adds a whole stay link, only for the address on the booking.
+func (h *handler) longAgain(ctx context.Context, tx pgx.Tx, org, prop, res uuid.UUID, withLink bool, now time.Time) (string, error) {
+	var code, status, currency, slug, bank string
+	var deposit int64
+	err := tx.QueryRow(ctx, `select r.code, r.status, r.currency, coalesce(p.slug, ''),
+			coalesce((select bank_details from payment_type where property_id = r.property_id and kind = 'bank_transfer'), ''), l.deposit
+		from long_stay l join reservation r on r.id = l.reservation_id join property p on p.id = r.property_id where r.id = $1`, res).
+		Scan(&code, &status, &currency, &slug, &bank, &deposit)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	} else if err != nil {
+		return "", err
+	}
+	folioID, _, err := folio.Ensure(ctx, tx, org, prop, res, now)
+	if err != nil {
+		return "", err
+	}
+	rows, err := tx.Query(ctx, `select p.id, p.reference, p.due_on, coalesce((select sum(quantity * unit_price) from folio_line where billing_period_id = p.id), 0)::bigint
+		from billing_period p where p.reservation_id = $1 and p.status in ('open', 'issued') order by p.due_on, p.seq`, res)
+	if err != nil {
+		return "", err
+	}
+	type sent struct {
+		ID        uuid.UUID
+		Reference string
+		Due       time.Time
+		Total     int64
+	}
+	bills, err := pgx.CollectRows(rows, pgx.RowToStructByPos[sent])
+	if err != nil {
+		return "", err
+	}
+	text := fmt.Sprintf("Your booking code is %s.\nStatus: %s.\n", code, status)
+	pay := "Nothing to pay now.\n"
+	for _, b := range bills {
+		if status == "cancelled" || status == "no_show" {
+			break
+		}
+		owed, err := longstay.Owed(ctx, tx, folioID, &b.ID)
+		if err != nil {
+			return "", err
+		}
+		if owed = min(owed, b.Total); owed <= 0 {
+			continue
+		}
+		if status == "pending" { // the first transfer carries the deposit too
+			held, err := longstay.Held(ctx, tx, res)
+			if err != nil {
+				return "", err
+			}
+			owed += max(deposit-held, 0)
+		}
+		pay = fmt.Sprintf("Amount to pay: %s\nDue: %s\nBank reference: %s\nSend the transfer to:\n%s\n",
+			money.Format(owed, currency), b.Due.Format("2 Jan 2006"), b.Reference, bank)
+		break
+	}
+	text += pay
+	if withLink && slug != "" {
+		secret, err := longstay.Link(ctx, tx, org, res)
+		if err != nil {
+			return "", err
+		}
+		text += "See your bills: " + h.BaseURL + "/book/" + slug + "/manage?token=" + org.String() + "." + secret + "\n"
+	}
+	return text, nil
 }
 
 // firstTransfer splits what a booking's bank transfer pays. A long stay pays its first month and its deposit,

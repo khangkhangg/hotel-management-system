@@ -202,3 +202,33 @@ func TestAnIssuedBillIsMailedWithALinkThatShowsItsLateFee(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestSendingALongStayConfirmationAgainStatesTheBillToPayNow(t *testing.T) {
+	h, plan := longHotel(t, 1, true)
+	o := h.longBook(t, plan, "2026-12-10", "2027-03-10")
+	sent := h.w.Mail.Sent()
+	token := tokenRe.FindStringSubmatch(sent[len(sent)-1].Text)[1]
+	again := func() string {
+		h.w.Anon("POST", "/api/manage/"+token+"/resend", "").Want(t, 204)
+		all := h.w.Mail.Sent()
+		return all[len(all)-1].Text
+	}
+	// Not paid yet: the first month and the deposit, not the whole stay.
+	text := again()
+	if !strings.Contains(text, "$1,960.00") || !strings.Contains(text, o.Monthly.Reference) || !strings.Contains(text, "IBAN 123") || !tokenRe.MatchString(text) || strings.Contains(text, "426000") {
+		t.Fatalf("%q", text)
+	}
+	h.bills(t, tokenRe.FindStringSubmatch(text)[1])
+
+	// Another address gets the amount and reference, but no link into the stay.
+	h.w.Anon("POST", "/api/public/a1/bookings/"+o.Code+"/email", `{"email":"mai@hotel.com","newEmail":"work@example.com"}`).Want(t, 204)
+	all := h.w.Mail.Sent()
+	if last := all[len(all)-1]; last.To != "work@example.com" || !strings.Contains(last.Text, "$1,960.00") || !strings.Contains(last.Text, o.Monthly.Reference) || tokenRe.MatchString(last.Text) {
+		t.Fatalf("%+v", last)
+	}
+
+	h.deskConfirm(t, o.Code, 204)
+	if text := again(); !strings.Contains(text, "Nothing to pay now") || !tokenRe.MatchString(text) {
+		t.Fatalf("%q", text)
+	}
+}
