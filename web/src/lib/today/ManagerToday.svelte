@@ -222,7 +222,7 @@
 	.muted { color: var(--color-text-muted); }
 	.row-actions { display: inline-flex; flex-wrap: wrap; gap: var(--gap-related); justify-content: flex-end; }
 	/* without this a phone card squeezes the button narrower than its words */
-	.row-actions :global(.button) { min-inline-size: max-content; }
+	.row-actions :global(.button), .plain li :global(.button) { min-inline-size: max-content; }
 	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 	.plain .muted { flex: none; white-space: nowrap; }
 	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }

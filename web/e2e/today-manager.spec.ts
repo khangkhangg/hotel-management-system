@@ -93,3 +93,16 @@ test('the room plan panel shows who holds what and what Give all would add', asy
 	await expect(panel.getByText(/would add 102/)).toBeVisible();
 	await expect(panel.getByRole('button', { name: 'Give all (1)' })).toBeVisible();
 });
+
+test('a suggested room button keeps its words on a phone', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.setViewportSize({ width: 390, height: 800 });
+	const tasks = ['102', '103'].map((n) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, floor: 1, roomType: 'Deluxe', status: 'open', roomStatus: 'dirty', arrivalToday: false, departureToday: false, assignedTo: null }));
+	await page.route(/\/api\/colleagues\?/, (r) => r.fulfill({ json: [{ id: 'u', name: 'Hoa Dang', role: 'housekeeping' }] }));
+	await page.route(/\/api\/housekeeping\/tasks\?date=/, (r) => r.fulfill({ json: tasks }));
+	await page.goto('/today');
+	// A longer translation is stood in for by one more word.
+	const button = page.getByRole('button', { name: 'Give to Hoa Dang' }).first();
+	await expect(button).toBeVisible();
+	expect(await button.evaluate((e) => { e.textContent += ' Verwal'; return `${e.scrollWidth <= e.clientWidth + 1} ${e.scrollWidth}/${e.clientWidth}`; })).toMatch(/^true/);
+});
