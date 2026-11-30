@@ -6,6 +6,7 @@
 	import Choice from '#lib/ui/Choice.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import { readBookingCsv, type ImportRow } from '#lib/reviews/import.ts';
 	import { privateDetail } from '#lib/reviews/reply.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -61,6 +62,17 @@
 			await api.post(`/api/reviews/${r.id}/report`, { reason });
 			reporting = null;
 		});
+	// Import: the file is read in the browser, so the manager sees how many lines will go before sending them.
+	let importing = $state(false);
+	let file = $state<{ rows: ImportRow[]; bad: number } | null>(null);
+	let result = $state<{ imported: number; skipped: { reference: string; reason: string }[] } | null>(null);
+	async function pickFile(e: Event) {
+		const f = (e.currentTarget as HTMLInputElement).files?.[0];
+		result = null;
+		file = f ? readBookingCsv(await f.text()) : null;
+	}
+	const importFile = () => run(async () => (result = await api.post('/api/reviews/import', { reviews: file?.rows })));
+
 	const reply = (r: Review) => run(() => api.post(`/api/reviews/${r.id}/reply`, { text: replies[r.id] ?? '' }));
 </script>
 
@@ -80,6 +92,7 @@
 	{#if message && loaded}<p class="notice danger" role="alert">{message}</p>{/if}
 
 {#if loaded}
+	<div class="row"><Button variant="secondary" onclick={() => ((importing = true), (file = null), (result = null))}>{t('reviews.import')}</Button></div>
 	{#if reviews.length === 0}
 		<EmptyState title={t('reviews.emptyTitle')} text={t('reviews.none')}>
 			{#snippet action()}<Button href="/setup/automations" variant="secondary">{t('reviews.emptyAction')}</Button>{/snippet}
@@ -108,6 +121,19 @@
 	{/if}
 	{/if}
 {/if}
+
+<SidePanel title={t('reviews.import')} bind:open={importing}>
+	<p class="muted">{t('reviews.importNote')}</p>
+	<label class="area"><span>{t('reviews.importFile')}</span><input type="file" accept=".csv,.txt,text/csv,text/plain" onchange={pickFile} /></label>
+	{#if file}
+		<p role="status">{file.rows.length ? t('reviews.importReady', { n: file.rows.length }) + (file.bad ? ' ' + t('reviews.importBad', { n: file.bad }) : '') : t('reviews.importNone')}</p>
+	{/if}
+	{#if result}
+		<p role="status">{t('reviews.importDone', { n: result.imported })}</p>
+		<ul class="plain">{#each result.skipped as s (s.reference)}<li>{s.reference}: {t(`reviews.import.${s.reason}`)}</li>{/each}</ul>
+	{/if}
+	{#snippet actions()}<Button disabled={busy || !file?.rows.length || !!result} onclick={importFile}>{t('reviews.importGo')}</Button>{/snippet}
+</SidePanel>
 
 <SidePanel title={t('reviews.reportTitle')} open={!!reporting} onclose={() => (reporting = null)}>
 	<Choice label={t('reviews.reportWhy')} options={reasons.map((id) => ({ id, label: t(`reviews.reason.${id}`) }))} value={reason} onchange={(id) => (reason = id)} />
@@ -149,6 +175,20 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	.area {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		font: var(--font-label);
+	}
+	.plain {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
 	}
 	.muted {
 		color: var(--color-text-muted);

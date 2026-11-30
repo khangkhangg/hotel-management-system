@@ -155,6 +155,7 @@ func (h *handler) mountReviews(mux *http.ServeMux) {
 		return httpx.Wrap(access.Require(h.Deps, access.RefundsApprove)(f))
 	}
 	mux.HandleFunc("/api/reviews", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: staff(h.listReviews)}))
+	mux.HandleFunc("/api/reviews/import", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.importReviews)}))
 	mux.HandleFunc("/api/reviews/{id}/hide", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("hide"))}))
 	mux.HandleFunc("/api/reviews/{id}/show", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("show"))}))
 	mux.HandleFunc("/api/reviews/{id}/report", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: staff(h.setReview("report"))}))

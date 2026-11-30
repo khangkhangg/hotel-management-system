@@ -67,4 +67,25 @@ test('phone: nothing scrolls sideways at 320 and 390', async ({ page }) => {
 	}
 });
 
+test('import: a Booking.com file is read, sent once, and the lines that did not match are named', async ({ page }) => {
+	await open(page, [review()]);
+	const bodies: unknown[] = [];
+	await page.route(/\/api\/reviews\/import$/, (r) => {
+		bodies.push(r.request().postDataJSON());
+		return r.fulfill({ json: { imported: 1, skipped: [{ reference: '9', reason: 'no_booking' }] } });
+	});
+	await page.getByRole('button', { name: 'Import from Booking.com' }).click();
+	const panel = page.getByRole('dialog', { name: 'Import from Booking.com' });
+	await expect(panel.getByRole('button', { name: 'Import reviews' })).toBeDisabled();
+	const csv = 'Reservation number,Guest name,Review score,Positive,Negative\n123,Anna,9,Quiet,\n9,Bao,7,Fine,Noisy\n,Cy,8,x,y\n';
+	await panel.getByLabel('Choose the file from Booking.com').setInputFiles({ name: 'reviews.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+	await expect(panel.getByText('Ready to import: 2.')).toBeVisible();
+	await expect(panel.getByText('Left out, no booking number or no score from 1 to 10: 1.')).toBeVisible();
+	expect(((await axeOf(page)) as unknown[]).length).toBe(0);
+	await panel.getByRole('button', { name: 'Import reviews' }).click();
+	await expect(panel.getByText('Imported: 1. They stay hidden until you show them.')).toBeVisible();
+	await expect(panel.getByText('9: no booking here has this number')).toBeVisible();
+	expect(bodies).toEqual([{ reviews: [{ reference: '123', name: 'Anna', score: 9, comment: 'Quiet' }, { reference: '9', name: 'Bao', score: 7, comment: 'Fine Noisy' }] }]);
+});
+
 const axeOf = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
