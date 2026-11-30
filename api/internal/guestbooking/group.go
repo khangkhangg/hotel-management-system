@@ -49,6 +49,7 @@ func (h *handler) createGroup(w http.ResponseWriter, r *http.Request) {
 		Departure    string `json:"departure"`
 		Rooms        int    `json:"rooms"`
 		ReleaseOn    string `json:"releaseOn"`
+		RoomTypeID   string `json:"roomTypeId"` // optional: with it the rooms are held off sale
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -63,13 +64,27 @@ func (h *handler) createGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := ids.New()
+	typ, e4 := uuid.Parse(in.RoomTypeID)
+	if in.RoomTypeID != "" && e4 != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose a room type from the list.")
+		return
+	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `insert into group_booking (id, organization_id, property_id, name, contact_name, contact_email, arrival, departure, rooms, release_on, created_by, created_at)
-			values ($1, $2, $3, $4, $5, $6, $7::date, $8::date, $9, nullif($10, '')::date, $11, $12)`,
-			id, a.OrgID, a.PropertyID, name, strings.TrimSpace(in.ContactName), strings.TrimSpace(in.ContactEmail), in.Arrival, in.Departure, in.Rooms, in.ReleaseOn, a.UserID, h.Clock())
-		return err
+		if _, err := tx.Exec(r.Context(), `insert into group_booking (id, organization_id, property_id, name, contact_name, contact_email, arrival, departure, rooms, release_on, created_by, created_at, room_type_id)
+			values ($1, $2, $3, $4, $5, $6, $7::date, $8::date, $9, nullif($10, '')::date, $11, $12, $13)`,
+			id, a.OrgID, a.PropertyID, name, strings.TrimSpace(in.ContactName), strings.TrimSpace(in.ContactEmail), in.Arrival, in.Departure, in.Rooms, in.ReleaseOn, a.UserID, h.Clock(), nilUUID(typ)); err != nil {
+			return err
+		}
+		if in.RoomTypeID == "" {
+			return nil
+		}
+		return holdRooms(r.Context(), tx, a.OrgID, a.PropertyID, id, typ, in.Arrival, in.Departure, in.Rooms)
 	})
-	if err != nil {
+	switch {
+	case errors.Is(err, errHoldShort):
+		httpx.Error(w, http.StatusConflict, "sold_out", "There are not enough rooms of that type on every night of the group.")
+		return
+	case err != nil:
 		httpx.Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
 		return
 	}
@@ -86,6 +101,7 @@ type groupRow struct {
 	ReleaseOn  string    `json:"releaseOn"`
 	Linked     int       `json:"linked"`
 	RoomsTaken int       `json:"roomsTaken"`
+	Held       int       `json:"held"` // rooms still off sale for the group
 }
 
 func (h *handler) listGroups(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +114,7 @@ func (h *handler) listGroups(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''),
 			(select count(*) from group_booking_stay s where s.group_id = g.id),
 			(select count(*) from group_booking_stay s join reservation_room x on x.reservation_id = s.reservation_id where s.group_id = g.id and x.active)
+			, coalesce((select max(h.rooms) from group_hold_night h where h.group_id = g.id), 0)
 			from group_booking g where g.property_id = $1 order by g.arrival desc, g.name limit 200`, a.PropertyID)
 		if err != nil {
 			return err
@@ -105,7 +122,7 @@ func (h *handler) listGroups(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var g groupRow
-			if err := rows.Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &g.Linked, &g.RoomsTaken); err != nil {
+			if err := rows.Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &g.Linked, &g.RoomsTaken, &g.Held); err != nil {
 				return err
 			}
 			out = append(out, g)
@@ -205,10 +222,13 @@ func (h *handler) linkGroupStay(w http.ResponseWriter, r *http.Request) {
 			return errNoGuest
 		}
 		tag, err := tx.Exec(r.Context(), `insert into group_booking_stay (group_id, organization_id, reservation_id, linked_at) values ($1, $2, $3, $4) on conflict (reservation_id) do nothing`, id, a.OrgID, res, h.Clock())
-		if err == nil && tag.RowsAffected() == 0 {
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
 			return errAlreadyLinked
 		}
-		return err
+		return takeHold(r.Context(), tx, id, res)
 	})
 	groupWrite(w, err)
 }
@@ -235,7 +255,7 @@ func (h *handler) releaseGroup(w http.ResponseWriter, r *http.Request) {
 			}
 			return errGroupReleased
 		}
-		return nil
+		return giveBackHold(r.Context(), tx, id)
 	})
 	groupWrite(w, err)
 }
@@ -306,6 +326,9 @@ func (h *handler) uploadRoomingList(w http.ResponseWriter, r *http.Request) {
 			if tag.RowsAffected() == 0 {
 				bad = append(bad, roomingError{i + 1, code, "already_linked"})
 				continue
+			}
+			if err := takeHold(r.Context(), tx, id, res); err != nil {
+				return err
 			}
 			linked++
 		}
