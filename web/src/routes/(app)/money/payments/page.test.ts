@@ -43,3 +43,19 @@ test('the owner opens a waiting refund and approves it in the panel', async () =
 	await fireEvent.click(within(panel).getByRole('button', { name: 'Approve $10.00' }));
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/refunds/r1/approve'));
 });
+
+test('monthly bills are left out of Still to collect and linked', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'front_desk' }], viewAs: '' };
+	session.properties = [{ id: 'p', name: 'P', currency: 'USD', today: '2026-11-25', timeZone: 'UTC', longStay: true }];
+	session.activeProperty = 'p';
+	const stay = (reservationId: string, balance: number) => ({ id: reservationId, reservationId, code: reservationId, guestName: reservationId, balance, currency: 'USD' });
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/calendar') ? { stays: [stay('night', 500), stay('long', 163290)] }
+		: path === '/api/statements' ? { rows: [{ reservationId: 'long', status: 'open', owed: 163290 }] }
+		: path === '/api/expected-transfers' ? []
+		: { payments: [], pendingRefunds: [], totals: {} }
+	);
+	render(Page);
+	expect(await screen.findByRole('link', { name: 'plus $1,632.90 in monthly bills, see Statements' })).toHaveAttribute('href', '/money/statements');
+	expect(screen.getByText('$5.00')).toBeInTheDocument();
+});

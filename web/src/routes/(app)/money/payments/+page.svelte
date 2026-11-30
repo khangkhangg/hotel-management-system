@@ -40,6 +40,7 @@
 	let owed = $state<{ amount: number; guests: number; currency: string } | null>(null);
 	let message = $state('');
 	let dueStays = $state<Stay[]>([]);
+	let monthly = $state(0); // owed on monthly bills, which Statements chases
 	let taking = $state(false);
 	let takeStay = $state('');
 	let takeMethod = $state('cash');
@@ -129,7 +130,11 @@
 			dueStays = due;
 			transfers = await api.get<Transfer[]>('/api/expected-transfers').catch(() => []);
 			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
-			owed = { amount: due.reduce((a, x) => a + (x.balance ?? 0), 0), guests: due.length, currency: due[0]?.currency ?? currency };
+			const bills = session.longStay ? (await api.get<{ rows: { reservationId: string; status: string; owed: number }[] }>('/api/statements')).rows : [];
+			monthly = bills.filter((b) => b.status !== 'draft').reduce((a, b) => a + b.owed, 0);
+			const billed = new Set(bills.map((b) => b.reservationId));
+			const here = due.filter((x) => !billed.has(x.reservationId));
+			owed = { amount: here.reduce((a, x) => a + (x.balance ?? 0), 0), guests: here.length, currency: due[0]?.currency ?? currency };
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -248,6 +253,7 @@
 </div>{/if}
 
 {#if isToday && owed && owed.guests}<p class="muted"><a href="/today">{t('payments.seeWhoOwes')}</a></p>{/if}
+{#if isToday && monthly && owed}<p class="muted"><a href="/money/statements">{t('payments.monthly', { amount: formatMoney(monthly, owed.currency) })}</a></p>{/if}
 
 {#if loaded}
 	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}

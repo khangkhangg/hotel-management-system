@@ -241,3 +241,10 @@ describe('messages tab', () => {
 		expect(isBuilt('/messages')).toBe(true);
 	});
 });
+
+test('Money has a Statements tab only for a hotel with a long stay plan', () => {
+	expect(tabsFor('front_desk', '/money/payments', true).map((x) => x.label)).toEqual(['Payments', 'Statements', 'End of day', 'Invoices']);
+	expect(tabsFor('front_desk', '/money/payments').map((x) => x.label)).toEqual(['Payments', 'End of day', 'Invoices']);
+	expect(allowed('front_desk', '/money/statements')).toBe(true);
+	expect(allowed('revenue', '/money/statements')).toBe(false);
+});

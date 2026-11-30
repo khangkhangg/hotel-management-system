@@ -31,6 +31,7 @@ import (
 	"hotelpms/api/internal/db/testdb"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/notify"
 	"hotelpms/api/internal/password"
@@ -99,6 +100,7 @@ func main() {
 
 	go guestbooking.RunSweeper(ctx, pool, 2*time.Second)
 	go automation.RunSweeper(ctx, pool, 2*time.Second)
+	go longstay.RunSweeper(ctx, pool, 2*time.Second)
 	go alerts.RunSweeper(ctx, pool, 2*time.Second) // the browser tests do not wait a minute for an alert
 	mux := http.NewServeMux()
 	mux.Handle("/", ownBookingAddress(app.NewHandler(deps, hub, nil, payments.NewFake(), uuid.Nil, translate.NewFake())))

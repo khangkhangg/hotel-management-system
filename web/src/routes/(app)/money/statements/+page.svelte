@@ -1,0 +1,215 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
+	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { connection } from '#lib/shell/connection.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import StatTile from '#lib/ui/StatTile.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+
+	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; reference: string; lines: { description: string; amount: number }[] };
+	type Data = { currency: string; rows: Bill[]; billed: { amount: number; count: number }; late: number; deposits: number | null };
+
+	let data = $state<Data>({ currency: 'USD', rows: [], billed: { amount: 0, count: 0 }, late: 0, deposits: null });
+	let loaded = $state(false);
+	let message = $state('');
+	let filter = $state('all');
+	let search = $state('');
+	const manager = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+
+	async function load() {
+		try {
+			message = '';
+			data = await api.get<Data>('/api/statements');
+			loaded = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		load();
+	});
+
+	const money = (n: number) => formatMoney(n, data.currency);
+	const month = (day: string) => new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(day));
+	const rows = $derived(data.rows.filter((b) => (filter === 'all' || b.status === filter) && `${b.guest} ${b.room} ${b.reference}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
+	const status = (b: Bill) => (b.status === 'late' ? t(b.daysLate === 1 ? 'statements.lateOne' : 'statements.lateDays', { n: b.daysLate }) : t(`statements.${b.status}`));
+	const tones = { late: 'danger', open: 'info', draft: 'neutral', paid: 'success' } as const;
+	const filters = ['all', 'late', 'open', 'paid', 'draft'].map((id) => ({ id, label: t(`statements.${id}`) }));
+	const columns = [
+		{ id: 'guest', label: t('arrivals.guest'), value: (b: Bill) => b.guest, priority: 'main' as const },
+		{ id: 'room', label: t('statements.room'), value: (b: Bill) => b.room || t('statements.noRoom'), priority: 'detail' as const },
+		{ id: 'bill', label: t('statements.bill'), value: (b: Bill) => month(b.from), priority: 'extra' as const },
+		{ id: 'amount', label: t('panel.amount'), value: (b: Bill) => money(b.status === 'paid' ? b.total : b.owed), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'due', label: t('statements.due'), value: (b: Bill) => formatDay(b.dueOn), priority: 'detail' as const },
+		{ id: 'status', label: t('arrivals.status'), value: status, priority: 'status' as const },
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+
+	let taking = $state(false);
+	let checking = $state(false);
+	let chosen = $state<Bill | null>(null);
+	let method = $state('cash');
+	let amount = $state('');
+	let note = $state('');
+	let error = $state('');
+	const methods = ['cash', 'card_terminal', 'bank_transfer', 'other'].map((id) => ({ id, label: t(`statements.method.${id}`) }));
+
+	function openTake(b: Bill) {
+		chosen = b;
+		method = 'cash';
+		amount = plainAmount(b.owed, data.currency);
+		note = b.reference;
+		error = '';
+		taking = true;
+	}
+	function openCheck(b: Bill) {
+		chosen = b;
+		error = '';
+		checking = true;
+	}
+	async function send(path: string, body: unknown, done: string) {
+		try {
+			await api.post(path, body);
+			taking = checking = false;
+			toasts.show(done);
+			await load();
+		} catch (e) {
+			error = errorText(e);
+		}
+	}
+	function take() {
+		const cents = parseMoney(amount, data.currency);
+		if (!chosen || cents == null) return void (error = t('panel.badAmount'));
+		send(`/api/folios/${chosen.folioId}/payments`, { method, amount: cents, note }, t('panel.paymentTaken'));
+	}
+	const issue = (b: Bill, withoutReading: boolean) => send(`/api/billing-periods/${b.id}/statement`, withoutReading ? { withoutReading } : {}, t(b.status === 'draft' ? 'statements.issued' : 'statements.updated'));
+</script>
+
+<svelte:head><title>{t('statements.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('statements.title')} note={t('statements.note')} />
+<LoadState {loaded} {message} what={t('statements.title')} onretry={load} />
+
+{#if loaded}
+	<div class="tiles">
+		<StatTile label={t('statements.billed', { month: month(session.today) })} value={money(data.billed.amount)} note={t(data.billed.count === 1 ? 'statements.billOne' : 'statements.bills', { n: data.billed.count })} />
+		<StatTile label={t('statements.late')} value={money(data.late)} note={data.billed.amount ? t('statements.ofBilled', { n: Math.round((data.late / data.billed.amount) * 100) }) : ''} />
+		{#if data.deposits != null}<StatTile label={t('statements.deposits')} value={money(data.deposits)} note={t('statements.depositsNote')} />{/if}
+	</div>
+	<div class="filters">
+		<Segmented options={filters} bind:value={filter} />
+		<SearchBox label={t('statements.search')} bind:value={search} />
+	</div>
+	<Section title={t('statements.list')}>
+		<DataTable flush label={t('statements.list')} {rows} {columns} rowKey={(b) => b.id} onopen={(b) => goto(`/calendar?reservation=${b.reservationId}`)}>
+			{#snippet cell(b, column)}
+				{#if column.id === 'status'}
+					<StatusBadge tone={tones[b.status]}>{status(b)}</StatusBadge>
+					{#if b.metersMissing}<StatusBadge tone="warning">{t('statements.missing')}</StatusBadge>{/if}
+				{:else if column.id === 'actions'}
+					<span class="row-actions">
+						{#if b.status === 'draft' || b.metersMissing}
+							<Button variant="secondary" onclick={() => openCheck(b)}>{t('statements.check')} <span class="visually-hidden">{t('statements.forGuest', { guest: b.guest })}</span></Button>
+						{/if}
+						{#if b.status === 'open' || b.status === 'late'}
+							<Button variant="secondary" disabled={!connection.online} onclick={() => openTake(b)}>{t('panel.takePayment')} <span class="visually-hidden">{t('statements.fromGuest', { guest: b.guest })}</span></Button>
+						{/if}
+					</span>
+				{:else}
+					{column.value(b)}
+				{/if}
+			{/snippet}
+			{#snippet empty()}<EmptyState title={t('statements.emptyTitle')} text={t('statements.empty')} />{/snippet}
+		</DataTable>
+	</Section>
+{/if}
+
+<Dialog title={t('panel.takePayment')} bind:open={taking}>
+	{#if chosen}
+		<form id="bill-pay" class="stack" onsubmit={(e) => (e.preventDefault(), take())}>
+			<p class="muted">{t('statements.billOf', { guest: chosen.guest, month: month(chosen.from) })}</p>
+			<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
+			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" />
+			<Field label={t('panel.note')} bind:value={note} />
+			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
+		</form>
+	{/if}
+	{#snippet actions()}<Button type="submit" form="bill-pay">{t('panel.takePayment')}</Button>{/snippet}
+</Dialog>
+
+<Dialog title={chosen ? t('statements.billOf', { guest: chosen.guest, month: month(chosen.from) }) : ''} bind:open={checking}>
+	{#if chosen}
+		<div class="stack">
+			<table class="lines">
+				<tbody>
+					{#each chosen.lines as line, i (i)}<tr><td>{line.description}</td><td class="num">{money(line.amount)}</td></tr>{/each}
+				</tbody>
+				<tfoot><tr><th scope="row">{t('panel.total')}</th><td class="num">{money(chosen.total)}</td></tr></tfoot>
+			</table>
+			<p class="muted">{t('statements.dueRef', { due: formatDay(chosen.dueOn), reference: chosen.reference })}</p>
+			{#if chosen.metersMissing}<p class="notice">{t(manager ? 'statements.missingManager' : 'statements.missingDesk')}</p>{/if}
+			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
+		</div>
+	{/if}
+	{#snippet actions()}
+		{#if chosen}
+			{#if chosen.metersMissing}
+				<Button variant="secondary" onclick={() => send(`/api/reservations/${chosen!.reservationId}/meters/ask`, {}, t('statements.asked'))}>{t('statements.ask')}</Button>
+				{#if chosen.status !== 'draft'}<Button onclick={() => issue(chosen!, false)}>{t('statements.addLines')}</Button>
+				{:else if manager}<Button onclick={() => issue(chosen!, true)}>{t('statements.issueWithout')}</Button>{/if}
+			{:else if chosen.status === 'draft'}
+				<Button onclick={() => issue(chosen!, false)}>{t('statements.issue')}</Button>
+			{/if}
+		{/if}
+	{/snippet}
+</Dialog>
+
+<style>
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		gap: var(--gap-group);
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	.row-actions {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+	.lines {
+		inline-size: 100%;
+		border-collapse: collapse;
+	}
+	.num {
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+	}
+	.muted {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+</style>

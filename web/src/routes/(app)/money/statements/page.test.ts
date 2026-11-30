@@ -1,0 +1,51 @@
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { afterEach, expect, test, vi } from 'vitest';
+import { session } from '#lib/session.svelte.ts';
+import Page from './+page.svelte';
+
+const get = vi.hoisted(() => vi.fn());
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+
+const bill = { reservationId: 'r1', folioId: 'f1', room: '210', seq: 2, from: '2026-11-01', dueOn: '2026-11-01', daysLate: 0, total: 160540, owed: 160540, metersMissing: false, reference: 'LS-7K2M4Q', lines: [{ description: 'Studio, November', amount: 160540 }] };
+const late = { ...bill, id: 'b1', guest: 'Hugo Tran', status: 'late', daysLate: 24 };
+const draft = { ...bill, id: 'b2', guest: 'Ana Reyes', status: 'draft', metersMissing: true };
+
+function show(role: 'front_desk' | 'manager', deposits: number | null) {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role }], viewAs: '' };
+	session.activeProperty = 'p';
+	get.mockResolvedValue({ currency: 'USD', rows: [late, draft], billed: { amount: 729000, count: 5 }, late: 160540, deposits });
+	post.mockReset().mockResolvedValue({});
+	render(Page);
+}
+afterEach(() => vi.clearAllMocks());
+
+test('the desk takes what a late bill still owes, with its reference', async () => {
+	show('front_desk', null);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take payment from Hugo Tran' }));
+	expect(screen.getByText('Late, 24 days')).toBeInTheDocument();
+	expect(screen.getByText('22% of billed')).toBeInTheDocument();
+	expect(screen.queryByText('Deposits held')).not.toBeInTheDocument();
+	const dialog = within(screen.getByRole('dialog', { name: 'Take payment' }));
+	await fireEvent.click(dialog.getByRole('button', { name: 'Take payment' }));
+	expect(post).toHaveBeenCalledWith('/api/folios/f1/payments', { method: 'cash', amount: 160540, note: 'LS-7K2M4Q' });
+});
+
+test('a draft with a missing reading is sent without it only by a manager', async () => {
+	show('manager', 550000);
+	expect(await screen.findByText('Deposits held')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Check bill for Ana Reyes' }));
+	expect(screen.getByText('Studio, November')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Issue without this reading' }));
+	expect(post).toHaveBeenCalledWith('/api/billing-periods/b2/statement', { withoutReading: true });
+});
+
+test('the desk cannot send a bill with a missing reading, and the filter narrows the list', async () => {
+	show('front_desk', null);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check bill for Ana Reyes' }));
+	expect(screen.queryByRole('button', { name: /^Issue/ })).not.toBeInTheDocument();
+	expect(screen.getByText('A meter reading is missing. A manager can issue the bill without it.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Draft' }));
+	expect(screen.queryByText('Hugo Tran')).not.toBeInTheDocument();
+});
