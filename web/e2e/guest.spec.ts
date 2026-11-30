@@ -69,8 +69,8 @@ test('the owner turns a payment type off and guests stop seeing it', async ({ pa
 
 test('front desk confirms a bank transfer and the booking is kept', async ({ page }) => {
 	await search(page);
-	await page.getByLabel('Full name').fill('Ines Costa');
-	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByLabel('Full name').fill('Ines Ferreira');
+	await page.getByLabel('Email').fill('ines.ferreira@example.com');
 	await page.getByRole('radio', { name: /Bank transfer/ }).check();
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is waiting for payment' })).toBeVisible();
@@ -78,7 +78,7 @@ test('front desk confirms a bank transfer and the booking is kept', async ({ pag
 	const res = await page.request.get('/api/test/login?email=daniel@hotel.com');
 	expect(res.status()).toBe(204);
 	await page.goto('/calendar');
-	await page.getByRole('button', { name: new RegExp('Ines Costa') }).first().click();
+	await page.getByRole('button', { name: new RegExp('Ines Ferreira') }).first().click();
 	await page.getByRole('button', { name: 'Mark payment received' }).click();
 	await expect(page.getByText('Payment recorded and booking confirmed.')).toBeVisible();
 	expect(code.length).toBeGreaterThan(5);

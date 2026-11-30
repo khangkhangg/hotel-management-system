@@ -41,6 +41,12 @@ async function sound(page: Page, where: string) {
 	expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), `${where} axe`).toEqual([]);
 }
 
+// guest.spec reads the sample hotel's own bank details, so they go back after each test here.
+test.afterEach(async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'PUT', '/api/payment-types/bank_transfer', { enabled: true, holdHours: 24, bankDetails: 'IBAN VN00 0000' })).status).toBe(204);
+});
+
 test.beforeEach(async ({ page }) => {
 	expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
 	await loginAs(page, 'owner@hotel.com');
@@ -368,15 +374,15 @@ test('each child has an age, and a child of 12 or more is priced as an adult', a
 
 test('a guest adds an extra to the stay from Manage and the bill goes up', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
-	expect((await api(page, 'POST', '/api/extras', { name: 'Airport pickup', kind: 'service', unit: 'each', price: 2500 })).status).toBe(201);
+	expect((await api(page, 'POST', '/api/extras', { name: 'Station pickup', kind: 'service', unit: 'each', price: 2500 })).status).toBe(201);
 	await page.context().clearCookies();
 	await openManage(page);
 	const owed = await page.getByText(/Still to pay/).first().textContent();
 	await page.getByRole('button', { name: 'Add to your stay' }).click();
 	const panel = page.getByRole('dialog', { name: 'Add to your stay' });
-	await panel.getByRole('button', { name: 'Add Airport pickup' }).click();
+	await panel.getByRole('button', { name: 'Add Station pickup' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page.getByText('Airport pickup is on your stay.')).toBeVisible();
+	await expect(page.getByText('Station pickup is on your stay.')).toBeVisible();
 	await expect(page.getByText(/Still to pay/).first()).not.toHaveText(owed ?? '');
 	for (const width of widths) {
 		await page.setViewportSize({ width, height: 900 });
@@ -578,4 +584,7 @@ test('a hotel text a machine translated says so', async ({ page }) => {
 	await expect(page.getByText(t('fr', 'guest.machine')).first()).toBeVisible();
 	await open(page, '/book/main-hotel?lang=en');
 	await expect(page.getByText('Machine translated')).toHaveCount(0);
+	// site.spec translates the same text again and needs the other languages empty.
+	await loginAs(page, 'owner@hotel.com');
+	for (const code of codes.filter((c) => c !== 'en')) expect((await api(page, 'PUT', `/api/site/texts/${code}/description`, { body: '' })).status).toBe(204);
 });
