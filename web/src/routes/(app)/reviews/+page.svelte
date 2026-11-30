@@ -71,7 +71,10 @@
 		result = null;
 		file = f ? readBookingCsv(await f.text()) : null;
 	}
-	const importFile = () => run(async () => (result = await api.post('/api/reviews/import', { reviews: file?.rows })));
+	const importFile = () =>
+		run(async () => {
+			result = await api.post('/api/reviews/import', { reviews: file?.rows });
+		});
 
 	const reply = (r: Review) => run(() => api.post(`/api/reviews/${r.id}/reply`, { text: replies[r.id] ?? '' }));
 </script>

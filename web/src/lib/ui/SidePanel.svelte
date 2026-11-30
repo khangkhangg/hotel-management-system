@@ -15,12 +15,12 @@
 	$effect(() => {
 		if (!body) return;
 		const check = () => (scrolls = body!.scrollHeight > body!.clientHeight);
-		const resize = new ResizeObserver(check);
+		const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null; // not in the test DOM
 		const change = new MutationObserver(check);
-		resize.observe(body);
+		resize?.observe(body);
 		change.observe(body, { childList: true, subtree: true, characterData: true });
 		check();
-		return () => (resize.disconnect(), change.disconnect());
+		return () => (resize?.disconnect(), change.disconnect());
 	});
 
 	// The browser's modal dialog traps focus and closes on Escape, like Dialog.
