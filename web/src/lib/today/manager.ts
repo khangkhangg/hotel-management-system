@@ -4,6 +4,8 @@ import type { Today } from './today.ts';
 // What the manager and owner Today screens need to judge the day (docs/target-model.md 4.1).
 export type Task = { id: string; roomId: string; roomNumber: string; status: string; roomStatus?: string; assignedTo: string | null };
 export type Person = { id: string; name: string; role: string };
+/** A shift the system closed at the planned end, waiting for a manager. */
+export type ClockFix = { shiftId: string; name: string; startedAt: string; endedAt: string; suggestedEnd: string | null };
 export type Ticket = { id: string; roomNumber: string; description: string; status: string; createdAt: string };
 
 // Alerts the front desk handles. The manager's Decisions list leaves them out, because the guests show under Stuck today.

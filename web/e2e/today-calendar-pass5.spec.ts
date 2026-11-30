@@ -18,3 +18,19 @@ test('revenue: each price change shows how much evidence is behind it', async ({
 	await expect(rows.filter({ hasText: 'Deluxe' }).nth(1).getByText('Low', { exact: true })).toBeVisible();
 	await expect(page.getByRole('columnheader', { name: 'Confidence' })).toBeVisible();
 });
+
+test('manager: a shift the system closed is a clock fix, one tap uses the last task and nothing moves alone', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	const fix = { shiftId: 's1', name: 'Tuan Nguyen', startedAt: '2026-11-23T05:00:00Z', endedAt: '2026-11-23T13:00:00Z', suggestedEnd: '2026-11-23T11:40:00Z' };
+	let list = [fix];
+	await page.route('**/api/duty/fixes', (route) => route.fulfill({ json: list }));
+	let posted = '';
+	await page.route('**/api/duty/shifts/s1/correct', (route) => { posted = route.request().postData() ?? ''; list = []; return route.fulfill({ json: { ok: true } }); });
+	await page.goto('/today');
+	const block = page.getByRole('region', { name: 'Clock fixes (1)' });
+	await expect(block.getByText('Tuan Nguyen did not clock out')).toBeVisible();
+	expect(posted).toBe('');
+	await block.getByRole('button', { name: /^Use / }).click();
+	await expect(page.getByRole('region', { name: /Clock fixes/ })).toHaveCount(0);
+	expect(JSON.parse(posted).endedAt).toBe('2026-11-23T11:40:00.000Z');
+});
