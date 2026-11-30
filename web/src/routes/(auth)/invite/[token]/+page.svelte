@@ -14,6 +14,8 @@
 
 	let invite = $state<Preview | null>(null);
 	let expired = $state(false);
+	let used = $state(false);
+	let askWho = $state('');
 	let name = $state('');
 	let password = $state('');
 	let message = $state('');
@@ -23,7 +25,11 @@
 		try {
 			invite = await api.get<Preview>(`/api/invites/${token}`);
 		} catch (e) {
-			if (e instanceof ApiError && e.status === 404) expired = true;
+			if (e instanceof ApiError && e.code === 'invite_used') used = true;
+			else if (e instanceof ApiError && e.status === 404) {
+				expired = true;
+				if (e.code === 'invite_expired') askWho = e.message;
+			}
 			else message = errorText(e);
 		}
 	});
@@ -46,8 +52,11 @@
 
 <svelte:head><title>{t('app.name')}</title></svelte:head>
 
-{#if expired}
-	<PageHeader title={t('invite.expired.title')} note={t('invite.expired.help')} />
+{#if used}
+	<PageHeader title={t('invite.used.title')} />
+	<Button block href="/sign-in">{t('back.signIn')}</Button>
+{:else if expired}
+	<PageHeader title={t('invite.expired.title')} note={askWho || t('invite.expired.help')} />
 {:else if invite}
 	<PageHeader
 		title={t('invite.title', { organization: invite.organizationName })}

@@ -199,7 +199,7 @@ test('user in two organizations must pick one', async ({ page }) => {
 	await page.getByLabel('Code').fill((await (await page.request.get('/api/test/last-code?email=multi@hotel.com')).text()).trim());
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL('/sign-in/organization');
-	await page.getByRole('button', { name: 'Second Hotel' }).click();
+	await page.getByRole('button', { name: /^Second Hotel/ }).click();
 	await expect(page).toHaveURL('/today'); // a manager lands on Today
 	await expect(page.getByText('Harbour house').first()).toBeVisible();
 });
@@ -234,7 +234,7 @@ test('the organization list loads from the server when the browser has none', as
 	await expect(page).toHaveURL('/sign-in/organization');
 	await page.evaluate(() => sessionStorage.clear());
 	await page.reload();
-	await expect(page.getByRole('button', { name: 'Second Hotel' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Second Hotel/ })).toBeVisible();
 });
 
 test('reduced motion removes the screen animation', async ({ page }) => {

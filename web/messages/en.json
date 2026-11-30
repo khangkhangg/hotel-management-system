@@ -3262,5 +3262,9 @@
 	"search.results": "{n} results",
 	"search.oneResult": "1 result",
 	"search.room": "Room {number}",
-	"shell.loading": "Loading"
+	"shell.loading": "Loading",
+	"code.resendIn": "Send a new code in {seconds} seconds",
+	"code.limit": "You asked for 5 codes this hour. Try again at {time}.",
+	"invite.used.title": "You already joined",
+	"back.signIn": "Sign in"
 }

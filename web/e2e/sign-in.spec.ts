@@ -16,7 +16,7 @@ async function signInWithPassword(page: Page, email: string, pw = password) {
 test('sign in with password and code', async ({ page }) => {
 	await signInWithPassword(page, 'daniel@hotel.com');
 	await expect(page.getByRole('heading', { name: 'Enter the code we emailed you' })).toBeVisible();
-	await expect(page.getByText('daniel@hotel.com')).toBeVisible();
+	await expect(page.getByText('d***@hotel.com')).toBeVisible();
 	await page.getByLabel('Code').fill(await lastCode(page, 'daniel@hotel.com'));
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL('/today'); // front desk lands on the first item of its menu
@@ -36,7 +36,10 @@ test('wrong code shows the message', async ({ page }) => {
 });
 
 test('the code step offers a new code', async ({ page }) => {
+	await page.clock.install();
 	await signInWithPassword(page, 'mai@hotel.com');
+	await expect(page.getByRole('button', { name: /^Send a new code in \d+ seconds$/ })).toBeDisabled();
+	await page.clock.runFor(61_000);
 	await page.getByRole('button', { name: 'Send a new code' }).click();
 	await expect(page.getByRole('status')).toHaveText('We sent a new code.');
 	await page.getByLabel('Code').fill(await lastCode(page, 'mai@hotel.com'));
