@@ -56,7 +56,8 @@
 	let wait = $state(0);
 	let message = $state('');
 	let confirming = $state(false);
-	let panel = $state<'' | 'dates' | 'chat' | 'extras'>('');
+	// A star tapped in the review email is sent by the chat panel, so that link opens it.
+	let panel = $state<'' | 'dates' | 'chat' | 'extras'>(page.url.searchParams.get('stars') ? 'chat' : '');
 	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
 	let busy = $state(false);
 
