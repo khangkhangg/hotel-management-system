@@ -58,7 +58,7 @@
 		{ id: 'what', label: t('today.col.what'), value: (s: Suggestion) => `${s.roomType}, ${formatDay(s.date)}`, priority: 'main' as const },
 		{ id: 'now', label: t('today.col.now'), value: (s: Suggestion) => formatMoney(s.current, session.currency), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'suggested', label: t('today.col.suggested'), value: (s: Suggestion) => formatMoney(s.price, session.currency), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'confidence', label: t('today.col.confidence'), value: (s: Suggestion) => t(`today.rev.confidence.${s.confidence}`), priority: 'detail' as const },
+		{ id: 'confidence', label: t('today.col.confidence'), value: (s: Suggestion) => t(`today.rev.confidence.${s.confidence ?? 'low'}`), priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 </script>

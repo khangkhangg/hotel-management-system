@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { expect, test } from 'vitest';
 import CalendarGrid from './CalendarGrid.svelte';
-import type { Room } from './types.ts';
+import type { Room, Stay } from './types.ts';
 
 const room = (id: string, number: string, status: string) => ({ id, number, status, roomTypeId: 't', roomTypeName: 'Deluxe' }) as Room;
 const props = (rooms: Room[]) => ({ days: ['2026-11-24'], rooms, stays: [], today: '2026-11-24', unread: [], onpick: () => {}, onday: () => {}, onbook: () => {}, onchange: () => {} });
@@ -15,7 +15,7 @@ test('a night with no free room explains itself in a card, and a room type headi
 });
 
 test('a stay bar opens a card with the dates, guests and total on focus', async () => {
-	const stay = { id: 's1', reservationId: 'r1', code: 'C1', status: 'confirmed', guestName: 'Jun Park', roomId: 'a', roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-11-24', to: '2026-11-26', adults: 2, children: 0, total: 1000, currency: 'USD', source: 'direct', balance: 0 };
+	const stay: Stay = { id: 's1', reservationId: 'r1', code: 'C1', status: 'confirmed', guestName: 'Jun Park', roomId: 'a', roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-11-24', to: '2026-11-26', adults: 2, children: 0, total: 1000, currency: 'USD', source: 'direct', balance: 0 };
 	render(CalendarGrid, { ...props([room('a', '101', 'clean')]), days: ['2026-11-24', '2026-11-25', '2026-11-26'], stays: [stay] });
 	await fireEvent.focusIn(screen.getByRole('button', { name: /Jun Park/ }));
 	const card = await screen.findByRole('tooltip');

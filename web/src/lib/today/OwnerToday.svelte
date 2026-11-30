@@ -128,6 +128,7 @@
 		{/snippet}
 	</SidePanel>
 {:else if panel?.kind === 'price'}
+	{@const price = panel.s.price}
 	<SidePanel title={t('today.priceTitle', { what: panel.s.roomType })} open onclose={() => (panel = null)}>
 		<p>{t('today.rev.whyMove', { now: formatMoney(panel.s.current, session.currency), next: formatMoney(panel.s.price, session.currency) })}</p>
 		<ul class="facts">
@@ -137,7 +138,7 @@
 			{/if}
 		</ul>
 		{#snippet actions()}
-			<Button disabled={busy} onclick={apply}>{t('today.priceApply', { price: formatMoney(panel.s.price, session.currency) })}</Button>
+			<Button disabled={busy} onclick={apply}>{t('today.priceApply', { price: formatMoney(price, session.currency) })}</Button>
 		{/snippet}
 	</SidePanel>
 {/if}
