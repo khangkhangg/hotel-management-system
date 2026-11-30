@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
-	import type { Room } from '#lib/booking/types.ts';
+	import type { Reservation, Room } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -37,6 +37,11 @@
 	let closeOpen = $state(false);
 	let resolution = $state('');
 	let closeNotice = $state('');
+	let clashes = $state<Reservation[]>([]);
+	let clashRoom = $state('');
+	let clashOpen = $state(false);
+	// Only people who can open a booking get the names; housekeeping gets the count.
+	const canMove = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 
 	const canStop = $derived(session.effectiveRole !== 'revenue');
 	const tonight = (x: Ticket) => x.blocksFrom === session.today && x.blocksTo === addDays(session.today, 1);
@@ -105,7 +110,11 @@
 				description,
 				...(blocksFrom && blocksTo ? { blocksFrom, blocksTo } : {})
 			});
-			toasts.show(r.clashes.length ? t('issues.clash', { n: r.clashes.length }) : t('issues.opened'));
+			if (r.clashes.length && canMove) {
+				clashes = await Promise.all(r.clashes.map((id) => api.get<Reservation>(`/api/reservations/${id}`)));
+				clashRoom = rooms.find((x) => x.id === room)?.number ?? '';
+				clashOpen = true;
+			} else toasts.show(r.clashes.length ? t('issues.clash', { n: r.clashes.length }) : t('issues.opened'));
 			if (photo) await api.post(`/api/maintenance-tickets/${r.id}/photo`, photo).catch((e) => toasts.show(t('issues.photoLost', { reason: errorText(e) })));
 			open = false;
 			description = blocksFrom = blocksTo = '';
@@ -201,6 +210,18 @@ t			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button varia
 	{/snippet}
 </SidePanel>
 
+<SidePanel title={t('issues.clashTitle', { room: clashRoom })} bind:open={clashOpen}>
+	<p class="notice danger" role="alert">{t('issues.clashNote', { room: clashRoom })}</p>
+	<ul class="clashes">
+		{#each clashes as c (c.id)}
+			<li>
+				<span>{c.guest.name}, {formatDay(c.rooms[0].from)} to {formatDay(c.rooms[0].to)}</span>
+				<Button variant="secondary" href={`/calendar?reservation=${c.id}`}>{t('issues.moveFirst', { name: c.guest.name.split(' ')[0] })}</Button>
+			</li>
+		{/each}
+	</ul>
+</SidePanel>
+
 <SidePanel title={t('issues.closeTitle', { room: closing?.roomNumber ?? '' })} bind:open={closeOpen}>
 	<form id="close-form" class="stack" onsubmit={close}>
 			{#if closeNotice}<p class="notice danger" role="alert">{closeNotice}</p>{/if}
@@ -250,6 +271,20 @@ t			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button varia
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+	.clashes {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		padding: 0;
+		list-style: none;
+	}
+	.clashes li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
 	}
 	.pair {
 		display: grid;

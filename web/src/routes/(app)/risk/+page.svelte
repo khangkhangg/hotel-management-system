@@ -2,6 +2,7 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import type { Folio } from '#lib/booking/types.ts';
 	import { channelName, sourcesOf } from '#lib/risk/risk.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -28,6 +29,40 @@
 	let step = $state<'check' | 'ask'>('check');
 	let draft = $state('');
 	let cancelling = $state(false);
+	let refunds = $state<{ id: string; amount: number }[] | null>(null); // null while the payments load
+	let refundsFailed = $state(false);
+	const refundable = $derived((refunds ?? []).reduce((a, r) => a + r.amount, 0));
+
+	async function askCancel(i: Item) {
+		cancelling = true;
+		refunds = null;
+		refundsFailed = false;
+		try {
+			const f = await api.get<Folio>(`/api/reservations/${i.reservationId}/folio`);
+			refunds = f.payments
+				.map((p) => ({ id: p.id, amount: p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0) }))
+				.filter((r) => r.amount > 0);
+		} catch {
+			refunds = [];
+			refundsFailed = true;
+		}
+	}
+
+	// Money goes back first, so a refused refund leaves the stay booked.
+	async function cancelStay(i: Item) {
+		busy = true;
+		try {
+			for (const r of refunds ?? []) await api.post(`/api/payments/${r.id}/refunds`, { amount: r.amount, reason: t('risk.refundReason') });
+		} catch (e) {
+			message = errorText(e);
+			busy = false;
+			cancelling = false;
+			return;
+		}
+		await decide(i, 'decline');
+		cancelling = false;
+		checking = null;
+	}
 	let message = $state('');
 	let ok = $state('');
 	let busy = $state(false);
@@ -214,7 +249,7 @@
 			{#if step === 'check'}
 				<Button variant="secondary" disabled={busy} onclick={() => decide(c, 'approve').then(() => (checking = null))}>{t('risk.keep')}</Button>
 				<Button variant="secondary" disabled={busy} onclick={() => (step = 'ask')}>{t('risk.ask')}</Button>
-				<Button variant="secondary" disabled={busy} onclick={() => (cancelling = true)}>{t('risk.cancel')}</Button>
+				<Button variant="secondary" disabled={busy} onclick={() => askCancel(c)}>{t('risk.cancel')}</Button>
 			{:else}
 				<Button variant="quiet" disabled={holding > 0} onclick={() => (step = 'check')}>{t('risk.back')}</Button>
 				{#if holding > 0}
@@ -227,10 +262,12 @@
 	</SidePanel>
 	<Dialog title={t('risk.cancelTitle', { name: c.guest })} bind:open={cancelling}>
 		<p>{t('risk.cancelEffect')}</p>
+		{#if refundable > 0}<p>{t('risk.cancelRefund', { amount: formatMoney(refundable, c.currency) })}</p>{/if}
+		{#if refundsFailed}<p role="alert">{t('risk.cancelNoPayments')}</p>{/if}
 		<p><strong>{t('risk.cancelFinal')}</strong></p>
 		{#snippet actions()}
 			<Button variant="secondary" onclick={() => (cancelling = false)}>{t('risk.cancelKeep')}</Button>
-			<Button variant="secondary" disabled={busy} onclick={() => decide(c, 'decline').then(() => ((cancelling = false), (checking = null)))}>{t('risk.cancel')}</Button>
+			<Button variant="secondary" disabled={busy || refunds === null} onclick={() => cancelStay(c)}>{refundable > 0 ? t('risk.cancelAndRefund', { amount: formatMoney(refundable, c.currency) }) : t('risk.cancel')}</Button>
 		{/snippet}
 	</Dialog>
 {/if}

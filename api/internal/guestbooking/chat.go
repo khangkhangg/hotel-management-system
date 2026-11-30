@@ -42,19 +42,23 @@ func loadMessages(ctx context.Context, tx pgx.Tx, res uuid.UUID) ([]messageOut, 
 }
 
 // readMessage reads and checks the text of a new message. It answers the sender and returns false when the text is not fit.
-func readMessage(w http.ResponseWriter, r *http.Request) (string, bool) {
-	var in struct {
-		Body string `json:"body"`
-	}
+// message is what a sender posts. Seen is how many messages staff had read, so a thread that moved on holds the reply.
+type message struct {
+	Body string `json:"body"`
+	Seen *int   `json:"seen"`
+}
+
+func readMessage(w http.ResponseWriter, r *http.Request) (message, bool) {
+	var in message
 	if !readJSON(w, r, &in) {
-		return "", false
+		return in, false
 	}
 	in.Body = strings.TrimSpace(in.Body)
 	if in.Body == "" || utf8.RuneCountInString(in.Body) > 2000 {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Write a message of up to 2000 characters.")
-		return "", false
+		return in, false
 	}
-	return in.Body, true
+	return in, true
 }
 
 func (h *handler) guestMessages(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
@@ -67,10 +71,11 @@ func (h *handler) guestMessages(w http.ResponseWriter, r *http.Request, tx pgx.T
 }
 
 func (h *handler) guestSends(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
-	body, ok := readMessage(w, r)
+	in, ok := readMessage(w, r)
 	if !ok {
 		return errRollbackPreview
 	}
+	body := in.Body
 	now := h.Clock()
 	if _, err := tx.Exec(r.Context(), `insert into guest_message (id, organization_id, property_id, reservation_id, sender, body, created_at) values ($1, $2, $3, $4, 'guest', $5, $6)`,
 		ids.New(), a.org, a.prop, a.res, body, now); err != nil {
@@ -179,15 +184,23 @@ func (h *handler) staffSends(w http.ResponseWriter, r *http.Request) {
 		notFoundHere(w)
 		return
 	}
-	body, ok := readMessage(w, r)
+	in, ok := readMessage(w, r)
 	if !ok {
 		return
 	}
+	body := in.Body
+	var newer string // who wrote the first message the sender had not seen
 	var email, code, hotel string
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `select g.email, r.code, p.name from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1 and r.property_id = $2`,
+		if err := tx.QueryRow(r.Context(), `select g.email, r.code, p.name from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1 and r.property_id = $2 for update of r`,
 			id, a.PropertyID).Scan(&email, &code, &hotel); err != nil {
 			return err
+		}
+		if in.Seen != nil {
+			err := tx.QueryRow(r.Context(), `select sender from guest_message where reservation_id = $1 order by created_at, id offset $2 limit 1`, id, max(*in.Seen, 0)).Scan(&newer)
+			if err != pgx.ErrNoRows {
+				return err
+			}
 		}
 		_, err := tx.Exec(r.Context(), `insert into guest_message (id, organization_id, property_id, reservation_id, sender, body, created_at) values ($1, $2, $3, $4, 'staff', $5, $6)`,
 			ids.New(), a.OrgID, a.PropertyID, id, body, h.Clock())
@@ -199,6 +212,12 @@ func (h *handler) staffSends(w http.ResponseWriter, r *http.Request) {
 		return
 	case err != nil:
 		httpx.InternalError(w, err)
+		return
+	case newer == "guest":
+		httpx.Error(w, http.StatusConflict, "wrote_again", "The guest wrote again.")
+		return
+	case newer != "":
+		httpx.Error(w, http.StatusConflict, "already_replied", "A colleague replied first.")
 		return
 	}
 	if email != "" && h.Mail != nil {

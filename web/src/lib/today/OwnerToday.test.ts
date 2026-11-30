@@ -1,0 +1,31 @@
+import { render, screen } from '@testing-library/svelte';
+import { expect, test, vi } from 'vitest';
+import OwnerToday from './OwnerToday.svelte';
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get } }));
+vi.mock('#lib/session.svelte.ts', () => ({ session: { today: '2026-11-27', currency: 'USD', activeProperty: 'p', effectiveRole: 'owner' } }));
+
+const stay = (from: string, to: string, status: string, balance = 0) => ({ from, to, status, balance, guestName: 'G', reservationId: from + status, roomId: null });
+const rooms = [{ id: 'a' }, { id: 'b' }];
+
+test('today so far shows money taken, last night, arrivals done, the month and last year per night', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/team/now') return { groups: [], today: [] };
+		if (path.startsWith('/api/calendar?from=2025-11-28')) return { rooms, stays: [stay('2025-11-28', '2025-11-29', 'checked_out')] };
+		if (path.startsWith('/api/calendar'))
+			return { rooms, stays: [stay('2026-11-26', '2026-11-27', 'checked_out'), stay('2026-11-27', '2026-11-28', 'checked_in', 1500), stay('2026-11-27', '2026-11-28', 'confirmed')] };
+		if (path === '/api/end-of-day') return { total: 38400 };
+		if (path === '/api/reports/summary?period=month&compare=year') return { now: { revenue: 86100 }, before: { revenue: 80500 } };
+		return [];
+	});
+	render(OwnerToday, { today: '2026-11-27' });
+	expect(await screen.findByText('$384.00')).toBeInTheDocument();
+	expect(screen.getByText('$15.00 still to collect')).toBeInTheDocument();
+	expect(screen.getByText('100%, last night 1 of 2')).toBeInTheDocument();
+	expect(screen.getByText('1 of 2', { selector: 'strong' })).toBeInTheDocument();
+	expect(screen.getByText('November so far')).toBeInTheDocument();
+	expect(screen.getByText('$861.00')).toBeInTheDocument();
+	expect(screen.getByText('+7% on last year')).toBeInTheDocument();
+	expect(screen.getByText('Last year 1')).toBeInTheDocument();
+});

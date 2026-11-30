@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { t } from '#lib/i18n.ts';
@@ -48,6 +48,7 @@
 	let reply = $state('');
 	let issue = $state('');
 	let busy = $state(false);
+	let unsent = $state<'' | 'held' | 'lost'>(''); // why the last reply did not go out
 	let refundFor = $state<string | null>(null);
 	let now = $state(Date.now());
 
@@ -103,6 +104,7 @@
 		open = item;
 		panelOpen = true;
 		message = '';
+		unsent = '';
 		reply = owners[workKey(item)]?.id === me ? (notes[workKey(item)]?.draft ?? '') : '';
 		issue = '';
 		giveTo = '';
@@ -145,7 +147,30 @@
 
 	const claim = (x: Item, action: 'claim' | 'release' | 'take-over', done: string) => act(() => api.post(`/api/team/items/${workKey(x).split('/')[0]}/${workKey(x).split('/')[1]}/${action}`, {}), done);
 	const send = (x: Item, action: string, body: unknown, done: string) => act(() => api.post(`/api/team/items/${workKey(x)}/${action}`, body), done, true);
-	const sendReply = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/messages`, { body: reply }), t('inbox.sent'), true);
+	// The server holds a reply when the thread has more messages than the sender read.
+	async function sendReply(x: Thread) {
+		const path = `/api/reservations/${x.reservationId}/messages`;
+		busy = true;
+		message = '';
+		try {
+			await api.post(path, { body: reply, seen: messages.length });
+			unsent = '';
+			toasts.show(t('inbox.sent'));
+			panelOpen = false;
+			await load();
+		} catch (e) {
+			if (e instanceof ApiError && (e.code === 'wrote_again' || e.code === 'already_replied')) {
+				unsent = 'held';
+				messages = await api.get<Message[]>(path).catch(() => messages);
+				message = t(`inbox.held.${e.code}`);
+			} else {
+				unsent = e instanceof ApiError ? '' : 'lost';
+				message = e instanceof ApiError ? errorText(e) : t('inbox.notSent');
+			}
+		} finally {
+			busy = false;
+		}
+	}
 	const replyReview = (x: Review) => act(() => api.post(`/api/reviews/${x.id}/reply`, { text: reply }), t('inbox.replySaved'), true);
 	/** The stored texts staff may send by hand from a booking; the API refuses the rest. */
 	const savedKinds = ['booking_confirmation', 'room_ready', 'review_request'];
@@ -313,7 +338,7 @@
 
 	{#snippet actions()}
 		{#if open?.kind === 'message'}
-			<Button type="submit" form="reply-form" disabled={off || busy || !!lockedBy || !reply.trim()}>{t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
+			<Button type="submit" form="reply-form" disabled={off || busy || !!lockedBy || !reply.trim()}>{unsent === 'held' ? t('inbox.sendAnyway') : unsent === 'lost' ? t('inbox.sendAgain') : t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>
 		{:else if open?.kind === 'review'}
 			<Button type="submit" form="reply-form" disabled={off || busy || !!lockedBy || !reply.trim()}>{t('inbox.replyReview')}</Button>
 		{:else if open?.kind === 'request'}

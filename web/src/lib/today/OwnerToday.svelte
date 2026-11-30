@@ -15,6 +15,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import NeedsYou from './NeedsYou.svelte';
 	import NightBars from './NightBars.svelte';
+	import { buildToday } from './today.ts';
 	import { channelRow, ownerView, safeChanges, type ChannelStatus } from './roles.ts';
 	import WorkingToday from './WorkingToday.svelte';
 
@@ -26,6 +27,12 @@
 	let channel = $state<ChannelStatus | null>(null);
 	let calendar = $state<CalendarData>({ rooms: [], stays: [] });
 	let suggestions = $state<Suggestion[]>([]);
+	type Month = { now: { revenue: number }; before?: { revenue: number } };
+	let taken = $state<number | null>(null);
+	let month = $state<Month | null>(null);
+	let lastYear = $state<CalendarData>({ rooms: [], stays: [] });
+	// 52 weeks back, so each night is compared with the same weekday.
+	const yearAgo = $derived(addDays(today, -364));
 	let loaded = $state(false);
 	let message = $state('');
 	let panel = $state<{ kind: 'refund'; item: Item } | { kind: 'price'; s: Suggestion } | null>(null);
@@ -33,8 +40,14 @@
 
 	async function load() {
 		try {
-			[now, calendar] = await Promise.all([api.get<Now>('/api/team/now'), api.get<CalendarData>(`/api/calendar?from=${today}&to=${addDays(today, 14)}`)]);
+			[now, calendar] = await Promise.all([api.get<Now>('/api/team/now'), api.get<CalendarData>(`/api/calendar?from=${addDays(today, -1)}&to=${addDays(today, 14)}`)]);
 			channel = await api.get<ChannelStatus>('/api/channel/status').catch(() => null);
+			// Money and last year are extras: without them the other tiles still show.
+			[taken, month, lastYear] = await Promise.all([
+				api.get<{ total: number }>('/api/end-of-day').then((d) => d.total, () => null),
+				api.get<Month>('/api/reports/summary?period=month&compare=year').catch(() => null),
+				api.get<CalendarData>(`/api/calendar?from=${yearAgo}&to=${addDays(yearAgo, 14)}`).catch(() => ({ rooms: [], stays: [] }))
+			]);
 			suggestions = await api.get<Suggestion[]>('/api/price-suggestions?days=30').catch(() => []);
 			loaded = true;
 			message = '';
@@ -57,7 +70,13 @@
 	const needs = $derived([...view.needs, ...(channelRow(channel) ? [channelRow(channel)!] : []), ...exceptionItems]);
 	const nights = $derived(nightlyOccupancy(calendar.stays, calendar.rooms.length, rangeDays(today, 14)));
 	const tonight = $derived(nights[0]);
-	const arrivals = $derived(calendar.stays.filter((s) => s.from === today && (s.status === 'confirmed' || s.status === 'pending')).length);
+	const lastNight = $derived(nightlyOccupancy(calendar.stays, calendar.rooms.length, [addDays(today, -1)])[0]);
+	const lastYearNights = $derived(nightlyOccupancy(lastYear.stays, lastYear.rooms.length, rangeDays(yearAgo, 14)));
+	const arriving = $derived(calendar.stays.filter((s) => s.from === today && ['confirmed', 'pending', 'checked_in'].includes(s.status)));
+	const arrived = $derived(arriving.filter((s) => s.status === 'checked_in').length);
+	const toCollect = $derived(buildToday(calendar, [], today, new Date()).collect.amount);
+	const monthName = $derived(new Date(`${today}T00:00:00Z`).toLocaleDateString('en', { month: 'long', timeZone: 'UTC' }));
+	const change = $derived(month?.before?.revenue ? Math.round((month.now.revenue / month.before.revenue - 1) * 100) : null);
 
 	function pick(i: Item) {
 		if (i.kind === 'refund') panel = { kind: 'refund', item: i };
@@ -109,10 +128,17 @@
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>
 	{/if}
 	<ul class="tiles" aria-label={t('today.tilesLabel')}>
-		<li><span class="muted">{t('today.tonight')}</span><strong>{t('today.nightCount', { booked: tonight?.booked ?? 0, total: tonight?.total ?? 0 })}</strong></li>
-		<li><span class="muted">{t('today.arrivalsTile')}</span><strong>{arrivals}</strong></li>
+		{#if taken !== null}
+			<li><span class="muted">{t('today.takenTile')}</span><strong>{formatMoney(taken, session.currency)}</strong><span class="muted">{t('today.toCollect', { amount: formatMoney(toCollect, session.currency) })}</span></li>
+		{/if}
+		<li><span class="muted">{t('today.tonight')}</span><strong>{t('today.nightCount', { booked: tonight?.booked ?? 0, total: tonight?.total ?? 0 })}</strong><span class="muted">{t('today.tonightNote', { percent: tonight?.percent ?? 0, booked: lastNight.booked, total: lastNight.total })}</span></li>
+		<li><span class="muted">{t('today.arrivalsTile')}</span><strong>{t('today.nightCount', { booked: arrived, total: arriving.length })}</strong></li>
+		{#if month}
+			<li><span class="muted">{t('today.monthTile', { month: monthName })}</span><strong>{formatMoney(month.now.revenue, session.currency)}</strong>
+				{#if change !== null}<span class="muted">{t('today.onLastYear', { percent: change > 0 ? `+${change}` : change })}</span>{/if}</li>
+		{/if}
 	</ul>
-	<NightBars {nights} title={t('today.next14')} />
+	<NightBars {nights} lastYear={lastYearNights} title={t('today.next14')} />
 	<WorkingToday {now} />
 {/if}
 
