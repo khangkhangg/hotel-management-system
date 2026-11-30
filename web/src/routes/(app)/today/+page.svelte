@@ -198,7 +198,7 @@
 		<h2>{t('today.leavingTitle', { count: leaving.total })}</h2>
 		<p class="muted">{t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>
 		<ul class="plain">
-			{#each leavers as l (l.id)}
+			{#each leavers as l (l.key)}
 				<li>
 					<Button variant="quiet" onclick={() => open(l.id)}>{t('today.leavingRow', { room: l.room, guest: l.guest })}</Button>
 					<span class="muted">{l.gone ? t('today.left') : t('today.leavesAt', { time: l.leaveAt })}</span>

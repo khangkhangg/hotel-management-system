@@ -95,5 +95,6 @@ export const leavingToday = (data: CalendarData, today: string) => {
 export const leavingRows = (data: CalendarData, today: string, leaveAt: string) =>
 	data.stays
 		.filter((s) => s.to === today && (s.status === 'checked_in' || s.status === 'checked_out'))
-		.map((s) => ({ id: s.reservationId, guest: s.guestName, room: data.rooms.find((r) => r.id === s.roomId)?.number ?? '', leaveAt, gone: s.status === 'checked_out', owed: s.balance ?? 0 }))
+		// key is the room stay, because one booking with two rooms gives two rows with the same reservation id.
+		.map((s) => ({ key: s.id, id: s.reservationId,guest: s.guestName, room: data.rooms.find((r) => r.id === s.roomId)?.number ?? '', leaveAt, gone: s.status === 'checked_out', owed: s.balance ?? 0 }))
 		.sort((x, y) => Number(x.gone) - Number(y.gone) || x.room.localeCompare(y.room));
