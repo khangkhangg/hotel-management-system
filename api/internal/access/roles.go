@@ -1,4 +1,4 @@
-// Package access decides who may do what. The five roles and the permission matrix are fixed in code (spec 01);
+// Package access decides who may do what. The six roles and the permission matrix are fixed in code (spec 01);
 // the API checks them on every request, so hiding a menu item is never the only protection.
 package access
 
@@ -12,9 +12,10 @@ const (
 	FrontDesk    Role = "front_desk"
 	Revenue      Role = "revenue"
 	Housekeeping Role = "housekeeping"
+	Kitchen      Role = "kitchen"
 )
 
-var AllRoles = []Role{Owner, Manager, FrontDesk, Revenue, Housekeeping}
+var AllRoles = []Role{Owner, Manager, FrontDesk, Revenue, Housekeeping, Kitchen}
 
 type Permission string
 
@@ -48,6 +49,19 @@ const (
 	TeamView            Permission = "team.view"
 	TeamAssign          Permission = "team.assign"
 	ScheduleManage      Permission = "schedule.manage"
+
+	// Meals and kitchen. The kitchen never gets a permission that reaches guests or selling prices.
+	KitchenView  Permission = "kitchen.view"
+	KitchenClose Permission = "kitchen.close"
+	DishesView   Permission = "dishes.view"
+	DishesEdit   Permission = "dishes.edit"
+	BuyingUse    Permission = "buying.use"
+	OrdersView   Permission = "orders.view"
+	OrdersEdit   Permission = "orders.edit"
+	MealsSetup   Permission = "meals.setup"
+	BudgetView   Permission = "budget.view"
+	BudgetEdit   Permission = "budget.edit"
+	FoodApprove  Permission = "food.approve"
 )
 
 // matrix lists, for each permission, the roles that have it. It is spec 01's table.
@@ -78,9 +92,21 @@ var matrix = map[Permission][]Role{
 	TeamAssign:          {Owner, Manager},
 	AuditView:           {Owner, Manager},
 	ProfitManage:        {Owner},
-	DutyClock:           {Owner, Manager, FrontDesk, Revenue, Housekeeping},
+	DutyClock:           {Owner, Manager, FrontDesk, Revenue, Housekeeping, Kitchen},
 	DutyManage:          {Owner, Manager},
 	ScheduleManage:      {Owner, Manager},
+
+	KitchenView:  {Owner, Manager, FrontDesk, Kitchen},
+	KitchenClose: {Owner, Manager, Kitchen},
+	DishesView:   {Owner, Manager, FrontDesk, Kitchen},
+	DishesEdit:   {Owner, Manager, Kitchen},
+	BuyingUse:    {Owner, Manager, Kitchen},
+	OrdersView:   {Owner, Manager, FrontDesk},
+	OrdersEdit:   {Owner, Manager, FrontDesk},
+	MealsSetup:   {Owner, Manager},
+	BudgetView:   {Owner, Manager},
+	BudgetEdit:   {Owner},
+	FoodApprove:  {Owner, Manager},
 }
 
 var AllPermissions = func() []Permission {

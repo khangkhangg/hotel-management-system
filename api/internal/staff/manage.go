@@ -143,7 +143,7 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.Role != nil && (!validRole(*in.Role) || *in.Role == string(access.Owner)) {
-		badRequest(w, "Choose manager, front desk, revenue or housekeeping. Owners are invited as owners.")
+		badRequest(w, "Choose manager, front desk, revenue, housekeeping or kitchen. Owners are invited as owners.")
 		return
 	}
 	var newProperty *uuid.UUID

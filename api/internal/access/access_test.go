@@ -30,6 +30,7 @@ var ctx = context.Background()
 
 func TestMatrixMatchesSpec(t *testing.T) {
 	O, M, F, R, H := access.Owner, access.Manager, access.FrontDesk, access.Revenue, access.Housekeeping
+	K := access.Role("kitchen")
 	yes := map[access.Permission][]access.Role{
 		"reservations.view":         {O, M, F, R},
 		"reservations.edit":         {O, M, F},
@@ -58,8 +59,20 @@ func TestMatrixMatchesSpec(t *testing.T) {
 		"guests.manage":             {O, M},
 		"audit.view":                {O, M},
 		"profit.manage":             {O},
-		"duty.clock":                {O, M, F, R, H},
+		"duty.clock":                {O, M, F, R, H, K},
 		"duty.manage":               {O, M},
+		// room packages, meals and kitchen (docs/superpowers/plans, task 1)
+		"kitchen.view":  {O, M, F, K},
+		"kitchen.close": {O, M, K},
+		"dishes.view":   {O, M, F, K},
+		"dishes.edit":   {O, M, K},
+		"buying.use":    {O, M, K},
+		"orders.view":   {O, M, F},
+		"orders.edit":   {O, M, F},
+		"meals.setup":   {O, M},
+		"budget.view":   {O, M},
+		"budget.edit":   {O},
+		"food.approve":  {O, M},
 	}
 	for p, roles := range yes {
 		for _, r := range access.AllRoles {
@@ -78,8 +91,8 @@ func TestMatrixMatchesSpec(t *testing.T) {
 	}
 }
 
-func TestFiveRolesExactly(t *testing.T) {
-	want := []access.Role{"owner", "manager", "front_desk", "revenue", "housekeeping"}
+func TestSixRolesExactly(t *testing.T) {
+	want := []access.Role{"owner", "manager", "front_desk", "revenue", "housekeeping", "kitchen"}
 	if !slices.Equal(access.AllRoles, want) {
 		t.Fatalf("%v", access.AllRoles)
 	}

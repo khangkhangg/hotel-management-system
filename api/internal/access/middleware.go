@@ -101,7 +101,7 @@ func Require(d httpx.Deps, p Permission) func(http.Handler) http.Handler {
 	}
 }
 
-// Mount registers POST /api/view-as, which lets an owner see the app as one of the other four roles.
+// Mount registers POST /api/view-as, which lets an owner see the app as one of the other five roles.
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/view-as", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodPost: httpx.Wrap(d.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -118,7 +118,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 				return
 			}
 			if in.Role != "" && (in.Role == string(Owner) || !validRole(in.Role)) {
-				httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose manager, front desk, revenue or housekeeping, or leave the role empty to go back to the owner view.")
+				httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose manager, front desk, revenue, housekeeping or kitchen, or leave the role empty to go back to the owner view.")
 				return
 			}
 			s := httpx.SessionFrom(r.Context())

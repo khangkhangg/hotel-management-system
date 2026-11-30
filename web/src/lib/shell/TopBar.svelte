@@ -33,7 +33,7 @@
 	const canSearch = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/guests'));
 	const rooms = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/rooms'));
 	// owners and revenue managers work no shifts
-	const shifts = $derived(['manager', 'front_desk', 'housekeeping'].includes(session.role ?? ''));
+	const shifts = $derived(['manager', 'front_desk', 'housekeeping', 'kitchen'].includes(session.role ?? ''));
 </script>
 
 <header class="topbar">

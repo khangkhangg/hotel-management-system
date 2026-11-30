@@ -284,7 +284,7 @@ func (h *handler) act(w http.ResponseWriter, r *http.Request) {
 			}
 		case "assign":
 			var n int
-			if err := tx.QueryRow(r.Context(), `select count(*) from membership where organization_id = $1 and user_id = $2 and (property_id = $3 or property_id is null)`,
+			if err := tx.QueryRow(r.Context(), `select count(*) from membership where organization_id = $1 and user_id = $2 and (property_id = $3 or property_id is null) and role <> 'kitchen'`,
 				a.OrgID, in.UserID, a.PropertyID).Scan(&n); err != nil {
 				return err
 			}

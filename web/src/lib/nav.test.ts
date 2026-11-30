@@ -12,6 +12,7 @@ describe('menus', () => {
 		expect(labels('front_desk')).toEqual(['Today', 'Inbox', 'Calendar', 'Guests']);
 		expect(labels('revenue')).toEqual(['Prices', 'Channels', 'Reports']);
 		expect(labels('housekeeping')).toEqual(['Today', 'Issues', 'Lost and found']);
+		expect(labels('kitchen')).toEqual(['Meals today', 'Dishes', 'Buy']);
 	});
 
 	test('a menu fits the phone bottom bar', () => {
@@ -34,14 +35,15 @@ describe('menus', () => {
 
 describe('more', () => {
 	test('owners and managers reach the rest of the hotel from More', () => {
-		expect(more('owner')).toEqual(['Overview', 'All properties', 'Inbox', 'Rooms', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
-		expect(more('manager')).toEqual(['Overview', 'Calendar', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Prices', 'Reports', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
+		expect(more('owner')).toEqual(['Overview', 'All properties', 'Inbox', 'Rooms', 'Guests', 'Issues', 'Extras', 'Meals', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
+		expect(more('manager')).toEqual(['Overview', 'Calendar', 'Guests', 'Issues', 'Extras', 'Meals', 'Lost and found', 'Reviews', 'Review queue', 'Prices', 'Reports', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
 	});
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
-		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
+		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Meals', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
 		expect(more('revenue')).toEqual(['Today', 'Setup', 'My shift']);
 		expect(more('housekeeping')).toEqual(['Your rooms', 'My shift']);
+		expect(more('kitchen')).toEqual(['My shift']);
 	});
 
 	test('a screen is never in a role menu and in its More at once', () => {
@@ -60,6 +62,27 @@ describe('more', () => {
 			for (const g of groups) expect(g.items.length, `${role}: ${g.id}`).toBeGreaterThan(0);
 		}
 		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'People', 'Reviews and risk', 'Money and setup', 'Shift and desk']);
+	});
+});
+
+describe('meals', () => {
+	test('kitchen lands on Meals Today and sees no Orders tab', () => {
+		expect(homeFor('kitchen')).toBe('/meals');
+		expect(homeName('kitchen')).toBe('Meals today');
+		// its menu already is these screens, so there is no second row of tabs
+		expect(tabsFor('kitchen', '/meals')).toEqual([]);
+		for (const open of ['/meals', '/meals/dishes', '/meals/buy', '/shift']) expect(allowed('kitchen', open), open).toBe(true);
+		for (const shut of ['/', '/today', '/meals/orders', '/extras', '/guests', '/calendar', '/rooms', '/inbox', '/money', '/setup', '/team']) expect(allowed('kitchen', shut), shut).toBe(false);
+	});
+
+	test('each desk role gets the meals tabs its work needs, and others cannot open Meals', () => {
+		expect(tabLabels('owner', '/meals')).toEqual(['Today', 'Orders', 'Dishes', 'Buy']);
+		expect(tabLabels('manager', '/meals/buy')).toEqual(['Today', 'Orders', 'Dishes', 'Buy']);
+		expect(tabLabels('front_desk', '/meals')).toEqual(['Today', 'Orders', 'Dishes']);
+		expect(allowed('front_desk', '/meals/buy')).toBe(false);
+		for (const role of ['revenue', 'housekeeping'] as Role[]) expect(allowed(role, '/meals'), role).toBe(false);
+		// the no-access line must name the tab, not "Meals today", which the cook can open
+		expect(screenName('/meals/orders')).toBe('Orders');
 	});
 });
 

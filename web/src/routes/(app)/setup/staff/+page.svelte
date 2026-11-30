@@ -47,7 +47,7 @@
 	let newRole = $state('');
 
 	const isOwner = $derived(session.role === 'owner');
-	const roleOptions = $derived((isOwner ? (['owner', 'manager', 'front_desk', 'revenue', 'housekeeping'] as Role[]) : (['manager', 'front_desk', 'revenue', 'housekeeping'] as Role[])).map((r) => ({ id: r, label: roleLabels[r] })));
+	const roleOptions = $derived((isOwner ? (['owner', 'manager', 'front_desk', 'revenue', 'housekeeping', 'kitchen'] as Role[]) : (['manager', 'front_desk', 'revenue', 'housekeeping', 'kitchen'] as Role[])).map((r) => ({ id: r, label: roleLabels[r] })));
 	const you = $derived(session.current?.user.id);
 
 	// Pay is the owner's only: the rate per hour at this property, the one Profit uses
