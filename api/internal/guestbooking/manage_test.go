@@ -196,6 +196,11 @@ func TestABookingFromAnotherSiteCannotBeCancelledHere(t *testing.T) {
 	if v.Cancellable || v.Source != "booking_com" {
 		t.Fatalf("%+v", v)
 	}
+	token := h.link(t, m.Code, "mai@hotel.com")
+	h.w.Anon("POST", "/api/manage/"+token+"/cancel", "").Want(t, 409, "cannot_cancel")
+	if after := h.view(t, token, 200); after.Status == "cancelled" {
+		t.Fatalf("the booking was cancelled anyway: %+v", after)
+	}
 }
 
 func TestTheConfirmationCanGoToAnotherEmailWhenTheCodeAndEmailMatch(t *testing.T) {
