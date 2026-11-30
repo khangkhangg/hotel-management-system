@@ -23,6 +23,8 @@ type Member struct {
 	Role      access.Role `json:"role"`
 	Status    string      `json:"status"` // on_shift, starts, off, office
 	At        *time.Time  `json:"at,omitempty"`
+	OffAt     *time.Time  `json:"-"` // set by the plan: sick from this time on
+	AtLimit   bool        `json:"-"` // set by the plan: already works the weekly limit
 	Languages []string    `json:"languages,omitempty"`
 }
 
