@@ -10,6 +10,13 @@ function setup() {
 	get.mockImplementation(async (path: string) => {
 		if (path === '/api/public-contact') return { phone: '+84 28 1234 5678', email: 'hello@inn.example', checkIn: '14:00' };
 		if (path === '/api/vat-periods') return { periods: [{ from: '2027-02-05', to: '2027-02-09', percent: 10 }] };
+		if (path === '/api/sales-channels')
+			return [
+				{ id: 'c1', name: 'Saigon Tours', kind: 'tour_agency', active: true },
+				{ id: 'c2', name: 'Booking.com', kind: 'booking_site', active: true },
+				{ id: 'c3', name: 'Old Tours', kind: 'tour_agency', active: false }
+			];
+		if (path === '/api/site') return { slug: 'inn' };
 		return { vatPercent: 8 };
 	});
 	put.mockResolvedValue(undefined);
@@ -22,6 +29,13 @@ test('shows what the guest pages show today', async () => {
 	expect(screen.getByLabelText('Check-in from')).toHaveValue('14:00');
 	expect(screen.getByLabelText('Starts on')).toHaveValue('2027-02-05');
 	expect(screen.getByLabelText('VAT rate (%)')).toHaveValue('10');
+});
+
+test('gives a booking link for each active tour agency only', async () => {
+	setup();
+	expect(await screen.findByLabelText('Link for Saigon Tours')).toHaveValue(`${location.origin}/book/inn?seller=c1`);
+	expect(screen.queryByLabelText('Link for Booking.com')).toBeNull();
+	expect(screen.queryByLabelText('Link for Old Tours')).toBeNull();
 });
 
 test('saves the contact and check-in time', async () => {

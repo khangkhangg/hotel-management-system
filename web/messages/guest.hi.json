@@ -240,5 +240,7 @@
 	"guest.directSaving": "बुकिंग साइटों से {percent}% कम",
 	"guest.checkin.time": "चेक-इन {time} से।",
 	"guest.done.retry": "फिर कोशिश करें",
-	"guest.machine": "मशीन अनुवाद"
+	"guest.machine": "मशीन अनुवाद",
+	"guest.sellerPrice": "{name} की कीमत",
+	"guest.sellerNote": "कमरे की सामान्य दर, प्रोमो कोड के बिना।"
 }

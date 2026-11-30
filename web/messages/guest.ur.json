@@ -240,5 +240,7 @@
 	"guest.directSaving": "بکنگ سائٹس سے {percent}% کم",
 	"guest.checkin.time": "چیک اِن {time} سے۔",
 	"guest.done.retry": "دوبارہ کوشش کریں",
-	"guest.machine": "مشینی ترجمہ"
+	"guest.machine": "مشینی ترجمہ",
+	"guest.sellerPrice": "{name} کی قیمت",
+	"guest.sellerNote": "کمرے کا عام کرایہ، پرومو کوڈ کے بغیر۔"
 }

@@ -240,5 +240,7 @@
 	"guest.directSaving": "{percent}% menos do que nos sites de reservas",
 	"guest.checkin.time": "Check-in a partir das {time}.",
 	"guest.done.retry": "Tentar de novo",
-	"guest.machine": "Tradução automática"
+	"guest.machine": "Tradução automática",
+	"guest.sellerPrice": "Preço da {name}",
+	"guest.sellerNote": "A tarifa do quarto, sem código promocional."
 }

@@ -23,7 +23,7 @@
 		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
 		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
 		extras: { id: string; name: string; unit: string; price: number }[];
-		checkIn: string; directSaving: number; site: { color: string; logo: string; texts: Record<string, Record<string, string>>; auto: Record<string, string[]>; amenities: string[]; photos: { id: string; caption: string }[] };
+		checkIn: string; directSaving: number; sellerName: string; site: { color: string; logo: string; texts: Record<string, Record<string, string>>; auto: Record<string, string[]>; amenities: string[]; photos: { id: string; caption: string }[] };
 		reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 	};
 	type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[] };
@@ -164,7 +164,9 @@
 		let used = 0;
 		return (split ?? []).map((g) => Array.from({ length: g.children }, () => +(ages[used++] || 5)));
 	});
-	const body = (planId: string, typeId: string) => ({ promo: promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g, i) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g, childAges: roomAges[i] })) });
+	// A tour agency's link carries its channel id; the hotel then names the seller and ignores the promo code.
+	const seller = $derived(info?.sellerName ? (page.url.searchParams.get('seller') ?? '') : '');
+	const body = (planId: string, typeId: string) => ({ seller, promo: seller ? '' : promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g, i) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g, childAges: roomAges[i] })) });
 
 	// Extras change the total, so the quote is asked again with them.
 	async function toggleExtra(id: string) {
@@ -458,6 +460,7 @@
 					{/if}
 				</section>
 			{/if}
+			{#if seller}<p class="seller"><strong>{t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="muted">{t('guest.sellerNote')}</span></p>{/if}
 			<form class="search" onsubmit={search}>
 				<Field label={t('guest.arrival')} type="date" bind:value={from} />
 				<Field label={t('guest.departure')} type="date" bind:value={to} />
@@ -465,7 +468,7 @@
 				<Field label={t('guest.children')} inputmode="numeric" bind:value={children} />
 				{#each ages as _, i (i)}<Field label={t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={ages[i]} />{/each}
 				<Field label={t('guest.rooms')} inputmode="numeric" bind:value={rooms} />
-				<Field label={t('guest.promo')} bind:value={promo} />
+				{#if !seller}<Field label={t('guest.promo')} bind:value={promo} />{/if}
 				<Button type="submit" disabled={busy || nights < 1}>{t('guest.search')}</Button>
 			</form>
 			{#if error}<p class="error" role="alert">{error}</p>{/if}

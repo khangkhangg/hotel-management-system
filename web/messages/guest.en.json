@@ -240,5 +240,7 @@
 	"guest.directSaving": "{percent}% less than on booking sites",
 	"guest.checkin.time": "Check-in from {time}.",
 	"guest.done.retry": "Try again",
-	"guest.machine": "Machine translated"
+	"guest.machine": "Machine translated",
+	"guest.sellerPrice": "{name} price",
+	"guest.sellerNote": "The room rate, with no promo code."
 }

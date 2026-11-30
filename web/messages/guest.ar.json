@@ -248,5 +248,7 @@
 	"guest.directSaving": "أقل بنسبة {percent}% من مواقع الحجز",
 	"guest.checkin.time": "تسجيل الوصول من الساعة {time}.",
 	"guest.done.retry": "حاول مرة أخرى",
-	"guest.machine": "ترجمة آلية"
+	"guest.machine": "ترجمة آلية",
+	"guest.sellerPrice": "سعر {name}",
+	"guest.sellerNote": "سعر الغرفة بدون رمز ترويجي."
 }

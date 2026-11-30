@@ -244,5 +244,7 @@
 	"guest.directSaving": "На {percent}% дешевле, чем на сайтах бронирования",
 	"guest.checkin.time": "Заезд с {time}.",
 	"guest.done.retry": "Повторить",
-	"guest.machine": "Машинный перевод"
+	"guest.machine": "Машинный перевод",
+	"guest.sellerPrice": "Цена {name}",
+	"guest.sellerNote": "Обычная цена номера, без промокода."
 }

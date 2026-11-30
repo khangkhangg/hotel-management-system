@@ -18,17 +18,21 @@
 	let checkIn = $state('');
 	let periods = $state<Period[]>([]);
 	let baseVat = $state(0);
+	let sellers = $state<{ name: string; link: string }[]>([]);
 	let saved = $state('');
 	let error = $state<Record<string, string>>({});
 
 	async function load() {
 		try {
 			message = '';
-			const [c, v, s] = await Promise.all([
+			const [c, v, s, ch, site] = await Promise.all([
 				api.get<{ phone: string; email: string; checkIn: string }>('/api/public-contact'),
 				api.get<{ periods: { from: string; to: string; percent: number }[] }>('/api/vat-periods'),
-				api.get<{ vatPercent: number }>('/api/invoice-settings')
+				api.get<{ vatPercent: number }>('/api/invoice-settings'),
+				api.get<{ id: string; name: string; kind: string; active: boolean }[]>('/api/sales-channels'),
+				api.get<{ slug: string }>('/api/site')
 			]);
+			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ name: x.name, link: `${location.origin}/book/${site.slug}?seller=${x.id}` }));
 			({ phone, email, checkIn } = c);
 			periods = v.periods.map((p) => ({ ...p, percent: String(p.percent) }));
 			baseVat = s.vatPercent;
@@ -100,6 +104,16 @@
 					{#if saved === 'vat'}<span role="status" class="muted">{t('guestDetails.saved')}</span>{/if}
 				</div>
 			</form>
+		</Section>
+
+		<Section title={t('guestDetails.sellers')} note={t('guestDetails.sellersNote')}>
+			{#if !sellers.length}<p class="muted">{t('guestDetails.sellersNone')}</p>{/if}
+			{#each sellers as s (s.link)}
+				<div class="row">
+					<Field label={t('guestDetails.link', { name: s.name })} value={s.link} />
+					<Button variant="secondary" icon="link" onclick={() => navigator.clipboard.writeText(s.link)}>{t('guestDetails.copy')}</Button>
+				</div>
+			{/each}
 		</Section>
 	</div>
 {/if}

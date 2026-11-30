@@ -3024,5 +3024,10 @@
 	"guestDetails.effect": "{count} nights at {percent}% instead of {base}%.",
 	"guestDetails.remove": "Remove period",
 	"guestDetails.add": "Add a period",
-	"guestDetails.saveVat": "Save VAT periods"
+	"guestDetails.saveVat": "Save VAT periods",
+	"guestDetails.sellers": "Seller links",
+	"guestDetails.sellersNote": "Give a tour agency its link. Guests who use it see the agency's price at the room rate, with no promo code, and the booking is counted under the agency.",
+	"guestDetails.sellersNone": "No active tour agency yet. Add one in Channels and its link shows here.",
+	"guestDetails.link": "Link for {name}",
+	"guestDetails.copy": "Copy link"
 }

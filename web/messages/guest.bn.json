@@ -240,5 +240,7 @@
 	"guest.directSaving": "বুকিং সাইটের চেয়ে {percent}% কম",
 	"guest.checkin.time": "চেক-ইন {time} থেকে।",
 	"guest.done.retry": "আবার চেষ্টা করুন",
-	"guest.machine": "মেশিন অনুবাদ"
+	"guest.machine": "মেশিন অনুবাদ",
+	"guest.sellerPrice": "{name} মূল্য",
+	"guest.sellerNote": "ঘরের নিয়মিত ভাড়া, প্রোমো কোড ছাড়া।"
 }

@@ -240,5 +240,7 @@
 	"guest.directSaving": "比订房网站便宜 {percent}%",
 	"guest.checkin.time": "入住时间 {time} 起。",
 	"guest.done.retry": "重试",
-	"guest.machine": "机器翻译"
+	"guest.machine": "机器翻译",
+	"guest.sellerPrice": "{name} 价格",
+	"guest.sellerNote": "客房标准价，不适用优惠码。"
 }

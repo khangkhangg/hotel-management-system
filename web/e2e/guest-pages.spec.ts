@@ -512,6 +512,33 @@ test('a room card says how many rooms are free and how much less the website is 
 	}
 });
 
+test("a tour agency's link shows the seller's price, takes no promo code and books through the seller", async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	const made = await api<{ id: string }>(page, 'POST', '/api/sales-channels', { name: 'E2E Tours', kind: 'tour_agency', priceRuleKind: 'percent', priceRuleValue: 0, commissionBp: 1200, active: true });
+	expect(made.status).toBe(201);
+	try {
+		await page.context().clearCookies();
+		await open(page, '/book/main-hotel');
+		await expect(page.getByText('E2E Tours price')).toHaveCount(0);
+		await expect(page.getByLabel('Promo code')).toBeVisible();
+		await open(page, `/book/main-hotel?seller=${made.body.id}`);
+		await expect(page.getByText('E2E Tours price')).toBeVisible();
+		await expect(page.getByLabel('Promo code')).toHaveCount(0);
+		for (const width of widths) {
+			await page.setViewportSize({ width, height: 900 });
+			await sound(page, `seller link at ${width}`);
+		}
+		await search(page);
+		await page.getByLabel('Full name').fill('Linh Tran');
+		await page.getByLabel('Email').fill('linh@example.com');
+		await page.getByRole('button', { name: 'Confirm booking' }).click();
+		await expect(page.getByRole('heading', { name: /Your booking is (confirmed|waiting for payment)/ })).toBeVisible();
+	} finally {
+		await loginAs(page, 'owner@hotel.com');
+		expect((await api(page, 'DELETE', `/api/sales-channels/${made.body.id}`)).status).toBe(204);
+	}
+});
+
 test('a failed card payment can be tried again on the same booking', async ({ page }) => {
 	let retried = 0;
 	await page.route('**/api/public/main-hotel/bookings/ABC12345', (r) => r.fulfill({ json: { code: 'ABC12345', status: 'pending', currency: 'USD', card: 'failed', holdUntil: new Date(Date.now() + 1800_000).toISOString() } }));
