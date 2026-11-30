@@ -22,7 +22,9 @@ for (const who of [
 			const waiting = page.getByRole('heading', { name: /Refunds waiting/ });
 			const row = page.getByRole('table', { name: 'Refunds waiting' }).getByRole('row', { name: new RegExp(guest) });
 			await expect(row).toContainText('Guest unhappy with the room');
-			const stuck = await page.getByRole('region', { name: /Stuck today|Needs you now/ }).first().boundingBox();
+			// The owner has no day lists; her tiles are what follows the decisions.
+			const chores = who.id === 'O2' ? page.getByRole('list', { name: 'Today so far' }) : page.getByRole('region', { name: /Stuck today|Needs you now/ }).first();
+			const stuck = await chores.boundingBox();
 			expect((await waiting.boundingBox())!.y, 'the refund is above the day lists').toBeLessThan(stuck!.y);
 			await resetActs(page);
 			await row.getByRole('button', { name: /Approve/ }).click();

@@ -54,6 +54,8 @@ type RuleSet struct {
 	LateFeePercent    int           `json:"lateFeePercent"`
 	WaiveRoles        []access.Role `json:"waiveRoles"`
 	ReadingRoles      []access.Role `json:"readingRoles"`
+	DepositUseRoles    []access.Role `json:"depositUseRoles"` // for rent and charges on the bill
+	DepositDamageRoles []access.Role `json:"depositDamageRoles"`
 
 	Pack    string          `json:"-"` // the country pack, or "generic"
 	Changed map[string]bool `json:"-"` // by JSON name; every other value is the pack's
@@ -135,6 +137,8 @@ func (r *RuleSet) valid() error {
 		return errors.New("Choose who may waive a late fee.")
 	case !roles(r.ReadingRoles, access.Owner, access.Manager, access.Housekeeping):
 		return errors.New("Choose who may record meter readings. The front desk cannot.")
+	case !roles(r.DepositUseRoles, access.Owner, access.Manager, access.FrontDesk) || !roles(r.DepositDamageRoles, access.Owner, access.Manager, access.FrontDesk):
+		return errors.New("Choose who may use a deposit.")
 	}
 	return nil
 }

@@ -51,6 +51,9 @@ func TestUnknownCountryUsesTheGenericPackAndCanSave(t *testing.T) {
 	if !reflect.DeepEqual(v.WaiveRoles, []access.Role{access.Owner}) || !reflect.DeepEqual(v.ReadingRoles, []access.Role{access.Housekeeping, access.Manager, access.Owner}) {
 		t.Fatalf("roles: %+v", v)
 	}
+	if !reflect.DeepEqual(v.DepositUseRoles, []access.Role{access.FrontDesk, access.Manager, access.Owner}) || !reflect.DeepEqual(v.DepositDamageRoles, []access.Role{access.Manager, access.Owner}) {
+		t.Fatalf("deposit roles: %+v %+v", v.DepositUseRoles, v.DepositDamageRoles)
+	}
 	owner.Do("PUT", "/api/long-stay/rules", &w.A1, `{"graceDays":9}`).Want(t, 204)
 }
 
@@ -107,7 +110,7 @@ func TestBadLongStayRulesAreRefused(t *testing.T) {
 	for _, body := range []string{
 		`{"nope":1}`, `{"minNights":0}`, `{"maxNights":366}`, `{"maxNights":20}`, `{"graceDays":-1}`, `{"graceDays":"5"}`,
 		`{"lateFeeFlat":-1}`, `{"lateFeePercent":101}`, `{"partPeriodPrice":"free"}`, `{"lateCancelCost":"x"}`,
-		`{"waiveRoles":[]}`, `{"waiveRoles":["housekeeping"]}`, `{"readingRoles":["front_desk"]}`, `{"readingRoles":["owner","owner"]}`,
+		`{"waiveRoles":[]}`, `{"waiveRoles":["housekeeping"]}`, `{"depositUseRoles":[]}`, `{"depositDamageRoles":["housekeeping"]}`, `{"readingRoles":["front_desk"]}`, `{"readingRoles":["owner","owner"]}`,
 		`{"depositCovers":""}`,
 	} {
 		if r := owner.Do("PUT", "/api/long-stay/rules", &w.A1, body); r.Status != 400 {

@@ -92,7 +92,7 @@ func TestApplyingADepositPaysTheBillAndCannotExceedWhatIsHeld(t *testing.T) {
 	url := "/api/reservations/" + res + "/deposit/apply"
 	balance := h.deposit(res).Balance
 
-	h.desk.Do("POST", url, &h.prop, money(40000, "Broken lamp")).Want(t, 403)
+	h.desk.Do("POST", url, &h.prop, `{"amount":40000,"reason":"Broken lamp","use":"damage"}`).Want(t, 403)
 	h.mgr.Do("POST", url, &h.prop, money(40000, "")).Want(t, 400)
 	h.mgr.Do("POST", url, &h.prop, money(100001, "Rent")).Want(t, 409, "deposit_too_large")
 	h.mgr.Do("POST", url, &h.prop, money(40000, "Broken lamp")).Want(t, 201)
@@ -111,6 +111,26 @@ func TestApplyingADepositPaysTheBillAndCannotExceedWhatIsHeld(t *testing.T) {
 	pay(t, h, v.FolioID, int(v.Balance-1000))
 	h.mgr.Do("POST", url, &h.prop, money(1001, "Rent")).Want(t, 409, "deposit_too_large")
 	h.mgr.Do("POST", url, &h.prop, money(1000, "Rent")).Want(t, 201)
+}
+
+func TestWhoMayUseADepositFollowsTheLongStayRules(t *testing.T) {
+	h := newLongHotel(t)
+	res := h.stay("2026-12-01", "2026-12-31")
+	h.takeDeposit(res, "cash", 100000)
+	url := "/api/reservations/" + res + "/deposit/apply"
+	spend := func(use string) string { return `{"amount":1000,"reason":"Why","use":"` + use + `"}` }
+
+	h.desk.Do("POST", url, &h.prop, spend("bill")).Want(t, 201)
+	h.desk.Do("POST", url, &h.prop, spend("damage")).Want(t, 403)
+	h.desk.Do("POST", url, &h.prop, spend("gift")).Want(t, 400)
+	h.mgr.Do("POST", url, &h.prop, spend("damage")).Want(t, 201)
+	h.desk.Do("GET", "/api/reservations/"+res+"/folio", &h.prop, "").Want(t, 200, `"uses":["bill"]`)
+	h.mgr.Do("GET", "/api/reservations/"+res+"/folio", &h.prop, "").Want(t, 200, `"uses":["bill","damage"]`)
+
+	h.owner.Do("PUT", "/api/long-stay/rules", &h.prop, `{"depositUseRoles":["owner"],"depositDamageRoles":["owner","front_desk"]}`).Want(t, 204)
+	h.desk.Do("POST", url, &h.prop, spend("bill")).Want(t, 403)
+	h.desk.Do("POST", url, &h.prop, spend("damage")).Want(t, 201)
+	h.mgr.Do("POST", url, &h.prop, spend("damage")).Want(t, 403)
 }
 
 func TestADepositRefundAboveTheRoleLimitWaits(t *testing.T) {

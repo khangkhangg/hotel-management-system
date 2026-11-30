@@ -59,7 +59,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/reservations/{id}/folio", one(http.MethodGet, h.get, access.ReservationsView, access.PaymentsTake))
 	mux.HandleFunc("/api/reservations/{id}/written-agreement", one(http.MethodPut, h.putAgreement, access.ReservationsEdit, access.CheckIn))
 	mux.HandleFunc("/api/reservations/{id}/deposit", one(http.MethodPost, h.takeDeposit, access.PaymentsTake))
-	mux.HandleFunc("/api/reservations/{id}/deposit/apply", one(http.MethodPost, h.applyDeposit, access.RefundsApprove))
+	mux.HandleFunc("/api/reservations/{id}/deposit/apply", one(http.MethodPost, h.applyDeposit, access.PaymentsTake)) // the long stay rules narrow it by use
 	mux.HandleFunc("/api/reservations/{id}/deposit/refund", one(http.MethodPost, h.refundDeposit, access.RefundsRequest))
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/payments", one(http.MethodPost, h.addPayment, access.PaymentsTake))
@@ -253,7 +253,9 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			rs.Close()
 		}
 		out.Balance = out.Total - out.Paid + out.Refunded
-		out.LongStay, err = longView(ctx, tx, a.PropertyID, res)
+		if out.LongStay, err = longView(ctx, tx, a.PropertyID, res); err == nil && out.LongStay != nil {
+			out.LongStay.Deposit.Uses, err = depositUses(ctx, tx, a.PropertyID, a.Role)
+		}
 		return err
 	})
 	if !fail(w, err) {

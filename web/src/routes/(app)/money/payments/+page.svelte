@@ -11,6 +11,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import RefundPanel from '#lib/today/RefundPanel.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -137,10 +138,12 @@
 		load();
 	});
 
+	let opened = $state<Waiting | null>(null);
 	async function decide(r: Waiting, action: 'approve' | 'reject' | 'withdraw') {
 		message = '';
 		try {
 			await api.post(`/api/refunds/${r.id}/${action}`);
+			opened = null;
 			await load();
 		} catch (e) {
 			message = errorText(e);
@@ -210,13 +213,13 @@
 <!-- Refunds are the decision for the people who decide them, so they come first. For the desk they are only news. -->
 {#snippet refunds()}
 	<Section title={t('payments.waiting')}>
-		<DataTable flush label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id}>
+		<DataTable flush label={t('payments.waiting')} rows={data.pendingRefunds} columns={refundColumns} rowKey={(r) => r.id} onopen={canApprove ? (r) => { message = ''; opened = r; } : undefined}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
 					{#if canApprove || r.mine}
 						<span class="row-actions">
 							{#if canApprove}
-								<Button disabled={!connection.online} onclick={() => decide(r, 'approve')}>{t('payments.approve')}</Button>
+								<Button disabled={!connection.online} onclick={() => decide(r, 'approve')}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}</Button>
 								<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
 							{/if}
 							{#if r.mine}<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'withdraw')}>{t('payments.withdraw')}</Button>{/if}
@@ -231,6 +234,9 @@
 	</Section>
 {/snippet}
 {#if loaded && canApprove}{@render refunds()}{/if}
+{#if opened}
+	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action) => decide(opened!, action)} />
+{/if}
 <LoadState {loaded} {message} what={t('payments.title')} onretry={load} />
 
 {#if loaded}<div class="tiles">

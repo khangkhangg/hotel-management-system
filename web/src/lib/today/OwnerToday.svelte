@@ -16,12 +16,13 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import NeedsYou from './NeedsYou.svelte';
 	import NightBars from './NightBars.svelte';
+	import RefundsWaiting from './RefundsWaiting.svelte';
 	import { buildToday } from './today.ts';
 	import { channelRow, ownerView, safeChanges, type ChannelStatus } from './roles.ts';
 	import WorkingToday from './WorkingToday.svelte';
 
 	// The owner decides and is informed (docs/personas.md): decisions first, the desk as one line, the next 14 nights, who works.
-	// A refund and a price change open in a panel here, so the owner decides without leaving Today.
+	// Refunds and price changes are decided here, so the owner does not leave Today.
 	let { today }: { today: string } = $props();
 
 	let now = $state<Now | null>(null);
@@ -36,7 +37,9 @@
 	const yearAgo = $derived(addDays(today, -364));
 	let loaded = $state(false);
 	let message = $state('');
-	let panel = $state<{ kind: 'refund'; item: Item } | { kind: 'price'; s: Suggestion } | null>(null);
+	let panel = $state<{ s: Suggestion } | null>(null);
+	let refunds = $state(0);
+	let refundsLoaded = $state(false);
 	let busy = $state(false);
 
 	async function load() {
@@ -68,7 +71,8 @@
 	const exceptionItems = $derived<Item[]>(
 		exceptions.map((s) => ({ kind: 'price_exception', id: `${s.ratePlanId}|${s.date}`, subject: `${s.roomType}, ${formatDay(s.date)}`, role: 'owner', waitingMinutes: 0, pastTarget: false, money: null, owner: null, suggested: null }))
 	);
-	const needs = $derived([...view.needs, ...(channelRow(channel) ? [channelRow(channel)!] : []), ...exceptionItems]);
+	// Refunds have their own list, which has every waiting one, not only those sent up to the owner.
+	const needs = $derived([...view.needs.filter((i) => i.kind !== 'refund'), ...(channelRow(channel) ? [channelRow(channel)!] : []), ...exceptionItems]);
 	const nights = $derived(nightlyOccupancy(calendar.stays, calendar.rooms.length, rangeDays(today, 14)));
 	const tonight = $derived(nights[0]);
 	const lastNight = $derived(nightlyOccupancy(calendar.stays, calendar.rooms.length, [addDays(today, -1)])[0]);
@@ -80,32 +84,15 @@
 	const change = $derived(month?.before?.revenue ? Math.round((month.now.revenue / month.before.revenue - 1) * 100) : null);
 
 	function pick(i: Item) {
-		if (i.kind === 'refund') panel = { kind: 'refund', item: i };
-		else if (i.kind === 'price_exception') {
-			const s = exceptions.find((x) => `${x.ratePlanId}|${x.date}` === i.id);
-			if (!s) return false;
-			panel = { kind: 'price', s };
-		} else return false;
+		if (i.kind !== 'price_exception') return false;
+		const found = exceptions.find((x) => `${x.ratePlanId}|${x.date}` === i.id);
+		if (!found) return false;
+		panel = { s: found };
 		return true;
 	}
 
-	async function decide(action: 'approve' | 'reject') {
-		if (panel?.kind !== 'refund') return;
-		busy = true;
-		try {
-			await api.post(`/api/refunds/${panel.item.id}/${action}`, {});
-			toasts.show(t(action === 'approve' ? 'today.refundApproved' : 'today.refundRejected'));
-			panel = null;
-			await load();
-		} catch (e) {
-			message = errorText(e);
-		} finally {
-			busy = false;
-		}
-	}
-
 	async function apply() {
-		if (panel?.kind !== 'price') return;
+		if (!panel) return;
 		const { s } = panel;
 		busy = true;
 		try {
@@ -129,7 +116,8 @@
 			{#snippet action()}<Button href="/setup">{t('today.setupAction')}</Button>{/snippet}
 		</EmptyState>
 	{/if}
-	<NeedsYou items={needs} onpick={pick} />
+	<div class="waiting" data-block={refunds ? 'needs' : undefined}><RefundsWaiting onchange={load} bind:count={refunds} bind:loaded={refundsLoaded} /></div>
+	{#if needs.length || (refundsLoaded && !refunds)}<NeedsYou items={needs} onpick={pick} />{/if}
 	{#if view.desk.waiting > 0}
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>
 	{/if}
@@ -148,18 +136,7 @@
 	<WorkingToday {now} />
 {/if}
 
-{#if panel?.kind === 'refund'}
-	<SidePanel title={t('today.refundTitle', { guest: panel.item.subject })} open onclose={() => (panel = null)}>
-		<dl class="facts">
-			<dt>{t('panel.amount')}</dt><dd>{formatMoney(panel.item.money ?? 0, session.currency)}</dd>
-			<dt>{t('payments.reason')}</dt><dd>{(panel.item as Item & { detail?: string }).detail}</dd>
-		</dl>
-		{#snippet actions()}
-			<Button variant="secondary" disabled={busy} onclick={() => decide('reject')}>{t('payments.reject')}</Button>
-			<Button disabled={busy} onclick={() => decide('approve')}>{t('payments.approve')}</Button>
-		{/snippet}
-	</SidePanel>
-{:else if panel?.kind === 'price'}
+{#if panel}
 	{@const price = panel.s.price}
 	<SidePanel title={t('today.priceTitle', { what: panel.s.roomType })} open onclose={() => (panel = null)}>
 		<p>{t('today.rev.whyMove', { now: formatMoney(panel.s.current, session.currency), next: formatMoney(panel.s.price, session.currency) })}</p>
@@ -177,11 +154,10 @@
 
 <style>
 	.line { margin: 0; }
+	.waiting:empty { display: none; }
 	.muted { color: var(--color-text-muted); font: var(--font-caption); }
 	.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-related, var(--space-3)); }
 	.tiles li { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
 	.tiles strong { font: var(--font-title); }
 	.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
-	dl.facts { grid-template-columns: auto 1fr; }
-	dd { margin: 0; }
 </style>

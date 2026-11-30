@@ -8,11 +8,14 @@
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import RefundPanel from './RefundPanel.svelte';
 
 	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string };
 
 	// The refunds that wait for a decision, decided in one click where the manager or owner already is.
-	let { onchange, loaded = $bindable(false) }: { onchange?: () => void; loaded?: boolean } = $props();
+	let { onchange, loaded = $bindable(false), count = $bindable(0) }: { onchange?: () => void; loaded?: boolean; count?: number } = $props();
+	let opened = $state<Waiting | null>(null);
 	let waiting = $state<Waiting[]>([]);
 	let message = $state('');
 
@@ -22,6 +25,7 @@
 		} catch {
 			waiting = []; // the Payments screen shows the error; here the block stays out of the way
 		}
+		count = waiting.length;
 		loaded = true;
 	}
 
@@ -29,6 +33,8 @@
 		message = '';
 		try {
 			await api.post(`/api/refunds/${r.id}/${action}`);
+			toasts.show(t(action === 'approve' ? 'today.refundApproved' : 'today.refundRejected'));
+			opened = null;
 			await load();
 			onchange?.();
 		} catch (e) {
@@ -52,12 +58,12 @@
 
 {#if waiting.length}
 	<Section title={`${t('payments.waiting')} (${waiting.length})`}>
-		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-		<DataTable flush label={t('payments.waiting')} rows={waiting} {columns} rowKey={(r) => r.id}>
+		{#if message && !opened}<p class="notice danger" role="alert">{message}</p>{/if}
+		<DataTable flush label={t('payments.waiting')} rows={waiting} {columns} rowKey={(r) => r.id} onopen={(r) => { message = ''; opened = r; }}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
 					<span class="row-actions">
-						<Button onclick={() => decide(r, 'approve')}>{t('payments.approve')}<span class="visually-hidden"> {r.guestName}</span></Button>
+						<Button onclick={() => decide(r, 'approve')}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}<span class="visually-hidden"> {r.guestName}</span></Button>
 						<Button variant="secondary" onclick={() => decide(r, 'reject')}>{t('payments.reject')}<span class="visually-hidden"> {r.guestName}</span></Button>
 					</span>
 				{:else}
@@ -66,4 +72,8 @@
 			{/snippet}
 		</DataTable>
 	</Section>
+{/if}
+
+{#if opened}
+	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action) => decide(opened!, action)} />
 {/if}

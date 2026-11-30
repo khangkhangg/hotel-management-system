@@ -4,13 +4,15 @@
       "minNights": 28, "maxNights": 365, "noticeDays": 30, "partPeriodPrice": "per_30", "billDaysBefore": 7,
       "freeCancelDays": 7, "lateCancelCost": "first_month", "depositReturnDays": 7, "depositCovers": "Unpaid bills and damage", "bankHoldDays": 3,
       "graceDays": 5, "lateFeeFlat": 0, "lateFeePercent": 0,
-      "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"]
+      "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"],
+      "depositUseRoles": ["front_desk", "manager", "owner"], "depositDamageRoles": ["manager", "owner"]
     },
     "US": {
       "minNights": 28, "maxNights": 365, "noticeDays": 30, "partPeriodPrice": "per_30", "billDaysBefore": 7,
       "freeCancelDays": 7, "lateCancelCost": "first_month", "depositReturnDays": 7, "depositCovers": "Unpaid bills and damage", "bankHoldDays": 3,
       "graceDays": 5, "lateFeeFlat": 2500, "lateFeePercent": 0,
-      "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"]
+      "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"],
+      "depositUseRoles": ["front_desk", "manager", "owner"], "depositDamageRoles": ["manager", "owner"]
     }
   },
   "planDefaults": {
