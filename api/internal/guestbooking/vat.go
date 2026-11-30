@@ -83,17 +83,17 @@ func (h *handler) putContact(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in struct{ Phone, Email string }
+	var in struct{ Phone, Email, CheckIn string }
 	if !readJSON(w, r, &in) {
 		return
 	}
 	in.Phone, in.Email = strings.TrimSpace(in.Phone), strings.TrimSpace(in.Email)
-	if m, err := netmail.ParseAddress(in.Email); (in.Email != "" && (err != nil || m.Address != in.Email)) || len(in.Email) > 200 || len(in.Phone) > 50 {
+	if m, err := netmail.ParseAddress(in.Email); (in.Email != "" && (err != nil || m.Address != in.Email)) || len(in.Email) > 200 || len(in.Phone) > 50 || !checkInOK.MatchString(in.CheckIn) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the phone and email and try again.")
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `update property set contact_phone = $2, contact_email = $3 where id = $1`, a.PropertyID, in.Phone, in.Email); err != nil {
+		if _, err := tx.Exec(r.Context(), `update property set contact_phone = $2, contact_email = $3, check_in_time = $4 where id = $1`, a.PropertyID, in.Phone, in.Email, in.CheckIn); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "public_contact.updated", TargetType: "property", TargetID: a.PropertyID})

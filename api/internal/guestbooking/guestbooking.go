@@ -79,8 +79,12 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 			return httpx.Methods(map[string]http.HandlerFunc{method: f})
 		}
 		mux.HandleFunc("/api/payment-types", owner(h.listTypes, http.MethodGet))
-		mux.HandleFunc("/api/vat-periods", owner(h.putVat, http.MethodPut))
-		mux.HandleFunc("/api/public-contact", owner(h.putContact, http.MethodPut))
+		ownerRW := func(get, put http.HandlerFunc) http.HandlerFunc {
+			guard := access.Require(d, access.PaymentsConfigure)
+			return httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(guard(get)), http.MethodPut: httpx.Wrap(guard(put))})
+		}
+		mux.HandleFunc("/api/vat-periods", ownerRW(h.getVat, h.putVat))
+		mux.HandleFunc("/api/public-contact", ownerRW(h.getContact, h.putContact))
 		mux.HandleFunc("/api/payment-types/{kind}", owner(h.putType, http.MethodPut))
 		mux.HandleFunc("/api/public", public(h.slugs, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}", public(h.info, http.MethodGet))
@@ -271,13 +275,14 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Site          siteprofile.Public `json:"site"`
 		Reviews       reviewsOut         `json:"reviews"`
 		Legal         legalOut           `json:"legal"`
+		CheckIn       string             `json:"checkIn"`
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email); err != nil {
+		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email, check_in_time from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email, &out.CheckIn); err != nil {
 			return err
 		}
 		var err error

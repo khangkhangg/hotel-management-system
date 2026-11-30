@@ -697,3 +697,26 @@ func TestTheOwnerSetsTheContactTheFooterShows(t *testing.T) {
 	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":""}`).Want(t, 204)
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
 }
+
+func TestThePublicPageMarksTextAMachineWrote(t *testing.T) {
+	h := newHotel(t, 1)
+	h.owner.Do("PUT", "/api/site/texts/fr/description", h.prop, `{"body":"Un hotel calme."}`).Want(t, 204)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `insert into property_text (organization_id, property_id, locale, field, body, auto) values ($1, $2, 'es', 'description', 'Un hotel tranquilo.', true)`, h.w.OrgA, h.w.A1)
+		return err
+	}))
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"auto":{"es":["description"]}`)
+}
+
+func TestTheOwnerCanReadBackTheGuestPageDetailsAndSetCheckInTime(t *testing.T) {
+	h := newHotel(t, 1)
+	h.owner.Do("GET", "/api/vat-periods", h.prop, "").Want(t, 200, `"periods":[]`)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"checkIn":""`)
+	h.mgr.Do("GET", "/api/public-contact", h.prop, "").Want(t, 403)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"","email":"","checkIn":"25:00"}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"+84 28","email":"","checkIn":"14:00"}`).Want(t, 204)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"checkIn":"14:00"`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"checkIn":"14:00"`)
+	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]}`).Want(t, 204)
+	h.owner.Do("GET", "/api/vat-periods", h.prop, "").Want(t, 200, `{"from":"2027-02-05","to":"2027-02-09","percent":10}`)
+}
