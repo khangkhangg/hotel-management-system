@@ -13,6 +13,16 @@
       "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"]
     }
   },
+  "planDefaults": {
+    "generic": {
+      "all_in": {"model": "all_in", "depositMonths": 1, "cleanEveryDays": 7},
+      "mini_apartment": {"model": "mini_apartment", "depositMonths": 1}
+    },
+    "US": {
+      "all_in": {"model": "all_in", "deposit": 50000, "cleaningFee": 6000, "cleanEveryDays": 7},
+      "mini_apartment": {"model": "mini_apartment", "depositMonths": 1, "cleanVisitPrice": 1500}
+    }
+  },
   "taxRules": [
     {"id": "us-texas", "country": "US", "region": "Texas", "taxName": "Hotel occupancy tax", "threshold": 30, "unit": "nights", "effect": "exempt", "agreement": true, "refund": false, "source": "Texas Comptroller, publication 96-224", "note": "A written notice starts the exemption on the notice date. The tax name is an example."},
     {"id": "us-washington", "country": "US", "region": "Washington", "taxName": "State and local lodging tax", "threshold": 30, "unit": "nights", "effect": "exempt", "agreement": true, "refund": false, "source": "WAC 458-20-166", "note": "A contract made before the stay waives the tax from day 1. The tax name is an example."},

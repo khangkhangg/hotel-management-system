@@ -13,6 +13,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/rooms"
 )
 
@@ -99,7 +100,21 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 		}
 	}
 
-	priced, total, err := rooms.Price(ctx, tx, planID, from, to, adults, children)
+	long, err := longstay.Booked(ctx, tx, id)
+	if err != nil {
+		return Rescheduled{}, err
+	}
+	var priced []rooms.Night
+	var total int64
+	switch {
+	case long == nil:
+		priced, total, err = rooms.Price(ctx, tx, planID, from, to, adults, children)
+	case nights < long.MinNights || nights > long.MaxNights:
+		err = rooms.LengthError{Min: long.MinNights, Max: long.MaxNights}
+	default:
+		// The booked rent prices every night again, so each period still adds up to it.
+		priced, total = rooms.LongStayNights(long.MonthlyRent, from, to, long.PartPeriod)
+	}
 	if err != nil {
 		return Rescheduled{}, err
 	}
@@ -154,7 +169,7 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 	}
 	total = 0
 	for i, n := range priced {
-		if p, ok := held[n.Date.Format(day)]; ok {
+		if p, ok := held[n.Date.Format(day)]; ok && long == nil {
 			priced[i].Price = p
 		}
 		total += priced[i].Price

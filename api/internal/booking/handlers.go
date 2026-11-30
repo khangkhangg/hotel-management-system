@@ -66,6 +66,7 @@ func property(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 
 // fail maps an error to its answer; it returns false when err is nil.
 func fail(w http.ResponseWriter, err error) bool {
+	var length rooms.LengthError
 	switch {
 	case err == nil:
 		return false
@@ -73,6 +74,12 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "sold_out", "There is no room left on one of those nights.")
 	case errors.Is(err, ErrTooFar):
 		bad(w, "too_far_ahead", fmt.Sprintf("Rooms can be booked up to %d days ahead. Choose earlier dates.", rooms.InventoryDays))
+	case errors.As(err, &length):
+		bad(w, "long_stay_length", length.Error())
+	case errors.Is(err, ErrLongStayRooms):
+		bad(w, "long_stay_one_room", "A long stay is one room per booking.")
+	case errors.Is(err, ErrLongStayMove):
+		httpx.Error(w, http.StatusConflict, "long_stay_move", "A long stay moves only to a long stay plan, and a nightly stay cannot move onto one.")
 	case errors.Is(err, ErrStayRule):
 		bad(w, "stay_rule", "That stay breaks a rule on the rate: a closed night, a minimum stay, or no arrival or departure that day.")
 	case errors.Is(err, ErrPast):

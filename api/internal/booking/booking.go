@@ -14,6 +14,7 @@ import (
 
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/promo"
 	"hotelpms/api/internal/rooms"
 )
@@ -27,6 +28,8 @@ var (
 	ErrAlreadyCancelled = errors.New("booking: already cancelled")
 	ErrCannotCancel     = errors.New("booking: this booking cannot be cancelled now")
 	ErrTooFar           = errors.New("booking: the stay ends past the inventory window")
+	ErrLongStayRooms    = errors.New("booking: a long stay is one room")
+	ErrLongStayMove     = errors.New("booking: a stay cannot change between long stay and nightly")
 )
 
 // MaxNights is the longest stay the desk and the channels can quote, book or reschedule.
@@ -157,6 +160,11 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 		if err := tx.QueryRow(ctx, `select 1 from rate_plan where id = $1 and room_type_id = $2 and property_id = $3`, r.RatePlanID, r.RoomTypeID, propertyID).Scan(&one); err != nil {
 			return Reservation{}, ErrNotFound
 		}
+		if long, err := longstay.IsPlan(ctx, tx, r.RatePlanID); err != nil {
+			return Reservation{}, err
+		} else if long && len(in.Rooms) > 1 {
+			return Reservation{}, ErrLongStayRooms
+		}
 		if s.nights, s.total, err = rooms.Price(ctx, tx, r.RatePlanID, s.from, s.to, r.Adults, r.Children); err != nil {
 			return Reservation{}, err
 		}
@@ -219,6 +227,10 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 			return Reservation{}, err
 		}
 		break
+	}
+	// A long stay is the only room, and a nightly plan copies nothing.
+	if err := longstay.Book(ctx, tx, propertyID, res.ID, stays[0].req.RatePlanID); err != nil {
+		return Reservation{}, err
 	}
 	for _, s := range stays {
 		roomID := ids.New()

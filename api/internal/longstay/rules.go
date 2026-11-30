@@ -26,6 +26,8 @@ var packsJSON []byte
 var seed = func() (s struct {
 	Packs    map[string]json.RawMessage `json:"packs"`
 	TaxRules []TaxRule                  `json:"taxRules"`
+	// What a new plan starts with, by pack and fee model.
+	PlanDefaults map[string]map[string]PlanTerms `json:"planDefaults"`
 }) {
 	if err := json.Unmarshal(packsJSON, &s); err != nil {
 		panic(err)

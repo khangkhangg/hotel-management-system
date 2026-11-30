@@ -22,7 +22,7 @@ import (
 
 type handler struct{ httpx.Deps }
 
-// Mount adds the long stay settings routes. Only the owner and the manager reach them.
+// Mount adds the long stay routes. The settings are the owner's and manager's, the plans are for whoever edits rates.
 func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h := &handler{d}
 	route := func(methods map[string]http.HandlerFunc) http.HandlerFunc {
@@ -31,6 +31,8 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 		}
 		return httpx.Methods(methods)
 	}
+	plans := func(fn http.HandlerFunc) http.HandlerFunc { return httpx.Wrap(access.Require(d, access.RatesEdit)(fn)) }
+	mux.HandleFunc("/api/long-stay-plans/{ratePlanId}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: plans(h.getPlan), http.MethodPut: plans(h.putPlan)}))
 	mux.HandleFunc("/api/long-stay/rules", route(map[string]http.HandlerFunc{http.MethodGet: h.getRules, http.MethodPut: h.putRules}))
 	mux.HandleFunc("/api/long-stay/tax-rules", route(map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.saveTax}))
 	mux.HandleFunc("/api/long-stay/tax-rules/{id}", route(map[string]http.HandlerFunc{http.MethodPut: h.saveTax}))

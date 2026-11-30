@@ -16,6 +16,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 )
 
 type handler struct{ httpx.Deps }
@@ -349,22 +350,38 @@ func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 		FreeCancelUntilDays *int      `json:"freeCancelUntilDays"`
 		LateCancelPenalty   string    `json:"lateCancelPenalty"`
 		MealPlan            string    `json:"mealPlan"`
+		// Only long stay plans have a monthly rent, and with it the hotel rules their row shows.
+		MonthlyRent    *int64 `json:"monthlyRent,omitempty"`
+		MinNights      int    `json:"minNights,omitempty"`
+		MaxNights      int    `json:"maxNights,omitempty"`
+		FreeCancelDays int    `json:"freeCancelDays,omitempty"`
+		LateCancelCost string `json:"lateCancelCost,omitempty"`
 	}
 	out := []row{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select id, room_type_id, name, free_cancel_until_days, late_cancel_penalty, meal_plan from rate_plan where property_id = $1 order by name`, a.PropertyID)
+		rows, err := tx.Query(r.Context(), `select p.id, p.room_type_id, p.name, p.free_cancel_until_days, p.late_cancel_penalty, p.meal_plan, l.monthly_rent
+			from rate_plan p left join long_stay_plan l on l.rate_plan_id = p.id where p.property_id = $1 order by l.monthly_rent is not null, p.name`, a.PropertyID)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var x row
-			if err := rows.Scan(&x.ID, &x.RoomTypeID, &x.Name, &x.FreeCancelUntilDays, &x.LateCancelPenalty, &x.MealPlan); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomTypeID, &x.Name, &x.FreeCancelUntilDays, &x.LateCancelPenalty, &x.MealPlan, &x.MonthlyRent); err != nil {
 				return err
 			}
 			out = append(out, x)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		rules, err := longstay.Rules(r.Context(), tx, a.PropertyID)
+		for i := range out {
+			if out[i].MonthlyRent != nil {
+				out[i].MinNights, out[i].MaxNights, out[i].FreeCancelDays, out[i].LateCancelCost = rules.MinNights, rules.MaxNights, rules.FreeCancelDays, rules.LateCancelCost
+			}
+		}
+		return err
 	})
 	finish(w, err, func() { httpx.JSON(w, http.StatusOK, out) })
 }
