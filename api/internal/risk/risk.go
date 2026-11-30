@@ -23,6 +23,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/mail"
 )
 
 // Signals are what is known about a booking when it is made.
@@ -152,15 +153,18 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 }
 
 type queued struct {
-	ReservationID uuid.UUID `json:"reservationId"`
-	Code          string    `json:"code"`
-	Guest         string    `json:"guest"`
-	Score         int       `json:"score"`
-	Level         string    `json:"level"`
-	Reasons       []Reason  `json:"reasons"`
-	Status        string    `json:"status"`
-	CreatedAt     time.Time `json:"createdAt"`
+	ReservationID uuid.UUID  `json:"reservationId"`
+	Code          string     `json:"code"`
+	Guest         string     `json:"guest"`
+	Score         int        `json:"score"`
+	Level         string     `json:"level"`
+	Reasons       []Reason   `json:"reasons"`
+	Status        string     `json:"status"`
+	CreatedAt     time.Time  `json:"createdAt"`
 	AskedAt       *time.Time `json:"askedAt"`
+	Channel       string     `json:"channel"` // where the booking came from
+	Total         int64      `json:"total"`   // in minor units
+	Currency      string     `json:"currency"`
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
@@ -171,7 +175,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	all := r.URL.Query().Get("all") == "1"
 	out := []queued{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select b.reservation_id, r.code, g.name, b.score, b.level, b.reasons, b.status, b.created_at, b.asked_at
+		rows, err := tx.Query(r.Context(), `select b.reservation_id, r.code, g.name, b.score, b.level, b.reasons, b.status, b.created_at, b.asked_at, r.source_channel, r.total, r.currency
 			from booking_risk b join reservation r on r.id = b.reservation_id join guest g on g.id = r.guest_id
 			where b.property_id = $1 and ($2 or b.status = 'review') order by b.created_at desc limit 200`, a.PropertyID, all)
 		if err != nil {
@@ -181,7 +185,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var q queued
 			var reasons []byte
-			if err := rows.Scan(&q.ReservationID, &q.Code, &q.Guest, &q.Score, &q.Level, &reasons, &q.Status, &q.CreatedAt, &q.AskedAt); err != nil {
+			if err := rows.Scan(&q.ReservationID, &q.Code, &q.Guest, &q.Score, &q.Level, &reasons, &q.Status, &q.CreatedAt, &q.AskedAt, &q.Channel, &q.Total, &q.Currency); err != nil {
 				return err
 			}
 			if err := json.Unmarshal(reasons, &q.Reasons); err != nil {
@@ -255,8 +259,10 @@ func (h *handler) ask(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := uuid.Parse(r.PathValue("id"))
 	var in struct {
-		Text string `json:"text"`
+		Text  string `json:"text"`
+		Email bool   `json:"email"` // also send it to the guest's email address
 	}
+	var to, code string
 	if err != nil {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 		return
@@ -282,6 +288,11 @@ func (h *handler) ask(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `insert into guest_message (id, organization_id, property_id, reservation_id, sender, body, created_at) values ($1, $2, $3, $4, 'staff', $5, $6)`, ids.New(), a.OrgID, a.PropertyID, id, strings.TrimSpace(in.Text), now); err != nil {
 			return err
 		}
+		if in.Email {
+			if err := tx.QueryRow(r.Context(), `select g.email, r.code from reservation r join guest g on g.id = r.guest_id where r.id = $1`, id).Scan(&to, &code); err != nil {
+				return err
+			}
+		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "booking_risk.ask", TargetType: "reservation", TargetID: id})
 	})
 	switch {
@@ -292,6 +303,9 @@ func (h *handler) ask(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		httpx.InternalError(w, err)
 	default:
+		if to != "" {
+			_ = h.Mail.Send(r.Context(), mail.Message{To: to, Subject: "Please confirm your booking " + code, Text: strings.TrimSpace(in.Text)})
+		}
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
