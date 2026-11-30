@@ -26,7 +26,7 @@ test('H1 and H2: the next room is on top of My rooms, and one Start and one Mark
 		await resetActs(page);
 		await first.getByRole('button', { name: 'Start' }).click();
 		await first.getByRole('button', { name: 'Mark clean' }).click();
-		await expect(first.getByText('Done')).toBeVisible();
+		await expect(page.getByRole('list', { name: /^Done today/ })).toContainText(room.number);
 		await expectWithin(page, 2, 'H2');
 		await expectCleanScreen(page, 'H2');
 	} finally {
