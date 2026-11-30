@@ -12,6 +12,7 @@ import (
 
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/rooms"
@@ -191,6 +192,11 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 	}
 	if _, err := tx.Exec(ctx, `update reservation set total = total - $2 + $3 where id = $1`, id, before, total); err != nil {
 		return Rescheduled{}, err
+	}
+	if long != nil {
+		if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, id, now); err != nil {
+			return Rescheduled{}, err
+		}
 	}
 	err = record(ctx, tx, orgID, audit.Entry{Action: "reservation.rescheduled", TargetType: "reservation", TargetID: id, TargetLabel: code,
 		Before: map[string]any{"from": oldFrom.Format(day), "to": oldTo.Format(day), "total": before},

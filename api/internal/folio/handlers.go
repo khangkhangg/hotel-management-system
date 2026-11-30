@@ -57,6 +57,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 		return route(map[string]http.HandlerFunc{method: f}, map[string][]access.Permission{method: ps})
 	}
 	mux.HandleFunc("/api/reservations/{id}/folio", one(http.MethodGet, h.get, access.ReservationsView, access.PaymentsTake))
+	mux.HandleFunc("/api/reservations/{id}/written-agreement", one(http.MethodPut, h.putAgreement, access.ReservationsEdit, access.CheckIn))
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/payments", one(http.MethodPost, h.addPayment, access.PaymentsTake))
 	mux.HandleFunc("/api/payments/{id}/refunds", one(http.MethodPost, h.refund, access.RefundsRequest))
@@ -142,6 +143,8 @@ type lineOut struct {
 	UnitPrice   int64     `json:"unitPrice"`
 	Amount      int64     `json:"amount"`
 	TaxIncluded int64     `json:"taxIncluded"`
+	// The long stay month the line belongs to.
+	PeriodID *uuid.UUID `json:"periodId,omitempty"`
 }
 
 type refundOut struct {
@@ -172,6 +175,7 @@ type viewOut struct {
 	Paid     int64        `json:"paid"`
 	Refunded int64        `json:"refunded"`
 	Balance  int64        `json:"balance"`
+	LongStay *longOut     `json:"longStay,omitempty"`
 }
 
 // get returns the folio. The total is always the sum of its lines; nothing here is stored as a total.
@@ -191,13 +195,13 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		if out.FolioID, out.Currency, err = Ensure(ctx, tx, a.OrgID, a.PropertyID, res, h.Clock()); err != nil {
 			return err
 		}
-		lines, err := tx.Query(ctx, `select id, kind, description, quantity, unit_price, quantity * unit_price, tax_included from folio_line where folio_id = $1 order by auto desc, night nulls last, created_at, id`, out.FolioID)
+		lines, err := tx.Query(ctx, `select id, kind, description, quantity, unit_price, quantity * unit_price, tax_included, billing_period_id from folio_line where folio_id = $1 order by auto desc, night nulls last, created_at, id`, out.FolioID)
 		if err != nil {
 			return err
 		}
 		for lines.Next() {
 			var l lineOut
-			if err := lines.Scan(&l.ID, &l.Kind, &l.Description, &l.Quantity, &l.UnitPrice, &l.Amount, &l.TaxIncluded); err != nil {
+			if err := lines.Scan(&l.ID, &l.Kind, &l.Description, &l.Quantity, &l.UnitPrice, &l.Amount, &l.TaxIncluded, &l.PeriodID); err != nil {
 				lines.Close()
 				return err
 			}
@@ -244,10 +248,41 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			rs.Close()
 		}
 		out.Balance = out.Total - out.Paid + out.Refunded
-		return nil
+		out.LongStay, err = longView(ctx, tx, a.PropertyID, res)
+		return err
 	})
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusOK, out)
+	}
+}
+
+func (h *handler) putAgreement(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ On *string }
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	var on *time.Time
+	if in.On != nil {
+		d, err := parseDay(*in.On)
+		if err != nil {
+			bad(w, "Give the day the agreement was filed.")
+			return
+		}
+		on = &d
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		return SetAgreement(r.Context(), tx, a.OrgID, a.PropertyID, id, on, h.Clock())
+	})
+	if !fail(w, err) {
+		w.WriteHeader(http.StatusNoContent)
 	}
 }
 

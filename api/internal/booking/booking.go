@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/promo"
@@ -244,6 +245,14 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 			if _, err := tx.Exec(ctx, `insert into reservation_night (reservation_room_id, date, organization_id, price) values ($1, $2, $3, $4)`, roomID, n.Date, orgID, n.Price); err != nil {
 				return Reservation{}, err
 			}
+		}
+	}
+	// A long stay's months exist from the booking on.
+	if long, err := longstay.Booked(ctx, tx, res.ID); err != nil {
+		return Reservation{}, err
+	} else if long != nil {
+		if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, res.ID, now); err != nil {
+			return Reservation{}, err
 		}
 	}
 	return res, record(ctx, tx, orgID, audit.Entry{Action: "reservation.created", TargetType: "reservation", TargetID: res.ID, TargetLabel: res.Code,

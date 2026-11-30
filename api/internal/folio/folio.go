@@ -70,10 +70,18 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 			return nil
 		}
 	}
-	if _, err := tx.Exec(ctx, `delete from folio_line where folio_id = $1 and auto`, folioID); err != nil {
+	// shortcut: cancelling drops an issued month's lines too, the long stay cancel rule (slice 9) replaces this.
+	drop := func() error {
+		_, err := tx.Exec(ctx, `delete from folio_line where folio_id = $1 and auto`, folioID)
 		return err
 	}
 	if status == "cancelled" || status == "no_show" {
+		if err := drop(); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update billing_period set status = 'void' where reservation_id = $1 and status <> 'issued'`, reservationID); err != nil {
+			return err
+		}
 		return penaltyLines(ctx, tx, orgID, folioID, reservationID, status, cancelledAt, now)
 	}
 	rows, err := tx.Query(ctx, `select name, (percent * 100)::bigint, inclusive from tax_rule where property_id = $1 and applies_to in ('all', 'room') order by name`, propertyID)
@@ -95,6 +103,17 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	long, longNights, err := loadLong(ctx, tx, propertyID, reservationID, rules)
+	if err != nil {
+		return err
+	}
+	if long != nil {
+		return syncLong(ctx, tx, orgID, folioID, reservationID, long, longNights, now)
+	}
+	if err := drop(); err != nil {
 		return err
 	}
 
