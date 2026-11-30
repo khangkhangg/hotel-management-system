@@ -315,10 +315,13 @@
 		gap: var(--space-2);
 	}
 	.langs li {
-		display: grid;
-		grid-template-columns: 1fr auto auto;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--gap-related);
+	}
+	.lang {
+		flex: 1 1 0;
 	}
 	.chips {
 		list-style: none;
