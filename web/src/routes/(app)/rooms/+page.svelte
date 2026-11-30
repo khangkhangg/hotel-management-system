@@ -407,7 +407,7 @@
 {/snippet}
 
 {#if loaded && rooms.length === 0}
-	<EmptyState title={t('rooms.emptyTitle')} text={t('rooms.empty')}>
+	<EmptyState title={t('rooms.emptyTitle')} text={t(canSetUp ? 'rooms.empty' : 'rooms.emptyReadOnly')}>
 		{#snippet action()}{#if canSetUp}<Button onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
 	</EmptyState>
 {:else if loaded && byPerson}
@@ -712,7 +712,8 @@
 			justify-content: flex-end;
 			inline-size: auto;
 		}
-		.actions :global(.button.button) {
+		/* the same specificity as the phone rule above, or its flex: 1 stretches every button to the widest */
+		.actions :global(.button.button:not(.menu .button)) {
 			flex: none;
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);

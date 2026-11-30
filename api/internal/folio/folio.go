@@ -28,6 +28,9 @@ var (
 // DefaultFrontDeskRefundLimit is what a front desk user may refund without approval until the owner sets another amount.
 const DefaultFrontDeskRefundLimit int64 = 5000
 
+// MaxQuantity leaves room for a per-person-night extra on a stay of years.
+const MaxQuantity = 100_000
+
 type taxRule struct {
 	name      string
 	p100      int64 // the percent in hundredths, so 10 percent is 1000
@@ -73,8 +76,10 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 	}
 	// shortcut: cancelling drops an issued month's lines too, the long stay cancel rule (slice 9) replaces this.
 	drop := func() error {
-		_, err := tx.Exec(ctx, `delete from folio_line where folio_id = $1 and auto`, folioID)
-		return err
+		if _, err := tx.Exec(ctx, `delete from folio_line where folio_id = $1 and auto`, folioID); err != nil {
+			return err
+		}
+		return syncExtraTax(ctx, tx, orgID, propertyID, folioID, reservationID, now)
 	}
 	if status == "cancelled" || status == "no_show" {
 		if err := drop(); err != nil {
@@ -85,25 +90,8 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 		}
 		return penaltyLines(ctx, tx, orgID, folioID, reservationID, status, cancelledAt, now)
 	}
-	rows, err := tx.Query(ctx, `select name, (percent * 100)::bigint, inclusive from tax_rule where property_id = $1 and applies_to in ('all', 'room') order by name`, propertyID)
+	rules, inclusiveP100, err := taxRules(ctx, tx, propertyID, "all", "room")
 	if err != nil {
-		return err
-	}
-	var rules []taxRule
-	var inclusiveP100 int64
-	for rows.Next() {
-		var r taxRule
-		if err := rows.Scan(&r.name, &r.p100, &r.inclusive); err != nil {
-			rows.Close()
-			return err
-		}
-		if r.inclusive {
-			inclusiveP100 += r.p100
-		}
-		rules = append(rules, r)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return err
 	}
 
@@ -112,7 +100,10 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 		return err
 	}
 	if long != nil {
-		return syncLong(ctx, tx, orgID, folioID, reservationID, long, longNights, now)
+		if err := syncLong(ctx, tx, orgID, folioID, reservationID, long, longNights, now); err != nil {
+			return err
+		}
+		return syncExtraTax(ctx, tx, orgID, propertyID, folioID, reservationID, now)
 	}
 	if err := drop(); err != nil {
 		return err
@@ -171,6 +162,69 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 	return nil
 }
 
+func taxRules(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, appliesTo ...string) (rules []taxRule, inclusiveP100 int64, err error) {
+	rows, err := tx.Query(ctx, `select name, (percent * 100)::bigint, inclusive from tax_rule where property_id = $1 and applies_to = any($2) order by name`, propertyID, appliesTo)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var r taxRule
+		if err := rows.Scan(&r.name, &r.p100, &r.inclusive); err != nil {
+			return nil, 0, err
+		}
+		if r.inclusive {
+			inclusiveP100 += r.p100
+		}
+		rules = append(rules, r)
+	}
+	return rules, inclusiveP100, rows.Err()
+}
+
+type taxLine struct {
+	text   string
+	amount int64
+}
+
+// extraTaxes is what the tax rules for extras add on top of the stay's extra lines, and the percent already inside them.
+func extraTaxes(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUID) (onTop []taxLine, inclusiveP100 int64, err error) {
+	rules, inclusiveP100, err := taxRules(ctx, tx, propertyID, "extra")
+	if err != nil {
+		return nil, 0, err
+	}
+	var total int64
+	if err := tx.QueryRow(ctx, `select coalesce(sum(l.quantity * l.unit_price), 0)::bigint from folio_line l join folio f on f.id = l.folio_id
+		where f.reservation_id = $1 and l.kind = 'extra'`, reservationID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	net := (total*10000*2 + (10000 + inclusiveP100)) / (2 * (10000 + inclusiveP100))
+	for _, r := range rules {
+		if amount := (net*r.p100*2 + 10000) / 20000; !r.inclusive && amount != 0 {
+			onTop = append(onTop, taxLine{fmt.Sprintf("%s %s%%", r.name, trimPercent(r.p100)), amount})
+		}
+	}
+	return onTop, inclusiveP100, nil
+}
+
+// syncExtraTax writes those taxes. The caller has just dropped the automatic lines.
+func syncExtraTax(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservationID uuid.UUID, now time.Time) error {
+	onTop, inclusiveP100, err := extraTaxes(ctx, tx, propertyID, reservationID)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `update folio_line set tax_included = quantity * unit_price - round(quantity * unit_price * 10000.0 / (10000 + $2::bigint))::bigint
+		where folio_id = $1 and kind = 'extra'`, folioID, inclusiveP100); err != nil {
+		return err
+	}
+	for _, l := range onTop {
+		if _, err := tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at) values ($1, $2, $3, 'tax', $4, $5, true, $6)`,
+			ids.New(), orgID, folioID, l.text, l.amount, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func trimPercent(p100 int64) string {
 	s := fmt.Sprintf("%d.%02d", p100/100, p100%100)
 	return strings.TrimSuffix(strings.TrimSuffix(s, "0"), ".0")
@@ -179,11 +233,11 @@ func trimPercent(p100 int64) string {
 // AddLine adds an extra charge or an adjustment (which may be a discount) to a folio.
 func AddLine(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, kind, description string, quantity int, unitPrice int64, now time.Time) (uuid.UUID, error) {
 	description = strings.TrimSpace(description)
-	if (kind != "extra" && kind != "adjustment") || description == "" || len(description) > 200 || quantity < 1 || quantity > 1000 || unitPrice == 0 || unitPrice > 1e11 || unitPrice < -1e11 || (kind == "extra" && unitPrice < 0) {
+	if (kind != "extra" && kind != "adjustment") || description == "" || len(description) > 200 || quantity < 1 || quantity > MaxQuantity || unitPrice == 0 || unitPrice > 1e11 || unitPrice < -1e11 || (kind == "extra" && unitPrice < 0) {
 		return uuid.Nil, ErrBad
 	}
-	var one int
-	if err := tx.QueryRow(ctx, `select 1 from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&one); err != nil {
+	var reservationID uuid.UUID
+	if err := tx.QueryRow(ctx, `select reservation_id from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&reservationID); err != nil {
 		return uuid.Nil, ErrNotFound
 	}
 	id := ids.New()
@@ -194,6 +248,12 @@ func AddLine(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid
 	if _, err := tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, quantity, unit_price, posted_by, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 		id, orgID, folioID, kind, description, quantity, unitPrice, poster, now); err != nil {
 		return uuid.Nil, err
+	}
+	if kind == "extra" {
+		// shortcut: sync skips a checked-out folio, so an extra posted after checkout is untaxed; revisit if late charges are common.
+		if err := sync(ctx, tx, orgID, propertyID, folioID, reservationID, now); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	entry := audit.Entry{Action: "folio.line_added", TargetType: "folio", TargetID: folioID, TargetLabel: description,
 		After: map[string]any{"kind": kind, "quantity": quantity, "unitPrice": unitPrice}}

@@ -107,6 +107,22 @@ func TestTheSummaryComparesThePeriodSoFarWithTheSameDaysLastYear(t *testing.T) {
 	owner.Do("GET", "/api/reports/summary?period=decade", &w.A1, "").Want(t, 400)
 }
 
+func TestExtraLinesWithoutANightCountOnTheHotelDayTheyWereAdded(t *testing.T) {
+	w, owner, _ := hotel(t)
+	// 20:00 UTC on 22 November is already 23 November, today, in the hotel.
+	testkit.Must(t, db.WithOrg(testkit.Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `with f as (insert into folio (id, organization_id, property_id, reservation_id, currency, created_at)
+			select gen_random_uuid(), organization_id, property_id, id, currency, created_at from reservation where property_id = $1 limit 1 returning id, organization_id)
+			insert into folio_line (id, organization_id, folio_id, kind, description, quantity, unit_price, created_at)
+			select gen_random_uuid(), organization_id, id, 'extra', 'Dinner', 2, 5000, '2026-11-22 20:00+00' from f`, w.A1)
+		return err
+	}))
+	s := get[forecast.Summary](t, owner, w, "/api/reports/summary?period=day&compare=previous")
+	if s.Now.Extras != 10000 {
+		t.Fatalf("today %+v", s.Now)
+	}
+}
+
 func TestTheTrendHasMonthsWeeksAndDaysWithLastYearsDays(t *testing.T) {
 	w, owner, _ := hotel(t)
 	m := get[forecast.Trend](t, owner, w, "/api/reports/trend?step=month")

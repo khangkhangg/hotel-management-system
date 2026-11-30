@@ -4,9 +4,18 @@ import Page from './+page.svelte';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
-vi.mock('#lib/session.svelte.ts', () => ({ session: { today: '2026-11-27', effectiveRole: 'manager' } }));
+const session = vi.hoisted(() => ({ today: '2026-11-27', effectiveRole: 'manager' }));
+vi.mock('#lib/session.svelte.ts', () => ({ session }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://x/issues') } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+
+test('empty issues do not tell the front desk to report one', async () => {
+	session.effectiveRole = 'front_desk';
+	get.mockImplementation(async () => []);
+	render(Page);
+	expect(await screen.findByText('Housekeeping or a manager reports problems here.')).toBeInTheDocument();
+	session.effectiveRole = 'manager';
+});
 
 test('a problem that clashes with a booking names the guest and offers to move them first', async () => {
 	get.mockImplementation(async (path: string) => {

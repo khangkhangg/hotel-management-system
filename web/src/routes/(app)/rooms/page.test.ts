@@ -3,9 +3,18 @@ import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
+const session = vi.hoisted(() => ({ today: '2026-11-27', effectiveRole: 'housekeeping', current: { user: { id: 'u' } }, timeZone: 'UTC' }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get } }));
-vi.mock('#lib/session.svelte.ts', () => ({ session: { today: '2026-11-27', effectiveRole: 'housekeeping', current: { user: { id: 'u' } }, timeZone: 'UTC' } }));
+vi.mock('#lib/session.svelte.ts', () => ({ session }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+
+test('empty rooms do not tell the front desk to add them', async () => {
+	session.effectiveRole = 'front_desk';
+	get.mockImplementation(async () => []);
+	render(Page);
+	expect(await screen.findByText('A manager or the owner adds the rooms.')).toBeInTheDocument();
+	session.effectiveRole = 'housekeeping';
+});
 
 test('the card of a room whose guest is still in says when they leave', async () => {
 	get.mockImplementation(async (path: string) => {

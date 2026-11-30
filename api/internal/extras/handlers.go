@@ -300,7 +300,7 @@ func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID
 		return uuid.Nil, folio.ErrBad
 	}
 	quantity = s.scale(p.Unit, quantity)
-	if quantity > 1000 {
+	if quantity > folio.MaxQuantity {
 		return uuid.Nil, folio.ErrBad
 	}
 	return post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: quantity, unit: p.Price, amount: p.Price * int64(quantity), cost: p.Cost * int64(quantity)})

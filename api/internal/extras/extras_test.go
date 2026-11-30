@@ -99,6 +99,16 @@ func TestSellingAnExtraPostsOneFolioLineScaledByItsUnit(t *testing.T) {
 	h.desk.Do("POST", "/api/reservations/"+res+"/extras", &h.prop, fmt.Sprintf(`{"extraId":%q,"quantity":1}`, each)).Want(t, 404)
 }
 
+func TestAPerPersonNightExtraCanCoverMoreThanAThousandUnits(t *testing.T) {
+	h := newHotel(t)
+	h.book(t)
+	res := id(t, h.desk.Do("POST", "/api/reservations", &h.prop, fmt.Sprintf(
+		`{"guest":{"name":"Mai Pham","email":"mai@hotel.com"},"rooms":[{"roomTypeId":%q,"ratePlanId":%q,"from":"2026-12-12","to":"2026-12-31","adults":2,"children":0}]}`, h.rt, h.rp)).Want(t, 201))
+	x := id(t, h.owner.Do("POST", "/api/extras", &h.prop, `{"name":"Breakfast","kind":"service","unit":"per_person_night","price":800}`).Want(t, 201))
+	// 2 guests, 19 nights and 30 portions are 1140 units.
+	h.desk.Do("POST", "/api/reservations/"+res+"/extras", &h.prop, fmt.Sprintf(`{"extraId":%q,"quantity":30}`, x)).Want(t, 201)
+}
+
 func TestAnExtraCannotBeSoldOnAClosedStayOrInAnAbsurdAmount(t *testing.T) {
 	h := newHotel(t)
 	res := h.book(t)
