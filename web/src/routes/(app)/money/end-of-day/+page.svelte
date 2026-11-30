@@ -24,6 +24,8 @@
 		expectedCash: number;
 		paymentCount: number;
 		pendingRefunds: number;
+		depositsTaken: number;
+		depositsReturned: number;
 		byMethod: Method[];
 		byPerson: Person[];
 		close: { closedAt: string; closedBy: string; expected: number; counted: number; note: string } | null;
@@ -165,6 +167,15 @@
 	</Section>
 
 	<p class="muted">{t('endOfDay.figuresNote')}</p>
+
+	{#if data.depositsTaken || data.depositsReturned}
+		<Section title={t('endOfDay.deposits')} note={t('endOfDay.depositsNote')}>
+			<div class="tiles">
+				<StatTile label={t('endOfDay.depositsTaken')} value={money(data.depositsTaken)} />
+				<StatTile label={t('endOfDay.depositsReturned')} value={money(data.depositsReturned)} />
+			</div>
+		</Section>
+	{/if}
 
 	<Section title={t('endOfDay.cashTitle')}>
 		<div class="tiles">
