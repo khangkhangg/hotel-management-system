@@ -23,6 +23,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { returning } from '#lib/booking/returning.ts';
 
 	type Stay = { id: string; code: string; status: string; from: string; to: string; total: number; currency: string };
@@ -125,6 +126,19 @@
 			await show(profile.guest.id);
 		} catch (e) {
 			message = errorText(e);
+		}
+	}
+
+	let careMessage = $state('');
+	// The desk chooses to pass the saved care needs on; housekeeping then sees them on the room.
+	async function tellHousekeeping() {
+		if (!profile) return;
+		careMessage = '';
+		try {
+			const r = await api.post<{ roomNumber: string }>(`/api/guests/${profile.guest.id}/care-task`, {});
+			toasts.show(t('guests.careTaskDone', { room: r.roomNumber }));
+		} catch (e) {
+			careMessage = errorText(e);
 		}
 	}
 
@@ -268,6 +282,8 @@
 				<Field label={t('guests.careNeeds')} bind:value={careNeeds} />
 				<Switch label={t('guests.consent')} checked={consent} on={t('guests.consentOn')} off={t('guests.consentOff')} onchange={(v) => (consent = v)} />
 				{#if canBook}<Button variant="secondary" onclick={saveCare}>{t('guests.careSave')}</Button>{/if}
+				{#if canBook && profile.guest.careNeeds}<Button variant="secondary" onclick={tellHousekeeping}>{t('guests.careTask')}</Button>{/if}
+				{#if careMessage}<p class="error" role="alert">{careMessage}</p>{/if}
 				<p class="muted">{t(`guests.reg.${profile.guest.registration ?? 'none'}`)}{#if profile.guest.keptUntil}. {t('guests.keptUntil', { date: profile.guest.keptUntil })}{/if}</p>
 			</PanelSection>
 			<PanelSection title={t('guests.notes')}>
@@ -336,6 +352,11 @@
 <style>
 	p {
 		margin: 0;
+	}
+	.error {
+		margin: 0;
+		color: var(--color-status-danger-fg);
+		font: var(--font-caption);
 	}
 	.returning {
 		display: flex;

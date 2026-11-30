@@ -69,7 +69,7 @@ func (h *handler) careTask(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errNoCare):
 		httpx.Error(w, http.StatusBadRequest, "no_care_needs", "Write the care needs and save them first.")
 	case errors.Is(err, errNoRoom):
-		httpx.Error(w, http.StatusConflict, "no_room", "This guest has no room yet. Give the stay a room, then try again.")
+		httpx.Error(w, http.StatusConflict, "no_room_yet", "This guest has no room yet. Give the stay a room, then try again.")
 	default:
 		finishGuestWrite(w, err)
 	}

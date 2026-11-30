@@ -15,7 +15,7 @@ func TestCareNeedsBecomeAHousekeepingTaskForTheGuestsRoom(t *testing.T) {
 	// Nothing to pass on yet, and no room yet.
 	desk.Do("POST", "/api/guests/"+gid+"/care-task", h.prop, "").Want(t, 400, "no_care_needs")
 	desk.Do("PATCH", "/api/guests/"+gid, h.prop, `{"careNeeds":"Feather-free pillows"}`).Want(t, 204)
-	desk.Do("POST", "/api/guests/"+gid+"/care-task", h.prop, "").Want(t, 409, "no_room")
+	desk.Do("POST", "/api/guests/"+gid+"/care-task", h.prop, "").Want(t, 409, "no_room_yet")
 
 	room := h.row(t, `select id::text from room where number = '101'`)
 	desk.Do("POST", "/api/reservations/"+id+"/assign", h.prop, `{"roomId":"`+room+`"}`).Want(t, 204)

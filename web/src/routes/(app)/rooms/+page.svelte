@@ -28,7 +28,7 @@
 	import { onMount } from 'svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; occupied: boolean; sentBack: { items: string[]; note: string } | null };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; occupied: boolean; sentBack: { items: string[]; note: string } | null; careNote?: string };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -314,6 +314,7 @@
 					<button type="button" class="peek" onclick={() => open(r)}>
 						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge></span>
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
+						{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
 {#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
 {#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn')}</span>{/if}
@@ -346,6 +347,7 @@
 					{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
 					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}
 					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>
+				{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 			{:else if column.id === 'type'}
 				<span class="nowrap">{column.value(r)}</span>
 			{:else if column.id === 'status'}
