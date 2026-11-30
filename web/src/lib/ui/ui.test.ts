@@ -267,6 +267,20 @@ describe('SidePanel', () => {
 		expect(screen.getByText('Fields')).toBeInTheDocument();
 	});
 
+	test('only the dialog carries the title while the body does not scroll', () => {
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		expect(screen.queryByRole('region')).not.toBeInTheDocument();
+		expect(screen.getAllByLabelText('New promo code')).toEqual([screen.getByRole('dialog')]);
+	});
+
+	test('a body that scrolls takes the focus under the title, without adding a landmark', async () => {
+		vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		await vi.waitFor(() => expect(screen.getByRole('group', { name: 'New promo code' })).toHaveAttribute('tabindex', '0'));
+		expect(screen.queryByRole('region')).not.toBeInTheDocument();
+		vi.restoreAllMocks();
+	});
+
 	test('puts the cursor in the first field when it opens', async () => {
 		const field = createRawSnippet(() => ({ render: () => '<input aria-label="Code" />' }));
 		render(SidePanel, { title: 'New promo code', open: true, children: field });
