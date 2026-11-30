@@ -13,6 +13,8 @@ async function withArrival(page: Page, name: string) {
 		const data = await res.json();
 		const from = new URL(route.request().url()).searchParams.get('from')!;
 		const day = (n: number) => new Date(Date.parse(from + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+		// Guests that earlier specs left without a room would take all the dirty rooms first.
+		data.stays = data.stays.filter((s: { roomId: string | null }) => s.roomId);
 		data.stays.push({ id: 's-x', reservationId: 'r-x', code: 'XYZ123', status: 'confirmed', guestName: name, roomId: null, roomTypeId: 't1', roomTypeName: 'Deluxe', from: day(1), to: day(3), adults: 2, children: 0, total: 24000, currency: 'USD', source: 'direct', balance: 0 });
 		await route.fulfill({ response: res, json: data });
 	});
