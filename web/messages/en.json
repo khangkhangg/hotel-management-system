@@ -1642,7 +1642,7 @@
 	"inbox.givenNote": "Left with this item: {note}",
 	"inbox.savedLabel": "Send a saved message",
 	"inbox.savedPick": "Choose a message",
-	"inbox.savedSend": "Send by email",
+	"inbox.savedSend": "Email to the guest",
 	"inbox.savedSent": "The message is sent to the guest.",
 	"inbox.savedNote": "Sends the checked words of your hotel in the guest's language. It shows in the Sent list of Messages.",
 	"inbox.snoozed": "Snoozed. It comes back before its target.",

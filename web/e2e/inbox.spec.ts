@@ -250,9 +250,9 @@ test('a saved message is sent by email to the guest of the booking', async ({ pa
 	await page.goto('/inbox');
 	await page.getByRole('button', { name: /Waiting Guest/ }).click();
 	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
-	await expect(panel.getByRole('button', { name: 'Send by email' })).toBeDisabled();
+	await expect(panel.getByRole('button', { name: 'Email to the guest' })).toBeDisabled();
 	await panel.getByLabel('Send a saved message').selectOption('room_ready');
-	await panel.getByRole('button', { name: 'Send by email' }).click();
+	await panel.getByRole('button', { name: 'Email to the guest' }).click();
 	await expect.poll(() => calls.map((c) => c.path)).toContain('send-template');
 	expect(JSON.parse(calls.find((c) => c.path === 'send-template')!.body)).toEqual({ kind: 'room_ready' });
 	await expect(page.getByText('The message is sent to the guest.')).toBeVisible();
