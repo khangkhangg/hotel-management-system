@@ -61,6 +61,10 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/reservations/{id}/deposit", one(http.MethodPost, h.takeDeposit, access.PaymentsTake))
 	mux.HandleFunc("/api/reservations/{id}/deposit/apply", one(http.MethodPost, h.applyDeposit, access.PaymentsTake)) // the long stay rules narrow it by use
 	mux.HandleFunc("/api/reservations/{id}/deposit/refund", one(http.MethodPost, h.refundDeposit, access.RefundsRequest))
+	mux.HandleFunc("/api/billing-periods/{id}/late-fee/waiver", one(http.MethodPost, h.askWaiver, access.PaymentsTake))
+	mux.HandleFunc("/api/late-fee-waivers", one(http.MethodGet, h.listWaivers, access.PaymentsTake))
+	mux.HandleFunc("/api/late-fee-waivers/{id}/approve", one(http.MethodPost, h.decideWaiver(true), access.PaymentsTake)) // the long stay rules say who
+	mux.HandleFunc("/api/late-fee-waivers/{id}/reject", one(http.MethodPost, h.decideWaiver(false), access.PaymentsTake))
 	mux.HandleFunc("/api/statements", one(http.MethodGet, h.statements, access.PaymentsTake))
 	mux.HandleFunc("/api/billing-periods/{id}/statement", one(http.MethodPost, h.issueBill, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
@@ -256,6 +260,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Balance = out.Total - out.Paid + out.Refunded
 		if out.LongStay, err = longView(ctx, tx, a.PropertyID, res, out.FolioID); err == nil && out.LongStay != nil {
+			out.LongStay.Deposit.Back = max(0, min(out.LongStay.Deposit.Applied, -out.Balance))
 			out.LongStay.Deposit.Uses, err = depositUses(ctx, tx, a.PropertyID, a.Role)
 		}
 		return err
@@ -603,7 +608,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		done, err := tx.Query(r.Context(),
 			`select p.method, rf.amount from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id
 			 join property pr on pr.id = f.property_id
-			 where f.property_id = $1 and p.purpose = 'stay' and rf.status = 'done'
+			 where f.property_id = $1 and p.purpose = 'stay' and p.method <> 'deposit' and rf.status = 'done'
 			 and rf.decided_at >= ($2::date::timestamp at time zone pr.time_zone) and rf.decided_at < ($3::date::timestamp at time zone pr.time_zone)`,
 			a.PropertyID, from, to)
 		if err != nil {

@@ -348,6 +348,7 @@ func mountStay(mux *http.ServeMux, h *handler, d httpx.Deps) {
 	mux.HandleFunc("/api/reservations/{id}/take-payment-and-check-in", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, access.CheckIn)(access.Require(d, access.PaymentsTake)(http.HandlerFunc(h.chain))))}))
 	mux.HandleFunc("/api/reservations/{id}/move", post(access.ReservationsEdit, h.move))
 	mux.HandleFunc("/api/reservations/{id}/reschedule", post(access.ReservationsEdit, h.reschedule))
+	mux.HandleFunc("/api/reservations/{id}/long-stay/notice", post(access.ReservationsEdit, h.notice))
 }
 
 type stayFunc func(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now time.Time) error

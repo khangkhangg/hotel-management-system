@@ -26,6 +26,7 @@
 	import ManagerShift from '#lib/today/ManagerShift.svelte';
 	import GuestReplyPanel from '#lib/today/GuestReplyPanel.svelte';
 	import RevenueToday from '#lib/today/RevenueToday.svelte';
+	import LateFeeRequests from '#lib/today/LateFeeRequests.svelte';
 	import RefundsWaiting from '#lib/today/RefundsWaiting.svelte';
 	import { deskChores } from '#lib/today/manager.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -150,6 +151,7 @@
 {#if decider}
 	<div class="block" data-block="needs">
 	<RefundsWaiting bind:loaded={refundsReady} />
+			<LateFeeRequests />
 	<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
 	</div>
 {/if}

@@ -194,6 +194,10 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 		return Rescheduled{}, err
 	}
 	if long != nil {
+		// Changing the dates is how the hotel takes a notice back.
+		if _, err := tx.Exec(ctx, `update long_stay set ends_on = null where reservation_id = $1`, id); err != nil {
+			return Rescheduled{}, err
+		}
 		if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, id, now); err != nil {
 			return Rescheduled{}, err
 		}

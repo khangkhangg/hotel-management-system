@@ -24,6 +24,7 @@
 	import InvoiceBlock from './InvoiceBlock.svelte';
 	import DepositBlock from './DepositBlock.svelte';
 	import MeterBlock from './MeterBlock.svelte';
+	import NoticeBlock from './NoticeBlock.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -409,6 +410,7 @@
 			{/each}
 
 			{#if folio?.longStay && canDocs && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}{#key version}<MeterBlock {id} />{/key}{/if}
+			{#if folio?.longStay && canDocs && id && res.status === 'checked_in'}<NoticeBlock {id} onchange={() => { void load(id!); onchange?.(); }} />{/if}
 
 			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}
 				<form class="agreement" onsubmit={saveAgreement}>

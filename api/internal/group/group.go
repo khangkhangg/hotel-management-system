@@ -92,7 +92,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 				  where r.property_id = $1 and r.status = 'checked_in' and upper(x.stay) = $2::date),
 				coalesce((select sum(pay.amount) from payment pay join folio f on f.id = pay.folio_id where f.property_id = $1 and pay.purpose = 'stay' and pay.method <> 'deposit' and pay.created_at >= $3), 0)
 				- coalesce((select sum(rf.amount) from refund rf join payment pay on pay.id = rf.payment_id join folio f on f.id = pay.folio_id
-				  where f.property_id = $1 and pay.purpose = 'stay' and rf.status = 'done' and rf.decided_at >= $3), 0)`,
+				  where f.property_id = $1 and pay.purpose = 'stay' and pay.method <> 'deposit' and rf.status = 'done' and rf.decided_at >= $3), 0)`,
 				p.ID, today, since).Scan(&p.Rooms, &p.Occupied, &p.Arriving, &p.Leaving, &p.Paid30); err != nil {
 				return err
 			}

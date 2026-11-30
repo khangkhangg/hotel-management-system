@@ -74,7 +74,6 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 			return nil
 		}
 	}
-	// shortcut: cancelling drops an issued month's lines too, the long stay cancel rule (slice 9) replaces this.
 	drop := func() error {
 		if _, err := tx.Exec(ctx, `delete from folio_line where folio_id = $1 and auto`, folioID); err != nil {
 			return err
@@ -82,14 +81,15 @@ func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservatio
 		return syncExtraTax(ctx, tx, orgID, propertyID, folioID, reservationID, now)
 	}
 	if status == "cancelled" || status == "no_show" {
-		if err := drop(); err != nil {
+		long, _, err := loadLong(ctx, tx, propertyID, reservationID, nil)
+		if err != nil {
 			return err
 		}
-		// Months that were not issued charge nothing monthly.
-		if _, err := tx.Exec(ctx, `delete from folio_line where recurring_charge_id is not null and billing_period_id in (select id from billing_period where reservation_id = $1 and status <> 'issued')`, reservationID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `update billing_period set status = 'void' where reservation_id = $1 and status <> 'issued'`, reservationID); err != nil {
+		if long == nil {
+			if err := drop(); err != nil {
+				return err
+			}
+		} else if err := cancelLong(ctx, tx, orgID, propertyID, folioID, reservationID, long, now); err != nil {
 			return err
 		}
 		return penaltyLines(ctx, tx, orgID, folioID, reservationID, status, cancelledAt, now)
@@ -216,7 +216,7 @@ func syncExtraTax(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, re
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `update folio_line set tax_included = quantity * unit_price - round(quantity * unit_price * 10000.0 / (10000 + $2::bigint))::bigint
+	if _, err := tx.Exec(ctx, `update folio_line set tax_included = greatest(0, quantity * unit_price - round(quantity * unit_price * 10000.0 / (10000 + $2::bigint))::bigint)
 		where folio_id = $1 and kind = 'extra'`, folioID, inclusiveP100); err != nil {
 		return err
 	}
@@ -519,6 +519,14 @@ func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uu
 // penaltyLines gives a cancelled or no-show booking the fee its rate plan asks for, and nothing else. A cancellation
 // before the plan's free-cancellation deadline costs nothing; a no-show and a non-refundable plan always count as late.
 func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) (int64, string, error) {
+	what := "Late cancellation fee"
+	if status == "no_show" {
+		what = "No-show fee"
+	}
+	when := now
+	if cancelledAt != nil {
+		when = *cancelledAt
+	}
 	if status == "cancelled" {
 		// shortcut: known site names only, read the sales channel's kind when a hotel adds its own booking site
 		var site bool
@@ -526,6 +534,21 @@ func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status s
 			from reservation where id = $1`, reservationID).Scan(&site); err != nil || site {
 			return 0, "", err
 		}
+	}
+	// A long stay follows the cancel terms it was booked on: free until some days before move in.
+	var long int64
+	err := tx.QueryRow(ctx, `select case when $2 = 'no_show' or ($3::timestamptz at time zone p.time_zone)::date > lower(rr.stay) - l.free_cancel_days then
+		  (select coalesce(sum(n.price), 0) from reservation_night n where n.reservation_room_id = rr.id
+		   and (l.late_cancel_cost = 'whole_stay' or l.late_cancel_cost = 'first_month' and n.date < lower(rr.stay) + 30))
+		  else 0 end::bigint
+		from long_stay l join reservation r on r.id = l.reservation_id join property p on p.id = r.property_id
+		join reservation_room rr on rr.reservation_id = r.id where l.reservation_id = $1 order by rr.active desc, rr.id limit 1`, reservationID, status, when).Scan(&long)
+	if err == nil && long > 0 {
+		return long, what, nil
+	} else if err == nil {
+		return 0, "", nil
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return 0, "", err
 	}
 	rows, err := tx.Query(ctx,
 		`select p.late_cancel_penalty, coalesce(p.late_cancel_percent, 0), p.free_cancel_until_days, coalesce(to_char(p.free_cancel_until_time, 'HH24:MI'), '00:00'), lower(rr.stay),
@@ -556,10 +579,6 @@ func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status s
 	if err := rows.Err(); err != nil {
 		return 0, "", err
 	}
-	when := now
-	if cancelledAt != nil {
-		when = *cancelledAt
-	}
 	var total int64
 	for _, f := range fees {
 		late := status == "no_show" || f.days == nil
@@ -582,10 +601,6 @@ func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status s
 	}
 	if total == 0 {
 		return 0, "", nil
-	}
-	what := "Late cancellation fee"
-	if status == "no_show" {
-		what = "No-show fee"
 	}
 	return total, what, nil
 }

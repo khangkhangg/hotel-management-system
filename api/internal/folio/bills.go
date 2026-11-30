@@ -104,6 +104,8 @@ type billRow struct {
 	Total         int64      `json:"total"`
 	Owed          int64      `json:"owed"`
 	MetersMissing bool       `json:"metersMissing"`
+	LateFee       int64      `json:"lateFee"` // zero once waived
+	Waiver        string     `json:"waiver"`  // "pending" while a waiver waits
 	Reference     string     `json:"reference"`
 	Lines         []billLine `json:"lines"`
 }
@@ -124,6 +126,7 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 		} `json:"billed"` // the bills sent this month
 		Late     int64  `json:"late"`
 		Deposits *int64 `json:"deposits"` // held, for the owner and managers
+		CanWaive bool   `json:"canWaive"`
 	}
 	out.Rows = []billRow{}
 	ctx := r.Context()
@@ -138,14 +141,18 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 				from folio f join payment p on p.folio_id = f.id and p.purpose = 'stay' where f.property_id = $1 group by f.reservation_id),
 			bill as (
 				select b.*, coalesce((select sum(quantity * unit_price) from folio_line where billing_period_id = b.id), 0)::bigint as total
-				from billing_period b join reservation r on r.id = b.reservation_id where r.property_id = $1 and b.status in ('draft', 'open', 'issued'))
+				from billing_period b join reservation r on r.id = b.reservation_id where r.property_id = $1 and b.status in ('draft', 'open', 'issued')
+				and (r.status not in ('cancelled', 'no_show') or b.status = 'issued'))
 			select b.id, b.reservation_id, b.folio_id, g.name,
 				coalesce((select rm.number from reservation_room rr join room rm on rm.id = rr.room_id where rr.reservation_id = r.id order by rr.active desc, lower(rr.stay) desc limit 1), ''),
 				b.seq, lower(b.period)::text, b.due_on, b.status, b.total,
 				greatest(0, least(b.total, sum(b.total) filter (where b.status <> 'draft') over (partition by b.reservation_id order by b.due_on, b.seq) - coalesce(m.paid, 0)))::bigint,
-				b.meters_missing, coalesce(b.reference, ''), coalesce((b.issued_at at time zone pr.time_zone) >= date_trunc('month', $2::date), false)
+				b.meters_missing, coalesce(b.reference, ''), coalesce((b.issued_at at time zone pr.time_zone) >= date_trunc('month', $2::date), false),
+				case when w.status = 'approved' then 0 else coalesce((select unit_price from folio_line where id = b.late_fee_line_id), 0) end,
+				case when w.status = 'pending' then 'pending' else '' end
 			from bill b join reservation r on r.id = b.reservation_id join guest g on g.id = r.guest_id join property pr on pr.id = r.property_id
 				left join money m on m.reservation_id = r.id
+			left join late_fee_waiver w on w.billing_period_id = b.id and w.status <> 'rejected'
 			order by b.due_on, g.name, b.seq`, a.PropertyID, today)
 		if err != nil {
 			return err
@@ -154,7 +161,7 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 		var due time.Time
 		var owed *int64
 		var thisMonth bool
-		if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.ReservationID, &x.FolioID, &x.Guest, &x.Room, &x.Seq, &x.From, &due, &x.Status, &x.Total, &owed, &x.MetersMissing, &x.Reference, &thisMonth}, func() error {
+		if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.ReservationID, &x.FolioID, &x.Guest, &x.Room, &x.Seq, &x.From, &due, &x.Status, &x.Total, &owed, &x.MetersMissing, &x.Reference, &thisMonth, &x.LateFee, &x.Waiver}, func() error {
 			x.DueOn, x.DaysLate, x.Owed = due.Format(day), 0, x.Total
 			if x.Status != "draft" {
 				x.Owed = *owed
@@ -186,10 +193,13 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		if out.CanWaive, err = mayWaive(ctx, tx, a.PropertyID, a.Role); err != nil {
+			return err
+		}
 		if a.Role != access.Owner && a.Role != access.Manager {
 			return nil
 		}
-		return tx.QueryRow(ctx, `select coalesce(sum(case e.kind when 'hold' then e.amount else -e.amount end), 0)::bigint
+		return tx.QueryRow(ctx, `select coalesce(sum(case when e.kind in ('hold', 'release') then e.amount else -e.amount end), 0)::bigint
 			from deposit_entry e join reservation r on r.id = e.reservation_id left join refund f on f.id = e.refund_id
 			where r.property_id = $1 and (f.id is null or f.status in ('done', 'pending'))`, a.PropertyID).Scan(&out.Deposits)
 	})

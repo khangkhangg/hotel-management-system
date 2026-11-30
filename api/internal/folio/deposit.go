@@ -75,6 +75,45 @@ func ApplyDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservation
 		After: map[string]any{"paymentId": id, "amount": amount, "use": use}})
 }
 
+// releaseDeposit takes applied deposit money back into the deposit, when the bill it paid has since
+// shrunk. No money moves: giving it to the guest is a deposit refund, with the usual limits.
+func releaseDeposit(ctx context.Context, tx pgx.Tx, orgID, reservationID, folioID, by uuid.UUID, amount int64, now time.Time) error {
+	rows, err := tx.Query(ctx, `select p.id, p.amount - coalesce((select sum(r.amount) from refund r where r.payment_id = p.id and r.status = 'done'), 0)::bigint
+		from payment p where p.folio_id = $1 and p.method = 'deposit' order by p.created_at desc, p.id`, folioID)
+	if err != nil {
+		return err
+	}
+	type part struct {
+		ID   uuid.UUID
+		Room int64
+	}
+	parts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[part])
+	if err != nil {
+		return err
+	}
+	const reason = "Credit returned to the deposit"
+	left := amount
+	for _, p := range parts {
+		n := min(left, p.Room)
+		if n < 1 {
+			continue
+		}
+		id := ids.New()
+		if _, err := tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at, method)
+			values ($1, $2, $3, $4, $5, 'done', $6, $6, $7, $7, 'deposit')`, id, orgID, p.ID, n, reason, by, now); err != nil {
+			return err
+		}
+		if err := entry(ctx, tx, orgID, reservationID, "release", n, p.ID, id, reason, by, now); err != nil {
+			return err
+		}
+		if err := refreshPayment(ctx, tx, p.ID); err != nil {
+			return err
+		}
+		left -= n
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: "deposit.released", TargetType: "folio", TargetID: folioID, After: map[string]any{"amount": amount}})
+}
+
 // RefundDeposit gives deposit money back through the refund flow, oldest payment first.
 // The status is pending when any part waits for approval.
 func RefundDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID, by uuid.UUID, role access.Role, amount int64, reason string, now time.Time, pay Pay) (string, error) {
@@ -88,11 +127,26 @@ func RefundDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservatio
 	if err != nil {
 		return "", err
 	}
-	if amount > held {
-		return "", ErrDepositTooLarge
-	}
 	if amount < 1 {
 		return "", ErrBad
+	}
+	// Applied money the bill no longer needs can go back too. Balance locks the folio.
+	owed, _, err := Balance(ctx, tx, orgID, propertyID, reservationID, now)
+	if err != nil {
+		return "", err
+	}
+	var applied int64
+	if err := tx.QueryRow(ctx, `select coalesce(sum(case kind when 'apply' then amount when 'release' then -amount else 0 end), 0)::bigint from deposit_entry where reservation_id = $1`, reservationID).Scan(&applied); err != nil {
+		return "", err
+	}
+	back := max(0, min(applied, -owed))
+	if amount > held+back {
+		return "", ErrDepositTooLarge
+	}
+	if amount > held {
+		if err := releaseDeposit(ctx, tx, orgID, reservationID, folioID, by, amount-held, now); err != nil {
+			return "", err
+		}
 	}
 	rows, err := tx.Query(ctx, `select p.id, p.amount - coalesce((select sum(r.amount) from refund r where r.payment_id = p.id and r.status in ('done', 'pending')), 0)::bigint
 		from payment p where p.folio_id = $1 and p.purpose = 'deposit' order by p.created_at, p.id`, folioID)
@@ -142,20 +196,21 @@ func depositUses(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, role acce
 }
 
 type depositOut struct {
-	Due      int64 `json:"due"`  // asked for by the terms of the stay
-	Held     int64 `json:"held"` // still with the hotel, the waiting refunds included
-	Waiting  int64 `json:"waiting"`
-	Applied  int64 `json:"applied"`
-	Returned int64 `json:"returned"`
+	Due      int64    `json:"due"`  // asked for by the terms of the stay
+	Held     int64    `json:"held"` // still with the hotel, the waiting refunds included
+	Waiting  int64    `json:"waiting"`
+	Applied  int64    `json:"applied"`
+	Back     int64    `json:"back"` // applied money the bill no longer needs, which can be refunded
+	Returned int64    `json:"returned"`
 	Uses     []string `json:"uses"` // what this person may spend it on
 }
 
 func depositView(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID) (d depositOut, err error) {
 	err = tx.QueryRow(ctx, `select l.deposit,
-		coalesce(sum(case e.kind when 'hold' then e.amount when 'apply' then -e.amount else case when r.status = 'done' then -e.amount else 0 end end), 0)::bigint,
+		coalesce(sum(case e.kind when 'hold' then e.amount when 'release' then e.amount when 'apply' then -e.amount else case when r.status = 'done' then -e.amount else 0 end end), 0)::bigint,
 		coalesce(sum(e.amount) filter (where r.status = 'pending'), 0)::bigint,
-		coalesce(sum(e.amount) filter (where e.kind = 'apply'), 0)::bigint,
-		coalesce(sum(e.amount) filter (where r.status = 'done'), 0)::bigint
+		coalesce(sum(case e.kind when 'apply' then e.amount when 'release' then -e.amount end), 0)::bigint,
+		coalesce(sum(e.amount) filter (where e.kind = 'refund' and r.status = 'done'), 0)::bigint
 		from long_stay l left join deposit_entry e on e.reservation_id = l.reservation_id left join refund r on r.id = e.refund_id
 		where l.reservation_id = $1 group by l.deposit`, reservationID).Scan(&d.Due, &d.Held, &d.Waiting, &d.Applied, &d.Returned)
 	return d, err

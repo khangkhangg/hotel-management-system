@@ -303,6 +303,25 @@ func syncLong(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid
 	return nil
 }
 
+// cancelLong keeps the bills already sent and takes what they charged off again on later lines.
+// Months not yet sent are voided with their lines.
+func cancelLong(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservationID uuid.UUID, l *longTerms, now time.Time) error {
+	if err := syncLong(ctx, tx, orgID, folioID, reservationID, l, nil, now); err != nil {
+		return err
+	}
+	var extras int64
+	if err := tx.QueryRow(ctx, `select coalesce(sum(quantity * unit_price), 0)::bigint from folio_line where folio_id = $1 and recurring_charge_id is not null`, folioID).Scan(&extras); err != nil {
+		return err
+	}
+	if extras != 0 {
+		if _, err := tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at)
+			values ($1, $2, $3, 'extra', 'Correction, monthly extras', $4, true, $5)`, ids.New(), orgID, folioID, -extras, now); err != nil {
+			return err
+		}
+	}
+	return syncExtraTax(ctx, tx, orgID, propertyID, folioID, reservationID, now)
+}
+
 // SetAgreement records the day a long stay's written agreement was filed, or clears it with nil.
 func SetAgreement(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uuid.UUID, on *time.Time, now time.Time) error {
 	tag, err := tx.Exec(ctx, `update long_stay l set agreement_on = $3 from reservation r where r.id = l.reservation_id and r.id = $1 and r.property_id = $2`, reservationID, propertyID, on)
@@ -385,16 +404,7 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID
 	return out, err
 }
 
-// Owed is what must still be paid before a month, or with no month the other charges, can be
-// invoiced. Money covers every charge outside the monthly bills first, so a payment taken for an
-// extra never counts for a month. On a short stay this is the folio balance.
-func Owed(ctx context.Context, tx pgx.Tx, folioID uuid.UUID, month *uuid.UUID) (owed int64, err error) {
-	err = tx.QueryRow(ctx, `select
-		  coalesce((select sum(l.quantity * l.unit_price) from folio_line l left join billing_period b on b.id = l.billing_period_id
-		    where l.folio_id = $1 and (l.billing_period_id is null or b.status in ('open', 'issued')
-		      and ($2::uuid is null or (b.due_on, b.seq) <= (select due_on, seq from billing_period where id = $2)))), 0)
-		- coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
-		+ coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
-		folioID, month).Scan(&owed)
-	return owed, err
+// Owed is what must still be paid before a month, or the other charges, can be invoiced.
+func Owed(ctx context.Context, tx pgx.Tx, folioID uuid.UUID, month *uuid.UUID) (int64, error) {
+	return longstay.Owed(ctx, tx, folioID, month)
 }
