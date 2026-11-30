@@ -12,10 +12,10 @@ const bill = { reservationId: 'r1', folioId: 'f1', room: '210', seq: 2, from: '2
 const late = { ...bill, id: 'b1', guest: 'Hugo Tran', status: 'late', daysLate: 24 };
 const draft = { ...bill, id: 'b2', guest: 'Ana Reyes', status: 'draft', metersMissing: true };
 
-function show(role: 'front_desk' | 'manager', deposits: number | null) {
+function show(role: 'front_desk' | 'manager', deposits: number | null, rows: object[] = [late, draft]) {
 	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role }], viewAs: '' };
 	session.activeProperty = 'p';
-	get.mockResolvedValue({ currency: 'USD', rows: [late, draft], billed: { amount: 729000, count: 5 }, late: 160540, deposits });
+	get.mockResolvedValue({ currency: 'USD', rows, billed: { amount: 729000, count: 5 }, late: 160540, deposits });
 	post.mockReset().mockResolvedValue({});
 	render(Page);
 }
@@ -48,4 +48,14 @@ test('the desk cannot send a bill with a missing reading, and the filter narrows
 	expect(screen.getByText('A meter reading is missing. A manager can issue the bill without it.')).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Draft' }));
 	expect(screen.queryByText('Hugo Tran')).not.toBeInTheDocument();
+});
+
+test('the desk asks the owner to waive a late fee, with a reason', async () => {
+	show('front_desk', null, [{ ...late, lateFee: 2500, waiver: '' }]);
+	await fireEvent.click(await screen.findByRole('button', { name: /Ask the owner.*Hugo Tran/ }));
+	expect(screen.getByText('includes $25.00 late fee')).toBeInTheDocument();
+	const dialog = within(screen.getByRole('dialog', { name: 'Ask the owner to waive $25.00' }));
+	await fireEvent.input(dialog.getByLabelText('Reason'), { target: { value: 'Bank was closed' } });
+	await fireEvent.click(dialog.getByRole('button', { name: 'Send request' }));
+	expect(post).toHaveBeenCalledWith('/api/billing-periods/b1/late-fee/waiver', { reason: 'Bank was closed' });
 });

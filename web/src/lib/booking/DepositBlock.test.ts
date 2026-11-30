@@ -61,6 +61,12 @@ test('a manager applies no more than the bill, with a reason', async () => {
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit/apply', { amount: 8280, use: 'bill', reason: 'Final bill' }));
 });
 
+test('deposit money the bill no longer needs can be refunded', () => {
+	render(DepositBlock, props({ deposit: { ...none, applied: 100000, back: 100000 }, status: 'cancelled' }));
+	expect(screen.getByText('$1,000.00 used on the bill is no longer needed and can be returned.')).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Refund $1,000.00' })).toBeTruthy();
+});
+
 test('after move out the desk returns what is free, and a waiting return is named', async () => {
 	render(DepositBlock, props({ status: 'checked_out', balance: 0, deposit: { ...none, held: 150000, waiting: 8280 } }));
 	expect(screen.getByText('A return of $82.80 waits for approval.')).toBeTruthy();

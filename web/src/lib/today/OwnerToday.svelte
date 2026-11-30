@@ -16,6 +16,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import NeedsYou from './NeedsYou.svelte';
 	import NightBars from './NightBars.svelte';
+	import LateFeeRequests from './LateFeeRequests.svelte';
 	import RefundsWaiting from './RefundsWaiting.svelte';
 	import { buildToday } from './today.ts';
 	import { channelRow, ownerView, safeChanges, type ChannelStatus } from './roles.ts';
@@ -117,6 +118,7 @@
 		</EmptyState>
 	{/if}
 	<div class="waiting" data-block={refunds ? 'needs' : undefined}><RefundsWaiting onchange={load} bind:count={refunds} bind:loaded={refundsLoaded} /></div>
+	<LateFeeRequests onchange={load} />
 	{#if needs.length || (refundsLoaded && !refunds)}<NeedsYou items={needs} onpick={pick} />{/if}
 	{#if view.desk.waiting > 0}
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>

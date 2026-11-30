@@ -21,8 +21,8 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; reference: string; lines: { description: string; amount: number }[] };
-	type Data = { currency: string; rows: Bill[]; billed: { amount: number; count: number }; late: number; deposits: number | null };
+	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; lateFee?: number; waiver?: string; reference: string; lines: { description: string; amount: number }[] };
+	type Data = { currency: string; rows: Bill[]; billed: { amount: number; count: number }; late: number; deposits: number | null; canWaive?: boolean };
 
 	let data = $state<Data>({ currency: 'USD', rows: [], billed: { amount: 0, count: 0 }, late: 0, deposits: null });
 	let loaded = $state(false);
@@ -67,6 +67,8 @@
 	let amount = $state('');
 	let note = $state('');
 	let error = $state('');
+	let waiving = $state(false);
+	let reason = $state('');
 	const methods = ['cash', 'card_terminal', 'bank_transfer', 'other'].map((id) => ({ id, label: t(`statements.method.${id}`) }));
 
 	function openTake(b: Bill) {
@@ -82,10 +84,19 @@
 		error = '';
 		checking = true;
 	}
+	function openWaive(b: Bill) {
+		chosen = b;
+		reason = '';
+		error = '';
+		waiving = true;
+	}
+	const waive = () => send(`/api/billing-periods/${chosen!.id}/late-fee/waiver`, { reason }, t(data.canWaive ? 'billFee.waived' : 'billFee.sent'));
+	const waiveTitle = $derived(chosen ? t(data.canWaive ? 'billFee.waiveTitle' : 'billFee.askTitle', { amount: money(chosen.lateFee ?? 0) }) : '');
+
 	async function send(path: string, body: unknown, done: string) {
 		try {
 			await api.post(path, body);
-			taking = checking = false;
+			taking = checking = waiving = false;
 			toasts.show(done);
 			await load();
 		} catch (e) {
@@ -121,8 +132,14 @@
 				{#if column.id === 'status'}
 					<StatusBadge tone={tones[b.status]}>{status(b)}</StatusBadge>
 					{#if b.metersMissing}<StatusBadge tone="warning">{t('statements.missing')}</StatusBadge>{/if}
+					{#if b.waiver === 'pending'}<StatusBadge tone="neutral">{t('billFee.waitingOwner')}</StatusBadge>{/if}
+				{:else if column.id === 'amount' && b.lateFee}
+					{column.value(b)} <small>{t('billFee.includes', { amount: money(b.lateFee) })}</small>
 				{:else if column.id === 'actions'}
 					<span class="row-actions">
+						{#if b.lateFee && !b.waiver && (b.status === 'open' || b.status === 'late')}
+							<Button variant="quiet" disabled={!connection.online} onclick={() => openWaive(b)}>{t(data.canWaive ? 'billFee.waiveShort' : 'billFee.ask')} <span class="visually-hidden">{t('statements.forGuest', { guest: b.guest })}</span></Button>
+						{/if}
 						{#if b.status === 'draft' || b.metersMissing}
 							<Button variant="secondary" onclick={() => openCheck(b)}>{t('statements.check')} <span class="visually-hidden">{t('statements.forGuest', { guest: b.guest })}</span></Button>
 						{/if}
@@ -150,6 +167,14 @@
 		</form>
 	{/if}
 	{#snippet actions()}<Button type="submit" form="bill-pay">{t('panel.takePayment')}</Button>{/snippet}
+</Dialog>
+
+<Dialog title={waiveTitle} bind:open={waiving}>
+	<form id="bill-waive" class="stack" onsubmit={(e) => (e.preventDefault(), waive())}>
+		<Field label={t('billFee.reason')} bind:value={reason} />
+		{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
+	</form>
+	{#snippet actions()}<Button type="submit" form="bill-waive" disabled={!reason.trim()}>{t(data.canWaive ? 'billFee.waiveShort' : 'billFee.send')}</Button>{/snippet}
 </Dialog>
 
 <Dialog title={chosen ? t('statements.billOf', { guest: chosen.guest, month: month(chosen.from) }) : ''} bind:open={checking}>

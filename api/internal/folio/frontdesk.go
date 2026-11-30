@@ -110,7 +110,7 @@ func CancelPreviewFor(ctx context.Context, tx pgx.Tx, propertyID, reservationID 
 	}
 	var manual int64 // extras and adjustments people added by hand stay on a cancelled folio
 	if err = tx.QueryRow(ctx, `select
-		coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1 and not l.auto), 0),
+		coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1 and not l.auto and l.recurring_charge_id is null), 0),
 		coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay'), 0)
 		- coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
 		reservationID).Scan(&manual, &v.Paid); err != nil {
@@ -260,7 +260,7 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 		return
 	}
 	rows, err = tx.Query(ctx, `select p.method, sum(r.amount), coalesce(u.name, ''), p.purpose from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id left join app_user u on u.id = p.taken_by
-		where f.property_id = $1 and r.status = 'done' and r.decided_at >= $2 and r.decided_at < $3 group by p.method, u.name, p.purpose`, propertyID, from, to)
+		where f.property_id = $1 and p.method <> 'deposit' and r.status = 'done' and r.decided_at >= $2 and r.decided_at < $3 group by p.method, u.name, p.purpose`, propertyID, from, to)
 	if err != nil {
 		return
 	}

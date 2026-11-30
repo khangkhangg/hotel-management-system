@@ -115,7 +115,7 @@ func jobs(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, now time.
 	}
 	// Bills to draft, and drafts to work out again as readings arrive.
 	err = each(`select p.id from billing_period p join reservation r on r.id = p.reservation_id
-		where r.property_id = $1 and r.status in ('confirmed', 'checked_in') and (p.status = 'draft' or p.status = 'upcoming' and p.due_on <= $2::date + $3::int)
+		where r.property_id = $1 and r.status in ('confirmed', 'checked_in', 'checked_out') and (p.status = 'draft' or p.status = 'upcoming' and p.due_on <= $2::date + $3::int)
 		order by p.due_on`, func(tx pgx.Tx, id uuid.UUID) error {
 		if err := Draft(ctx, tx, id); err != nil {
 			return err
@@ -135,6 +135,26 @@ func jobs(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, now time.
 			return err
 		}
 		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = each(`select p.id`+chased+` and p.late_fee_line_id is null
+		and $2::date >= greatest(p.due_on, (p.issued_at at time zone (select time_zone from property where id = $1))::date)
+		+ greatest((select grace_days from long_stay where reservation_id = r.id), 1)`, func(tx pgx.Tx, id uuid.UUID) error {
+		return postLateFee(ctx, tx, orgID, id, now)
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = each(`select p.id`+chased+` and p.reminded_before is null and $2::date between p.due_on - 2 and p.due_on`, func(tx pgx.Tx, id uuid.UUID) error {
+		return remind(ctx, tx, orgID, propertyID, id, "reminded_before", "Reminder: your monthly bill is due on", now)
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = each(`select p.id`+chased+` and p.reminded_after is null and $2::date > p.due_on`, func(tx pgx.Tx, id uuid.UUID) error {
+		return remind(ctx, tx, orgID, propertyID, id, "reminded_after", "Your monthly bill is not paid yet. It was due on", now)
 	})
 	if err != nil {
 		return nil, err

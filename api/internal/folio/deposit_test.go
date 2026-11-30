@@ -19,7 +19,7 @@ type depositView struct {
 	Total, Paid, Balance int64
 	Payments             []struct{ ID, Method string }
 	LongStay             struct {
-		Deposit struct{ Due, Held, Waiting, Applied, Returned int64 }
+		Deposit struct{ Due, Held, Waiting, Applied, Returned, Back int64 }
 	}
 }
 

@@ -226,11 +226,11 @@ func Book(ctx context.Context, tx pgx.Tx, propertyID, reservationID, ratePlanID 
 		return err
 	}
 	_, err = tx.Exec(ctx, `insert into long_stay (reservation_id, organization_id, plan_id, model, monthly_rent, part_period, min_nights, max_nights, bill_on, due_days, cleaning_fee, deposit,
-			notice_days, grace_days, late_fee_flat, late_fee_percent, clean_every_days, clean_visit_price, includes)
+			notice_days, grace_days, late_fee_flat, late_fee_percent, clean_every_days, clean_visit_price, includes, free_cancel_days, late_cancel_cost)
 		select $1, organization_id, rate_plan_id, model, monthly_rent, $3, $4, $5, bill_on, due_days, cleaning_fee,
-			case when deposit_months > 0 then deposit_months * monthly_rent else deposit end, $6, $7, $8, $9, clean_every_days, clean_visit_price, includes
+			case when deposit_months > 0 then deposit_months * monthly_rent else deposit end, $6, $7, $8, $9, clean_every_days, clean_visit_price, includes, $10, $11
 		from long_stay_plan where rate_plan_id = $2`,
-		reservationID, ratePlanID, rules.PartPeriodPrice, rules.MinNights, rules.MaxNights, rules.NoticeDays, rules.GraceDays, rules.LateFeeFlat, rules.LateFeePercent)
+		reservationID, ratePlanID, rules.PartPeriodPrice, rules.MinNights, rules.MaxNights, rules.NoticeDays, rules.GraceDays, rules.LateFeeFlat, rules.LateFeePercent, rules.FreeCancelDays, rules.LateCancelCost)
 	if err != nil {
 		return err
 	}

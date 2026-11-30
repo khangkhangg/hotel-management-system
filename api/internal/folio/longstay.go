@@ -19,6 +19,8 @@ import (
 // A long stay is billed in periods of 30 nights from arrival.
 const periodNights = 30
 
+const cleaningFee = "Cleaning fee"
+
 const day = "2006-01-02"
 
 // A period the desk has issued to the guest keeps its lines. Later changes go on correction lines.
@@ -42,6 +44,7 @@ type longTerms struct {
 	room               string
 	arrival, departure time.Time
 	dueDays, vat       int
+	cleaningFee        int64
 	agreementOn        *time.Time
 	country, region    string
 	vatPeriods         []vatRate
@@ -136,7 +139,7 @@ func (l *longTerms) onTop(segs []segment) []int64 {
 
 func loadLong(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUID, taxes []taxRule) (*longTerms, []stayNight, error) {
 	l := &longTerms{taxes: taxes}
-	err := tx.QueryRow(ctx, `select due_days, agreement_on from long_stay where reservation_id = $1`, reservationID).Scan(&l.dueDays, &l.agreementOn)
+	err := tx.QueryRow(ctx, `select due_days, agreement_on, cleaning_fee from long_stay where reservation_id = $1`, reservationID).Scan(&l.dueDays, &l.agreementOn, &l.cleaningFee)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil, nil
 	}
@@ -172,6 +175,10 @@ func loadLong(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUI
 		nights = append(nights, n)
 		return nil
 	})
+	// A guest who left early still pays to the last night, so the tax rules read the stay to there.
+	if n := len(nights); n > 0 && nights[n-1].date.AddDate(0, 0, 1).After(l.departure) {
+		l.departure = nights[n-1].date.AddDate(0, 0, 1)
+	}
 	return l, nights, err
 }
 
@@ -244,6 +251,12 @@ func syncLong(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid
 			returning id`, ids.New(), orgID, reservationID, folioID, seq, first, lastNight.AddDate(0, 0, 1), first.AddDate(0, 0, l.dueDays), rent).Scan(&id); err != nil {
 			return err
 		}
+		// Once only: a sent first month keeps its line, and an unsent one is rebuilt.
+		if l.cleaningFee > 0 && first.Equal(l.arrival) {
+			if err := line(&id, "adjustment", cleaningFee, l.cleaningFee, 0, nil, nil); err != nil {
+				return err
+			}
+		}
 		segs := l.segments(g)
 		for _, s := range segs {
 			if err := line(&id, "room", l.room+", "+span(s.from, s.to), s.price, s.included, &s.from, &s.to); err != nil {
@@ -301,6 +314,31 @@ func syncLong(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid
 		}
 	}
 	return nil
+}
+
+// cancelLong keeps the bills already sent and takes what they charged off again on later lines.
+// Months not yet sent are voided with their lines.
+func cancelLong(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservationID uuid.UUID, l *longTerms, now time.Time) error {
+	if err := syncLong(ctx, tx, orgID, folioID, reservationID, l, nil, now); err != nil {
+		return err
+	}
+	var extras int64
+	if err := tx.QueryRow(ctx, `select coalesce(sum(quantity * unit_price), 0)::bigint from folio_line where folio_id = $1 and recurring_charge_id is not null`, folioID).Scan(&extras); err != nil {
+		return err
+	}
+	if extras != 0 {
+		if _, err := tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at)
+			values ($1, $2, $3, 'extra', 'Correction, monthly extras', $4, true, $5)`, ids.New(), orgID, folioID, -extras, now); err != nil {
+			return err
+		}
+	}
+	// A stay called off gets its cleaning fee back.
+	if _, err := tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at)
+		select $1, organization_id, folio_id, 'adjustment', 'Correction, cleaning fee', -unit_price, true, $4 from folio_line where folio_id = $2 and auto and description = $3`,
+		ids.New(), folioID, cleaningFee, now); err != nil {
+		return err
+	}
+	return syncExtraTax(ctx, tx, orgID, propertyID, folioID, reservationID, now)
 }
 
 // SetAgreement records the day a long stay's written agreement was filed, or clears it with nil.
@@ -385,16 +423,7 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID
 	return out, err
 }
 
-// Owed is what must still be paid before a month, or with no month the other charges, can be
-// invoiced. Money covers every charge outside the monthly bills first, so a payment taken for an
-// extra never counts for a month. On a short stay this is the folio balance.
-func Owed(ctx context.Context, tx pgx.Tx, folioID uuid.UUID, month *uuid.UUID) (owed int64, err error) {
-	err = tx.QueryRow(ctx, `select
-		  coalesce((select sum(l.quantity * l.unit_price) from folio_line l left join billing_period b on b.id = l.billing_period_id
-		    where l.folio_id = $1 and (l.billing_period_id is null or b.status in ('open', 'issued')
-		      and ($2::uuid is null or (b.due_on, b.seq) <= (select due_on, seq from billing_period where id = $2)))), 0)
-		- coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
-		+ coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
-		folioID, month).Scan(&owed)
-	return owed, err
+// Owed is what must still be paid before a month, or the other charges, can be invoiced.
+func Owed(ctx context.Context, tx pgx.Tx, folioID uuid.UUID, month *uuid.UUID) (int64, error) {
+	return longstay.Owed(ctx, tx, folioID, month)
 }

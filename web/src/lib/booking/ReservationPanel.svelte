@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from './money.ts';
@@ -23,7 +24,9 @@
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
 	import DepositBlock from './DepositBlock.svelte';
+	import EarlyCheckOut from './EarlyCheckOut.svelte';
 	import MeterBlock from './MeterBlock.svelte';
+	import NoticeBlock from './NoticeBlock.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -73,7 +76,14 @@
 		cancelFee = null;
 		api.get<CancelFee>(`/api/reservations/${id}/cancel-preview`).then((v) => (cancelFee = v), () => (cancelFee = 'failed'));
 	}
+	let early = $state<ComponentProps<typeof EarlyCheckOut>['cost'] | null>(null);
 	async function checkOutClick() {
+		// A long stay left early keeps paying for a while, so the cost is shown first.
+		if (folio?.longStay && res!.rooms.some((r) => r.to > session.today)) {
+			const cost = await api.post<NonNullable<typeof early>>(`/api/reservations/${id}/check-out`, { preview: true }).catch((e) => void (message = errorText(e)));
+			if (!cost) return;
+			if (cost.early) return void (early = cost);
+		}
 		const v = await api.get<{ late: boolean; fee: number; cutoff: string }>(`/api/reservations/${id}/check-out-preview`).catch(() => null);
 		if (v?.late) lateFee = v;
 		else void run('check-out', undefined, t('panel.checkedOut'));
@@ -409,6 +419,7 @@
 			{/each}
 
 			{#if folio?.longStay && canDocs && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}{#key version}<MeterBlock {id} />{/key}{/if}
+			{#if folio?.longStay && canDocs && id && res.status === 'checked_in'}<NoticeBlock {id} onchange={() => { void load(id!); onchange?.(); }} />{/if}
 
 			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}
 				<form class="agreement" onsubmit={saveAgreement}>
@@ -577,6 +588,10 @@
 			<Button onclick={() => (cancelling = false)}>{t('panel.keepBooking')}</Button>
 		{/snippet}
 	</Dialog>
+{/if}
+
+{#if early && id}
+	<EarlyCheckOut {id} cost={early} manager={canWaive} onclose={() => (early = null)} ondone={() => { early = null; toasts.show(t('panel.checkedOut')); void load(id!); onchange?.(); }} />
 {/if}
 
 {#if lateFee}

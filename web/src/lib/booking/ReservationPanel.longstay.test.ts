@@ -120,3 +120,15 @@ test('the booking tab reads the meters only while the stay is still on', async (
 	expect(get).not.toHaveBeenCalledWith('/api/reservations/r1/meters');
 	res.status = 'confirmed';
 });
+
+test('checking out a long stay early shows the rent that still runs before anything happens', async () => {
+	serve(false);
+	const served = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path === '/api/reservations/r1' ? { ...res, status: 'checked_in' } : served(path)));
+	post.mockReset().mockResolvedValue({ early: true, rentTo: '2026-12-29', total: 168000, previousTotal: 280000, balance: 168000, currency: 'USD' });
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
+	expect(await screen.findByRole('dialog', { name: 'Check out early' })).toBeTruthy();
+	expect(post).toHaveBeenCalledTimes(1);
+	expect(post).toHaveBeenCalledWith('/api/reservations/r1/check-out', { preview: true });
+});

@@ -283,7 +283,7 @@ func TestAnEarlyCheckOutShortensTheMonths(t *testing.T) {
 	h.desk.Do("POST", "/api/reservations/"+res+"/check-in", &h.prop, `{}`).Want(t, 204)
 	h.long(res)
 	h.w.Advance(5 * 24 * time.Hour)
-	h.desk = h.w.Member(h.w.OrgA, &h.w.A1, "front_desk")
-	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, `{}`).Want(t, 204)
+	h.mgr = h.w.Member(h.w.OrgA, &h.w.A1, "manager")
+	h.mgr.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, `{"confirm":true,"reason":"Agreed with the guest"}`).Want(t, 204)
 	equal(t, h.long(res).lines(), []string{"room 23335 Studio, 2026-11-23 to 2026-11-27"})
 }

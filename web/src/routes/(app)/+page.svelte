@@ -3,6 +3,7 @@
 	import { formatWhen } from '#lib/format.ts';
 	import { describeEntry, type Entry } from '#lib/activity.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
+	import LateFeeRequests from '#lib/today/LateFeeRequests.svelte';
 	import { addDays, rangeDays } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { averageOccupancy, nightlyOccupancy } from '#lib/booking/occupancy.ts';
@@ -91,6 +92,7 @@
 <LoadState loaded={!!data} {message} rows={0} what={t('overview.title')} onretry={() => location.reload()} />
 
 {#if isOwner}
+	<LateFeeRequests />
 	<AttentionPanel audience="decisions" title={t('overview.decisionTitle')} />
 
 	<div class="block">

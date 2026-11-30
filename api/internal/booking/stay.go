@@ -147,77 +147,100 @@ func release(ctx context.Context, tx pgx.Tx, id uuid.UUID, from *time.Time) erro
 }
 
 // CheckOut ends the stay and marks the rooms dirty. A guest who leaves before the booked departure frees
-// the rest of the nights, and pays only for the nights used.
-func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now time.Time) error {
+// the rest of the nights, and pays only for the nights used. A long stay pays to the end of its notice, so the
+// room is freed while those nights stay on the bill.
+func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, how Leaving, now time.Time) (leftEarly bool, rentTo time.Time, err error) {
 	status, code, err := lock(ctx, tx, propertyID, id)
 	if err != nil {
-		return err
+		return false, rentTo, err
 	}
 	if status != "checked_in" {
-		return ErrNotCheckedIn
+		return false, rentTo, ErrNotCheckedIn
 	}
 	today, _, err := HotelToday(ctx, tx, orgID, propertyID, now)
 	if err != nil {
-		return err
+		return false, rentTo, err
+	}
+	longEarly, arrival, departure, leave, rentTo, err := longLeaving(ctx, tx, id, today, how.Reason)
+	if err != nil {
+		return false, rentTo, err
+	}
+	// Rent that runs past the day the guest leaves keeps its nights, though the room is freed.
+	runsOn := longEarly && rentTo.After(leave)
+	if (runsOn || longEarly && how.Reason != "") && !how.Confirm {
+		return false, rentTo, rentRuns{rentTo}
+	}
+	if runsOn && rentTo.Before(departure) {
+		// Prices the part month and rebuilds the months, as a notice does.
+		if _, err := Reschedule(ctx, tx, orgID, propertyID, id, nil, arrival.Format(day), rentTo.Format(day), nil, now); err != nil {
+			return false, rentTo, err
+		}
+	}
+	if longEarly && how.Reason != "" {
+		if err := endedEarly(ctx, tx, orgID, id, code, how.Reason); err != nil {
+			return false, rentTo, err
+		}
 	}
 	// The guest keeps at least the first night, so a check-out on the arrival day still pays for it and the stay is never empty.
 	var early int
 	if err := tx.QueryRow(ctx, `select count(*) from reservation_room where reservation_id = $1 and active and upper(stay) > greatest($2::date, lower(stay) + 1)`, id, today).Scan(&early); err != nil {
-		return err
+		return false, rentTo, err
 	}
 	if early > 0 {
 		if err := release(ctx, tx, id, &today); err != nil {
-			return err
+			return false, rentTo, err
 		}
-		if _, err := tx.Exec(ctx, `delete from reservation_night n using reservation_room rr where n.reservation_room_id = rr.id and rr.reservation_id = $1 and rr.active and n.date >= greatest($2::date, lower(rr.stay) + 1)`, id, today); err != nil {
-			return err
+		if !runsOn {
+			if _, err := tx.Exec(ctx, `delete from reservation_night n using reservation_room rr where n.reservation_room_id = rr.id and rr.reservation_id = $1 and rr.active and n.date >= greatest($2::date, lower(rr.stay) + 1)`, id, today); err != nil {
+				return false, rentTo, err
+			}
 		}
 		if _, err := tx.Exec(ctx, `update reservation_room set stay = daterange(lower(stay), greatest($2::date, lower(stay) + 1), '[)') where reservation_id = $1 and active and upper(stay) > greatest($2::date, lower(stay) + 1)`, id, today); err != nil {
-			return err
+			return false, rentTo, err
 		}
 		if _, err := tx.Exec(ctx, `update reservation r set total = coalesce((select sum(n.price) from reservation_night n join reservation_room rr on rr.id = n.reservation_room_id where rr.reservation_id = r.id), 0) where r.id = $1`, id); err != nil {
-			return err
+			return false, rentTo, err
 		}
 	}
 	rooms, err := tx.Query(ctx, `select distinct room_id from reservation_room where reservation_id = $1 and room_id is not null`, id)
 	if err != nil {
-		return err
+		return false, rentTo, err
 	}
 	var roomIDs []uuid.UUID
 	for rooms.Next() {
 		var rid uuid.UUID
 		if err := rooms.Scan(&rid); err != nil {
 			rooms.Close()
-			return err
+			return false, rentTo, err
 		}
 		roomIDs = append(roomIDs, rid)
 	}
 	rooms.Close()
 	if err := rooms.Err(); err != nil {
-		return err
+		return false, rentTo, err
 	}
 	for _, rid := range roomIDs {
 		if _, err := tx.Exec(ctx, `update room set status = 'dirty' where id = $1`, rid); err != nil {
-			return err
+			return false, rentTo, err
 		}
 		if err := housekeeping.EnsureCheckoutTask(ctx, tx, orgID, propertyID, rid, today, now); err != nil {
-			return err
+			return false, rentTo, err
 		}
 	}
 	// An early check-out shortens a long stay's months. It must run before the new status freezes the folio.
 	if early > 0 {
 		if long, err := longstay.Booked(ctx, tx, id); err != nil {
-			return err
+			return false, rentTo, err
 		} else if long != nil {
 			if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, id, now); err != nil {
-				return err
+				return false, rentTo, err
 			}
 		}
 	}
 	if err := folio.ChargeLateCheckOut(ctx, tx, orgID, propertyID, id, now); err != nil {
-		return err
+		return false, rentTo, err
 	}
-	return setStatus(ctx, tx, orgID, id, code, "reservation.checked_out", status, "checked_out")
+	return longEarly, rentTo, setStatus(ctx, tx, orgID, id, code, "reservation.checked_out", status, "checked_out")
 }
 
 // NoShow releases the rooms of a confirmed booking whose guest did not arrive. It cannot be done before the arrival day.
@@ -342,12 +365,13 @@ func mountStay(mux *http.ServeMux, h *handler, d httpx.Deps) {
 	mountUndo(mux, d, h)
 	mux.HandleFunc("/api/reservations/{id}/free-rooms", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.ReservationsView)(http.HandlerFunc(h.freeRooms)))}))
 	mux.HandleFunc("/api/reservations/{id}/check-in", post(access.CheckIn, h.simple(CheckIn)))
-	mux.HandleFunc("/api/reservations/{id}/check-out", post(access.CheckIn, h.simple(CheckOut)))
+	mux.HandleFunc("/api/reservations/{id}/check-out", post(access.CheckIn, h.checkOut))
 	mux.HandleFunc("/api/reservations/{id}/no-show", post(access.ReservationsEdit, h.simple(NoShow)))
 	mux.HandleFunc("/api/reservations/{id}/stay-state", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.ReservationsView)(http.HandlerFunc(h.stayState)))}))
 	mux.HandleFunc("/api/reservations/{id}/take-payment-and-check-in", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, access.CheckIn)(access.Require(d, access.PaymentsTake)(http.HandlerFunc(h.chain))))}))
 	mux.HandleFunc("/api/reservations/{id}/move", post(access.ReservationsEdit, h.move))
 	mux.HandleFunc("/api/reservations/{id}/reschedule", post(access.ReservationsEdit, h.reschedule))
+	mux.HandleFunc("/api/reservations/{id}/long-stay/notice", post(access.ReservationsEdit, h.notice))
 }
 
 type stayFunc func(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now time.Time) error

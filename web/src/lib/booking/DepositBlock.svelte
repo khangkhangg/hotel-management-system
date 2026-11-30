@@ -24,7 +24,8 @@
 	const ended = $derived(['checked_out', 'cancelled', 'no_show'].includes(status));
 	const toTake = $derived(Math.max(deposit.due - deposit.held - deposit.applied - deposit.returned, 0));
 	// A waiting return already holds its share.
-	const free = $derived(deposit.held - deposit.waiting);
+	const credit = $derived(deposit.back ?? 0);
+	const free = $derived(deposit.held - deposit.waiting + credit);
 	const toApply = $derived(Math.max(Math.min(free, balance), 0));
 
 	let method = $state('cash');
@@ -61,6 +62,7 @@
 	{#if toTake && !ended}<p class="due-line">{t('deposit.due', { amount: money(toTake) })}</p>{/if}
 	{#if deposit.applied}<p>{t('deposit.applied', { amount: money(deposit.applied) })}</p>{/if}
 	{#if deposit.returned}<p>{t('deposit.returned', { amount: money(deposit.returned) })}</p>{/if}
+	{#if credit}<p>{t('deposit.credit', { amount: money(credit) })}</p>{/if}
 	{#if deposit.waiting}<p>{t('deposit.waiting', { amount: money(deposit.waiting) })}</p>{/if}
 
 	{#if desk && toTake && !ended}
