@@ -287,7 +287,7 @@
 	}
 	// booking sites cancel their own bookings and keep any fee
 	const siteNames: Record<string, string> = { booking_com: 'Booking.com', agoda: 'Agoda', expedia: 'Expedia', google: 'Google' };
-	const site = $derived(siteNames[(res?.source ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '_')]);
+	const site = $derived(siteNames[(res?.source ?? '').toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, '_')]);
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${r.status})` }));
 	const word = (v: string) => {
 		const w = v.replace('_', ' ');
@@ -478,8 +478,7 @@
 	<Dialog title={t(site ? 'panel.siteCancelTitle' : 'panel.cancelTitle', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (cancelling = false)}>
 		<p>{site ? t('panel.siteCancelBody', { site }) : t('panel.cancelBody')}</p>
 		<div class="fee" role="status">
-			{#if site}
-			{:else if cancelFee === null}
+			{#if !site}{#if cancelFee === null}
 				<p>{t('cancelFee.loading')}</p>
 			{:else if cancelFee === 'failed'}
 				<p>{t('cancelFee.failed')}</p>
@@ -487,7 +486,7 @@
 				<p class="due-line">{t('cancelFee.free')}</p>
 			{:else}
 				<p class="due-line">{t('cancelFee.fee', { what: cancelFee.what, fee: money(cancelFee.fee) })}</p>
-			{/if}
+			{/if}{/if}
 			{#if cancelFee && cancelFee !== 'failed'}
 				{#if cancelFee.paid}<p>{t('cancelFee.paid', { paid: money(cancelFee.paid) })}</p>{/if}
 				{#if cancelFee.refund}<p>{t('cancelFee.refund', { refund: money(cancelFee.refund) })}</p>{/if}

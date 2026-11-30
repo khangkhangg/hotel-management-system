@@ -60,7 +60,6 @@
 		{#if user && onsignout}
 			<div class="account">
 				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
-				<div class="search"><Button variant="quiet" block onclick={() => ((open = false), (shortcutState.search = true))}>{t('search.open')}</Button></div>
 				{#if session.role === 'owner'}<Choice label={t('shell.viewAs')} options={views} value={session.viewingAs ?? ''} onchange={(id) => void session.setViewAs(id as Role | '')} />{/if}
 				<p class="who"><span>{t('shell.language')}</span> <span>{t('shell.languageName')}</span></p>
 				<Button variant="quiet" block onclick={() => ((open = false), (shortcutState.help = true))}>{t('shell.help')}</Button>
@@ -169,14 +168,6 @@
 		margin: 0;
 		padding-inline: var(--space-2);
 		font: var(--font-body);
-	}
-	.search {
-		display: none;
-	}
-	@media (max-width: 359px) {
-		.search {
-			display: block;
-		}
 	}
 	.count {
 		font: var(--font-caption);

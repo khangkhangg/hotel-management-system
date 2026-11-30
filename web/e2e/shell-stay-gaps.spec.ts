@@ -18,9 +18,7 @@ test('the owner has no shift chip, and the phone sheet starts with the account r
 	await page.setViewportSize({ width: 320, height: 700 });
 	await page.goto('/today');
 	await expect(page.getByRole('button', { name: 'Not clocked in' })).toHaveCount(0);
-	await expect(page.locator('.topbar').getByRole('button', { name: 'Search' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'More' }).click();
 	const sheet = page.getByRole('dialog', { name: 'More' });
-	await expect(sheet.getByRole('button', { name: 'Search' })).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });

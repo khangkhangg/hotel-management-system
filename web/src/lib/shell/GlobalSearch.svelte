@@ -2,7 +2,6 @@
 	import { tick } from 'svelte';
 	import { api } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
-	import { shortcutState } from './shortcuts.svelte.ts';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { formatDay } from '#lib/booking/dates.ts';
@@ -19,12 +18,6 @@
 	let open = $state(false);
 	const words: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' };
 	let wrap: HTMLDivElement;
-	$effect(() => {
-		if (shortcutState.search) {
-			shortcutState.search = false;
-			void reveal();
-		}
-	});
 
 	async function search(q: string) {
 		query = q.trim();
@@ -33,7 +26,7 @@
 		[hits, people, found] = await Promise.all([
 			asked ? api.get<Hit[]>(`/api/reservations?q=${encodeURIComponent(term)}&limit=8`).catch(() => []) : [],
 			asked && guests ? api.get<{ id: string; name: string }[]>(`/api/guests?q=${encodeURIComponent(term)}`).catch(() => []) : [],
-			asked && rooms ? api.get<{ id: string; number: string }[]>('/api/rooms').then((l) => l.filter((r) => r.number.toLowerCase().includes(term.toLowerCase())), () => []) : []
+			asked && rooms ? api.get<{ id: string; number: string }[]>('/api/rooms').then((l) => l.filter((r) => r.number.toLocaleLowerCase('en').includes(term.toLocaleLowerCase('en'))), () => []) : []
 		]);
 	}
 	function close() {
@@ -141,14 +134,5 @@
 	}
 	p.none {
 		margin: 0;
-	}
-	/* under 360 px the search is a row in the More sheet */
-	@media (max-width: 359px) {
-		.global:not([data-open]) {
-			display: contents;
-		}
-		.trigger {
-			display: none;
-		}
 	}
 </style>
