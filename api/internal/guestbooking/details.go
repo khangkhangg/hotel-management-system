@@ -1,6 +1,7 @@
 package guestbooking
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -17,6 +19,17 @@ var checkInOK = regexp.MustCompile(`^(([01][0-9]|2[0-3]):[0-5][0-9])?$`)
 func validDay(s string) bool {
 	_, err := time.Parse("2006-01-02", s)
 	return err == nil
+}
+
+// sellerName is the name of an active tour agency of the property, or "" for a missing, unknown or other kind of channel.
+func sellerName(ctx context.Context, tx pgx.Tx, prop uuid.UUID, id string) string {
+	cid, err := uuid.Parse(id)
+	if err != nil {
+		return ""
+	}
+	var name string
+	_ = tx.QueryRow(ctx, `select name from sales_channel where id = $1 and property_id = $2 and kind = 'tour_agency' and active`, cid, prop).Scan(&name)
+	return name
 }
 
 // getVat gives the owner's Setup screen the periods the public page shows.

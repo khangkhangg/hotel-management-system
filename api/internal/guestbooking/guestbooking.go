@@ -278,12 +278,14 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Legal         legalOut           `json:"legal"`
 		CheckIn       string             `json:"checkIn"`
 		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
+		SellerName    string             `json:"sellerName"`   // the tour agency of the link, empty on the hotel's own page
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
 			return err
 		}
+		out.SellerName = sellerName(ctx, tx, prop, r.URL.Query().Get("seller"))
 		// A booking site sells at the base price plus its percent rule, so the website is v/(100+v) under it. The smallest gap is the safe claim.
 		if err := tx.QueryRow(ctx, `select coalesce(min(round(100.0 * price_rule_value / (10000 + price_rule_value)))::int, 0) from sales_channel where property_id = $1 and kind = 'booking_site' and active and price_rule_kind = 'percent' and price_rule_value > 0`, prop).Scan(&out.DirectSaving); err != nil {
 			return err
@@ -379,6 +381,7 @@ type bookIn struct {
 	Extras      []extraReq            `json:"extras"`
 	Attribution attribution           `json:"attribution"`
 	Promo       string                `json:"promo"`
+	Seller      string                `json:"seller"` // a tour agency's channel id, from its link
 }
 
 type lineOut struct {
@@ -388,7 +391,12 @@ type lineOut struct {
 
 // price books the stay inside tx and reads what the folio says is due, so the figure shown is the figure charged.
 func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, now time.Time) (booking.Reservation, uuid.UUID, int64, []lineOut, error) {
-	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: "website"}, now)
+	// A seller's link books under the seller's name and takes no promo code: the seller sells at the room rate.
+	source := "website"
+	if s := sellerName(ctx, tx, prop, in.Seller); s != "" {
+		source, in.Promo = s, ""
+	}
+	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: source}, now)
 	if err != nil {
 		return res, uuid.Nil, 0, nil, err
 	}
