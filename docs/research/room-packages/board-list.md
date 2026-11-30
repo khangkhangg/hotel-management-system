@@ -118,7 +118,7 @@ Reason from the owner, held lines marked "Not approved".
 "Buy now" stays. Change and send again. A lapsed large order shows "Do not cook".
 
 ### B20. Today, meals line | Front desk | 1280 | with reminder | R1
-"Meals today: 12 breakfasts closed, 1 anniversary at 19:00". Opens Meals.
+"Meals today: breakfast closed, 12 portions, 1 anniversary at 19:00". Opens Meals.
 Occasion reminder for Lan with setup note and Done.
 
 ### B21. My rooms | Housekeeping | 390 | setup note | R1
