@@ -52,3 +52,14 @@ test('an answered ask opens without answer buttons', async () => {
 	expect(within(panel).queryByRole('button', { name: 'Mark done' })).toBeNull();
 	expect(within(panel).getByText('Declined')).toBeInTheDocument();
 });
+
+test('the owner saves the hotel region with the rules', async () => {
+	as('owner');
+	feed([]);
+	put.mockReset();
+	put.mockResolvedValue({});
+	render(Page);
+	await fireEvent.input(await screen.findByLabelText('Region (optional)'), { target: { value: 'Da Nang' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save rules' }));
+	expect(put).toHaveBeenCalledWith('/api/rules', { country: 'VN', vatPercent: 8, region: 'Da Nang' });
+});

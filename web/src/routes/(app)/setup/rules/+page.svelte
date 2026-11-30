@@ -60,6 +60,8 @@
 	let packs = $state<Pack[]>([]);
 	let country = $state('');
 	let vat = $state('');
+	let region = $state('');
+	let savedRegion = '';
 	let loaded = $state(false);
 	let message = $state('');
 	let busy = $state(false);
@@ -75,8 +77,8 @@
 	function load() {
 		message = '';
 		api
-			.get<{ country: string; vatPercent: number; packs: Pack[] }>('/api/rules')
-			.then((r) => ((packs = r.packs), (country = r.country), (vat = String(r.vatPercent)), (loaded = true)))
+			.get<{ country: string; vatPercent: number; region?: string; packs: Pack[] }>('/api/rules')
+			.then((r) => ((packs = r.packs), (country = r.country), (vat = String(r.vatPercent)), (region = savedRegion = r.region ?? ''), (loaded = true)))
 			.then(loadAsks)
 			.catch((e) => (message = errorText(e)));
 	}
@@ -86,7 +88,8 @@
 		event.preventDefault();
 		busy = true;
 		try {
-			await api.put('/api/rules', { country, vatPercent: vatNumber });
+			await api.put('/api/rules', { country, vatPercent: vatNumber, ...(region !== savedRegion && { region }) });
+			savedRegion = region;
 			toasts.show(t('rules.saved'));
 		} catch (e) {
 			message = errorText(e);
@@ -114,6 +117,7 @@
 <form class="stack" onsubmit={save}>
 			<Select label={t('rules.country')} {options} bind:value={country} />
 			{#if country !== '' && !verified}<p class="notice danger" role="alert">{t('rules.unverified', { name: name(country) })}</p>{/if}
+			<div class="short"><Field label={t('rules.region')} bind:value={region} /></div>
 			<div class="short"><Field label={t('rules.vat')} inputmode="numeric" bind:value={vat} error={vatNumber === null ? t('rules.vatBad') : undefined} /></div>
 			<div><Button type="submit" disabled={busy || !verified || vatNumber === null}>{t('rules.save')}</Button></div>
 		</form>
