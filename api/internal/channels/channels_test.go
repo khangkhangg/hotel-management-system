@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -507,4 +508,13 @@ func TestSyncLogRowsNameTheSiteAndWhyAndCanBeSentAgain(t *testing.T) {
 	h.manager.Do("POST", "/api/channel/log/again?id="+good, &h.w.A1, "").Want(t, 409)
 	h.manager.Do("POST", "/api/channel/log/again?id="+uuid.NewString(), &h.w.A1, "").Want(t, 404)
 	h.desk.Do("POST", "/api/channel/log/again?id="+bad, &h.w.A1, "").Want(t, 403)
+}
+
+func TestAPulledBookingPastTheInventoryWindowIsLoggedAsTooFarAhead(t *testing.T) {
+	h := newHotel(t, 1)
+	h.connect(t, "direct", "fake", true)
+	day := func(n int) string { return h.w.Now.AddDate(0, 0, n).Format(time.DateOnly) }
+	h.fake.Inbox = []channels.Booking{{ExternalID: "F", Status: "new", GuestName: "Far", Arrival: day(800), Departure: day(802), ExternalRoomID: "R1", ExternalRateID: "P1", Adults: 2}}
+	h.manager.Do("POST", "/api/channel/sync", &h.w.A1, "").Want(t, 200)
+	h.manager.Do("GET", "/api/channel/log", &h.w.A1, "").Want(t, 200, "the stay ends too far ahead")
 }

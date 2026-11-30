@@ -76,13 +76,16 @@ func max0(n int) int {
 	return n
 }
 
-// EnsureInventory makes sure each night from today for a year has an inventory row for the room type, and that
+// InventoryDays is how far ahead of today inventory rows exist, so a 365 night stay can start over a year out.
+const InventoryDays = 800
+
+// EnsureInventory makes sure today and the InventoryDays after it have an inventory row for the room type, and that
 // each one counts the rooms the type has now.
 func EnsureInventory(ctx context.Context, tx pgx.Tx, orgID, roomTypeID uuid.UUID, today time.Time) error {
 	if _, err := tx.Exec(ctx,
 		`insert into inventory (organization_id, room_type_id, date, total)
-		 select $1, $2, d::date, 0 from generate_series($3::date, $3::date + 400, interval '1 day') d
-		 on conflict do nothing`, orgID, roomTypeID, today); err != nil {
+		 select $1, $2, d::date, 0 from generate_series($3::date, $3::date + $4::int, interval '1 day') d
+		 on conflict do nothing`, orgID, roomTypeID, today, InventoryDays); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx,

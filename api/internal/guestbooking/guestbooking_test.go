@@ -471,6 +471,14 @@ func TestQuotesAndKeysAreBounded(t *testing.T) {
 	h.w.Anon("POST", "/api/public/a1/bookings", long).Want(t, 400)
 }
 
+func TestAGuestDatePastTheInventoryWindowIsNotCalledSoldOut(t *testing.T) {
+	h := newHotel(t, 1)
+	from, to := h.w.Now.AddDate(0, 0, 800).Format(time.DateOnly), h.w.Now.AddDate(0, 0, 802).Format(time.DateOnly)
+	h.mgr.Do("PUT", "/api/rates", h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":%q,"to":%q,"price":10000}`, h.rp, from, to)).Want(t, 200)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", from, to)).Want(t, 409, "stay_rule")
+	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", from, to)).Want(t, 409, "stay_rule")
+}
+
 const tinyPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
 func TestThePublicPageShowsTheHotelsTextAmenitiesBrandAndPhotos(t *testing.T) {
@@ -791,4 +799,11 @@ func TestTheOwnerCanReadBackTheGuestPageDetailsAndSetCheckInTime(t *testing.T) {
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"checkIn":"14:00"`)
 	h.owner.Do("PUT", "/api/vat-periods", h.prop, `{"periods":[{"from":"2027-02-05","to":"2027-02-09","percent":10}]}`).Want(t, 204)
 	h.owner.Do("GET", "/api/vat-periods", h.prop, "").Want(t, 200, `{"from":"2027-02-05","to":"2027-02-09","percent":10}`)
+}
+
+func TestThePublicQuoteStillStopsAt60Nights(t *testing.T) {
+	h := newHotel(t, 1)
+	h.mgr.Do("PUT", "/api/rates", h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-01","to":"2027-03-01","price":10000}`, h.rp)).Want(t, 200)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2027-01-30")).Want(t, 200)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2027-01-31")).Want(t, 400, "bad_request")
 }

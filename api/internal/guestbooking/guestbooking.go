@@ -451,7 +451,7 @@ func bookingError(w http.ResponseWriter, err error) bool {
 		return false
 	case errors.Is(err, booking.ErrSoldOut):
 		httpx.Error(w, http.StatusConflict, "sold_out", "The last room was just taken. Choose other dates or another room.")
-	case errors.Is(err, booking.ErrStayRule):
+	case errors.Is(err, booking.ErrStayRule), errors.Is(err, booking.ErrTooFar):
 		httpx.Error(w, http.StatusConflict, "stay_rule", "The hotel does not take that stay. Try other dates.")
 	case errors.Is(err, booking.ErrPast), errors.Is(err, booking.ErrBad), errors.Is(err, folio.ErrBad):
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the dates and guests.")
@@ -485,6 +485,14 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 	if !childAges(&in) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the children's ages and try again.")
 		return
+	}
+	for _, rm := range in.Rooms { // booking.Create allows a year, which anonymous visitors do not get
+		from, e1 := time.Parse("2006-01-02", rm.From)
+		to, e2 := time.Parse("2006-01-02", rm.To)
+		if e1 == nil && e2 == nil && to.Sub(from) > 60*24*time.Hour {
+			httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the dates and guests.")
+			return
+		}
 	}
 	in.Guest = booking.GuestInput{Name: "Quote"}
 	out := struct {

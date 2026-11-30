@@ -152,7 +152,7 @@ func RunProperty(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, no
 	local := now.In(loc)
 	base := scope{orgID: orgID, propertyID: propertyID, now: now, loc: loc, today: today, hour: float64(local.Hour()) + float64(local.Minute())/60, currency: currency}
 
-	// Inventory is kept 400 days ahead of today. Without this, nights past the last room added would read as sold out.
+	// Inventory is kept rooms.InventoryDays ahead of today. Without this, nights past the last room added would read as sold out.
 	types, err := tx.Query(ctx, `select id from room_type where property_id = $1`, propertyID)
 	if err != nil {
 		return err

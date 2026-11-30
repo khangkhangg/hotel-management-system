@@ -3,6 +3,7 @@ package booking
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -70,6 +71,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		return false
 	case errors.Is(err, ErrSoldOut):
 		httpx.Error(w, http.StatusConflict, "sold_out", "There is no room left on one of those nights.")
+	case errors.Is(err, ErrTooFar):
+		bad(w, "too_far_ahead", fmt.Sprintf("Rooms can be booked up to %d days ahead. Choose earlier dates.", rooms.InventoryDays))
 	case errors.Is(err, ErrStayRule):
 		bad(w, "stay_rule", "That stay breaks a rule on the rate: a closed night, a minimum stay, or no arrival or departure that day.")
 	case errors.Is(err, ErrPast):
@@ -79,7 +82,7 @@ func fail(w http.ResponseWriter, err error) bool {
 	case errors.Is(err, rooms.ErrTooManyGuests):
 		bad(w, "too_many_guests", "That is more guests than the room holds.")
 	case errors.Is(err, rooms.ErrNoAdult), errors.Is(err, ErrBad):
-		bad(w, "bad_request", "Check the guest, the dates (1 to 60 nights) and the number of guests.")
+		bad(w, "bad_request", fmt.Sprintf("Check the guest, the dates (1 to %d nights) and the number of guests.", MaxNights))
 	case errors.Is(err, ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		notFound(w)
 	case errors.Is(err, ErrWrongType):

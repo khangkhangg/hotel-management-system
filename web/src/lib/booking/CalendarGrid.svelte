@@ -4,6 +4,7 @@
 	import { cellsToSpan, resizeEdge, shift, type Span } from './drag.ts';
 	import { formatMoney } from './money.ts';
 	import HoverCard from '#lib/ui/HoverCard.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { salesRows } from './sales.ts';
 	import type { Block, Hold, Room, Stay, StopSell } from './types.ts';
@@ -216,8 +217,10 @@
 											onkeydown={(e) => key(e, s)}
 										>
 											{#if live(s) && !p.cutLeft && s.status !== 'checked_in'}<span class="grip start" data-edge="start" aria-hidden="true"></span>{/if}
+											{#if p.cutLeft}<span class="more" role="img" aria-label={t('calendar.continuesBefore')}><Icon name="left" /></span>{/if}
 											<span class="name">{s.guestName}</span>
 											{#if unread.includes(s.reservationId)}<span class="dot" role="img" aria-label="New team notes"></span>{/if}
+											{#if p.cutRight}<span class="more" role="img" aria-label={t('calendar.continuesAfter')}><Icon name="right" /></span>{/if}
 											{#if live(s) && !p.cutRight}<span class="grip end" data-edge="end" aria-hidden="true"></span>{/if}
 										</button>
 									{/snippet}
@@ -440,7 +443,13 @@
 		background: var(--color-status-danger-bg);
 		color: var(--color-status-danger-fg);
 	}
+	.more {
+		display: inline-flex;
+		flex: none;
+	}
 	.name {
+		flex: 1;
+		min-inline-size: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

@@ -1,6 +1,7 @@
 package booking
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -219,8 +220,8 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 	to, e4 := time.Parse(day, q.Get("to"))
 	adults, children := atoi(q.Get("adults")), atoi(q.Get("children"))
 	nights := int(to.Sub(from).Hours() / 24)
-	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || nights < 1 || nights > 60 {
-		bad(w, "bad_request", "Give a room type, a rate plan and dates of 1 to 60 nights.")
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil || nights < 1 || nights > MaxNights {
+		bad(w, "bad_request", fmt.Sprintf("Give a room type, a rate plan and dates of 1 to %d nights.", MaxNights))
 		return
 	}
 	out := map[string]any{}
@@ -229,16 +230,19 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(r.Context(), `select 1 from rate_plan where id = $1 and room_type_id = $2 and property_id = $3`, plan, roomType, a.PropertyID).Scan(&one); err != nil {
 			return ErrNotFound
 		}
+		today, currency, err := HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
+		if err != nil {
+			return err
+		}
+		if tooFar(to, today) {
+			return ErrTooFar
+		}
 		list, total, err := rooms.Price(r.Context(), tx, plan, from, to, adults, children)
 		if err != nil {
 			return err
 		}
 		var free int
 		if err := tx.QueryRow(r.Context(), `select count(*) from inventory where room_type_id = $1 and date >= $2 and date < $3 and sold + blocked < total`, roomType, from, to).Scan(&free); err != nil {
-			return err
-		}
-		_, currency, err := HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
-		if err != nil {
 			return err
 		}
 		prices := make([]int64, len(list))
