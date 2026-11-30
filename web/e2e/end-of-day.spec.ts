@@ -105,4 +105,6 @@ test('F10: a check-out after the cut-off shows the late fee before it is confirm
 	await panel.getByRole('button', { name: 'Check out' }).click();
 	await page.getByRole('button', { name: 'Check out and add ₫3,000' }).click();
 	await expect(page.getByText('Checked out. A late fee of ₫3,000 was added to the folio.')).toBeVisible();
+	// A reload still being patched would fail the next test.
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

@@ -101,7 +101,7 @@ func main() {
 	go automation.RunSweeper(ctx, pool, 2*time.Second)
 	go alerts.RunSweeper(ctx, pool, 2*time.Second) // the browser tests do not wait a minute for an alert
 	mux := http.NewServeMux()
-	mux.Handle("/", app.NewHandler(deps, hub, nil, payments.NewFake(), uuid.Nil, translate.NewFake()))
+	mux.Handle("/", ownBookingAddress(app.NewHandler(deps, hub, nil, payments.NewFake(), uuid.Nil, translate.NewFake())))
 	mux.HandleFunc("/api/test/last-code", lastMatch(sender, codeRE, 0))
 	mux.HandleFunc("/api/test/last-link", lastMatch(sender, linkRE, 1))
 	// An OTA hands over one booking: the real import code runs, with this in-memory channel as the other side.
@@ -247,6 +247,16 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
+}
+
+// All browser tests share 127.0.0.1, so without this the limit of 5 bookings in 10 minutes fails later specs.
+func ownBookingAddress(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/public/") && strings.HasSuffix(r.URL.Path, "/bookings") {
+			r.RemoteAddr = uuid.NewString()
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // lastMatch answers with the first (or group) match of re in the latest email sent to ?email=.

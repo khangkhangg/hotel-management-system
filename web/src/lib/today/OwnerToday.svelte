@@ -10,6 +10,7 @@
 	import type { Suggestion } from '#lib/prices/grid.ts';
 	import type { Item, Now } from '#lib/team/team.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -123,6 +124,11 @@
 {#if !loaded}
 	<div data-block="loading"><LoadState {loaded} {message} what={t('today.title')} onretry={load} /></div>
 {:else if now}
+	{#if calendar.rooms.length === 0}
+		<EmptyState title={t('today.setupTitle')} text={t('today.setupText')}>
+			{#snippet action()}<Button href="/setup">{t('today.setupAction')}</Button>{/snippet}
+		</EmptyState>
+	{/if}
 	<NeedsYou items={needs} onpick={pick} />
 	{#if view.desk.waiting > 0}
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>

@@ -67,6 +67,8 @@ test('merging a duplicate moves its stay onto the kept guest', async ({ page }) 
 	await expect(ask.getByRole('button', { name: 'Merge' })).toBeDisabled();
 	await ask.getByLabel('Duplicate guest').selectOption({ label: 'Y. Keep' });
 	await ask.getByRole('button', { name: 'Merge' }).click();
+	// Leaving the page before the dialog closes cancels the merge.
+	await expect(ask).toBeHidden();
 	const kept = await openGuest(page, 'Yara Keep');
 	await expect(kept.locator('.stays li')).toHaveCount(2);
 });

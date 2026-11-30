@@ -43,11 +43,14 @@ test('G1, G2 and G4: a guest books direct, then from the emailed link asks for o
 	await expect(page.getByText(code)).toBeVisible();
 
 	// G4: ask the hotel something.
+	await page.getByRole('button', { name: 'Messages', exact: true }).click();
 	await page.getByLabel('Write a message').fill('Can we check in early, around noon?');
 	await page.getByRole('button', { name: 'Send message' }).click();
 	await expect(page.getByText('Can we check in early, around noon?')).toBeVisible();
 
 	// G2: ask for other dates. The booking stays as it is until the hotel answers.
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Change dates', exact: true }).click();
 	await page.getByLabel('New arrival').fill(day(41));
 	await page.getByLabel('New departure').fill(day(43));
 	await page.getByRole('button', { name: 'Ask for these dates' }).click();

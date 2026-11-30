@@ -131,7 +131,7 @@ test('owner invites a user and sees them as invited', async ({ page }) => {
 	await page.goto('/staff');
 	await page.getByRole('button', { name: 'Invite user' }).click();
 	await page.getByLabel('Email').fill('invitee@hotel.com');
-	await page.getByLabel('Role').selectOption('revenue');
+	await page.getByRole('dialog', { name: 'Invite user' }).getByLabel('Role').selectOption('revenue');
 	await page.getByRole('button', { name: 'Send invite' }).click();
 	await expect(page.getByRole('status')).toContainText('Invite sent to invitee@hotel.com.');
 	const row = page.getByRole('row', { name: /invitee@hotel.com/ });

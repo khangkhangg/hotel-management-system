@@ -52,6 +52,8 @@ test('a possible same guest is offered for merging, and the merge can be undone'
 	await panel.locator('li', { hasText: /dora dup/i }).getByRole('button', { name: 'Merge' }).click();
 	const ask = page.getByRole('dialog', { name: /Merge a duplicate into/ });
 	await ask.getByRole('button', { name: 'Merge' }).click();
+	// Leaving the page before the dialog closes cancels the merge.
+	await expect(ask).toBeHidden();
 	const kept = await openGuest(page, 'Dora Dup');
 	await expect(kept.locator('.stays li')).toHaveCount(2);
 	await kept.getByRole('button', { name: 'Undo merge' }).click();

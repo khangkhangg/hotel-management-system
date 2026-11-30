@@ -47,7 +47,7 @@
 	const leaving = $derived(leavingCount(data, today));
 	const money = (n: number, currency = view.collect.currency) => formatMoney(n, currency);
 
-	let cutoff = $state('12:00');
+	const cutoff = $derived(data.checkoutCutoff ?? '12:00');
 	const leavers = $derived(leavingRows(data, today, cutoff));
 
 	async function load() {
@@ -58,7 +58,6 @@
 			const now = await api.get<Now>('/api/team/now').catch(() => null);
 			late = lateChats(now?.groups.flatMap((g) => g.items) ?? []);
 			waiting = threads.filter((x) => x.lastSender === 'guest');
-			cutoff = (await api.get<{ cutoff: string }>('/api/checkout-rules').catch(() => null))?.cutoff ?? '12:00';
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -198,7 +197,7 @@
 		<h2>{t('today.leavingTitle', { count: leaving.total })}</h2>
 		<p class="muted">{t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>
 		<ul class="plain">
-			{#each leavers as l (l.id)}
+			{#each leavers as l (l.key)}
 				<li>
 					<Button variant="quiet" onclick={() => open(l.id)}>{t('today.leavingRow', { room: l.room, guest: l.guest })}</Button>
 					<span class="muted">{l.gone ? t('today.left') : t('today.leavesAt', { time: l.leaveAt })}</span>

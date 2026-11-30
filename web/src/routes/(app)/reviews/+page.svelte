@@ -9,7 +9,7 @@
 	import { readBookingCsv, type ImportRow } from '#lib/reviews/import.ts';
 	import { privateDetail } from '#lib/reviews/reply.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import LoadState from '#lib/ui/LoadState.svelte';
+	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	type Review = { id: string; rating: number; comment: string; name: string; reply: string; createdAt: string; status: string; source: string; reportedReason: string; replyState: string };
@@ -87,10 +87,13 @@
 		{#snippet action()}<Button href="/today" variant="secondary">{t('reviews.noAccessAction')}</Button>{/snippet}
 	</EmptyState>
 {:else if message && !loaded}
+	<div role="alert">
 	<EmptyState title={t('reviews.errorTitle')} text={t('reviews.errorText')}>
 		{#snippet action()}<Button variant="secondary" onclick={load}>{t('common.retry')}</Button>{/snippet}
 	</EmptyState>
+	</div>
 {:else}
+	{#if !loaded}<SkeletonRows />{/if}
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 	{#if message && loaded}<p class="notice danger" role="alert">{message}</p>{/if}
 

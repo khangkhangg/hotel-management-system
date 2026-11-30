@@ -87,7 +87,14 @@ test('each leaving guest gets a row with the room, the leave time and whether th
 	const here = stay('B', { from: '2026-11-23', to: today, status: 'checked_in', roomId: 'room102', balance: 5000 });
 	const later = stay('C', { from: '2026-11-23', to: '2026-11-27', status: 'checked_in' });
 	expect(leavingRows({ rooms, stays: [gone, here, later] }, today, '12:00')).toEqual([
-		{ id: 'r-B', guest: 'B', room: '102', leaveAt: '12:00', gone: false, owed: 5000 },
-		{ id: 'r-A', guest: 'A', room: '101', leaveAt: '12:00', gone: true, owed: 0 }
+		{ key: 's-B', id: 'r-B', guest: 'B', room: '102', leaveAt: '12:00', gone: false, owed: 5000 },
+		{ key: 's-A', id: 'r-A', guest: 'A', room: '101', leaveAt: '12:00', gone: true, owed: 0 }
 	]);
+});
+
+test('two rooms of one booking that leave today get different list keys', () => {
+	const room1 = stay('A', { id: 's1', to: today, status: 'checked_in', roomId: 'room101' });
+	const room2 = stay('A', { id: 's2', to: today, status: 'checked_in', roomId: 'room102' });
+	const rows = leavingRows({ rooms, stays: [room1, room2] }, today, '12:00');
+	expect(rows.map((r) => r.key)).toEqual(['s1', 's2']);
 });

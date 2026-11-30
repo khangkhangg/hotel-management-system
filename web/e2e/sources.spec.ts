@@ -33,6 +33,9 @@ test('an owner reads revenue by source, changes the period and opens a source', 
 	await expect(table.getByRole('row', { name: /Booking.com/ })).toBeVisible();
 	await expect(table.getByRole('row', { name: /^Total/ })).toContainText('100%');
 
+	// The chart names its lines. Checked on three months, because This month has one point on the 1st.
+	await expect(page.getByRole('group', { name: 'Share of revenue by month' })).toBeVisible();
+
 	// No period is chosen at first: the last three months show, and the control picks nothing.
 	const period = page.getByRole('group', { name: 'Period', exact: true });
 	await expect(period.getByRole('button', { pressed: true })).toHaveCount(0);
@@ -40,9 +43,6 @@ test('an owner reads revenue by source, changes the period and opens a source', 
 	await expect(period.getByRole('button', { name: 'Month', pressed: true })).toBeVisible();
 	await page.getByRole('group', { name: 'Compare with' }).getByRole('button', { name: 'Previous' }).click();
 	await expect(page.getByText(/Compared with/)).toBeVisible();
-
-	// The chart names its lines and gives a point as a button.
-	await expect(page.getByRole('group', { name: 'Share of revenue by month' })).toBeVisible();
 
 	await table.getByRole('button', { name: /Details Booking.com/ }).click();
 	const panel = page.getByRole('dialog', { name: 'Booking.com' });

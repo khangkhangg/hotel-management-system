@@ -205,9 +205,10 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 	const first = page.getByRole('region', { name: 'Yours' }).getByRole('row').nth(1);
 	await expect(first.getByText('Yours')).toBeVisible();
 	// The housekeeper does the job, so the room is clean again for the specs that follow.
+	const number = (await first.innerText()).match(/\d{3}/)![0];
 	await first.getByRole('button', { name: 'Start' }).click();
 	await first.getByRole('button', { name: 'Mark clean' }).click();
-	await expect(first.getByText('Done')).toBeVisible();
+	await expect(page.getByRole('list', { name: /^Done today/ })).toContainText(number);
 });
 
 test('F5: a walk-in is booked, roomed and checked in in 2 actions plus typing', async ({ page }) => {

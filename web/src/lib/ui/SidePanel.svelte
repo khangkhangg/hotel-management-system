@@ -90,7 +90,7 @@
 		</div>
 	{/if}
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="body" bind:this={body} role="region" aria-labelledby={titleId} tabindex={scrolls ? 0 : undefined}>{@render children()}</div>
+	<div class="body" bind:this={body} role={scrolls ? 'group' : undefined} aria-labelledby={scrolls ? titleId : undefined} tabindex={scrolls ? 0 : undefined}>{@render children()}</div>
 	{#if actions}<footer>{@render actions()}</footer>{/if}
 </dialog>
 
