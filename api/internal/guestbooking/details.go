@@ -3,6 +3,7 @@ package guestbooking
 import (
 	"net/http"
 	"regexp"
+	"time"
 
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
@@ -12,6 +13,11 @@ import (
 
 // checkInOK allows an empty time (not shown) or HH:MM on a 24 hour clock.
 var checkInOK = regexp.MustCompile(`^(([01][0-9]|2[0-3]):[0-5][0-9])?$`)
+
+func validDay(s string) bool {
+	_, err := time.Parse("2006-01-02", s)
+	return err == nil
+}
 
 // getVat gives the owner's Setup screen the periods the public page shows.
 func (h *handler) getVat(w http.ResponseWriter, r *http.Request) {

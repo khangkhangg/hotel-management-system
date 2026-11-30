@@ -698,6 +698,29 @@ func TestTheOwnerSetsTheContactTheFooterShows(t *testing.T) {
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
 }
 
+func TestTheQuoteSaysHowManyRoomsAreFree(t *testing.T) {
+	h := newHotel(t, 3)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 200, `"free":3,"rooms":3`)
+	h.book(t, "hotel", "2026-12-11", "2026-12-12")
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 200, `"free":2,"rooms":3`)
+}
+
+func TestThePublicPageSaysHowMuchLessTheWebsiteIsThanBookingSites(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"directSaving":0`)
+	add := func(kind string, value int, active bool) {
+		testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			_, err := tx.Exec(testkit.Ctx, `insert into sales_channel (id, organization_id, property_id, name, kind, price_rule_value, active) values ($1, $2, $3, $4, $5, $6, $7)`, uuid.New(), h.w.OrgA, h.w.A1, kind+fmt.Sprint(value), kind, value, active)
+			return err
+		}))
+	}
+	add("tour_agency", 1500, true)
+	add("booking_site", 900, false)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"directSaving":0`)
+	add("booking_site", 526, true)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"directSaving":5`)
+}
+
 func TestThePublicPageMarksTextAMachineWrote(t *testing.T) {
 	h := newHotel(t, 1)
 	h.owner.Do("PUT", "/api/site/texts/fr/description", h.prop, `{"body":"Un hotel calme."}`).Want(t, 204)

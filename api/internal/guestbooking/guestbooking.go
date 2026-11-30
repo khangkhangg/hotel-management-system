@@ -276,10 +276,15 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Reviews       reviewsOut         `json:"reviews"`
 		Legal         legalOut           `json:"legal"`
 		CheckIn       string             `json:"checkIn"`
+		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
+			return err
+		}
+		// A booking site sells at the base price plus its percent rule, so the website is v/(100+v) under it. The smallest gap is the safe claim.
+		if err := tx.QueryRow(ctx, `select coalesce(min(round(100.0 * price_rule_value / (10000 + price_rule_value)))::int, 0) from sales_channel where property_id = $1 and kind = 'booking_site' and active and price_rule_kind = 'percent' and price_rule_value > 0`, prop).Scan(&out.DirectSaving); err != nil {
 			return err
 		}
 		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email, check_in_time from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email, &out.CheckIn); err != nil {
@@ -477,9 +482,17 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		Total    int64     `json:"total"`
 		Currency string    `json:"currency"`
 		SoldOut  bool      `json:"soldOut"`
+		Free     int       `json:"free"`  // rooms of this type free on every night of the stay
+		Rooms    int       `json:"rooms"` // rooms of this type the hotel has
 		Lines    []lineOut `json:"lines"`
 	}{Lines: []lineOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+		if len(in.Rooms) > 0 && validDay(in.Rooms[0].From) && validDay(in.Rooms[0].To) {
+			rq := in.Rooms[0]
+			if err := tx.QueryRow(r.Context(), `select coalesce(min(greatest(total - sold - blocked, 0)), 0), coalesce(min(total), 0) from inventory where room_type_id = $1 and date >= $2::date and date < $3::date`, rq.RoomTypeID, rq.From, rq.To).Scan(&out.Free, &out.Rooms); err != nil {
+				return err
+			}
+		}
 		res, _, due, lines, err := price(r.Context(), tx, org, prop, in, h.Clock())
 		if err != nil {
 			return err
