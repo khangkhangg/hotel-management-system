@@ -166,6 +166,13 @@
 		}
 	}
 
+	let signingOut = $state<Row | null>(null);
+	let signOutOpen = $state(false);
+	function askSignOut(row: Row) {
+		signingOut = row;
+		signOutOpen = true;
+	}
+
 	function askDeactivate(row: Row) {
 		confirming = row;
 		confirmOpen = true;
@@ -199,7 +206,7 @@
 						{#if row.role !== 'owner'}
 						<Button variant="quiet" onclick={() => askRole(row)}>{t('staff.changeRole')}</Button>
 					{/if}
-					<Button variant="quiet" onclick={() => act(row, 'reset-sign-in')}>{t('staff.resetSignIn')}</Button>
+					<Button variant="quiet" onclick={() => askSignOut(row)}>{t('staff.resetSignIn')}</Button>
 						<Button variant="quiet" onclick={() => askDeactivate(row)}>{t('staff.deactivate')}</Button>
 					{:else}
 						<Button variant="quiet" onclick={() => act(row, 'reactivate')}>{t('staff.reactivate')}</Button>
@@ -251,6 +258,19 @@
 		<Button type="submit" form="pay-form" disabled={payCents === null}>{t('staff.pay.save')}</Button>
 	{/snippet}
 </SidePanel>
+
+<Dialog title={t('staff.signOut.title', { name: signingOut?.name || signingOut?.email || '' })} bind:open={signOutOpen}>
+	<p class="muted">{t('staff.signOut.help')}</p>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (signOutOpen = false)}>{t('staff.signOut.keep')}</Button>
+		<Button
+			onclick={() => {
+				signOutOpen = false;
+				if (signingOut) act(signingOut, 'reset-sign-in');
+			}}>{t('staff.signOut.confirm', { name: signingOut?.name || signingOut?.email || '' })}</Button
+		>
+	{/snippet}
+</Dialog>
 
 <Dialog title={t('staff.deactivate.title', { name: confirming?.name ?? '' })} bind:open={confirmOpen}>
 	<p class="muted">{t('staff.deactivate.help')}</p>
