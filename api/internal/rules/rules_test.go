@@ -9,20 +9,26 @@ import (
 	"hotelpms/api/internal/testkit"
 )
 
-// Only a country whose rules were checked can be chosen; the others are listed but refused.
-func TestRulesCountryNeedsVerifiedPack(t *testing.T) {
+// Any country can be chosen. Only a checked one is marked verified.
+func TestAnyCountryCanBeChosen(t *testing.T) {
 	w := testkit.New(t, rules.Mount)
 	mgr := w.Member(w.OrgA, &w.A1, "manager")
 	owner := w.Member(w.OrgA, nil, "owner")
 
-	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"IN","vatPercent":18}`).Want(t, 422)
-	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"XX","vatPercent":18}`).Want(t, 400)
+	for _, c := range []string{"IN", "US", "GB", "ES", "AE"} {
+		owner.Do("PUT", "/api/rules", &w.A1, `{"country":"`+c+`","vatPercent":18}`).Want(t, 204)
+	}
+	for _, c := range []string{"", "XX", "ZZ", "EU", "UK", "us", "USA"} {
+		owner.Do("PUT", "/api/rules", &w.A1, `{"country":"`+c+`","vatPercent":18}`).Want(t, 400)
+	}
 	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"VN","vatPercent":101}`).Want(t, 400)
 	mgr.Do("PUT", "/api/rules", &w.A1, `{"country":"VN","vatPercent":10}`).Want(t, 403)
 	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"VN","vatPercent":8}`).Want(t, 204)
 	got := owner.Do("GET", "/api/rules", &w.A1, "").Want(t, 200, `"country":"VN"`, `"vatPercent":8`).Body
-	if !strings.Contains(got, `{"country":"IN","verified":false}`) || !strings.Contains(got, `{"country":"VN","verified":true}`) {
-		t.Fatalf("pack list: %s", got)
+	for _, want := range []string{`{"country":"US","verified":false}`, `{"country":"AE","verified":false}`, `{"country":"VN","verified":true}`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("country list lacks %s: %s", want, got)
+		}
 	}
 }
 

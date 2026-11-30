@@ -202,6 +202,16 @@ func TestTaxRulesForAPlace(t *testing.T) {
 	}))
 }
 
+func TestSavingACountryInHotelRulesAppliesItsPack(t *testing.T) {
+	w := testkit.New(t, rules.Mount, longstay.Mount)
+	owner := w.Member(w.OrgA, nil, "owner")
+	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"US","vatPercent":0,"region":"Texas"}`).Want(t, 204)
+	if got := read[rulesOut](t, owner, w.A1, "/api/long-stay/rules"); got.Pack != "US" {
+		t.Fatalf("pack after choosing the US: %+v", got)
+	}
+	owner.Do("GET", "/api/long-stay/tax-rules", &w.A1, "").Want(t, 200, `"country":"US"`, `"id":"us-texas"`)
+}
+
 func TestHotelRulesKeepAnOptionalRegion(t *testing.T) {
 	w := testkit.New(t, rules.Mount, longstay.Mount)
 	owner := w.Member(w.OrgA, nil, "owner")

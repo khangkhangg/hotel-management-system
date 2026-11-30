@@ -115,7 +115,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		st, err := tx.Query(r.Context(),
 			`select rr.id, r.id, r.code, r.status, g.name, rr.room_id, t.id, t.name, to_char(lower(rr.stay), 'YYYY-MM-DD'), to_char(upper(rr.stay), 'YYYY-MM-DD'),
 			        rr.adults, rr.children, r.total, r.currency, r.source_channel,
-			        g.country <> '' and lower(g.country) not in ('vn', 'vietnam', 'viet nam') and r.status in ('pending', 'confirmed', 'checked_in')
+			        g.country <> '' and lower(g.country) not in ('vn', 'vietnam', 'viet nam') and coalesce((select h.country from hotel_rules h where h.property_id = r.property_id), 'VN') = 'VN' and r.status in ('pending', 'confirmed', 'checked_in')
 			          and not exists (select 1 from stay_registration sr where sr.reservation_id = r.id)
 			 from reservation_room rr join reservation r on r.id = rr.reservation_id join guest g on g.id = r.guest_id join room_type t on t.id = rr.room_type_id
 			 where r.property_id = $1 and rr.active and rr.stay && daterange($2, $3, '[)') order by lower(rr.stay), r.code`, a.PropertyID, from, to)

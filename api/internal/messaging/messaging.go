@@ -98,7 +98,8 @@ func ensure(ctx context.Context, tx pgx.Tx, org, property uuid.UUID, now time.Ti
 }
 
 func country(ctx context.Context, tx pgx.Tx, property uuid.UUID) (c string, err error) {
-	err = tx.QueryRow(ctx, `select coalesce((select country from duty_labour_rule where property_id = $1), 'VN')`, property).Scan(&c)
+	err = tx.QueryRow(ctx, `select coalesce((select country from hotel_rules where property_id = $1),
+		(select country from duty_labour_rule where property_id = $1), 'VN')`, property).Scan(&c)
 	return
 }
 

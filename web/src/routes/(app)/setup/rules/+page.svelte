@@ -71,7 +71,9 @@
 	const vatNumber = $derived(/^\d{1,3}$/.test(vat.trim()) && Number(vat) <= 100 ? Number(vat) : null);
 	const options = $derived([
 		...(country === '' ? [{ id: '', label: t('rules.choose') }] : []),
-		...packs.map((p) => ({ id: p.country, label: p.verified ? name(p.country) : t('rules.unchecked', { name: name(p.country) }) }))
+		...packs
+			.map((p) => ({ id: p.country, label: p.verified ? name(p.country) : t('rules.unchecked', { name: name(p.country) }) }))
+			.sort((a, b) => a.label.localeCompare(b.label, 'en'))
 	]);
 
 	function load() {
@@ -107,6 +109,7 @@
 
 {#if loaded}
 	<Section title={t('rules.countrySection')}>
+		{#if country !== '' && !verified}<p class="muted" role="status">{t('rules.unverified', { name: name(country) })}</p>{/if}
 		{#if !isOwner}
 <div class="stack">
 <p class="muted">{t('rules.readOnly')}</p>
@@ -116,10 +119,9 @@
 {:else}
 <form class="stack" onsubmit={save}>
 			<Select label={t('rules.country')} {options} bind:value={country} />
-			{#if country !== '' && !verified}<p class="notice danger" role="alert">{t('rules.unverified', { name: name(country) })}</p>{/if}
 			<div class="short"><Field label={t('rules.region')} bind:value={region} /></div>
 			<div class="short"><Field label={t('rules.vat')} inputmode="numeric" bind:value={vat} error={vatNumber === null ? t('rules.vatBad') : undefined} /></div>
-			<div><Button type="submit" disabled={busy || !verified || vatNumber === null}>{t('rules.save')}</Button></div>
+			<div><Button type="submit" disabled={busy || country === '' || vatNumber === null}>{t('rules.save')}</Button></div>
 		</form>
 {/if}
 	</Section>
