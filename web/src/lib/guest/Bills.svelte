@@ -128,7 +128,7 @@
 		<p class="muted">{t('bills.due', { date: day(paying.dueOn) })}</p>
 		<ul class="plain">
 			{#each bankFields(data.bankDetails) as f, n (n)}
-				<li><span>{#if f.label}<span class="muted">{f.label} </span>{/if}<span>{f.value}</span></span>{#if f.label}<Button variant="quiet" onclick={() => copy(f.value)}>{t('guest.copyField', { field: f.label })}</Button>{/if}</li>
+				<li><span>{#if f.label}<span class="muted">{f.label}</span>{' '}{/if}<span>{f.value}</span></span>{#if f.label}<Button variant="quiet" onclick={() => copy(f.value)}>{t('guest.copyField', { field: f.label })}</Button>{/if}</li>
 			{/each}
 		</ul>
 		<p class="muted">{t('guest.done.reference')}</p>
