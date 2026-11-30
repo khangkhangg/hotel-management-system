@@ -28,6 +28,9 @@ var (
 // DefaultFrontDeskRefundLimit is what a front desk user may refund without approval until the owner sets another amount.
 const DefaultFrontDeskRefundLimit int64 = 5000
 
+// MaxQuantity leaves room for a per-person-night extra on a stay of years.
+const MaxQuantity = 100_000
+
 type taxRule struct {
 	name      string
 	p100      int64 // the percent in hundredths, so 10 percent is 1000
@@ -230,7 +233,7 @@ func trimPercent(p100 int64) string {
 // AddLine adds an extra charge or an adjustment (which may be a discount) to a folio.
 func AddLine(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, kind, description string, quantity int, unitPrice int64, now time.Time) (uuid.UUID, error) {
 	description = strings.TrimSpace(description)
-	if (kind != "extra" && kind != "adjustment") || description == "" || len(description) > 200 || quantity < 1 || quantity > 1000 || unitPrice == 0 || unitPrice > 1e11 || unitPrice < -1e11 || (kind == "extra" && unitPrice < 0) {
+	if (kind != "extra" && kind != "adjustment") || description == "" || len(description) > 200 || quantity < 1 || quantity > MaxQuantity || unitPrice == 0 || unitPrice > 1e11 || unitPrice < -1e11 || (kind == "extra" && unitPrice < 0) {
 		return uuid.Nil, ErrBad
 	}
 	var reservationID uuid.UUID
