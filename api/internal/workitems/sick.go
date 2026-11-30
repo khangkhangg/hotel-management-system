@@ -20,8 +20,8 @@ const defaultWeekMinutes = 2880
 
 type planOff struct {
 	ID   uuid.UUID `json:"id"`
-	Name string `json:"name"`
-	From string `json:"from"`
+	Name string    `json:"name"`
+	From string    `json:"from"`
 }
 
 type planLimit struct {
