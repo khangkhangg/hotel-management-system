@@ -109,7 +109,7 @@ type suggestionOut struct {
 	Reasons      []string  `json:"reasons"`
 	Held         string    `json:"held"`
 	Confidence   string    `json:"confidence"`
-	Sold        int       `json:"sold"`
+	Sold         int       `json:"sold"`
 	Floor        *int64    `json:"floor"`
 	Ceiling      *int64    `json:"ceiling"`
 }

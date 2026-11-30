@@ -100,6 +100,21 @@ test('calendar: the Groups tab lists held group rooms with the release date and 
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
 });
 
+for (const path of ['/calendar', '/today']) {
+	test(`phone offline on ${path}: the shell tells the person the changes are kept, and the screen stays`, async ({ page }) => {
+		await loginAs(page, path === '/today' ? 'lan@hotel.com' : 'daniel@hotel.com');
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await page.context().setOffline(true);
+		await expect(page.getByRole('status').filter({ hasText: 'No connection' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+		await page.context().setOffline(false);
+		await expect(page.getByRole('status').filter({ hasText: 'No connection' })).toHaveCount(0);
+	});
+}
+
 test('manager: a shift the system closed is a clock fix, one tap uses the last task and nothing moves alone', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	const fix = { shiftId: 's1', name: 'Tuan Nguyen', startedAt: '2026-11-23T05:00:00Z', endedAt: '2026-11-23T13:00:00Z', suggestedEnd: '2026-11-23T11:40:00Z' };

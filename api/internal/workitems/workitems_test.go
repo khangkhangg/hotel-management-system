@@ -77,7 +77,7 @@ func (h *hotel) refund(res uuid.UUID, amount int64, ago time.Duration) uuid.UUID
 }
 
 type itemJSON struct {
-	Detail  string    `json:"detail"`
+	Detail     string                 `json:"detail"`
 	Kind       string                 `json:"kind"`
 	ID         uuid.UUID              `json:"id"`
 	Subject    string                 `json:"subject"`
