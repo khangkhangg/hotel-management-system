@@ -1,0 +1,34 @@
+<script lang="ts">
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { connection } from '#lib/shell/connection.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+
+	type Refund = { code: string; guestName: string; amount: number; currency: string; reason: string };
+	let { refund, message = '', onclose, ondecide }: { refund: Refund; message?: string; onclose: () => void; ondecide: (action: 'approve' | 'reject') => Promise<void> } = $props();
+	let busy = $state(false);
+	async function decide(action: 'approve' | 'reject') {
+		busy = true;
+		await ondecide(action);
+		busy = false;
+	}
+</script>
+
+<SidePanel title={t('today.refundTitle', { guest: refund.guestName })} open {onclose}>
+	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+	<dl>
+		<dt>{t('panel.amount')}</dt><dd>{formatMoney(refund.amount, refund.currency)}</dd>
+		<dt>{t('payments.reason')}</dt><dd>{refund.reason}</dd>
+		<dt>{t('payments.booking')}</dt><dd>{refund.code}</dd>
+	</dl>
+	{#snippet actions()}
+		<Button variant="secondary" disabled={busy || !connection.online} onclick={() => decide('reject')}>{t('payments.reject')}</Button>
+		<Button disabled={busy || !connection.online} onclick={() => decide('approve')}>{t('payments.approveAmount', { amount: formatMoney(refund.amount, refund.currency) })}</Button>
+	{/snippet}
+</SidePanel>
+
+<style>
+	dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); margin: 0; }
+	dd { margin: 0; }
+</style>

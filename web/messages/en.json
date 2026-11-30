@@ -411,6 +411,8 @@
 	"payments.expectSaved": "Transfer added to Waiting for money.",
 	"payments.expectEffect": "A payment with {reference} in its note settles {amount} for {guest}. Nothing is taken until then. It waits here until {due}.",
 	"payments.approve": "Approve",
+	"payments.approveAmount": "Approve {amount}",
+	"payments.booking": "Booking",
 	"payments.reject": "Reject",
 	"payments.withdraw": "Withdraw",
 	"payments.stay": "Stay",

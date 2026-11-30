@@ -29,6 +29,9 @@ async function openToday(page: Page, email: string) {
 	test.fixme(gated, 'the shell does not open Today to this role yet (nav.ts, Task 1)');
 }
 
+// The demo hotel has a refund waiting, which is its own list above the owner's other decisions.
+const noRefunds = (page: import('@playwright/test').Page) => page.route('**/api/payments?*', (route) => route.fulfill({ json: { payments: [], totals: {}, pendingRefunds: [] } }));
+
 for (const r of roles) {
 	test(`${r.name}: the first block on Today is the decision`, async ({ page }) => {
 		await openToday(page, r.email);
@@ -39,6 +42,7 @@ for (const r of roles) {
 }
 
 test('owner: needs you lists decisions only and counts the desk in one line', async ({ page }) => {
+	await noRefunds(page);
 	await page.route('**/api/team/now', (route) => route.fulfill({
 		json: now([item(1), item(2, 'price_exception'), { ...item(3, 'chat'), role: 'front_desk', subject: 'Reply to Jun Park' }])
 	}));
@@ -50,12 +54,14 @@ test('owner: needs you lists decisions only and counts the desk in one line', as
 });
 
 test('owner: nothing waiting says so', async ({ page }) => {
+	await noRefunds(page);
 	await page.route('**/api/team/now', (route) => route.fulfill({ json: now([]) }));
 	await openToday(page, 'owner@hotel.com');
 	await expect(page.locator('[data-block="needs"]').getByText('Nothing needs you')).toBeVisible();
 });
 
 test('owner: a long list shows five rows and Show all', async ({ page }) => {
+	await noRefunds(page);
 	await page.route('**/api/team/now', (route) => route.fulfill({ json: now(Array.from({ length: 12 }, (_, i) => item(i + 1))) }));
 	await openToday(page, 'owner@hotel.com');
 	const needs = page.locator('[data-block="needs"]');

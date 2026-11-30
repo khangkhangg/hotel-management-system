@@ -25,19 +25,20 @@ const ownerNow = (items: unknown[]) => ({
 });
 const row = { kind: 'refund', id: 'r1', subject: 'Pham Linh', detail: 'Left early, the room was not ready', role: 'owner', waitingMinutes: 12, pastTarget: false, money: 450000, owner: null, suggested: null };
 
-test('owner: a refund opens a panel with the reason, and approving it is one tap', async ({ page }) => {
+test('owner: a waiting refund opens a panel with the reason, and can be approved there', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
-	let now = [row];
-	await page.route('**/api/team/now', (route) => route.fulfill({ json: ownerNow(now) }));
+	let waiting = [{ id: row.id, code: 'AB12', guestName: row.subject, amount: row.money, reason: row.detail, currency: 'USD' }];
+	await page.route('**/api/team/now', (route) => route.fulfill({ json: ownerNow([]) }));
+	await page.route('**/api/payments?*', (route) => route.fulfill({ json: { payments: [], totals: {}, pendingRefunds: waiting } }));
 	let approved = '';
-	await page.route('**/api/refunds/r1/approve', (route) => { approved = route.request().method(); now = []; return route.fulfill({ status: 204 }); });
+	await page.route('**/api/refunds/r1/approve', (route) => { approved = route.request().method(); waiting = []; return route.fulfill({ status: 204 }); });
 	await page.goto('/today');
-	await page.getByRole('button', { name: /Open refund/ }).click();
+	await page.getByRole('button', { name: 'Pham Linh (AB12)' }).click();
 	const panel = page.getByRole('dialog', { name: /Refund for Pham Linh/ });
 	await expect(panel.getByText('Left early, the room was not ready')).toBeVisible();
 	await expect(panel.getByRole('button', { name: 'Reject' })).toBeVisible();
 	expect(approved).toBe('');
-	await panel.getByRole('button', { name: 'Approve' }).click();
+	await panel.getByRole('button', { name: 'Approve $4,500.00' }).click();
 	await expect(panel).toHaveCount(0);
 	expect(approved).toBe('POST');
 	await expect(page.getByText('Nothing needs you')).toBeVisible();
