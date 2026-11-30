@@ -20,6 +20,8 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -36,6 +38,7 @@
 	let message = $state('');
 	let loaded = $state(false);
 	let denied = $state(false);
+	let view = $state('board');
 	let channel = $state<ChannelStatus | null>(null);
 	let newOpen = $state(false);
 	let newFrom = $state(today);
@@ -145,7 +148,10 @@
 
 <PageHeader title={t('calendar.title')} note={t('calendar.note', { from: formatDay(days[0]), to: formatDay(days[DAYS - 1]) })}>
 	{#snippet secondary()}
-		{#if wide}
+		{#if loaded && !denied && data.rooms.length > 0}
+			<Segmented options={[{ id: 'board', label: t('calendar.tabBoard') }, { id: 'groups', label: t('calendar.tabGroups', { count: data.holds?.length ?? 0 }) }]} bind:value={view} />
+		{/if}
+		{#if wide && view === 'board'}
 		<Button variant="quiet" icon="left" iconOnly onclick={() => (start = addDays(start, -7))}>{t('calendar.earlier')}</Button>
 		<Button variant="secondary" onclick={() => (start = today)}>{t('calendar.today')}</Button>
 		<Button variant="quiet" icon="right" iconOnly onclick={() => (start = addDays(start, 7))}>{t('calendar.later')}</Button>
@@ -164,7 +170,7 @@
 {/if}
 {#if sendFailed}<p class="fail" role="status">{t('calendar.pricesFailed', { why: sendFailed })}</p>{/if}
 
-{#if loaded && !denied && data.rooms.length > 0}
+{#if loaded && !denied && data.rooms.length > 0 && view === 'board'}
 	<CalendarAttention {data} {today} onopen={open} />
 	<CalendarFilters bind:filter rooms={data.rooms} stays={data.stays} shown={shownStays.length} />
 {/if}
@@ -187,7 +193,26 @@
 
 
 
-{#if loaded && data.rooms.length === 0}
+{#if view === 'groups' && loaded && !denied && data.rooms.length > 0}
+	<!-- Held group rooms by group, with the date they are let go; the group itself is managed on Guests. -->
+	<DataTable
+		label={t('calendar.tabGroups', { count: data.holds?.length ?? 0 })}
+		rows={data.holds ?? []}
+		rowKey={(h) => h.id}
+		columns={[
+			{ id: 'name', label: t('calendar.groupName'), value: (h) => h.name, priority: 'main' as const },
+			{ id: 'dates', label: t('calendar.groupDates'), value: (h) => t('calendar.groupSpan', { from: formatDay(h.from), to: formatDay(h.to) }), priority: 'detail' as const },
+			{ id: 'rooms', label: t('calendar.groupRooms'), value: (h) => `${h.rooms}${h.unlinked ? `, ${t('calendar.groupUnlinked', { n: h.unlinked })}` : ''}`, priority: 'detail' as const },
+			{ id: 'release', label: t('calendar.groupRelease'), value: (h) => formatDay(h.releaseOn), priority: 'status' as const },
+			{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true },
+		]}
+	>
+		{#snippet cell(h, column)}
+			{#if column.id === 'actions'}<Button variant="secondary" href="/guests/groups">{t('calendar.groupOpen')}</Button>{:else}{column.value(h)}{/if}
+		{/snippet}
+		{#snippet empty()}<p class="muted">{t('calendar.groupsEmpty')}</p>{/snippet}
+	</DataTable>
+{:else if loaded && data.rooms.length === 0}
 	<EmptyState title={t('calendar.emptyTitle')} text={t('calendar.empty')}>
 		{#snippet action()}<Button href="/rooms">{t('calendar.emptyAction')}</Button>{/snippet}
 	</EmptyState>

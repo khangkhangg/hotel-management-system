@@ -81,6 +81,25 @@ test('desk: a waiting chat opens a message panel, the guest words are there and 
 	await expect(page).toHaveURL(/\/today/);
 });
 
+test('calendar: the Groups tab lists held group rooms with the release date and a link to the group', async ({ page }) => {
+	await loginAs(page, 'daniel@hotel.com');
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.route('**/api/calendar**', async (route) => {
+		const res = await route.fetch();
+		const body = await res.json();
+		await route.fulfill({ json: { ...body, holds: [{ id: 'h1', name: 'Alpha Tours', from: date(), to: date(), rooms: 4, unlinked: 3, releaseOn: date() }] } });
+	});
+	await page.goto('/calendar');
+	await page.getByRole('button', { name: /^Groups/ }).click();
+	const row = page.getByRole('row').filter({ hasText: 'Alpha Tours' });
+	await expect(row).toContainText('4');
+	await expect(row).toContainText('3 not yet assigned');
+	await expect(row.getByRole('link', { name: /Open group/ })).toHaveAttribute('href', '/guests/groups');
+	await expect(page.getByRole('region', { name: 'Calendar' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Board' }).click();
+	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
+});
+
 test('manager: a shift the system closed is a clock fix, one tap uses the last task and nothing moves alone', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	const fix = { shiftId: 's1', name: 'Tuan Nguyen', startedAt: '2026-11-23T05:00:00Z', endedAt: '2026-11-23T13:00:00Z', suggestedEnd: '2026-11-23T11:40:00Z' };
