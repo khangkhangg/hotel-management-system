@@ -20,6 +20,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/yieldrules"
 )
 
@@ -63,6 +64,8 @@ func Mount(factory Factory) httpx.Mount {
 		mux.HandleFunc("/api/channel/log/again", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.again)}))
 	}
 }
+
+var errLongStay = errors.New("channels: a long stay plan")
 
 func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 	a := access.ActorFrom(r.Context())
@@ -221,6 +224,11 @@ func (h *handler) putMap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if long, err := longstay.IsPlan(r.Context(), tx, in.RatePlanID); err != nil {
+			return err
+		} else if long {
+			return errLongStay
+		}
 		tag, err := tx.Exec(r.Context(), `insert into channel_map (connection_id, organization_id, room_type_id, rate_plan_id, external_room_id, external_rate_id)
 			select c.id, c.organization_id, p.room_type_id, p.id, $3, $4 from channel_connection c, rate_plan p where c.property_id = $1 and p.id = $2 and p.property_id = $1
 			on conflict (connection_id, rate_plan_id) do update set external_room_id = excluded.external_room_id, external_rate_id = excluded.external_rate_id`,
@@ -233,6 +241,10 @@ func (h *handler) putMap(w http.ResponseWriter, r *http.Request) {
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "channel.mapped", TargetType: "rate_plan", TargetID: in.RatePlanID, After: map[string]any{"room": in.ExternalRoomID, "rate": in.ExternalRateID}})
 	})
+	if errors.Is(err, errLongStay) {
+		httpx.Error(w, http.StatusConflict, "long_stay_plan", "Long stay plans are not sold on booking sites.")
+		return
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "Save the connection first, and choose one of this property's rate plans.")
 		return

@@ -27,6 +27,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/payments"
 	"hotelpms/api/internal/promo"
@@ -319,7 +320,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			out.RoomTypes = append(out.RoomTypes, t)
 		}
 		rows.Close()
-		rows, err = tx.Query(ctx, `select id, room_type_id, name, coalesce(free_cancel_until_days, 0), late_cancel_penalty::text, coalesce(late_cancel_percent, 0)::int from rate_plan where property_id = $1 order by name`, prop)
+		rows, err = tx.Query(ctx, `select id, room_type_id, name, coalesce(free_cancel_until_days, 0), late_cancel_penalty::text, coalesce(late_cancel_percent, 0)::int from rate_plan p where property_id = $1 and not exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id) order by name`, prop)
 		if err != nil {
 			return err
 		}
@@ -395,6 +396,14 @@ func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, now t
 	source := "website"
 	if s := sellerName(ctx, tx, prop, in.Seller); s != "" {
 		source, in.Promo = s, ""
+	}
+	// Long stays are not sold here yet.
+	for _, rm := range in.Rooms {
+		if long, err := longstay.IsPlan(ctx, tx, rm.RatePlanID); err != nil {
+			return booking.Reservation{}, uuid.Nil, 0, nil, err
+		} else if long {
+			return booking.Reservation{}, uuid.Nil, 0, nil, booking.ErrNotFound
+		}
 	}
 	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: source}, now)
 	if err != nil {

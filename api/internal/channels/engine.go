@@ -188,7 +188,7 @@ func (h *handler) remote(w http.ResponseWriter, r *http.Request) {
 		if err := loadConnection(r.Context(), tx, a.PropertyID, &l, false); err != nil {
 			return err
 		}
-		rows, err := tx.Query(r.Context(), `select p.id, t.name, p.name from rate_plan p join room_type t on t.id = p.room_type_id where p.property_id = $1 order by t.name, p.name`, a.PropertyID)
+		rows, err := tx.Query(r.Context(), `select p.id, t.name, p.name from rate_plan p join room_type t on t.id = p.room_type_id where p.property_id = $1 and not exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id) order by t.name, p.name`, a.PropertyID)
 		if err != nil {
 			return err
 		}

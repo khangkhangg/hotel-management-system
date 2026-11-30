@@ -58,7 +58,7 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 			cross join generate_series($2::date, $3::date - 1, interval '1 day') d
 			left join rate r on r.rate_plan_id = rp.id and r.date = d::date
 			left join inventory i on i.room_type_id = rp.room_type_id and i.date = d::date
-			where rp.property_id = $1 order by t.name, rp.name, d`, a.PropertyID, from, to)
+			where rp.property_id = $1 and not exists (select 1 from long_stay_plan l where l.rate_plan_id = rp.id) order by t.name, rp.name, d`, a.PropertyID, from, to)
 		if err != nil {
 			return err
 		}

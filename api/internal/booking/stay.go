@@ -17,6 +17,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/housekeeping"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/rooms"
 )
 
@@ -260,7 +261,23 @@ func Move(ctx context.Context, tx pgx.Tx, orgID, propertyID, id, roomTypeID, rat
 	if err := tx.QueryRow(ctx, `select 1 from rate_plan where id = $1 and room_type_id = $2 and property_id = $3`, ratePlanID, roomTypeID, propertyID).Scan(&one); err != nil {
 		return ErrNotFound
 	}
-	nights, total, err := rooms.Price(ctx, tx, ratePlanID, from, to, adults, children)
+	long, err := longstay.Booked(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if toLong, err := longstay.IsPlan(ctx, tx, ratePlanID); err != nil {
+		return err
+	} else if toLong != (long != nil) {
+		return ErrLongStayMove
+	}
+	var nights []rooms.Night
+	var total int64
+	if long == nil {
+		nights, total, err = rooms.Price(ctx, tx, ratePlanID, from, to, adults, children)
+	} else if _, _, _, err = rooms.Guests(ctx, tx, ratePlanID, adults, children); err == nil {
+		// A booked long stay keeps its rent in any room.
+		nights, total = rooms.LongStayNights(long.MonthlyRent, from, to, long.PartPeriod)
+	}
 	if err != nil {
 		return err
 	}
