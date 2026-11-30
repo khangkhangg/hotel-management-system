@@ -93,6 +93,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		mux.HandleFunc("/api/public/{slug}/bookings", public(h.create, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}", public(h.status, http.MethodGet))
 		h.mountManage(mux)
+		mux.HandleFunc("/api/public/{slug}/bookings/{code}/retry-card", public(h.retryCard, http.MethodPost))
 		mux.HandleFunc("/api/reservations/{id}/confirm-payment", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, access.PaymentsTake)(http.HandlerFunc(h.confirmPayment)))}))
 		mux.HandleFunc("/api/webhooks/{provider}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.webhook, http.MethodGet: h.webhook}))
 	}

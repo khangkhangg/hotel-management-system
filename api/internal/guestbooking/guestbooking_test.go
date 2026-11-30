@@ -698,6 +698,24 @@ func TestTheOwnerSetsTheContactTheFooterShows(t *testing.T) {
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"phone":"","email":""}`)
 }
 
+func TestAFailedCardCanBeTriedAgainOnTheSameBooking(t *testing.T) {
+	h := newHotel(t, 2)
+	var m made
+	testkit.Must(t, json.Unmarshal([]byte(h.cardBooking(t, "mai@hotel.com", "Mai Pham", "2026-12-10", "2026-12-12").Want(t, 201).Body), &m))
+	retry := "/api/public/a1/bookings/" + m.Code + "/retry-card"
+	h.w.Anon("POST", retry, "").Want(t, 409, "not_failed") // still waiting for the bank
+	h.w.Anon("POST", "/api/public/a1/bookings/NOSUCH/retry-card", "").Want(t, 404)
+	h.hook(t, "evt_f2", "failed", m.Code, m.Total).Want(t, 204)
+	h.fake.FailCheckout = true
+	h.w.Anon("POST", retry, "").Want(t, 502, "provider_unavailable")
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"failed"`)
+	h.fake.FailCheckout = false
+	h.w.Anon("POST", retry, "").Want(t, 200, `"checkoutUrl"`)
+	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"pending"`)
+	h.hook(t, "evt_p2", "paid", m.Code, m.Total).Want(t, 204)
+	h.w.Anon("POST", retry, "").Want(t, 409, "not_failed")
+}
+
 func TestTheQuoteSaysHowManyRoomsAreFree(t *testing.T) {
 	h := newHotel(t, 3)
 	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 200, `"free":3,"rooms":3`)
