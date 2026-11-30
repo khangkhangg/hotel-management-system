@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
 	import RegistrationFields from '#lib/registration/RegistrationFields.svelte';
-	import { emptyRegistration, missingField, registrationBody } from '#lib/registration/registration.ts';
+	import { emptyRegistration, genericForm, missingField, registrationBody, type RegistrationForm } from '#lib/registration/registration.ts';
 	import Button from '#lib/ui/Button.svelte';
 
 	// The guest's own registration for the stay: the same fields the desk types, sent the day before arrival.
@@ -12,21 +12,22 @@
 	let status = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	let form = $state<RegistrationForm>(genericForm);
 
 	$effect(() => {
-		api.get<{ status: string }>(`/api/manage/${token}/registration`).then((r) => (status = r.status), () => {});
+		api.get<{ status: string; form: RegistrationForm }>(`/api/manage/${token}/registration`).then((r) => { status = r.status; form = r.form ?? genericForm; }, () => {});
 	});
 
 	async function send(event: SubmitEvent) {
 		event.preventDefault();
 		error = '';
-		if (missingField(value)) { error = t('manage.checkin.missing'); return; }
+		if (missingField(value, form)) { error = t(form.country ? 'reg.missingMarked' : 'manage.checkin.missing'); return; }
 		busy = true;
 		try {
 			await api.put(`/api/manage/${token}/registration`, registrationBody(value));
 			status = 'received';
 		} catch (e) {
-			error = e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+			error = e instanceof ApiError ? t(e.code === 'missing_field' ? 'reg.missingMarked' : `guest.error.${e.code}`) : t('guest.error.generic');
 		}
 		busy = false;
 	}
@@ -40,7 +41,7 @@
 		{#if status === 'received'}<p role="status">{t('manage.checkin.received')}</p>{/if}
 		<form class="stack" onsubmit={send}>
 			<p class="muted">{t('manage.checkin.intro')}</p>
-			<RegistrationFields bind:value {t} onerror={(m) => (error = m)} />
+			<RegistrationFields bind:value {form} {t} onerror={(m) => (error = m)} />
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			<div><Button type="submit" disabled={busy}>{t('manage.checkin.send')}</Button></div>
 		</form>

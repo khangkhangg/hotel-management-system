@@ -29,8 +29,20 @@ export const emptyRegistration = (name = ''): Registration => ({
 export const registrationBody = (r: Registration): Registration =>
 	Object.fromEntries(Object.keys(emptyRegistration()).map((k) => [k, r[k as keyof Registration]])) as Registration;
 
-/** True when a field the record cannot do without is empty. */
-export const missingField = (r: Registration) => !r.fullName.trim() || !r.dateOfBirth || !r.sex || !r.nationality.trim() || !r.documentNumber.trim();
+/** The form of the hotel's country, as the API sends it: what to show, what is needed and which documents it takes. */
+export type RegistrationForm = { country: string; fields: string[]; required: string[]; documents: string[] };
+
+/** The form of a hotel whose country has no pack: every field, the basics needed. */
+export const genericForm: RegistrationForm = {
+	country: '',
+	fields: Object.keys(emptyRegistration()),
+	required: ['fullName', 'dateOfBirth', 'sex', 'nationality', 'documentType', 'documentNumber'],
+	documents: ['passport', 'id_card', 'other']
+};
+
+/** The first needed field that is empty, or a document the country does not take. An empty string when the record can be sent. */
+export const missingField = (r: Registration, form: RegistrationForm = genericForm): string =>
+	form.required.find((k) => !String(r[k as keyof Registration] ?? '').trim()) ?? (form.documents.includes(r.documentType) ? '' : 'documentType');
 
 export const maxPhotoBytes = 2 << 20;
 
