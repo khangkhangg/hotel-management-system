@@ -118,3 +118,7 @@ Bookings made on an OTA are managed on that OTA and cannot be opened here.
 - An abandoned hold is released after 15 minutes.
 - A language with unreviewed interface text is not offered.
 - Missing hotel text shows the default language, never an empty space or a key name.
+
+## Long stay (proposed, 2026-11-30)
+
+On a phone, the price step of a long stay keeps the bottom bar. It says "Today 1,960.00, deposit 500.00 returned later" and a tap opens Today, Later and Stay cost. The deposit is never inside a total. See `docs/research/long-stay-debate/specs/Book-Price.md`.

@@ -1,0 +1,293 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { beforeEach, expect, test, vi } from 'vitest';
+import ReservationPanel from './ReservationPanel.svelte';
+import { ApiError } from '#lib/api.ts';
+import { toasts } from '#lib/ui/toast.svelte.ts';
+
+const get = vi.hoisted(() => vi.fn());
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post }, errorText: (e: unknown) => String(e) }));
+
+const day = (plus: number) => new Date(Date.now() + plus * 86400000).toISOString().slice(0, 10);
+const stay = (roomId: string | null, roomNumber: string | null, from = day(0), to = day(2)) => ({
+	id: 'r1', code: 'ABC12345', status: 'confirmed', total: 24000, currency: 'USD', source: 'direct', createdAt: '2026-11-20T00:00:00Z',
+	guest: { id: 'g1', name: 'Ben Carter', email: 'ben@example.com', phone: '+84 90 000 0000', country: 'VN' },
+	rooms: [{ id: 'rr1', roomTypeId: 't1', roomTypeName: 'Deluxe', roomId, roomNumber, ratePlanId: 'p', from, to, adults: 2, children: 0, nights: [{}, {}] }]
+});
+const rooms = [
+	{ id: 'a', number: '101', floor: 1, status: 'clean', roomTypeId: 't1', roomTypeName: 'Deluxe' },
+	{ id: 'b', number: '102', floor: 1, status: 'clean', roomTypeId: 't1', roomTypeName: 'Deluxe' }
+];
+const folio = (balance: number) => ({ folioId: 'f1', currency: 'USD', lines: [], payments: [], total: 24000, paid: 24000 - balance, refunded: 0, balance });
+
+function serve(res: ReturnType<typeof stay>, balance: number) {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) return folio(balance);
+		if (path === '/api/rooms') return rooms;
+		if (path.includes('/free-rooms')) return [{ id: 'b', number: '102' }]; // 101 is clean but another stay holds it
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+}
+const calls = () => post.mock.calls.map((c) => c[0] as string);
+
+beforeEach(() => { get.mockReset(); post.mockReset(); post.mockResolvedValue({}); });
+
+test('a stay with no room and nothing owed assigns the first clean room and checks in from one button', async () => {
+	serve(stay(null, null), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+});
+
+test('a stay with a room and a balance takes the payment, then checks in', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take $240.00 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+	expect(post.mock.calls[0][1]).toMatchObject({ method: 'cash', amount: 24000 });
+});
+
+test('with no room and a balance, all three steps run in order', async () => {
+	serve(stay(null, null), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102, take $240.00 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+});
+
+test('a payment that fails stops the chain, so the guest is not checked in', async () => {
+	serve(stay('b', '102'), 24000);
+	post.mockRejectedValueOnce(new Error('card declined'));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take $240.00 and check in' }));
+	expect(await screen.findByRole('alert')).toHaveTextContent('card declined');
+	expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']);
+});
+
+test('a stay that is ready and paid keeps the plain Check in button', async () => {
+	serve(stay('b', '102'), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/check-in']));
+});
+
+test('the footer lets the desk pick how the balance is paid before the chain runs', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Card terminal' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Take $240.00 and check in' }));
+	await waitFor(() => expect(post.mock.calls[0][1]).toMatchObject({ method: 'card_terminal', amount: 24000 }));
+});
+
+test('choosing Pay later checks in without taking the balance, with or without a room to assign', async () => {
+	serve(stay(null, null), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Pay later' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Assign 102 and check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+});
+
+test('Pay later on a stay that already has a room offers the plain Check in', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Pay later' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/check-in']));
+});
+
+test('a room the desk chose is not replaced when the suggestion arrives late', async () => {
+	let release: (v: { id: string; number: string }[]) => void = () => {};
+	const late = new Promise<{ id: string; number: string }[]>((resolve) => (release = resolve));
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation((path: string) => (path.includes('/free-rooms') ? late : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const select = (await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement;
+	await fireEvent.change(select, { target: { value: 'a' } });
+	release([{ id: 'b', number: '102' }]);
+	await new Promise((r) => setTimeout(r, 50));
+	expect(screen.getByRole('button', { name: 'Assign 101 and check in' })).toBeInTheDocument();
+});
+
+test('cancelling and marking a no-show each leave an Undo that puts the booking back', async () => {
+	for (const [button, confirm] of [['Mark as no-show', null], ['Cancel booking', 'Cancel booking']] as const) {
+		toasts.clear();
+		post.mockClear();
+		serve(stay('b', '102'), 0);
+		const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+		await fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+		await fireEvent.click(screen.getByRole('menuitem', { name: button }));
+		if (confirm) await fireEvent.click(await screen.findByRole('button', { name: confirm }));
+		await waitFor(() => expect(toasts.items.at(-1)?.undo).toBeDefined());
+		const undo = toasts.items.at(-1)!.undo!;
+		expect(undo.label).toBe('Undo');
+		undo.run();
+		await waitFor(() => expect(calls().at(-1)).toBe('/api/reservations/r1/undo'));
+		view.unmount();
+	}
+});
+
+test('changing the dates of a stay leaves an Undo that sets the old dates and room back', async () => {
+	toasts.clear();
+	serve(stay('b', '102'), 0);
+	post.mockResolvedValue({ total: 36000, previousTotal: 24000 });
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByText('Change dates or room'));
+	await fireEvent.input(screen.getByLabelText('Departure'), { target: { value: day(3) } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(3), roomId: 'b', expected: { from: day(0), to: day(2), roomId: 'b' } }));
+	await waitFor(() => expect(toasts.items.at(-1)?.undo).toBeDefined());
+	toasts.items.at(-1)!.undo!.run();
+	// the Undo expects the stay as the change left it
+	await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(2), roomId: 'b', expected: { from: day(0), to: day(3), roomId: 'b' } }));
+});
+
+test('a refused date change names the other editor and keeps the typed date', async () => {
+	serve(stay('b', '102'), 0);
+	post.mockImplementationOnce(async () => {
+		serve(stay('b', '102', day(0), day(4)), 0);
+		throw new ApiError(409, 'changed', 'x', undefined, { changedBy: 'Linh' });
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByText('Change dates or room'));
+	await fireEvent.input(screen.getByLabelText('Departure'), { target: { value: day(3) } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+	expect(await screen.findByRole('alert')).toHaveTextContent('Linh changed this just before you. What you typed is kept.');
+	expect(screen.getByLabelText('Departure')).toHaveValue(day(3));
+	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+	await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(3), roomId: 'b', expected: { from: day(0), to: day(4), roomId: 'b' } }));
+});
+
+test('a refund that waits for a manager leaves an Undo that withdraws it, and a done refund does not', async () => {
+	for (const [status, hasUndo] of [['pending', true], ['done', false]] as const) {
+		toasts.clear();
+		post.mockReset();
+		post.mockResolvedValue({ id: 'ref1', status });
+		serve(stay('b', '102'), 0);
+		const withPayment = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [] }] };
+		get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withPayment : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+		const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+		await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+		await fireEvent.input(await screen.findByLabelText('Reason for the refund'), { target: { value: 'guest unhappy' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+		await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'guest unhappy' }));
+		await waitFor(() => expect(toasts.items.length).toBe(1));
+		expect(toasts.items[0].undo !== undefined).toBe(hasUndo);
+		if (hasUndo) {
+			toasts.items[0].undo!.run();
+			await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/refunds/ref1/withdraw'));
+		}
+		view.unmount();
+	}
+});
+
+test('a withdrawn refund request does not use up the payment, and the list says withdrawn', async () => {
+	toasts.clear();
+	post.mockReset();
+	post.mockResolvedValue({ id: 'ref2', status: 'pending' });
+	const withdrawn = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [{ id: 'ref1', amount: 24000, reason: 'x', status: 'withdrawn' }] }] };
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withdrawn : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	expect(await screen.findByText('Refund $240.00')).toBeInTheDocument();
+	expect(screen.getByText('Withdrawn')).toHaveClass('badge');
+	await fireEvent.input(screen.getByLabelText('Reason for the refund'), { target: { value: 'again' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'again' }));
+});
+
+test('a stay that arrives later offers to assign or take payment, never to check in, and never takes money for a check-in that will be refused', async () => {
+	serve(stay(null, null, day(10), day(12)), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and take $240.00' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/folios/f1/payments']));
+	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
+});
+
+test('a stay that arrives later with a room and nothing owed has no check-in button, and says when it opens', async () => {
+	serve(stay('b', '102', day(10), day(12)), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByText('Change dates or room');
+	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
+	expect(screen.getByText(/Check-in opens on the arrival day/)).toBeInTheDocument();
+});
+
+test('the payment method is a labelled group of choices in the body, shown only while money is owed', async () => {
+	serve(stay('b', '102'), 24000);
+	const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const group = await screen.findByRole('group', { name: 'Take payment at check-in' });
+	expect(within(group).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Cash', 'Card terminal', 'Bank transfer', 'Other', 'Pay later']);
+	expect(screen.queryByRole('combobox', { name: 'Method' })).toBeNull();
+	view.unmount();
+	serve(stay('b', '102'), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByText('Change dates or room');
+	expect(screen.queryByRole('group', { name: 'Take payment at check-in' })).toBeNull();
+});
+
+test('the stay and its room come before the guest contact details', async () => {
+	serve(stay(null, null), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const stayHead = await screen.findByRole('heading', { name: 'Stay' });
+	const guestHead = screen.getByRole('heading', { name: 'Guest' });
+	expect(stayHead.compareDocumentPosition(guestHead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test('Ctrl+Enter presses the footer button', async () => {
+	serve(stay('b', '102'), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByRole('button', { name: 'Check in' });
+	await fireEvent.keyDown(document.querySelector('dialog')!, { key: 'Enter', ctrlKey: true });
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/check-in']));
+});
+
+test('a folio line shows its date the way every other screen does', async () => {
+	const lines = { ...folio(0), lines: [{ id: 'l1', kind: 'room', description: 'Deluxe, night of 2026-11-25', quantity: 1, unitPrice: 12000, amount: 12000 }] };
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? lines : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	expect(await screen.findByText('Deluxe, night of Nov 25')).toBeInTheDocument();
+});
+
+test('the cancel dialog names the guest', async () => {
+	serve(stay('b', '102'), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+	await fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel booking' }));
+	expect(await screen.findByRole('heading', { name: "Cancel Ben Carter's booking" })).toBeInTheDocument();
+});
+
+test('a disabled refund button says why', async () => {
+	const withPayment = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [] }] };
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withPayment : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	expect(await screen.findByText('Write a reason to refund.')).toBeInTheDocument();
+	await fireEvent.input(screen.getByLabelText('Reason for the refund'), { target: { value: 'guest unhappy' } });
+	expect(screen.queryByText('Write a reason to refund.')).toBeNull();
+});
+
+test('Ctrl+Enter in a text box does not press the footer button', async () => {
+	serve(stay('b', '102'), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByRole('button', { name: 'Check in' });
+	const box = document.createElement('textarea');
+	document.querySelector('dialog')!.appendChild(box);
+	await fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true });
+	expect(calls()).toEqual([]);
+});
+
+test('no-show and cancel live in a More menu, not in a block of buttons, and a checked-in stay has no such menu', async () => {
+	serve(stay('b', '102'), 0);
+	const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByRole('button', { name: 'More actions' });
+	expect(screen.queryByRole('heading', { name: 'Other actions' })).toBeNull();
+	expect(screen.queryByRole('button', { name: 'Cancel booking' })).toBeNull();
+	view.unmount();
+	serve({ ...stay('b', '102'), status: 'checked_in' }, 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByRole('button', { name: 'Check out' });
+	expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+});

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tablet shell</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tab{inline-size:768px;min-block-size:640px;margin:var(--space-4) auto;position:relative;display:grid;grid-template-columns:var(--rail-width) 1fr;border:1px solid var(--color-border);overflow:hidden;background:var(--color-page)}.rail{background:var(--color-surface);border-inline-end:1px solid var(--color-border);display:flex;flex-direction:column;align-items:center;gap:var(--space-4);padding:var(--space-4) 0}.rail a{text-decoration:none;font-size:var(--font-size-lg);color:var(--color-text-muted)}.rail a.on{color:var(--color-action-ink)}.tab .panel{inline-size:var(--panel-width)}</style></head>
+<body><div class="tab"><nav class="rail"><b>SH</b><a class="on" href="#">&#9679;</a><a href="#">&#9638;</a><a href="#">&#9993;</a><a href="#">&#36;</a></nav>
+<div class="stage"><div class="top"><div class="search">Search</div><button class="btn primary">New booking</button></div>
+<main class="main" style="padding:var(--space-4)"><div><h1>Today</h1><p class="muted">Wednesday 25 November. 3 arriving.</p></div>
+<section class="card flush"><table><tr class="hot"><td><b>Ana Reyes</b><div class="muted">No room</div></td><td class="act"><button class="btn primary">Assign</button></td></tr><tr><td><b>Ben Carter</b><div class="muted">Owes $240.00</div></td><td class="act"><button class="btn">Open</button></td></tr><tr><td><b>Dara Pham</b><div class="muted">Room 104</div></td><td class="act"><button class="btn">Open</button></td></tr></table></section></main>
+<aside class="panel"><div class="phead"><div class="row between"><h2>Ben Carter</h2><button class="btn quiet">Close</button></div><span class="badge warn">Owes $240.00</span></div>
+<div class="pbody"><dl class="kv"><dt>Room</dt><dd>102 Deluxe</dd><dt>Arrives</dt><dd>25 Nov, 14:00</dd><dt>Nights</dt><dd>2</dd><dt>Total</dt><dd>$240.00</dd></dl></div>
+<div class="pfoot"><button class="btn primary">Take payment</button></div></aside></div></div></body></html>

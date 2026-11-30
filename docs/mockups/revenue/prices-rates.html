@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Revenue: Prices, rates</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tabs a{color:inherit;text-decoration:none}.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font:var(--font-label)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--space-1)}.wk>b{padding:var(--space-1) var(--space-2);color:var(--color-text-muted);font:var(--font-label)}
+.d{background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2);display:flex;flex-direction:column;gap:var(--space-1);font:var(--font-caption)}
+.d.we{background:var(--color-surface-muted)}.d.sel{border-color:var(--color-action);box-shadow:inset 0 0 0 var(--border-width-strong) var(--color-action)}
+.p{font:var(--font-heading)}.m{display:block;block-size:var(--bar-height);background:var(--color-surface-sunken);border-radius:var(--radius-full)}.m i{display:block;block-size:100%;background:var(--color-action);border-radius:inherit}
+.chip{align-self:flex-start;padding:0 var(--space-2);border:var(--border-width) solid var(--color-border-button);border-radius:var(--radius-badge);font:var(--font-caption);color:var(--color-text-subtle)}.chip.x{background:var(--color-status-danger-bg);border-color:var(--color-status-danger-border);color:var(--color-status-danger-fg)}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel <span class="role">Revenue</span></div>
+<nav class="nav">
+<a class="on" href="prices-rates.html"><span class="ico">&#36;</span>Prices</a>
+<a href="calendar-readonly.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-reviews.html"><span class="ico">&#9993;</span>Inbox</a>
+</nav></aside>
+<div>
+<div class="top"><div class="search">Search a date, plan or channel <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Rita Le</span></div>
+<main class="main">
+<div class="head"><div><h1>Prices</h1><p class="muted">Wednesday 25 November to Thursday 24 December 2026, Deluxe, USD. Journeys R1, R2.</p></div>
+<div class="seg"><span class="on">Flexible</span><span>Non-refundable</span></div></div>
+<div class="fx"><b>44</b> price suggestions are waiting. <a href="prices-suggestions.html">See them.</a></div>
+<div class="tabs"><span class="on">Rates</span><span><a href="prices-plans.html">Plans</a></span><span><a href="prices-suggestions.html">Suggestions</a></span><span><a href="prices-rules.html">Rules</a></span><span><a href="prices-promos.html">Promos</a></span><span><a href="prices-channels.html">Channels</a></span></div>
+<div class="row between"><span><b>2 nights selected:</b> Fri 27 and Sat 28 Nov</span><a class="btn primary" href="prices-edit-panel.html">Edit 2 nights</a></div>
+<section class="card">
+<div class="cardhead"><h2>Price per night</h2><span class="muted">Percent and bar show how much is booked. Shaded nights are Friday and Saturday.</span></div>
+<div class="wk">
+<b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b class="strong">Fri</b><b class="strong">Sat</b><b>Sun</b>
+<div></div><div></div>
+<div class="d"><span class="row between"><b>Nov 25</b><span class="muted">71%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:71%"></i></span></div>
+<div class="d"><span class="row between"><b>26</b><span class="muted">84%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:84%"></i></span></div>
+<div class="d we sel"><span class="row between"><b>27</b><span class="muted">60%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:60%"></i></span></div>
+<div class="d we sel"><span class="row between"><b>28</b><span class="muted">64%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:64%"></i></span></div>
+<div class="d"><span class="row between"><b>29</b><span class="muted">78%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:78%"></i></span></div>
+<div class="d"><span class="row between"><b>30</b><span class="muted">22%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:22%"></i></span></div>
+<div class="d"><span class="row between"><b>Dec 1</b><span class="muted">18%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:18%"></i></span></div>
+<div class="d"><span class="row between"><b>2</b><span class="muted">20%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:20%"></i></span></div>
+<div class="d"><span class="row between"><b>3</b><span class="muted">25%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:25%"></i></span></div>
+<div class="d we"><span class="row between"><b>4</b><span class="muted">48%</span></span><span class="p">$135</span><span class="m"><i style="inline-size:48%"></i></span><span class="chip">Min 2</span></div>
+<div class="d we"><span class="row between"><b>5</b><span class="muted">55%</span></span><span class="p">$135</span><span class="m"><i style="inline-size:55%"></i></span><span class="chip">Min 2</span></div>
+<div class="d"><span class="row between"><b>6</b><span class="muted">32%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:32%"></i></span></div>
+<div class="d"><span class="row between"><b>7</b><span class="muted">15%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:15%"></i></span></div>
+<div class="d"><span class="row between"><b>8</b><span class="muted">15%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:15%"></i></span></div>
+<div class="d"><span class="row between"><b>9</b><span class="muted">12%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:12%"></i></span></div>
+<div class="d"><span class="row between"><b>10</b><span class="muted">22%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:22%"></i></span></div>
+<div class="d we"><span class="row between"><b>11</b><span class="muted">38%</span></span><span class="p">$135</span><span class="m"><i style="inline-size:38%"></i></span></div>
+<div class="d we"><span class="row between"><b>12</b><span class="muted">41%</span></span><span class="p">$135</span><span class="m"><i style="inline-size:41%"></i></span></div>
+<div class="d"><span class="row between"><b>13</b><span class="muted">20%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:20%"></i></span></div>
+<div class="d"><span class="row between"><b>14</b><span class="muted">18%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:18%"></i></span></div>
+<div class="d"><span class="row between"><b>15</b><span class="muted">0%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:0"></i></span><span class="chip x">Closed</span></div>
+<div class="d"><span class="row between"><b>16</b><span class="muted">14%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:14%"></i></span></div>
+<div class="d"><span class="row between"><b>17</b><span class="muted">25%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:25%"></i></span></div>
+<div class="d we"><span class="row between"><b>18</b><span class="muted">52%</span></span><span class="p">$145</span><span class="m"><i style="inline-size:52%"></i></span><span class="chip">Min 2</span></div>
+<div class="d we"><span class="row between"><b>19</b><span class="muted">58%</span></span><span class="p">$145</span><span class="m"><i style="inline-size:58%"></i></span><span class="chip">Min 2</span></div>
+<div class="d"><span class="row between"><b>20</b><span class="muted">30%</span></span><span class="p">$120</span><span class="m"><i style="inline-size:30%"></i></span><span class="chip">CTD</span></div>
+<div class="d"><span class="row between"><b>21</b><span class="muted">35%</span></span><span class="p">$125</span><span class="m"><i style="inline-size:35%"></i></span></div>
+<div class="d"><span class="row between"><b>22</b><span class="muted">44%</span></span><span class="p">$135</span><span class="m"><i style="inline-size:44%"></i></span></div>
+<div class="d"><span class="row between"><b>23</b><span class="muted">61%</span></span><span class="p">$150</span><span class="m"><i style="inline-size:61%"></i></span><span class="chip">CTA</span></div>
+<div class="d"><span class="row between"><b>24</b><span class="muted">73%</span></span><span class="p">$170</span><span class="m"><i style="inline-size:73%"></i></span><span class="chip">Min 3</span></div>
+</div>
+<p class="muted">Min is the minimum stay in nights. CTA is closed to arrival and CTD is closed to departure.</p>
+</section>
+</main>
+</div>
+</div>
+</body></html>

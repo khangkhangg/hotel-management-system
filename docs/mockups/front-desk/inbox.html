@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Front desk: Inbox</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.split{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}.sel{background:var(--color-action-wash)}.list>*{padding-inline:16px}.hint .kbd{margin:0}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span><nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a class="on" href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="head"><h1>Inbox</h1><div class="seg" role="group" aria-label="Filter"><span class="on">Needs reply (2)</span><span>All</span><span>Reviews</span><span>Alerts</span></div></div>
+<div class="split">
+<section class="card flush"><div class="list">
+<div class="sel"><div class="row between"><b>Cy Dao</b><span class="badge warn">40 min</span></div><div class="muted">26 to 28 Nov &middot; &#9993; Email</div><div>Can we check in early?</div></div>
+<div><div class="row between"><b>Hana Kim</b><span class="badge warn">2 h</span></div><div class="muted">Stayed 20 to 22 Nov &middot; &#9993; Booking.com</div><div>Did I leave a charger in the room?</div></div>
+</div></section>
+<section class="card">
+<div class="row between"><div><h2>Cy Dao</h2><span class="muted">Booking BK-4802</span></div><span class="badge warn">Needs reply</span></div>
+<dl class="kv"><dt>Dates</dt><dd>Thu 26 to Sat 28 November, 2 nights</dd><dt>Room</dt><dd>104 Deluxe</dd><dt>Balance</dt><dd class="num">$190.00 due</dd></dl>
+<div class="stack"><div class="card" style="background:var(--color-surface-muted)"><span class="muted">Hotel, 20 Nov</span><div>Your booking is confirmed for 26 November.</div></div>
+<div class="card"><span class="muted">Cy Dao, 40 min ago</span><div>Hello, can we check in early? Our flight lands at 08:30.</div></div></div>
+<div class="row"><span class="muted">Template</span><div class="seg" role="group" aria-label="Template"><span class="on">Early check-in</span><span>Parking</span><span>Directions</span></div></div>
+<textarea class="input" rows="3" aria-label="Reply" style="inline-size:100%">Hello Cy, we can check you in from 12:00 if your room is ready. We will message you on the morning of arrival.</textarea>
+<div class="row hint"><button class="btn primary">Send</button><span class="muted"><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> sends</span></div>
+</section></div>
+<p class="muted">Journey F11.</p>
+</main></div></div></body></html>

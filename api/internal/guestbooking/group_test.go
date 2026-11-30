@@ -1,0 +1,62 @@
+package guestbooking_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+const newGroup = `{"name":"Pham wedding","contactName":"Mai Pham","contactEmail":"mai.group@example.com","arrival":"2026-12-10","departure":"2026-12-12","rooms":2,"releaseOn":"2026-12-01"}`
+
+func TestGroupBookingLinksStaysAndAddsUpRevenue(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	a, b := h.book(t, "hotel", "2026-12-10", "2026-12-12"), h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, strings.ToLower(a.Code))).Want(t, 204)
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, b.Code)).Want(t, 204)
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, b.Code)).Want(t, 409, "already_linked")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, `{"code":"NOPE0000"}`).Want(t, 404)
+	sum := h.row(t, `select sum(total)::text from reservation where code in ($1, $2)`, a.Code, b.Code)
+	desk.Do("GET", "/api/group-bookings", h.prop, "").Want(t, 200, "Pham wedding", `"linked":2`)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, a.Code, b.Code, `"total":`+sum, "mai.group@example.com")
+	rev := h.w.Member(h.w.OrgA, h.prop, "revenue")
+	if got := rev.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, a.Code); strings.Contains(got.Body, "mai.group@example.com") {
+		t.Fatalf("revenue sees a group contact: %s", got.Body)
+	}
+	h.w.Member(h.w.OrgA, h.prop, "housekeeping").Do("GET", "/api/group-bookings", h.prop, "").Want(t, 403)
+	rev.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 403)
+}
+
+func TestGroupBookingReleaseClosesTheBlock(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	desk.Do("POST", "/api/group-bookings/"+id+"/release", h.prop, "").Want(t, 204)
+	desk.Do("POST", "/api/group-bookings/"+id+"/release", h.prop, "").Want(t, 409, "group_released")
+	a := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, a.Code)).Want(t, 409, "group_released")
+	desk.Do("GET", "/api/group-bookings", h.prop, "").Want(t, 200, `"status":"released"`)
+}
+
+func TestGroupBookingNeedsANameAndDatesInOrder(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, "Pham wedding", " ", 1)).Want(t, 400)
+	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, `"departure":"2026-12-12"`, `"departure":"2026-12-10"`, 1)).Want(t, 400)
+	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, `"rooms":2`, `"rooms":0`, 1)).Want(t, 400)
+}
+
+func TestRoomingListLinksEachCodeAndNamesTheBadLines(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	a := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	b := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	list := "code\n" + a.Code + "\n" + b.Code + "\nNOPE0000\n" + a.Code + "\n"
+	desk.Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, list).Want(t, 200,
+		`"linked":2`, `"line":4,"code":"NOPE0000","reason":"not_found"`, `"line":5,"code":"`+a.Code+`","reason":"already_linked"`)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"linked":2`)
+	desk.Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, strings.Repeat("x\n", 501)).Want(t, 400)
+	h.w.Member(h.w.OrgA, h.prop, "housekeeping").Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, list).Want(t, 403)
+}

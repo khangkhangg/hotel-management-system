@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
@@ -14,7 +14,7 @@ export default defineConfig({
 		}),
 		svelteTesting()
 	],
-	server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
+	server: { proxy: { '/api': `http://127.0.0.1:${process.env.E2E_API_PORT ?? '8080'}` } },
 	resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
 	test: {
 		environment: 'jsdom',

@@ -39,7 +39,7 @@
 		block-size: var(--control-height);
 		padding-inline: var(--pad-control-x);
 		border: var(--border-width) solid transparent;
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-control);
 		font: var(--font-control);
 		white-space: nowrap;
 		text-decoration: none;

@@ -1,0 +1,15 @@
+import { plainAmount } from './money.ts';
+
+type PayoutRow = { date: string; provider: string; currency: string; gross: number; refunds: number; net: number; imported?: boolean; fees: number; stillToCome: number; late: number };
+
+const quote = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
+
+/** One line per day and provider, amounts typed the way a person would. Days with no report leave the last three cells empty. */
+export function payoutsCsv(rows: PayoutRow[], head: string[]): string {
+	const lines = rows.map((r) => {
+		const money = (n: number) => plainAmount(n, r.currency);
+		const settled = r.imported ? [r.fees, r.stillToCome, r.late].map(money) : ['', '', ''];
+		return [r.date, quote(r.provider), r.currency, money(r.gross), money(r.refunds), money(r.net), ...settled].join(',');
+	});
+	return [head.join(','), ...lines].map((l) => `${l}\r\n`).join('');
+}

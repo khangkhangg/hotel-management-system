@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, Money > Statements on a phone, front desk (journey F19).
+1. Value: find the late bill and take the payment.
+2. Friendly: 16px text, 44px targets, each row is name, one supporting line and a status badge. Nothing else.
+3. Space: the three tiles become one card with three lines. The chips scroll inside their own strip, the page never scrolls sideways.
+4. Intuitive: same words as the 1280 board. The late row is tinted and its badge says how many days.
+Numbers come from docs/research/long-stay-facts.md only. "22%" is derived: 1,605.40 / 7,290.00.
+-->
+<title>Front desk: Money, Statements on a phone</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.phone{font-size:var(--font-size-md)}
+.phone .btn,.phone .search,.phone .badge,.phone .muted,.phone .note{font-size:var(--font-size-md)}
+.phone .badge{font-size:var(--font-size-sm)}
+.phone .top{display:flex;align-items:center;gap:var(--space-3)}
+.phone .top h1{font-size:var(--font-size-xl)}
+.strip{display:flex;gap:var(--space-2);overflow-x:auto;padding-block-end:var(--space-1)}
+.chip{font-family:inherit;font-size:inherit;flex:none;display:inline-flex;align-items:center;gap:var(--space-2);min-block-size:var(--control-height);padding-inline:var(--space-3);border:var(--border-width) solid var(--color-border-button);border-radius:var(--radius-badge);background:var(--color-surface);font-weight:var(--font-weight-semibold)}
+.chip.on{background:var(--color-action-wash);border-color:var(--color-action);color:var(--color-action-ink)}
+.chip .n{color:var(--color-text-muted);font-weight:var(--font-weight-regular)}
+.rowx{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3) 0;min-block-size:56px;text-decoration:none;color:inherit}
+.rowx>span:first-child{min-inline-size:0}
+.rowx .badge{flex:none}
+.rowx.hot{background:color-mix(in srgb,var(--color-status-warning-bg) 45%,var(--color-surface));padding-inline:var(--space-3);margin-inline:calc(var(--space-3) * -1)}
+.phone .tabs{overflow-x:auto;white-space:nowrap}
+.kvl{display:flex;justify-content:space-between;gap:var(--space-3)}
+.phone .card{min-inline-size:0}
+.cap{max-inline-size:390px;margin:var(--space-4) auto;font-size:var(--font-size-sm);color:var(--color-text-muted)}
+.phone .btn{min-block-size:var(--control-height)}
+.phone .tabs span{display:flex;align-items:center;min-block-size:var(--control-height)}
+.bottombar a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-inline-size:var(--control-height);min-block-size:var(--control-height)}
+.rowx .r{display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-1);flex:none}
+</style></head>
+<body>
+<p class="cap">Journey F19, phone 390. <a href="long-stay-statements.html">Desktop board</a>.</p>
+<div class="phone">
+<div class="top"><h1>Money</h1><div class="spacer"></div><button class="btn" aria-label="Search">Search</button></div>
+<main class="main">
+<div class="tabs"><span>Today</span><span>End of day</span><span>Folios</span><span>Invoices</span><span class="on">Statements</span></div>
+<section class="card"><div class="cardhead"><h2>November</h2><span class="muted">25 Nov</span></div>
+<div class="kvl"><span>Billed in November</span><b class="num">7,290.00</b></div>
+<div class="kvl"><span>Late</span><b class="num">1,605.40</b></div>
+<div class="kvl"><span>Deposits held</span><b class="num">5,500.00</b></div>
+<div class="muted">Late is 22% of billed. Deposits held is money kept for guests, not money taken.</div></section>
+<div class="strip" role="group" aria-label="Filter by status"><button class="chip on" aria-pressed="true">All <span class="n">5</span></button><button class="chip" aria-pressed="false">Late <span class="n">1</span></button><button class="chip" aria-pressed="false">Open <span class="n">1</span></button><button class="chip" aria-pressed="false">Due on move out <span class="n">1</span></button><button class="chip" aria-pressed="false">Paid <span class="n">1</span></button></div>
+<section class="card"><div class="cardhead"><h2>Monthly bills</h2><span class="muted">5 of 5</span></div>
+<div class="list">
+<a class="rowx hot" href="#"><span><b>Hugo Tran</b><div class="muted">Room 210, due 1 Nov</div></span><span class="r"><span class="num strong">1,605.40</span><span class="badge bad">Late, 24 days</span></span></a>
+<a class="rowx" href="#"><span><b>Ana Reyes</b><div class="muted">Room 101, due 1 Dec</div></span><span class="r"><span class="num strong">1,632.90</span><span class="badge info">Open</span></span></a>
+<a class="rowx" href="#"><span><b>Marco Lindt</b><div class="muted">Room 204, due 27 Nov</div></span><span class="r"><span class="num strong">82.80</span><span class="badge warn">Due on move out</span></span></a>
+<a class="rowx" href="#"><span><b>Tom and Grace Wu</b><div class="muted">Room 305, due 15 Dec</div></span><span class="r"><span class="num strong">1,400.00</span><span class="badge">Not due yet</span></span></a>
+<a class="rowx" href="#"><span><b>Selin Arda</b><div class="muted">Room 308, due 14 Nov</div></span><span class="r"><span class="num strong">1,400.00</span><span class="badge ok">Paid</span></span></a>
+</div></section>
+<button class="btn primary big block">Take payment, Hugo Tran</button>
+</main>
+<nav class="bottombar" aria-label="Main"><a href="#"><span aria-hidden="true">&#9679;</span>Today</a><a href="#"><span aria-hidden="true">&#9638;</span>Calendar</a><a href="#"><span aria-hidden="true">&#9993;</span>Inbox</a><a class="on" href="#" aria-current="page"><span aria-hidden="true">&#36;</span>Money</a></nav>
+</div><script>function endTabs(){var t=document.querySelector(".phone .tabs");if(t)t.scrollLeft=t.scrollWidth}endTabs();document.fonts.ready.then(endTabs);</script></body></html>

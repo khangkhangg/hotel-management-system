@@ -1,0 +1,5 @@
+/* Shared by every staff board: the tab bar, as TabBar and Segmented draw it. */
+.tabstrip { display: flex; gap: var(--space-1); background: var(--color-surface-muted); border-radius: var(--radius-lg); padding: var(--space-1); overflow-x: auto; scrollbar-width: none; flex: none; }
+.tabstrip a { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-block-size: var(--control-height-compact); padding-inline: var(--space-4); border-radius: var(--radius-md); color: var(--color-text-subtle); font: var(--font-body-strong); text-decoration: none; }
+.tabstrip a.on { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-thumb); }
+@media (max-width: 1279px) { .tabstrip a, .searchbox input { min-block-size: var(--control-height); } }

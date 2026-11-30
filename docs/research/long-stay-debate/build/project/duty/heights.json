@@ -1,0 +1,167 @@
+[
+ {
+  "file": "ls-manager-today-default",
+  "w": 1280,
+  "h": 1300
+ },
+ {
+  "file": "ls-manager-today-friday",
+  "w": 1280,
+  "h": 1138
+ },
+ {
+  "file": "ls-manager-today-ask-dialog",
+  "w": 1280,
+  "h": 1300
+ },
+ {
+  "file": "ls-manager-today-ask-error",
+  "w": 1280,
+  "h": 1382
+ },
+ {
+  "file": "ls-manager-today-refund-dialog",
+  "w": 1280,
+  "h": 1138
+ },
+ {
+  "file": "ls-manager-today-refund-done",
+  "w": 1280,
+  "h": 961
+ },
+ {
+  "file": "ls-manager-today-replaced",
+  "w": 1280,
+  "h": 1300
+ },
+ {
+  "file": "ls-manager-today-empty",
+  "w": 1280,
+  "h": 961
+ },
+ {
+  "file": "ls-manager-today-loading",
+  "w": 1280,
+  "h": 983
+ },
+ {
+  "file": "ls-manager-today-noaccess",
+  "w": 1280,
+  "h": 1138
+ },
+ {
+  "file": "ls-manager-today-tablet",
+  "w": 744,
+  "h": 1384
+ },
+ {
+  "file": "ls-manager-today-phone",
+  "w": 390,
+  "h": 1881
+ },
+ {
+  "file": "ls-manager-today-long",
+  "w": 1280,
+  "h": 1300
+ },
+ {
+  "file": "ls-manager-today-rtl",
+  "w": 1280,
+  "h": 1280
+ },
+ {
+  "file": "ls-manager-today-owner-waive",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "file": "ls-manager-today-owner-waive-dialog",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "file": "ls-manager-today-owner-waive-done",
+  "w": 1280,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-default",
+  "w": 390,
+  "h": 1364
+ },
+ {
+  "file": "ls-housekeeping-rooms-empty",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-loading",
+  "w": 390,
+  "h": 1022
+ },
+ {
+  "file": "ls-housekeeping-rooms-error",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-noreader",
+  "w": 390,
+  "h": 930
+ },
+ {
+  "file": "ls-housekeeping-rooms-offline",
+  "w": 390,
+  "h": 960
+ },
+ {
+  "file": "ls-housekeeping-rooms-refused",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-done",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-long",
+  "w": 390,
+  "h": 1388
+ },
+ {
+  "file": "ls-housekeeping-rooms-rtl",
+  "w": 390,
+  "h": 1340
+ },
+ {
+  "file": "ls-housekeeping-rooms-reading",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-lower",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-reading-de",
+  "w": 390,
+  "h": 900
+ },
+ {
+  "file": "ls-housekeeping-rooms-table",
+  "w": 375,
+  "h": 1256
+ },
+ {
+  "file": "ls-housekeeping-rooms-table",
+  "w": 1280,
+  "h": 1012
+ },
+ {
+  "file": "ls-housekeeping-rooms-tablet",
+  "w": 744,
+  "h": 1338
+ }
+]

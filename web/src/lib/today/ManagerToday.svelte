@@ -1,0 +1,229 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import type { CalendarData } from '#lib/booking/types.ts';
+	import { t } from '#lib/i18n.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { type ClockFix, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
+	import { formatWait, type Today } from './today.ts';
+	import { clockTime } from './roles.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
+
+	// The manager and owner sections of Today, after the decisions (docs/target-model.md 4.1).
+	let { view, data, today, onopen }: { view: Today; data: CalendarData; today: string; onopen: (reservationId: string) => void } = $props();
+
+	let tasks = $state<Task[]>([]);
+	let people = $state<Person[]>([]);
+	let tickets = $state<Ticket[]>([]);
+	let fixes = $state<ClockFix[]>([]);
+	let message = $state('');
+
+	async function load() {
+		try {
+			[tasks, people, tickets, fixes] = await Promise.all([
+			api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`), api.get<Person[]>('/api/colleagues?q='), api.get<Ticket[]>('/api/maintenance-tickets'),
+			api.get<ClockFix[]>('/api/duty/fixes').catch(() => [] as ClockFix[]),
+		]);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		load();
+	});
+
+	const at = (iso: string) => clockTime(iso, session.timeZone);
+
+	// A manager names the end of the shift; the same call the Team screen uses. Nothing is changed before this tap.
+	async function fixShift(f: ClockFix, end: string) {
+		message = '';
+		try {
+			await api.post(`/api/duty/shifts/${f.shiftId}/correct`, { endedAt: new Date(end).toISOString(), note: t('today.fixNote') });
+			toasts.show(t(end === f.endedAt ? 'today.fixKept' : 'today.fixDone'));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function send(task: Task, roomNumber: string, to: { id: string; name: string }) {
+		message = '';
+		try {
+			await api.patch(`/api/housekeeping/tasks/${task.id}`, { assignedTo: to.id });
+			toasts.show(t('today.sent', { room: roomNumber, name: to.name }));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	const stuck = $derived(stuckToday(view));
+	const moves = $derived(movements(data, today));
+	const shift = $derived(shiftLoad(tasks, people));
+	const suggestions = $derived(suggestedAssignments(tasks, people));
+	let planOpen = $state(false);
+	const plan = $derived(planAfter(shiftLoad(tasks, people).crew, suggestions));
+
+	async function giveAll() {
+		message = '';
+		try {
+			for (const s of suggestions) await api.patch(`/api/housekeeping/tasks/${s.task.id}`, { assignedTo: s.to.id });
+			toasts.show(t('today.planGiven', { count: suggestions.length }));
+			planOpen = false;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	const issues = $derived(openIssues(tickets, new Date()));
+
+	const options = $derived.by(() => {
+		let n = 0;
+		return new Map(stuck.map((r) => [r.reservationId, sendOption(r.roomId, tasks, shift.crew, r.kind === 'no_room' ? n++ : 0)]));
+	});
+	const stuckWhy = (r: (typeof stuck)[number]) => {
+		const o = options.get(r.reservationId);
+		if (r.kind === 'not_ready') return t('today.notReady', { room: r.room ?? '', state: r.state });
+		return o?.kind === 'send' ? `${t('today.noRoom')} ${t('today.notReady', { room: o.task.roomNumber, state: o.task.roomStatus ?? 'dirty' })}` : t('today.noRoom');
+	};
+	const roomList = (rooms: string[]) => (rooms.length === 0 ? t('today.shiftNone') : rooms.length === 1 ? t('today.shiftRoomsOne', { list: rooms[0] }) : t('today.shiftRooms', { count: rooms.length, list: rooms.join(', ') }));
+
+	const stuckCols = [
+		{ id: 'guest', label: t('arrivals.guest'), value: (r: (typeof stuck)[number]) => r.guest, priority: 'main' as const },
+		{ id: 'why', label: t('today.why'), value: stuckWhy, priority: 'detail' as const },
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+	const moveCols = [
+		{ id: 'guest', label: t('arrivals.guest'), value: (m: (typeof moves)[number]) => m.guest, priority: 'main' as const },
+		{ id: 'room', label: t('arrivals.room'), value: (m: (typeof moves)[number]) => m.room ?? t('arrivals.noRoom'), priority: 'detail' as const },
+		{ id: 'status', label: t('arrivals.status'), value: (m: (typeof moves)[number]) => (m.direction === 'arriving' ? t('today.arriving') : t('today.leaving')), priority: 'status' as const }
+	];
+</script>
+
+{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+
+<section class="stack-tight today-list" aria-label={t('today.stuckTitle', { count: stuck.length })}>
+	<h2>{t('today.stuckTitle', { count: stuck.length })}</h2>
+	<DataTable label={t('today.stuckTitle', { count: stuck.length })} rows={stuck} rowKey={(r) => r.reservationId} columns={stuckCols} onopen={(r) => onopen(r.reservationId)}>
+		{#snippet cell(r, column)}
+			{#if column.id === 'actions'}
+				{@const option = options.get(r.reservationId)}
+				<span class="row-actions">
+					{#if option?.kind === 'send'}
+						<Button variant="secondary" onclick={() => send(option.task, option.task.roomNumber, option.to)}>{t('today.sendTo', { name: option.to.name })}</Button>
+					{:else if option?.kind === 'held'}
+						<span class="muted">{t('today.heldBy', { name: option.by })}</span>
+					{:else if r.kind === 'not_ready'}
+						<span class="muted">{t('today.noTask')}</span>
+					{/if}
+					{#if r.kind === 'no_room'}
+						<Button variant="secondary" onclick={() => onopen(r.reservationId)}>{t('panel.assign')}</Button>
+					{/if}
+				</span>
+			{:else}
+				{column.value(r)}
+			{/if}
+		{/snippet}
+		{#snippet empty()}<p class="muted">{t('today.stuckEmpty')}</p>{/snippet}
+	</DataTable>
+</section>
+
+{#if suggestions.length}
+	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
+		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
+		<Button variant="quiet" onclick={() => (planOpen = true)}>{t('today.planOpen')}</Button>
+		<ul class="plain">
+			{#each suggestions as s (s.task.id)}
+				<li>
+					<span>{t('today.suggestRow', { room: s.task.roomNumber, name: s.to.name })}</span>
+					<Button variant="secondary" onclick={() => send(s.task, s.task.roomNumber, s.to)}>{t('today.suggestGive', { name: s.to.name })}</Button>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if fixes.length}
+	<section class="stack-tight today-list" aria-label={t('today.fixTitle', { count: fixes.length })}>
+		<h2>{t('today.fixTitle', { count: fixes.length })}</h2>
+		<ul class="plain">
+			{#each fixes as f (f.shiftId)}
+				<li>
+					<span>{t('today.fixRow', { name: f.name, closed: at(f.endedAt), day: formatDay(f.endedAt.slice(0, 10)) })}</span>
+					<span class="row-actions">
+						{#if f.suggestedEnd}<Button variant="secondary" onclick={() => fixShift(f, f.suggestedEnd!)}>{t('today.fixUse', { time: at(f.suggestedEnd) })}</Button>{/if}
+						<Button variant="quiet" onclick={() => fixShift(f, f.endedAt)}>{t('today.fixKeep', { time: at(f.endedAt) })}</Button>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+<section class="stack-tight today-list" aria-label={t('today.movesTitle', { count: moves.length })}>
+	<h2>{t('today.movesTitle', { count: moves.length })}</h2>
+	<DataTable label={t('today.movesTitle', { count: moves.length })} rows={moves} rowKey={(m) => m.direction + m.reservationId} columns={moveCols} onopen={(m) => onopen(m.reservationId)}>
+		{#snippet cell(m, column)}
+			{#if column.id === 'status'}
+				<StatusBadge tone={m.direction === 'arriving' ? 'info' : 'neutral'}>{column.value(m)}</StatusBadge>
+			{:else}
+				{column.value(m)}
+			{/if}
+		{/snippet}
+		{#snippet empty()}<p class="muted">{t('today.movesEmpty')}</p>{/snippet}
+	</DataTable>
+</section>
+
+<Section title={t('today.shiftTitle', { count: shift.crew.length })}>
+	{#if shift.crew.length === 0 && shift.unheld.length === 0}
+		<p class="muted">{t('today.shiftEmpty')}</p>
+	{:else}
+		<ul class="plain">
+			{#each shift.crew as p (p.id)}
+				<li><strong>{p.name}</strong><span class="muted">{roomList(p.rooms)}</span></li>
+			{/each}
+			{#if shift.unheld.length}<li><strong>{t('today.unheld', { list: shift.unheld.join(', ') })}</strong></li>{/if}
+		</ul>
+	{/if}
+	<p><a href="/rooms">{t('today.openRooms')}</a></p>
+</Section>
+
+<Section title={t('today.issuesTitle', { count: issues.length })}>
+	{#if issues.length === 0}
+		<p class="muted">{t('today.issuesEmpty')}</p>
+	{:else}
+		<ul class="plain">
+			{#each issues as i (i.id)}
+				<li><span>{t('today.issueRow', { room: i.roomNumber, text: i.description })}</span><span class="muted">{formatWait(i.minutes)}</span></li>
+			{/each}
+		</ul>
+	{/if}
+	<p><a href="/issues">{t('today.openIssues')}</a></p>
+</Section>
+
+<SidePanel title={t('today.planTitle')} bind:open={planOpen}>
+	<ul class="plain">
+		{#each plan as p (p.id)}
+			<li><strong>{p.name}</strong><span>{p.rooms.length ? t('today.planHolds', { list: p.rooms.join(', ') }) : t('today.shiftNone')}{p.adds.length ? t('today.planAdds', { list: p.adds.join(', ') }) : ''}</span></li>
+		{/each}
+	</ul>
+	{#snippet actions()}
+		<Button onclick={giveAll}>{t('today.planGive', { count: suggestions.length })}</Button>
+	{/snippet}
+</SidePanel>
+
+<style>
+	h2 { margin: 0; font: var(--font-heading); }
+	.muted { color: var(--color-text-muted); }
+	.row-actions { display: inline-flex; flex-wrap: wrap; gap: var(--gap-related); justify-content: flex-end; }
+	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+	.plain .muted { flex: none; white-space: nowrap; }
+	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
+	/* A guest name stays on one line; the reason column takes the squeeze. */
+	.today-list :global(td[data-priority='main']) { white-space: nowrap; }
+</style>

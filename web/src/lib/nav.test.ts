@@ -1,47 +1,173 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, homeFor, isBuilt, itemsFor, milestoneFor, type Role } from './nav.ts';
+import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
+const more = (role: Role) => moreFor(role).map((i) => i.label);
+const tabLabels = (role: Role, path: string) => tabsFor(role, path).map((t) => t.label);
 
 describe('menus', () => {
-	test('each role gets exactly its menu', () => {
-		expect(labels('owner')).toEqual(['Overview', 'Reports', 'Payouts', 'Staff', 'Activity']);
-		expect(labels('manager')).toEqual(['Overview', 'Staff', 'Activity']);
-		expect(labels('front_desk')).toEqual(['Calendar', 'Messages', 'Arrivals', 'Guests', 'Payments']);
-		expect(labels('revenue')).toEqual(['Rates', 'Rate plans', 'Channels', 'Sync log']);
-		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found']);
-	});
-
-	test('front desk has no Staff and owner has Activity', () => {
-		expect(labels('front_desk')).not.toContain('Staff');
-		expect(labels('owner')).toContain('Activity');
+	test('each role gets the main menu its work needs', () => {
+		expect(labels('owner')).toEqual(['Today', 'Calendar', 'Prices', 'Reports']);
+		expect(labels('manager')).toEqual(['Today', 'Inbox', 'Rooms', 'Team']);
+		expect(labels('front_desk')).toEqual(['Today', 'Inbox', 'Calendar', 'Guests']);
+		expect(labels('revenue')).toEqual(['Prices', 'Channels', 'Reports']);
+		expect(labels('housekeeping')).toEqual(['Today', 'Issues', 'Lost and found']);
 	});
 
 	test('a menu fits the phone bottom bar', () => {
-		for (const role of ['owner', 'manager', 'front_desk', 'revenue', 'housekeeping'] as Role[]) {
-			expect(itemsFor(role).length).toBeLessThanOrEqual(5);
-		}
+		for (const role of roles) expect(itemsFor(role).length).toBeLessThanOrEqual(5);
 	});
 
 	test('every item has an icon, an address and a unique id', () => {
-		const all = (['owner', 'manager', 'front_desk', 'revenue', 'housekeeping'] as Role[]).flatMap(itemsFor);
+		const all = roles.flatMap((r) => [...itemsFor(r), ...moreFor(r)]);
 		for (const i of all) expect(i.icon && i.href.startsWith('/') && i.id).toBeTruthy();
 		const byId = new Map(all.map((i) => [i.id, i.href]));
-		for (const i of all) expect(byId.get(i.id)).toBe(i.href); // the same id always means the same address
+		for (const i of all) expect(byId.get(i.id)).toBe(i.href);
+	});
+
+	test('the merged screens are menu items, the old ones are gone', () => {
+		const everything = roles.flatMap((r) => [...itemsFor(r), ...moreFor(r)].map((i) => i.href));
+		for (const old of ['/messages', '/payments', '/rates', '/rate-plans', '/staff', '/activity', '/channels', '/end-of-day', '/payouts', '/reports'])
+			expect(everything, old).not.toContain(old);
+	});
+});
+
+describe('more', () => {
+	test('owners and managers reach the rest of the hotel from More', () => {
+		expect(more('owner')).toEqual(['Overview', 'All properties', 'Inbox', 'Rooms', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Team', 'Reviews', 'Review queue', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
+		expect(more('manager')).toEqual(['Overview', 'Calendar', 'Guests', 'Issues', 'Extras', 'Lost and found', 'Reviews', 'Review queue', 'Prices', 'Reports', 'Money', 'Channels', 'Setup', 'My shift', 'Desk kiosk']);
+	});
+
+	test('front desk, revenue and housekeeping keep a short More', () => {
+		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
+		expect(more('revenue')).toEqual(['Today', 'Setup', 'My shift']);
+		expect(more('housekeeping')).toEqual(['Your rooms', 'My shift']);
+	});
+
+	test('a screen is never in a role menu and in its More at once', () => {
+		for (const role of roles) {
+			const menu = new Set(itemsFor(role).map((i) => i.id));
+			for (const i of moreFor(role)) expect(menu.has(i.id), `${role}: ${i.id}`).toBe(false);
+		}
+	});
+
+	test('More is grouped, with no screen twice and no empty group', () => {
+		for (const role of roles) {
+			const groups = moreGrouped(role);
+			const hrefs = groups.flatMap((g) => g.items.map((i) => i.href));
+			expect(new Set(hrefs).size, role).toBe(hrefs.length);
+			expect([...hrefs].sort(), role).toEqual(moreFor(role).map((i) => i.href).sort());
+			for (const g of groups) expect(g.items.length, `${role}: ${g.id}`).toBeGreaterThan(0);
+		}
+		expect(moreGrouped('owner').map((g) => g.label)).toEqual(['Hotel', 'People', 'Reviews and risk', 'Money and setup', 'Shift and desk']);
+	});
+});
+
+describe('widths', () => {
+	test('a width is a phone under 640, a tablet under 1280, a desktop from 1280', () => {
+		expect([320, 390, 639].map(widthOf)).toEqual(['phone', 'phone', 'phone']);
+		expect([640, 744, 1133, 1279].map(widthOf)).toEqual(['tablet', 'tablet', 'tablet', 'tablet']);
+		expect([1280, 1440].map(widthOf)).toEqual(['desktop', 'desktop']);
+	});
+
+	test('the phone bar is four cells and a last cell that opens the rest, named Menu for housekeeping', () => {
+		for (const role of roles) expect(itemsFor(role).length).toBeLessThanOrEqual(4);
+		expect(moreLabel('housekeeping')).toBe('Menu');
+		expect(moreLabel('owner')).toBe('More');
+	});
+
+	test('the marked item is the longest address that matches, so Money and Reports are not both marked', () => {
+		const hrefs = ['/money', '/money/reports', '/'];
+		expect(currentHref('/money/reports', hrefs)).toBe('/money/reports');
+		expect(currentHref('/money/payments', hrefs)).toBe('/money');
+		expect(currentHref('/', hrefs)).toBe('/');
+	});
+});
+
+describe('no access', () => {
+	test('a screen is named from the menus or its tab, and the roles that open it are listed in order', () => {
+		expect(screenName('/prices')).toBe('Prices');
+		expect(screenName('/setup/staff')).toBe('Setup');
+		expect(screenName('/prices/rates')).toBe('Prices');
+		expect(rolesFor('/prices')).toEqual(['owner', 'manager', 'revenue']);
+		expect(homeName('front_desk')).toBe('Today');
+		expect(homeName('revenue')).toBe('Prices');
+	});
+});
+
+describe('tabs', () => {
+	test('Prices has five tabs for the people who set prices, and Channels and sales with Revenue sources for owners and managers', () => {
+		const five = ['Rates', 'Rate plans', 'Suggestions', 'Yield rules', 'Promo codes'];
+		expect(tabLabels('revenue', '/prices/rates')).toEqual(five);
+		// commission is for the people who answer for the money
+		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/prices/rates')).toEqual([...five.slice(0, 4), 'Channels and sales', 'Revenue sources', 'Promo codes']);
+		expect(allowed('revenue', '/prices/sales')).toBe(false);
+		expect(allowed('manager', '/prices/sales')).toBe(true);
+		expect(allowed('revenue', '/prices/sources')).toBe(false);
+		expect(allowed('owner', '/prices/sources')).toBe(true);
+		expect(tabsFor('front_desk', '/prices/rates')).toEqual([]);
+	});
+
+	test('Money tabs follow what each role could open before', () => {
+		expect(tabLabels('owner', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
+		expect(tabLabels('manager', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports']);
+		expect(tabLabels('front_desk', '/money/payments')).toEqual(['Payments', 'End of day', 'Invoices']);
+		expect(tabLabels('revenue', '/money/payments')).toEqual(['Reports']);
+		expect(allowed('revenue', '/money/reports')).toBe(true);
+	});
+
+	test('Setup tabs follow what each role could open before', () => {
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Long stay', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
+		expect(tabLabels('front_desk', '/setup')).toEqual([]);
+	});
+
+	test('Team has Schedule and Time off for owners and managers only', () => {
+		for (const role of ['owner', 'manager'] as Role[]) expect(tabLabels(role, '/team/schedule')).toEqual(['Now', 'Schedule', 'Time off']);
+		for (const role of ['front_desk', 'revenue', 'housekeeping'] as Role[]) expect(allowed(role, '/team/schedule')).toBe(false);
+		expect(allowed('manager', '/team/time-off')).toBe(true);
+	});
+
+	test('other screens have no tabs', () => {
+		expect(tabsFor('owner', '/rooms')).toEqual([]);
+		expect(tabsFor('owner', '/guests')).toEqual([]);
+	});
+
+	test('a tab that is a role has it is allowed, and nothing more', () => {
+		for (const role of roles)
+			for (const path of ['/prices/rates', '/money/payments', '/setup']) {
+				const own = tabsFor(role, path).map((t) => t.href);
+				for (const href of own) expect(allowed(role, href), `${role} ${href}`).toBe(true);
+			}
+		expect(allowed('front_desk', '/money/payouts')).toBe(false);
+		expect(allowed('front_desk', '/money/reports')).toBe(false);
+		expect(allowed('front_desk', '/money/end-of-day')).toBe(true);
+		expect(allowed('front_desk', '/rooms')).toBe(true); // read only: inspections and the cleaning state
+		expect(allowed('revenue', '/money/payments')).toBe(false);
+		expect(allowed('manager', '/setup/booking-site')).toBe(false);
+		expect(allowed('manager', '/setup/guest-details')).toBe(false);
+		expect(allowed('owner', '/setup/guest-details')).toBe(true);
+		expect(allowed('manager', '/setup/branding')).toBe(false);
+		expect(allowed('revenue', '/setup/staff')).toBe(false);
+		expect(allowed('revenue', '/setup/sync-log')).toBe(true);
+		expect(allowed('owner', '/setup/sync-log')).toBe(true);
+		expect(allowed('manager', '/setup/sync-log')).toBe(true);
+		expect(allowed('front_desk', '/setup/sync-log')).toBe(false);
 	});
 });
 
 describe('allowed', () => {
-	test('a role may open only the addresses in its menu', () => {
-		expect(allowed('front_desk', '/staff')).toBe(false);
-		expect(allowed('owner', '/staff')).toBe(true);
-		expect(allowed('manager', '/activity')).toBe(true);
-		expect(allowed('housekeeping', '/activity')).toBe(false);
+	test('a role may open only the addresses in its menus', () => {
+		expect(allowed('front_desk', '/setup/staff')).toBe(false);
+		expect(allowed('owner', '/setup/staff')).toBe(true);
+		expect(allowed('manager', '/setup/activity')).toBe(true);
+		expect(allowed('housekeeping', '/setup/activity')).toBe(false);
 	});
 
 	test('sub-pages follow their parent, and lookalike prefixes do not', () => {
-		expect(allowed('manager', '/staff/123')).toBe(true);
-		expect(allowed('manager', '/staffing')).toBe(false);
+		expect(allowed('manager', '/setup/staff/123')).toBe(true);
+		expect(allowed('manager', '/setupx')).toBe(false);
 	});
 
 	test('the overview is for owners and managers only', () => {
@@ -49,25 +175,69 @@ describe('allowed', () => {
 		expect(allowed('manager', '/')).toBe(true);
 		expect(allowed('front_desk', '/')).toBe(false);
 	});
+
+	test('a role with no extra screens is still refused the others', () => {
+		expect(allowed('front_desk', '/prices/rates')).toBe(false);
+		expect(allowed('housekeeping', '/guests')).toBe(false);
+		expect(allowed('revenue', '/guests')).toBe(false); // docs/personas.md: revenue never works from a guest list
+		expect(allowed('owner', '/arrivals')).toBe(false); // retired: /arrivals redirects to /today
+	});
 });
 
 describe('home and milestones', () => {
+	test('housekeeping and revenue open their own Today from More', () => {
+		for (const role of ['housekeeping', 'revenue'] as Role[]) expect(allowed(role, '/today'), role).toBe(true);
+	});
+
 	test('home is the first menu item', () => {
-		expect(homeFor('owner')).toBe('/');
-		expect(homeFor('front_desk')).toBe('/calendar');
+		expect(homeFor('owner')).toBe('/today');
+		expect(homeFor('front_desk')).toBe('/today');
 		expect(homeFor('housekeeping')).toBe('/rooms');
+		expect(homeFor('revenue')).toBe('/prices');
 	});
 
-	test('only the overview, staff and activity are built in this milestone', () => {
-		expect(isBuilt('/')).toBe(true);
-		expect(isBuilt('/staff')).toBe(true);
-		expect(isBuilt('/activity')).toBe(true);
-		expect(isBuilt('/rates')).toBe(false);
+	test('every screen in every menu is built', () => {
+		for (const role of roles) for (const i of [...itemsFor(role), ...moreFor(role)]) expect(isBuilt(i.href), `${role}: ${i.href}`).toBe(true);
 	});
 
-	test('a screen that is not built names the milestone that builds it', () => {
-		for (const href of ['/reports', '/calendar', '/rates', '/rooms', '/channels', '/lost-and-found']) {
-			expect(milestoneFor(href), href).toMatch(/^Milestone \d/);
+	test('no built screen is an orphan: some role reaches it from a menu or More', () => {
+		for (const path of built) expect(roles.some((r) => allowed(r, path)), path).toBe(true);
+	});
+
+	test('a screen that is not built still names the milestone that builds it', () => {
+		expect(milestoneFor('/somewhere-new')).toBe('a later milestone');
+	});
+});
+
+describe('team', () => {
+	test('owner, manager and front desk open Team now; revenue and housekeeping do not', () => {
+		for (const role of ['owner', 'manager', 'front_desk'] as const) expect(allowed(role, '/team'), role).toBe(true);
+		for (const role of ['revenue', 'housekeeping'] as const) expect(allowed(role, '/team'), role).toBe(false);
+		expect(tabsFor('manager', '/team').map((x) => x.label)).toEqual(['Now', 'Schedule', 'Time off']);
+	});
+});
+
+describe('menu and access agree', () => {
+	test('every menu item opens for the role that has it', () => {
+		for (const role of roles) for (const i of itemsFor(role)) expect(allowed(role, i.href), `${role}: ${i.href}`).toBe(true);
+	});
+});
+
+describe('new booking page', () => {
+	test('opens for the roles that open the calendar, and for no one else', () => {
+		for (const r of roles) expect(allowed(r, '/bookings/new'), r).toBe(allowed(r, '/calendar'));
+		expect(isBuilt('/bookings/new')).toBe(true);
+	});
+});
+
+describe('messages tab', () => {
+	test('Messages is a tab beside Inbox for the roles that open Inbox, and for nobody else', () => {
+		for (const r of ['owner', 'manager', 'front_desk'] as const) {
+			expect(tabsFor(r, '/messages').map((t) => t.label)).toEqual(['Inbox', 'Messages']);
+			expect(allowed(r, '/messages')).toBe(true);
+			expect(tabsFor(r, '/inbox').map((t) => t.label)).toEqual(['Inbox', 'Messages']);
 		}
+		for (const r of ['housekeeping', 'revenue'] as const) expect(allowed(r, '/messages')).toBe(false);
+		expect(isBuilt('/messages')).toBe(true);
 	});
 });

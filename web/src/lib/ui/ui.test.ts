@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type Component } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import AlertList from './AlertList.svelte';
 import Checkbox from './Checkbox.svelte';
@@ -12,6 +12,16 @@ import HoverCard from './HoverCard.svelte';
 import Icon, { iconNames } from './Icon.svelte';
 import PageHeader from './PageHeader.svelte';
 import Segmented from './Segmented.svelte';
+import SidePanel from './SidePanel.svelte';
+import SearchBox from './SearchBox.svelte';
+import FilterChips from './FilterChips.svelte';
+import EmptyState from './EmptyState.svelte';
+import Choice from './Choice.svelte';
+import SkeletonRows from './SkeletonRows.svelte';
+import OccupancyBars from './OccupancyBars.svelte';
+import Toaster from './Toaster.svelte';
+import { toasts } from './toast.svelte.ts';
+import DataTable from './DataTable.svelte';
 import StatTile from './StatTile.svelte';
 import StatusBadge from './StatusBadge.svelte';
 
@@ -248,4 +258,295 @@ describe('Dialog', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 		expect(onclose).toHaveBeenCalled();
 	});
+});
+
+describe('SidePanel', () => {
+	test('is named by its title and shows its content', () => {
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		expect(screen.getByRole('dialog', { name: 'New promo code' })).toBeInTheDocument();
+		expect(screen.getByText('Fields')).toBeInTheDocument();
+	});
+
+	test('only the dialog carries the title while the body does not scroll', () => {
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		expect(screen.queryByRole('region')).not.toBeInTheDocument();
+		expect(screen.getAllByLabelText('New promo code')).toEqual([screen.getByRole('dialog')]);
+	});
+
+	test('a body that scrolls takes the focus under the title, without adding a landmark', async () => {
+		vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		await vi.waitFor(() => expect(screen.getByRole('group', { name: 'New promo code' })).toHaveAttribute('tabindex', '0'));
+		expect(screen.queryByRole('region')).not.toBeInTheDocument();
+		vi.restoreAllMocks();
+	});
+
+	test('puts the cursor in the first field when it opens', async () => {
+		const field = createRawSnippet(() => ({ render: () => '<input aria-label="Code" />' }));
+		render(SidePanel, { title: 'New promo code', open: true, children: field });
+		await vi.waitFor(() => expect(screen.getByLabelText('Code')).toHaveFocus());
+	});
+
+	test('gives focus back to what opened it when it closes', async () => {
+		const opener = document.createElement('button');
+		document.body.append(opener);
+		opener.focus();
+		render(SidePanel, { title: 'New promo code', open: true, children: text('Fields') });
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+		await vi.waitFor(() => expect(opener).toHaveFocus());
+		opener.remove();
+	});
+
+	test('closes at once when nothing was changed', async () => {
+		const onclose = vi.fn();
+		render(SidePanel, { title: 'New promo code', open: true, onclose, children: text('Fields') });
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+		expect(onclose).toHaveBeenCalledTimes(1);
+	});
+
+	test('asks before it throws away changes', async () => {
+		const onclose = vi.fn();
+		render(SidePanel, { title: 'New promo code', open: true, dirty: true, onclose, children: text('Fields') });
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+		expect(onclose).not.toHaveBeenCalled();
+		expect(screen.getByText('Discard your changes?')).toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+		expect(screen.queryByText('Discard your changes?')).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+		expect(onclose).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('SearchBox', () => {
+	test('reports what was typed once the person pauses', async () => {
+		const onsearch = vi.fn();
+		render(SearchBox, { label: 'Search guests', delay: 10, onsearch });
+		await userEvent.type(screen.getByRole('searchbox', { name: 'Search guests' }), 'lan');
+		await vi.waitFor(() => expect(onsearch).toHaveBeenLastCalledWith('lan'));
+		expect(onsearch).toHaveBeenCalledTimes(1);
+	});
+
+	test('shows its label as the placeholder so the box is not unnamed', () => {
+		render(SearchBox, { label: 'Search guests' });
+		expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search guests');
+	});
+
+	test('clears with one button that only shows when there is text', async () => {
+		const onsearch = vi.fn();
+		render(SearchBox, { label: 'Search guests', delay: 0, value: 'lan', onsearch });
+		await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+		await vi.waitFor(() => expect(onsearch).toHaveBeenLastCalledWith(''));
+		expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+	});
+});
+
+describe('FilterChips', () => {
+	const chips = [
+		{ id: 'status', label: 'Status: Paid' },
+		{ id: 'staff', label: 'Staff: Lan' }
+	];
+
+	test('each active filter can be removed by name', async () => {
+		const onremove = vi.fn();
+		render(FilterChips, { chips, onremove, onclear: vi.fn() });
+		await userEvent.click(screen.getByRole('button', { name: 'Remove Status: Paid' }));
+		expect(onremove).toHaveBeenCalledWith('status');
+	});
+
+	test('Clear all shows from two filters up', async () => {
+		const onclear = vi.fn();
+		const { rerender } = render(FilterChips, { chips, onremove: vi.fn(), onclear });
+		await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+		expect(onclear).toHaveBeenCalled();
+		await rerender({ chips: [chips[0]], onremove: vi.fn(), onclear });
+		expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+	});
+
+	test('shows nothing when no filter is set', () => {
+		const { container } = render(FilterChips, { chips: [], onremove: vi.fn(), onclear: vi.fn() });
+		expect(container.querySelector('ul')).toBeNull();
+	});
+});
+
+// DataTable is generic, so the test treats it as one that takes loose props.
+const Table = DataTable as unknown as Component<Record<string, unknown>>;
+
+describe('DataTable', () => {
+	type Row = { id: string; name: string; status: string; total: string };
+	const rows: Row[] = [
+		{ id: 'a', name: 'Anna Lee', status: 'Paid', total: '120.00' },
+		{ id: 'b', name: 'Ben Ho', status: 'Due', total: '80.00' }
+	];
+	const columns = [
+		{ id: 'name', label: 'Guest', value: (r: Row) => r.name, priority: 'main' as const, sortable: true },
+		{ id: 'status', label: 'Status', value: (r: Row) => r.status, priority: 'status' as const },
+		{ id: 'total', label: 'Total', value: (r: Row) => r.total, align: 'end' as const, priority: 'extra' as const }
+	];
+	const base = { label: 'Stays', rows, columns, rowKey: (r: Row) => r.id };
+
+	test('shows a header cell per column and a row per item', () => {
+		render(Table, base);
+		expect(screen.getByRole('table', { name: 'Stays' })).toBeInTheDocument();
+		expect(screen.getAllByRole('columnheader')).toHaveLength(3);
+		expect(screen.getAllByRole('row')).toHaveLength(3);
+		expect(screen.getByText('Ben Ho')).toBeInTheDocument();
+	});
+
+	test('opening a row is one button in its main cell', async () => {
+		const onopen = vi.fn();
+		render(Table, { ...base, onopen });
+		await userEvent.click(screen.getByRole('button', { name: 'Anna Lee' }));
+		expect(onopen).toHaveBeenCalledWith(rows[0]);
+	});
+
+	test('a sortable column is a button that says which way it sorts', async () => {
+		const onsort = vi.fn();
+		render(Table, { ...base, sortBy: 'name', sortDir: 'asc', onsort });
+		expect(screen.getByRole('columnheader', { name: 'Guest' })).toHaveAttribute('aria-sort', 'ascending');
+		await userEvent.click(screen.getByRole('button', { name: 'Guest' }));
+		expect(onsort).toHaveBeenCalledWith('name');
+		expect(screen.getByRole('columnheader', { name: 'Status' })).not.toHaveAttribute('aria-sort');
+	});
+
+	test('a header with a hidden label is still named for screen readers', () => {
+		const withActions = [...columns, { id: 'actions', label: 'Actions', value: () => '', hideLabel: true }];
+		render(Table, { ...base, columns: withActions });
+		const header = screen.getByRole('columnheader', { name: 'Actions' });
+		expect(header.querySelector('.visually-hidden')).not.toBeNull();
+	});
+
+	test('a table inside a card drops its own border, so there is no card in a card', () => {
+		const { container } = render(Table, { ...base, flush: true });
+		expect(container.querySelector('.wrap')).toHaveAttribute('data-flush', 'true');
+	});
+
+	test('numbers align to the end', () => {
+		render(Table, base);
+		expect(screen.getByText('120.00').closest('td')).toHaveAttribute('data-align', 'end');
+	});
+
+	test('the saved row is marked', () => {
+		render(Table, { ...base, marked: 'b' });
+		expect(screen.getByText('Ben Ho').closest('tr')).toHaveAttribute('data-marked', 'true');
+		expect(screen.getByText('Anna Lee').closest('tr')).not.toHaveAttribute('data-marked');
+	});
+
+	test('with no rows it shows the empty state and no table', () => {
+		render(Table, { ...base, rows: [], empty: text('Nothing here yet') });
+		expect(screen.getByText('Nothing here yet')).toBeInTheDocument();
+		expect(screen.queryByRole('table')).not.toBeInTheDocument();
+	});
+});
+
+describe('Toaster', () => {
+	afterEach(() => toasts.clear());
+
+	test('shows a message in a status region and removes it after its time', async () => {
+		render(Toaster);
+		toasts.show('The code is added.', { ms: 30 });
+		expect(await screen.findByRole('status')).toHaveTextContent('The code is added.');
+		await vi.waitFor(() => expect(screen.queryByText('The code is added.')).not.toBeInTheDocument());
+	});
+
+	test('Undo runs its action and closes the message', async () => {
+		const run = vi.fn();
+		render(Toaster);
+		toasts.show('The code is removed.', { ms: 5000, undo: { label: 'Undo', run } });
+		await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(screen.queryByText('The code is removed.')).not.toBeInTheDocument();
+	});
+
+	test('keeps at most 3 messages so they never pile up', async () => {
+		render(Toaster);
+		for (const m of ['one', 'two', 'three', 'four']) toasts.show(m, { ms: 5000 });
+		await screen.findByText('four');
+		expect(screen.queryByText('one')).not.toBeInTheDocument();
+		expect(screen.getByText('two')).toBeInTheDocument();
+	});
+});
+
+describe('EmptyState', () => {
+	test('names what belongs here, says what to do, and offers the one action', () => {
+		render(EmptyState, { title: 'No promo codes yet', text: 'A code takes money off a stay.', action: text('New code') });
+		expect(screen.getByRole('heading', { name: 'No promo codes yet' })).toBeInTheDocument();
+		expect(screen.getByText('A code takes money off a stay.')).toBeInTheDocument();
+		expect(screen.getByText('New code')).toBeInTheDocument();
+	});
+
+	test('works without an action', () => {
+		render(EmptyState, { title: 'Nothing here' });
+		expect(screen.getByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+	});
+});
+
+describe('Choice', () => {
+	const few = [
+		{ id: 'a', label: 'Alpha' },
+		{ id: 'b', label: 'Beta' }
+	];
+	const many = Array.from({ length: 6 }, (_, i) => ({ id: `o${i}`, label: `Option ${i}` }));
+
+	test('shows 5 options or fewer as buttons you can see, under a label', async () => {
+		const onchange = vi.fn();
+		render(Choice, { label: 'Room type', options: few, value: 'a', onchange });
+		expect(screen.getByRole('group', { name: 'Room type' })).toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Beta' }));
+		expect(onchange).toHaveBeenCalledWith('b');
+	});
+
+	test('shows more than 5 options as a dropdown', () => {
+		render(Choice, { label: 'Room type', options: many, value: 'o0', onchange: vi.fn() });
+		expect(screen.getByRole('combobox', { name: 'Room type' })).toBeInTheDocument();
+	});
+
+	test('shows a single option as plain text, not a control', () => {
+		render(Choice, { label: 'Rate plan', options: [{ id: 'f', label: 'Flexible' }], value: 'f', onchange: vi.fn() });
+		expect(screen.getByText('Flexible')).toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+		expect(screen.queryByRole('button')).not.toBeInTheDocument();
+	});
+});
+
+describe('Loading', () => {
+	test('a stat tile that is loading holds its place and says it is loading', () => {
+		render(StatTile, { label: 'In house', value: '0', note: 'tonight', loading: true });
+		expect(screen.getByText('In house')).toBeInTheDocument();
+		expect(screen.queryByText('0')).not.toBeInTheDocument();
+		expect(screen.getByText('Loading')).toBeInTheDocument();
+	});
+
+	test('skeleton rows take the shape of the list and are announced once', () => {
+		const { container } = render(SkeletonRows, { rows: 3 });
+		expect(container.querySelectorAll('.bar')).toHaveLength(3);
+		expect(screen.getAllByText('Loading')).toHaveLength(1);
+	});
+});
+
+describe('OccupancyBars', () => {
+	const nights = [
+		{ date: '2026-11-26', booked: 1, total: 4, percent: 25 },
+		{ date: '2026-11-27', booked: 4, total: 4, percent: 100 }
+	];
+
+	test('gives each night a bar and says its figures in words', () => {
+		render(OccupancyBars, { label: 'Next 14 nights', nights });
+		const list = screen.getByRole('list', { name: 'Next 14 nights' });
+		expect(list.querySelectorAll('li')).toHaveLength(2);
+		expect(screen.getByLabelText('Fri Nov 27: 100 percent, 4 of 4 rooms')).toBeInTheDocument();
+	});
+
+	test('marks the weekend nights so a gap on a Friday stands out', () => {
+		const { container } = render(OccupancyBars, { label: 'Next 14 nights', nights });
+		const items = container.querySelectorAll('li');
+		expect(items[0]).not.toHaveAttribute('data-weekend');
+		expect(items[1]).toHaveAttribute('data-weekend', 'true');
+	});
+});
+
+
+test('a search box asked to take focus has it on load, so typing finds a guest at once', () => {
+	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
+	expect(screen.getByRole('searchbox', { name: 'Search guests' })).toHaveFocus();
 });

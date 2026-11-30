@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, Manager Today with long stays (journey M8).
+1. Value: Daniel sees the 3 things stuck on long stays and decides the money one first: a 1,417.20 refund above the front desk limit.
+2. Friendly: each row says who, what and how long, with one button. The risky fee waiver asks for a confirm step that names the amount.
+3. Space: one group, 3 rows, then a short move-in list. No tiles, because the rows already carry the numbers.
+4. Intuitive: same words as the front desk boards (Late fee, Deposit, Move out). A refund or waiver never happens on one click.
+Numbers come from docs/research/long-stay-facts.md only. Approve opens a refund confirm step like the Waive late fee dialog (not drawn).
+-->
+<title>Manager: Today, Long stays</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.stage{position:relative;min-block-size:46rem}
+.dlg{position:absolute;inset-block-start:26rem;inset-inline:0;margin-inline:auto;inline-size:min(100%,var(--panel-width));background:var(--color-surface);border:var(--border-width) solid var(--color-border);border-radius:var(--radius-panel);box-shadow:var(--shadow-float);padding:var(--pad-card);display:flex;flex-direction:column;gap:var(--gap-related);z-index:var(--layer-popover)}
+.dlg .fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font:var(--font-label)}
+.sub{padding:var(--pad-card) var(--pad-card) 0}
+.dlg.here{position:static;margin-inline:0}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav"><a class="on" href="today.html"><span class="ico">&#9679;</span>Today</a><a href="week.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a><a href="money-close.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel Ho</span></div>
+<div class="stage">
+<main class="main">
+<div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November 2026.</p></div></div>
+
+<p class="note">Open decision: who may waive a late fee, the manager or the owner. Shown as the manager until you decide.</p><section class="card flush"><div class="cardhead sub"><h2>Stuck today (3)</h2><span class="muted">Money first</span></div>
+<table>
+<tr class="hot"><td><b>Marco Lindt, Room 204: refund 1,417.20</b><div class="muted">Moves out Fri 27 Nov. Deposit held 1,500.00, final bill 82.80. Above the front desk limit, so it waits for you.</div></td><td class="act"><button class="btn">Reject</button> <button class="btn primary">Approve</button></td></tr>
+<tr class="hot"><td><b>Hugo Tran, Room 210: late bill</b><div class="muted">November bill 1,605.40, due 1 Nov, 24 days late. Late fee 25.00 posted.</div></td><td class="act"><button class="btn">Waive late fee</button></td></tr>
+<tr class="hot"><td><b>Room 305: water reading missing</b><div class="muted">Tom and Grace Wu. Reading was due 24 Nov.</div></td><td class="act"><button class="btn">Add reading</button></td></tr>
+</table></section>
+
+<section class="card flush"><div class="cardhead sub"><h2>Move in and move out</h2><span class="muted">2 long stays</span></div>
+<table>
+<tr><th>Guest</th><th>Room</th><th>When</th><th class="act">Direction</th></tr>
+<tr><td><b>Priya Nair</b></td><td>102 Deluxe</td><td class="muted">Today</td><td class="act"><span class="badge info">Move in</span></td></tr>
+<tr><td><b>Marco Lindt</b></td><td>204 Deluxe</td><td class="muted">Fri 27 Nov</td><td class="act"><span class="badge info">Move out</span></td></tr>
+</table></section>
+<p class="muted">Journey M8.</p>
+</main>
+<div class="scrim"></div>
+<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+<h2 id="dt">Waive late fee for Hugo Tran?</h2>
+<div class="fx">Removes the late fee of 25.00 from the November bill of Room 210.</div>
+<p class="muted">The waiver is saved in the bill history with your name.</p>
+<div class="row" style="justify-content:flex-end;gap:var(--space-2)"><a class="btn quiet" href="long-stay-today.html">Cancel</a><a class="btn primary" href="long-stay-today.html">Waive 25.00 late fee</a></div>
+</div>
+</div>
+<div class="main"><p class="muted">Second state: Approve on Marco Lindt opens this step.</p><div class="dlg here" role="group" aria-labelledby="dt2"><h2 id="dt2">Approve refund for Marco Lindt?</h2><div class="fx">Pays back 1,417.20 of the 1,500.00 deposit by bank transfer, after the final bill of 82.80 is taken from it.</div><p class="muted">The approval is saved in the stay history with your name. A sent refund cannot be undone.</p><div class="row" style="justify-content:flex-end;gap:var(--space-2)"><a class="btn quiet" href="long-stay-today.html">Cancel</a><a class="btn primary" href="long-stay-today.html">Approve refund 1,417.20</a></div></div></div></div></div></body></html>

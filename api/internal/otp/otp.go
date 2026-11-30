@@ -166,3 +166,10 @@ func Verify(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, code stri
 	}
 	return outcome
 }
+
+// Wait is the number of seconds until the oldest code of the last hour stops counting.
+func Wait(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, now time.Time) (int, error) {
+	var first time.Time
+	err := pool.QueryRow(ctx, `select min(created_at) from otp_challenge where user_id = $1 and created_at > $2`, userID, now.Add(-hourlyWindow)).Scan(&first)
+	return int(first.Add(hourlyWindow).Sub(now).Seconds()), err
+}

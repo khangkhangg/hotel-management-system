@@ -1,0 +1,284 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import { api, ApiError } from '#lib/api.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
+	import GuestVoice from '#lib/guest/GuestVoice.svelte';
+	import ChangeDates from '#lib/guest/ChangeDates.svelte';
+	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import Field from '#lib/ui/Field.svelte';
+
+	type View = {
+		total: number;
+		due: number;
+		holdUntil?: string;
+		code: string;
+		status: string;
+		from: string;
+		to: string;
+		changeRequest?: { from: string; to: string };
+		currency: string;
+		paid: number;
+		cancellable: boolean;
+		refund: number;
+		penalty: number;
+		hotel: string;
+		room: string;
+		email: string;
+		source: string;
+		address: string;
+	};
+
+	const slug = page.params.slug;
+	const token = page.url.searchParams.get('token');
+	const saved = (() => {
+		try {
+			return localStorage.getItem('guest-locale') ?? undefined;
+		} catch {
+			return undefined;
+		}
+	})();
+	const locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: 'en' });
+	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
+
+	let view = $state<View | null>(null);
+	let invalid = $state(false);
+	let offline = $state(false);
+	let legal = $state<{ name: string; taxCode: string; address: string; phone: string; email: string } | null>(null);
+	let code = $state('');
+	let email = $state('');
+	let sent = $state(false);
+	let wait = $state(0);
+	let message = $state('');
+	let confirming = $state(false);
+	// A star tapped in the review email is sent by the chat panel, so that link opens it.
+	let panel = $state<'' | 'dates' | 'chat' | 'extras'>(page.url.searchParams.get('stars') ? 'chat' : '');
+	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
+	let busy = $state(false);
+
+	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
+
+	const load = () =>
+		api
+			.get<View>(`/api/manage/${token}`)
+			.then((v) => (view = v))
+			.catch((e) => {
+				if (e instanceof TypeError) offline = true;
+				else invalid = true;
+			});
+
+	onMount(() => {
+		document.documentElement.lang = locale;
+		document.documentElement.dir = direction(locale);
+		api
+			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras }>(`/api/public/${slug}`)
+			.then((i) => { legal = i.legal; extras = i.extras; })
+			.catch(() => undefined);
+	});
+	$effect(() => {
+		if (token) load();
+	});
+
+	async function requestLink(event: SubmitEvent) {
+		event.preventDefault();
+		busy = true;
+		message = '';
+		try {
+			await api.post(`/api/public/${slug}/manage-link`, { code, email });
+			sent = true;
+			wait = 60;
+			const tick = setInterval(() => {
+				wait -= 1;
+				if (wait <= 0) clearInterval(tick);
+			}, 1000);
+		} catch (e) {
+			message = e instanceof ApiError && e.code === 'slow_down' ? t('guest.error.slow_down') : t('guest.error.generic');
+		}
+		busy = false;
+	}
+
+	async function resend() {
+		await api.post(`/api/manage/${token}/resend`);
+		message = t('manage.resent');
+	}
+
+	async function addExtra(x: (typeof extras)[number]) {
+		busy = true;
+		try {
+			await api.post(`/api/manage/${token}/extras`, { id: x.id, quantity: 1 });
+			panel = '';
+			message = t('manage.extras.added', { name: x.name });
+			load();
+		} catch {
+			message = t('guest.error.generic');
+		}
+		busy = false;
+	}
+
+	async function cancel() {
+		busy = true;
+		try {
+			const r = await api.post<{ refund: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
+			message = r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : t('manage.cancelled');
+			if (view) view = { ...view, status: 'cancelled', cancellable: false };
+			confirming = false;
+		} catch {
+			message = t('guest.error.generic');
+		}
+		busy = false;
+	}
+</script>
+
+<svelte:head>
+	<title>{t('guest.manage')}</title>
+	<meta name="robots" content="noindex,nofollow" />
+</svelte:head>
+
+<a class="skip" href="#main">{t('guest.skip')}</a>
+<main id="main" class="page">
+	<h1>{t('guest.manage')}</h1>
+	{#if offline}
+		<div class="card stack" role="status">
+			<p>{t('guest.offline')}</p>
+			<div class="row">
+				<Button
+					variant="secondary"
+					onclick={() => {
+						offline = false;
+						load();
+					}}>{t('guest.tryAgain')}</Button
+				>
+			</div>
+		</div>
+	{/if}
+	{#if message}<p role="status">{message}</p>{/if}
+
+	{#if !token}
+		{#if sent}
+			<p role="status">{t('manage.sent')}</p>
+			{#if wait > 0}<p class="muted">{t('manage.resendWait', { seconds: wait })}</p>{:else}<div><Button variant="quiet" onclick={() => (sent = false)}>{t('manage.newLink')}</Button></div>{/if}
+		{:else}
+			<form class="stack" onsubmit={requestLink}>
+				<p class="muted">{t('manage.intro')}</p>
+				<Field label={t('guest.done.code')} bind:value={code} />
+				<Field label={t('guest.email')} type="email" autocomplete="email" bind:value={email} />
+				<Button type="submit" disabled={busy || !code.trim() || !email.trim()}>{t('manage.sendLink')}</Button>
+			</form>
+		{/if}
+	{:else if invalid}
+		<p role="alert">{t('manage.invalid')}</p>
+		<Button href={`/book/${slug}/manage`}>{t('manage.newLink')}</Button>
+	{:else if view}
+		<section class="card stack">
+			<h2>{view.hotel}</h2>
+			<p class="muted">{view.address}</p>
+			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
+			<p>{view.from} → {view.to}</p>
+			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
+			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
+			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
+			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
+			<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>
+			{#if view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
+			<div class="row">
+				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
+				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
+			</div>
+			{#if confirming}
+				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
+					<p>{#if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
+					{#snippet actions()}
+						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
+						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
+					{/snippet}
+				</Dialog>
+			{/if}
+			{#if view.cancellable}
+				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
+			{#if extras.length}
+				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
+				{#if panel === 'extras'}
+					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
+						<ul class="stack">
+							{#each extras as x (x.id)}
+								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
+							{/each}
+						</ul>
+					</SidePanel>
+				{/if}
+			{/if}
+			{#if panel === 'dates'}
+				<SidePanel title={t('manage.dates.title')} open onclose={() => (panel = '')}>
+					<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />
+				</SidePanel>
+			{/if}
+			{:else}
+				<p class="muted">{t('manage.change')}</p>
+			{/if}
+			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
+		</section>
+	{/if}
+	{#if view && token}
+		<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
+		{#if panel === 'chat'}
+			<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
+				<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
+			</SidePanel>
+		{/if}
+	{/if}
+</main>
+<GuestFooter {legal} {slug} {t} />
+
+<style>
+	h1,
+	h2 {
+		margin: 0;
+		font: var(--font-heading);
+	}
+	p {
+		margin: 0;
+	}
+	.skip {
+		position: absolute;
+		inset-inline-start: var(--space-2);
+		inset-block-start: -100px;
+		padding: var(--space-2) var(--space-4);
+		background: var(--color-surface);
+	}
+	.skip:focus {
+		inset-block-start: var(--space-2);
+	}
+	.page {
+		max-inline-size: var(--page-width);
+		margin-inline: auto;
+		padding: var(--space-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		font: var(--font-body);
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+	.card {
+		padding: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	.muted {
+		color: var(--color-text-muted);
+	}
+</style>

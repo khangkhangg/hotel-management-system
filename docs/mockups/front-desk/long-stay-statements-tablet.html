@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, Money > Statements on a tablet, front desk (journey F19).
+1. Value: Lan finds the late bill and takes the payment from the tablet at the desk.
+2. Friendly: no hover. Rows are 56px tall, the whole row is a tap target, chips wrap onto a second line instead of cutting.
+3. Space: three tiles in one row, then a list of rows with one supporting line. No second table.
+4. Intuitive: same words and same order as the 1280 board, so staff do not relearn it.
+Numbers come from docs/research/long-stay-facts.md only. "22%" is derived: 1,605.40 / 7,290.00.
+-->
+<title>Front desk: Money, Statements on a tablet</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.tab{inline-size:744px;max-inline-size:100%;min-block-size:640px;margin:var(--space-4) auto;position:relative;display:grid;grid-template-columns:var(--rail-width) 1fr;border:var(--border-width) solid var(--color-border);overflow:hidden;background:var(--color-page)}
+.rail{background:var(--color-surface);border-inline-end:var(--border-width) solid var(--color-border);display:flex;flex-direction:column;align-items:center;gap:var(--space-4);padding:var(--space-4) 0}
+.rail a{text-decoration:none;font-size:var(--font-size-lg);color:var(--color-text-muted)}
+.rail a.on{color:var(--color-action-ink)}
+.tab .main{padding:var(--space-4);min-inline-size:0}
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-3)}
+.tiles3 .tile{padding:var(--space-3)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.chip{font-family:inherit;display:inline-flex;align-items:center;gap:var(--space-2);min-block-size:var(--control-height);padding-inline:var(--space-3);border:var(--border-width) solid var(--color-border-button);border-radius:var(--radius-badge);background:var(--color-surface);font-size:var(--font-size-md);font-weight:var(--font-weight-semibold)}
+.chip.on{background:var(--color-action-wash);border-color:var(--color-action);color:var(--color-action-ink)}
+.chip .n{color:var(--color-text-muted);font-weight:var(--font-weight-regular)}
+.rowx{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);min-block-size:56px;text-decoration:none;color:inherit}
+.rowx>span:first-child{min-inline-size:0}
+.rowx .r{display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-1);flex:none}
+.rowx.hot{background:color-mix(in srgb,var(--color-status-warning-bg) 45%,var(--color-surface))}
+.tabs{overflow-x:auto;white-space:nowrap}
+.tile .note{background:none;padding:0;border-radius:0;color:var(--color-text-muted)}
+.tile .value{text-align:start}
+.rail a{display:flex;align-items:center;justify-content:center;min-inline-size:var(--control-height);min-block-size:var(--control-height)}
+.tab .tabs span{display:flex;align-items:center;min-block-size:var(--control-height)}
+</style></head>
+<body><div class="tab">
+<nav class="rail" aria-label="Main"><b>SH</b><a href="#" aria-label="Today">&#9679;</a><a href="#" aria-label="Calendar">&#9638;</a><a href="#" aria-label="Inbox">&#9993;</a><a class="on" href="#" aria-label="Money" aria-current="page">&#36;</a></nav>
+<div>
+<div class="top"><h1>Money</h1><div class="spacer"></div><button class="btn big" aria-label="Search">Search</button></div>
+<main class="main">
+<div class="tabs"><span>Today</span><span>End of day</span><span>Folios</span><span>Invoices</span><span class="on">Statements</span></div>
+<div class="tiles3">
+<div class="tile"><span class="label">Billed in November</span><span class="value num">7,290.00</span><span class="note">5 bills, 1,605.40 unpaid</span></div>
+<div class="tile"><span class="label">Late</span><span class="value num">1,605.40</span><span class="note">1 bill, 22% of billed</span></div>
+<div class="tile"><span class="label">Deposits held</span><span class="value num">5,500.00</span><span class="note">7,000.00 after Priya Nair</span></div>
+</div>
+<p class="muted">Deposits held is money kept for guests, not money taken.</p>
+<div class="chips" role="group" aria-label="Filter by status"><button class="chip on" aria-pressed="true">All <span class="n">5</span></button><button class="chip" aria-pressed="false">Late <span class="n">1</span></button><button class="chip" aria-pressed="false">Open <span class="n">1</span></button><button class="chip" aria-pressed="false">Due on move out <span class="n">1</span></button><button class="chip" aria-pressed="false">Paid <span class="n">1</span></button></div>
+<section class="card flush"><div class="cardhead" style="padding:var(--space-4) var(--space-4) 0"><h2>Monthly bills</h2><span class="muted">5 of 5</span></div>
+<div class="list">
+<a class="rowx hot" href="#"><span><b>Hugo Tran</b><div class="muted">Room 210, November, due 1 Nov, late fee 25.00</div></span><span class="r"><span class="num strong">1,605.40</span><span class="badge bad">Late, 24 days</span></span></a>
+<a class="rowx" href="#"><span><b>Ana Reyes</b><div class="muted">Room 101, December, due 1 Dec</div></span><span class="r"><span class="num strong">1,632.90</span><span class="badge info">Open</span></span></a>
+<a class="rowx" href="#"><span><b>Marco Lindt</b><div class="muted">Room 204, Final, due 27 Nov</div></span><span class="r"><span class="num strong">82.80</span><span class="badge warn">Due on move out</span></span></a>
+<a class="rowx" href="#"><span><b>Tom and Grace Wu</b><div class="muted">Room 305, Month 2, due 15 Dec</div></span><span class="r"><span class="num strong">1,400.00</span><span class="badge">Not due yet</span></span></a>
+<a class="rowx" href="#"><span><b>Selin Arda</b><div class="muted">Room 308, November, due 14 Nov</div></span><span class="r"><span class="num strong">1,400.00</span><span class="badge ok">Paid</span></span></a>
+</div></section>
+<button class="btn primary big">Take payment, Hugo Tran</button>
+<p class="muted">Journey F19, tablet 744. Tap a row to open the bill. <a href="long-stay-statements.html">Desktop board</a>.</p>
+</main></div></div></body></html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notifications</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.pop{position:absolute;top:56px;right:24px;inline-size:var(--panel-width);max-inline-size:calc(100% - 48px);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-float);z-index:var(--layer-popover)}.grp{padding:var(--space-2) var(--space-4);background:var(--color-surface-muted);font:var(--font-label);color:var(--color-text-subtle)}.n{display:grid;grid-template-columns:1fr auto;gap:var(--space-1) var(--space-3);padding:var(--space-3) var(--space-4);border-top:1px solid var(--color-divider)}.n.unread{background:var(--color-action-wash)}.sw{position:relative}</style></head>
+<body><div class="app"><aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a class="on" href="#"><span class="ico">&#9679;</span>Today</a><a href="#"><span class="ico">&#9638;</span>Calendar</a><a href="#"><span class="ico">&#9993;</span>Inbox</a><a href="#"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div class="sw"><div class="top"><div class="search">Search guest, booking code, phone or room</div><div class="spacer"></div><button class="btn">&#9830; 3</button><span class="muted">Lan Vo</span></div>
+<div class="pop"><div class="row between" style="padding:var(--space-3) var(--space-4)"><h2>Notifications</h2><button class="btn quiet">Mark all read</button></div>
+<div class="grp">Needs you</div>
+<div class="n unread"><b>Ben Carter owes $240.00</b><span class="muted">10:42</span><span class="muted">Room 102, arrives 14:00</span><button class="btn primary">Take payment</button></div>
+<div class="n unread"><b>Cy Dao is waiting for a reply</b><span class="muted">10:05</span><span class="muted">"Can we check in early?"</span><button class="btn primary">Reply</button></div>
+<div class="grp">Updates</div>
+<div class="n"><b>Room 101 marked clean</b><span class="muted">09:30</span><span class="muted">By Tuan</span><button class="btn quiet">Mark read</button></div>
+<div class="n"><b>Booking BK-4821 confirmed</b><span class="muted">Yesterday</span><span class="muted">Dara Pham, 2 nights</span><button class="btn quiet">Mark read</button></div></div>
+<main class="main"><div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November.</p></div></div></main></div></div>
+<div class="main"><div class="muted">Empty state of the same panel:</div><div class="card" style="max-inline-size:380px;padding:24px"><h2>Notifications</h2><p class="muted">You are all caught up. New things that need you show here.</p></div></div></body></html>

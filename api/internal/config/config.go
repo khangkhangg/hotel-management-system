@@ -19,6 +19,19 @@ type Config struct {
 	SMTPURL            string
 	GoogleClientID     string
 	GoogleClientSecret string
+	StripeSecretKey    string
+	StripeWebhookKey   string
+	StripeOrgID        string // the organization whose Stripe account the keys belong to
+	VNPayTmnCode       string
+	VNPayHashSecret    string
+	VNPayURL           string
+	MoMoPartnerCode    string
+	MoMoAccessKey      string
+	MoMoSecretKey      string
+	MoMoURL            string
+	TranslateURL       string // a LibreTranslate server, which fills in the hotel texts in the other languages
+	TranslateKey       string
+	PaymentOrgID       string // the organization whose VNPay or MoMo account the keys belong to
 	CookieSecure       bool
 }
 
@@ -32,6 +45,19 @@ func Load() (Config, error) {
 		SMTPURL:            os.Getenv("SMTP_URL"),
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		StripeSecretKey:    os.Getenv("STRIPE_SECRET_KEY"),
+		StripeWebhookKey:   os.Getenv("STRIPE_WEBHOOK_SECRET"),
+		StripeOrgID:        os.Getenv("STRIPE_ORGANIZATION_ID"),
+		VNPayTmnCode:       os.Getenv("VNPAY_TMN_CODE"),
+		VNPayHashSecret:    os.Getenv("VNPAY_HASH_SECRET"),
+		VNPayURL:           os.Getenv("VNPAY_URL"),
+		MoMoPartnerCode:    os.Getenv("MOMO_PARTNER_CODE"),
+		MoMoAccessKey:      os.Getenv("MOMO_ACCESS_KEY"),
+		MoMoSecretKey:      os.Getenv("MOMO_SECRET_KEY"),
+		MoMoURL:            os.Getenv("MOMO_URL"),
+		TranslateURL:       os.Getenv("LIBRETRANSLATE_URL"),
+		TranslateKey:       os.Getenv("LIBRETRANSLATE_API_KEY"),
+		PaymentOrgID:       os.Getenv("PAYMENT_ORGANIZATION_ID"),
 		CookieSecure:       true,
 	}
 	if c.DatabaseURL == "" {

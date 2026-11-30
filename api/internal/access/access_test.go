@@ -31,25 +31,35 @@ var ctx = context.Background()
 func TestMatrixMatchesSpec(t *testing.T) {
 	O, M, F, R, H := access.Owner, access.Manager, access.FrontDesk, access.Revenue, access.Housekeeping
 	yes := map[access.Permission][]access.Role{
-		"reservations.view":    {O, M, F, R},
-		"reservations.edit":    {O, M, F},
-		"checkin":              {O, M, F},
-		"guests.contact.view":  {O, M, F},
-		"payments.take":        {O, M, F},
-		"refunds.request":      {O, M, F},
-		"refunds.approve":      {O, M},
-		"rates.edit":           {O, M, R},
-		"channels.manage":      {O, M, R},
-		"housekeeping.view":    {O, M, F, H},
-		"housekeeping.update":  {O, M, H},
-		"extras.manage":        {O, M},
-		"reports.view":         {O, M},
-		"reports.revenue.view": {O, M, R},
-		"users.manage":         {O, M},
-		"owners.manage":        {O},
-		"payments.configure":   {O},
-		"branding.configure":   {O},
-		"audit.view":           {O, M},
+		"reservations.view":         {O, M, F, R},
+		"reservations.edit":         {O, M, F},
+		"checkin":                   {O, M, F},
+		"guests.contact.view":       {O, M, F},
+		"payments.take":             {O, M, F},
+		"refunds.request":           {O, M, F},
+		"refunds.approve":           {O, M},
+		"rates.edit":                {O, M, R},
+		"channels.manage":           {O, M, R},
+		"housekeeping.view":         {O, M, F, H},
+		"housekeeping.update":       {O, M, H},
+		"housekeeping.stop_selling": {O, M, F, H},
+		"extras.manage":             {O, M},
+		"reports.view":              {O, M},
+		"reports.revenue.view":      {O, M, R},
+		"users.manage":              {O, M},
+		"owners.manage":             {O},
+		"payments.configure":        {O},
+		"branding.configure":        {O},
+		"saleschannels.manage":      {O, M},
+		"team.view":                 {O, M, F},
+		"team.assign":               {O, M},
+		"schedule.manage":           {O, M},
+		"rates.approve":             {O, M},
+		"guests.manage":             {O, M},
+		"audit.view":                {O, M},
+		"profit.manage":             {O},
+		"duty.clock":                {O, M, F, R, H},
+		"duty.manage":               {O, M},
 	}
 	for p, roles := range yes {
 		for _, r := range access.AllRoles {
@@ -427,5 +437,21 @@ func TestViewAsChangeIsRecordedWithTheRealRole(t *testing.T) {
 	}))
 	if n != 2 || role != "owner" || !strings.Contains(after, "front_desk") {
 		t.Fatalf("rows %d, role %q, after %s", n, role, after)
+	}
+}
+
+func TestRequireAnyLetsThroughAnyOneOfTheRoles(t *testing.T) {
+	w := newWorld(t)
+	any := func(mux *http.ServeMux, d httpx.Deps) {
+		mux.Handle("/api/test-any", access.RequireAny(d, access.CheckIn, access.HousekeepingUpdate)(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { rw.WriteHeader(204) })))
+	}
+	srv := httptest.NewServer(httpx.NewRouter(httpx.Deps{Pool: w.pool, Now: func() time.Time { return time.Now() }}, any))
+	defer srv.Close()
+	w.srv = srv
+	for role, want := range map[string]int{"front_desk": 204, "housekeeping": 204, "manager": 204, "revenue": 403} {
+		p := w.signedIn(t, role+"@hotel.com", &w.orgA).member(t, w.orgA, &w.propA1, role)
+		if r := p.do("GET", "/api/test-any", &w.propA1, ""); r.status != want {
+			t.Fatalf("%s: %d, want %d", role, r.status, want)
+		}
 	}
 }

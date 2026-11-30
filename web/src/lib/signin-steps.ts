@@ -2,7 +2,10 @@ import { returnTo } from './draft.ts';
 
 // Small things the sign-in steps hand to each other. They live in sessionStorage, not the address bar,
 // so an email address never ends up in a URL or the browser history.
-export type OrganizationChoice = { id: string; name: string };
+export type OrganizationChoice = { id: string; name: string; role?: string };
+
+/** "l***@hotel.com": enough to know which inbox to open, on a screen others can see. */
+export const maskEmail = (email: string): string => email.replace(/^(.)[^@]*@/, '$1***@');
 
 const read = (key: string) => {
 	try {

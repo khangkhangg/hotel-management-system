@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>List states</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.sk{block-size:var(--space-4);border-radius:var(--radius-control);background:var(--color-surface-sunken);margin:var(--space-3) 0;animation:p var(--duration-skeleton) ease-in-out infinite alternate}@keyframes p{to{opacity:.4}}.c{padding:var(--space-4) 0;display:flex;flex-direction:column;gap:var(--space-2);align-items:flex-start}.nosig{background:var(--color-status-warning-bg);color:var(--color-status-warning-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-4);font:var(--font-label)}</style></head>
+<body><main class="main"><div class="head"><div><h1>Four states of a list card</h1><p class="muted">Guests list, shown as loading, empty, error and populated.</p></div></div>
+<div class="grid2">
+<section class="card"><div class="cardhead"><h2>Loading</h2></div><div class="sk" style="width:80%"></div><div class="sk"></div><div class="sk" style="width:65%"></div></section>
+<section class="card"><div class="cardhead"><h2>Empty</h2></div><div class="c"><b>No guests yet</b><span class="muted">Guests appear here after the first booking.</span><button class="btn primary">New booking</button></div></section>
+<section class="card"><div class="cardhead"><h2>Error</h2></div><div class="c"><b>Could not load guests</b><span class="muted">The server did not answer. Your data is safe.</span><button class="btn primary">Try again</button></div></section>
+<section class="card"><div class="cardhead"><h2>Populated</h2><span class="muted">3 of 3</span></div><div class="nosig">No signal. Showing data from 10:42.</div>
+<div class="list"><div class="row between"><b>Ana Reyes</b><span class="muted">2 nights</span></div><div class="row between"><b>Ben Carter</b><span class="badge warn">Owes $240.00</span></div><div class="row between"><b>Dara Pham</b><span class="badge ok">Paid</span></div></div></section>
+</div></main></body></html>

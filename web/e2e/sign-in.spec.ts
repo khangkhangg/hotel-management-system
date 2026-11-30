@@ -14,34 +14,37 @@ async function signInWithPassword(page: Page, email: string, pw = password) {
 }
 
 test('sign in with password and code', async ({ page }) => {
-	await signInWithPassword(page, 'mai@hotel.com');
+	await signInWithPassword(page, 'daniel@hotel.com');
 	await expect(page.getByRole('heading', { name: 'Enter the code we emailed you' })).toBeVisible();
-	await expect(page.getByText('mai@hotel.com')).toBeVisible();
-	await page.getByLabel('Code').fill(await lastCode(page, 'mai@hotel.com'));
+	await expect(page.getByText('d***@hotel.com')).toBeVisible();
+	await page.getByLabel('Code').fill(await lastCode(page, 'daniel@hotel.com'));
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/calendar'); // front desk lands on the first item of its menu
+	await expect(page).toHaveURL('/today'); // front desk lands on the first item of its menu
 });
 
 test('wrong password shows the message and keeps the email', async ({ page }) => {
-	await signInWithPassword(page, 'mai@hotel.com', 'not the password');
+	await signInWithPassword(page, 'daniel@hotel.com', 'not the password');
 	await expect(page.getByRole('alert')).toHaveText('The email or password is not right.');
-	await expect(page.getByLabel('Email')).toHaveValue('mai@hotel.com');
+	await expect(page.getByLabel('Email')).toHaveValue('daniel@hotel.com');
 });
 
 test('wrong code shows the message', async ({ page }) => {
-	await signInWithPassword(page, 'daniel@hotel.com');
+	await signInWithPassword(page, 'mai@hotel.com');
 	await page.getByLabel('Code').fill('000000');
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('alert')).toHaveText('That code is not right. Check the email and try again.');
 });
 
 test('the code step offers a new code', async ({ page }) => {
-	await signInWithPassword(page, 'daniel@hotel.com');
+	await page.clock.install();
+	await signInWithPassword(page, 'mai@hotel.com');
+	await expect(page.getByRole('button', { name: /^Send a new code in \d+ seconds$/ })).toBeDisabled();
+	await page.clock.runFor(61_000);
 	await page.getByRole('button', { name: 'Send a new code' }).click();
 	await expect(page.getByRole('status')).toHaveText('We sent a new code.');
-	await page.getByLabel('Code').fill(await lastCode(page, 'daniel@hotel.com'));
+	await page.getByLabel('Code').fill(await lastCode(page, 'mai@hotel.com'));
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/today');
 });
 
 test('invite link sets a password then asks for the code', async ({ page }) => {
@@ -54,7 +57,7 @@ test('invite link sets a password then asks for the code', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Enter the code we emailed you' })).toBeVisible();
 	await page.getByLabel('Code').fill(await lastCode(page, 'new@hotel.com'));
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/today');
 });
 
 test('expired invite says so and offers no form', async ({ page }) => {
@@ -82,7 +85,7 @@ test('a used reset link says it has expired', async ({ page }) => {
 	await page.goto('/reset/not-a-real-token');
 	await page.getByLabel('New password').fill('a brand new passphrase');
 	await page.getByRole('button', { name: 'Save password' }).click();
-	await expect(page.getByRole('alert')).toHaveText('This link has expired. Ask for a new one.');
+	await expect(page.getByRole('alert')).toHaveText('This link is not valid any more.');
 });
 
 for (const width of [390, 744, 1280]) {

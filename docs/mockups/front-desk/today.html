@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk: Today</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css"></head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+    <nav class="nav">
+      <a class="on" href="#"><span class="ico">&#9679;</span>Today</a>
+      <a href="#"><span class="ico">&#9638;</span>Calendar</a>
+      <a href="#"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+      <a href="#"><span class="ico">&#36;</span>Money</a>
+    </nav>
+  </aside>
+  <div>
+    <div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+    <main class="main">
+      <div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November. Morning shift. 3 arriving, 1 leaving, 2 in the house.</p></div></div>
+
+      <section class="card flush">
+        <div class="cardhead" style="padding:16px 16px 0"><h2>Needs you now (3)</h2><span class="muted">Journeys F3, F4, F11</span></div>
+        <table>
+          <tr class="hot"><td><b>Ana Reyes</b><div class="muted">Arrives today, no room</div></td><td class="muted">2 nights</td><td class="act"><button class="btn primary">Assign 101 and check in</button></td></tr>
+          <tr class="hot"><td><b>Ben Carter</b><div class="muted">Owes $240.00, arrives 14:00</div></td><td class="muted">Deluxe, room 102</td><td class="act"><button class="btn primary">Take payment and check in</button></td></tr>
+          <tr class="hot"><td><b>Cy Dao</b><div class="muted">Waiting 40 min: "Can we check in early?"</div></td><td class="muted">Arrives tomorrow</td><td class="act"><button class="btn primary">Reply</button></td></tr>
+        </table>
+      </section>
+
+      <section class="card flush">
+        <div class="cardhead" style="padding:16px 16px 0"><h2>Also arriving (1)</h2><span class="muted">Guests who need you are in the list above</span></div>
+        <table>
+          <tr><th>Guest</th><th>Room</th><th>Balance</th><th class="act"></th></tr>
+          <tr><td><b>Dara Pham</b></td><td>104 <span class="badge ok">Ready</span></td><td class="num muted">Paid</td><td class="act"><button class="btn primary">Check in</button></td></tr>
+        </table>
+      </section>
+
+      <section class="card flush">
+        <div class="cardhead" style="padding:16px 16px 0"><h2>In the house (2)</h2></div>
+        <table>
+          <tr><td><b>Eli Tran</b></td><td>201</td><td class="muted">Leaves today 12:00</td><td class="num strong" style="color:var(--color-status-warning-fg)">$85.00 due</td><td class="act"><button class="btn primary">Settle and check out</button></td></tr>
+          <tr><td><b>Fay Nguyen</b></td><td>103</td><td class="muted">Leaves Fri 27</td><td class="num muted">Paid</td><td class="act"><button class="btn quiet">Open</button></td></tr>
+        </table>
+      </section>
+
+      <div class="grid2">
+        <section class="card"><div class="cardhead"><h2>Rooms not ready for an arrival</h2></div><div class="list"><div class="row between"><span>101 <span class="muted">for Ana Reyes, dirty</span></span><span class="muted">Tuan is on it</span></div></div></section>
+        <section class="card"><div class="cardhead"><h2>Money to collect today</h2></div><div class="tile" style="border:0;padding:0"><div class="value">$565.00</div><div class="note">3 guests. <a href="#">Open Money</a></div></div></section>
+      </div>
+    </main>
+  </div>
+</div>
+</body></html>

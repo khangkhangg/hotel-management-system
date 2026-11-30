@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions, Money > Statements, front desk (journey F19).
+1. Value: Lan sees which monthly bills are late or due and takes the payment. The one late bill is the hot row with "Take payment".
+2. Friendly: the five filter chips name the five statuses. Status is a dot plus a word. The late row says how many days.
+3. Space: three tiles, one table of five rows, one muted line. No chart. Deposits held sit in a tile with a note that it is not money taken.
+4. Intuitive: each number says what it is compared with. The table reads left to right: who, which bill, how much, due when, state, what to do.
+Weak answer removed: no "Export" or "Print" button here, because the print layout of the monthly bill is still open (brief section 7).
+Numbers come from docs/research/long-stay-facts.md only. The "22%" in the Late tile is derived: 1,605.40 / 7,290.00.
+-->
+<title>Front desk: Money, Statements</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.list>*{padding-inline:var(--space-4)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.chip{font-family:inherit;display:inline-flex;align-items:center;gap:var(--space-2);min-block-size:var(--control-height-compact);padding-inline:var(--space-3);border:var(--border-width) solid var(--color-border-button);border-radius:var(--radius-badge);background:var(--color-surface);font-size:var(--font-size-sm);font-weight:var(--font-weight-semibold);color:var(--color-text)}
+.chip.on{background:var(--color-action-wash);border-color:var(--color-action);color:var(--color-action-ink)}
+.chip .n{color:var(--color-text-muted);font-weight:var(--font-weight-regular)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
+.tools .search{flex:1;min-inline-size:14rem}
+th.act,td.act{text-align:end}
+td .muted{font-size:var(--font-size-sm)}
+.tile .note{background:none;padding:0;border-radius:0;color:var(--color-text-muted)}
+.tile .value{text-align:start}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox</a><a class="on" href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="head"><div><h1>Money</h1><p class="muted">Wednesday 25 November.</p></div></div>
+<div class="tabs"><span>Today</span><span>End of day</span><span>Folios</span><span>Invoices</span><span class="on">Statements</span></div>
+
+<h2>November at a glance</h2>
+<div class="tiles">
+<div class="tile"><span class="label">Billed in November</span><span class="value num">7,290.00</span><span class="note">5 monthly bills. 1,605.40 of it is still unpaid</span></div>
+<div class="tile"><span class="label">Late</span><span class="value num">1,605.40</span><span class="note">1 bill, 22% of what was billed in November</span></div>
+<div class="tile"><span class="label">Deposits held</span><span class="value num">5,500.00</span><span class="note">5 guests. 7,000.00 once Priya Nair moves in today</span></div>
+</div>
+<p class="muted">Deposits held is money kept for guests, not money taken. It is not part of Billed or of the takings on the Today tab.</p>
+
+<div class="tools">
+<div class="search" role="search">Search guest or room</div>
+<div class="chips" role="group" aria-label="Filter by status">
+<button class="chip on" aria-pressed="true">All <span class="n">5</span></button><button class="chip" aria-pressed="false">Late <span class="n">1</span></button><button class="chip" aria-pressed="false">Open <span class="n">1</span></button><button class="chip" aria-pressed="false">Due on move out <span class="n">1</span></button><button class="chip" aria-pressed="false">Paid <span class="n">1</span></button>
+</div></div>
+
+<section class="card flush"><div class="cardhead" style="padding:var(--space-4) var(--space-4) 0"><h2>Monthly bills</h2><span class="muted">5 of 5, sorted by status</span></div>
+<table>
+<tr><th>Guest</th><th>Room</th><th>Bill</th><th class="act">Amount</th><th>Due</th><th>Status</th><th class="act">Action</th></tr>
+<tr class="hot"><td><b>Hugo Tran</b></td><td>210</td><td>November<div class="muted">Late fee 25.00 posted</div></td><td class="act num">1,605.40</td><td>1 Nov</td><td><span class="badge bad">Late, 24 days</span></td><td class="act"><button class="btn primary">Take payment</button></td></tr>
+<tr><td><b>Ana Reyes</b></td><td>101</td><td>December</td><td class="act num">1,632.90</td><td>1 Dec</td><td><span class="badge info">Open</span></td><td class="act"><button class="btn quiet">Open bill</button></td></tr>
+<tr><td><b>Marco Lindt</b></td><td>204</td><td>Final</td><td class="act num">82.80</td><td>27 Nov</td><td><span class="badge warn">Due on move out</span></td><td class="act"><button class="btn quiet">Open move out</button></td></tr>
+<tr><td><b>Tom and Grace Wu</b></td><td>305</td><td>Month 2</td><td class="act num">1,400.00</td><td>15 Dec</td><td><span class="badge">Not due yet</span></td><td class="act"><button class="btn quiet">Open bill</button></td></tr>
+<tr><td><b>Selin Arda</b></td><td>308</td><td>November</td><td class="act num">1,400.00</td><td>14 Nov</td><td><span class="badge ok">Paid</span></td><td class="act"><button class="btn quiet">Open bill</button></td></tr>
+</table></section>
+<p class="muted">Journey F19. Same screen on a tablet: <a href="long-stay-statements-tablet.html">long-stay-statements-tablet.html</a>, on a phone: <a href="long-stay-statements-phone.html">long-stay-statements-phone.html</a>.</p>
+</main></div></div></body></html>

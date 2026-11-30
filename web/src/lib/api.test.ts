@@ -34,6 +34,22 @@ describe('api', () => {
 		expect(header(calls[0], 'X-CSRF-Token')).toBeNull();
 	});
 
+	test('a 429 carries the Retry-After seconds on the error', async () => {
+		replies.push(json(200, { token: 'a' }), new Response(JSON.stringify({ error: { code: 'too_many_attempts', message: 'Slow.' } }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '600' } }));
+		await expect(api.post('/api/sign-in', {})).rejects.toMatchObject({ status: 429, retryAfter: 600 });
+	});
+
+	test('a CSV reply comes back as text, not parsed as JSON', async () => {
+		const csv = 'code,total\nAB12,200.00\n';
+		replies.push(new Response(csv, { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8' } }));
+		expect(await api.get<string>('/api/reports/reservations.csv')).toBe(csv);
+	});
+
+	test('a 201 with no body is a success, so a sent message does not read as an error', async () => {
+		replies.push(json(200, { token: 'abc' }), new Response(null, { status: 201 }));
+		expect(await api.post('/api/manage/tok/messages', { body: 'hi' })).toBeUndefined();
+	});
+
 	test('a POST fetches the CSRF token once and sends it every time', async () => {
 		replies.push(json(200, { token: 'abc' }), json(204, null), json(204, null));
 		await api.post('/api/sign-out');
@@ -131,5 +147,13 @@ describe('an expired session', () => {
 		await expect(api.post('/api/sign-in', {})).rejects.toMatchObject({ code: 'invalid_credentials' });
 		expect(seen).toEqual([]);
 		onUnauthorized(null);
+	});
+});
+
+describe('a change that waited on a phone', () => {
+	test('is sent again with the key it was made with, so the server applies it once', async () => {
+		replies.push(json(200, { token: 'a' }), json(200, { ok: 1 }));
+		await api.put('/api/notes/1', { text: 'x' }, 'change-7');
+		expect(header(calls[1], 'Idempotency-Key')).toBe('change-7');
 	});
 });

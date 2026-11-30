@@ -1,0 +1,15 @@
+/* Housekeeping phone pages: 16px text and 44px targets on top of the kit. */
+.phone .muted, .phone .badge, .phone .btn, .phone .note, .phone .field label, .phone .input, .phone .bottombar, .phone summary, .phone .opt {
+  font-size: var(--font-size-md); line-height: var(--line-height-md);
+}
+.phone .btn { min-height: var(--control-height); }
+.rn { font-size: var(--font-size-xl); line-height: var(--line-height-lg); font-weight: var(--font-weight-semibold); }
+.bottombar { padding: var(--space-1) var(--space-3); }
+.bottombar a { display: flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-3); }
+.pinned { padding: var(--space-3) var(--space-4); background: var(--color-surface); border-top: var(--border-width) solid var(--color-border); }
+.opt { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-height); padding: 0 var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); }
+.opt input { inline-size: var(--icon-size); block-size: var(--icon-size); accent-color: var(--color-action); }
+.photo { display: flex; align-items: center; justify-content: center; min-height: 6rem; border: var(--border-width) dashed var(--color-border-input); border-radius: var(--radius-card); background: var(--palette-photo-1); color: var(--color-text-subtle); }
+.phone details summary { cursor: pointer; list-style: none; }
+.phone details[open] .stack { margin-block-start: var(--space-2); }
+.cap { max-inline-size: 390px; margin: var(--space-6) auto 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }

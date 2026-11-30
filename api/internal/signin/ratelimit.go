@@ -37,6 +37,17 @@ func failures(ctx context.Context, tx pgx.Tx, key string, now time.Time) (n int,
 	return
 }
 
+// waitSeconds is how long until the oldest failure in the window expires.
+// shortcut: uses both keys, so an account lock may read a little long if the address is older, replace with the locked key's own oldest row if that matters.
+func waitSeconds(ctx context.Context, tx pgx.Tx, now time.Time, keys ...string) (int, error) {
+	var oldest *time.Time
+	err := tx.QueryRow(ctx, `select min(at) from signin_attempt where key = any($1) and at > $2`, keys, now.Add(-attemptWindow)).Scan(&oldest)
+	if err != nil || oldest == nil {
+		return int(attemptWindow.Seconds()), err
+	}
+	return int(oldest.Add(attemptWindow).Sub(now).Seconds()), nil
+}
+
 // locked reports whether either key has used up its failures inside the window.
 func locked(ctx context.Context, tx pgx.Tx, acctKey, ipKey string, now time.Time) (bool, error) {
 	a, err := failures(ctx, tx, acctKey, now)

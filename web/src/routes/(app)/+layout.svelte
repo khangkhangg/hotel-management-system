@@ -1,58 +1,105 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { api, ApiError, onUnauthorized, errorText } from '#lib/api.ts';
 	import { drafts, returnTo } from '#lib/draft.ts';
 	import { t } from '#lib/i18n.ts';
-	import { allowed, homeFor, itemsFor, roleLabels } from '#lib/nav.ts';
+	import { allowed, homeFor, homeName, itemsFor, moreGrouped, moreLabel, roleLabels, rolesFor, screenName, tabAt, tabsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import BottomBar from '#lib/shell/BottomBar.svelte';
+	import TabBar from '#lib/ui/TabBar.svelte';
+	import Toaster from '#lib/ui/Toaster.svelte';
 	import Sidebar from '#lib/shell/Sidebar.svelte';
+	import ConnectionBanner from '#lib/shell/ConnectionBanner.svelte';
+	import { connection } from '#lib/shell/connection.svelte.ts';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import TopBar from '#lib/shell/TopBar.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
+	import { menuCounts, type Count } from '#lib/shell/counts.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
 	let ready = $state(false);
 	let loadError = $state('');
+	let counts = $state<Record<string, Count>>({});
+	// read again on each screen, so a count drops once the work is done
+	$effect(() => {
+		if (ready && role && page.url.pathname) void menuCounts(role).then((c) => (counts = c));
+	});
 	let collapsed = $state(false);
 	let overlayOpen = $state(false);
-	const desktop = new MediaQuery('(min-width: 1024px)');
+	const desktop = new MediaQuery('(min-width: 1280px)');
 
 	const role = $derived(session.effectiveRole);
 	const items = $derived(role ? itemsFor(role) : []);
 	const expanded = $derived(desktop.current ? !collapsed : overlayOpen);
 	const path = $derived(page.url.pathname);
+	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
+	const noAccess = $derived({ screen: screenName(path) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
+	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
+	const tabset = $derived(role ? tabsFor(role, path) : []);
 	const denied = $derived(ready && role !== null && !allowed(role, path) && path !== '/');
 
+	let loadCode = $state('');
+	let stopConnection = () => {};
 	onMount(() => {
 		// A request that finds the session gone keeps where the person was and what they typed, then asks them to sign in again.
 		onUnauthorized(() => {
 			returnTo.set(location.pathname + location.search);
 			drafts.save(location.pathname);
 			session.clear();
-			goto('/sign-in');
+			goto('/sign-in?expired=1');
 		});
 		session
 			.load()
 			.then(() => {
 				collapsed = readSidebar() === 'collapsed';
+			stopConnection = connection.start(session.current!.user.id);
 				ready = true;
 			})
 			.catch((e) => {
-				if (!(e instanceof ApiError && e.status === 401)) loadError = errorText(e); // a 401 was handled above
+				if (!(e instanceof ApiError && e.status === 401)) {
+					loadError = errorText(e);
+					loadCode = e instanceof ApiError ? e.code : '';
+				} // a 401 was handled above
 			});
-		return () => onUnauthorized(null);
+		return () => {
+			onUnauthorized(null);
+			stopConnection();
+		};
 	});
 
-	// The overview is for owners and managers; everyone else lands on the first item of their menu.
+	// Signing in lands on the role's home. The overview at / is still a screen of its own for owners and managers,
+	// reached from the menu; everyone else who opens / goes to the first item of their menu.
+	let signedInJustNow = false;
+	afterNavigate(({ from }) => {
+		signedInJustNow = !!from?.url.pathname.startsWith('/sign-in');
+	});
 	$effect(() => {
-		if (ready && role && path === '/' && !allowed(role, '/')) goto(homeFor(role), { replaceState: true });
+		if (!ready || !role || path !== '/') return;
+		if (!allowed(role, '/') || (signedInJustNow && homeFor(role) !== '/')) {
+			signedInJustNow = false;
+			goto(homeFor(role), { replaceState: true });
+		}
 	});
 
+	let confirmSignOut = $state(false);
+	// A shared computer must not keep the next person's view of what was waiting: try to send first, ask if some is left
+	async function requestSignOut() {
+		connection.refresh();
+		if (connection.kept.length && connection.online) await connection.send().catch(() => {});
+		if (connection.kept.length) confirmSignOut = true;
+		else await signOut();
+	}
+	async function signOutAnyway() {
+		connection.clear();
+		confirmSignOut = false;
+		await signOut();
+	}
 	async function signOut() {
 		await api.post('/api/sign-out').catch(() => {});
 		session.clear();
@@ -81,19 +128,21 @@
 	}
 </script>
 
+<svelte:head><meta name="robots" content="noindex,nofollow" />{#if denied}<title>{t('access.cannotOpen', { screen: noAccess.screen })} · {t('app.name')}</title>{/if}</svelte:head>
+
 {#if loadError}
 	<main class="failed">
-		<PageHeader title={loadError} />
+		{#if loadCode === 'no_access'}<PageHeader title={loadError} />{:else}<PageHeader title={t('shell.errorTitle')} note={t('shell.errorHelp')} />{/if}
 		<div class="actions">
-			<Button onclick={signOut}>{t('topbar.signOut')}</Button>
-			<Button variant="secondary" onclick={() => location.reload()}>{t('common.retry')}</Button>
+			<Button variant="secondary" onclick={requestSignOut}>{t('topbar.signOut')}</Button>
+			<Button onclick={() => location.reload()}>{t('common.retry')}</Button>
 		</div>
 	</main>
 {:else if ready && role}
 	<div class="shell">
-		<Sidebar {items} {expanded} overlay={!desktop.current} hotel={session.current?.organization.name ?? ''} ontoggle={toggle} />
+		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
 		<div class="main">
-			<TopBar />
+			<TopBar onsignout={requestSignOut} />
 			{#if session.viewingAs}
 				<div class="banner" role="status">
 					<span>{t('viewAs.banner', { role: roleLabels[session.viewingAs] })}</span>
@@ -104,15 +153,31 @@
 				{#key path}
 					<div class="screen">
 						{#if denied}
-							<PageHeader title={t('access.denied.title')} note={t('access.denied.help')} />
+							<PageHeader title={t('access.cannotOpen', { screen: noAccess.screen })} note={t('access.openTo', { screen: noAccess.screen, roles: rolesText })} />
+							<p><Button href={homeFor(role)}>{t('access.goHome', { screen: homeName(role) })}</Button></p>
 						{:else}
+							{#if tabset.length}<TabBar tabs={tabset} value={tabAt(path)?.id ?? ''} label={t(`tabs.${path.split('/')[1]}`)} />{/if}
 							{@render children()}
 						{/if}
 					</div>
 				{/key}
 			</main>
 		</div>
-		<BottomBar {items} />
+		<BottomBar {items} {counts} more={role ? moreGrouped(role) : []} user={session.current?.user.name ?? ''} role={viewingLabel} moreLabel={role ? moreLabel(role) : ''} onsignout={requestSignOut} />
+		<Toaster />
+		<ConnectionBanner wide={expanded && desktop.current} />
+		<Dialog title={connection.kept.length === 1 ? t('signout.titleOne') : t('signout.title', { n: connection.kept.length })} bind:open={confirmSignOut}>
+			<p>{t('signout.body')}</p>
+			{#snippet actions()}
+				<Button onclick={() => (confirmSignOut = false)}>{t('signout.stay')}</Button>
+				<Button variant="secondary" onclick={signOutAnyway}>{t('signout.anyway')}</Button>
+			{/snippet}
+		</Dialog>
+	</div>
+{:else}
+	<div class="shell" aria-busy="true" aria-label={t('shell.loading')}>
+		<div class="blank"></div>
+		<main><SkeletonRows /></main>
 	</div>
 {/if}
 
@@ -134,6 +199,17 @@
 		display: flex;
 		min-block-size: 100dvh;
 		background: var(--color-page);
+	}
+	.blank {
+		display: none;
+		inline-size: var(--rail-width);
+		flex: none;
+		background: var(--color-surface);
+	}
+	@media (min-width: 640px) {
+		.blank {
+			display: block;
+		}
 	}
 	.main {
 		flex: 1 1 0;
@@ -158,7 +234,6 @@
 	main {
 		box-sizing: border-box;
 		max-inline-size: var(--content-max-width);
-		margin-inline: auto;
 		padding: var(--space-4);
 	}
 	@media (min-width: 640px) {

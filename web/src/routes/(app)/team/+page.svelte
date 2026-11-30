@@ -1,0 +1,279 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { roleLabels, type Role } from '#lib/nav.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { groupKey, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+
+	const PAGE = 25;
+	type Preview = { number: string; readyBy: string | null; movesBack: { number: string; minutes: number }[] };
+
+	let data = $state<Now | null>(null);
+	let loaded = $state(false);
+	let message = $state('');
+	let view = $state('all');
+	let search = $state('');
+	let limits = $state<Record<string, number>>({});
+	let someone = $state<Item | null>(null);
+	let pick = $state('');
+	let order = $state<{ room: Room; preview: Preview } | null>(null);
+	let busy = $state(false);
+
+	const me = $derived(session.current?.user.id ?? '');
+	const currency = $derived(session.currency);
+	const canAssign = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	const showMoney = $derived(canAssign);
+
+	async function load() {
+		try {
+			data = await api.get<Now>('/api/team/now');
+			loaded = true;
+			message = '';
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		void session.activeProperty;
+		load();
+	});
+
+	async function run(f: () => Promise<void>) {
+		busy = true;
+		try {
+			await f();
+			await load();
+		} catch (e) {
+			message = '';
+			toasts.show(errorText(e));
+			await load();
+		} finally {
+			busy = false;
+		}
+	}
+
+	const path = (i: Item, action: string) => `/api/team/items/${i.kind}/${i.id}/${action}`;
+	// An alert's subject is its check name, such as likely_no_show; it is shown as words.
+	const subject = (i: Item) => (i.kind === 'alert' ? i.subject.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : i.subject);
+	const itemName = (i: Item) => (i.kind === 'alert' ? subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
+
+	const assign = (i: Item, who: { id: string; name: string }) =>
+		run(async () => {
+			const was = i.owner?.id;
+			await api.post(path(i, 'assign'), { userId: who.id });
+			toasts.show(t('team.assigned', { name: who.name }), {
+				undo: { label: t('common.undo'), run: () => void run(async () => void (await api.post(path(i, was ? 'assign' : 'release'), was ? { userId: was } : {}))) }
+			});
+			someone = null;
+		});
+	const claimMine = (i: Item) => assign(i, { id: me, name: session.current?.user.name ?? '' });
+	const release = (i: Item) => run(async () => { await api.post(path(i, 'release'), {}); toasts.show(t('team.released')); });
+	const takeOver = (i: Item) => run(async () => { await api.post(path(i, 'take-over'), {}); toasts.show(t('team.takenOver')); });
+
+	async function openOrder(room: Room) {
+		try {
+			const preview = await api.get<Preview>(`/api/team/rooms/${room.roomId}/order`);
+			order = { room, preview };
+		} catch (e) {
+			toasts.show(errorText(e));
+		}
+	}
+	const setOrder = (room: Room, first: boolean) =>
+		run(async () => {
+			await api.post(`/api/team/rooms/${room.roomId}/order`, { first });
+			order = null;
+			toasts.show(first ? t('team.order.done', { room: room.number }) : t('team.order.undone'), first ? { undo: { label: t('common.undo'), run: () => void setOrder(room, false) } } : {});
+		});
+
+	const matches = (i: Item) => (view === 'mine' ? i.owner?.id === me : true) && (!search.trim() || `${itemName(i)}`.toLowerCase().includes(search.trim().toLowerCase()));
+	const rows = (g: Group) => g.items.filter(matches).slice(0, limits[g.role] ?? PAGE);
+	const total = (g: Group) => g.items.filter(matches).length;
+	const waitingIn = (g: Group) => g.items.filter((i) => !i.owner).length;
+
+	const itemColumns = [
+		{ id: 'item', label: t('team.col.item'), value: (i: Item) => itemName(i), priority: 'main' as const },
+		{ id: 'waiting', label: t('team.col.waiting'), value: (i: Item) => waitText(i.waitingMinutes), priority: 'status' as const },
+		{ id: 'suggested', label: t('team.col.suggested'), value: (i: Item) => i.suggested?.name ?? '', priority: 'detail' as const },
+		{ id: 'money', label: t('team.col.money'), value: (i: Item) => (i.money ? formatMoney(i.money, currency) : ''), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'actions', label: t('team.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
+	];
+	const columns = $derived(showMoney ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
+
+	const roomColumns = [
+		{ id: 'room', label: t('team.rooms.col.room'), value: (r: Room) => r.number, priority: 'main' as const },
+		{ id: 'arrival', label: t('team.rooms.col.arrival'), value: (r: Room) => r.arrival, priority: 'detail' as const },
+		{ id: 'ready', label: t('team.rooms.col.ready'), value: (r: Room) => r.readyBy ?? '', priority: 'detail' as const },
+		{ id: 'late', label: t('team.rooms.col.late'), value: (r: Room) => (r.lateMinutes ? t('team.late', { n: r.lateMinutes }) : ''), priority: 'status' as const },
+		{ id: 'cleaner', label: t('team.rooms.col.cleaner'), value: (r: Room) => r.cleaner, priority: 'extra' as const },
+		{ id: 'actions', label: t('team.rooms.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
+	];
+	const teamColumns = [
+		{ id: 'name', label: t('team.today.col.name'), value: (m: Member) => m.name, priority: 'main' as const },
+		{ id: 'role', label: t('team.today.col.role'), value: (m: Member) => roleLabels[m.role as Role] ?? m.role, priority: 'detail' as const },
+		{ id: 'status', label: t('team.today.col.status'), value: (m: Member) => (m.status === 'starts' ? t('team.status.starts', { time: clock(m.at) }) : t('team.status.on_shift')), priority: 'status' as const },
+		{ id: 'since', label: t('team.today.col.since'), value: (m: Member) => (m.status === 'on_shift' ? clock(m.at) : ''), priority: 'extra' as const, align: 'end' as const }
+	];
+	const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+
+	const onShift = $derived((data?.today ?? []).filter((m) => m.status === 'on_shift'));
+	const summary = $derived(data ? t('team.summary', { onShift: data.onShift, scheduled: data.scheduled, waiting: data.waiting, past: data.pastTarget }) : '');
+</script>
+
+<svelte:head><title>{t('team.title')} - {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('team.title')} note={summary}>
+	{#snippet secondary()}
+		{#if canAssign}<Segmented options={[{ id: 'all', label: t('team.all') }, { id: 'mine', label: t('team.mine') }]} bind:value={view} onchange={(v) => (view = v)} />{/if}
+	{/snippet}
+</PageHeader>
+
+<LoadState {loaded} {message} what={t('team.title')} onretry={load} />
+
+{#if loaded && data}
+		{#if canAssign}
+			<Section title={t('team.rooms.title', { n: data.rooms.length })} note={data.housekeepers.length ? t('team.rooms.note', { names: data.housekeepers.join(', '), room: data.rooms[0]?.number ?? '' }) : t('team.rooms.nobody')}>
+				{#if data.rooms.length}
+					<DataTable label={t('team.rooms.title', { n: data.rooms.length })} rows={data.rooms} columns={roomColumns} rowKey={(r) => r.roomId}>
+						{#snippet cell(r, column)}
+							{#if column.id === 'late'}
+								{#if r.lateMinutes}<StatusBadge tone="danger">{column.value(r)}</StatusBadge>{/if}
+							{:else if column.id === 'actions'}
+								<Button variant="secondary" onclick={() => openOrder(r)}>{t('team.cleanNext', { room: r.number })}</Button>
+							{:else}
+								{#if column.id === 'arrival'}<span class="phone-label">{t('team.arrives', { time: r.arrival })}</span>{:else if column.id === 'ready' && r.readyBy}<span class="phone-label">{t('team.ready', { time: r.readyBy })}</span>{/if}
+								{column.value(r)}
+							{/if}
+						{/snippet}
+					</DataTable>
+				{:else}
+					<EmptyState title={t('team.rooms.empty')} />
+				{/if}
+			</Section>
+		{/if}
+
+		{#if data.groups.length}
+			<SearchBox landmark="search" label={t('team.search')} placeholder={t('team.search')} onsearch={(v) => (search = v)} />
+		{/if}
+		{#each data.groups as g (g.role)}
+			<Section title={`${t(groupKey(g.role))} (${waitingIn(g)})`} note={g.nobodyOnDuty ? t('team.noSuggestion') : ''}>
+				<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columns} rowKey={(i) => i.kind + i.id}>
+					{#snippet cell(i, column)}
+						{#if column.id === 'waiting'}
+							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{:else}{column.value(i)}{/if}
+						{:else if column.id === 'suggested'}
+							{#if i.owner}
+								{t('team.hasIt', { name: i.owner.name })}
+							{:else if i.suggested}
+								<span class="who">{i.suggested.name}</span>
+								<span class="reason">{reasonLine(i.suggested.reasons)}</span>
+							{:else}
+								{t('team.noSuggestion')}
+							{/if}
+						{:else if column.id === 'actions'}
+							<span class="row-actions">
+								{#if i.owner}
+									{#if i.owner.id === me || canAssign}<Button variant="secondary" disabled={busy} onclick={() => release(i)}>{t('team.release')}</Button>{/if}
+								{:else if i.suggested && canAssign}
+									<Button variant="secondary" disabled={busy} onclick={() => assign(i, i.suggested!)}>{t('team.assignTo', { name: i.suggested.name.split(' ')[0] })}</Button>
+								{:else}
+									<Button variant="secondary" disabled={busy} onclick={() => claimMine(i)}>{t('team.takeOver')}</Button>
+								{/if}
+								{#if canAssign}
+									<MoreMenu label={t('team.moreFor', { item: itemName(i) })} items={[
+										{ label: t('team.someoneElse'), onclick: () => { someone = i; pick = ''; } },
+										...(i.owner && i.owner.id !== me ? [{ label: t('team.takeOver'), onclick: () => void takeOver(i) }] : [])
+									]} />
+								{/if}
+							</span>
+						{:else}
+							{#if column.id === 'money' && i.money}<span class="phone-label">{column.label}</span>{/if}
+							{column.value(i)}
+						{/if}
+					{/snippet}
+				</DataTable>
+				{#if total(g) > rows(g).length}
+					<Button variant="quiet" onclick={() => (limits[g.role] = (limits[g.role] ?? PAGE) + PAGE)}>{t('team.view')} {total(g) - rows(g).length}</Button>
+				{/if}
+			</Section>
+		{:else}
+			<EmptyState title={t('team.empty.title')} text={t('team.empty.text', { n: data.onShift })} />
+		{/each}
+
+		<Section title={t('team.today.title', { n: data.today.length })}>
+			<DataTable label={t('team.today.title', { n: data.today.length })} rows={data.today} columns={teamColumns} rowKey={(m) => m.id} />
+			{#if data.off.length}<p class="line">{t('team.off', { names: data.off.join(', ') })}</p>{/if}
+			{#if data.office.length}<p class="line">{t('team.office', { names: data.office.join(', ') })}</p>{/if}
+		</Section>
+{/if}
+
+<SidePanel title={t('team.panel.title')} open={!!someone} onclose={() => (someone = null)}>
+	{#if someone}
+		<p>{someone.pastTarget ? t('team.panel.past', { item: itemName(someone), wait: waitText(someone.waitingMinutes) }) : t('team.panel.waiting', { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
+		{#if onShift.length}
+			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />
+		{:else}
+			<EmptyState title={t('team.panel.none')} />
+		{/if}
+	{/if}
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (someone = null)}>{t('common.cancel')}</Button>
+		<Button disabled={!pick || busy} onclick={() => someone && assign(someone, { id: pick, name: onShift.find((m) => m.id === pick)?.name ?? '' })}>{t('team.panel.assign')}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={order ? t('team.order.title', { room: order.room.number }) : ''} open={!!order} onclose={() => (order = null)}>
+	{#if order}
+		<p>{t('team.order.effect', { room: order.room.number, time: order.preview.readyBy ?? '' })}</p>
+		{#each order.preview.movesBack as m (m.number)}<p>{t('team.order.back', { room: m.number, n: m.minutes })}</p>{/each}
+	{/if}
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (order = null)}>{t('common.cancel')}</Button>
+		<Button disabled={busy} onclick={() => order && setOrder(order.room, true)}>{order ? t('team.order.confirm', { room: order.room.number }) : ''}</Button>
+	{/snippet}
+</SidePanel>
+
+<style>
+	.who {
+		display: block;
+		font: var(--font-body-strong);
+	}
+	.reason {
+		display: block;
+		color: var(--color-text-subtle);
+		font: var(--font-label);
+	}
+	.row-actions {
+		display: inline-flex;
+		gap: var(--gap-tight);
+		align-items: center;
+		justify-content: flex-end;
+	}
+	.line {
+		color: var(--color-text-subtle);
+		margin-block: var(--space-2) 0;
+	}
+	.phone-label {
+		display: none;
+	}
+	@media (width < 640px) {
+		.phone-label {
+			display: block;
+			color: var(--color-text-subtle);
+			font: var(--font-label);
+		}
+	}
+</style>

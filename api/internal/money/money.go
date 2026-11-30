@@ -1,0 +1,38 @@
+// Package money writes an amount the way a person reads it: $240.00, or ₫240,000 for a currency
+// with no minor unit. The web does the same in web/src/lib/booking/money.ts, so keep the two alike.
+package money
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+var noMinorUnit = map[string]bool{"VND": true, "JPY": true, "KRW": true, "CLP": true, "IDR": true}
+
+// symbols are what the web's Intl.NumberFormat("en") writes; other codes are written as the code and a space.
+var symbols = map[string]string{"USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥", "KRW": "₩", "VND": "₫", "AUD": "A$", "CAD": "CA$"}
+
+// NoMinorUnit says whether the smallest unit of the currency is the whole unit.
+func NoMinorUnit(currency string) bool { return noMinorUnit[currency] }
+
+// Format writes an amount held in the currency's smallest unit.
+func Format(minor int64, currency string) string {
+	sign := ""
+	if minor < 0 {
+		sign, minor = "-", -minor
+	}
+	whole, cents := minor, ""
+	if !noMinorUnit[currency] {
+		whole, cents = minor/100, fmt.Sprintf(".%02d", minor%100)
+	}
+	digits := strconv.FormatInt(whole, 10)
+	for i := len(digits) - 3; i > 0; i -= 3 {
+		digits = digits[:i] + "," + digits[i:]
+	}
+	sym, ok := symbols[currency]
+	if !ok {
+		sym = strings.ToUpper(currency) + " "
+	}
+	return sign + sym + digits + cents
+}

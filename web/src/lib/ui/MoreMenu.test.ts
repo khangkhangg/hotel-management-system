@@ -1,0 +1,51 @@
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import { expect, test, vi } from 'vitest';
+import MoreMenu from './MoreMenu.svelte';
+
+const items = () => [
+	{ label: 'Mark as no-show', onclick: vi.fn() },
+	{ label: 'Cancel booking', onclick: vi.fn(), danger: true }
+];
+
+test('the menu is closed until the button is pressed, then lists its actions', async () => {
+	render(MoreMenu, { label: 'More actions', items: items() });
+	expect(screen.queryByRole('menuitem')).toBeNull();
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Mark as no-show', 'Cancel booking']);
+});
+
+test('choosing an action runs it and closes the menu', async () => {
+	const list = items();
+	render(MoreMenu, { label: 'More actions', items: list });
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	await fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel booking' }));
+	expect(list[1].onclick).toHaveBeenCalledTimes(1);
+	expect(screen.queryByRole('menuitem')).toBeNull();
+});
+
+test('a disabled action shows its reason, stays in the menu and does nothing', async () => {
+	const onclick = vi.fn();
+	render(MoreMenu, { label: 'More actions', items: [{ label: 'Snooze 1 hour', onclick, disabled: true, hint: 'Past its target.' }] });
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	const m = screen.getByRole('menuitem');
+	expect(m.getAttribute('aria-disabled')).toBe('true');
+	expect(m.textContent).toContain('Past its target.');
+	await fireEvent.click(m);
+	expect(onclick).not.toHaveBeenCalled();
+	expect(screen.queryByRole('menuitem')).not.toBeNull();
+});
+
+test('Escape closes the menu and is kept from closing the panel around it', async () => {
+	render(MoreMenu, { label: 'More actions', items: items() });
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	const allowed = await fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' });
+	expect(allowed).toBe(false); // preventDefault was called
+	expect(screen.queryByRole('menuitem')).toBeNull();
+});
+
+test('a click outside closes the menu', async () => {
+	render(MoreMenu, { label: 'More actions', items: items() });
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	await fireEvent.click(document.body);
+	expect(screen.queryByRole('menuitem')).toBeNull();
+});

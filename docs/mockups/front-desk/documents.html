@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Front desk: Stay panel, Documents</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.stage{min-height:720px}.panel .tabs{padding:0 20px}.seg.full{display:flex;inline-size:100%}.seg.full span{flex:1;text-align:center}.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;border:2px dashed var(--color-border-input);border-radius:16px;background:var(--color-surface-muted)}.sign{block-size:80px;border:1px solid var(--color-border-input);border-radius:12px}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span><nav class="nav"><a class="on" href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><button class="btn primary">New booking <span class="kbd" style="color:inherit">n</span></button><span class="muted">Lan Vo</span></div>
+<main class="main">
+<div class="stage">
+<div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November. Morning shift.</p></div></div>
+<section class="card flush"><table><tr class="hot"><td><b>Ana Reyes</b><div class="muted">Arrives today, no room</div></td><td class="act"><button class="btn">Assign 101 and check in</button></td></tr><tr class="hot"><td><b>Ben Carter</b><div class="muted">Owes $240.00, arrives 14:00</div></td><td class="act"><button class="btn">Take payment and check in</button></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Stay panel">
+<div class="phead"><div class="row between"><h2>Ana Reyes</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div><div class="row"><span class="badge info">Arriving today</span><span class="muted">BK-4821 &middot; Direct</span><span class="strong num">$190.00 due</span></div><div class="timeline"><span class="s done">Booked 12 Nov</span><span class="s now">Arrives 25 Nov</span><span class="s">Leaves 27 Nov</span></div></div>
+<div class="tabs"><span>Stay</span><span>Money</span><span>Messages</span><span class="on">Documents</span><span>History</span></div>
+<div class="panbody">
+<section class="sec"><h3>Guest registration</h3><div class="grid2">
+<div class="field"><label for="g1">Full name</label><input class="input" id="g1" value="Ana Reyes"></div><div class="field"><label for="g2">Nationality</label><input class="input" id="g2" value="Spain"></div>
+<div class="field"><label for="g3">Passport number</label><input class="input" id="g3" value="PAA123456"></div><div class="field"><label for="g4">Date of birth</label><input class="input" id="g4" value="14 Mar 1988"></div>
+<div class="field"><label for="g5">Arrival date</label><input class="input" id="g5" value="25 Nov 2026"></div></div></section>
+<section class="sec"><h3>Passport photo</h3><div class="drop"><span class="muted">Drop a photo of the passport here</span><button class="btn">Choose a file</button></div></section>
+<section class="sec"><h3>Signature</h3><div class="sign" aria-label="Signature box"></div></section>
+<p class="muted" style="margin:0">The exported record is for the local police registration.</p>
+</div>
+<div class="pfoot"><button class="btn">Export stay registration</button><button class="btn primary">Save registration</button></div>
+</aside></div>
+<p class="muted">Journey F15.</p>
+</main></div></div></body></html>

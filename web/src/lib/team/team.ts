@@ -1,0 +1,62 @@
+import { has, t } from '#lib/i18n.ts';
+
+export type Person = { id: string; name: string };
+export type Suggestion = { id: string; name: string; reasons: string[] };
+export type Item = {
+	kind: string;
+	id: string;
+	subject: string;
+	role: string;
+	waitingMinutes: number;
+	pastTarget: boolean;
+	money: number | null;
+	owner: Person | null;
+	suggested: Suggestion | null;
+};
+export type Group = { role: string; items: Item[]; nobodyOnDuty: boolean };
+export type Room = { roomId: string; number: string; type: string; arrival: string; readyBy: string | null; lateMinutes: number; cleaner: string; first: boolean };
+export type Member = { id: string; name: string; role: string; status: string; at?: string };
+export type Now = {
+	asOf: string;
+	waiting: number;
+	pastTarget: number;
+	onShift: number;
+	scheduled: number;
+	groups: Group[];
+	rooms: Room[];
+	housekeepers: string[];
+	today: Member[];
+	off: string[];
+	office: string[];
+	roles: Record<string, number>;
+};
+
+/** The reason codes of a suggestion as one line: "On desk, speaks English, lightest load". */
+export function reasonLine(reasons: string[]): string {
+	return reasons
+		.map((code) => {
+			if (code.startsWith('speaks:')) {
+				const tag = code.slice(7);
+				let language = tag;
+				try {
+					language = new Intl.DisplayNames(['en'], { type: 'language' }).of(tag) ?? tag;
+				} catch {
+					// a tag the browser rejects stays as written
+				}
+				return t('team.reason.speaks', { language });
+			}
+			return has(`team.reason.${code}`) ? t(`team.reason.${code}`) : '';
+		})
+		.filter(Boolean)
+		.join(', ');
+}
+
+/** How long something waited: "9 min", "2 h 15 min". */
+export function waitText(minutes: number): string {
+	if (minutes < 60) return t('team.minutes', { n: minutes });
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return m ? t('team.hoursMinutes', { h, m }) : t('team.hours', { h });
+}
+
+export const groupKey = (role: string) => `team.group.${role}`;

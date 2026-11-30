@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Four design questions, Stay panel Money tab, All-in stay (journey F17)
+1. Value: Lan decides whether money is due today. The answer is the first line on the panel: nothing is due, Month 2 is due 15 Dec. Then the bills as a short table, then the deposit.
+2. Friendly: months are a short table, paid and future months are folded or short. The footer button is disabled with its reason, because no payment is due and no amount is typed.
+3. Space: 4 rows cover 3 months and the short last period. No 365 line list.
+4. Intuitive: Month 1, Month 2 and Month 3 read like a calendar. One line says what the rent already includes.
+Open: how much the last 2 nights cost. The facts set one price per 30 nights, so the board shows "Not priced" and does not invent one.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk: Stay panel, Money tab (All-in)</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.stage{min-height:1120px}
+.app>div{min-inline-size:0}
+.top{flex-wrap:wrap}
+.num,td.act,th.act{text-align:end}
+.kbd{margin-left:0;margin-inline-start:auto}
+.btn,.input,.panel .seg span{min-block-size:var(--control-height)}
+.panel .tabs{padding:0 20px;flex-wrap:wrap}
+.tabs span{min-block-size:var(--control-height);display:flex;align-items:center}
+.pbody .btn.quiet{margin-inline-start:calc(var(--space-4) * -1)}
+.panel .pfoot{flex-wrap:wrap}
+.seg.full{display:flex;inline-size:100%}.seg.full span{flex:1;text-align:center;display:flex;align-items:center;justify-content:center}
+.why{flex-basis:100%;text-align:end;color:var(--color-text-muted);font-size:12px;margin:0}
+.btn[disabled]{color:var(--color-text-muted);cursor:not-allowed;background:var(--color-surface-muted);border-color:var(--color-border)}
+.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font-weight:600}
+.big{font-size:var(--font-size-xl);font-weight:600;font-variant-numeric:tabular-nums}
+.sub{color:var(--color-text-muted);font-size:12px}
+tr.fold td{background:var(--color-surface-muted)}
+.badge{white-space:nowrap}
+.mt{overflow-x:auto}
+@media(max-width:1023px){.input{font-size:var(--font-size-md)}}
+@media(max-width:640px){.stage{min-height:0}.stage>*:not(.panel){display:none}.stage>.panel{position:relative;inset:auto;inline-size:100%;box-shadow:none;border-inline-start:0}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a href="today.html"><span class="ico">&#9679;</span>Today</a><a href="calendar.html"><span class="ico">&#9638;</span>Calendar</a><a href="inbox.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a><a class="on" href="money-today.html"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><div class="spacer"></div><span class="muted">Lan Vo</span></div>
+<main class="main"><div class="stage">
+<div class="head"><div><h1>Money</h1><p class="muted">Wednesday 25 November.</p></div></div>
+<div class="tabs"><span>Today</span><span>End of day</span><span>Folios</span><span>Invoices</span><span class="on">Statements</span></div>
+<section class="card flush"><table><tr><th>Guest</th><th>Room</th><th>Bill</th><th class="act">Amount</th><th>Due</th><th>Status</th></tr>
+<tr><td><b>Hugo Tran</b></td><td>210</td><td>November</td><td class="act num">1,605.40</td><td>1 Nov</td><td><span class="badge bad">Late, 24 days</span></td></tr>
+<tr><td><b>Ana Reyes</b></td><td>101</td><td>December</td><td class="act num">1,632.90</td><td>1 Dec</td><td><span class="badge warn">Open</span></td></tr>
+<tr><td><b>Marco Lindt</b></td><td>204</td><td>Final</td><td class="act num">82.80</td><td>27 Nov</td><td><span class="badge warn">Due on move out</span></td></tr>
+<tr class="hot"><td><b>Tom and Grace Wu</b></td><td>305</td><td>Month 2</td><td class="act num">1,400.00</td><td>15 Dec</td><td><span class="badge info">Not due yet</span></td></tr>
+<tr><td><b>Selin Arda</b></td><td>308</td><td>November</td><td class="act num">1,400.00</td><td>14 Nov</td><td><span class="badge ok">Paid</span></td></tr></table></section>
+<div class="scrim"></div>
+<aside class="panel" aria-label="Stay panel">
+<div class="phead"><div class="row between"><h2>Tom and Grace Wu</h2><button class="btn quiet" aria-label="Close panel">&#10005;</button></div>
+<div class="row" style="flex-wrap:wrap"><span class="badge info">Month 2 due 15 Dec</span><span class="muted">Room 305 &middot; Studio &middot; Long stay &middot; All-in rate</span></div></div>
+<div class="tabs"><span>Stay</span><span class="on">Money</span><span>Messages</span><span>History</span></div>
+<div class="pbody">
+<div class="fx">Nothing due today. Month 2, 1,400.00, is due 15 Dec, in 20 days.</div>
+<section class="sec"><h3>Monthly bills</h3><div class="mt"><table><tr><th>Month</th><th>Period</th><th class="num">Amount</th><th>Status</th></tr>
+<tr><td><b>Month 1</b></td><td>15 Nov to 14 Dec<div class="sub">1,400.00 rent plus 60.00 cleaning</div></td><td class="num">1,460.00</td><td><span class="badge ok">Paid</span></td></tr>
+<tr><td><b>Month 2</b></td><td>15 Dec to 13 Jan</td><td class="num">1,400.00</td><td><span class="badge info">Due 15 Dec</span></td></tr>
+<tr><td><b>Month 3</b></td><td>14 Jan to 12 Feb</td><td class="num">1,400.00</td><td><span class="badge">Not issued</span></td></tr>
+<tr class="fold"><td><b>Last 2 nights</b></td><td>13 to 15 Feb</td><td class="num">Not priced</td><td><span class="badge">Not issued</span></td></tr></table></div>
+<p class="muted" style="margin:0">Weekly cleaning, wifi, water and electricity are in the rent. The price of the last 2 nights is not set yet.</p></section>
+<section class="sec"><h3>Deposit</h3><div class="card">
+<div class="cardhead"><span class="big">Held 500.00</span><span class="badge ok">Held</span></div>
+<div class="muted">Taken 15 Nov. It covers unpaid bills and damage. It is not rent paid.</div>
+<div class="row" style="flex-wrap:wrap"><button class="btn">Apply to a bill</button><button class="btn">Refund deposit</button></div></div></section>
+<section class="sec"><h3>Record a payment</h3>
+<div class="seg full" role="group" aria-label="Payment method"><span class="on">Cash</span><span>Card terminal</span><span>Bank transfer</span><span>Other</span></div>
+<div class="row" style="flex-wrap:wrap"><div class="field" style="inline-size:10rem"><label for="amt">Amount</label><input class="input num" id="amt" placeholder="0.00"></div>
+<div class="field" style="flex:1;min-inline-size:12rem"><label for="note">Note</label><input class="input" id="note" placeholder="Optional, shown on the bill"></div></div></section>
+</div>
+<div class="pfoot"><button class="btn quiet" style="margin-inline-end:auto" aria-label="More actions">&#8943;</button><button class="btn primary" disabled>Record payment</button><p class="why">Disabled because no amount is typed. Month 2 is not due until 15 Dec.</p></div>
+</aside></div>
+<p class="muted">Journey F17: take or record money for a long stay.</p></main></div></div></body></html>

@@ -4,7 +4,11 @@ export class ApiError extends Error {
 	constructor(
 		public status: number,
 		public code: string,
-		message: string
+		message: string,
+		/** Seconds to wait, when the server sent Retry-After. */
+		public retryAfter?: number,
+		/** What the server added to the error, such as who changed the row first. */
+		public detail: Record<string, unknown> = {}
 	) {
 		super(message);
 	}
@@ -38,36 +42,42 @@ async function csrfToken(): Promise<string> {
 	return csrf;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, retried = false, key?: string): Promise<T> {
 	const headers: Record<string, string> = { Accept: 'application/json' };
 	if (method !== 'GET') {
 		headers['X-CSRF-Token'] = await csrfToken();
-		if (body !== undefined) headers['Content-Type'] = 'application/json';
+		if (body !== undefined) headers['Content-Type'] = body instanceof Blob ? body.type : 'application/json';
 	}
 	if (property) headers['X-Property-Id'] = property;
+	if (key) headers['Idempotency-Key'] = key;
 	const res = await fetch(path, {
 		method,
 		headers,
 		credentials: 'same-origin',
-		body: body === undefined ? undefined : JSON.stringify(body)
+		body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
 	});
-	if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
+	if (res.ok) {
+		if (res.headers.get('Content-Type')?.startsWith('text/csv')) return (await res.text()) as T;
+		if (res.headers.get('Content-Type')?.startsWith('image/')) return (await res.blob()) as T; // a photo comes back as a file // an export is a file, not JSON
+		const text = await res.text(); // a 201 may carry no body, like a 204
+		return (text ? JSON.parse(text) : undefined) as T;
+	}
 
-	const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+	const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } & Record<string, unknown> } | null;
 	const code = data?.error?.code ?? 'error';
 	if (code === 'csrf' && !retried) {
 		csrf = null; // the cookie was renewed or lost; fetch a fresh token and try once more
-		return request<T>(method, path, body, true);
+		return request<T>(method, path, body, true, key);
 	}
 	if (res.status === 401 && !path.startsWith('/api/sign-in')) unauthorized?.(path);
-	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText);
+	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText, Number(res.headers.get('Retry-After')) || undefined, data?.error);
 }
 
 export const api = {
 	get: <T>(path: string) => request<T>('GET', path),
-	post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
-	put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
-	patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body ?? {}),
+	post: <T>(path: string, body?: unknown, key?: string) => request<T>('POST', path, body ?? {}, false, key),
+	put: <T>(path: string, body?: unknown, key?: string) => request<T>('PUT', path, body ?? {}, false, key),
+	patch: <T>(path: string, body?: unknown, key?: string) => request<T>('PATCH', path, body ?? {}, false, key),
 	delete: <T>(path: string) => request<T>('DELETE', path)
 };
 

@@ -1,45 +1,55 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { api } from '#lib/api.ts';
-	import { roleLabels, roles } from '#lib/nav.ts';
-	import { t } from '#lib/i18n.ts';
+	import { allowed } from '#lib/nav.ts';
+	import { onMount } from 'svelte';
+	import { formatClock } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import Button from '#lib/ui/Button.svelte';
-	import Segmented from '#lib/ui/Segmented.svelte';
-	import Select from '#lib/ui/Select.svelte';
 	import NotificationBell from './NotificationBell.svelte';
+	import GlobalSearch from './GlobalSearch.svelte';
+	import OfflineChip from './OfflineChip.svelte';
+	import ShiftChip from './ShiftChip.svelte';
+	import { goto } from '$app/navigation';
+	import ShortcutHost from './ShortcutHost.svelte';
+	import UserMenu from './UserMenu.svelte';
+	import { shortcutState } from './shortcuts.svelte.ts';
+	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
-	const viewOptions = [{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))];
-	const properties = $derived(session.properties.map((p) => ({ id: p.id, label: p.name })));
+	let { onsignout }: { onsignout: () => void } = $props();
 
-	async function signOut() {
-		await api.post('/api/sign-out').catch(() => {});
-		session.clear();
-		await goto('/sign-in');
+	let now = $state(new Date());
+	onMount(() => {
+		const timer = setInterval(() => (now = new Date()), 30_000);
+		return () => clearInterval(timer);
+	});
+
+	let stayId = $state<string | null>(null);
+	let changed = false;
+
+	// Pages load their own data, so a change made here shows after a reload.
+	function closeStay() {
+		stayId = null;
+		if (changed) location.reload();
 	}
+
+	const canSearch = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/guests'));
+	const rooms = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/rooms'));
+	// owners and revenue managers work no shifts
+	const shifts = $derived(['manager', 'front_desk', 'housekeeping'].includes(session.role ?? ''));
 </script>
 
 <header class="topbar">
-	<div class="where">
-		{#if properties.length > 1}
-			<Select label={t('topbar.property')} hideLabel options={properties} value={session.activeProperty ?? ''} onchange={(id) => session.selectProperty(id)} />
-		{:else}
-			<span class="name">{session.propertyName}</span>
-		{/if}
-	</div>
-
-	{#if session.role === 'owner'}
-		<div class="view" role="group" aria-label={t('topbar.viewAs')}>
-			<div class="wide"><Segmented options={viewOptions} value={session.viewingAs ?? ''} onchange={(id) => session.setViewAs(id as '')} /></div>
-			<div class="narrow"><Select label={t('topbar.viewAs')} hideLabel options={viewOptions} value={session.viewingAs ?? ''} onchange={(id) => session.setViewAs(id as '')} /></div>
-		</div>
-	{/if}
-
+	<div class="where"><span class="name">{session.propertyName}</span></div>
+	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end">
+		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
+		{#if shifts}<ShiftChip />{/if}
+		<OfflineChip />
 		<NotificationBell />
-		<Button variant="quiet" icon="logout" iconOnly onclick={signOut}>{t('topbar.signOut')}</Button>
+		<UserMenu {onsignout} />
 	</div>
 </header>
+
+<ShortcutHost />
+{#if stayId}<ReservationPanel id={stayId} onclose={closeStay} onchange={() => (changed = true)} />{/if}
 
 <style>
 	.topbar {
@@ -54,6 +64,7 @@
 		background: var(--color-surface);
 		border-block-end: var(--border-width) solid var(--color-border);
 	}
+	/* the hotel name is in the menu head from 640 px up, so the bar shows it on a phone only */
 	.where {
 		flex: 1 1 0;
 		min-inline-size: 0;
@@ -66,20 +77,35 @@
 		font: var(--font-heading);
 		color: var(--color-text);
 	}
+	.clock {
+		display: none;
+		font: var(--font-caption);
+		color: var(--color-text-subtle);
+		white-space: nowrap;
+	}
+	.find {
+		flex: 0 0 auto;
+	}
 	.end {
 		display: flex;
 		align-items: center;
 		gap: var(--gap-tight);
 	}
-	.wide {
-		display: none;
-	}
 	@media (min-width: 640px) {
-		.wide {
+		.clock {
 			display: block;
 		}
-		.narrow {
+		.topbar {
+			padding-inline: var(--space-6);
+		}
+		.where {
 			display: none;
+		}
+		.find {
+			flex: 1 1 0;
+		}
+		.end {
+			margin-inline-start: auto;
 		}
 	}
 </style>

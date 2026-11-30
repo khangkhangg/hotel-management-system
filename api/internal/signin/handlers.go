@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -28,6 +29,7 @@ type handler struct {
 type orgRef struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
+	Role string    `json:"role"`
 }
 
 func Mount(mux *http.ServeMux, d httpx.Deps) {
@@ -56,10 +58,14 @@ func (h *handler) signIn(w http.ResponseWriter, r *http.Request) {
 	acctKey, ipKey := accountKey(email), clientIP(r)
 
 	var lockedOut bool
+	var wait int
 	var user account.User
 	var found bool
 	err := db.WithoutOrg(ctx, h.Pool, func(tx pgx.Tx) (e error) {
-		if lockedOut, e = locked(ctx, tx, acctKey, ipKey, now); e != nil || lockedOut {
+		if lockedOut, e = locked(ctx, tx, acctKey, ipKey, now); e == nil && lockedOut {
+			wait, e = waitSeconds(ctx, tx, now, acctKey, ipKey)
+		}
+		if e != nil || lockedOut {
 			return
 		}
 		user, e = account.ByEmail(ctx, tx, email)
@@ -74,6 +80,7 @@ func (h *handler) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if lockedOut {
+		w.Header().Set("Retry-After", strconv.Itoa(wait))
 		httpx.Error(w, http.StatusTooManyRequests, "too_many_attempts", "Too many sign-in attempts. Try again in 15 minutes.")
 		return
 	}
@@ -143,6 +150,9 @@ func (h *handler) sendCode(w http.ResponseWriter, r *http.Request, user account.
 	}
 	switch {
 	case errors.Is(err, otp.ErrTooMany):
+		if wait, e := otp.Wait(r.Context(), h.Pool, user.ID, h.Clock()); e == nil {
+			w.Header().Set("Retry-After", strconv.Itoa(wait))
+		}
 		httpx.Error(w, http.StatusTooManyRequests, "too_many_codes", "You asked for 5 codes this hour. Try again later.")
 	case errors.Is(err, otp.ErrSendFailed):
 		httpx.Error(w, http.StatusServiceUnavailable, "email_failed", "We could not send the code. Try again.")
@@ -257,14 +267,15 @@ func (h *handler) settle(r *http.Request, user account.User, s session.Session) 
 func (h *handler) organizations(r *http.Request, userID uuid.UUID) (orgs []orgRef, err error) {
 	ctx := r.Context()
 	err = db.WithUser(ctx, h.Pool, userID, func(tx pgx.Tx) error {
-		rows, e := tx.Query(ctx, `select id, name from organization order by name`)
+		rows, e := tx.Query(ctx, `select o.id, o.name, coalesce((select m.role from membership m where m.organization_id = o.id and m.user_id = $1 and m.status = 'active'
+			 order by m.property_id is not null, m.role limit 1), '') from organization o order by o.name`, userID)
 		if e != nil {
 			return e
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var o orgRef
-			if e := rows.Scan(&o.ID, &o.Name); e != nil {
+			if e := rows.Scan(&o.ID, &o.Name, &o.Role); e != nil {
 				return e
 			}
 			orgs = append(orgs, o)

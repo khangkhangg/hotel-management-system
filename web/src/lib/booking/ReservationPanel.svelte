@@ -1,0 +1,696 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from './dates.ts';
+	import { formatMoney, parseMoney, plainAmount } from './money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Choice from '#lib/ui/Choice.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import FormGrid from '#lib/ui/FormGrid.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import CancelRisk from './CancelRisk.svelte';
+	import Thread from './Thread.svelte';
+	import RegistrationForm from '#lib/registration/RegistrationForm.svelte';
+	import { changedText } from '#lib/housekeeping/changed.ts';
+	import InvoiceBlock from './InvoiceBlock.svelte';
+	import DepositBlock from './DepositBlock.svelte';
+	import MeterBlock from './MeterBlock.svelte';
+	import { connection } from '#lib/shell/connection.svelte.ts';
+	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
+
+	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
+	let { id, onclose, onchange, startTab = 'booking' }: Props = $props();
+
+	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
+	const refundTones = { pending: 'warning', done: 'neutral', rejected: 'danger', withdrawn: 'neutral' } as const;
+	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
+	const methods = [
+		{ id: 'cash', label: 'Cash' },
+		{ id: 'card_terminal', label: 'Card terminal' },
+		{ id: 'bank_transfer', label: 'Bank transfer' },
+		{ id: 'other', label: 'Other' }
+	];
+
+	let open = $state(false);
+	let res = $state<Reservation | null>(null);
+	let folio = $state<Folio | null>(null);
+	let rooms = $state<Room[]>([]);
+	let message = $state('');
+	// A load that fails before the booking arrives shows its own state, with Try again.
+	let loadFailed = $state(false);
+	let stay = $state<StayState | null>(null);
+	let cancelling = $state(false);
+	type StayState = { step: string; note: string; roomAssigned: boolean };
+	type CancelFee = { free: boolean; what: string; fee: number; paid: number; owed: number; refund: number };
+	let cancelFee = $state<CancelFee | 'failed' | null>(null);
+	let lateFee = $state<{ fee: number; cutoff: string } | null>(null);
+	let waiveReason = $state('');
+	const canWaive = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	async function waiveAndCheckOut() {
+		try {
+			await api.post(`/api/reservations/${id}/waive-late-fee`, { reason: waiveReason.trim() });
+		} catch (e) {
+			message = errorText(e);
+			return;
+		}
+		lateFee = null;
+		waiveReason = '';
+		void run('check-out', undefined, t('lateFee.waived'));
+	}
+
+	// The dialogs show what the policy charges before anything is confirmed.
+	function openCancel() {
+		cancelling = true;
+		cancelFee = null;
+		api.get<CancelFee>(`/api/reservations/${id}/cancel-preview`).then((v) => (cancelFee = v), () => (cancelFee = 'failed'));
+	}
+	async function checkOutClick() {
+		const v = await api.get<{ late: boolean; fee: number; cutoff: string }>(`/api/reservations/${id}/check-out-preview`).catch(() => null);
+		if (v?.late) lateFee = v;
+		else void run('check-out', undefined, t('panel.checkedOut'));
+	}
+	let tab = $state('booking');
+	let pick = $state<Record<string, string>>({});
+	let method = $state('cash');
+	let amount = $state('');
+	let note = $state('');
+	let reason = $state('');
+	let version = $state(0);
+
+	$effect(() => {
+		open = id !== null;
+		if (id) {
+			tab = startTab;
+			load(id);
+		}
+		else (res = null), (folio = null);
+	});
+
+	async function load(reservation: string) {
+		message = '';
+		loadFailed = false;
+		try {
+			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
+			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
+			folio = await api.get<Folio>(`/api/reservations/${reservation}/folio`);
+			signed = !!folio.longStay?.agreementOn;
+			signedOn = folio.longStay?.agreementOn ?? session.today;
+			// The usual payment is what is still owed, so it starts filled in.
+			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
+			rooms = await api.get<Room[]>('/api/rooms');
+		await suggestRooms(res);
+			await offerMoves(res);
+			extras = await api.get<Extra[]>(`/api/extras?source=${encodeURIComponent(res.source)}`).catch(() => []);
+			extraId = extras[0]?.id ?? '';
+			stay = res.status === 'confirmed' || res.status === 'pending' ? await api.get<StayState>(`/api/reservations/${reservation}/stay-state`).catch(() => null) : null;
+			version++;
+		} catch (e) {
+			if (res) message = errorText(e);
+			else loadFailed = true;
+		}
+	}
+
+	// Dates and room of each room of the booking, for the form that changes them without dragging on the calendar.
+	let edit = $state<Record<string, { from: string; to: string; room: string }>>({});
+	// The Undo sends the old dates and room back the same way, so the server prices and checks them like any change.
+	async function changeStay(room: ReservationRoom, target = edit[room.id], undoing = false) {
+		message = '';
+		const was = { from: room.from, to: room.to, room: room.roomId ?? '' };
+		try {
+			const expected = { from: room.from, to: room.to, roomId: room.roomId ?? '' };
+			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${id}/reschedule`, { reservationRoomId: room.id, from: target.from, to: target.to, roomId: target.room || undefined, expected });
+			const now = { ...room, from: target.from, to: target.to, roomId: target.room || room.roomId };
+			toasts.show(r.total === r.previousTotal ? t('panel.stayChanged') : t('panel.stayChangedPrice', { total: money(r.total), was: money(r.previousTotal) }), undoing ? {} : { undo: { label: t('common.undo'), run: () => void changeStay(now, was, true) } });
+			await load(id!);
+			onchange?.();
+		} catch (err) {
+			const lost = changedText(err, true);
+			if (!lost) return void (message = errorText(err));
+			await load(id!);
+			edit[room.id] = target;
+			message = lost;
+		}
+	}
+
+	// Offer the first room the server says is free and ready for those nights, so the desk can confirm instead of choosing.
+	async function suggestRooms(r: Reservation) {
+		const used = new Set(Object.values(pick));
+		for (const rr of r.rooms) {
+			if (rr.roomNumber || pick[rr.id]) continue;
+			const free = await api.get<{ id: string }[]>(`/api/reservations/${r.id}/free-rooms?reservationRoomId=${rr.id}`).catch(() => []);
+			const first = free.find((x) => !used.has(x.id));
+			// The desk may have chosen a room while the answer was on its way; their choice wins.
+			if (first && !pick[rr.id]) (pick[rr.id] = first.id), used.add(first.id);
+		}
+	}
+
+	const toAssign = $derived(res ? res.rooms.filter((r) => !r.roomNumber && pick[r.id]) : []);
+	const unfilled = $derived(res ? res.rooms.some((r) => !r.roomNumber && !pick[r.id]) : false);
+	const owed = $derived(session.effectiveRole !== 'revenue' && folio && folio.balance > 0 ? folio.balance : 0);
+	// The footer method also offers Pay later, so a guest can check in and settle at check-out.
+	let chainMethod = $state('cash');
+	const owes = $derived(chainMethod === 'later' ? 0 : owed);
+	const chainMethods = $derived([...methods, { id: 'later', label: t('panel.payLater') }]);
+	// Rare and risky actions sit in a More menu, away from the main button (design system, Detail 1).
+	const stepText = $derived(
+		stay?.step === 'assign' ? t('panel.stepAssign') : stay?.step === 'take_payment' ? t('panel.stepTake') : stay?.step === 'check_in' ? t('panel.stepCheckIn') : ''
+	);
+	const moreItems = $derived(
+		res?.status === 'confirmed'
+			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true) }, { label: t('panel.cancel'), onclick: openCancel, danger: true }]
+			: res?.status === 'pending'
+				? [{ label: t('panel.cancel'), onclick: openCancel, danger: true }]
+				: []
+	);
+	// Check-in opens on the arrival day, so a later stay can be roomed and paid ahead but not checked in.
+	const arrival = $derived(res ? res.rooms.map((r) => r.from).sort()[0] : '');
+	const later = $derived(arrival > session.today);
+	const checkInLabel = $derived.by(() => {
+		const assign = toAssign.map((r) => rooms.find((x) => x.id === pick[r.id])?.number).join(' and ');
+		const vars = { rooms: assign, amount: money(owes) };
+		if (later) return assign && owes ? t('panel.laterAssignTake', vars) : assign ? t('panel.laterAssign', vars) : owes ? t('panel.laterTake', vars) : '';
+		if (assign && owes) return t('panel.chainBoth', vars);
+		if (assign) return t('panel.chainAssign', vars);
+		if (owes) return t('panel.chainTake', vars);
+		return t('panel.checkIn');
+	});
+
+	// Assign, take the balance, then check in. Each step stops the chain when it fails, and the panel
+	// reloads either way so the button shows the step that is left.
+	async function checkInChain() {
+		let failed = '';
+		try {
+			if (later) {
+				for (const r of toAssign) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
+				if (owes) await api.post(`/api/folios/${folio!.folioId}/payments`, { method: chainMethod, amount: owes, note: '' });
+			} else if (!toAssign.length && !owes) {
+				await api.post(`/api/reservations/${id}/check-in`);
+			} else {
+				// One request on the server: assign, take the balance, check in. It stops at the step that fails.
+				for (const r of toAssign.slice(1)) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
+				await api.post(`/api/reservations/${id}/take-payment-and-check-in`, { roomId: toAssign[0] ? pick[toAssign[0].id] : '', reservationRoom: toAssign[0]?.id, method: chainMethod, amount: owes });
+			}
+			toasts.show(later ? t('panel.readyForArrival') : t('panel.checkedIn'));
+		} catch (e) {
+			failed = errorText(e);
+		}
+		await load(id!);
+		message = failed;
+		onchange?.();
+	}
+
+	// Cancel and no-show can be taken back for a moment, so their message carries an Undo.
+	async function undoLast(stay: string) {
+		try {
+			await api.post(`/api/reservations/${stay}/undo`);
+			toasts.show(t('panel.undone'));
+			if (id === stay) await load(stay);
+			onchange?.();
+		} catch (e) {
+			toasts.show(errorText(e));
+		}
+	}
+
+	async function run(path: string, body?: unknown, done = '', undoable = false) {
+		message = '';
+		try {
+			const stay = id!;
+			await api.post(`/api/reservations/${stay}/${path}`, body);
+			toasts.show(done, undoable ? { undo: { label: t('common.undo'), run: () => void undoLast(stay) } } : {});
+			await load(id!);
+			onchange?.();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	type Extra = { id: string; name: string; unit: string; price: number };
+	let extras = $state<Extra[]>([]);
+	let extraId = $state('');
+	let extraQty = $state('1');
+
+	async function sellExtra(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		try {
+			await api.post(`/api/reservations/${id}/extras`, { extraId, quantity: Number(extraQty) });
+			toasts.show(t('panel.extraAdded'));
+			extraQty = '1';
+			await load(id!);
+			onchange?.();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function takePayment(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		const cents = parseMoney(amount, res?.currency ?? 'USD');
+		if (cents === null) {
+			message = t('panel.badAmount');
+			return;
+		}
+		try {
+			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note });
+			amount = note = '';
+			toasts.show(t('panel.paymentTaken'));
+			await load(id!);
+			onchange?.();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	async function refund(paymentId: string, cents: number) {
+		message = '';
+		try {
+			const r = await api.post<{ id: string; status: string }>(`/api/payments/${paymentId}/refunds`, { amount: cents, reason });
+			// A refund that waits can be withdrawn; one that is done has moved money and cannot.
+			const withdraw = () => api.post(`/api/refunds/${r.id}/withdraw`).then(() => (toasts.show(t('panel.refundWithdrawn')), load(id!))).catch((e) => toasts.show(errorText(e)));
+			toasts.show(r.status === 'done' ? t('panel.refunded') : t('panel.refundWaits'), r.status === 'done' ? {} : { undo: { label: t('common.undo'), run: () => void withdraw() } });
+			reason = '';
+			await load(id!);
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	// an arrival whose room is not ready today is offered one that is
+	let offers = $state<Record<string, { id: string; number: string }>>({});
+	async function offerMoves(r: Reservation) {
+		offers = {};
+		if (r.status !== 'confirmed') return;
+		for (const rr of r.rooms) {
+			const now = rooms.find((x) => x.id === rr.roomId);
+			if (rr.from !== session.today || !now || now.status === 'clean' || now.status === 'inspect') continue;
+			const free = await api.get<{ id: string; number: string }[]>(`/api/reservations/${r.id}/free-rooms?reservationRoomId=${rr.id}`).catch(() => []);
+			if (free[0]) offers[rr.id] = free[0];
+		}
+	}
+	// booking sites cancel their own bookings and keep any fee
+	const siteNames: Record<string, string> = { booking_com: 'Booking.com', agoda: 'Agoda', expedia: 'Expedia', google: 'Google' };
+	const site = $derived(siteNames[(res?.source ?? '').toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, '_')]);
+	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${r.status})` }));
+	const word = (v: string) => {
+		const w = v.replace('_', ' ');
+		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
+	};
+	const money = (n: number) => formatMoney(n, res?.currency ?? 'USD');
+	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
+	// A long stay month shows its total, and below it what is in there besides the room.
+	const monthNote = (periodId: string, dueOn: string) => {
+		const lines = folio!.lines.filter((l) => l.periodId === periodId && l.kind !== 'room').map((l) => `${lineText(l)} ${money(l.amount)}`);
+		return lines.length ? t('panel.monthIncludes', { day: formatDay(dueOn), lines: lines.join(', ') }) : t('panel.monthDue', { day: formatDay(dueOn) });
+	};
+	// The written agreement of a long stay, shown only where a tax rule reads one.
+	let signed = $state(false);
+	let signedOn = $state('');
+	const agreementChanged = $derived(!!folio?.longStay && (signed ? signedOn : '') !== (folio.longStay.agreementOn ?? ''));
+	async function saveAgreement(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		try {
+			await api.put(`/api/reservations/${id}/written-agreement`, { on: signed ? signedOn : null });
+			toasts.show(t('panel.agreementSaved'));
+			await load(id!);
+			onchange?.();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	const canMoney = $derived(session.effectiveRole !== 'revenue');
+	// Passport details go only to the roles that see the guest's contact details.
+	const canDocs = $derived(['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? ''));
+	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: folio.payments.length ? `${t('panel.tabMoney')} (${folio.payments.length})` : t('panel.tabMoney') }] : []), ...(canDocs ? [{ id: 'documents', label: t('panel.tabDocuments') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
+</script>
+
+<SidePanel title={res ? res.guest.name : t('panel.loading')} wide bind:open onclose={onclose}>
+	{#snippet meta()}
+		{#if res}
+			<StatusBadge tone={tones[res.status]}>{statusWords[res.status]}</StatusBadge>
+			<span>{res.code}</span>
+			<span>{t('panel.source', { source: res.source })}</span>
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : t('panel.paidInFull')}</strong>{/if}
+		{/if}
+	{/snippet}
+	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+	{#if !connection.online}<p class="notice" role="status">{t('panel.offline')}</p>{/if}
+	{#if loadFailed}
+		<p class="notice danger" role="alert">{t('panel.loadFailed')}</p>
+		<p class="muted">{t('panel.loadFailedBody')}</p>
+		<div><Button variant="secondary" onclick={() => id && load(id)}>{t('common.retry')}</Button></div>
+	{:else if res}
+		<Segmented options={tabs} bind:value={tab} />
+
+		{#if tab === 'booking'}
+			{#if stay && stepText}<p class="steps" data-step={stay.step}>{stepText}</p>{/if}
+
+			{#each res.rooms as room (room.id)}
+				<PanelSection title={t('panel.stay')}>
+					<dl class="facts">
+						<dt>{t('panel.dates')}</dt>
+						<dd>{formatDay(room.from)} to {formatDay(room.to)} ({room.nights.length === 1 ? '1 night' : `${room.nights.length} nights`})</dd>
+						<dt>{t('booking.roomType')}</dt>
+						<dd>{room.roomTypeName}</dd>
+						<dt>{t('panel.guests')}</dt>
+						<dd>{room.adults} adults{room.children ? `, ${room.children} children` : ''}</dd>
+						{#if room.roomNumber}
+							<dt>{t('panel.chooseRoom')}</dt>
+							<dd>{t('panel.room', { number: room.roomNumber })}</dd>
+						{/if}
+					</dl>
+					{#if offers[room.id]}
+						<p class="notice">{t('panel.notReady', { number: room.roomNumber ?? '', other: offers[room.id].number })}</p>
+						<div><Button variant="secondary" disabled={!connection.online} onclick={() => changeStay(room, { from: room.from, to: room.to, room: offers[room.id].id })}>{t('panel.moveTo', { number: offers[room.id].number })}</Button></div>
+					{/if}
+					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
+						<div class="assign">
+							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...typeRooms(room.roomTypeId)]} bind:value={pick[room.id]} />
+							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
+						</div>
+						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
+					{/if}
+					{#if (res.status === 'confirmed' || res.status === 'pending' || res.status === 'checked_in') && edit[room.id]}
+						<details>
+							<summary>{t('panel.changeStay')}</summary>
+							<form class="change" onsubmit={(ev) => { ev.preventDefault(); changeStay(room); }}>
+								<FormGrid>
+									{#if res.status !== 'checked_in'}<Field label={t('booking.arrival')} type="date" bind:value={edit[room.id].from} />{/if}
+									<Field label={t('booking.departure')} type="date" bind:value={edit[room.id].to} />
+								</FormGrid>
+								{#if room.roomId && res.status !== 'checked_in'}
+									<Select label={t('panel.chooseRoom')} options={typeRooms(room.roomTypeId)} bind:value={edit[room.id].room} />
+								{/if}
+								<div><Button type="submit" variant="secondary">{t('panel.saveStay')}</Button></div>
+							</form>
+						</details>
+					{/if}
+				</PanelSection>
+			{/each}
+
+			{#if folio?.longStay && canDocs && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}{#key version}<MeterBlock {id} />{/key}{/if}
+
+			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}
+				<form class="agreement" onsubmit={saveAgreement}>
+					<Checkbox label={t('panel.agreement')} bind:checked={signed} />
+					{#if signed}<Field label={t('panel.agreementOn')} type="date" bind:value={signedOn} />{/if}
+					<small class="muted">{t('panel.agreementHint')}</small>
+					{#if agreementChanged}<div><Button type="submit" variant="secondary" disabled={!connection.online || (signed && !signedOn)}>{t('panel.agreementSave')}</Button></div>{/if}
+				</form>
+			{/if}
+
+			{#if res.status === 'confirmed' && owed}
+				<div class="pay">
+					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
+				</div>
+			{/if}
+
+			{#if res.guest.email || res.guest.phone}
+				<PanelSection title={t('panel.guest')}>
+				<dl class="facts">
+					{#if res.guest.email}<dt>{t('panel.email')}</dt><dd>{res.guest.email}</dd>{/if}
+					{#if res.guest.phone}<dt>{t('panel.phone')}</dt><dd>{res.guest.phone}</dd>{/if}
+				</dl>
+			</PanelSection>
+			{/if}
+
+			{#if (res.status === 'confirmed' || res.status === 'pending') && id}<CancelRisk {id} {version} />{/if}
+
+		{:else if tab === 'money' && folio && canMoney}
+			{@const title = folio.longStay ? t('panel.monthly') : t('panel.folio')}
+			<PanelSection {title}>
+				<table class="lines" aria-label={title}>
+					<tbody>
+						{#each folio.longStay?.periods ?? [] as m (m.id)}
+							<tr>
+								<td>{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })} <StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></td>
+								<td class="num">{money(m.total)}</td>
+							</tr>
+						{/each}
+						{#each folio.lines.filter((l) => !l.periodId) as line (line.id)}
+							<tr><td>{lineText(line)}</td><td class="num">{money(line.amount)}</td></tr>
+						{/each}
+					</tbody>
+					<tfoot>
+						<tr><th scope="row">{t('panel.total')}</th><td class="num">{money(folio.total)}</td></tr>
+						<tr><th scope="row">{t('panel.paid')}</th><td class="num">{money(folio.paid)}</td></tr>
+						{#if folio.refunded}<tr><th scope="row">{t('panel.refundedTotal')}</th><td class="num">{money(folio.refunded)}</td></tr>{/if}
+						<tr class="due"><th scope="row">{t('panel.balance')}</th><td class="num">{money(folio.balance)}</td></tr>
+					</tfoot>
+				</table>
+			</PanelSection>
+
+			{#if folio.longStay}
+				<DepositBlock id={res.id} deposit={folio.longStay.deposit} balance={folio.balance} currency={folio.currency} status={res.status} onchange={() => { void load(id!); onchange?.(); }} />
+			{/if}
+
+			<InvoiceBlock folioId={folio.folioId} balance={folio.balance} total={folio.total} currency={folio.currency} guestName={res?.guest.name ?? ''} />
+
+			{#if folio.payments.length}
+				<PanelSection title={t('panel.payments')}>
+					{#each folio.payments as p (p.id)}
+						<div class="pay">
+							<span>{p.method === 'deposit' ? t('deposit.title') : methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
+							<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{word(p.status)}</StatusBadge>
+							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{/each}
+						</div>
+					{/each}
+				</PanelSection>
+			{/if}
+
+			{#if folio.balance > 0}
+			<PanelSection title={t('panel.takePayment')}>
+				<form id="payment-form" class="take pay-form" onsubmit={takePayment}>
+					<div class="method"><Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} /></div>
+					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
+					<Field label={t('panel.note')} bind:value={note} />
+				</form>
+				{#if amount.trim() === ''}<small class="muted">{t('panel.enterAmount')}</small>{/if}
+			</PanelSection>
+			{/if}
+
+			{#if extras.length}
+				<PanelSection title={t('panel.extra')}>
+					<form class="take" onsubmit={sellExtra}>
+						<Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} />
+						<Field label={t('panel.extraQty')} inputmode="numeric" bind:value={extraQty} />
+						<Button type="submit" variant="secondary" disabled={!Number(extraQty)}>{t('panel.addExtra')}</Button>
+					</form>
+				</PanelSection>
+			{/if}
+
+			{#if folio.payments.some((p) => p.method !== 'deposit')}
+				<details>
+					<summary>{t('panel.refund')}</summary>
+					<Field label={t('panel.refundReason')} bind:value={reason} />
+				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
+					<p class="row">
+						{#each folio.payments.filter((p) => p.method !== 'deposit') as p (p.id)}
+							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
+						{/each}
+					</p>
+				</details>
+			{/if}
+		{:else if tab === 'documents' && canDocs}
+			<RegistrationForm id={res.id} guestName={res.guest.name} onsaved={() => onchange?.()} />
+		{:else}
+			{#if id}<Thread reservationId={res.id} {version} onundo={() => { void load(id!); onchange?.(); }} />{/if}
+		{/if}
+	{/if}
+	{#snippet actions()}
+		{#if res}
+			{#if moreItems.length}<span class="more"><MoreMenu label={t('panel.more')} items={moreItems} /></span>{/if}
+			<fieldset class="footer" disabled={!connection.online}>
+		{#if tab === 'documents' && canDocs}
+				<Button type="submit" form="registration-form">{t('panel.saveRegistration')}</Button>
+			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
+				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
+			{:else if res.status === 'confirmed'}
+				{#if unfilled}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
+				<div class="chain">
+					{#if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
+				</div>
+			{:else if res.status === 'pending'}
+				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
+			{:else if res.status === 'checked_in'}
+				<Button onclick={checkOutClick}>{t('panel.checkOut')}</Button>
+			{/if}
+			</fieldset>
+		{/if}
+	{/snippet}
+</SidePanel>
+
+{#if cancelling}
+	<Dialog title={t(site ? 'panel.siteCancelTitle' : 'panel.cancelTitle', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (cancelling = false)}>
+		<p>{site ? t('panel.siteCancelBody', { site }) : t('panel.cancelBody')}</p>
+		<div class="fee" role="status">
+			{#if !site}{#if cancelFee === null}
+				<p>{t('cancelFee.loading')}</p>
+			{:else if cancelFee === 'failed'}
+				<p>{t('cancelFee.failed')}</p>
+			{:else if cancelFee.free}
+				<p class="due-line">{t('cancelFee.free')}</p>
+			{:else}
+				<p class="due-line">{t('cancelFee.fee', { what: cancelFee.what, fee: money(cancelFee.fee) })}</p>
+			{/if}{/if}
+			{#if cancelFee && cancelFee !== 'failed'}
+				{#if cancelFee.paid}<p>{t('cancelFee.paid', { paid: money(cancelFee.paid) })}</p>{/if}
+				{#if cancelFee.refund}<p>{t('cancelFee.refund', { refund: money(cancelFee.refund) })}</p>{/if}
+				{#if cancelFee.owed}<p>{t('cancelFee.owed', { owed: money(cancelFee.owed) })}</p>{/if}
+			{/if}
+		</div>
+		{#snippet actions()}
+			<Button
+				variant="secondary"
+				onclick={() => {
+					cancelling = false;
+					run('cancel', undefined, t('panel.cancelled'), true);
+				}}>{t(site ? 'panel.siteCancelConfirm' : 'panel.cancelConfirm')}</Button
+			>
+			<Button onclick={() => (cancelling = false)}>{t('panel.keepBooking')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+{#if lateFee}
+	<Dialog title={t('lateFee.title', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (lateFee = null)}>
+		<p class="due-line">{t('lateFee.late', { cutoff: lateFee.cutoff, fee: money(lateFee.fee) })}</p>
+		{#if canWaive}
+			<Field label={t('lateFee.waiveReason')} bind:value={waiveReason} />
+			{#if !waiveReason.trim()}<p class="muted">{t('lateFee.waiveNeeded')}</p>{/if}
+		{/if}
+		{#snippet actions()}
+			<Button
+				onclick={() => {
+					const fee = lateFee?.fee ?? 0;
+					lateFee = null;
+					void run('check-out', undefined, t('lateFee.done', { fee: money(fee) }));
+				}}>{t('lateFee.confirm', { fee: money(lateFee?.fee ?? 0) })}</Button
+			>
+			{#if canWaive}<Button variant="secondary" disabled={!waiveReason.trim()} onclick={waiveAndCheckOut}>{t('lateFee.waive')}</Button>{/if}
+			<Button variant="secondary" onclick={() => (lateFee = null)}>{t('lateFee.keep')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+<style>
+	fieldset.footer {
+		display: contents;
+	}
+	p {
+		margin: 0;
+	}
+	.fee {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.due-line {
+		color: var(--color-text);
+		font: var(--font-body-strong);
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: var(--label-width) 1fr;
+		gap: var(--space-2) var(--gap-group);
+		margin: 0;
+		font: var(--font-body);
+	}
+	.facts dt {
+		color: var(--color-text-muted);
+	}
+	.facts dd {
+		margin: 0;
+	}
+	.assign {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: end;
+		gap: var(--gap-related);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	.change {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		padding-block-start: var(--space-2);
+	}
+	/* The long label may wrap on a phone, so the button grows instead of being cut. */
+	.more { margin-inline-end: auto; }
+	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
+	.steps {
+		font: var(--font-body-strong);
+	}
+	.muted {
+		color: var(--color-text-muted);
+		font: var(--font-body);
+	}
+	.lines {
+		inline-size: 100%;
+		border-collapse: collapse;
+		font: var(--font-body);
+	}
+	.lines td,
+	.lines th {
+		padding: var(--space-1) 0;
+		text-align: start;
+		font-weight: var(--font-weight-regular);
+	}
+	.lines .num {
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+	}
+	tfoot tr:first-child > * {
+		border-block-start: var(--border-width) solid var(--color-divider);
+		padding-block-start: var(--space-2);
+	}
+	.due > * {
+		font: var(--font-heading);
+		padding-block-start: var(--space-2);
+	}
+	.pay {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+		font: var(--font-body);
+	}
+	.take.pay-form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.method {
+		grid-column: 1 / -1;
+	}
+	.take {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		align-items: end;
+		gap: var(--gap-related);
+	}
+	.agreement {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.note {
+		display: block;
+	}
+	summary {
+		cursor: pointer;
+		font: var(--font-control);
+	}
+</style>

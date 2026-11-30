@@ -32,15 +32,18 @@
 
 <PageHeader title={t('reset.use.title')} />
 
-{#if done}
+{#if linkGone}
+		<p class="notice danger" role="alert">{t('reset.expiredTitle')}</p>
+		<p class="muted">{t('reset.expiredHelp')}</p>
+		<Button block href="/reset">{t('reset.sendNew')}</Button>
+	{:else if done}
 	<p class="notice success" role="status">{t('reset.use.done')}</p>
 	<Button block href="/sign-in">{t('signIn.button')}</Button>
 {:else}
 	<form class="stack" onsubmit={submit}>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-		<Field label={t('reset.use.password')} type="password" autocomplete="new-password" bind:value={password} />
+		<Field label={t('reset.use.password')} type="password" autocomplete="new-password" bind:value={password} reveal />
 		<p class="muted">{t('invite.passwordHelp')}</p>
 		<Button type="submit" block disabled={busy}>{t('reset.use.button')}</Button>
 	</form>
-	{#if linkGone}<Button variant="quiet" block href="/reset">{t('reset.request.title')}</Button>{/if}
 {/if}

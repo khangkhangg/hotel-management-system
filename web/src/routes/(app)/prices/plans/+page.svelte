@@ -1,0 +1,145 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Select from '#lib/ui/Select.svelte';
+
+	let types = $state<RoomType[]>([]);
+	let plans = $state<RatePlan[]>([]);
+	let loaded = $state(false);
+	let message = $state('');
+	let open = $state(false);
+	let roomType = $state('');
+	let name = $state('');
+	let freeDays = $state('2');
+	let penalty = $state('first_night');
+	let kind = $state('nightly');
+
+	const cancellation = (p: RatePlan) =>
+		p.monthlyRent
+			? t('rate-plans.longCancel', { days: p.freeCancelDays ?? 0, cost: t(`longStayPlan.cost.${p.lateCancelCost}`) })
+			: p.lateCancelPenalty === 'none'
+				? t('rate-plans.freeAlways')
+				: t('rate-plans.penalty', { penalty: p.lateCancelPenalty.replace('_', ' ') });
+
+	const penalties = [
+		{ id: 'none', label: 'No penalty' },
+		{ id: 'first_night', label: 'First night' },
+		{ id: 'full', label: 'Full stay' }
+	];
+
+	const columns = [
+		{ id: 'name', label: t('rate-plans.name'), value: (p: RatePlan) => p.name, priority: 'main' as const },
+		{ id: 'room', label: t('booking.roomType'), value: (p: RatePlan) => types.find((x) => x.id === p.roomTypeId)?.name ?? '', priority: 'detail' as const },
+		{ id: 'cancel', label: t('rate-plans.cancellation'), value: cancellation, priority: 'extra' as const },
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+	];
+
+	async function load() {
+		try {
+			message = '';
+			[types, plans] = await Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')]);
+			roomType = roomType || types[0]?.id || '';
+			loaded = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		load();
+	});
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		try {
+			await api.post('/api/rate-plans', { roomTypeId: roomType, name, freeCancelUntilDays: freeDays === '' ? null : +freeDays, lateCancelPenalty: penalty });
+			open = false;
+			name = '';
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+</script>
+
+<svelte:head><title>{t('rate-plans.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('rate-plans.title')} note={t('rate-plans.note')}>
+	{#snippet primary()}{#if plans.length}<Button icon="plus" disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/if}{/snippet}
+</PageHeader>
+<LoadState {loaded} {message} what={t('rate-plans.title')} onretry={load} />
+
+{#if loaded}
+	<DataTable label={t('rate-plans.title')} rows={plans} {columns} rowKey={(p) => p.id}>
+		{#snippet cell(p, column)}
+			{#if column.id === 'name'}
+				<strong>{p.name}</strong>
+				{#if p.monthlyRent}
+					<StatusBadge tone="info">{t('rate-plans.longStay')}</StatusBadge>
+					<span class="monthly">{t('rate-plans.monthly', { rent: formatMoney(p.monthlyRent, session.currency), min: p.minNights ?? 0, max: p.maxNights ?? 0 })}</span>
+				{/if}
+			{:else if column.id === 'actions'}
+				{#if p.monthlyRent}
+					<span class="not-phone"><Button variant="quiet" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button></span>
+				{:else}
+					<Button variant="quiet" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
+				{/if}
+			{:else}
+				{column.value(p)}
+			{/if}
+		{/snippet}
+		{#snippet empty()}
+			<EmptyState title={t('rate-plans.emptyTitle')} text={t('rate-plans.empty')}>
+				{#snippet action()}<Button disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/snippet}
+			</EmptyState>
+		{/snippet}
+	</DataTable>
+{/if}
+
+<SidePanel title={t('rate-plans.new')} bind:open dirty={name.trim() !== ''}>
+	<form id="plan-form" class="stack" onsubmit={save}>
+		<div class="not-phone"><Segmented options={[{ id: 'nightly', label: t('rate-plans.nightly') }, { id: 'long', label: t('rate-plans.longStay') }]} bind:value={kind} /></div>
+		<Select label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} bind:value={roomType} />
+		<Field label={t('rate-plans.name')} bind:value={name} />
+		{#if kind === 'nightly'}
+			<Field label={t('rate-plans.freeDays')} inputmode="numeric" bind:value={freeDays} />
+			<Select label={t('rate-plans.latePenalty')} options={penalties} bind:value={penalty} />
+		{/if}
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
+		{#if kind === 'nightly'}
+			<Button type="submit" form="plan-form" disabled={name.trim() === ''}>{t('rate-plans.create')}</Button>
+		{:else if name.trim()}
+			<Button href={`/prices/plans/long-stay?${new URLSearchParams({ plan: 'new', type: roomType, name: name.trim() })}`}>{t('rate-plans.continue')}</Button>
+		{:else}
+			<Button disabled>{t('rate-plans.continue')}</Button>
+		{/if}
+	{/snippet}
+</SidePanel>
+
+<style>
+	.monthly {
+		display: block;
+		color: var(--color-text-muted);
+		font: var(--font-caption);
+	}
+	/* A long stay plan is edited on a wider screen; the phone only lists it. */
+	@media (width < 640px) {
+		.not-phone {
+			display: none;
+		}
+	}
+</style>

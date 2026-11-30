@@ -1,0 +1,71 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+async function loginAs(page: Page, email: string) {
+	expect((await page.request.get(`/api/test/login?email=${encodeURIComponent(email)}`)).status()).toBe(204);
+}
+
+// Each spec books its own guests, far ahead, so the shared sample guests stay untouched.
+async function bookGuest(page: Page, name: string, email: string, offset: number) {
+	await page.goto('/book/main-hotel');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Arrival').fill(day(offset));
+	await page.getByLabel('Departure').fill(day(offset + 2));
+	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await page.getByLabel('Full name').fill(name);
+	await page.getByLabel('Email').fill(email);
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await page.getByRole('button', { name: 'Confirm booking' }).click();
+	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
+}
+
+async function openGuest(page: Page, name: string) {
+	await page.goto('/guests');
+	await page.getByRole('searchbox', { name: 'Search by name, email or phone' }).fill(name);
+	await page.getByRole('button', { name }).click();
+	return page.getByRole('dialog', { name });
+}
+
+test('a note keeps who wrote it and when', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await bookGuest(page, 'Nora Notes', 'nora.notes@example.com', 170);
+	const panel = await openGuest(page, 'Nora Notes');
+	await panel.getByLabel('Add a note').fill('Likes tea at arrival');
+	await panel.getByRole('button', { name: 'Save note' }).click();
+	const note = panel.locator('li', { hasText: 'Likes tea at arrival' });
+	await expect(note).toContainText(/20\d\d/);
+	await expect(note).toContainText(/, \w+/);
+});
+
+test('a possible same guest is offered for merging, and the merge can be undone', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await bookGuest(page, 'Dora Dup', 'dora.one@example.com', 180);
+	await bookGuest(page, 'dora dup', 'dora.two@example.com', 190);
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/guests');
+	await page.getByRole('searchbox', { name: 'Search by name, email or phone' }).fill('Dora Dup');
+	await page.getByRole('button', { name: 'Dora Dup' }).first().click();
+	const panel = page.getByRole('dialog', { name: /dora dup/i });
+	await panel.getByText('Possibly the same guest').scrollIntoViewIfNeeded();
+	await panel.locator('li', { hasText: /dora dup/i }).getByRole('button', { name: 'Merge' }).click();
+	const ask = page.getByRole('dialog', { name: /Merge a duplicate into/ });
+	await ask.getByRole('button', { name: 'Merge' }).click();
+	// Leaving the page before the dialog closes cancels the merge.
+	await expect(ask).toBeHidden();
+	const kept = await openGuest(page, 'Dora Dup');
+	await expect(kept.locator('.stays li')).toHaveCount(2);
+	await kept.getByRole('button', { name: 'Undo merge' }).click();
+	await expect(kept.getByRole('button', { name: 'Undo merge' })).toHaveCount(0);
+	await page.goto('/guests');
+	await expect(page.getByRole('button', { name: /dora dup/i })).toHaveCount(2);
+});
+
+test('the guest list filters to the guests arriving soon', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	await page.goto('/guests');
+	await page.getByRole('button', { name: 'Arriving in 30 days' }).click();
+	await expect(page.getByRole('button', { name: 'Arriving in 30 days' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Ben Carter' })).toBeVisible();
+});

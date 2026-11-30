@@ -1,0 +1,38 @@
+/* Shared shell for every long stay board: side menu, rail, top bar, bottom bar. Mirrors the real shell (web/src/lib/shell, nav.ts). Tokens only, logical properties only. Linked by the staff, money, setup and duty boards. */
+.ls-ico { inline-size: var(--icon-size); block-size: var(--icon-size); flex: none; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ls-side { background: var(--color-surface); border-inline-end: var(--border-width) solid var(--color-border); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
+.ls-brand { padding: var(--space-1) var(--space-2); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.ls-brand > span { display: flex; flex-direction: column; min-inline-size: 0; }
+.ls-brand b { font: var(--font-heading); white-space: nowrap; }
+.ls-brand small { font: var(--font-caption); color: var(--color-text-muted); }
+.ls-nav { display: flex; flex-direction: column; gap: var(--space-1); }
+.ls-nav a { display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--space-3); min-block-size: var(--control-height); border-radius: var(--radius-lg); font: var(--font-body-strong); color: var(--color-text); text-decoration: none; }
+.ls-nav a.on { background: var(--color-action-wash); color: var(--color-action-ink); }
+.ls-navgroup { font: var(--font-caption); color: var(--color-text-muted); padding-inline: var(--space-3); padding-block-start: var(--space-3); }
+.ls-rail { background: var(--color-surface); border-inline-end: var(--border-width) solid var(--color-border); padding-block: var(--space-3); padding-inline: var(--space-2); display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); }
+.ls-rail a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-block-size: var(--control-height); padding: var(--space-2) var(--space-1); border-radius: var(--radius-lg); font: var(--font-caption); color: var(--color-text-muted); text-decoration: none; }
+.ls-rail a.on { background: var(--color-action-wash); color: var(--color-action-ink); font-weight: var(--font-weight-semibold); }
+.ls-rail .mark { align-self: center; inline-size: var(--control-height-big); block-size: var(--control-height-big); border-radius: var(--radius-lg); background: var(--color-action); color: var(--color-action-text); display: grid; place-items: center; font: var(--font-title); margin-block-end: var(--space-2); }
+.ls-top { display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--pad-page); block-size: var(--topbar-height); background: var(--color-surface); border-block-end: var(--border-width) solid var(--color-border); }
+.ls-phone .ls-top { padding-inline: var(--pad-page-compact); }
+.ls-top .ls-search { flex: 1; max-inline-size: 30rem; display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); min-block-size: var(--control-height); border: var(--border-width) solid var(--color-border-input); border-radius: var(--radius-lg); color: var(--color-text-muted); }
+.ls-top .ls-title { font: var(--font-heading); }
+.ls-sp { flex: 1; }
+.ls-day { font: var(--font-caption); color: var(--color-text-muted); }
+.ls-iconbtn {
+  cursor: pointer; flex: none; display: grid; place-items: center; inline-size: var(--control-height); block-size: var(--control-height); border: 0; background: transparent; color: var(--color-text); border-radius: var(--radius-full); }
+.ls-avatar {
+  border: 0; cursor: pointer; flex: none; inline-size: var(--control-height); block-size: var(--control-height); border-radius: var(--radius-full); background: var(--color-action-wash); color: var(--color-action-ink); display: grid; place-items: center; font: var(--font-label); }
+.ls-bottom { display: flex; background: var(--color-surface); border-block-start: var(--border-width) solid var(--color-border); min-block-size: var(--bottom-bar-height); }
+.ls-bottom a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-block-size: var(--control-height); font: var(--font-caption); color: var(--color-text-muted); text-decoration: none; }
+.ls-bottom a.on { background: var(--color-action-wash); color: var(--color-action-ink); font-weight: var(--font-weight-semibold); }
+.ls-side { min-block-size: 0; }
+.ls-rail .ls-iconbtn { align-self: center; }
+.ls-side :focus-visible, .ls-rail :focus-visible, .ls-top :focus-visible, .ls-bottom :focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: calc(-1 * var(--border-width-strong)); }
+.ls-brand .ls-iconbtn { inline-size: var(--control-height-compact); block-size: var(--control-height-compact); }
+/* mock.css leftovers that are not tokens: marked row, scrim, radii, native control font */
+tr.hot td { background: var(--color-row-marked); }
+.scrim { background: color-mix(in srgb, var(--color-ink) 25%, transparent); }
+.seg span { border-radius: var(--radius-md); }
+.phone { border-radius: var(--radius-card); }
+button, input, select, textarea { font: inherit; }

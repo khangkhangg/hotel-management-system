@@ -86,3 +86,8 @@ jobs:
         working-directory: web
       - run: npx playwright test
         working-directory: web
+      # Specs that need a working day of data are skipped above, so they run against the demo hotel.
+      - run: npx playwright test $(grep -l HOTEL_DEMO e2e/*.spec.ts)
+        working-directory: web
+        env:
+          HOTEL_DEMO: '1'

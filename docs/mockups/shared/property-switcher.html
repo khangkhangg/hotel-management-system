@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Property switcher</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.pop{position:absolute;top:56px;left:24px;inline-size:var(--hovercard-width);max-inline-size:calc(100% - 48px);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-float);padding:var(--space-2);z-index:var(--layer-popover)}.opt{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3);border-radius:var(--radius-control)}.opt.on{background:var(--color-action-wash)}.sw{position:relative}</style></head>
+<body><div class="app"><aside class="side"><div class="brand">Sample Hotel</div><span class="role">Front desk</span>
+<nav class="nav"><a class="on" href="#"><span class="ico">&#9679;</span>Today</a><a href="#"><span class="ico">&#9638;</span>Calendar</a><a href="#"><span class="ico">&#9993;</span>Inbox</a><a href="#"><span class="ico">&#36;</span>Money</a></nav></aside>
+<div class="sw"><div class="top"><button class="btn">Sample Hotel Hanoi &#9662;</button><div class="spacer"></div><span class="muted">Viewing as</span><span class="role">Owner</span><span class="muted">Lan Vo</span></div>
+<div class="pop" role="menu"><div class="muted" style="padding:var(--space-2) var(--space-3)">Switch property</div>
+<div class="opt on"><span><b>Sample Hotel Hanoi</b><div class="muted">38 rooms</div></span><span><span class="role">Owner</span> &#10003;</span></div>
+<div class="opt"><span><b>Sample Hotel Da Nang</b><div class="muted">24 rooms</div></span><span class="role">Manager</span></div>
+<div class="opt"><span><b>Sample Villa Hoi An</b><div class="muted">9 rooms</div></span><span class="role">Front desk</span></div></div>
+<main class="main"><div class="head"><div><h1>Today</h1><p class="muted">Wednesday 25 November. Sample Hotel Hanoi.</p></div></div>
+<section class="card"><div class="cardhead"><h2>Arriving today</h2><span class="muted">3 guests</span></div><p class="muted">The switcher is open above. Your role can differ per property.</p></section></main></div></div></body></html>

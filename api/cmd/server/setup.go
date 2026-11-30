@@ -34,7 +34,7 @@ func runSetup(ctx context.Context, pool *pgxpool.Pool, args []string, baseURL st
 	org := fs.String("org", "", "organization name")
 	property := fs.String("property", "", "first property name")
 	zone := fs.String("timezone", "UTC", "property time zone, such as Asia/Ho_Chi_Minh")
-	currency := fs.String("currency", "USD", "property currency code")
+	currency := fs.String("currency", "VND", "property currency code")
 	owner := fs.String("owner-email", "", "email address of the first owner")
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("%w (flags: --org --property --timezone --currency --owner-email)", err)

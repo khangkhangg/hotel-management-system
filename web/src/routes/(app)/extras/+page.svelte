@@ -1,0 +1,444 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import DataTable from '#lib/ui/DataTable.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Section from '#lib/ui/Section.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatTile from '#lib/ui/StatTile.svelte';
+
+	type Price = { channelId: string; channelName: string; price: number | null; sold: boolean };
+	type Extra = { id: string; name: string; kind: string; unit: string; price: number; active: boolean; cost?: number; marginPct?: number; prices: Price[] };
+	type Channel = { id: string; name: string; commissionBp: number };
+	type Item = { extraId: string; quantity: number };
+	type Pkg = { id: string; name: string; channelId: string | null; channelName: string; nights: number; roomPrice: number; guestPrice: number; active: boolean; items: Item[]; effect?: { commission: number; cost: number; kept: number; without: number } };
+	type Source = { source: string; stays: number; staysWithExtras: number; ratePct: number };
+	type Overview = {
+		from: string; to: string; revenue: number; kept: number; keptPct: number; sharePct: number; lastYearRevenue: number;
+		extras: { id: string; sold: number; revenue: number; marginPct: number }[]; sources: Source[];
+		suggestions: { extraName: string; source: string; ratePct: number; bestSource: string; bestRatePct: number }[];
+	};
+
+	const kinds = ['service', 'tour', 'product'];
+	const units = ['each', 'per_night', 'per_person', 'per_person_night'];
+	const pageSize = 25;
+	const currency = $derived(session.currency);
+	const manager = $derived(session.role === 'owner' || session.role === 'manager');
+
+	let extras = $state<Extra[]>([]);
+	let packages = $state<Pkg[]>([]);
+	let channels = $state<Channel[]>([]);
+	let ov = $state<Overview | null>(null);
+	let loaded = $state(false);
+	let message = $state('');
+	let q = $state('');
+	let page = $state(0);
+
+	async function load() {
+		try {
+			message = '';
+			[extras, packages] = await Promise.all([api.get<Extra[]>('/api/extras?all=1'), api.get<Pkg[]>('/api/extras/packages')]);
+			if (manager) [ov, channels] = await Promise.all([api.get<Overview>('/api/extras/overview'), api.get<Channel[]>('/api/sales-channels')]);
+			loaded = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		load();
+	});
+
+	// Amounts read short, like "300k" and "4.4m", when the hotel prices in whole dong.
+	function short(n: number): string {
+		if (currency !== 'VND') return formatMoney(n, currency);
+		const abs = Math.abs(n);
+		if (abs >= 1e6) return `${+(n / 1e6).toFixed(2)}m`;
+		if (abs >= 1e3) return `${+(n / 1e3).toFixed(1)}k`;
+		return String(n);
+	}
+	const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+	const summary = $derived.by(() => {
+		if (!ov) return '';
+		const diff = ov.revenue - ov.lastYearRevenue;
+		const base = { from: day(ov.from), to: day(ov.to), revenue: short(ov.revenue), share: ov.sharePct, kept: short(ov.kept), keptPct: ov.keptPct, currency };
+		if (!ov.lastYearRevenue) return t('extras.sumNoLast', base);
+		const pct = Math.round((Math.abs(diff) * 100) / ov.lastYearRevenue);
+		const change = diff === 0 ? t('extras.same') : t(diff > 0 ? 'extras.up' : 'extras.down', { amount: short(Math.abs(diff)), pct });
+		return t('extras.sum', { ...base, change });
+	});
+	const focus = $derived(ov?.suggestions[0] ?? null);
+
+	const sold = $derived(new Map((ov?.extras ?? []).map((x) => [x.id, x])));
+	const shown = $derived(extras.filter((x) => x.name.toLowerCase().includes(q.trim().toLowerCase())));
+	const rows = $derived(shown.slice(page * pageSize, (page + 1) * pageSize));
+
+	function others(x: Extra): string {
+		return x.prices
+			.map((p) => (p.sold ? (p.price === null ? '' : `${p.channelName} ${short(p.price)}`) : t('extras.notOn', { name: p.channelName })))
+			.filter(Boolean)
+			.join(', ');
+	}
+
+	type Col = { id: string; label: string; value: (x: Extra) => string; priority: 'main' | 'status' | 'detail' | 'extra'; align?: 'end'; hideLabel?: boolean };
+	const columns = $derived<Col[]>([
+		{ id: 'name', label: t('extras.col.extra'), value: (x) => x.name, priority: 'main' },
+		{ id: 'price', label: t('extras.col.base'), value: (x) => short(x.price), priority: 'status', align: 'end' },
+		{ id: 'other', label: t('extras.col.other'), value: (x) => others(x) || (x.active ? '' : t('extras.off')), priority: 'detail' },
+		...(manager
+			? ([
+					{ id: 'cost', label: t('extras.col.cost'), value: (x) => short(x.cost ?? 0), priority: 'extra', align: 'end' },
+					{ id: 'margin', label: t('extras.col.margin'), value: (x) => `${x.marginPct ?? 0}%`, priority: 'extra', align: 'end' },
+					{ id: 'sold', label: t('extras.col.sold'), value: (x) => String(sold.get(x.id)?.sold ?? 0), priority: 'extra', align: 'end' },
+					{ id: 'revenue', label: t('extras.col.revenue'), value: (x) => short(sold.get(x.id)?.revenue ?? 0), priority: 'extra', align: 'end' },
+					{ id: 'actions', label: t('extras.col.actions'), value: () => '', priority: 'detail', align: 'end', hideLabel: true }
+				] as Col[])
+			: [])
+	]);
+
+	// The extra panel: one for adding, the same one for editing.
+	let panel = $state(false);
+	let editing = $state<Extra | null>(null);
+	let name = $state('');
+	let kind = $state('service');
+	let unit = $state('each');
+	let price = $state('');
+	let cost = $state('');
+	let rowsBy = $state<Record<string, { price: string; notSold: boolean }>>({});
+	let saving = $state(false);
+
+	function openExtra(x: Extra | null) {
+		editing = x;
+		message = '';
+		name = x?.name ?? '';
+		kind = x?.kind ?? 'service';
+		unit = x?.unit ?? 'each';
+		price = x ? String(x.price / minor()) : '';
+		cost = x?.cost ? String(x.cost / minor()) : '';
+		rowsBy = Object.fromEntries(channels.map((c) => {
+			const p = x?.prices.find((r) => r.channelId === c.id);
+			return [c.id, { price: p?.price ? String(p.price / minor()) : '', notSold: p ? !p.sold : false }];
+		}));
+		panel = true;
+	}
+	const minor = () => (parseMoney('1', currency) ?? 1);
+
+	const cents = $derived(parseMoney(price, currency));
+	const costCents = $derived(cost.trim() === '' ? 0 : parseMoney(cost, currency));
+	const marginPct = $derived(cents && costCents !== null ? Math.round(((cents - costCents) * 100) / cents) : null);
+	const hiddenFrom = $derived(channels.filter((c) => rowsBy[c.id]?.notSold).map((c) => c.name));
+	const canSave = $derived(!saving && cents !== null && costCents !== null && (editing !== null || name.trim() !== ''));
+
+	async function saveExtra(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		if (cents === null || costCents === null) {
+			message = t('extras.badPrice');
+			return;
+		}
+		const channelPrices = channels.map((c) => {
+			const r = rowsBy[c.id] ?? { price: '', notSold: false };
+			return { channelId: c.id, price: r.price.trim() === '' ? null : parseMoney(r.price, currency), sold: !r.notSold };
+		});
+		if (channelPrices.some((c) => c.price === null && rowsBy[c.channelId]?.price.trim())) {
+			message = t('extras.badPrice');
+			return;
+		}
+		saving = true;
+		try {
+			if (editing) await api.patch(`/api/extras/${editing.id}`, { price: cents, cost: costCents, channelPrices });
+			else await api.post('/api/extras', { name: name.trim(), kind, unit, price: cents, cost: costCents, channelPrices });
+			panel = false;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function toggle(x: Extra) {
+		message = '';
+		try {
+			await api.patch(`/api/extras/${x.id}`, { active: !x.active });
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	// The package panel.
+	let pkgPanel = $state(false);
+	let pkg = $state<Pkg | null>(null);
+	let pName = $state('');
+	let pChannel = $state('');
+	let pNights = $state('2');
+	let pRoom = $state('');
+	let pGuest = $state('');
+	let pItems = $state<Record<string, { on: boolean; qty: string }>>({});
+
+	function openPackage(p: Pkg | null) {
+		pkg = p;
+		message = '';
+		pName = p?.name ?? '';
+		pChannel = p?.channelId ?? '';
+		pNights = String(p?.nights ?? 2);
+		pRoom = p ? String(p.roomPrice / minor()) : '';
+		pGuest = p ? String(p.guestPrice / minor()) : '';
+		pItems = Object.fromEntries(extras.filter((x) => x.active).map((x) => {
+			const it = p?.items.find((i) => i.extraId === x.id);
+			return [x.id, { on: !!it, qty: String(it?.quantity ?? 1) }];
+		}));
+		pkgPanel = true;
+	}
+	const roomCents = $derived(parseMoney(pRoom, currency));
+	const guestCents = $derived(parseMoney(pGuest, currency));
+	const chosen = $derived(extras.filter((x) => pItems[x.id]?.on).map((x) => ({ x, qty: Math.max(1, Math.floor(Number(pItems[x.id].qty)) || 1) })));
+	const pCost = $derived(chosen.reduce((s, c) => s + (c.x.cost ?? 0) * c.qty, 0));
+	const pBp = $derived(channels.find((c) => c.id === pChannel)?.commissionBp ?? 0);
+	const pCommission = $derived(guestCents ? Math.round((guestCents * pBp) / 10000) : 0);
+	const pValid = $derived(pName.trim() !== '' && guestCents !== null && roomCents !== null && guestCents >= roomCents && chosen.length > 0 && Number(pNights) >= 1);
+
+	async function savePackage(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		if (!pValid) {
+			message = t('extras.packageBad');
+			return;
+		}
+		saving = true;
+		const body = { name: pName.trim(), channelId: pChannel || null, nights: Number(pNights), roomPrice: roomCents, guestPrice: guestCents, items: chosen.map((c) => ({ extraId: c.x.id, quantity: c.qty })) };
+		try {
+			if (pkg) await api.patch(`/api/extras/packages/${pkg.id}`, body);
+			else await api.post('/api/extras/packages', body);
+			pkgPanel = false;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
+	type PCol = { id: string; label: string; value: (p: Pkg) => string; priority: 'main' | 'status' | 'detail' | 'extra'; align?: 'end'; hideLabel?: boolean };
+	const pcols = $derived<PCol[]>([
+		{ id: 'name', label: t('extras.col.package'), value: (p) => p.name, priority: 'main' },
+		{ id: 'guest', label: t('extras.col.guestSees'), value: (p) => short(p.guestPrice), priority: 'status', align: 'end' },
+		{ id: 'keep', label: t('extras.col.keep'), value: (p) => (p.effect ? short(p.effect.kept) : ''), priority: 'detail', align: 'end' },
+		{ id: 'without', label: t('extras.col.without'), value: (p) => (p.effect ? t('extras.withoutLine') + ' ' + short(p.effect.without) : ''), priority: 'extra', align: 'end' },
+		{ id: 'open', label: t('extras.open'), value: () => '', priority: 'detail', align: 'end', hideLabel: true }
+	]);
+</script>
+
+<svelte:head><title>{t('extras.title')} · {t('app.name')}</title></svelte:head>
+
+<PageHeader title={t('extras.title')} note={summary || t('extras.note')}>
+	{#snippet primary()}{#if manager}<Button icon="plus" disabled={!loaded} onclick={() => openExtra(null)}>{t('extras.add')}</Button>{/if}{/snippet}
+</PageHeader>
+
+<LoadState {loaded} {message} what={t('extras.title')} onretry={load} />
+
+{#if loaded}
+	{#if ov}
+		<div class="tiles">
+			<StatTile label={t('extras.col.revenue')} value={short(ov.revenue)} note={ov.lastYearRevenue ? t(ov.revenue >= ov.lastYearRevenue ? 'extras.up' : 'extras.down', { amount: short(Math.abs(ov.revenue - ov.lastYearRevenue)), pct: Math.round((Math.abs(ov.revenue - ov.lastYearRevenue) * 100) / ov.lastYearRevenue) }) : ''} />
+			<StatTile label={t('extras.col.keep')} value={short(ov.kept)} note={`${ov.keptPct}%`} />
+		</div>
+	{/if}
+	{#if focus}
+		<div class="focus" role="status">
+			<p>{t('extras.focus', { low: focus.source, lowPct: focus.ratePct, best: focus.bestSource, bestPct: focus.bestRatePct })}</p>
+			<Button variant="quiet" href="/money/reports">{t('extras.focusAction', { extra: focus.extraName.toLowerCase(), low: focus.source })}</Button>
+		</div>
+	{/if}
+
+	<Section title={t('extras.listTitle', { n: shown.length })}>
+		{#snippet actions()}<SearchBox landmark={t('extras.search')} label={t('extras.search')} bind:value={q} onsearch={() => (page = 0)} />{/snippet}
+		{#snippet children()}
+			<DataTable label={t('extras.title')} {rows} {columns} rowKey={(x) => x.id} onopen={manager ? openExtra : undefined}>
+				{#snippet cell(x, column)}
+					{#if column.id === 'actions'}
+						<MoreMenu label={t('extras.col.actions')} items={[{ label: x.active ? t('extras.switchOff') : t('extras.switchOn'), onclick: () => toggle(x) }]} />
+					{:else}
+						{column.value(x)}
+					{/if}
+				{/snippet}
+				{#snippet empty()}
+					{#if q.trim()}
+						<EmptyState title={t('extras.noMatch', { q })} text="">
+							{#snippet action()}<Button onclick={() => (q = '')}>{t('extras.noMatchAction')}</Button>{/snippet}
+						</EmptyState>
+					{:else}
+						<EmptyState title={t('extras.empty')} text={t('extras.emptyText') + ' ' + t('extras.emptyHint')}>
+							{#snippet action()}{#if manager}<Button onclick={() => openExtra(null)}>{t('extras.emptyAction')}</Button>{/if}{/snippet}
+						</EmptyState>
+					{/if}
+				{/snippet}
+			</DataTable>
+			{#if shown.length > pageSize}
+				<nav class="pager" aria-label={t('extras.title')}>
+					<span>{t('extras.range', { from: page * pageSize + 1, to: Math.min((page + 1) * pageSize, shown.length), n: shown.length })}</span>
+					<Button variant="secondary" disabled={page === 0} onclick={() => page--}>{t('extras.prev')}</Button>
+					<Button variant="secondary" disabled={(page + 1) * pageSize >= shown.length} onclick={() => page++}>{t('extras.next')}</Button>
+				</nav>
+			{/if}
+		{/snippet}
+	</Section>
+
+	{#if packages.length || manager}
+		<Section title={t('extras.packagesTitle', { n: packages.length })}>
+			{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => openPackage(null)}>{t('extras.packageNew')}</Button>{/if}{/snippet}
+			{#snippet children()}
+				{#if packages.length}
+					<DataTable label={t('extras.packagesTitle', { n: packages.length })} rows={packages} columns={pcols} rowKey={(p) => p.id} onopen={manager ? openPackage : undefined}>
+						{#snippet cell(p, column)}
+							{#if column.id === 'open'}
+								{#if manager}<Button variant="quiet" onclick={() => openPackage(p)}>{t('extras.open')}</Button>{/if}
+							{:else}
+								{column.value(p)}
+							{/if}
+						{/snippet}
+					</DataTable>
+				{/if}
+			{/snippet}
+		</Section>
+	{/if}
+{/if}
+
+<SidePanel title={editing ? t('extras.editTitle', { name: editing.name }) : t('extras.addTitle')} bind:open={panel} dirty={name.trim() !== '' || price.trim() !== ''}>
+	{#if panel}<form id="extra-form" class="stack" onsubmit={saveExtra}>
+		{#if !editing}
+			<Field label={t('extras.name')} bind:value={name} />
+			<Select label={t('extras.kind')} options={kinds.map((k) => ({ id: k, label: t(`extras.kind.${k}`) }))} bind:value={kind} />
+			<Select label={t('extras.unit')} options={units.map((u) => ({ id: u, label: t(`extras.unit.${u}`) }))} bind:value={unit} />
+		{/if}
+		<Field label={t('extras.price')} inputmode="decimal" bind:value={price} />
+		<Field label={t('extras.cost')} inputmode="decimal" bind:value={cost} />
+		{#if marginPct !== null}<p class="muted">{t('extras.margin', { pct: marginPct })}</p>{/if}
+		{#if channels.length}
+			<h3>{t('extras.sectionSellers')}</h3>
+			<p class="muted">{t('extras.sellersNote')}</p>
+			{#each channels as c (c.id)}
+				<div class="seller">
+					<Field label={c.name} inputmode="decimal" placeholder={price} bind:value={rowsBy[c.id].price} />
+					<Checkbox label={t('extras.notSoldHere')} bind:checked={rowsBy[c.id].notSold} />
+				</div>
+			{/each}
+		{/if}
+		<h3>{t('extras.effect')}</h3>
+		<p class="muted">{t('extras.effectFolio')}{#if hiddenFrom.length} {t('extras.effectHidden', { names: hiddenFrom.join(', ') })}{/if}</p>
+		{#if message}<p class="error" role="alert">{message}</p>{/if}
+	</form>{/if}
+	{#snippet actions()}
+		{#if !editing && !canSave}<small>{t('extras.hint')}</small>{/if}
+		<Button variant="quiet" onclick={() => (panel = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="extra-form" disabled={!canSave}>{editing ? t('extras.save', { name: editing.name }) : t('extras.add')}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel wide title={pkg ? pkg.name : t('extras.packageNew')} bind:open={pkgPanel} dirty={pName.trim() !== ''}>
+	{#if pkgPanel}<form id="package-form" class="stack" onsubmit={savePackage}>
+		<Field label={t('extras.packageName')} bind:value={pName} />
+		<Select label={t('extras.packageSeller')} options={[{ id: '', label: t('extras.packageNone') }, ...channels.map((c) => ({ id: c.id, label: c.name }))]} bind:value={pChannel} />
+		<div class="two">
+			<Field label={t('extras.nights')} inputmode="numeric" bind:value={pNights} />
+			<Field label={t('extras.roomPrice')} inputmode="decimal" bind:value={pRoom} />
+		</div>
+		<h3>{t('extras.included')}</h3>
+		{#each extras.filter((x) => x.active) as x (x.id)}
+			<div class="seller">
+				<Checkbox label={x.name} bind:checked={pItems[x.id].on} />
+				{#if pItems[x.id].on}<Field label={t('extras.qty', { name: x.name })} inputmode="numeric" bind:value={pItems[x.id].qty} />{/if}
+			</div>
+		{/each}
+		<Field label={t('extras.guestPrice')} inputmode="decimal" bind:value={pGuest} />
+		<h3>{t('extras.effect')}</h3>
+		<dl class="facts">
+			<dt>{t('extras.commission', { pct: pBp / 100 })}</dt><dd>{short(pCommission)}</dd>
+			<dt>{t('extras.costs')}</dt><dd>{short(pCost)}</dd>
+			<dt>{t('extras.keepLine')}</dt><dd>{guestCents ? short(guestCents - pCommission - pCost) : ''}</dd>
+			{#if pkg?.effect}<dt>{t('extras.withoutLine')}</dt><dd>{short(pkg.effect.without)}</dd>{/if}
+		</dl>
+		{#if message}<p class="error" role="alert">{message}</p>{/if}
+	</form>{/if}
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (pkgPanel = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="package-form" disabled={saving || !pValid}>{t('extras.packageSave')}</Button>
+	{/snippet}
+</SidePanel>
+
+<style>
+	h3,
+	p,
+	dl,
+	dd {
+		margin: 0;
+	}
+	h3 {
+		font: var(--font-heading);
+	}
+	.muted {
+		color: var(--color-text-muted);
+	}
+	.error {
+		color: var(--color-status-danger-fg);
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
+		gap: var(--gap-related);
+	}
+	.focus {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		padding: var(--pad-card);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-muted);
+	}
+	.pager {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--gap-related);
+		padding-block-start: var(--space-2);
+		color: var(--color-text-muted);
+	}
+	.seller {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--gap-tight);
+	}
+	.two {
+		display: grid;
+		gap: var(--gap-related);
+	}
+	@media (min-width: 640px) {
+		.two {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--gap-tight) var(--gap-related);
+	}
+	dd {
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+	}
+</style>

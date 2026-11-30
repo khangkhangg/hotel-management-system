@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+Four design questions
+1. Value: Marta sees the full cost of 90 nights and what is due today before she pays.
+2. Friendly: One price, a plain list of what is included, 3 dates, one button.
+3. Space: One column of cards; the schedule is 4 short lines, not a table.
+4. Intuitive: The big number is the whole stay; the button carries the amount due now.
+-->
+<title>Guest: Monthly stay price</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>body{font-size:16px}
+.cap{color:var(--color-text-muted);font-size:14px;padding:12px 24px;margin:0}
+.wrap{max-inline-size:1000px;margin-inline:auto;padding:0 24px 24px;display:flex;flex-direction:column;gap:20px}
+.pair{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.desk{flex:1;min-inline-size:min(480px,100%)}.phone{max-inline-size:100%}
+.phone{font-size:16px;margin:0}
+.phone .muted,.phone .note,.phone .badge,.phone .field label,.phone .btn,.phone th,.phone td{font-size:16px}
+.btn{flex-wrap:wrap;text-align:center;min-block-size:44px;padding-block:6px;white-space:normal}
+.row.between{flex-wrap:wrap;align-items:baseline}
+.row.between>span:first-child{flex:1 1 12ch;min-inline-size:0}
+.tag{align-self:flex-start}
+.big-num{font-size:28px;font-weight:600;line-height:1.2}
+.sub{border-block-start:1px solid var(--color-divider);padding-block-start:12px}
+.mono{font-family:ui-monospace,monospace;font-weight:600}
+.cols{display:flex;flex-direction:column;gap:16px;padding:24px}
+.hd{display:flex;gap:12px;align-items:center;padding:12px 24px;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.frame{border:1px solid var(--color-border);border-radius:16px;overflow:hidden;background:var(--color-page)}
+.sp{flex:1}
+.tbl{overflow-x:auto}
+.phone .cols{padding:0}
+td,th{white-space:normal}
+td.act{white-space:nowrap}</style></head><body>
+<p class="cap">Journey G6, step 2: Your stay, price for the whole stay (All-in plan).</p>
+<div class="wrap"><div class="pair">
+<div class="desk frame"><div class="hd"><b>Sample Hotel</b><span class="sp"></span><a href="manage.html">Manage my booking</a></div><div class="cols"><div class="card"><span class="badge info tag">Monthly stay</span><h1>All-in plan, Studio</h1><p class="muted">Marta Silva, 10 Jan to 10 Apr 2027, 90 nights</p>
+<div><div class="muted">Total for the whole stay</div><div class="big-num num" style="text-align:start">$4,260.00</div><div class="note">Without the deposit. Nothing else to add.</div></div>
+<p class="muted">Nightly price for 90 nights would be $6,300.00, so you save 32%.</p></div><div class="card"><h2>Included</h2><div class="list"><div>Weekly cleaning</div><div>Wifi</div><div>Water and electricity</div></div></div><div class="card"><h2>How you pay</h2><p class="muted">3 monthly bills of $1,400.00.</p>
+<div class="list"><div class="row between"><span>10 Jan, first bill</span><span class="num">$1,400.00</span></div><div class="row between"><span>Cleaning fee, once, in the first bill</span><span class="num">$60.00</span></div><div class="row between"><span>9 Feb</span><span class="num">$1,400.00</span></div><div class="row between"><span>11 Mar</span><span class="num">$1,400.00</span></div></div></div><div class="card"><h2>Deposit</h2><div class="row between"><span>Deposit</span><span class="num">$500.00</span></div><p class="muted">Returned after move out, minus unpaid bills and damage.</p></div><div class="card"><h2>Rules</h2><dl class="kv"><dt>Notice</dt><dd>30 days to leave early.</dd><dt>Cancel</dt><dd>Free until 7 days before move in, then the first month of rent is kept.</dd></dl></div><div class="card"><h2>Pay now</h2><div class="row between"><span>First bill</span><span class="num">$1,400.00</span></div><div class="row between"><span>Cleaning fee</span><span class="num">$60.00</span></div><div class="row between"><span>Deposit</span><span class="num">$500.00</span></div><div class="row between"><span><b>Pay now</b></span><span class="num"><b>$1,960.00</b></span></div><button class="btn primary big block">Pay now $1,960.00</button></div></div></div>
+<div class="phone"><div class="top"><b>Sample Hotel</b></div><div class="main"><div class="cols"><div class="card"><span class="badge info tag">Monthly stay</span><h1>All-in plan, Studio</h1><p class="muted">Marta Silva, 10 Jan to 10 Apr 2027, 90 nights</p>
+<div><div class="muted">Total for the whole stay</div><div class="big-num num" style="text-align:start">$4,260.00</div><div class="note">Without the deposit. Nothing else to add.</div></div>
+<p class="muted">Nightly price for 90 nights would be $6,300.00, so you save 32%.</p></div><div class="card"><h2>Included</h2><div class="list"><div>Weekly cleaning</div><div>Wifi</div><div>Water and electricity</div></div></div><div class="card"><h2>How you pay</h2><p class="muted">3 monthly bills of $1,400.00.</p>
+<div class="list"><div class="row between"><span>10 Jan, first bill</span><span class="num">$1,400.00</span></div><div class="row between"><span>Cleaning fee, once, in the first bill</span><span class="num">$60.00</span></div><div class="row between"><span>9 Feb</span><span class="num">$1,400.00</span></div><div class="row between"><span>11 Mar</span><span class="num">$1,400.00</span></div></div></div><div class="card"><h2>Deposit</h2><div class="row between"><span>Deposit</span><span class="num">$500.00</span></div><p class="muted">Returned after move out, minus unpaid bills and damage.</p></div><div class="card"><h2>Rules</h2><dl class="kv"><dt>Notice</dt><dd>30 days to leave early.</dd><dt>Cancel</dt><dd>Free until 7 days before move in, then the first month of rent is kept.</dd></dl></div><div class="card"><h2>Pay now</h2><div class="row between"><span>First bill</span><span class="num">$1,400.00</span></div><div class="row between"><span>Cleaning fee</span><span class="num">$60.00</span></div><div class="row between"><span>Deposit</span><span class="num">$500.00</span></div><div class="row between"><span><b>Pay now</b></span><span class="num"><b>$1,960.00</b></span></div><button class="btn primary big block">Pay now $1,960.00</button></div></div></div></div>
+</div></div>
+</body></html>

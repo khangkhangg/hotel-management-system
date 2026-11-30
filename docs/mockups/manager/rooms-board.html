@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager: Rooms board</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4);align-items:start}
+.col{background:var(--color-surface-muted);border-radius:var(--radius-card);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2)}
+.rcard{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-control);padding:var(--space-3);display:flex;gap:var(--space-3);align-items:center}
+.rcard .grow{flex:1;display:flex;flex-direction:column;gap:var(--space-1)}
+.handle{color:var(--color-text-muted);cursor:grab;font-size:var(--font-size-md)}
+.pinned{border-color:var(--color-status-warning-border);background:var(--color-status-warning-bg)}
+.rcard select{min-height:var(--control-height-compact);inline-size:auto}
+</style></head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav">
+<a href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a href="week.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+<a class="on" href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a>
+<a href="money-close.html"><span class="ico">&#36;</span>Money</a>
+</nav>
+</aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel</span></div>
+<main class="main">
+<div class="head"><div><h1>Rooms board</h1><p class="muted">Wednesday 25 November 2026. Journeys M3, M5.</p></div><a class="btn" href="maintenance.html">Maintenance tab</a></div>
+
+<section class="card">
+<div class="cardhead"><h2>Not ready for an arrival (1)</h2><span class="muted">Pinned on top</span></div>
+<div class="rcard pinned"><span class="handle">&#8942;&#8942;</span>
+<div class="grow"><b>101 Deluxe</b><span class="muted">Dirty, Ana Reyes arrives 14:00</span></div>
+<label class="field"><span class="muted">Assign to</span><select class="input"><option>Tuan</option><option>Mai</option><option selected>Not assigned</option></select></label>
+<button class="btn primary">Assign</button></div>
+</section>
+
+<div class="cols">
+<div class="col"><h3>Tuan</h3>
+<div class="rcard"><span class="handle">&#8942;&#8942;</span><div class="grow"><b>103 Deluxe</b><span class="muted">Dirty, no arrival</span></div><span class="badge warn">Dirty</span></div>
+<div class="rcard"><span class="handle">&#8942;&#8942;</span><div class="grow"><b>202 Suite</b><span class="muted">Leaving 11:00</span></div><span class="badge info">Cleaning</span></div>
+</div>
+<div class="col"><h3>Mai</h3>
+<p class="note">Cover a gap: Mai is off from 14:00. Drag her rooms to Tuan.</p>
+<div class="rcard"><span class="handle">&#8942;&#8942;</span><div class="grow"><b>104 Deluxe</b><span class="muted">Arrival 16:00</span></div><span class="badge ok">Ready</span></div>
+</div>
+<div class="col"><h3>Unassigned</h3>
+<div class="rcard"><span class="handle">&#8942;&#8942;</span><div class="grow"><b>102 Deluxe</b><span class="muted">Arrival 14:30</span></div><span class="badge ok">Ready</span></div>
+<div class="rcard"><span class="handle">&#8942;&#8942;</span><div class="grow"><b>201 Suite</b><span class="muted">Leaving 12:00</span></div><span class="badge">Occupied</span></div>
+</div>
+</div>
+</main>
+</div>
+</div>
+</body></html>

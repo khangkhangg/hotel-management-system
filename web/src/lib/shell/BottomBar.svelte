@@ -1,26 +1,81 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { NavItem } from '#lib/nav.ts';
+	import { currentHref, type NavItem } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { session } from '#lib/session.svelte.ts';
+	import { roleLabels, roles, type Role } from '#lib/nav.ts';
+	import Select from '#lib/ui/Select.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import { shortcutState } from './shortcuts.svelte.ts';
 
-	let { items }: { items: NavItem[] } = $props();
+	let { items, more = [], user = '', role = '', moreLabel = '', onsignout, counts = {} }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; moreLabel?: string; onsignout?: () => void; counts?: Record<string, { text: string; danger?: boolean }> } = $props();
+	let open = $state(false);
+	const views = $derived([{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))]);
+	const phoneCount = (id: string) => counts[id] && (Number(counts[id].text) > 9 ? '9+' : counts[id].text);
+	let button: HTMLButtonElement;
+	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
+	$effect(() => {
+		page.url.pathname;
+		open = false;
+	});
 
-	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname === href || page.url.pathname.startsWith(href + '/'));
+	const active = $derived(currentHref(page.url.pathname, [...items, ...more.flatMap((g) => g.items)].map((i) => i.href)));
+	const current = (href: string) => href === active;
+
+	function escape(event: KeyboardEvent) {
+		if (!open || event.key !== 'Escape') return;
+		open = false;
+		button.focus();
+	}
 </script>
 
+<svelte:window onkeydown={escape} />
+
 <nav class="bottom" aria-label={t('nav.bottom')}>
-	<ul style="--count: {items.length}">
+	<ul style="--count: {items.length + (more.length || user ? 1 : 0)}">
 		{#each items as item (item.id)}
 			<li>
 				<a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
 					<Icon name={item.icon} />
 					<span>{item.label}</span>
+					{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{phoneCount(item.id)}</span>{/if}
 				</a>
 			</li>
 		{/each}
+		{#if more.length || user}
+			<li>
+				<button bind:this={button} type="button" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onclick={() => (open = !open)}>
+					<Icon name="list" />
+					<span>{moreLabel || t('nav.more')}</span>
+				</button>
+			</li>
+		{/if}
 	</ul>
 </nav>
+{#if open}
+	<button type="button" class="backdrop" aria-label={t('nav.close')} onclick={() => (open = false)}></button>
+	<div class="sheet" role="dialog" aria-label={moreLabel || t('nav.more')}>
+			<p class="by">{t('shell.byOperator')}</p>
+		{#if user && onsignout}
+			<div class="account">
+				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
+				{#if session.role === 'owner'}<Select label={t('shell.viewAs')} options={views} value={session.viewingAs ?? ''} onchange={(id) => void session.setViewAs(id as Role | '')} />{/if}
+				<p class="who"><span>{t('shell.language')}</span> <span>{t('shell.languageName')}</span></p>
+				<Button variant="quiet" block onclick={() => ((open = false), (shortcutState.help = true))}>{t('shell.help')}</Button>
+				<Button variant="quiet" block onclick={onsignout}>{t('shell.signOut')}</Button>
+			</div>
+		{/if}
+		{#each more as group (group.id)}
+			<h2>{group.label}</h2>
+			<ul>
+				{#each group.items as item (item.id)}
+					<li><a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></a></li>
+				{/each}
+			</ul>
+		{/each}
+	</div>
+{/if}
 
 <style>
 	.bottom {
@@ -45,25 +100,101 @@
 		display: grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 	}
-	a {
+	a,
+	button:not(.backdrop) {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-1);
-		min-block-size: var(--topbar-height);
+		min-block-size: var(--bottom-bar-height);
 		padding-inline: var(--space-1);
 		color: var(--color-text-subtle);
 		font: var(--font-caption);
 		text-decoration: none;
 		text-align: center;
 	}
-	a[aria-current='page'] {
+	[aria-current='page'] {
 		color: var(--color-action-ink);
 		background: var(--color-action-wash);
 	}
-	a:focus-visible {
+	a:focus-visible,
+	button:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: calc(-1 * var(--border-width-strong));
+	}
+	button:not(.backdrop) {
+		inline-size: 100%;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+	.backdrop {
+		position: fixed;
+		inset: 0 0 calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+		z-index: var(--layer-sticky);
+		border: 0;
+		background: var(--color-ink);
+		opacity: 0.3;
+	}
+	.sheet {
+		position: fixed;
+		inset-inline: 0;
+		inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+		z-index: var(--layer-sticky);
+		max-block-size: 70dvh;
+		overflow-y: auto;
+		padding: var(--space-3);
+		background: var(--color-surface);
+		border-block-start: var(--border-width) solid var(--color-border);
+		box-shadow: var(--shadow-float);
+	}
+	.by {
+		margin: 0;
+		color: var(--color-text-subtle);
+		font: var(--font-caption);
+	}
+	.account {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-tight);
+		padding-block-end: var(--gap-group);
+		margin-block-end: var(--gap-group);
+		border-block-end: var(--border-width) solid var(--color-divider);
+	}
+	.who {
+		display: flex;
+		justify-content: space-between;
+		margin: 0;
+		padding-inline: var(--space-2);
+		font: var(--font-body);
+	}
+	.count {
+		font: var(--font-caption);
+		color: var(--color-action-ink);
+	}
+	.count.danger {
+		color: var(--color-status-danger-fg);
+	}
+	.sheet h2 {
+		margin: var(--space-2) 0;
+		font: var(--font-label);
+		color: var(--color-text-subtle);
+	}
+	.sheet ul {
+		display: block;
+	}
+	.sheet a {
+		flex-direction: row;
+		justify-content: flex-start;
+		min-block-size: var(--control-height);
+		padding-inline: var(--space-2);
+		font: var(--font-body);
+	}
+	@media (min-width: 640px) {
+		.backdrop,
+		.sheet {
+			display: none;
+		}
 	}
 </style>

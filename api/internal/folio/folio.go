@@ -1,0 +1,538 @@
+// Package folio holds what a guest owes and has paid: lines, tax, payments recorded by hand, and refunds (spec 06).
+package folio
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/access"
+	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
+)
+
+var (
+	ErrNotFound       = errors.New("folio: not found")
+	ErrBad            = errors.New("folio: bad input")
+	ErrRefundTooLarge = errors.New("folio: a refund cannot exceed what is left of the payment")
+	ErrAlreadyDecided = errors.New("folio: the refund was already decided")
+	ErrNotYours       = errors.New("folio: only the person who asked can withdraw a refund request")
+)
+
+// DefaultFrontDeskRefundLimit is what a front desk user may refund without approval until the owner sets another amount.
+const DefaultFrontDeskRefundLimit int64 = 5000
+
+type taxRule struct {
+	name      string
+	p100      int64 // the percent in hundredths, so 10 percent is 1000
+	inclusive bool
+}
+
+// Ensure returns the reservation's folio, creating it if needed, with its automatic lines up to date.
+func Ensure(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uuid.UUID, now time.Time) (folioID uuid.UUID, currency string, err error) {
+	if err = tx.QueryRow(ctx, `select currency from reservation where id = $1 and property_id = $2`, reservationID, propertyID).Scan(&currency); err != nil {
+		return uuid.Nil, "", ErrNotFound
+	}
+	id := ids.New()
+	if _, err = tx.Exec(ctx, `insert into folio (id, organization_id, property_id, reservation_id, currency, created_at) values ($1, $2, $3, $4, $5, $6) on conflict (reservation_id) do nothing`,
+		id, orgID, propertyID, reservationID, currency, now); err != nil {
+		return
+	}
+	if err = tx.QueryRow(ctx, `select id from folio where reservation_id = $1`, reservationID).Scan(&folioID); err != nil {
+		return
+	}
+	return folioID, currency, sync(ctx, tx, orgID, propertyID, folioID, reservationID, now)
+}
+
+// sync rebuilds the automatic room and tax lines from the reservation's nights. Lines people added stay as they are.
+func sync(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservationID uuid.UUID, now time.Time) error {
+	// Two screens asking at once would each delete nothing and each add the nights, so the second waits for the first.
+	if _, err := tx.Exec(ctx, `select 1 from folio where id = $1 for update`, folioID); err != nil {
+		return err
+	}
+	var status string
+	var cancelledAt *time.Time
+	if err := tx.QueryRow(ctx, `select status, cancelled_at from reservation where id = $1`, reservationID).Scan(&status, &cancelledAt); err != nil {
+		return err
+	}
+	if status == "checked_out" {
+		// What a guest owed at checkout does not change when a tax rule is added later.
+		var built int
+		if err := tx.QueryRow(ctx, `select count(*) from folio_line where folio_id = $1 and auto`, folioID).Scan(&built); err != nil {
+			return err
+		}
+		if built > 0 {
+			return nil
+		}
+	}
+	// shortcut: cancelling drops an issued month's lines too, the long stay cancel rule (slice 9) replaces this.
+	drop := func() error {
+		_, err := tx.Exec(ctx, `delete from folio_line where folio_id = $1 and auto`, folioID)
+		return err
+	}
+	if status == "cancelled" || status == "no_show" {
+		if err := drop(); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update billing_period set status = 'void' where reservation_id = $1 and status <> 'issued'`, reservationID); err != nil {
+			return err
+		}
+		return penaltyLines(ctx, tx, orgID, folioID, reservationID, status, cancelledAt, now)
+	}
+	rows, err := tx.Query(ctx, `select name, (percent * 100)::bigint, inclusive from tax_rule where property_id = $1 and applies_to in ('all', 'room') order by name`, propertyID)
+	if err != nil {
+		return err
+	}
+	var rules []taxRule
+	var inclusiveP100 int64
+	for rows.Next() {
+		var r taxRule
+		if err := rows.Scan(&r.name, &r.p100, &r.inclusive); err != nil {
+			rows.Close()
+			return err
+		}
+		if r.inclusive {
+			inclusiveP100 += r.p100
+		}
+		rules = append(rules, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	long, longNights, err := loadLong(ctx, tx, propertyID, reservationID, rules)
+	if err != nil {
+		return err
+	}
+	if long != nil {
+		return syncLong(ctx, tx, orgID, folioID, reservationID, long, longNights, now)
+	}
+	if err := drop(); err != nil {
+		return err
+	}
+
+	nights, err := tx.Query(ctx,
+		`select n.date, n.price, t.name from reservation_night n
+		 join reservation_room rr on rr.id = n.reservation_room_id join room_type t on t.id = rr.room_type_id
+		 where rr.reservation_id = $1 order by n.date, rr.id`, reservationID)
+	if err != nil {
+		return err
+	}
+	type night struct {
+		date  time.Time
+		price int64
+		name  string
+	}
+	var list []night
+	for nights.Next() {
+		var n night
+		if err := nights.Scan(&n.date, &n.price, &n.name); err != nil {
+			nights.Close()
+			return err
+		}
+		list = append(list, n)
+	}
+	nights.Close()
+	if err := nights.Err(); err != nil {
+		return err
+	}
+	var roomTotal int64
+	for _, n := range list {
+		included := int64(0)
+		if inclusiveP100 > 0 {
+			net := (n.price*10000*2 + (10000 + inclusiveP100)) / (2 * (10000 + inclusiveP100)) // price without tax, rounded
+			included = n.price - net
+		}
+		if _, err := tx.Exec(ctx,
+			`insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, tax_included, auto, night, created_at) values ($1, $2, $3, 'room', $4, $5, $6, true, $7, $8)`,
+			ids.New(), orgID, folioID, fmt.Sprintf("%s, night of %s", n.name, n.date.Format("2006-01-02")), n.price, included, n.date, now); err != nil {
+			return err
+		}
+		roomTotal += n.price - included
+	}
+	for _, r := range rules {
+		if r.inclusive || roomTotal == 0 {
+			continue
+		}
+		amount := (roomTotal*r.p100*2 + 10000) / 20000 // rounded to the nearest unit
+		if _, err := tx.Exec(ctx,
+			`insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at) values ($1, $2, $3, 'tax', $4, $5, true, $6)`,
+			ids.New(), orgID, folioID, fmt.Sprintf("%s %s%%", r.name, trimPercent(r.p100)), amount, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func trimPercent(p100 int64) string {
+	s := fmt.Sprintf("%d.%02d", p100/100, p100%100)
+	return strings.TrimSuffix(strings.TrimSuffix(s, "0"), ".0")
+}
+
+// AddLine adds an extra charge or an adjustment (which may be a discount) to a folio.
+func AddLine(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, kind, description string, quantity int, unitPrice int64, now time.Time) (uuid.UUID, error) {
+	description = strings.TrimSpace(description)
+	if (kind != "extra" && kind != "adjustment") || description == "" || len(description) > 200 || quantity < 1 || quantity > 1000 || unitPrice == 0 || unitPrice > 1e11 || unitPrice < -1e11 || (kind == "extra" && unitPrice < 0) {
+		return uuid.Nil, ErrBad
+	}
+	var one int
+	if err := tx.QueryRow(ctx, `select 1 from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&one); err != nil {
+		return uuid.Nil, ErrNotFound
+	}
+	id := ids.New()
+	var poster any = by
+	if by == uuid.Nil { // a guest booking on the website has no user
+		poster = nil
+	}
+	if _, err := tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, quantity, unit_price, posted_by, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		id, orgID, folioID, kind, description, quantity, unitPrice, poster, now); err != nil {
+		return uuid.Nil, err
+	}
+	entry := audit.Entry{Action: "folio.line_added", TargetType: "folio", TargetID: folioID, TargetLabel: description,
+		After: map[string]any{"kind": kind, "quantity": quantity, "unitPrice": unitPrice}}
+	if by == uuid.Nil {
+		return id, audit.RecordSystem(ctx, tx, orgID, "website", entry)
+	}
+	return id, audit.Record(ctx, tx, entry)
+}
+
+var methods = map[string]bool{"cash": true, "card_terminal": true, "bank_transfer": true, "other": true}
+
+// AddPayment records money taken by hand at the desk.
+func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
+	return addPayment(ctx, tx, orgID, propertyID, folioID, by, "stay", method, amount, note, now)
+}
+
+func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, purpose, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
+	if !methods[method] || amount < 1 || len(note) > 500 {
+		return uuid.Nil, ErrBad
+	}
+	var one int
+	if err := tx.QueryRow(ctx, `select 1 from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&one); err != nil {
+		return uuid.Nil, ErrNotFound
+	}
+	if closed, err := dayClosed(ctx, tx, propertyID, now); err != nil {
+		return uuid.Nil, err
+	} else if closed {
+		return uuid.Nil, ErrDayClosed
+	}
+	id := ids.New()
+	if _, err := tx.Exec(ctx, `insert into payment(id, organization_id, folio_id, method, amount, note, taken_by, created_at, purpose) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		id, orgID, folioID, method, amount, strings.TrimSpace(note), by, now, purpose); err != nil {
+		return uuid.Nil, err
+	}
+	if method == "bank_transfer" {
+		if _, err := tx.Exec(ctx, `update expected_transfer set status = 'matched', payment_id = $1 where status = 'waiting' and reservation_id = (select reservation_id from folio where id = $2) and position(upper(reference) in upper($3)) > 0`, id, folioID, note); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: method,
+		After: map[string]any{"paymentId": id, "method": method, "amount": amount, "purpose": purpose}})
+}
+
+// RefundLimit is how much the role may refund without approval at the property.
+func RefundLimit(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, role access.Role) (int64, error) {
+	if access.Can(role, access.RefundsApprove) {
+		return 1<<62 - 1, nil
+	}
+	var amount int64
+	err := tx.QueryRow(ctx, `select amount from refund_limit where property_id = $1 and role = $2`, propertyID, string(role)).Scan(&amount)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return DefaultFrontDeskRefundLimit, nil
+	}
+	return amount, err
+}
+
+// Refund asks to give money back on a payment. It is done at once when the person may approve it or it is within
+// their limit; otherwise it waits for a manager or owner. A waiting refund already holds its share of the payment.
+func Refund(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by uuid.UUID, role access.Role, amount int64, reason string, now time.Time) (id uuid.UUID, status string, err error) {
+	return RefundVia(ctx, tx, orgID, propertyID, paymentID, by, role, amount, reason, now, nil)
+}
+
+// Pay sends a refund to the card provider. The key makes a repeat of the same request safe.
+type Pay func(ctx context.Context, providerRef string, amount int64, key string) error
+
+// ErrProviderRefused means the card provider did not give the money back, so nothing was recorded.
+var ErrProviderRefused = errors.New("folio: the card provider did not refund")
+
+// payOut sends the money back through the provider when the payment was made by card. Other payments need nothing.
+func payOut(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID, amount int64, key string, pay Pay) error {
+	var ref *string
+	if err := tx.QueryRow(ctx, `select provider_ref from payment where id = $1`, paymentID).Scan(&ref); err != nil {
+		return err
+	}
+	if ref == nil {
+		return nil
+	}
+	if pay == nil {
+		return ErrProviderRefused
+	}
+	if err := pay(ctx, *ref, amount, key); err != nil {
+		return fmt.Errorf("%w: %v", ErrProviderRefused, err)
+	}
+	return nil
+}
+
+// RefundVia is Refund for a server that has a card provider. A refund that is done at once goes to the provider first.
+func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by uuid.UUID, role access.Role, amount int64, reason string, now time.Time, pay Pay) (id uuid.UUID, status string, err error) {
+	reason = strings.TrimSpace(reason)
+	if amount < 1 || reason == "" || len(reason) > 500 {
+		return uuid.Nil, "", ErrBad
+	}
+	// Lock the payment first and count its refunds in a second statement. In one statement the count would use the
+	// snapshot taken before the lock, and two refunds sent at once would not see each other.
+	var paid, taken int64
+	var method, purpose string
+	var folioID, reservationID uuid.UUID
+	if err = tx.QueryRow(ctx, `select p.amount, p.method, p.purpose, f.id, f.reservation_id from payment p join folio f on f.id = p.folio_id where p.id = $1 and f.property_id = $2 for update of p`, paymentID, propertyID).
+		Scan(&paid, &method, &purpose, &folioID, &reservationID); err != nil {
+		return uuid.Nil, "", ErrNotFound
+	}
+	// An applied deposit moved no money, so there is none to give back.
+	if method == "deposit" {
+		return uuid.Nil, "", ErrBad
+	}
+	if err = tx.QueryRow(ctx, `select coalesce(sum(amount), 0) from refund where payment_id = $1 and status in ('done', 'pending')`, paymentID).Scan(&taken); err != nil {
+		return uuid.Nil, "", err
+	}
+	room, given := paid-taken, taken
+	if purpose == "deposit" {
+		if _, err = tx.Exec(ctx, `select 1 from folio where id = $1 for update`, folioID); err != nil {
+			return uuid.Nil, "", err
+		}
+		held, err := longstay.Held(ctx, tx, reservationID)
+		if err != nil {
+			return uuid.Nil, "", err
+		}
+		room = min(room, held)
+		// The limit covers the whole deposit, so several deposit payments do not get around it.
+		if err = tx.QueryRow(ctx, `select coalesce(sum(r.amount), 0) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'deposit' and r.status in ('done', 'pending')`, folioID).Scan(&given); err != nil {
+			return uuid.Nil, "", err
+		}
+	}
+	if amount > room {
+		return uuid.Nil, "", ErrRefundTooLarge
+	}
+	limit, err := RefundLimit(ctx, tx, propertyID, role)
+	if err != nil {
+		return uuid.Nil, "", err
+	}
+	status = "pending"
+	// The limit covers what this payment has already given back, so splitting a refund does not get around it.
+	if given+amount <= limit {
+		status = "done"
+	}
+	id = ids.New()
+	if status == "done" {
+		if err = payOut(ctx, tx, paymentID, amount, fmt.Sprintf("refund-%s-%d-%d", paymentID, taken, amount), pay); err != nil {
+			return uuid.Nil, "", err
+		}
+	}
+	var decided *time.Time
+	var approver *uuid.UUID
+	if status == "done" {
+		decided, approver = &now, &by
+	}
+	if _, err = tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, requested_by, approved_by, created_at, decided_at, method) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, (select method from payment where id = $3))`,
+		id, orgID, paymentID, amount, reason, status, by, approver, now, decided); err != nil {
+		return uuid.Nil, "", err
+	}
+	if purpose == "deposit" {
+		if err = entry(ctx, tx, orgID, reservationID, "refund", amount, paymentID, id, reason, by, now); err != nil {
+			return uuid.Nil, "", err
+		}
+	}
+	if status == "done" {
+		if err = refreshPayment(ctx, tx, paymentID); err != nil {
+			return uuid.Nil, "", err
+		}
+	}
+	return id, status, audit.Record(ctx, tx, audit.Entry{Action: "refund." + status, TargetType: "payment", TargetID: paymentID, Reason: reason,
+		After: map[string]any{"refundId": id, "amount": amount, "status": status}})
+}
+
+// Decide approves or rejects a waiting refund. Only people with refund approval rights call it.
+func Decide(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, approve bool, now time.Time) error {
+	return DecideVia(ctx, tx, propertyID, refundID, by, approve, now, nil)
+}
+
+// DecideVia is Decide for a server that has a card provider. An approved card refund goes to the provider first,
+// and if the provider refuses it stays waiting.
+func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, approve bool, now time.Time, pay Pay) error {
+	var status string
+	var paymentID uuid.UUID
+	var amount int64
+	if err := tx.QueryRow(ctx,
+		`select r.status, r.payment_id, r.amount from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id
+		 where r.id = $1 and f.property_id = $2 for update of r`, refundID, propertyID).Scan(&status, &paymentID, &amount); err != nil {
+		return ErrNotFound
+	}
+	if status != "pending" {
+		return ErrAlreadyDecided
+	}
+	if approve {
+		if err := payOut(ctx, tx, paymentID, amount, "refund-"+refundID.String(), pay); err != nil {
+			return err
+		}
+	}
+	next := "rejected"
+	if approve {
+		next = "done"
+	}
+	if _, err := tx.Exec(ctx, `update refund set status = $2, approved_by = $3, decided_at = $4 where id = $1`, refundID, next, by, now); err != nil {
+		return err
+	}
+	if approve {
+		if err := refreshPayment(ctx, tx, paymentID); err != nil {
+			return err
+		}
+	}
+	action := "refund.rejected"
+	if approve {
+		action = "refund.approved"
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: action, TargetType: "payment", TargetID: paymentID, After: map[string]any{"refundId": refundID, "amount": amount}})
+}
+
+// Withdraw takes back a refund request that is still waiting. Only the person who asked can, and a refund that
+// was decided (money moved or refused) cannot be taken back. The request is closed as withdrawn, so its share is free again.
+func Withdraw(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, now time.Time) error {
+	var status string
+	var paymentID uuid.UUID
+	var amount int64
+	var requester *uuid.UUID
+	if err := tx.QueryRow(ctx,
+		`select r.status, r.payment_id, r.amount, r.requested_by from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id
+		 where r.id = $1 and f.property_id = $2 for update of r`, refundID, propertyID).Scan(&status, &paymentID, &amount, &requester); err != nil {
+		return ErrNotFound
+	}
+	if status != "pending" {
+		return ErrAlreadyDecided
+	}
+	if requester == nil || *requester != by {
+		return ErrNotYours
+	}
+	if _, err := tx.Exec(ctx, `update refund set status = 'withdrawn', decided_at = $2 where id = $1`, refundID, now); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: "refund.withdrawn", TargetType: "payment", TargetID: paymentID, After: map[string]any{"refundId": refundID, "amount": amount}})
+}
+
+// RefreshPayment recomputes a payment's status from its refunds.
+func RefreshPayment(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID) error {
+	return refreshPayment(ctx, tx, paymentID)
+}
+
+func refreshPayment(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID) error {
+	_, err := tx.Exec(ctx,
+		`update payment p set status = case
+		   when coalesce((select sum(amount) from refund where payment_id = p.id and status = 'done'), 0) = 0 then 'paid'
+		   when coalesce((select sum(amount) from refund where payment_id = p.id and status = 'done'), 0) >= p.amount then 'refunded'
+		   else 'partly_refunded' end where p.id = $1`, paymentID)
+	return err
+}
+
+// Balance is what the guest still owes on a reservation: lines minus payments plus refunds that are done.
+func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uuid.UUID, now time.Time) (balance int64, currency string, err error) {
+	id, currency, err := Ensure(ctx, tx, orgID, propertyID, reservationID, now)
+	if err != nil {
+		return 0, "", err
+	}
+	err = tx.QueryRow(ctx,
+		`select coalesce((select sum(quantity * unit_price) from folio_line where folio_id = $1), 0)
+		      - coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
+		      + coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`, id).Scan(&balance)
+	return balance, currency, err
+}
+
+// penaltyLines gives a cancelled or no-show booking the fee its rate plan asks for, and nothing else. A cancellation
+// before the plan's free-cancellation deadline costs nothing; a no-show and a non-refundable plan always count as late.
+func cancelFee(ctx context.Context, tx pgx.Tx, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) (int64, string, error) {
+	if status == "cancelled" {
+		// shortcut: known site names only, read the sales channel's kind when a hotel adds its own booking site
+		var site bool
+		if err := tx.QueryRow(ctx, `select lower(regexp_replace(source_channel, '[^a-zA-Z0-9]+', '_', 'g')) in ('booking_com', 'agoda', 'expedia', 'google')
+			from reservation where id = $1`, reservationID).Scan(&site); err != nil || site {
+			return 0, "", err
+		}
+	}
+	rows, err := tx.Query(ctx,
+		`select p.late_cancel_penalty, coalesce(p.late_cancel_percent, 0), p.free_cancel_until_days, coalesce(to_char(p.free_cancel_until_time, 'HH24:MI'), '00:00'), lower(rr.stay),
+		        coalesce((select price from reservation_night where reservation_room_id = rr.id order by date limit 1), 0),
+		        coalesce((select sum(price) from reservation_night where reservation_room_id = rr.id), 0)
+		 from reservation_room rr join rate_plan p on p.id = rr.rate_plan_id where rr.reservation_id = $1 order by rr.id`, reservationID)
+	if err != nil {
+		return 0, "", err
+	}
+	type fee struct {
+		penalty       string
+		percent       int64
+		days          *int
+		at            string
+		arrival       time.Time
+		first, nights int64
+	}
+	var fees []fee
+	for rows.Next() {
+		var f fee
+		if err := rows.Scan(&f.penalty, &f.percent, &f.days, &f.at, &f.arrival, &f.first, &f.nights); err != nil {
+			rows.Close()
+			return 0, "", err
+		}
+		fees = append(fees, f)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, "", err
+	}
+	when := now
+	if cancelledAt != nil {
+		when = *cancelledAt
+	}
+	var total int64
+	for _, f := range fees {
+		late := status == "no_show" || f.days == nil
+		if !late {
+			clock, _ := time.Parse("15:04", f.at)
+			deadline := f.arrival.AddDate(0, 0, -*f.days).Add(time.Duration(clock.Hour())*time.Hour + time.Duration(clock.Minute())*time.Minute)
+			late = when.After(deadline)
+		}
+		if !late {
+			continue
+		}
+		switch f.penalty {
+		case "first_night":
+			total += f.first
+		case "percent":
+			total += (f.nights*f.percent*2 + 100) / 200
+		case "full":
+			total += f.nights
+		}
+	}
+	if total == 0 {
+		return 0, "", nil
+	}
+	what := "Late cancellation fee"
+	if status == "no_show" {
+		what = "No-show fee"
+	}
+	return total, what, nil
+}
+
+// penaltyLines writes the cancellation or no-show fee onto the folio as one automatic adjustment.
+func penaltyLines(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID uuid.UUID, status string, cancelledAt *time.Time, now time.Time) error {
+	total, what, err := cancelFee(ctx, tx, reservationID, status, cancelledAt, now)
+	if err != nil || total == 0 {
+		return err
+	}
+	_, err = tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at) values ($1, $2, $3, 'adjustment', $4, $5, true, $6)`,
+		ids.New(), orgID, folioID, what, total, now)
+	return err
+}

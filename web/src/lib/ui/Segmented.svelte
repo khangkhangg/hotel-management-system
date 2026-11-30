@@ -3,7 +3,7 @@
 	type Props = { options: Option[]; value?: string; onchange?: (id: string) => void };
 	let { options, value = $bindable(), onchange }: Props = $props();
 
-	const index = $derived(Math.max(0, options.findIndex((o) => o.id === value)));
+	const index = $derived(options.findIndex((o) => o.id === value));
 
 	function pick(id: string) {
 		value = id;
@@ -11,7 +11,7 @@
 	}
 </script>
 
-<div class="segmented" style="--count: {options.length}; --index: {index}">
+<div class="segmented" class:none={index < 0} style="--count: {options.length}; --index: {index}">
 	<span class="thumb"></span>
 	{#each options as option (option.id)}
 		<button type="button" aria-pressed={option.id === value} onclick={() => pick(option.id)}>{option.label}</button>
@@ -24,34 +24,43 @@
 		display: inline-grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 		box-sizing: border-box;
-		block-size: var(--control-height);
+		min-block-size: var(--control-height);
 		padding: var(--space-1);
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
 	}
+	.none .thumb {
+		display: none;
+	}
+
 	.thumb {
 		position: absolute;
 		inset-block: var(--space-1);
 		inset-inline-start: var(--space-1);
 		inline-size: calc((100% - 2 * var(--space-1)) / var(--count));
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		box-shadow: var(--shadow-thumb);
-		transform: translateX(calc(var(--index) * 100%));
+		transform: translateX(calc(max(var(--index), 0) * 100%));
 		transition: transform var(--duration-screen) var(--ease-standard);
 	}
 	button {
 		position: relative;
-		block-size: var(--control-height-compact);
-		padding-inline: var(--pad-control-x);
+		min-block-size: var(--control-height-compact);
+		padding-inline: var(--space-1);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
 		border: 0;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
 		background: transparent;
 		color: var(--color-text-muted);
 		font: var(--font-label);
 		font-size: var(--font-size-sm);
 		line-height: var(--line-height-sm);
-		white-space: nowrap;
+		/* Words wrap inside a choice, so five choices still fit a phone and none runs into the next. */
+		overflow-wrap: break-word;
 		cursor: pointer;
 		transition: color var(--duration-fast) var(--ease-out);
 	}
@@ -61,5 +70,14 @@
 	button:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: calc(-1 * var(--border-width-strong));
+	}
+	/* Design system, Screen sizes: controls are 44px on phones and tablets, so a thumb can hit each segment. */
+	@media not all and (min-width: 1024px) {
+		.segmented {
+			min-block-size: calc(var(--control-height) + var(--space-1) * 2);
+		}
+		button {
+			min-block-size: var(--control-height);
+		}
 	}
 </style>

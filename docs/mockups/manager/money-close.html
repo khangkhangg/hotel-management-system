@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager: Money, end of day</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>textarea.input{min-height:5rem;font:inherit}.diff{background:var(--color-status-warning-bg);color:var(--color-status-warning-fg);font-weight:600}</style></head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav">
+<a href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a href="week.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+<a href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a>
+<a class="on" href="money-close.html"><span class="ico">&#36;</span>Money</a>
+</nav>
+</aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel</span></div>
+<main class="main">
+<div class="head"><div><h1>Money</h1><p class="muted">Journey M6.</p></div><div class="seg"><span>Morning shift</span><span class="on">Evening shift</span></div></div>
+<div class="tabs"><span>Today</span><span class="on">End of day</span><span>Folios</span><span>Invoices</span></div>
+
+<section class="card flush">
+<div class="cardhead" style="padding:16px 16px 0"><h2>Expected against counted, 25 November 2026</h2></div>
+<table>
+<tr><th>Method</th><th class="act">Expected</th><th class="act">Counted</th><th class="act">Difference</th></tr>
+<tr><td>Cash</td><td class="num">$420.00</td><td class="num">$400.00</td><td class="num diff">-$20.00</td></tr>
+<tr><td>Card</td><td class="num">$1,180.00</td><td class="num">$1,180.00</td><td class="num muted">$0.00</td></tr>
+<tr><td>Bank transfer</td><td class="num">$300.00</td><td class="num">$300.00</td><td class="num muted">$0.00</td></tr>
+<tr><td><b>Total</b></td><td class="num strong">$1,900.00</td><td class="num strong">$1,880.00</td><td class="num diff">-$20.00</td></tr>
+</table>
+</section>
+
+<div class="grid2">
+<section class="card"><div class="cardhead"><h2>Who took what</h2></div>
+<div class="list">
+<div class="row between"><span>Lan</span><span class="num">$1,240.00</span></div>
+<div class="row between"><span>Mai</span><span class="num">$660.00</span></div>
+</div></section>
+<section class="card"><div class="cardhead"><h2>Notes</h2></div>
+<textarea class="input" aria-label="Notes">Cash short by $20.00. Lan gave change for a $100 note at 18:10, receipt missing.</textarea>
+<div class="row between"><span class="muted">Locks the day for edits</span><button class="btn primary">Approve and lock</button></div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</body></html>

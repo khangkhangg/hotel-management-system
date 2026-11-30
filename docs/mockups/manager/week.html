@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager: Week</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>
+.pick{display:grid;grid-template-columns:repeat(14,1fr);gap:var(--space-1);align-items:end;block-size:8rem}
+.pick i{display:block;background:var(--color-action);border-radius:var(--radius-badge);min-block-size:var(--space-1)}
+.pick i.we{background:var(--color-action-ink)}
+.days{display:grid;grid-template-columns:repeat(14,1fr);gap:var(--space-1);text-align:center;font-size:var(--font-size-xs);color:var(--color-text-muted)}
+</style></head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">Sample Hotel</div><span class="role">Manager</span>
+<nav class="nav">
+<a href="today.html"><span class="ico">&#9679;</span>Today</a>
+<a class="on" href="week.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-complaint.html"><span class="ico">&#9993;</span>Inbox <span class="badge warn">2</span></a>
+<a href="rooms-board.html"><span class="ico">&#8962;</span>Rooms</a>
+<a href="money-close.html"><span class="ico">&#36;</span>Money</a>
+</nav>
+</aside>
+<div>
+<div class="top"><div class="search">Search guest, booking code, phone or room <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Daniel</span></div>
+<main class="main">
+<div class="head"><div><h1>Week 16 to 22 November</h1><p class="muted">Journey M7. Compared with the week before.</p></div><button class="btn primary">Export</button></div>
+
+<div class="tiles">
+<div class="tile"><div class="label">Occupancy</div><div class="value">78%</div><div class="note">Last week 71%</div></div>
+<div class="tile"><div class="label">ADR</div><div class="value">$96.00</div><div class="note">Last week $91.00</div></div>
+<div class="tile"><div class="label">RevPAR</div><div class="value">$75.00</div><div class="note">Last week $65.00</div></div>
+</div>
+
+<section class="card"><div class="cardhead"><h2>Pickup, next 14 nights</h2><span class="muted">Rooms booked of 6, from 25 Nov</span></div>
+<div class="pick" role="img" aria-label="Rooms booked per night for the next 14 nights">
+<i style="block-size:50%"></i><i style="block-size:67%"></i><i style="block-size:67%"></i><i class="we" style="block-size:100%"></i><i class="we" style="block-size:100%"></i><i style="block-size:50%"></i><i style="block-size:33%"></i>
+<i style="block-size:33%"></i><i style="block-size:50%"></i><i style="block-size:50%"></i><i class="we" style="block-size:83%"></i><i class="we" style="block-size:67%"></i><i style="block-size:33%"></i><i style="block-size:17%"></i>
+</div>
+<div class="days"><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span><span>M</span><span>T</span></div>
+</section>
+
+<section class="card flush">
+<div class="cardhead" style="padding:16px 16px 0"><h2>Top issues this week</h2></div>
+<table>
+<tr><td><b>Leak under sink, room 104</b></td><td class="muted">Blocked 3 nights</td><td class="act"><span class="badge bad">Open</span></td></tr>
+<tr><td><b>Air conditioning, room 201</b></td><td class="muted">One refund asked</td><td class="act"><span class="badge warn">Open</span></td></tr>
+<tr><td><b>Late room 101 clean</b></td><td class="muted">2 arrivals waited</td><td class="act"><span class="badge ok">Fixed</span></td></tr>
+</table>
+</section>
+</main>
+</div>
+</div>
+</body></html>

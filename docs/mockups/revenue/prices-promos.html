@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Revenue: Prices, promo codes</title><link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.tabs a{color:inherit;text-decoration:none}.stage{min-block-size:46rem}.fx{background:var(--color-status-info-bg);color:var(--color-status-info-fg);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);font:var(--font-label)}</style></head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand">Sample Hotel <span class="role">Revenue</span></div>
+<nav class="nav">
+<a class="on" href="prices-rates.html"><span class="ico">&#36;</span>Prices</a>
+<a href="calendar-readonly.html"><span class="ico">&#9638;</span>Calendar</a>
+<a href="inbox-reviews.html"><span class="ico">&#9993;</span>Inbox</a>
+</nav></aside>
+<div>
+<div class="top"><div class="search">Search a date, plan or channel <span class="kbd">/</span></div><span class="spacer"></span><span class="muted">Rita Le</span></div>
+<div class="stage">
+<div class="main">
+<div class="head"><div><h1>Prices</h1><p class="muted">Codes guests type on the booking page. Journey R6.</p></div><button class="btn primary">New promo code</button></div>
+<div class="tabs"><span><a href="prices-rates.html">Rates</a></span><span><a href="prices-plans.html">Plans</a></span><span><a href="prices-suggestions.html">Suggestions</a></span><span><a href="prices-rules.html">Rules</a></span><span class="on">Promos</span><span><a href="prices-channels.html">Channels</a></span></div>
+<section class="card flush">
+<table>
+<tr><th>Code</th><th>Discount</th><th>Dates</th><th class="act">Used</th><th>Status</th></tr>
+<tr><td><b>WELCOME10</b></td><td>10% off</td><td>1 Nov to 31 Dec 2026</td><td class="num">14 of 100</td><td><span class="badge ok">Active</span></td></tr>
+<tr><td><b>WEEKDAY15</b></td><td>15% off, Sunday to Thursday</td><td>25 Nov to 20 Dec 2026</td><td class="num">6 of 50</td><td><span class="badge ok">Active</span></td></tr>
+<tr><td><b>NYE25</b></td><td>$25 off per stay</td><td>28 Dec 2026 to 1 Jan 2027</td><td class="num">0 of 30</td><td><span class="badge info">Starts 28 Dec</span></td></tr>
+<tr><td><b>AUTUMN20</b></td><td>20% off</td><td>1 Sep to 15 Nov 2026</td><td class="num">38 of 40</td><td><span class="badge">Ended</span></td></tr>
+</table>
+</section>
+</div>
+<div class="scrim"></div>
+<aside class="panel">
+<div class="phead"><h2>New promo code</h2><span class="muted">Journey R6</span></div>
+<div class="pbody">
+<section class="sec"><h3>Code</h3>
+<div class="field"><label for="c">Code guests type</label><input class="input" id="c" value="DECEMBER10" style="max-inline-size:var(--field-min)"></div></section>
+<section class="sec"><h3>Discount</h3>
+<div class="seg"><span class="on">Percent off</span><span>Amount off</span></div>
+<div class="field"><label for="d">Percent</label><input class="input" id="d" value="10" style="max-inline-size:var(--field-min)"></div>
+<div class="fx">Example: 2 nights Deluxe at $120, 10% off, the guest pays $216 instead of $240</div></section>
+<section class="sec"><h3>When</h3>
+<div class="grid2"><div class="field"><label for="s">First night</label><input class="input" id="s" value="1 Dec 2026"></div><div class="field"><label for="e">Last night</label><input class="input" id="e" value="20 Dec 2026"></div></div></section>
+<section class="sec"><h3>Limit</h3>
+<div class="field"><label for="u">Times it can be used</label><input class="input" id="u" value="50" style="max-inline-size:var(--field-min)"></div></section>
+</div>
+<div class="pfoot"><a class="btn" href="prices-promos.html">Cancel</a><a class="btn primary" href="prices-promos.html">Save promo code</a></div>
+</aside>
+</div>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Undo toast</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/mock.css">
+<style>.toast{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);max-inline-size:var(--card-width);background:var(--color-ink);color:var(--color-text-inverse);padding:var(--space-3) var(--space-4);border-radius:var(--radius-control);box-shadow:var(--shadow-float)}.toast button{background:none;border:0;color:var(--color-text-inverse);font:var(--font-control);text-decoration:underline;cursor:pointer}.toast.err{background:var(--color-status-danger-fg)}.bar2{position:absolute;inset-inline:0;inset-block-end:0;block-size:var(--bar-height);background:var(--color-text-inverse);opacity:.6;width:60%}</style></head>
+<body><main class="main"><div class="head"><div><h1>Toast examples</h1><p class="muted">Page background shows five toasts, one per case.</p></div></div>
+<div class="toast"><span>Stay moved to room 103.</span><button>Undo</button></div>
+<div class="toast"><span>Refund approved.</span><button>Undo (5 s)</button></div>
+<div class="toast"><span>Room 101 marked clean.</span><button>Undo</button></div>
+<div class="toast err"><span>Could not move: room is taken.</span><button>Dismiss</button></div>
+<div class="toast"><span>Payment of $240.00 recorded.</span><button>Undo (3 s)</button><i class="bar2"></i></div>
+<p class="muted">The thin bar is the 5 second window. It shrinks until the undo closes. Errors have no undo and say why.</p></main></body></html>
