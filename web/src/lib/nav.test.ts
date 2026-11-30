@@ -117,8 +117,8 @@ describe('tabs', () => {
 	});
 
 	test('Setup tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Booking site', 'Site content', 'Branding', 'Channels', 'E-invoicing', 'Automatic actions', 'Chain plans']);
-		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Check-out rules', 'Channels', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Booking site', 'Site content', 'Branding', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Check-out rules', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
 	});
@@ -148,7 +148,9 @@ describe('tabs', () => {
 		expect(allowed('manager', '/setup/branding')).toBe(false);
 		expect(allowed('revenue', '/setup/staff')).toBe(false);
 		expect(allowed('revenue', '/setup/sync-log')).toBe(true);
-		expect(allowed('owner', '/setup/sync-log')).toBe(false);
+		expect(allowed('owner', '/setup/sync-log')).toBe(true);
+		expect(allowed('manager', '/setup/sync-log')).toBe(true);
+		expect(allowed('front_desk', '/setup/sync-log')).toBe(false);
 	});
 });
 
