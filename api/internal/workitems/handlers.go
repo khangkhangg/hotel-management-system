@@ -62,7 +62,9 @@ func visible(a access.Actor, items []Item) []Item {
 		if it.Kind == "alert" && it.Detail == "owner" && a.Role != access.Owner {
 			continue
 		}
-		it.Detail = ""
+		if it.Kind != "refund" { // an alert's detail is only a routing mark; a refund's is the reason, for the panel
+			it.Detail = ""
+		}
 		out = append(out, it)
 	}
 	return out

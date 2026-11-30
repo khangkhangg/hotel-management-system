@@ -6,7 +6,7 @@ export type Row = { ratePlanId: string; ratePlanName: string; roomTypeId: string
 export type Cell = { row: number; col: number };
 export type Suggestion = {
 	date: string; ratePlanId: string; ratePlanName: string; roomType: string; current: number; price: number; occupancy: number;
-	competitor: number | null; reasons: string[]; held: string; sold: number; floor: number | null; ceiling: number | null;
+	competitor: number | null; reasons: string[]; held: string; confidence?: 'high' | 'medium' | 'low'; sold: number; floor: number | null; ceiling: number | null;
 };
 
 export const cellKey = (ratePlanId: string, date: string) => `${ratePlanId}|${date}`;

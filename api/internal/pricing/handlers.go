@@ -108,6 +108,7 @@ type suggestionOut struct {
 	Competitor   *int64    `json:"competitor"`
 	Reasons      []string  `json:"reasons"`
 	Held         string    `json:"held"`
+	Confidence   string    `json:"confidence"`
 	Sold         int       `json:"sold"`
 	Floor        *int64    `json:"floor"`
 	Ceiling      *int64    `json:"ceiling"`
@@ -180,6 +181,7 @@ func (h *handler) suggest(w http.ResponseWriter, r *http.Request) {
 			}
 			if sg, ok := Suggest(in); ok {
 				s.Price, s.Reasons, s.Held = sg.Price, sg.Reasons, sg.Held
+				s.Confidence = Confidence(in, len(prices[s.Date]))
 				out = append(out, s)
 			}
 		}

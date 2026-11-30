@@ -112,7 +112,7 @@ type suggestion struct {
 	Current, Price             int64
 	Occupancy                  float64
 	Reasons                    []string
-	Held                       string
+	Held, Confidence           string
 	Sold                       int
 	Floor, Ceiling             *int64
 }
@@ -138,6 +138,9 @@ func TestSuggestionsReadOccupancyAndCompetitorsAndStaffApproveThem(t *testing.T)
 	}
 	if s := got["2026-12-15"]; s.Price != 10600 || len(s.Reasons) == 0 {
 		t.Fatalf("a night with competitors: %+v", s)
+	}
+	if got["2026-12-10"].Confidence != "low" || got["2026-12-15"].Confidence == "low" {
+		t.Fatalf("confidence follows the evidence: %+v %+v", got["2026-12-10"], got["2026-12-15"])
 	}
 	if _, there := got["2026-12-20"]; there {
 		t.Fatalf("a quiet night far away has a suggestion: %+v", got["2026-12-20"])

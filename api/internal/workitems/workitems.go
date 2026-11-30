@@ -179,7 +179,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 			from alert where property_id = $1 and status = 'open'`},
 		{"date_change", `select d.id, g.name, '', 0::bigint, d.created_at, 'front_desk', '' from date_change_request d
 			join reservation r on r.id = d.reservation_id join guest g on g.id = r.guest_id where d.property_id = $1 and d.status = 'pending'`},
-		{"refund", `select f2.id, g.name, '', f2.amount, f2.created_at, 'manager', '' from refund f2
+		{"refund", `select f2.id, g.name, '', f2.amount, f2.created_at, 'manager', f2.reason from refund f2
 			join payment p on p.id = f2.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
 			where f.property_id = $1 and f2.status = 'pending'`},
 		{"housekeeping_task", `select t.id, rm.number, '', 0::bigint, t.created_at, 'housekeeping', '' from housekeeping_task t

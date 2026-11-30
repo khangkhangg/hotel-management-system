@@ -8,8 +8,11 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
+	import { type ClockFix, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
+	import { clockTime } from './roles.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 
 	// The manager and owner sections of Today, after the decisions (docs/target-model.md 4.1).
 	let { view, data, today, onopen }: { view: Today; data: CalendarData; today: string; onopen: (reservationId: string) => void } = $props();
@@ -17,11 +20,15 @@
 	let tasks = $state<Task[]>([]);
 	let people = $state<Person[]>([]);
 	let tickets = $state<Ticket[]>([]);
+	let fixes = $state<ClockFix[]>([]);
 	let message = $state('');
 
 	async function load() {
 		try {
-			[tasks, people, tickets] = await Promise.all([api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`), api.get<Person[]>('/api/colleagues?q='), api.get<Ticket[]>('/api/maintenance-tickets')]);
+			[tasks, people, tickets, fixes] = await Promise.all([
+			api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`), api.get<Person[]>('/api/colleagues?q='), api.get<Ticket[]>('/api/maintenance-tickets'),
+			api.get<ClockFix[]>('/api/duty/fixes').catch(() => [] as ClockFix[]),
+		]);
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -29,6 +36,20 @@
 	$effect(() => {
 		load();
 	});
+
+	const at = (iso: string) => clockTime(iso, session.timeZone);
+
+	// A manager names the end of the shift; the same call the Team screen uses. Nothing is changed before this tap.
+	async function fixShift(f: ClockFix, end: string) {
+		message = '';
+		try {
+			await api.post(`/api/duty/shifts/${f.shiftId}/correct`, { endedAt: new Date(end).toISOString(), note: t('today.fixNote') });
+			toasts.show(t(end === f.endedAt ? 'today.fixKept' : 'today.fixDone'));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 
 	async function send(task: Task, roomNumber: string, to: { id: string; name: string }) {
 		message = '';
@@ -121,6 +142,23 @@
 				<li>
 					<span>{t('today.suggestRow', { room: s.task.roomNumber, name: s.to.name })}</span>
 					<Button variant="secondary" onclick={() => send(s.task, s.task.roomNumber, s.to)}>{t('today.suggestGive', { name: s.to.name })}</Button>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if fixes.length}
+	<section class="stack-tight today-list" aria-label={t('today.fixTitle', { count: fixes.length })}>
+		<h2>{t('today.fixTitle', { count: fixes.length })}</h2>
+		<ul class="plain">
+			{#each fixes as f (f.shiftId)}
+				<li>
+					<span>{t('today.fixRow', { name: f.name, closed: at(f.endedAt), day: formatDay(f.endedAt.slice(0, 10)) })}</span>
+					<span class="row-actions">
+						{#if f.suggestedEnd}<Button variant="secondary" onclick={() => fixShift(f, f.suggestedEnd!)}>{t('today.fixUse', { time: at(f.suggestedEnd) })}</Button>{/if}
+						<Button variant="quiet" onclick={() => fixShift(f, f.endedAt)}>{t('today.fixKeep', { time: at(f.endedAt) })}</Button>
+					</span>
 				</li>
 			{/each}
 		</ul>

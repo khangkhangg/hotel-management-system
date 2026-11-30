@@ -47,6 +47,10 @@
 		}, [])
 	);
 
+	/** Rooms of a type with no live stay and no block tonight. */
+	const freeTonight = (list: Room[]) =>
+		list.filter((r) => !(byRoom[r.id] ?? []).some(({ s }) => live(s) && s.from <= today && s.to > today) && !blocks.some((b) => b.roomId === r.id && b.from <= today && b.to > today)).length;
+
 	// Dragging. A stay that is booked or in the house can change; one that has left or been cancelled cannot.
 	type Drag = { kind: 'create'; room: string; a: number; b: number } | { kind: 'move' | 'start' | 'end'; stay: Stay; origin: number; day: number; room: string };
 	let drag = $state<Drag | null>(null);
@@ -150,7 +154,14 @@
 		{#if free}
 			<div class="row free" role="group" aria-label={t('calendar.freePerNight')}>
 				<div class="label"><small>{t('calendar.freeShort')}</small></div>
-				{#each free as n, i (i)}<div class="free-n" class:none={n === 0}>{n}</div>{/each}
+				{#each free as n, i (i)}
+					<div class="free-n" class:none={n === 0}>
+						<HoverCard title={`${weekday(days[i])} ${formatDay(days[i])}`} badge={n === 0 ? t('calendar.full') : undefined} tone="danger" note={n === 0 ? t('calendar.noRoom') : undefined}
+							lines={[{ label: t('calendar.freeShort'), value: String(n) }, { label: t('calendar.roomsTotal'), value: String(rooms.length) }]}>
+							{#snippet trigger(attrs)}<button type="button" class="count" aria-label={t('calendar.freeCount', { date: formatDay(days[i]), n })} {...attrs}>{n}</button>{/snippet}
+						</HoverCard>
+					</div>
+				{/each}
 			</div>
 		{/if}
 		{#each sales as s (s.key)}
@@ -160,7 +171,11 @@
 				</div>
 			{/each}
 			{#each groups as g (g.name)}
-			<div class="group">{g.name}</div>
+			<div class="group">
+				<HoverCard title={g.name} lines={[{ label: t('calendar.typeRooms'), value: String(g.rooms.length) }, { label: t('calendar.typeFree'), value: String(freeTonight(g.rooms)) }]}>
+					{#snippet trigger(attrs)}<button type="button" class="count" aria-label={t('calendar.typeLabel', { name: g.name, n: g.rooms.length })} {...attrs}>{g.name}</button>{/snippet}
+				</HoverCard>
+			</div>
 			{#each g.rooms as room (room.id)}
 				<div class="row" role="group" aria-label="Room {room.number}" data-room={room.id}>
 					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty">{room.status.replace('_', ' ')}</small>{/if}</div>
@@ -269,6 +284,8 @@
 	}
 	.free { background: var(--color-surface-muted); }
 	.free-n { display: flex; align-items: center; justify-content: center; font: var(--font-caption); color: var(--color-text-muted); }
+	.count { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: default; min-block-size: var(--control-height); min-inline-size: var(--control-height); }
+	.count:focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: var(--border-width-strong); border-radius: var(--radius-sm, var(--radius-card)); }
 	.free-n.none { color: var(--color-status-danger-fg); font-weight: var(--font-weight-semibold); }
 	.day {
 		display: flex;

@@ -9,7 +9,8 @@
 	import Section from '#lib/ui/Section.svelte';
 
 	// The decisions of one role: a short list first, then "Show all". Each row opens the screen that owns the decision.
-	let { items, limit = 5 }: { items: Item[]; limit?: number } = $props();
+	// onpick answers true when the page opens the row in a panel of its own; otherwise the row goes to the screen that owns it.
+	let { items, limit = 5, onpick }: { items: Item[]; limit?: number; onpick?: (i: Item) => boolean } = $props();
 
 	let all = $state(false);
 	const shown = $derived(all ? items : items.slice(0, limit));
@@ -24,7 +25,7 @@
 		{ id: 'effect', label: t('today.col.effect'), value: (i: Item) => (i.money ? formatMoney(i.money, session.currency) : t('today.effectNone')), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
-	const open = (i: Item) => goto(where[i.kind] ?? '/');
+	const open = (i: Item) => (onpick?.(i) ? undefined : goto(where[i.kind] ?? '/'));
 </script>
 
 <div data-block="needs">
