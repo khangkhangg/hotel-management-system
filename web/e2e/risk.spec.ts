@@ -12,7 +12,7 @@ test('the review queue is empty for a quiet hotel and passes the accessibility c
 });
 
 // One test per board state of the Booking risk screen. The API is mocked so each state is the same every run.
-const item = { reservationId: 'res-1', code: 'SUN-5133', guest: 'Felix Wagner', score: 80, level: 'high', status: 'review', createdAt: '2026-11-27T09:00:00Z', askedAt: null, reasons: [{ code: 'disposable_email', text: 'The email address is from a throwaway email service.' }] };
+const item = { reservationId: 'res-1', code: 'SUN-5133', guest: 'Felix Wagner', score: 80, level: 'high', status: 'review', createdAt: '2026-11-27T09:00:00Z', askedAt: null, channel: 'booking_com', total: 1200000, currency: 'VND', reasons: [{ code: 'disposable_email', text: 'The email address is from a throwaway email service.' }] };
 
 async function open(page: Page, queue: unknown[] | number, upcoming: unknown[] | number = []) {
 	await page.request.get('/api/test/login?email=mai@hotel.com');
@@ -23,6 +23,8 @@ async function open(page: Page, queue: unknown[] | number, upcoming: unknown[] |
 	await page.goto('/risk');
 }
 
+test.describe.configure({ timeout: 60_000 }); // the ask is held for 10 seconds
+
 test('check panel: why it was flagged and what each choice does', async ({ page }) => {
 	await open(page, [item]);
 	await page.getByRole('button', { name: "Check Felix Wagner's booking" }).click();
@@ -31,6 +33,41 @@ test('check panel: why it was flagged and what each choice does', async ({ page 
 	await expect(panel.getByText('What each choice does')).toBeVisible();
 	for (const name of ['Keep', 'Ask to confirm', 'Cancel stay']) await expect(panel.getByRole('button', { name, exact: true })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('check panel: shows the channel, the amount, the chance and where the facts came from', async ({ page }) => {
+	await open(page, [item]);
+	await page.getByRole('button', { name: "Check Felix Wagner's booking" }).click();
+	const evidence = page.getByRole('dialog', { name: "Check Felix Wagner's booking" }).getByRole('list', { name: 'Evidence' });
+	await expect(evidence).toContainText('Channel');
+	await expect(evidence).toContainText('Booking.com');
+	await expect(evidence).toContainText('Amount');
+	await expect(evidence).toContainText('1,200,000');
+	await expect(evidence).toContainText('Chance of a cancel');
+	await expect(evidence).toContainText('High, 80 of 100');
+	await expect(evidence).toContainText('Sources');
+	await expect(evidence).toContainText('Email address');
+});
+
+test('ask to confirm: holds the message for 10 seconds so it can be undone, and can also go by email', async ({ page }) => {
+	await open(page, [item]);
+	const bodies: unknown[] = [];
+	await page.route(/\/api\/risk\/res-1\/ask$/, (r) => {
+		bodies.push(r.request().postDataJSON());
+		return r.fulfill({ status: 204 });
+	});
+	await page.getByRole('button', { name: "Check Felix Wagner's booking" }).click();
+	await page.getByRole('button', { name: 'Ask to confirm', exact: true }).click();
+	await page.getByRole('button', { name: 'Send to Felix' }).click();
+	await expect(page.getByText(/Sending to Felix in \d+ s/)).toBeVisible();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(page.getByRole('button', { name: 'Send to Felix' })).toBeVisible();
+	expect(bodies).toHaveLength(0);
+	await page.getByLabel('Also send by email').check();
+	await page.getByRole('button', { name: 'Send to Felix' }).click();
+	await expect.poll(() => bodies.length, { timeout: 20_000 }).toBe(1);
+	expect(bodies[0]).toMatchObject({ email: true });
+	await expect(page.getByText('Message sent to Felix.')).toBeVisible();
 });
 
 test('keep: approves the booking', async ({ page }) => {

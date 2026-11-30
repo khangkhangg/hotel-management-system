@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { channelName, sourcesOf } from '#lib/risk/risk.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -9,7 +12,7 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
-	type Item = { reservationId: string; code: string; guest: string; score: number; level: string; reasons: { code: string; text: string }[]; status: string; createdAt: string; askedAt: string | null };
+	type Item = { reservationId: string; code: string; guest: string; score: number; level: string; reasons: { code: string; text: string }[]; status: string; createdAt: string; askedAt: string | null; channel: string; total: number; currency: string };
 
 	type Upcoming = { reservationId: string; code: string; guest: string; arrival: string; score: number; level: string; reasons: { code: string; text: string }[] };
 	type Hint = { date: string; roomType: string; rooms: number; booked: number; expected: number; suggestedExtra: number };
@@ -50,16 +53,35 @@
 	});
 
 	const first = (i: Item) => i.guest.split(' ')[0];
+	// The message waits 10 seconds, so a slip can be taken back. Closing the panel takes it back too.
+	let byEmail = $state(false);
+	let holding = $state(0);
+	let timer: ReturnType<typeof setInterval> | undefined;
+	function undo() {
+		clearInterval(timer);
+		holding = 0;
+	}
+	function hold(i: Item) {
+		holding = 10;
+		timer = setInterval(() => {
+			if (--holding > 0) return;
+			undo();
+			sendAsk(i);
+		}, 1000);
+	}
+	$effect(() => undo);
+
 	function check(i: Item) {
 		checking = i;
 		step = 'check';
+		byEmail = false;
 		cancelling = false;
 		draft = t('risk.askDraft', { name: first(i), code: i.code });
 	}
 	async function sendAsk(i: Item) {
 		busy = true;
 		try {
-			await api.post(`/api/risk/${i.reservationId}/ask`, { text: draft });
+			await api.post(`/api/risk/${i.reservationId}/ask`, { text: draft, ...(byEmail ? { email: true } : {}) });
 			message = '';
 			ok = t('risk.asked', { name: first(i) });
 			checking = null;
@@ -164,10 +186,17 @@
 
 {#if checking}
 	{@const c = checking}
-	<SidePanel title={t('risk.check', { name: c.guest })} open onclose={() => (checking = null)}>
+	<SidePanel title={t('risk.check', { name: c.guest })} open onclose={() => (undo(), (checking = null))}>
 		{#if step === 'check'}
 			<h3>{t('risk.why')}</h3>
 			<ul class="reasons">{#each c.reasons as r (r.code)}<li>{r.text}</li>{/each}</ul>
+			<h3>{t('risk.evidence')}</h3>
+			<ul class="plain" aria-label={t('risk.evidence')}>
+				<li><span class="muted">{t('risk.ev.channel')}</span> {channelName(c.channel)}</li>
+				<li><span class="muted">{t('risk.ev.amount')}</span> {formatMoney(c.total, c.currency)}</li>
+				<li><span class="muted">{t('risk.ev.chance')}</span> {t('risk.ev.chanceValue', { level: t(`risk.level.${c.level}`), score: c.score })}</li>
+				{#if sourcesOf(c.reasons).length}<li><span class="muted">{t('risk.ev.sources')}</span> {sourcesOf(c.reasons).map((s) => t(`risk.source.${s}`)).join(', ')}</li>{/if}
+			</ul>
 			<h3>{t('risk.choices')}</h3>
 			<dl>
 				<dt>{t('risk.keep')}</dt><dd>{t('risk.keepNote')}</dd>
@@ -175,7 +204,10 @@
 				<dt>{t('risk.cancel')}</dt><dd>{t('risk.cancelNote')}</dd>
 			</dl>
 		{:else}
-			<label class="area"><span>{t('risk.askLabel', { name: first(c) })}</span><textarea rows="6" maxlength="2000" bind:value={draft}></textarea></label>
+			<label class="area"><span>{t('risk.askLabel', { name: first(c) })}</span><textarea rows="6" maxlength="2000" bind:value={draft} disabled={holding > 0}></textarea></label>
+			<Checkbox label={t('risk.byEmail')} bind:checked={byEmail} />
+			<p class="muted">{t('risk.byChannelNote')}</p>
+			{#if holding > 0}<p class="notice" role="status">{t('risk.sendingIn', { name: first(c), n: holding })}</p>{/if}
 			<p class="muted">{t('risk.askDraftNote')}</p>
 		{/if}
 		{#snippet actions()}
@@ -184,8 +216,12 @@
 				<Button variant="secondary" disabled={busy} onclick={() => (step = 'ask')}>{t('risk.ask')}</Button>
 				<Button variant="secondary" disabled={busy} onclick={() => (cancelling = true)}>{t('risk.cancel')}</Button>
 			{:else}
-				<Button variant="quiet" onclick={() => (step = 'check')}>{t('risk.back')}</Button>
-				<Button disabled={busy || !draft.trim()} onclick={() => sendAsk(c)}>{t('risk.send', { name: first(c) })}</Button>
+				<Button variant="quiet" disabled={holding > 0} onclick={() => (step = 'check')}>{t('risk.back')}</Button>
+				{#if holding > 0}
+					<Button variant="secondary" onclick={undo}>{t('risk.undo')}</Button>
+				{:else}
+					<Button disabled={busy || !draft.trim()} onclick={() => hold(c)}>{t('risk.send', { name: first(c) })}</Button>
+				{/if}
 			{/if}
 		{/snippet}
 	</SidePanel>
