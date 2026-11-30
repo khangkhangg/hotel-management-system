@@ -12,7 +12,7 @@ const screens: [email: string, path: string][] = [
 	['owner@hotel.com', '/inbox'],
 	...['grid', 'rates', 'plans', 'suggestions', 'yield', 'promo-codes'].map((t): [string, string] => ['owner@hotel.com', `/prices/${t}`]),
 	...['payments', 'end-of-day', 'payouts', 'reports'].map((t): [string, string] => ['owner@hotel.com', `/money/${t}`]),
-	...['', '/staff', '/automations', '/channels', '/branding', '/site-content', '/booking-site', '/activity', '/sync-log', '/chain-plans'].map(
+	...['', '/staff', '/automations', '/channels', '/branding', '/site-content', '/booking-site', '/activity', '/sync-log', '/chain-plans', '/rules'].map(
 		(t): [string, string] => ['owner@hotel.com', `/setup${t}`]
 	),
 	['tuan@hotel.com', '/rooms'],

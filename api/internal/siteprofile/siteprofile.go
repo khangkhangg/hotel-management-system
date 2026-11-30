@@ -46,6 +46,7 @@ var hexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 type Photo struct {
 	ID      uuid.UUID `json:"id"`
 	Caption string    `json:"caption"`
+	Cover   bool      `json:"cover"`
 }
 
 // Public is what the guest site shows.
@@ -105,14 +106,14 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 	if err := am.Err(); err != nil {
 		return out, err
 	}
-	ph, err := tx.Query(ctx, `select id, caption from property_photo where property_id = $1 and kind = 'gallery' order by created_at, id`, prop)
+	ph, err := tx.Query(ctx, `select id, caption, cover from property_photo where property_id = $1 and kind = 'gallery' order by cover desc, created_at, id`, prop)
 	if err != nil {
 		return out, err
 	}
 	defer ph.Close()
 	for ph.Next() {
 		var p Photo
-		if err := ph.Scan(&p.ID, &p.Caption); err != nil {
+		if err := ph.Scan(&p.ID, &p.Caption, &p.Cover); err != nil {
 			return out, err
 		}
 		out.Photos = append(out.Photos, p)
@@ -167,7 +168,11 @@ func mount(mux *http.ServeMux, d httpx.Deps, tr translate.Translator) {
 	mux.HandleFunc("/api/site/translate", one(http.MethodPost, h.translateTexts))
 	mux.HandleFunc("/api/site/amenities", one(http.MethodPut, h.putAmenities))
 	mux.HandleFunc("/api/site/photos", one(http.MethodPost, h.postPhoto))
-	mux.HandleFunc("/api/site/photos/{id}", one(http.MethodDelete, h.deletePhoto))
+	guard := func(f http.HandlerFunc) http.HandlerFunc {
+		return httpx.Wrap(access.Require(d, access.BrandingConfigure)(f))
+	}
+	mux.HandleFunc("/api/site/photos/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodDelete: guard(h.deletePhoto), http.MethodPut: guard(h.putCaption)}))
+	mux.HandleFunc("/api/site/photos/{id}/cover", one(http.MethodPut, h.putCover))
 }
 
 func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
@@ -444,6 +449,60 @@ func (h *handler) deletePhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// putCaption changes the text a screen reader reads for one photo.
+func (h *handler) putCaption(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	var in struct {
+		Caption string `json:"caption"`
+	}
+	if err != nil || !readBody(w, r, 4<<10, &in) {
+		if err != nil {
+			httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+		}
+		return
+	}
+	in.Caption = strings.TrimSpace(in.Caption)
+	if utf8.RuneCountInString(in.Caption) > maxCaption {
+		bad(w, "bad_request", "Check the details and try again.")
+		return
+	}
+	h.changed(w, r, a, "photo_caption_changed", map[string]any{"photoId": id}, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `update property_photo set caption = $3 where id = $1 and property_id = $2`, id, a.PropertyID, in.Caption)
+		if err == nil && tag.RowsAffected() == 0 {
+			return pgx.ErrNoRows
+		}
+		return err
+	})
+}
+
+// putCover makes one gallery photo the one the guest page shows first.
+func (h *handler) putCover(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+		return
+	}
+	h.changed(w, r, a, "photo_cover_changed", map[string]any{"photoId": id}, func(tx pgx.Tx) error {
+		var one int
+		if err := tx.QueryRow(r.Context(), `select 1 from property_photo where id = $1 and property_id = $2 and kind = 'gallery'`, id, a.PropertyID).Scan(&one); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(r.Context(), `update property_photo set cover = false where property_id = $1 and cover`, a.PropertyID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(r.Context(), `update property_photo set cover = true where id = $1`, id)
+		return err
+	})
 }
 
 // translateTexts fills the other languages from one. It never replaces a text a person wrote, and it asks the service for

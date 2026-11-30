@@ -40,7 +40,10 @@ func (h *hotel) get(t *testing.T) (out struct {
 	Auto      map[string][]string
 	Amenities []string
 	Catalog   []string
-	Photos    []struct{ ID, Caption string }
+	Photos    []struct {
+		ID, Caption string
+		Cover       bool
+	}
 }) {
 	t.Helper()
 	testkit.Must(t, json.Unmarshal([]byte(h.owner.Do("GET", "/api/site", &h.prop, "").Want(t, 200).Body), &out))
@@ -205,4 +208,33 @@ func TestTranslationNeedsATextAndAServiceAndASingleFailureSavesNothing(t *testin
 	if s := h.get(t); len(s.Texts) != 1 {
 		t.Fatalf("a failed translation left texts behind: %+v", s.Texts)
 	}
+}
+
+func TestPhotoCaptionIsEditableAndOneGalleryPhotoIsTheCover(t *testing.T) {
+	h := newHotel(t)
+	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("gallery", "Pool", png)).Want(t, 201)
+	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("gallery", "Lobby", png)).Want(t, 201)
+	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", png)).Want(t, 201)
+	s := h.get(t)
+	pool, lobby := s.Photos[0].ID, s.Photos[1].ID
+
+	h.owner.Do("PUT", "/api/site/photos/"+pool, &h.prop, `{"caption":"Pool at dusk"}`).Want(t, 204)
+	h.owner.Do("PUT", "/api/site/photos/"+pool, &h.prop, `{"caption":"`+strings.Repeat("a", 121)+`"}`).Want(t, 400)
+	h.mgr.Do("PUT", "/api/site/photos/"+pool, &h.prop, `{"caption":"x"}`).Want(t, 403)
+	h.owner.Do("PUT", "/api/site/photos/"+pool, &h.w.A2, `{"caption":"x"}`).Want(t, 404) // another property's photo
+	if got := h.get(t).Photos[0].Caption; got != "Pool at dusk" {
+		t.Fatalf("caption %q", got)
+	}
+
+	h.owner.Do("PUT", "/api/site/photos/"+lobby+"/cover", &h.prop, "").Want(t, 204)
+	s = h.get(t)
+	if s.Photos[0].ID != lobby || !s.Photos[0].Cover || s.Photos[1].Cover {
+		t.Fatalf("the cover must come first and be the only one: %+v", s.Photos)
+	}
+	h.owner.Do("PUT", "/api/site/photos/"+pool+"/cover", &h.prop, "").Want(t, 204)
+	if s = h.get(t); s.Photos[0].ID != pool || s.Photos[1].Cover {
+		t.Fatalf("a new cover replaces the old one: %+v", s.Photos)
+	}
+	h.mgr.Do("PUT", "/api/site/photos/"+lobby+"/cover", &h.prop, "").Want(t, 403)
+	h.owner.Do("PUT", "/api/site/photos/"+s.Logo+"/cover", &h.prop, "").Want(t, 404) // the logo cannot be the cover
 }

@@ -54,3 +54,27 @@ func TestAChainSetsARatePlanOnceAndEachPropertyLinksToIt(t *testing.T) {
 		t.Fatalf("a change to the chain's plan did not reach the property: %s %s %d", n, p, d)
 	}
 }
+
+func TestStoppedChainPlanCannotBeLinkedAgain(t *testing.T) {
+	w := testkit.New(t, rooms.Mount, chain.Mount)
+	owner := w.Member(w.OrgA, nil, "owner")
+	manager := w.Member(w.OrgA, &w.A1, "manager")
+	otherOwner := w.Member(w.OrgB, nil, "owner")
+	rt := idOf(t, manager.Do("POST", "/api/room-types", &w.A1, `{"name":"Deluxe","baseGuests":2,"maxGuests":3}`).Want(t, 201))
+	tpl := idOf(t, owner.Do("POST", "/api/rate-plan-templates", nil, `{"name":"Flexible",`+policy+`}`).Want(t, 201))
+	plan := idOf(t, manager.Do("POST", "/api/rate-plan-templates/"+tpl+"/link", &w.A1, fmt.Sprintf(`{"roomTypeId":%q}`, rt)).Want(t, 201))
+
+	manager.Do("POST", "/api/rate-plan-templates/"+tpl+"/stop", &w.A1, "").Want(t, 403) // only the chain owner stops a plan
+	otherOwner.Do("POST", "/api/rate-plan-templates/"+tpl+"/stop", nil, "").Want(t, 404)
+	owner.Do("POST", "/api/rate-plan-templates/"+tpl+"/stop", nil, "").Want(t, 200)
+	owner.Do("POST", "/api/rate-plan-templates/"+tpl+"/stop", nil, "").Want(t, 200) // stopping twice is harmless
+	manager.Do("GET", "/api/rate-plan-templates", &w.A1, "").Want(t, 200, `"stopped":true`)
+	manager.Do("POST", "/api/rate-plan-templates/"+tpl+"/link", &w.A1, fmt.Sprintf(`{"roomTypeId":%q}`, rt)).Want(t, 409, "plan_stopped")
+	var n int
+	testkit.Must(t, db.WithOrg(testkit.Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select count(*) from rate_plan where id = $1`, plan).Scan(&n)
+	}))
+	if n != 1 {
+		t.Fatal("a plan a hotel already uses must stay when the chain stops it")
+	}
+}

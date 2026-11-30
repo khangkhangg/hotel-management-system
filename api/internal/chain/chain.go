@@ -34,6 +34,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 		http.MethodPost: wrap(h.create, access.RatesEdit),
 	}))
 	mux.HandleFunc("/api/rate-plan-templates/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: wrap(h.change, access.RatesEdit)}))
+	mux.HandleFunc("/api/rate-plan-templates/{id}/stop", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.stop, access.RatesEdit)}))
 	mux.HandleFunc("/api/rate-plan-templates/{id}/link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.link, access.RatesEdit)}))
 }
 
@@ -71,6 +72,35 @@ func (in *templateIn) valid() bool {
 type templateOut struct {
 	ID uuid.UUID `json:"id"`
 	templateIn
+	Stopped bool `json:"stopped"`
+}
+
+var errStopped = errors.New("chain: plan stopped")
+
+// stop ends a plan for the whole chain: no property can link it again. Plans a hotel already
+// linked stay, so bookings made on them keep their rules.
+func (h *handler) stop(w http.ResponseWriter, r *http.Request) {
+	a := access.ActorFrom(r.Context())
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		fail(w, pgx.ErrNoRows)
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if wide, err := access.OrgWide(r.Context(), tx, a); err != nil || !wide {
+			return orElse(err, errForbidden)
+		}
+		var name string
+		if err := tx.QueryRow(r.Context(), `update rate_plan_template set stopped_at = coalesce(stopped_at, now()) where id = $1 returning name`, id).Scan(&name); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "rate_plan_template.stopped", TargetType: "rate_plan_template", TargetID: id, TargetLabel: name})
+	})
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"id": id})
 }
 
 func fail(w http.ResponseWriter, err error) {
@@ -78,6 +108,8 @@ func fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errForbidden):
 		httpx.Error(w, http.StatusForbidden, "forbidden", "Only people who work across the whole organization can change the chain's plans.")
+	case errors.Is(err, errStopped):
+		httpx.Error(w, http.StatusConflict, "plan_stopped", "The chain stopped this plan. Pick another one.")
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.As(err, &pg) && pg.Code == "23505":
@@ -91,14 +123,14 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	a := access.ActorFrom(r.Context())
 	out := []templateOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select id, name, free_cancel_until_days, to_char(free_cancel_until_time, 'HH24:MI'), late_cancel_penalty, late_cancel_percent, meal_plan from rate_plan_template order by name`)
+		rows, err := tx.Query(r.Context(), `select id, name, free_cancel_until_days, to_char(free_cancel_until_time, 'HH24:MI'), late_cancel_penalty, late_cancel_percent, meal_plan, stopped_at is not null from rate_plan_template order by name`)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var t templateOut
-			if err := rows.Scan(&t.ID, &t.Name, &t.FreeCancelUntilDays, &t.FreeCancelUntilTime, &t.LateCancelPenalty, &t.LateCancelPercent, &t.MealPlan); err != nil {
+			if err := rows.Scan(&t.ID, &t.Name, &t.FreeCancelUntilDays, &t.FreeCancelUntilTime, &t.LateCancelPenalty, &t.LateCancelPercent, &t.MealPlan, &t.Stopped); err != nil {
 				return err
 			}
 			out = append(out, t)
@@ -211,8 +243,15 @@ func (h *handler) link(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(r.Context(), `select 1 from room_type where id = $1 and property_id = $2`, in.RoomTypeID, a.PropertyID).Scan(&one); err != nil {
 			return err
 		}
+		var stopped bool
+		if err := tx.QueryRow(r.Context(), `select stopped_at is not null from rate_plan_template where id = $1`, tpl).Scan(&stopped); err != nil {
+			return err
+		}
+		if stopped {
+			return errStopped
+		}
 		var name string
-		if err := tx.QueryRow(r.Context(), `insert into rate_plan (id, organization_id, property_id, room_type_id, template_id, name, free_cancel_until_days, free_cancel_until_time, late_cancel_penalty, late_cancel_percent, meal_plan, created_at)
+		if err := tx.QueryRow(r.Context(), `insert into rate_plan(id, organization_id, property_id, room_type_id, template_id, name, free_cancel_until_days, free_cancel_until_time, late_cancel_penalty, late_cancel_percent, meal_plan, created_at)
 			select $1, organization_id, $2, $3, id, name, free_cancel_until_days, free_cancel_until_time, late_cancel_penalty, late_cancel_percent, meal_plan, $5 from rate_plan_template where id = $4 returning name`,
 			id, a.PropertyID, in.RoomTypeID, tpl, h.Clock()).Scan(&name); err != nil {
 			return err
