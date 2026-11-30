@@ -37,6 +37,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/messages/templates/{id}/texts/{lang}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: edit(h.saveText)}))
 	mux.HandleFunc("/api/messages/templates/{id}/texts/{lang}/check", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.check)}))
 	mux.HandleFunc("/api/messages/templates/{id}/whatsapp-approved", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.approve)}))
+	mux.HandleFunc("/api/reservations/{id}/send-template", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: read(h.sendTemplate)}))
 	mux.HandleFunc("/api/messages/sent", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: read(h.sent)}))
 }
 
@@ -83,6 +84,9 @@ type rule struct {
 	WhatsApp string   `json:"whatsapp"`
 	Sent     int      `json:"sent"`
 	Bounced  int      `json:"bounced"`
+	FilledIn int      `json:"filledIn"` // invited guests who filled in the registration
+	Reviews  int      `json:"reviews"`  // reviews left by guests who were asked
+	Waiting  int      `json:"waiting"`  // guests on the waiting list now
 }
 
 func (h *handler) automatic(w http.ResponseWriter, r *http.Request) {
@@ -111,6 +115,9 @@ func (h *handler) automatic(w http.ResponseWriter, r *http.Request) {
 				(select whatsapp from message_template where property_id = $1 and rule_kind = $2),
 				count(*) filter (where status = 'sent'), count(*) filter (where status <> 'sent')
 				from message_log where property_id = $1 and kind = $2 and sent_at >= $3`, a.PropertyID, k, since).Scan(&x.Channel, &x.WhatsApp, &x.Sent, &x.Bounced); err != nil {
+				return err
+			}
+			if err := counts(ctx, tx, a.PropertyID, k, since, &x); err != nil {
 				return err
 			}
 			if x.Missing, err = missing(ctx, tx, a.PropertyID, k, out.Languages); err != nil {

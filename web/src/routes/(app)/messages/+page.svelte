@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
-	import { fields, insertField, languageName, rowState, type Automatic, type Rule, type Sent, type Template, type TemplateDetail } from '#lib/messages/messages.ts';
+	import { countOf, fields, insertField, languageName, rowState, type Automatic, type Rule, type Sent, type Template, type TemplateDetail } from '#lib/messages/messages.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
@@ -226,6 +226,7 @@
 							<strong>{kindName(r.kind)}</strong>
 							<span class="hint">{when(r)}</span>
 							<span class="hint">{r.sent + r.bounced ? t('msgs.stat', { sent: r.sent, bounced: r.bounced }) : t('msgs.stat.none')}</span>
+								{#if countOf(r)}{@const c = countOf(r)!}<span class="hint">{t(c.key, { n: c.n })}</span>{/if}
 							<span class="badges">
 								<StatusBadge tone="neutral">{t(`msgs.channel.${r.channel}`)}</StatusBadge>
 								{#if r.whatsapp === 'pending'}<StatusBadge tone="warning">{t('msgs.whatsapp.pending')}</StatusBadge>{/if}

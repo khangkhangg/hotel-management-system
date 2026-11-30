@@ -47,7 +47,11 @@ export const ownersOf = (groups: { items: { kind: string; id: string; owner: Own
 	return out;
 };
 
-export const inView = (i: Item, owners: Record<string, Owner>, me: string, view: View) => {
+/** The items past their first-answer target, read from the groups of `/api/team/now`. They cannot be snoozed. */
+export const pastTargetOf = (groups: { items: { kind: string; id: string; pastTarget?: boolean }[] }[]) =>
+	new Set(groups.flatMap((g) => g.items.filter((x) => x.pastTarget).map((x) => `${x.kind}/${x.id}`)));
+
+export const inView =(i: Item, owners: Record<string, Owner>, me: string, view: View) => {
 	const o = owners[workKey(i)];
 	return view === 'all' || (view === 'mine' ? o?.id === me : !o);
 };

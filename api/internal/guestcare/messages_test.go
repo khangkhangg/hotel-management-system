@@ -1,6 +1,7 @@
 package guestcare_test
 
 import (
+	"encoding/json"
 	"regexp"
 	"strings"
 	"testing"
@@ -98,7 +99,55 @@ func TestBookingConfirmationGoesOnceForAStaffBooking(t *testing.T) {
 	}
 }
 
-var manageLink = regexp.MustCompile(`https://hotel\.test/book/a1/manage\?token=\S+`)
+func TestAutomaticListCountsFilledInReviewsAndWaiting(t *testing.T) {
+	h := newHotel(t)
+	a := uuid.MustParse(h.book(t, "a@hotel.com", "2026-12-10", "2026-12-12"))
+	b := uuid.MustParse(h.book(t, "b@hotel.com", "2026-12-10", "2026-12-12"))
+	for _, r := range []uuid.UUID{a, b} {
+		for _, kind := range []string{"checkin_invite", "review_request"} {
+			h.sql(t, `insert into message_log (id, organization_id, property_id, reservation_id, guest_name, kind, channel, status, sent_at) values ($1, $2, $3, $4, 'x', $5, 'email', 'sent', now())`,
+				uuid.New(), h.w.OrgA, h.prop, r, kind)
+		}
+	}
+	h.sql(t, `insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality, document_type, document_number, arrival_date, departure_date, created_at, updated_at)
+		values ($1, $2, $3, $4, 'A', '1990-01-01', 'male', 'VN', 'passport', 'P1', '2026-12-10', '2026-12-12', now(), now())`, uuid.New(), h.w.OrgA, h.prop, a)
+	h.sql(t, `insert into review (id, organization_id, property_id, reservation_id, rating, name, created_at) values ($1, $2, $3, $4, 5, 'A', now())`, uuid.New(), h.w.OrgA, h.prop, a)
+	h.w.Anon("POST", "/api/public/a1/waitlist", `{"name":"Lan Vo","email":"lan@hotel.com","arrive":"2026-12-10","depart":"2026-12-12","adults":2,"locale":"en"}`).Want(t, 204)
+	var out struct {
+		Items []struct {
+			Kind                         string
+			FilledIn, Reviews, Waiting int
+		}
+	}
+	testkit.Must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/messages/automatic", &h.prop, "").Want(t, 200).Body), &out))
+	got := map[string][3]int{}
+	for _, i := range out.Items {
+		got[i.Kind] = [3]int{i.FilledIn, i.Reviews, i.Waiting}
+	}
+	if got["checkin_invite"][0] != 1 || got["review_request"][1] != 1 || got["waiting_list"][2] != 1 {
+		t.Fatalf("counts %v", got)
+	}
+}
+
+var manageLink =regexp.MustCompile(`https://hotel\.test/book/a1/manage\?token=\S+`)
+
+func TestFrontDeskSendsAStoredTextByHandFromABooking(t *testing.T) {
+	h := newHotel(t)
+	id := h.book(t, "hand@hotel.com", "2026-12-20", "2026-12-21")
+	h.store(t, "room_ready", "en", "Your room", "Hi {guest name}, room ready at {hotel}.", true)
+	h.desk.Do("POST", "/api/reservations/"+id+"/send-template", &h.prop, `{"kind":"room_ready"}`).Want(t, 204)
+	sent := h.w.Mail.Sent()
+	if len(sent) != 1 || sent[0].To != "hand@hotel.com" || sent[0].Subject != "Your room" || !strings.Contains(sent[0].Text, "Hi Mai Pham, room ready at") {
+		t.Fatalf("wrong mail: %+v", sent)
+	}
+	if got := h.row(t, `select count(*)::text from message_log where kind = 'room_ready' and status = 'sent' and reservation_id = $1`, uuid.MustParse(id)); got != "1" {
+		t.Fatalf("%s logged, want 1", got)
+	}
+	// a text that carries a private link goes out only from its own sender, and the booking must be this hotel's
+	h.desk.Do("POST", "/api/reservations/"+id+"/send-template", &h.prop, `{"kind":"reconfirm"}`).Want(t, 400)
+	h.desk.Do("POST", "/api/reservations/"+uuid.NewString()+"/send-template", &h.prop, `{"kind":"room_ready"}`).Want(t, 404)
+	h.w.Member(h.w.OrgA, &h.prop, "housekeeping").Do("POST", "/api/reservations/"+id+"/send-template", &h.prop, `{"kind":"room_ready"}`).Want(t, 403)
+}
 
 func TestCheckinInviteGoesOnceInsideItsWindowAndOnlyWhenSwitchedOn(t *testing.T) {
 	h := newHotel(t)
