@@ -26,6 +26,6 @@ func TestStopSellingTonightNamesWhoStoppedIt(t *testing.T) {
 	h := newHotel(t, 1)
 	ticket := idOf(t, h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Safe will not lock"}`, h.roomID("101"))).Want(t, 201))
 	h.mgr.Do("GET", "/api/maintenance-tickets", &h.prop, "").Want(t, 200, `"stoppedBy":""`)
-	h.desk.Do("POST", "/api/maintenance-tickets/"+ticket+"/stop-tonight", &h.prop, "").Want(t, 204)
+	h.desk.Do("POST", "/api/maintenance-tickets/"+ticket+"/stop-tonight", &h.prop, "").Want(t, 200)
 	h.mgr.Do("GET", "/api/maintenance-tickets", &h.prop, "").Want(t, 200, `"stoppedBy":"`+h.desk.Name+`"`)
 }

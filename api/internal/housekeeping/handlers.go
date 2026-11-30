@@ -131,6 +131,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		UsualMinutes   int        `json:"usualMinutes"` // median of finished cleanings of this room type, 0 when none was timed
 		SentBack       *sentBack  `json:"sentBack"`
 		ExtraMinutes   int        `json:"extraMinutes"`
+		Requests       string     `json:"requests"` // what the arriving guest asked for, never who
 	}
 	out := []row{}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
@@ -144,7 +145,8 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 			        (select coalesce(round(percentile_cont(0.5) within group (order by extract(epoch from d.done_at - d.started_at) / 60)), 0)::int
 			           from housekeeping_task d join room dr on dr.id = d.room_id
 			          where d.property_id = t.property_id and dr.room_type_id = rm.room_type_id and d.status = 'done' and d.started_at is not null and d.done_at is not null),
-			        si.failed, coalesce(si.note, ''), t.extra_minutes
+			        si.failed, coalesce(si.note, ''), t.extra_minutes,
+				coalesce((select left(sr.requests, 140) from stay_registration sr join reservation_room q on q.reservation_id = sr.reservation_id where q.room_id = rm.id and q.active and lower(q.stay) = $2 limit 1), '')
 			 from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id join property pr on pr.id = t.property_id
 			 left join lateral (select failed, note from (select passed, failed, note from room_inspection i where i.room_id = rm.id and (i.created_at at time zone pr.time_zone)::date = t.date order by i.created_at desc limit 1) z where not z.passed and t.status <> 'done') si on true
 			 where t.property_id = $1 and t.date = $2 order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)
@@ -156,7 +158,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 			var x row
 			var failed []string
 			var note string
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note, &x.ExtraMinutes); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note, &x.ExtraMinutes, &x.Requests); err != nil {
 				return err
 			}
 			if failed != nil {
@@ -312,7 +314,7 @@ func (h *handler) listTickets(w http.ResponseWriter, r *http.Request) {
 				coalesce((select name from app_user u where u.id = t.created_by), ''),
 				case when t.blocks_from is null then '' else coalesce((select name from app_user u where u.id = coalesce(t.blocked_by, t.created_by)), '') end,
 				t.status = 'open' and t.created_at <= $2::timestamptz - interval '30 minutes'
-			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 order by t.status = 'done', t.created_at desc`, a.PropertyID, now)
+			 from maintenance_ticket t join room rm on rm.id = t.room_id where t.property_id = $1 and (t.created_by = $3 or $4 <> 'housekeeping') order by t.status = 'done', t.created_at desc`, a.PropertyID, now, a.UserID, string(a.Role))
 		if err != nil {
 			return err
 		}
@@ -478,6 +480,11 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var out struct {
+		RoomType string `json:"roomType"`
+		Before   int    `json:"before"`
+		After    int    `json:"after"`
+	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var roomID uuid.UUID
 		var status string
@@ -499,7 +506,14 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `update maintenance_ticket set blocks_from = $2, blocks_to = $3, blocked_by = $4 where id = $1`, id, night, night.AddDate(0, 0, 1), a.UserID); err != nil {
 			return err
 		}
+		var err error
+		if out.RoomType, out.Before, err = leftToSell(r.Context(), tx, roomID, night); err != nil {
+			return err
+		}
 		if err := block(r.Context(), tx, a.OrgID, id, roomID, night, night.AddDate(0, 0, 1)); err != nil {
+			return err
+		}
+		if _, out.After, err = leftToSell(r.Context(), tx, roomID, night); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "maintenance.stop_tonight", TargetType: "room", TargetID: roomID, After: map[string]string{"night": night.Format(day)}})
@@ -507,5 +521,11 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 	if fail(w, err) {
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// leftToSell counts the rooms of this room's type still on sale that night.
+func leftToSell(ctx context.Context, tx pgx.Tx, roomID uuid.UUID, night time.Time) (name string, n int, err error) {
+	err = tx.QueryRow(ctx, `select rt.name, coalesce((select i.total - i.sold - i.blocked from inventory i where i.room_type_id = rt.id and i.date = $2), 0) from room rm join room_type rt on rt.id = rm.room_type_id where rm.id = $1`, roomID, night).Scan(&name, &n)
+	return
 }

@@ -1,6 +1,6 @@
-export type PlanRoom = { roomId: string; number: string; arrival: string; readyBy: string; lateMinutes: number };
+export type PlanRoom = { roomId: string; number: string; arrival: string; readyBy: string; lateMinutes: number; guestIn?: boolean };
 export type Lane = { id: string; name: string; minutes: number; finishes: string; rooms: PlanRoom[] };
-export type Plan = { asOf: string; applied: boolean; lanes: Lane[]; noCleaner: PlanRoom[] };
+export type Plan = { asOf: string; applied: boolean; lanes: Lane[]; noCleaner: PlanRoom[]; off: { id: string; name: string; from: string }[]; atLimit: { name: string; hours: number; limit: number }[] };
 
 // Rooms whose guest arrives before the room is ready, the latest first.
 export const atRisk = (p: Plan) =>

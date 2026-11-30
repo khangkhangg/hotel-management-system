@@ -28,7 +28,8 @@
 	import { onMount } from 'svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; occupied: boolean; sentBack: { items: string[]; note: string } | null };
+	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; occupied: boolean; sentBack: { items: string[]; note: string } | null };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -49,6 +50,13 @@
 	let floor = $state('1');
 
 	const tones = { clean: 'success', dirty: 'warning', inspect: 'info', out_of_order: 'danger' } as const;
+	// The front desk reads this screen; changing a room is for housekeeping, managers and owners.
+	const isDesk = $derived(session.effectiveRole === 'front_desk');
+	let inspections = $state<Inspection[]>([]);
+	let previous = $state<Inspection[]>([]);
+	let sickFor = $state<{ id: string; name: string } | null>(null);
+	let sickOpen = $state(false);
+	let sickFrom = $state('');
 	const canSetUp = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 	const byFloor = $derived(
 		Object.entries(
@@ -138,6 +146,8 @@
 	const extraMinutes = 15;
 	function openInspection(line: Line) {
 		inspecting = line;
+		previous = [];
+		if (offline.online) api.get<Inspection[]>(`/api/rooms/${line.roomId}/inspections`).then((l) => (previous = l.filter((x) => !x.passed)), () => {});
 		ok = none();
 		fixed = none();
 		photo = null;
@@ -197,6 +207,7 @@
 	// The phone and tablet keep one main button per room; the rest waits behind More.
 	function moreItems(r: Line, assignable: boolean) {
 		const items: { label: string; onclick: () => void }[] = [];
+		if (isDesk) return items;
 		if (assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t(byPerson ? 'rooms.moveAction' : 'rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
 		if (r.task || r.status === 'Dirty' || r.status === 'Inspect') for (const h of ['', 'dnd', 'refused']) if (h !== holdOf(r.roomId)) items.push({ label: holdWord(h), onclick: () => setHold(r, h) });
 		if (r.status === 'Dirty') items.push({ label: t('rooms.inspect'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect') });
@@ -210,8 +221,11 @@
 	let foundWhat = $state('');
 	let foundWhere = $state('');
 	let foundValuable = $state(false);
+	let foundPhoto = $state<File | null>(null);
 	function open(r: Line) {
 		pickedId = r.id;
+		inspections = [];
+		if (session.effectiveRole !== 'housekeeping') api.get<Inspection[]>(`/api/rooms/${r.roomId}/inspections`).then((l) => (inspections = l), () => {});
 		panelOpen = true;
 	}
 	const columns = (assignable: boolean) => [
@@ -222,6 +236,8 @@
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const split = $derived(splitRooms(rooms, tasks));
+	const openMine = $derived(groups.yours.filter((x) => x.status !== 'done'));
+	const doneMine = $derived(groups.yours.filter((x) => x.status === 'done'));
 	const allLines = $derived([...groups.yours.map(taskLine), ...groups.rest.map(taskLine), ...split.toClean.map(roomLine), ...split.others.map(roomLine)]);
 	const picked = $derived(allLines.find((l) => l.id === pickedId));
 	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id ?? split.toClean.map(roomLine)[0]?.id);
@@ -260,13 +276,25 @@
 			typeName = '';
 		});
 	}
+	async function markSick(event: SubmitEvent) {
+		event.preventDefault();
+		const who = sickFor!;
+		await run(async () => {
+			await api.post('/api/team/sick', { userId: who.id, from: sickFrom });
+			sickOpen = false;
+			sickFrom = '';
+		}, t('rooms.sickDone', { name: who.name }));
+	}
 	async function logFound(event: SubmitEvent) {
 		event.preventDefault();
 		await run(async () => {
-			await api.post('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
+			if (foundPhoto && foundPhoto.size > maxPhoto) throw new Error(t('lost.photoBig'));
+			const made = await api.post<{ id: string }>('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
+			if (foundPhoto) await api.post(`/api/lost-items/${made.id}/photo`, foundPhoto).catch((e) => toasts.show(t('lost.photoLost', { reason: errorText(e) })));
 			foundOpen = false;
 			foundWhat = foundWhere = '';
 			foundValuable = false;
+			foundPhoto = null;
 		}, t('lost.added'));
 	}
 
@@ -294,7 +322,7 @@
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
 {/if}
 
-{#snippet mainAction(r: Line, single = false)}
+{#snippet mainAction(r: Line, single = false)}{#if !isDesk}
 		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
 			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -304,7 +332,7 @@
 			{#if r.status === 'Dirty' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.status === 'Clean' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{/if}
-{/snippet}
+{/if}{/snippet}
 
 {#snippet phoneList(list: Line[], assignable: boolean, work: boolean)}
 	{#if work}
@@ -316,7 +344,7 @@
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
 {#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
-{#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn')}</span>{/if}
+{#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn')}</span>{/if}{#if r.task?.requests}<span class="line">{t('rooms.requests', { what: r.task.requests })}</span>{/if}
 {#if r.arrival}<span class="line due">{t('rooms.arrivalToday')}</span>{:else if holdOf(r.roomId)}<span class="line due">{holdWord(holdOf(r.roomId))}</span>{/if}
 					</button>
 					<div class="foot">{@render mainAction(r, true)}</div>
@@ -355,7 +383,8 @@
 			{:else if column.id === 'actions'}
 				<span class="actions">
 					<span class="deskonly">{@render mainAction(r)}</span>
-					<span class="deskonly">{#if r.task || r.status === 'Dirty' || r.status === 'Inspect'}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
+					<span class="deskonly"><Button variant="quiet" onclick={() => open(r)}>{t('rooms.details')}<span class="visually-hidden"> {r.number}</span></Button></span>
+					<span class="deskonly">{#if !isDesk && (r.task || r.status === 'Dirty' || r.status === 'Inspect')}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
 					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button></span>
 					<span class="phoneonly">{@render mainAction(r, true)}<MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
 				</span>
@@ -376,16 +405,25 @@
 		<section class="stack-tight" aria-label={t('rooms.personCount', { name: p.name, n: p.lines.length })}>
 			<div class="person">
 				<h2>{t('rooms.personCount', { name: p.name, n: p.lines.length })}</h2>
+					{#if p.id}<Button variant="quiet" onclick={() => ((sickFor = p), (sickOpen = true))}>{t('rooms.markSickFor', { name: p.name })}</Button>{/if}
 				{#if open}<Select label={t('rooms.moveAllFrom', { name: p.name })} hideLabel options={[{ id: '', label: t('rooms.moveAllTo') }, ...housekeepers.filter((h) => h.id !== p.id)]} value="" onchange={(id) => moveAll(p.id, id)} />{/if}
 			</div>
 			{#if p.lines.length}{@render roomTable(p.lines, p.name, true)}{:else}<p class="muted">{t('rooms.noneForPerson')}</p>{/if}
 		</section>
 	{/each}
 {:else if loaded}
-	{#if groups.yours.length}
+	{#if openMine.length}
 		<section class="stack-tight yours" aria-label={t('rooms.mine')}>
-			<h2>{t('rooms.mineCount', { n: groups.yours.length })}</h2>
-			{@render roomTable(groups.yours.map(taskLine), t('rooms.mine'))}
+			<h2>{t('rooms.mineCount', { n: openMine.length })}</h2>
+			{@render roomTable(openMine.map(taskLine), t('rooms.mine'))}
+		</section>
+	{/if}
+	{#if doneMine.length}
+		<section class="stack-tight">
+			<h2>{t('rooms.doneToday', { n: doneMine.length })}</h2>
+			<ul class="rows plain done" aria-label={t('rooms.doneToday', { n: doneMine.length })}>
+				{#each doneMine as x (x.id)}<li><strong>{x.roomNumber}</strong> <span class="muted">{x.roomType}</span></li>{/each}
+			</ul>
 		</section>
 	{/if}
 	{#if groups.rest.length}
@@ -410,7 +448,15 @@
 	{#snippet meta()}{#if picked}<StatusBadge tone={picked.tone as 'neutral'}>{picked.status === 'Inspect' ? t('inspect.status') : picked.status}</StatusBadge>{/if}{/snippet}
 	{#if picked}
 		<p class="muted">{columns(true).find((c) => c.id === 'type')!.value(picked)}{#if picked.arrival} · {t('rooms.arrivalToday')}{/if}</p>
-		<h3 class="other">{t('rooms.otherActions')}</h3>
+		{#if session.effectiveRole !== 'housekeeping' && inspections.length}
+				<h3 class="other">{t('inspect.todayTitle')}</h3>
+				<ul class="rows plain">
+					{#each inspections as x (x.at)}
+						<li>{x.passed ? t('inspect.entryPassed', { who: x.inspector, time: hotelClock(x.at, session.timeZone || 'UTC') }) : t('inspect.entryBack', { who: x.inspector, time: hotelClock(x.at, session.timeZone || 'UTC'), items: x.failed.map((i) => t(`inspect.item.${i}`)).join(', ') })}{x.second ? ` ${t('inspect.entrySecond')}` : ''}{x.note ? `. ${x.note}` : ''}</li>
+					{/each}
+				</ul>
+			{/if}
+			<h3 class="other">{t('rooms.otherActions')}</h3>
 		<ul class="rows plain">
 			{#each moreItems(picked, true) as item (item.label)}
 				<li><button type="button" class="rowbtn" onclick={() => { item.onclick(); panelOpen = false; }}>{item.label}</button></li>
@@ -437,6 +483,11 @@
 		<Field label={t('lost.description')} bind:value={foundWhat} />
 		<Field label={t('lost.location')} bind:value={foundWhere} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
+		<div class="file">
+			<label for="found-photo">{t('lost.photo')}</label>
+			<input id="found-photo" type="file" accept="image/*" capture="environment" aria-describedby="found-photo-help" onchange={(e) => (foundPhoto = e.currentTarget.files?.[0] ?? null)} />
+			<span id="found-photo-help" class="muted">{t('lost.photoHelp')}</span>
+		</div>
 		<p class="muted">{t('lost.valuableHint')}</p>
 	</form>
 	{#snippet actions()}
@@ -457,8 +508,9 @@
 	{/snippet}
 </SidePanel>
 
-<SidePanel title={t('inspect.title', { room: inspecting?.number ?? '' })} bind:open={inspectOpen}>
+<SidePanel title={previous.length ? t('inspect.titleSecond', { room: inspecting?.number ?? '' }) : t('inspect.title', { room: inspecting?.number ?? '' })} bind:open={inspectOpen}>
 	<form id="inspect-form" class="stack" onsubmit={submitInspection}>
+		{#if previous.length}<p class="notice">{t('inspect.sentBackBy', { who: previous[0].inspector, time: hotelClock(previous[0].at, session.timeZone || 'UTC'), items: previous[0].failed.map((i) => t(`inspect.item.${i}`)).join(', ') })}</p>{/if}
 		<p class="muted">{t('inspect.note')}</p>
 		{#each items as item (item)}
 			<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
@@ -477,6 +529,17 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={t('rooms.sickTitle', { name: sickFor?.name ?? '' })} bind:open={sickOpen}>
+	<form id="sick-form" class="stack" onsubmit={markSick}>
+		<Field label={t('rooms.sickFrom')} type="time" bind:value={sickFrom} />
+		<p class="muted">{t('rooms.sickHelp')}</p>
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (sickOpen = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="sick-form">{t('rooms.sickSave')}</Button>
 	{/snippet}
 </SidePanel>
 

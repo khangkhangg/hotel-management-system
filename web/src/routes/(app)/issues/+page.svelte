@@ -42,8 +42,8 @@
 	const tonight = (x: Ticket) => x.blocksFrom === session.today && x.blocksTo === addDays(session.today, 1);
 	async function stop(ticket: Ticket) {
 		try {
-			await api.post(`/api/maintenance-tickets/${ticket.id}/stop-tonight`, {});
-			toasts.show(t('issues.stopped', { room: ticket.roomNumber }));
+			const left = await api.post<{ roomType: string; before: number; after: number }>(`/api/maintenance-tickets/${ticket.id}/stop-tonight`, {});
+			toasts.show(t('issues.stopped', { room: ticket.roomNumber, type: left.roomType, before: left.before, after: left.after }));
 			await load();
 		} catch (e) {
 			message = errorText(e);
@@ -137,7 +137,7 @@
 
 <svelte:head><title>{t('issues.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('issues.title')} note={t('issues.note')}>
+<PageHeader title={t('issues.title')} note={session.effectiveRole === 'housekeeping' ? t('issues.mineNote') : t('issues.note')}>
 	{#snippet primary()}{#if canWrite && tickets.length}<Button icon="plus" disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
 </PageHeader>
 <LoadState {loaded} {message} what={t('issues.title')} onretry={load} />

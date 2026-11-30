@@ -282,7 +282,7 @@ func TestStopSellingTonightBlocksOneNightForTheDeskAndEndsWithTheTicket(t *testi
 	if b, _ := h.blocked(tonight); b != 0 {
 		t.Fatalf("blocked before: %d", b)
 	}
-	h.desk.Do("POST", "/api/maintenance-tickets/"+ticket+"/stop-tonight", &h.prop, "").Want(t, 204)
+	h.desk.Do("POST", "/api/maintenance-tickets/"+ticket+"/stop-tonight", &h.prop, "").Want(t, 200)
 	if b, _ := h.blocked(tonight); b != 1 {
 		t.Fatalf("tonight blocked %d, want 1", b)
 	}

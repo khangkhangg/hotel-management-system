@@ -25,6 +25,7 @@ type roomJob struct {
 	Arrival  time.Time
 	First    bool
 	Assigned *uuid.UUID
+	GuestIn  bool // the guest who leaves today is still checked in
 }
 
 type roomPlan struct {
@@ -38,9 +39,13 @@ type roomPlan struct {
 func plan(jobs []roomJob, team []Member, now time.Time) []roomPlan {
 	var cleaners []Member
 	for _, m := range team {
-		if m.Role == access.Housekeeping && m.Status == "on_shift" {
+		if m.Role == access.Housekeeping && m.Status == "on_shift" && (m.OffAt == nil || now.Before(*m.OffAt)) {
 			cleaners = append(cleaners, m)
 		}
+	}
+	// Someone who already works the weekly limit only gets rooms when nobody else is on.
+	if rested := slices.DeleteFunc(slices.Clone(cleaners), func(m Member) bool { return m.AtLimit }); len(rested) > 0 {
+		cleaners = rested
 	}
 	sort.SliceStable(jobs, func(a, b int) bool {
 		x, y := jobs[a], jobs[b]
@@ -62,16 +67,19 @@ func plan(jobs []roomJob, team []Member, now time.Time) []roomPlan {
 		if len(cleaners) > 0 {
 			c := slices.IndexFunc(cleaners, func(m Member) bool { return j.Assigned != nil && m.ID == *j.Assigned })
 			if c < 0 {
-				c = 0
 				for i := range cleaners {
-					if free[i].Before(free[c]) {
+					// A cleaner who goes off sick at a set time only takes a room they can finish by then.
+					fits := cleaners[i].OffAt == nil || !free[i].Add(cleanMinutes*time.Minute).After(*cleaners[i].OffAt)
+					if fits && (c < 0 || free[i].Before(free[c])) {
 						c = i
 					}
 				}
 			}
-			free[c] = free[c].Add(cleanMinutes * time.Minute)
-			ready := free[c]
-			p.Cleaner, p.Ready = &cleaners[c], &ready
+			if c >= 0 {
+				free[c] = free[c].Add(cleanMinutes * time.Minute)
+				ready := free[c]
+				p.Cleaner, p.Ready = &cleaners[c], &ready
+			}
 		}
 		out = append(out, p)
 	}
@@ -88,7 +96,8 @@ func (p roomPlan) late() int {
 // roomJobs lists the dirty rooms with an open cleaning task today and a guest arriving today.
 func roomJobs(ctx context.Context, tx pgx.Tx, property uuid.UUID, l *loaded) ([]roomJob, error) {
 	rows, err := tx.Query(ctx, `
-		select distinct on (rm.id) rm.id, rm.number, rt.name, coalesce(sr.arrival_time, ''), t.assigned_to
+		select distinct on (rm.id) rm.id, rm.number, rt.name, coalesce(sr.arrival_time, ''), t.assigned_to,
+			exists (select 1 from reservation_room g join reservation gv on gv.id = g.reservation_id where g.room_id = rm.id and g.active and gv.status = 'checked_in' and upper(g.stay) = $2::date)
 		from reservation_room x
 		join reservation rv on rv.id = x.reservation_id
 		join room rm on rm.id = x.room_id
@@ -105,7 +114,7 @@ func roomJobs(ctx context.Context, tx pgx.Tx, property uuid.UUID, l *loaded) ([]
 	for rows.Next() {
 		var j roomJob
 		var at string
-		if err := rows.Scan(&j.ID, &j.Number, &j.Type, &at, &j.Assigned); err != nil {
+		if err := rows.Scan(&j.ID, &j.Number, &j.Type, &at, &j.Assigned, &j.GuestIn); err != nil {
 			return nil, err
 		}
 		if _, err := time.Parse("15:04", at); err != nil {

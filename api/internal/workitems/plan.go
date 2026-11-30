@@ -18,6 +18,7 @@ type planRoom struct {
 	Arrival     string    `json:"arrival"`
 	ReadyBy     string    `json:"readyBy"`
 	LateMinutes int       `json:"lateMinutes"`
+	GuestIn     bool      `json:"guestIn"`
 }
 
 type planLane struct {
@@ -30,10 +31,12 @@ type planLane struct {
 
 // dayPlan builds today's cleaning plan for the property: each cleaner's rooms in order, and the rooms nobody can clean.
 func (h *handler) dayPlan(r *http.Request, a access.Actor, give bool) (out struct {
-	AsOf      string     `json:"asOf"`
-	Applied   bool       `json:"applied"`
-	Lanes     []planLane `json:"lanes"`
-	NoCleaner []planRoom `json:"noCleaner"`
+	AsOf      string      `json:"asOf"`
+	Applied   bool        `json:"applied"`
+	Lanes     []planLane  `json:"lanes"`
+	NoCleaner []planRoom  `json:"noCleaner"`
+	Off       []planOff   `json:"off"`
+	AtLimit   []planLimit `json:"atLimit"`
 }, given []string, err error) {
 	out.Lanes, out.NoCleaner = []planLane{}, []planRoom{}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
@@ -50,11 +53,17 @@ func (h *handler) dayPlan(r *http.Request, a access.Actor, give bool) (out struc
 		if err != nil {
 			return err
 		}
+		var off []planOff
+		var limits []planLimit
+		if team, off, limits, err = staffToday(r.Context(), tx, a.PropertyID, l, team); err != nil {
+			return err
+		}
+		out.Off, out.AtLimit = off, limits
 		out.AsOf = clock(now, l.loc)
 		out.Applied = len(jobs) > 0
 		lane := map[uuid.UUID]int{}
 		for _, p := range plan(jobs, team, now) {
-			pr := planRoom{RoomID: p.Job.ID, Number: p.Job.Number, Arrival: clock(p.Job.Arrival, l.loc), LateMinutes: p.late()}
+			pr := planRoom{RoomID: p.Job.ID, Number: p.Job.Number, Arrival: clock(p.Job.Arrival, l.loc), LateMinutes: p.late(), GuestIn: p.Job.GuestIn}
 			if p.Cleaner == nil {
 				out.Applied = false
 				out.NoCleaner = append(out.NoCleaner, pr)

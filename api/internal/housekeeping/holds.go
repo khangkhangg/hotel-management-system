@@ -28,6 +28,7 @@ func (h *handler) mountHolds(mux *http.ServeMux) {
 		http.MethodPut: httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(http.HandlerFunc(h.setHold)))}))
 	mux.HandleFunc("/api/rooms/{id}/inspection", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodPost: httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(http.HandlerFunc(h.inspect)))}))
+	mux.HandleFunc("/api/rooms/{id}/inspections", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(d, access.HousekeepingView)(http.HandlerFunc(h.listInspections)))}))
 	mux.HandleFunc("/api/rooms/{id}/inspection-photo", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet:  httpx.Wrap(access.Require(d, access.HousekeepingView)(http.HandlerFunc(h.getInspectionPhoto))),
 		http.MethodPost: httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(http.HandlerFunc(h.putInspectionPhoto)))}))
@@ -212,4 +213,53 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// listInspections reads every inspection of a room on the hotel's date today, newest first.
+// A "second" one is any inspection that follows an earlier one the same day (after a send-back).
+func (h *handler) listInspections(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	type row struct {
+		ID        uuid.UUID `json:"id"`
+		Inspector string    `json:"inspector"`
+		At        time.Time `json:"at"`
+		Passed    bool      `json:"passed"`
+		Failed    []string  `json:"failed"`
+		Fixed     []string  `json:"fixed"`
+		Note      string    `json:"note"`
+		HasPhoto  bool      `json:"hasPhoto"`
+		Second    bool      `json:"second"`
+	}
+	out := []row{}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(r.Context(), `select i.id, coalesce(u.name, ''), i.created_at, i.passed, i.failed, i.fixed, i.note,
+				exists (select 1 from inspection_photo p where p.inspection_id = i.id),
+				exists (select 1 from room_inspection o where o.room_id = i.room_id and o.created_at < i.created_at and (o.created_at at time zone pr.time_zone)::date = (i.created_at at time zone pr.time_zone)::date)
+			from room_inspection i join property pr on pr.id = i.property_id left join app_user u on u.id = i.inspector
+			where i.room_id = $1 and i.property_id = $2 and (i.created_at at time zone pr.time_zone)::date = ($3::timestamptz at time zone pr.time_zone)::date
+			order by i.created_at desc`, id, a.PropertyID, h.Clock())
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var x row
+			if err := rows.Scan(&x.ID, &x.Inspector, &x.At, &x.Passed, &x.Failed, &x.Fixed, &x.Note, &x.HasPhoto, &x.Second); err != nil {
+				return err
+			}
+			out = append(out, x)
+		}
+		return rows.Err()
+	})
+	if fail(w, err) {
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
 }
