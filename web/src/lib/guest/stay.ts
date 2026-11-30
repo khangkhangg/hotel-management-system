@@ -30,3 +30,22 @@ export function bankFields(text: string): { label?: string; value: string }[] {
 			return i > 0 && i < l.length - 1 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { value: l };
 		});
 }
+
+type KeptStay = { from: string; to: string; adults: string; children: string; rooms: string };
+
+// The search stays on this device only, since the public booking status shows no stay details.
+export function keepStay(code: string, stay: KeptStay) {
+	try {
+		localStorage.setItem(`guest-stay-${code}`, JSON.stringify(stay));
+	} catch {
+		/* storage blocked: the dates are not shown later */
+	}
+}
+
+export function keptStay(code: string): KeptStay | null {
+	try {
+		return JSON.parse(localStorage.getItem(`guest-stay-${code}`) ?? 'null');
+	} catch {
+		return null;
+	}
+}

@@ -221,6 +221,7 @@
 	"guest.done.sent": "We sent this to {email}.",
 	"guest.done.cancelled": "cancelled",
 	"guest.done.released": "We let the room go because no payment arrived.",
+	"guest.done.kept": "Your dates are kept: {from} to {to}.",
 	"guest.done.again": "Book again",
 	"manage.summary": "Total {total}. Paid {paid}. Still to pay {due}.",
 	"manage.payBy": "Pay {amount} by {time}.",

@@ -225,6 +225,7 @@
 	"guest.done.sent": "Мы отправили это на {email}.",
 	"guest.done.cancelled": "отменено",
 	"guest.done.released": "Мы освободили номер, потому что оплата не поступила.",
+	"guest.done.kept": "Ваши даты сохранены: с {from} по {to}.",
 	"guest.done.again": "Забронировать снова",
 	"manage.summary": "Всего {total}. Оплачено {paid}. К оплате {due}.",
 	"manage.payBy": "Оплатите {amount} до {time}.",

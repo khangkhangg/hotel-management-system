@@ -7,7 +7,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { direction, offered, pickLocale, translate } from '#lib/guest/locale.ts';
 	import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd } from '#lib/guest/seo.ts';
-	import { bankFields, splitGuests, vatForStay } from '#lib/guest/stay.ts';
+	import { bankFields, keepStay, keptStay, splitGuests, vatForStay } from '#lib/guest/stay.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
@@ -80,6 +80,7 @@
 	let picked = $state<string[]>([]);
 	let requoted = $state<Quote | null>(null);
 	let made = $state<Made | null>(null);
+	let kept = $state(false); // dates are shown only when this device saw the search
 
 	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
 	const nights = $derived(from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86400000) : 0);
@@ -110,6 +111,8 @@
 		const look = async () => {
 			try {
 				made = await api.get<Made>(`/api/public/${slug}/bookings/${code}`);
+				const stay = keptStay(code);
+				if (stay) ({ from, to, adults, children, rooms } = stay, (kept = true));
 				step = 'done';
 				if (made.status === 'pending' && ++tries < 10) timer = setTimeout(look, 2000);
 			} catch {
@@ -259,6 +262,8 @@
 				attribution: captureAttribution(),
 				...body(chosen.planId, chosen.typeId)
 			});
+			keepStay(made.code, { from, to, adults, children, rooms });
+			kept = true;
 			if (made.checkoutUrl) {
 				window.location.href = made.checkoutUrl;
 				return;
@@ -587,6 +592,7 @@
 				{/if}
 				{#if made.status === 'cancelled'}
 					<p>{t('guest.done.released')}</p>
+					{#if kept}<p>{t('guest.done.kept', { from, to })} {t('guest.nights', { count: nights })} · {t('guest.stay.guests', { adults: +adults || 1, children: +children || 0 })}</p>{/if}
 					<div class="row"><Button onclick={bookAgain}>{t('guest.done.again')}</Button></div>
 				{/if}
 				{#if made.card === 'pending'}
