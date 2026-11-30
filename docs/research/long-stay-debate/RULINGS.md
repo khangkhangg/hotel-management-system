@@ -79,3 +79,7 @@ A throwaway copy is at http://127.0.0.1:5401 (API 8301). Sign in with `http://12
 (append every fact or spec change: who, what, why)
 
 - 2026-11-30, owner: confirmed the design foundation for this audit: `docs/design-system.md` (with `docs/design-rules.md`), `web/src/lib/tokens.css`, and `docs/target-model.md` with `docs/personas.md` and the memory design rules (four design questions, ten UI and UX quality rules). Nothing added.
+
+R52 (owner, 2026-12-01). Refund approval: the owner approves in 1 click from the list, and can also open a panel to see the detail and approve there.
+R53 (owner, 2026-12-01: "standard practice"). Front desk may use a held deposit against rent and charges on the bill. Using it for damage, or keeping it, needs a manager or owner. Every use records a reason. Which roles may do each is a setting.
+R54 (owner, 2026-12-01). Guests can book a long stay online only if the hotel turns long-stay online booking on.

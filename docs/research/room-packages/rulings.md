@@ -25,3 +25,4 @@ Not verified: no screen was run or mocked, market claims marked [S] in `market.m
 - R12 (O28, O29): count the daily work honestly and define what happens to rejected or expired large orders.
 - R13 (O30): fix the missing, misplaced and surplus boards. Up to 40 boards. Fix the two facts statements.
 - R14 (amends ruling 2): Meals may have a Dishes tab. The kitchen sees ingredient cost, with a hotel switch to hide it. Release 1 is built in 3 steps. Guest online booking of room offers stays in release 2 unless the owner says otherwise.
+- R15 (owner, 2026-12-01): guest online booking of room offers stays in release 2, and works only if the hotel turns room packages on for online booking.
