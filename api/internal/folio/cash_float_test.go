@@ -22,3 +22,19 @@ func TestExpectedCashIncludesTheFloat(t *testing.T) {
 		t.Fatalf("end of day = %+v", v)
 	}
 }
+
+// The Setup screen shows the saved float, so it can be read back as well as set.
+func TestTheCashFloatCanBeReadBack(t *testing.T) {
+	h := newHotel(t)
+	var v struct{ Amount int64 }
+	must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/cash-float", &h.prop, "").Want(t, 200).Body), &v))
+	if v.Amount != 0 {
+		t.Fatalf("a new hotel starts with no float: %+v", v)
+	}
+	h.mgr.Do("PUT", "/api/cash-float", &h.prop, `{"amount":20000}`).Want(t, 204)
+	must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/cash-float", &h.prop, "").Want(t, 200).Body), &v))
+	if v.Amount != 20000 {
+		t.Fatalf("the saved float: %+v", v)
+	}
+	h.desk.Do("GET", "/api/cash-float", &h.prop, "").Want(t, 403)
+}
