@@ -28,14 +28,17 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	await page.goto('/site-content');
+	await page.getByRole('button', { name: 'Edit English' }).click();
 	await page.getByLabel('About the hotel').fill('A quiet hotel by the sea.');
-	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+	await page.getByRole('dialog', { name: 'Text in English' }).getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('The English text is saved.');
-	await page.getByLabel('Pool', { exact: true }).check();
-	await page.getByLabel('Wi-Fi').check();
-	await page.locator('section', { hasText: 'Amenities' }).getByRole('button', { name: 'Save', exact: true }).click();
+	await page.getByRole('button', { name: 'Edit amenities' }).click();
+	const amenities = page.getByRole('dialog', { name: 'Amenities' });
+	await amenities.getByLabel('Pool', { exact: true }).check();
+	await amenities.getByLabel('Wi-Fi').check();
+	await amenities.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('The amenities are saved.');
-	await page.getByLabel('Caption').fill('Pool view');
+	await page.locator('section', { hasText: 'Photos' }).getByLabel('Caption').fill('Pool view');
 	await page.getByLabel('Add a photo').setInputFiles(png);
 	await expect(page.getByRole('status')).toHaveText('The photo is added.');
 	await expect(page.getByRole('img', { name: 'Pool view' })).toBeVisible();
@@ -54,12 +57,13 @@ test('the owner brands the booking page and fills in its content, and a guest se
 test('the owner fills the other languages from English and each translation is marked as a draft', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
 	await page.goto('/site-content');
+	await page.getByRole('button', { name: 'Edit English' }).click();
 	await page.getByLabel('About the hotel').fill('A quiet hotel by the sea.');
-	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+	await page.getByRole('dialog', { name: 'Text in English' }).getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('The English text is saved.');
 	await page.getByRole('button', { name: 'Translate into the other languages' }).click();
 	await expect(page.getByRole('status')).toContainText('texts translated');
-	await page.getByLabel('Language').selectOption('es');
+	await page.getByRole('button', { name: 'Edit Español' }).click();
 	await expect(page.getByLabel('About the hotel')).toHaveValue('[es] A quiet hotel by the sea.');
 	await expect(page.getByRole('note')).toContainText('A translation service wrote some of these texts');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
