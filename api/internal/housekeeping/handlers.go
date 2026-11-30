@@ -478,6 +478,11 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var out struct {
+		RoomType string `json:"roomType"`
+		Before   int    `json:"before"`
+		After    int    `json:"after"`
+	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var roomID uuid.UUID
 		var status string
@@ -499,7 +504,14 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `update maintenance_ticket set blocks_from = $2, blocks_to = $3, blocked_by = $4 where id = $1`, id, night, night.AddDate(0, 0, 1), a.UserID); err != nil {
 			return err
 		}
+		var err error
+		if out.RoomType, out.Before, err = leftToSell(r.Context(), tx, roomID, night); err != nil {
+			return err
+		}
 		if err := block(r.Context(), tx, a.OrgID, id, roomID, night, night.AddDate(0, 0, 1)); err != nil {
+			return err
+		}
+		if _, out.After, err = leftToSell(r.Context(), tx, roomID, night); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "maintenance.stop_tonight", TargetType: "room", TargetID: roomID, After: map[string]string{"night": night.Format(day)}})
@@ -507,5 +519,11 @@ func (h *handler) stopTonight(w http.ResponseWriter, r *http.Request) {
 	if fail(w, err) {
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// leftToSell counts the rooms of this room's type still on sale that night.
+func leftToSell(ctx context.Context, tx pgx.Tx, roomID uuid.UUID, night time.Time) (name string, n int, err error) {
+	err = tx.QueryRow(ctx, `select rt.name, coalesce((select i.total - i.sold - i.blocked from inventory i where i.room_type_id = rt.id and i.date = $2), 0) from room rm join room_type rt on rt.id = rm.room_type_id where rm.id = $1`, roomID, night).Scan(&name, &n)
+	return
 }
