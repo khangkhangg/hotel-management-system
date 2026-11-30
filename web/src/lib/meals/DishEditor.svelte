@@ -324,7 +324,7 @@
 	}
 	@media (width < 640px) {
 		li {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+			grid-template-columns: minmax(0, 1fr) auto auto auto;
 		}
 		.what {
 			grid-column: 1 / -1;
@@ -358,10 +358,6 @@
 	}
 	footer {
 		justify-content: flex-end;
-		position: sticky;
-		inset-block-end: 0;
-		padding-block: var(--space-2);
-		background: var(--color-page);
 	}
 	footer span {
 		margin-inline-end: auto;
