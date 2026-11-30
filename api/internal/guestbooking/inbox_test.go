@@ -2,8 +2,10 @@ package guestbooking_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -102,4 +104,17 @@ func TestAfterCheckOutTheGuestGetsAnEmailWithFiveStarsAndOneTapRatesTheStay(t *t
 	tok := tokenRe.FindStringSubmatch(sent[before].Text)[1]
 	h.w.Anon("POST", "/api/manage/"+tok+"/review", `{"rating":5,"comment":""}`).Want(t, 201)
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"count":1`, `"average":5`)
+}
+
+func TestApprovingNewDatesPastTheInventoryWindowIsRefused(t *testing.T) {
+	h := newHotel(t, 1)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	day := func(n int) string { return h.w.Now.AddDate(0, 0, n).Format(time.DateOnly) }
+	h.w.Anon("POST", "/api/manage/"+h.link(t, m.Code, "mai@hotel.com")+"/change-request", fmt.Sprintf(`{"from":%q,"to":%q}`, day(800), day(802))).Want(t, 201)
+	var reqs []struct{ ID string }
+	if err := json.Unmarshal([]byte(desk.Do("GET", "/api/change-requests", h.prop, "").Want(t, 200).Body), &reqs); err != nil || len(reqs) != 1 {
+		t.Fatal(err, reqs)
+	}
+	desk.Do("POST", "/api/change-requests/"+reqs[0].ID+"/approve", h.prop, "").Want(t, 409, "stay_rule")
 }

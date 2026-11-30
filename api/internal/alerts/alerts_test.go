@@ -536,7 +536,7 @@ func TestTheNightlyRunKeepsInventoryRowsAheadOfTheCalendar(t *testing.T) {
 		}))
 		return
 	}
-	h.w.Advance(401 * 24 * time.Hour)
+	h.w.Advance(801 * 24 * time.Hour)
 	far := h.w.Now.AddDate(0, 0, 300).Truncate(24 * time.Hour)
 	if count(far) != 0 {
 		t.Fatal("the rows already reach that far")

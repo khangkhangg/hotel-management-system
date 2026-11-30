@@ -26,7 +26,14 @@ var (
 	ErrBad              = errors.New("booking: bad input")
 	ErrAlreadyCancelled = errors.New("booking: already cancelled")
 	ErrCannotCancel     = errors.New("booking: this booking cannot be cancelled now")
+	ErrTooFar           = errors.New("booking: the stay ends past the inventory window")
 )
+
+// MaxNights is the longest stay the desk and the channels can quote, book or reschedule.
+const MaxNights = 365
+
+// tooFar reports a departure whose last night has no inventory row yet, which would otherwise read as sold out.
+func tooFar(to, today time.Time) bool { return to.After(today.AddDate(0, 0, rooms.InventoryDays+1)) }
 
 const day = "2006-01-02"
 
@@ -137,11 +144,14 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 		s.from, e1 = time.Parse(day, r.From)
 		s.to, e2 = time.Parse(day, r.To)
 		nights := int(s.to.Sub(s.from).Hours() / 24)
-		if e1 != nil || e2 != nil || nights < 1 || nights > 60 || r.Children < 0 {
+		if e1 != nil || e2 != nil || nights < 1 || nights > MaxNights || r.Children < 0 {
 			return Reservation{}, ErrBad
 		}
 		if s.from.Before(today) {
 			return Reservation{}, ErrPast
+		}
+		if tooFar(s.to, today) {
+			return Reservation{}, ErrTooFar
 		}
 		var one int
 		if err := tx.QueryRow(ctx, `select 1 from rate_plan where id = $1 and room_type_id = $2 and property_id = $3`, r.RatePlanID, r.RoomTypeID, propertyID).Scan(&one); err != nil {

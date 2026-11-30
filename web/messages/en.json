@@ -185,6 +185,8 @@
 	"calendar.blockReason": "Reason",
 	"calendar.blockSave": "Block room",
 	"calendar.blocked": "Blocked: {reason}",
+	"calendar.continuesBefore": "Starts before these dates",
+	"calendar.continuesAfter": "Continues after these dates",
 	"calendar.held": "Held for {name}: {n} unassigned",
 	"calendar.heldShort": "Group hold",
 	"calendar.stopSell": "{type}: closed to sales",

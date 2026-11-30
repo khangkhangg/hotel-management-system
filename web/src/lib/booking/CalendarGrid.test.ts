@@ -23,6 +23,14 @@ test('a stay bar opens a card with the dates, guests and total on focus', async 
 	expect(card.textContent).toContain('C1');
 });
 
+test('a bar cut by the window says that the stay continues, and a bar inside it does not', () => {
+	const stay: Stay = { id: 's2', reservationId: 'r2', code: 'C2', status: 'confirmed', guestName: 'Hugo Tran', roomId: 'a', roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-10-01', to: '2027-09-30', adults: 1, children: 0, total: 1000, currency: 'USD', source: 'direct', balance: 0 };
+	const inside: Stay = { ...stay, id: 's3', roomId: 'b', from: '2026-11-24', to: '2026-11-25' };
+	render(CalendarGrid, { ...props([room('a', '101', 'clean'), room('b', '102', 'clean')]), stays: [stay, inside] });
+	expect(screen.getAllByRole('img', { name: 'Starts before these dates' })).toHaveLength(1);
+	expect(screen.getAllByRole('img', { name: 'Continues after these dates' })).toHaveLength(1);
+});
+
 test('a clean room shows no status word, a dirty room does', () => {
 	render(CalendarGrid, props([room('a', '101', 'clean'), room('b', '102', 'dirty')]));
 	expect(screen.queryByText('clean')).toBeNull();

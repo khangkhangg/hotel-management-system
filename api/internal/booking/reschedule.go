@@ -37,7 +37,7 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 	from, e1 := time.Parse(day, fromDay)
 	to, e2 := time.Parse(day, toDay)
 	nights := int(to.Sub(from).Hours() / 24)
-	if e1 != nil || e2 != nil || nights < 1 || nights > 60 {
+	if e1 != nil || e2 != nil || nights < 1 || nights > MaxNights {
 		return Rescheduled{}, ErrBad
 	}
 
@@ -61,6 +61,9 @@ func Reschedule(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID,
 		}
 	} else if from.Before(today) {
 		return Rescheduled{}, ErrPast
+	}
+	if tooFar(to, today) {
+		return Rescheduled{}, ErrTooFar
 	}
 
 	newRoom := oldRoom

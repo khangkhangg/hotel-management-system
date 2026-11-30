@@ -50,7 +50,7 @@ func TestRoomsRaiseInventoryForTheNextYear(t *testing.T) {
 	must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `select count(*), max(total), min(total) from inventory where room_type_id = $1`, rt).Scan(&days, &total, &minTotal)
 	}))
-	if days < 365 || total != 3 || minTotal != 3 {
+	if days != 801 || total != 3 || minTotal != 3 { // today and the 800 days after it
 		t.Fatalf("%d days, total %d..%d", days, minTotal, total)
 	}
 	mgr.Do("POST", "/api/rooms", &w.A1, fmt.Sprintf(`{"roomTypeId":%q,"number":"101","floor":1}`, rt)).Want(t, 409, "room_number_taken")

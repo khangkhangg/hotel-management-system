@@ -175,7 +175,7 @@ func (h *handler) decideDates(approve bool) http.HandlerFunc {
 			httpx.Error(w, http.StatusConflict, "already_decided", "Someone answered this request already.")
 		case errors.Is(err, booking.ErrSoldOut):
 			httpx.Error(w, http.StatusConflict, "sold_out", "There is no room left on one of those nights.")
-		case errors.Is(err, booking.ErrStayRule), errors.Is(err, booking.ErrPast), errors.Is(err, booking.ErrBad), errors.Is(err, rooms.ErrNoRate):
+		case errors.Is(err, booking.ErrStayRule), errors.Is(err, booking.ErrPast), errors.Is(err, booking.ErrBad), errors.Is(err, booking.ErrTooFar), errors.Is(err, rooms.ErrNoRate):
 			httpx.Error(w, http.StatusConflict, "stay_rule", "Those dates break a rule of the rate or have no price. Decline the request, or change the stay by hand.")
 		case errors.Is(err, booking.ErrBadStatus), errors.Is(err, booking.ErrRoomNotReady), errors.Is(err, booking.ErrRoomTaken):
 			httpx.Error(w, http.StatusConflict, "bad_status", "The stay cannot take those dates now.")

@@ -458,6 +458,8 @@ func reason(err error, b Booking) string {
 		return "the stay breaks a rate rule"
 	case errors.Is(err, booking.ErrPast):
 		return "the stay starts in the past"
+	case errors.Is(err, booking.ErrTooFar):
+		return "the stay ends too far ahead"
 	default:
 		return "an unexpected problem"
 	}
