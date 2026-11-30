@@ -47,6 +47,13 @@ export const ownersOf = (groups: { items: { kind: string; id: string; owner: Own
 	return out;
 };
 
+/** What the person who gave an item wrote with it, by kind and id. */
+export const notesOf = (groups: { items: { kind: string; id: string; note?: string; draft?: string }[] }[]) => {
+	const out: Record<string, { note: string; draft: string }> = {};
+	for (const g of groups) for (const x of g.items) if (x.note || x.draft) out[`${x.kind}/${x.id}`] = { note: x.note ?? '', draft: x.draft ?? '' };
+	return out;
+};
+
 /** The items past their first-answer target, read from the groups of `/api/team/now`. They cannot be snoozed. */
 export const pastTargetOf = (groups: { items: { kind: string; id: string; pastTarget?: boolean }[] }[]) =>
 	new Set(groups.flatMap((g) => g.items.filter((x) => x.pastTarget).map((x) => `${x.kind}/${x.id}`)));

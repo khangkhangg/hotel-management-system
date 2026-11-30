@@ -115,7 +115,7 @@ func TestAutomaticListCountsFilledInReviewsAndWaiting(t *testing.T) {
 	h.w.Anon("POST", "/api/public/a1/waitlist", `{"name":"Lan Vo","email":"lan@hotel.com","arrive":"2026-12-10","depart":"2026-12-12","adults":2,"locale":"en"}`).Want(t, 204)
 	var out struct {
 		Items []struct {
-			Kind                         string
+			Kind                       string
 			FilledIn, Reviews, Waiting int
 		}
 	}
@@ -129,7 +129,7 @@ func TestAutomaticListCountsFilledInReviewsAndWaiting(t *testing.T) {
 	}
 }
 
-var manageLink =regexp.MustCompile(`https://hotel\.test/book/a1/manage\?token=\S+`)
+var manageLink = regexp.MustCompile(`https://hotel\.test/book/a1/manage\?token=\S+`)
 
 func TestFrontDeskSendsAStoredTextByHandFromABooking(t *testing.T) {
 	h := newHotel(t)
