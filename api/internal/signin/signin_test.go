@@ -406,7 +406,7 @@ func TestTwoOrganizationsMustChoose(t *testing.T) {
 	id := a.seedUser("mai@hotel.com", goodPassword, first, "owner")
 	a.addMembership(id, second, "owner")
 	c := a.client()
-	r := c.fullSignIn("mai@hotel.com", goodPassword, false).want(200, `"next":"choose_organization"`, "First Hotel", "Second Hotel")
+	r := c.fullSignIn("mai@hotel.com", goodPassword, false).want(200, `"next":"choose_organization"`, "First Hotel", "Second Hotel", `"role":"owner"`)
 	if !strings.Contains(r.body, second.org.String()) {
 		t.Fatalf("the organization ids are missing: %s", r.body)
 	}
@@ -491,7 +491,10 @@ func TestSixthCodeInAnHourIsRefused(t *testing.T) {
 	for i := 0; i < 4; i++ {
 		c.post("/api/sign-in/code/resend", "").want(204)
 	}
-	c.post("/api/sign-in/code/resend", "").want(429, "too_many_codes", "You asked for 5 codes this hour. Try again later.")
+	r := c.post("/api/sign-in/code/resend", "").want(429, "too_many_codes", "You asked for 5 codes this hour. Try again later.")
+	if got := r.header.Get("Retry-After"); got != "3600" {
+		t.Fatalf("Retry-After %q, want 3600", got)
+	}
 }
 
 func TestEmailFailureIsReportedAndCanBeRetried(t *testing.T) {

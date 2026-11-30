@@ -518,3 +518,13 @@ func TestStreamStopsWhenTheSessionEnds(t *testing.T) {
 		t.Fatal("the stream stayed open after the session ended")
 	}
 }
+
+func TestOpenAllLeavesUrgentOnes(t *testing.T) {
+	a := newApp(t)
+	mgr := a.person(a.orgA, &a.a1, access.Manager)
+	a.send(notify.Input{ToRole: access.Manager, Level: notify.Urgent, Key: "u1", Title: "Room not ready"})
+	a.send(notify.Input{ToRole: access.Manager, Level: notify.Info, Key: "k1", Title: "one"})
+	if status, _ := mgr.call("POST", "/api/notifications/open-all", ""); status != 204 || mgr.notifications().Unread != 1 {
+		t.Fatalf("open-all: %d, unread %d", status, mgr.notifications().Unread)
+	}
+}
