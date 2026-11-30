@@ -29,11 +29,11 @@
 	};
 
 	const groups = [
-		{ id: 'stay', keys: ['minNights', 'maxNights', 'noticeDays', 'partPeriodPrice', 'billDaysBefore'] },
+		{ id: 'stay', keys: ['onlineBooking', 'minNights', 'maxNights', 'noticeDays', 'partPeriodPrice', 'billDaysBefore'] },
 		{ id: 'cancel', keys: ['freeCancelDays', 'lateCancelCost', 'depositReturnDays', 'depositCovers', 'bankHoldDays', 'depositUseRoles', 'depositDamageRoles'] },
 		{ id: 'late', keys: ['graceDays', 'lateFeeFlat', 'lateFeePercent', 'waiveRoles', 'readingRoles'] }
 	];
-	const choices: Record<string, string[]> = { partPeriodPrice: ['per_30'], lateCancelCost: ['first_month', 'whole_stay', 'nothing'] };
+	const choices: Record<string, string[]> = { onlineBooking: ['false', 'true'], partPeriodPrice: ['per_30'], lateCancelCost: ['first_month', 'whole_stay', 'nothing'] };
 	const waiveChoices = ['owner', 'manager,owner', 'front_desk,manager,owner'];
 	// Rules that are a set of roles, with the roles each may name.
 	const staff = ['front_desk', 'manager', 'owner'];
@@ -110,6 +110,7 @@
 		if (key === 'waiveRoles') return raw.split(',');
 		if (key in roleSets) return roleSets[key].filter((r) => ticked[key][r]);
 		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseMoney(raw, rules!.currency);
+		if (key === 'onlineBooking') return raw === 'true';
 		if (key in choices || key === 'depositCovers') return raw || null;
 		return /^\d+$/.test(raw) ? Number(raw) : null;
 	}

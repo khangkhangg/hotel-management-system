@@ -39,21 +39,22 @@ const genericPack = "generic"
 
 // RuleSet is a hotel's long stay rules. Money is in the smallest unit.
 type RuleSet struct {
-	MinNights         int           `json:"minNights"`
-	MaxNights         int           `json:"maxNights"`
-	NoticeDays        int           `json:"noticeDays"`
-	PartPeriodPrice   string        `json:"partPeriodPrice"`
-	BillDaysBefore    int           `json:"billDaysBefore"`
-	FreeCancelDays    int           `json:"freeCancelDays"`
-	LateCancelCost    string        `json:"lateCancelCost"`
-	DepositReturnDays int           `json:"depositReturnDays"`
-	DepositCovers     string        `json:"depositCovers"`
-	BankHoldDays      int           `json:"bankHoldDays"`
-	GraceDays         int           `json:"graceDays"`
-	LateFeeFlat       int64         `json:"lateFeeFlat"`
-	LateFeePercent    int           `json:"lateFeePercent"`
-	WaiveRoles        []access.Role `json:"waiveRoles"`
-	ReadingRoles      []access.Role `json:"readingRoles"`
+	MinNights          int           `json:"minNights"`
+	MaxNights          int           `json:"maxNights"`
+	OnlineBooking      bool          `json:"onlineBooking"` // guests book long stays on the website
+	NoticeDays         int           `json:"noticeDays"`
+	PartPeriodPrice    string        `json:"partPeriodPrice"`
+	BillDaysBefore     int           `json:"billDaysBefore"`
+	FreeCancelDays     int           `json:"freeCancelDays"`
+	LateCancelCost     string        `json:"lateCancelCost"`
+	DepositReturnDays  int           `json:"depositReturnDays"`
+	DepositCovers      string        `json:"depositCovers"`
+	BankHoldDays       int           `json:"bankHoldDays"`
+	GraceDays          int           `json:"graceDays"`
+	LateFeeFlat        int64         `json:"lateFeeFlat"`
+	LateFeePercent     int           `json:"lateFeePercent"`
+	WaiveRoles         []access.Role `json:"waiveRoles"`
+	ReadingRoles       []access.Role `json:"readingRoles"`
 	DepositUseRoles    []access.Role `json:"depositUseRoles"` // for rent and charges on the bill
 	DepositDamageRoles []access.Role `json:"depositDamageRoles"`
 

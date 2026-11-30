@@ -22,6 +22,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
 )
 
@@ -45,6 +46,7 @@ func (h *handler) mountManage(mux *http.ServeMux) {
 	mux.HandleFunc("/api/manage/{token}/cancel", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.cancel}))
 	mux.HandleFunc("/api/manage/{token}/review", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.reviewState), http.MethodPost: h.withToken(h.postReview)}))
 	h.mountReviews(mux)
+	h.mountBills(mux)
 	h.mountChat(mux)
 	h.mountInbox(mux)
 	h.mountRegistration(mux)
@@ -74,12 +76,23 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		secret, err := mintToken(r.Context(), tx, org, id, now.Add(LinkLife))
+		long, err := longstay.Booked(r.Context(), tx, id)
+		if err != nil {
+			return err
+		}
+		var secret string
+		lasts := "one hour"
+		if long != nil {
+			lasts = "your whole stay"
+			secret, err = longstay.Link(r.Context(), tx, org, id)
+		} else {
+			secret, err = mintToken(r.Context(), tx, org, id, now.Add(LinkLife))
+		}
 		if err != nil {
 			return err
 		}
 		to = booking.NormalizeEmail(in.Email)
-		text = "Open your booking: " + h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret + "\nThe link works for one hour."
+		text = "Open your booking: " + h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret + "\nThe link works for " + lasts + "."
 		return nil
 	})
 	if err != nil {
@@ -115,7 +128,9 @@ func (h *handler) lookup(ctx context.Context, tx pgx.Tx, org uuid.UUID, secret s
 	a := booked{org: org}
 	err := tx.QueryRow(ctx, `select r.id, r.property_id, r.code, g.email from manage_token t
 		join reservation r on r.id = t.reservation_id join guest g on g.id = r.guest_id
-		where t.token_hash = $1 and t.expires_at > $2`, hashOf(secret), h.Clock()).Scan(&a.res, &a.prop, &a.code, &a.email)
+		where t.token_hash = $1 and case when t.whole_stay
+			then ($2::timestamptz)::date <= (select max(upper(stay)) from reservation_room where reservation_id = t.reservation_id) + 60
+			else t.expires_at > $2 end`, hashOf(secret), h.Clock()).Scan(&a.res, &a.prop, &a.code, &a.email)
 	return a, err
 }
 
@@ -226,6 +241,8 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		Room        string    `json:"room"`
 		Email       string    `json:"email"`
 		Source      string    `json:"source"`
+		Long        bool      `json:"long,omitempty"`      // billed by the month, see /bills
+		HoldEnded   bool      `json:"holdEnded,omitempty"` // the transfer hold ran out unpaid
 		// ChangeRequest is the new dates the guest asked for, while the hotel has not answered.
 		ChangeRequest *struct {
 			From string `json:"from"`
@@ -262,6 +279,10 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		return err
 	}
 	out.Email = maskEmail(a.email)
+	if err := tx.QueryRow(ctx, `select exists (select 1 from long_stay where reservation_id = $1),
+			coalesce((select status = 'cancelled' and hold_until <= cancelled_at from reservation where id = $1), false)`, a.res).Scan(&out.Long, &out.HoldEnded); err != nil {
+		return err
+	}
 	if (out.Status == "pending" || out.Status == "confirmed") && ownSale(out.Source) {
 		out.Cancellable = true
 		var err error
@@ -292,7 +313,15 @@ func (h *handler) resend(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a bo
 		return err
 	}
 	m.Total = due
-	defer h.mailGuest(a.email, m, "")
+	long, err := h.longAgain(r.Context(), tx, a.org, a.prop, a.res, true, h.Clock())
+	if err != nil {
+		return err
+	}
+	if long != "" {
+		defer h.mailText(a.email, a.code, long)
+	} else {
+		defer h.mailGuest(a.email, m, "")
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -401,6 +430,7 @@ func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
 	var m madeOut
 	var bank string
 	var hold *time.Time
+	var long string
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var id uuid.UUID
 		if err := tx.QueryRow(r.Context(), `select r.id, r.code, r.status, r.currency, r.hold_until, coalesce(
@@ -411,14 +441,22 @@ func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var err error
-		m.Total, _, err = folio.Balance(r.Context(), tx, org, prop, id, h.Clock())
+		if m.Total, _, err = folio.Balance(r.Context(), tx, org, prop, id, h.Clock()); err != nil {
+			return err
+		}
+		// No link here: this address is not the one on the booking, and the link would open the stay.
+		long, err = h.longAgain(r.Context(), tx, org, prop, id, false, h.Clock())
 		return err
 	})
 	if err == nil {
 		if hold != nil {
 			m.HoldUntil = *hold
 		}
-		h.mailGuest(booking.NormalizeEmail(in.NewEmail), m, bank)
+		if long != "" {
+			h.mailText(booking.NormalizeEmail(in.NewEmail), m.Code, long)
+		} else {
+			h.mailGuest(booking.NormalizeEmail(in.NewEmail), m, bank)
+		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		httpx.InternalError(w, err)
 		return

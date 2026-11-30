@@ -33,6 +33,7 @@ import (
 	"hotelpms/api/internal/promo"
 	"hotelpms/api/internal/ratelimit"
 	"hotelpms/api/internal/risk"
+	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/siteprofile"
 )
 
@@ -264,6 +265,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		FreeCancelUntilDays int    `json:"freeCancelUntilDays"`
 		LateCancelPenalty   string `json:"lateCancelPenalty"`
 		LateCancelPercent   int    `json:"lateCancelPercent"`
+		Monthly             bool   `json:"monthly,omitempty"` // a long stay plan
 	}
 	out := struct {
 		Name          string             `json:"name"`
@@ -274,6 +276,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		RoomTypes     []roomType         `json:"roomTypes"`
 		RatePlans     []ratePlan         `json:"ratePlans"`
 		Extras        []extraOut         `json:"extras"`
+		LongStay      *longLimits        `json:"longStay,omitempty"` // only when long stays are sold here
 		Site          siteprofile.Public `json:"site"`
 		Reviews       reviewsOut         `json:"reviews"`
 		Legal         legalOut           `json:"legal"`
@@ -320,14 +323,20 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			out.RoomTypes = append(out.RoomTypes, t)
 		}
 		rows.Close()
-		rows, err = tx.Query(ctx, `select id, room_type_id, name, coalesce(free_cancel_until_days, 0), late_cancel_penalty::text, coalesce(late_cancel_percent, 0)::int from rate_plan p where property_id = $1 and not exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id) order by name`, prop)
+		if out.SellerName == "" {
+			if out.LongStay, err = onlineLongStay(ctx, tx, prop); err != nil {
+				return err
+			}
+		}
+		rows, err = tx.Query(ctx, `select id, room_type_id, name, coalesce(free_cancel_until_days, 0), late_cancel_penalty::text, coalesce(late_cancel_percent, 0)::int, exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id) from rate_plan p
+			where property_id = $1 and ($2 or not exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id)) order by name`, prop, out.LongStay != nil)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var p ratePlan
-			if err := rows.Scan(&p.ID, &p.RoomTypeID, &p.Name, &p.FreeCancelUntilDays, &p.LateCancelPenalty, &p.LateCancelPercent); err != nil {
+			if err := rows.Scan(&p.ID, &p.RoomTypeID, &p.Name, &p.FreeCancelUntilDays, &p.LateCancelPenalty, &p.LateCancelPercent, &p.Monthly); err != nil {
 				return err
 			}
 			out.RatePlans = append(out.RatePlans, p)
@@ -394,19 +403,34 @@ type lineOut struct {
 }
 
 // price books the stay inside tx and reads what the folio says is due, so the figure shown is the figure charged.
-func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, now time.Time) (booking.Reservation, uuid.UUID, int64, []lineOut, error) {
+func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, maxNightly int, now time.Time) (booking.Reservation, uuid.UUID, int64, []lineOut, error) {
 	// A seller's link books under the seller's name and takes no promo code: the seller sells at the room rate.
 	source := "website"
 	if s := sellerName(ctx, tx, prop, in.Seller); s != "" {
 		source, in.Promo = s, ""
 	}
-	// Long stays are not sold here yet.
+	long := false
 	for _, rm := range in.Rooms {
-		if long, err := longstay.IsPlan(ctx, tx, rm.RatePlanID); err != nil {
+		is, err := longstay.IsPlan(ctx, tx, rm.RatePlanID)
+		if err != nil {
 			return booking.Reservation{}, uuid.Nil, 0, nil, err
-		} else if long {
-			return booking.Reservation{}, uuid.Nil, 0, nil, booking.ErrNotFound
 		}
+		long = long || is
+	}
+	if long {
+		// A long stay is sold only on the hotel's own page, at the plan's price.
+		limits, err := onlineLongStay(ctx, tx, prop)
+		if err == nil && (limits == nil || source != "website") {
+			err = booking.ErrNotFound
+		} else if err == nil && len(in.Extras) > 0 {
+			err = booking.ErrBad
+		}
+		if err != nil {
+			return booking.Reservation{}, uuid.Nil, 0, nil, err
+		}
+		in.Promo = ""
+	} else if slices.ContainsFunc(in.Rooms, func(rm booking.RoomRequest) bool { return nightsOf(rm.From, rm.To) > maxNightly }) {
+		return booking.Reservation{}, uuid.Nil, 0, nil, booking.ErrBad
 	}
 	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: source}, now)
 	if err != nil {
@@ -458,7 +482,12 @@ func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, now t
 }
 
 func bookingError(w http.ResponseWriter, err error) bool {
+	var length rooms.LengthError
 	switch {
+	case errors.As(err, &length):
+		httpx.Error(w, http.StatusConflict, "stay_length", fmt.Sprintf("A monthly stay runs from %d to %d nights.", length.Min, length.Max))
+	case errors.Is(err, booking.ErrLongStayRooms):
+		httpx.Error(w, http.StatusConflict, "one_room", "Monthly stays are for one room.")
 	case err == nil:
 		return false
 	case errors.Is(err, booking.ErrSoldOut):
@@ -498,14 +527,6 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the children's ages and try again.")
 		return
 	}
-	for _, rm := range in.Rooms { // booking.Create allows a year, which anonymous visitors do not get
-		from, e1 := time.Parse("2006-01-02", rm.From)
-		to, e2 := time.Parse("2006-01-02", rm.To)
-		if e1 == nil && e2 == nil && to.Sub(from) > 60*24*time.Hour {
-			httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the dates and guests.")
-			return
-		}
-	}
 	in.Guest = booking.GuestInput{Name: "Quote"}
 	out := struct {
 		Total    int64     `json:"total"`
@@ -514,6 +535,7 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		Free     int       `json:"free"`  // rooms of this type free on every night of the stay
 		Rooms    int       `json:"rooms"` // rooms of this type the hotel has
 		Lines    []lineOut `json:"lines"`
+		Monthly  *monthly  `json:"monthly,omitempty"` // a long stay is billed by the month
 	}{Lines: []lineOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		if len(in.Rooms) > 0 && validDay(in.Rooms[0].From) && validDay(in.Rooms[0].To) {
@@ -522,11 +544,16 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		res, _, due, lines, err := price(r.Context(), tx, org, prop, in, h.Clock())
+		res, _, due, lines, err := price(r.Context(), tx, org, prop, in, 60, h.Clock())
 		if err != nil {
 			return err
 		}
 		out.Total, out.Currency, out.Lines = due, res.Currency, lines
+		if out.Monthly, err = monthlyOffer(r.Context(), tx, org, prop, res.ID, h.Clock()); err != nil {
+			return err
+		} else if m := out.Monthly; m != nil {
+			out.Total, out.Lines, m.Reference = m.StayCost, []lineOut{}, ""
+		}
 		return errRollback
 	})
 	if errors.Is(err, booking.ErrSoldOut) {
@@ -548,6 +575,7 @@ type madeOut struct {
 	CheckoutURL string    `json:"checkoutUrl,omitempty"`
 	BankDetails string    `json:"bankDetails,omitempty"`
 	HoldUntil   time.Time `json:"holdUntil,omitzero"`
+	Monthly     *monthly  `json:"monthly,omitempty"`
 }
 
 func (h *handler) create(w http.ResponseWriter, r *http.Request) {
@@ -567,6 +595,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	var out madeOut
 	var resID uuid.UUID
 	var replay bool
+	var link string
 	var assessed risk.Result
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
@@ -598,12 +627,20 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		res, _, due, _, err := price(ctx, tx, org, prop, in, now)
+		res, _, due, _, err := price(ctx, tx, org, prop, in, 30, now)
 		if err != nil {
 			return err
 		}
 		out = madeOut{Code: res.Code, Total: due, Currency: res.Currency, Status: "confirmed"}
 		resID = res.ID
+		if out.Monthly, err = monthlyOffer(ctx, tx, org, prop, res.ID, now); err != nil {
+			return err
+		} else if out.Monthly != nil {
+			if in.PaymentKind != "bank_transfer" {
+				return errTypeOff
+			}
+			out.Total = out.Monthly.StayCost
+		}
 		if assessed, err = h.assess(ctx, tx, org, prop, res.ID, in, r, now); err != nil {
 			return err
 		}
@@ -627,6 +664,18 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			}
 			t := now.Add(time.Duration(hours) * time.Hour)
 			hold, out.Status = &t, "pending"
+			if m := out.Monthly; m != nil {
+				var payBy time.Time
+				if hold, payBy, err = longHold(ctx, tx, prop, resID, m.holdDays, now); err != nil {
+					return err
+				}
+				m.PayBy = payBy.UTC().Format(time.RFC3339)
+				secret, err := longstay.Link(ctx, tx, org, resID)
+				if err != nil {
+					return err
+				}
+				link = h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret
+			}
 		}
 		if hold != nil {
 			out.HoldUntil = *hold
@@ -655,7 +704,11 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		}
 		out.CheckoutURL = c.URL
 	} else if !replay {
-		h.mailGuest(in.Guest.Email, out, out.BankDetails)
+		if out.Monthly != nil {
+			h.mailLongStay(in.Guest.Email, out, link)
+		} else {
+			h.mailGuest(in.Guest.Email, out, out.BankDetails)
+		}
 	}
 	httpx.JSON(w, http.StatusCreated, out)
 }
@@ -675,7 +728,7 @@ func sane(in bookIn) bool {
 	for _, r := range in.Rooms {
 		from, e1 := time.Parse("2006-01-02", r.From)
 		to, e2 := time.Parse("2006-01-02", r.To)
-		if e1 != nil || e2 != nil || to.Sub(from) > 30*24*time.Hour || r.Adults < 1 || r.Adults > 10 || r.Children < 0 || r.Children > 10 {
+		if e1 != nil || e2 != nil || to.Sub(from) > booking.MaxNights*24*time.Hour || r.Adults < 1 || r.Adults > 10 || r.Children < 0 || r.Children > 10 {
 			return false
 		}
 	}
@@ -860,6 +913,15 @@ func (h *handler) confirmPayment(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		var deposit int64
+		if due, deposit, err = firstTransfer(ctx, tx, folioID, id, due); err != nil {
+			return err
+		}
+		if deposit > 0 {
+			if _, err := folio.TakeDeposit(ctx, tx, a.OrgID, a.PropertyID, id, a.UserID, "bank_transfer", deposit, "", now); err != nil {
+				return err
+			}
+		}
 		if due > 0 {
 			if _, err := tx.Exec(ctx, `insert into payment (id, organization_id, folio_id, method, amount, note, created_at) values ($1, $2, $3, 'bank_transfer', $4, '', $5)`, ids.New(), a.OrgID, folioID, due, now); err != nil {
 				return err
@@ -868,7 +930,7 @@ func (h *handler) confirmPayment(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, `update reservation set status = 'confirmed', hold_until = null where id = $1`, id); err != nil {
 			return err
 		}
-		return audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "reservation", TargetID: id, TargetLabel: code, After: map[string]any{"method": "bank_transfer", "amount": due}})
+		return audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "reservation", TargetID: id, TargetLabel: code, After: map[string]any{"method": "bank_transfer", "amount": due + deposit}})
 	})
 	switch {
 	case errors.Is(err, errNotPending):

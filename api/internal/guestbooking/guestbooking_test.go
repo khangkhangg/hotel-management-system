@@ -16,6 +16,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/payments"
 	"hotelpms/api/internal/promo"
 	"hotelpms/api/internal/risk"
@@ -53,7 +54,7 @@ func newHotelFor(t *testing.T, nRooms int, cardIsOurs bool) *hotel {
 		if cardIsOurs {
 			owner = w.OrgA
 		}
-		return []httpx.Mount{rooms.Mount, extras.Mount, siteprofile.Mount, risk.Mount, promo.Mount, booking.Mount, folio.Mount, guestbooking.Mount(fake, owner)}
+		return []httpx.Mount{rooms.Mount, extras.Mount, siteprofile.Mount, risk.Mount, promo.Mount, booking.Mount, folio.Mount, longstay.Mount, guestbooking.Mount(fake, owner)}
 	})
 	h := &hotel{w: w, fake: fake, prop: &w.A1}
 	h.owner = w.Member(w.OrgA, nil, "owner")
