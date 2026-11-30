@@ -19,6 +19,47 @@ test('revenue: each price change shows how much evidence is behind it', async ({
 	await expect(page.getByRole('columnheader', { name: 'Confidence' })).toBeVisible();
 });
 
+const ownerNow = (items: unknown[]) => ({
+	asOf: new Date().toISOString(), waiting: items.length, pastTarget: 0, onShift: 2, scheduled: 4,
+	groups: items.length ? [{ role: 'owner', items, nobodyOnDuty: false }] : [], rooms: [], housekeepers: [], today: [], off: [], office: [], roles: {},
+});
+const row = { kind: 'refund', id: 'r1', subject: 'Pham Linh', detail: 'Left early, the room was not ready', role: 'owner', waitingMinutes: 12, pastTarget: false, money: 450000, owner: null, suggested: null };
+
+test('owner: a refund opens a panel with the reason, and approving it is one tap', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	let now = [row];
+	await page.route('**/api/team/now', (route) => route.fulfill({ json: ownerNow(now) }));
+	let approved = '';
+	await page.route('**/api/refunds/r1/approve', (route) => { approved = route.request().method(); now = []; return route.fulfill({ status: 204 }); });
+	await page.goto('/today');
+	await page.getByRole('button', { name: /Open refund/ }).click();
+	const panel = page.getByRole('dialog', { name: /Refund for Pham Linh/ });
+	await expect(panel.getByText('Left early, the room was not ready')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Reject' })).toBeVisible();
+	expect(approved).toBe('');
+	await panel.getByRole('button', { name: 'Approve' }).click();
+	await expect(panel).toHaveCount(0);
+	expect(approved).toBe('POST');
+	await expect(page.getByText('Nothing needs you')).toBeVisible();
+});
+
+test('owner: a price change outside the safe range opens a panel with its reasons and can be applied', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.route('**/api/team/now', (route) => route.fulfill({ json: ownerNow([]) }));
+	const big = { date: date(), ratePlanId: 'p9', ratePlanName: 'Flexible', roomType: 'Suite', current: 100000, price: 130000, occupancy: 0.95,
+		competitor: 150000, reasons: ['Occupancy is 95 percent, so the price goes up 10 percent.'], held: '', confidence: 'high', sold: 9, floor: 80000, ceiling: 200000 };
+	await page.route('**/api/price-suggestions?**', (route) => route.fulfill({ json: [big] }));
+	let applied = '';
+	await page.route('**/api/price-suggestions/apply', (route) => { applied = route.request().postData() ?? ''; return route.fulfill({ status: 204 }); });
+	await page.goto('/today');
+	await page.getByRole('button', { name: /Open price/ }).click();
+	const panel = page.getByRole('dialog', { name: /Price for Suite/ });
+	await expect(panel.getByText('Occupancy is 95 percent, so the price goes up 10 percent.')).toBeVisible();
+	await panel.getByRole('button', { name: /^Apply/ }).click();
+	await expect(panel).toHaveCount(0);
+	expect(JSON.parse(applied).changes[0]).toMatchObject({ ratePlanId: 'p9', price: 130000 });
+});
+
 test('manager: a shift the system closed is a clock fix, one tap uses the last task and nothing moves alone', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	const fix = { shiftId: 's1', name: 'Tuan Nguyen', startedAt: '2026-11-23T05:00:00Z', endedAt: '2026-11-23T13:00:00Z', suggestedEnd: '2026-11-23T11:40:00Z' };
