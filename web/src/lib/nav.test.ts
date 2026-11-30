@@ -117,7 +117,7 @@ describe('tabs', () => {
 	});
 
 	test('Setup tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Booking site', 'Site content', 'Branding', 'Channels', 'E-invoicing', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Channels', 'E-invoicing', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Staff', 'Activity', 'Check-out rules', 'Channels', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
@@ -145,6 +145,8 @@ describe('tabs', () => {
 		expect(allowed('front_desk', '/money/end-of-day')).toBe(true);
 		expect(allowed('revenue', '/money/payments')).toBe(false);
 		expect(allowed('manager', '/setup/booking-site')).toBe(false);
+		expect(allowed('manager', '/setup/guest-details')).toBe(false);
+		expect(allowed('owner', '/setup/guest-details')).toBe(true);
 		expect(allowed('manager', '/setup/branding')).toBe(false);
 		expect(allowed('revenue', '/setup/staff')).toBe(false);
 		expect(allowed('revenue', '/setup/sync-log')).toBe(true);
