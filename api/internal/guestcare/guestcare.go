@@ -73,8 +73,8 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 	var failures []error
 	for _, p := range props {
 		type ask struct {
-			res                               uuid.UUID
-			email, name, code, arrival, token string
+			res                                              uuid.UUID
+			email, name, code, arrival, token, subject, text string
 		}
 		var todo []ask
 		err := db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error {
@@ -98,8 +98,8 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 				if it.Level != "high" {
 					continue
 				}
-				var email, name string
-				if err := tx.QueryRow(ctx, `select g.email, g.name from reservation r join guest g on g.id = r.guest_id where r.id = $1`, it.ReservationID).Scan(&email, &name); err != nil {
+				var email, name, locale, hotel string
+				if err := tx.QueryRow(ctx, `select g.email, g.name, g.locale, p.name from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1`, it.ReservationID).Scan(&email, &name, &locale, &hotel); err != nil {
 					return err
 				}
 				if email == "" {
@@ -116,7 +116,11 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 					return err
 				}
 				if tag.RowsAffected() == 1 {
-					todo = append(todo, ask{it.ReservationID, email, name, it.Code, it.Arrival, token})
+					sub, body, err := messaging.Compose(ctx, tx, p.prop, "reconfirm", locale, map[string]string{"guest name": name, "booking code": it.Code, "arrival date": it.Arrival, "hotel": hotel})
+					if err != nil {
+						return err
+					}
+					todo = append(todo, ask{it.ReservationID, email, name, it.Code, it.Arrival, token, sub, body + "\n\n" + strings.TrimRight(baseURL, "/") + "/reconfirm/" + p.org.String() + "/" + token + "\n"})
 				}
 			}
 			return nil
@@ -126,9 +130,7 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 			continue
 		}
 		for _, a := range todo {
-			text := fmt.Sprintf("Hello %s,\n\nWe look forward to your stay from %s (booking %s).\nPlease confirm that you are coming:\n%s/reconfirm/%s/%s\n\n"+
-				"If your plans changed, please cancel from your booking link so that another guest can have the room.\n", a.name, a.arrival, a.code, strings.TrimRight(baseURL, "/"), p.org, a.token)
-			if err := sender.Send(ctx, mail.Message{To: a.email, Subject: "Please confirm your stay, booking " + a.code, Text: text}); err != nil {
+			if err := sender.Send(ctx, mail.Message{To: a.email, Subject: a.subject, Text: a.text}); err != nil {
 				if e := logSend(ctx, pool, p.org, p.prop, a.res, a.name, "reconfirm", "bounced", now); e != nil {
 					failures = append(failures, e)
 				}
@@ -159,11 +161,11 @@ func NotifyWaitlist(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender,
 	var failures []error
 	for _, p := range props {
 		type tell struct {
-			id                          uuid.UUID
-			email, name, arrive, depart string
+			id                                                 uuid.UUID
+			email, name, arrive, depart, locale, subject, text string
 		}
 		var todo []tell
-		var slug string
+		var slug, hotel string
 		err := db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error {
 			today, _, err := booking.HotelToday(ctx, tx, p.org, p.prop, now)
 			if err != nil {
@@ -172,10 +174,10 @@ func NotifyWaitlist(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender,
 			if on, err := messaging.Enabled(ctx, tx, p.prop, "waiting_list"); err != nil || !on {
 				return err
 			}
-			if err := tx.QueryRow(ctx, `select slug from property where id = $1`, p.prop).Scan(&slug); err != nil {
+			if err := tx.QueryRow(ctx, `select slug, name from property where id = $1`, p.prop).Scan(&slug, &hotel); err != nil {
 				return err
 			}
-			rows, err := tx.Query(ctx, `select w.id, w.email, w.name, to_char(w.arrive, 'YYYY-MM-DD'), to_char(w.depart, 'YYYY-MM-DD') from waitlist w
+			rows, err := tx.Query(ctx, `select w.id, w.email, w.name, to_char(w.arrive, 'YYYY-MM-DD'), to_char(w.depart, 'YYYY-MM-DD'), w.locale from waitlist w
 				where w.property_id = $1 and w.notified_at is null and w.arrive >= $2::date
 				and exists (select 1 from room_type t where t.property_id = $1 and not exists (
 					select 1 from generate_series(w.arrive, w.depart - 1, interval '1 day') d
@@ -187,7 +189,7 @@ func NotifyWaitlist(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender,
 			defer rows.Close()
 			for rows.Next() {
 				var x tell
-				if err := rows.Scan(&x.id, &x.email, &x.name, &x.arrive, &x.depart); err != nil {
+				if err := rows.Scan(&x.id, &x.email, &x.name, &x.arrive, &x.depart, &x.locale); err != nil {
 					return err
 				}
 				todo = append(todo, x)
@@ -198,9 +200,21 @@ func NotifyWaitlist(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender,
 			failures = append(failures, fmt.Errorf("property %s: %w", p.prop, err))
 			continue
 		}
+		if err := db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error {
+			for i, x := range todo {
+				var err error
+				if todo[i].subject, todo[i].text, err = messaging.Compose(ctx, tx, p.prop, "waiting_list", x.locale, map[string]string{"guest name": x.name, "arrival date": x.arrive, "hotel": hotel}); err != nil {
+					return err
+				}
+				todo[i].text += "\n\n" + strings.TrimRight(baseURL, "/") + "/book/" + slug + "\n"
+			}
+			return nil
+		}); err != nil {
+			failures = append(failures, err)
+			continue
+		}
 		for _, x := range todo {
-			text := fmt.Sprintf("Hello %s,\n\nA room is free from %s to %s.\nRooms go to the first guest who books, so please book soon:\n%s/book/%s\n", x.name, x.arrive, x.depart, strings.TrimRight(baseURL, "/"), slug)
-			if err := sender.Send(ctx, mail.Message{To: x.email, Subject: "A room is free for your dates", Text: text}); err != nil {
+			if err := sender.Send(ctx, mail.Message{To: x.email, Subject: x.subject, Text: x.text}); err != nil {
 				failures = append(failures, err)
 				continue
 			}
@@ -231,6 +245,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, bas
 		case <-t.C:
 			_, _ = RunReconfirm(ctx, pool, sender, baseURL, time.Now())
 			_, _ = NotifyWaitlist(ctx, pool, sender, baseURL, time.Now())
+			_, _ = RunMessages(ctx, pool, sender, baseURL, time.Now())
 		}
 	}
 }
