@@ -170,7 +170,7 @@ func TestMoveOutDoesNotRefundTheDeposit(t *testing.T) {
 	must(t, json.Unmarshal([]byte(`{"ID":`+h.desk.Do("GET", "/api/rooms", &h.prop, "").Want(t, 200).Body+`}`), &room))
 	h.desk.Do("POST", "/api/reservations/"+res+"/assign", &h.prop, fmt.Sprintf(`{"roomId":%q}`, room.ID[0].ID)).Want(t, 204)
 	h.desk.Do("POST", "/api/reservations/"+res+"/check-in", &h.prop, `{}`).Want(t, 204)
-	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, `{}`).Want(t, 204)
+	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, `{"confirm":true}`).Want(t, 204)
 
 	v := h.deposit(res)
 	if v.LongStay.Deposit.Held != 140000 || v.LongStay.Deposit.Returned != 0 || v.LongStay.Deposit.Waiting != 0 {
