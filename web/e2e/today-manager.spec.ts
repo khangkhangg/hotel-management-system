@@ -13,6 +13,8 @@ async function withArrival(page: Page, name: string) {
 		const data = await res.json();
 		const from = new URL(route.request().url()).searchParams.get('from')!;
 		const day = (n: number) => new Date(Date.parse(from + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+		// Guests that earlier specs left without a room would take all the dirty rooms first.
+		data.stays = data.stays.filter((s: { roomId: string | null }) => s.roomId);
 		data.stays.push({ id: 's-x', reservationId: 'r-x', code: 'XYZ123', status: 'confirmed', guestName: name, roomId: null, roomTypeId: 't1', roomTypeName: 'Deluxe', from: day(1), to: day(3), adults: 2, children: 0, total: 24000, currency: 'USD', source: 'direct', balance: 0 });
 		await route.fulfill({ response: res, json: data });
 	});
@@ -90,4 +92,17 @@ test('the room plan panel shows who holds what and what Give all would add', asy
 	await expect(panel.getByText('Holds 101')).toBeVisible();
 	await expect(panel.getByText(/would add 102/)).toBeVisible();
 	await expect(panel.getByRole('button', { name: 'Give all (1)' })).toBeVisible();
+});
+
+test('a suggested room button keeps its words on a phone', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.setViewportSize({ width: 390, height: 800 });
+	const tasks = ['102', '103'].map((n) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, floor: 1, roomType: 'Deluxe', status: 'open', roomStatus: 'dirty', arrivalToday: false, departureToday: false, assignedTo: null }));
+	await page.route(/\/api\/colleagues\?/, (r) => r.fulfill({ json: [{ id: 'u', name: 'Hoa Dang', role: 'housekeeping' }] }));
+	await page.route(/\/api\/housekeeping\/tasks\?date=/, (r) => r.fulfill({ json: tasks }));
+	await page.goto('/today');
+	// A longer translation is stood in for by one more word.
+	const button = page.getByRole('button', { name: 'Give to Hoa Dang' }).first();
+	await expect(button).toBeVisible();
+	expect(await button.evaluate((e) => { e.textContent += ' Verwal'; return `${e.scrollWidth <= e.clientWidth + 1} ${e.scrollWidth}/${e.clientWidth}`; })).toMatch(/^true/);
 });

@@ -39,7 +39,7 @@
 <header class="topbar">
 	<div class="where"><span class="name">{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
-	<div class="end">
+	<div class="end" class:own-row={shifts}>
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
 		{#if shifts}<ShiftChip />{/if}
 		<OfflineChip />
@@ -91,7 +91,29 @@
 		align-items: center;
 		gap: var(--gap-tight);
 	}
+	/* a phone has no room for the chips beside the name; shift roles get the second row from the start, so nothing moves when the chip arrives */
+	.topbar {
+		flex-wrap: wrap;
+	}
+	.where {
+		flex-basis: calc(var(--space-8) * 3);
+	}
+	.end {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		margin-inline-start: auto;
+	}
+	.own-row {
+		flex-basis: 100%;
+	}
 	@media (min-width: 640px) {
+		.topbar,
+		.end {
+			flex-wrap: nowrap;
+		}
+		.own-row {
+			flex-basis: auto;
+		}
 		.clock {
 			display: block;
 		}
