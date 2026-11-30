@@ -9,7 +9,7 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 	const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } });
 	const page = await ctx.newPage();
 	let outsideClicks = 0;
-	const row = (name: string) => page.getByRole('listitem').filter({ has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) });
+	const row = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('button', { name, exact: true }) });
 	const toChecklist = async () => {
 		outsideClicks++;
 		await page.goBack();
@@ -81,15 +81,16 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 		await expect(row('Payment methods')).toContainText('Done');
 
 		await row('Booking site').getByRole('link', { name: 'Set up' }).click();
+		await page.getByRole('button', { name: 'Edit amenities' }).click();
 		await page.getByRole('group', { name: 'Amenities' }).getByRole('checkbox').first().check();
-		await page.getByRole('button', { name: 'Save' }).nth(1).click();
+		await page.getByRole('dialog', { name: 'Amenities' }).getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByText('The amenities are saved.')).toBeVisible();
 		await toChecklist();
 		await expect(row('Booking site')).toContainText('Done');
 		await expect(page.getByText('5 of 6 done')).toBeVisible();
 
-		// The first booking, from Today.
-		await page.getByRole('link', { name: 'Today' }).first().click();
+		// The first booking, from the Calendar: the owner's Today has no New booking.
+		await page.getByRole('link', { name: 'Calendar' }).first().click();
 		await page.getByRole('button', { name: 'New booking', exact: true }).click();
 		const dialog = page.getByRole('dialog', { name: 'New booking' });
 		await dialog.getByLabel('Guest name').fill('First Guest');
