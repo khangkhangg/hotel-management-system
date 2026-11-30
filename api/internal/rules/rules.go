@@ -3,8 +3,8 @@
 package rules
 
 import (
-	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -26,6 +26,7 @@ var packs = []pack{{"VN", true}, {"IN", false}, {"BR", false}, {"MX", false}, {"
 type out struct {
 	Country    string `json:"country"`
 	VATPercent int    `json:"vatPercent"`
+	Region     string `json:"region"`
 	Packs      []pack `json:"packs"`
 }
 
@@ -50,11 +51,8 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 	a := access.ActorFrom(r.Context())
 	res := out{Packs: packs}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		err := tx.QueryRow(r.Context(), `select country, vat_percent from hotel_rules where property_id = $1`, a.PropertyID).Scan(&res.Country, &res.VATPercent)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		return err
+		return tx.QueryRow(r.Context(), `select coalesce(h.country, ''), coalesce(h.vat_percent, 0), p.region from property p
+			left join hotel_rules h on h.property_id = p.id where p.id = $1`, a.PropertyID).Scan(&res.Country, &res.VATPercent, &res.Region)
 	})
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal", "Something went wrong.")
@@ -66,8 +64,9 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	a := access.ActorFrom(r.Context())
 	var in struct {
-		Country    string `json:"country"`
-		VATPercent int    `json:"vatPercent"`
+		Country    string  `json:"country"`
+		VATPercent int     `json:"vatPercent"`
+		Region     *string `json:"region"` // left out keeps the region
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -79,6 +78,9 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	switch {
+	case in.Region != nil && len(strings.TrimSpace(*in.Region)) > 80:
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "A region is 80 characters or fewer.")
+		return
 	case !known || in.VATPercent < 0 || in.VATPercent > 100:
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Choose a country from the list and a VAT between 0 and 100.")
 		return
@@ -90,6 +92,11 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `insert into hotel_rules (property_id, organization_id, country, vat_percent) values ($1, $2, $3, $4)
 			on conflict (property_id) do update set country = excluded.country, vat_percent = excluded.vat_percent`, a.PropertyID, a.OrgID, in.Country, in.VATPercent); err != nil {
 			return err
+		}
+		if in.Region != nil {
+			if _, err := tx.Exec(r.Context(), `update property set region = $2 where id = $1`, a.PropertyID, strings.TrimSpace(*in.Region)); err != nil {
+				return err
+			}
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "rules.changed", TargetType: "property", TargetID: a.PropertyID, After: map[string]any{"country": in.Country, "vatPercent": in.VATPercent}})
 	})

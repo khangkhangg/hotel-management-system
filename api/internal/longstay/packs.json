@@ -1,0 +1,25 @@
+{
+  "packs": {
+    "generic": {
+      "minNights": 28, "maxNights": 365, "noticeDays": 30, "partPeriodPrice": "per_30", "billDaysBefore": 7,
+      "freeCancelDays": 7, "lateCancelCost": "first_month", "depositReturnDays": 7, "depositCovers": "Unpaid bills and damage", "bankHoldDays": 3,
+      "graceDays": 5, "lateFeeFlat": 0, "lateFeePercent": 0,
+      "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"]
+    },
+    "US": {
+      "minNights": 28, "maxNights": 365, "noticeDays": 30, "partPeriodPrice": "per_30", "billDaysBefore": 7,
+      "freeCancelDays": 7, "lateCancelCost": "first_month", "depositReturnDays": 7, "depositCovers": "Unpaid bills and damage", "bankHoldDays": 3,
+      "graceDays": 5, "lateFeeFlat": 2500, "lateFeePercent": 0,
+      "waiveRoles": ["owner"], "readingRoles": ["housekeeping", "manager", "owner"]
+    }
+  },
+  "taxRules": [
+    {"id": "us-texas", "country": "US", "region": "Texas", "taxName": "Hotel occupancy tax", "threshold": 30, "unit": "nights", "effect": "exempt", "agreement": true, "refund": false, "source": "Texas Comptroller, publication 96-224", "note": "A written notice starts the exemption on the notice date. The tax name is an example."},
+    {"id": "us-washington", "country": "US", "region": "Washington", "taxName": "State and local lodging tax", "threshold": 30, "unit": "nights", "effect": "exempt", "agreement": true, "refund": false, "source": "WAC 458-20-166", "note": "A contract made before the stay waives the tax from day 1. The tax name is an example."},
+    {"id": "us-new-york", "country": "US", "region": "New York State", "taxName": "Sales tax on rooms", "threshold": 90, "unit": "nights", "effect": "exempt", "agreement": false, "refund": true, "source": "20 NYCRR 527.9", "note": "The tax name is an example."},
+    {"id": "us-florida", "country": "US", "region": "Florida", "taxName": "Transient rental tax", "threshold": 6, "unit": "months", "effect": "exempt", "agreement": false, "refund": false, "source": "FAC 12A-1.061", "note": "The tax name is an example."},
+    {"id": "gb", "country": "GB", "region": "", "taxName": "VAT", "threshold": 28, "unit": "nights", "effect": "reduced", "agreement": false, "refund": false, "source": "HMRC Notice 7093, section 3", "note": "From day 29, VAT applies only to the part that is not accommodation."},
+    {"id": "es-barcelona", "country": "ES", "region": "Barcelona", "taxName": "Tourist tax", "threshold": 7, "unit": "nights", "effect": "cap_nights", "agreement": false, "refund": false, "source": "barcelonatourism.org, a tourism site", "note": "Charged on the first 7 nights only."},
+    {"id": "ae-dubai", "country": "AE", "region": "Dubai", "taxName": "Tourism Dirham", "threshold": 30, "unit": "nights", "effect": "cap_nights", "agreement": false, "refund": false, "source": "Executive Council Resolution 2 of 2014, from a law firm blog", "note": "Charged for at most 30 nights in a row."}
+  ]
+}
