@@ -27,3 +27,17 @@ export function plainAmount(amount: number, currency: string): string {
 	return zeroDecimal.has(currency) ? String(amount) : (amount / 100).toFixed(2);
 }
 
+
+/** The price of one meter unit. It is stored in thousandths of the smallest unit: 15000 USD is $0.15. */
+export function formatUnitPrice(milli: number, currency: string): string {
+	const digits = zeroDecimal.has(currency) ? 0 : 2;
+	return new Intl.NumberFormat('en', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits + 3 }).format(milli / (1000 * 10 ** digits));
+}
+
+/** Typed text as a unit price, or null. A currency without decimals takes whole numbers, and "1,500" is refused. */
+export function parseUnitPrice(text: string, currency: string): number | null {
+	const whole = zeroDecimal.has(currency);
+	const match = (whole ? /^\d{1,9}$/ : /^(?!\d+,\d{3}$)\d{1,9}(?:[.,]\d{1,5})?$/).exec(text.trim());
+	const milli = match ? Math.round(Number(match[0].replace(',', '.')) * (whole ? 1000 : 100000)) : 0;
+	return milli > 0 ? milli : null;
+}

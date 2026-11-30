@@ -102,7 +102,7 @@ func roomJobs(ctx context.Context, tx pgx.Tx, property uuid.UUID, l *loaded) ([]
 		join reservation rv on rv.id = x.reservation_id
 		join room rm on rm.id = x.room_id
 		join room_type rt on rt.id = rm.room_type_id
-		join housekeeping_task t on t.room_id = rm.id and t.date = $2::date and t.status <> 'done'
+		join housekeeping_task t on t.room_id = rm.id and t.date = $2::date and t.status <> 'done' and t.kind <> 'meter_read'
 		left join stay_registration sr on sr.reservation_id = rv.id
 		where rm.property_id = $1 and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2::date
 		order by rm.id`, property, l.today)

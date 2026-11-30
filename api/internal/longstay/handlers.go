@@ -36,6 +36,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/long-stay/rules", route(map[string]http.HandlerFunc{http.MethodGet: h.getRules, http.MethodPut: h.putRules}))
 	mux.HandleFunc("/api/long-stay/tax-rules", route(map[string]http.HandlerFunc{http.MethodGet: h.listTax, http.MethodPost: h.saveTax}))
 	mux.HandleFunc("/api/long-stay/tax-rules/{id}", route(map[string]http.HandlerFunc{http.MethodPut: h.saveTax}))
+	h.mountMeters(mux)
 }
 
 type refusal struct {

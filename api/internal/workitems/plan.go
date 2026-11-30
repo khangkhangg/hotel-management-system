@@ -72,7 +72,7 @@ func (h *handler) dayPlan(r *http.Request, a access.Actor, give bool) (out struc
 			if p.Job.Assigned == nil {
 				out.Applied = false
 				if give {
-					if _, err := tx.Exec(r.Context(), `update housekeeping_task set assigned_to = $3 where room_id = $1 and date = $2 and status <> 'done' and assigned_to is null`, p.Job.ID, l.today, p.Cleaner.ID); err != nil {
+					if _, err := tx.Exec(r.Context(), `update housekeeping_task set assigned_to = $3 where room_id = $1 and date = $2 and status <> 'done' and kind <> 'meter_read' and assigned_to is null`, p.Job.ID, l.today, p.Cleaner.ID); err != nil {
 						return err
 					}
 					given = append(given, p.Cleaner.Name)

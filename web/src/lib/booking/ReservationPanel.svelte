@@ -23,6 +23,7 @@
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
 	import DepositBlock from './DepositBlock.svelte';
+	import MeterBlock from './MeterBlock.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -396,6 +397,8 @@
 					{/if}
 				</PanelSection>
 			{/each}
+
+			{#if folio?.longStay && canDocs && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}{#key version}<MeterBlock {id} />{/key}{/if}
 
 			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}
 				<form class="agreement" onsubmit={saveAgreement}>

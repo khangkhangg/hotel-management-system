@@ -27,3 +27,11 @@ func EnsureCheckoutTask(ctx context.Context, tx pgx.Tx, orgID, propertyID, roomI
 		 on conflict (room_id, date, kind) where status <> 'done' do nothing`, ids.New(), orgID, propertyID, roomID, date, now)
 	return err
 }
+
+// EnsureMeterReadTask puts a room on the reading list for the day. Calling it again changes nothing.
+func EnsureMeterReadTask(ctx context.Context, tx pgx.Tx, orgID, propertyID, roomID uuid.UUID, date, now time.Time) error {
+	_, err := tx.Exec(ctx,
+		`insert into housekeeping_task (id, organization_id, property_id, room_id, date, kind, created_at) values ($1, $2, $3, $4, $5, 'meter_read', $6)
+		 on conflict (room_id, date, kind) where status <> 'done' do nothing`, ids.New(), orgID, propertyID, roomID, date, now)
+	return err
+}

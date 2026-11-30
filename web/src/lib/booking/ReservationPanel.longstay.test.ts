@@ -82,3 +82,16 @@ test('a tax rule that reads a written agreement adds the box to the booking tab,
 	await fireEvent.click(screen.getByRole('button', { name: 'Save agreement' }));
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/reservations/r1/written-agreement', { on: '2026-11-28' }));
 });
+
+test('the booking tab reads the meters only while the stay is still on', async () => {
+	serve(false);
+	const { unmount } = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await waitFor(() => expect(get).toHaveBeenCalledWith('/api/reservations/r1/meters'));
+	unmount();
+	get.mockClear();
+	res.status = 'checked_out';
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByText('Checked out');
+	expect(get).not.toHaveBeenCalledWith('/api/reservations/r1/meters');
+	res.status = 'confirmed';
+});

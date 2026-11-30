@@ -28,7 +28,9 @@ beforeEach(() => {
 	get.mockImplementation(async (path: string) =>
 		path === '/api/long-stay/rules'
 			? { pack: 'US', country: 'US', currency: 'USD', values: { ...values, graceDays: 9 }, defaults: values, changed: ['graceDays'] }
-			: { country: 'US', region: 'Texas', rules: tax }
+			: path === '/api/tariffs'
+				? { currency: 'USD', today: '2026-11-23', tariffs: [] }
+				: { country: 'US', region: 'Texas', rules: tax }
 	);
 });
 

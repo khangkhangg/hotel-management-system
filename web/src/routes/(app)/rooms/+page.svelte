@@ -23,6 +23,7 @@
 	import PlanBlock from '#lib/housekeeping/PlanBlock.svelte';
 	import type { Plan } from '#lib/housekeeping/plan.ts';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
+	import MeterReads from '#lib/housekeeping/MeterReads.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
 	import { applyHolds, applyPending, inspectedRooms, sendChange, type Change } from '#lib/housekeeping/queue.ts';
 	import { onMount, untrack } from 'svelte';
@@ -322,6 +323,7 @@
 	{#snippet primary()}{#if !canSetUp}<Button variant="secondary" icon="box" onclick={() => (foundOpen = true)}>{t('rooms.found')}</Button>{/if}{#if canSetUp}<Button icon="plus" disabled={types.length === 0} onclick={() => (roomOpen = true)}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
 </PageHeader>
 <OfflineBanner />
+<MeterReads />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
 {#if plan}<PlanBlock {plan} onchange={load} />{/if}
 {#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
