@@ -303,7 +303,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request) {
 		var confirmed, cancelled bool
 		var name string
 		var in, out time.Time
-		if e := tx.QueryRow(r.Context(), `select p.name, coalesce(p.phone, ''), t.name, g.name, lower(rr.stay), upper(rr.stay),
+		if e := tx.QueryRow(r.Context(), `select p.name, p.contact_phone, t.name, g.name, lower(rr.stay), upper(rr.stay),
 				c.confirmed_at is not null, res.status = 'cancelled'
 			from reconfirm c join reservation res on res.id = c.reservation_id
 			join property p on p.id = c.property_id join guest g on g.id = res.guest_id

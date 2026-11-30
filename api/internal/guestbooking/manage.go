@@ -262,8 +262,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		return err
 	}
 	out.Email = maskEmail(a.email)
-	// shortcut: a booking from another site is only marked here, the cancel route still accepts it, replace when OTA cancels go through the channel
-	if (out.Status == "pending" || out.Status == "confirmed") && (out.Source == "website" || out.Source == "direct") {
+	if (out.Status == "pending" || out.Status == "confirmed") && ownSale(out.Source) {
 		out.Cancellable = true
 		var err error
 		if out.Refund, out.Penalty, _, err = settle(ctx, tx, a, now); err != nil {
@@ -321,6 +320,13 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		var source string
+		if err := tx.QueryRow(ctx, `select source_channel from reservation where id = $1`, a.res).Scan(&source); err != nil {
+			return err
+		}
+		if !ownSale(source) {
+			return booking.ErrCannotCancel
+		}
 		var shares []cardShare
 		if refund, penalty, shares, err = settle(ctx, tx, a, now); err != nil {
 			return err
@@ -363,6 +369,9 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"status": "cancelled", "refund": refund, "penalty": penalty, "refundPending": stuck})
 }
+
+// ownSale is false for another site's booking, which only that site can cancel.
+func ownSale(source string) bool { return source == "website" || source == "direct" }
 
 // maskEmail keeps the first letter and the domain, so the guest knows which address was used.
 func maskEmail(e string) string {

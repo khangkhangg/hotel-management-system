@@ -1,0 +1,46 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { session } from '#lib/session.svelte.ts';
+import Page from './+page.svelte';
+
+const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put } }));
+
+const as = (role: 'owner' | 'manager') => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role }], viewAs: '' };
+	session.activeProperty = 'p';
+};
+
+beforeEach(() => {
+	let rate = 0;
+	get.mockReset();
+	put.mockReset();
+	get.mockImplementation(async (path: string) =>
+		path === '/api/profit/setup'
+			? { payRates: [{ userId: 's1', name: 'Lan Vo', rate }] }
+			: [{ id: 's1', name: 'Lan Vo', email: 'lan@x', role: 'front_desk', propertyName: 'P', lastSignInAt: null, status: 'active' }]
+	);
+	put.mockImplementation(async (_: string, body: { hourlyPay: number }) => {
+		rate = body.hourlyPay;
+	});
+});
+
+test('the owner sees who has no pay set and sets an hourly pay', async () => {
+	as('owner');
+	render(Page);
+	expect((await screen.findAllByText('No pay')).length).toBeGreaterThan(0);
+	await fireEvent.click(screen.getAllByRole('button', { name: 'Set pay' })[0]);
+	await fireEvent.input(screen.getByLabelText('Pay per hour'), { target: { value: '12.5' } });
+	await fireEvent.submit(document.getElementById('pay-form')!);
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/staff/s1/pay', { hourlyPay: 1250 }));
+	expect((await screen.findAllByText('$12.50 an hour')).length).toBeGreaterThan(0);
+});
+
+test('a manager gets no pay column, no pay button and no pay request', async () => {
+	as('manager');
+	render(Page);
+	await screen.findAllByText('Lan Vo');
+	expect(screen.queryByText('No pay')).toBeNull();
+	expect(screen.queryByRole('button', { name: 'Set pay' })).toBeNull();
+	expect(get).not.toHaveBeenCalledWith('/api/profit/setup');
+});

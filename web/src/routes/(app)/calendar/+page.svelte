@@ -18,6 +18,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { changedText } from '#lib/housekeeping/changed.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -134,11 +135,11 @@
 		}
 		message = '';
 		try {
-			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId });
+			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId, expected: { from: s.from, to: s.to, roomId: s.roomId ?? '' } });
 			const price = r.total === r.previousTotal ? '' : ` Total ${formatMoney(r.total, s.currency)}, was ${formatMoney(r.previousTotal, s.currency)}.`;
-			toasts.show(`${s.guestName}: ${formatDay(span.from)} to ${formatDay(span.to)}.${price}`, undoing ? {} : { undo: { label: 'Undo', run: () => change(s, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
+			toasts.show(`${s.guestName}: ${formatDay(span.from)} to ${formatDay(span.to)}.${price}`, undoing ? {} : { undo: { label: 'Undo', run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
 		} catch (e) {
-			toasts.show(errorText(e));
+			toasts.show(changedText(e) ?? errorText(e));
 		}
 		await load();
 	}

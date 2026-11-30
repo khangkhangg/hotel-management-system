@@ -192,7 +192,7 @@ func TestReconfirmShowsTheHotelPhoneOnlyWhenOneIsSet(t *testing.T) {
 	if p := phone(); p != "" {
 		t.Fatalf("no phone is set, got %q", p)
 	}
-	h.sql(t, `update property set phone = '+84 28 3822 0000' where id = $1`, h.prop)
+	h.sql(t, `update property set contact_phone = '+84 28 3822 0000' where id = $1`, h.prop) // the Guest page details field
 	if p := phone(); p != "+84 28 3822 0000" {
 		t.Fatalf("got %q", p)
 	}

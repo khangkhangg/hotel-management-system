@@ -1,11 +1,12 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import ReservationPanel from './ReservationPanel.svelte';
+import { ApiError } from '#lib/api.ts';
 import { toasts } from '#lib/ui/toast.svelte.ts';
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get, post }, errorText: (e: unknown) => String(e) }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post }, errorText: (e: unknown) => String(e) }));
 
 const day = (plus: number) => new Date(Date.now() + plus * 86400000).toISOString().slice(0, 10);
 const stay = (roomId: string | null, roomNumber: string | null, from = day(0), to = day(2)) => ({
@@ -136,10 +137,27 @@ test('changing the dates of a stay leaves an Undo that sets the old dates and ro
 	await fireEvent.click(await screen.findByText('Change dates or room'));
 	await fireEvent.input(screen.getByLabelText('Departure'), { target: { value: day(3) } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(3), roomId: 'b' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(3), roomId: 'b', expected: { from: day(0), to: day(2), roomId: 'b' } }));
 	await waitFor(() => expect(toasts.items.at(-1)?.undo).toBeDefined());
 	toasts.items.at(-1)!.undo!.run();
-	await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(2), roomId: 'b' }));
+	// the Undo expects the stay as the change left it
+	await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(2), roomId: 'b', expected: { from: day(0), to: day(3), roomId: 'b' } }));
+});
+
+test('a refused date change names the other editor and keeps the typed date', async () => {
+	serve(stay('b', '102'), 0);
+	post.mockImplementationOnce(async () => {
+		serve(stay('b', '102', day(0), day(4)), 0);
+		throw new ApiError(409, 'changed', 'x', undefined, { changedBy: 'Linh' });
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByText('Change dates or room'));
+	await fireEvent.input(screen.getByLabelText('Departure'), { target: { value: day(3) } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+	expect(await screen.findByRole('alert')).toHaveTextContent('Linh changed this just before you. What you typed is kept.');
+	expect(screen.getByLabelText('Departure')).toHaveValue(day(3));
+	await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+	await waitFor(() => expect(post).toHaveBeenLastCalledWith('/api/reservations/r1/reschedule', { reservationRoomId: 'rr1', from: day(0), to: day(3), roomId: 'b', expected: { from: day(0), to: day(4), roomId: 'b' } }));
 });
 
 test('a refund that waits for a manager leaves an Undo that withdraws it, and a done refund does not', async () => {

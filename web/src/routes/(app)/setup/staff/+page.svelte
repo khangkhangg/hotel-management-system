@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
+	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { drafts } from '#lib/draft.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
@@ -49,17 +50,31 @@
 	const roleOptions = $derived((isOwner ? (['owner', 'manager', 'front_desk', 'revenue', 'housekeeping'] as Role[]) : (['manager', 'front_desk', 'revenue', 'housekeeping'] as Role[])).map((r) => ({ id: r, label: roleLabels[r] })));
 	const you = $derived(session.current?.user.id);
 
-	const columns = [
+	// Pay is the owner's only: the rate per hour at this property, the one Profit uses
+	let rates = $state<Record<string, number>>({});
+	let payRow = $state<Row | null>(null);
+	let payOpen = $state(false);
+	let payText = $state('');
+	let payError = $state('');
+	const payWords = (r: Row) => (r.status === 'invited' ? '' : rates[r.id] ? t('staff.pay.hourly', { amount: formatMoney(rates[r.id], session.currency) }) : t('staff.pay.none'));
+	const payCents = $derived(payText.trim() ? parseMoney(payText, session.currency) : 0);
+
+	const columns = $derived([
 		{ id: 'person', label: t('staff.col.person'), value: (r: Row) => r.name || r.email, priority: 'main' as const },
 		{ id: 'role', label: t('staff.col.role'), value: (r: Row) => roleLabels[r.role], priority: 'detail' as const },
 		{ id: 'property', label: t('staff.col.property'), value: (r: Row) => r.propertyName, priority: 'extra' as const },
 		{ id: 'last', label: t('staff.col.lastSignIn'), value: (r: Row) => (r.lastSignInAt ? formatWhen(r.lastSignInAt) : t('staff.neverSignedIn')), priority: 'extra' as const },
 		{ id: 'status', label: t('staff.col.status'), value: (r: Row) => statusLabels[r.status], priority: 'status' as const },
+		...(isOwner ? [{ id: 'pay', label: t('staff.col.pay'), value: payWords, priority: 'detail' as const }] : []),
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
-	];
+	]);
 
 	const load = async () => {
 		rows = await api.get<Row[]>('/api/staff');
+		if (isOwner) {
+			const setup = await api.get<{ payRates: { userId: string; rate: number }[] }>('/api/profit/setup');
+			rates = Object.fromEntries(setup.payRates.map((p) => [p.userId, p.rate]));
+		}
 		loaded = true;
 	};
 
@@ -131,6 +146,26 @@
 		}
 	}
 
+	function askPay(row: Row) {
+		payRow = row;
+		payText = rates[row.id] ? plainAmount(rates[row.id], session.currency) : '';
+		payError = '';
+		payOpen = true;
+	}
+
+	async function savePay(event: SubmitEvent) {
+		event.preventDefault();
+		if (!payRow || payCents === null) return;
+		try {
+			await api.put(`/api/staff/${payRow.id}/pay`, { hourlyPay: payCents });
+			toasts.show(t('staff.pay.saved', { name: payRow.name || payRow.email }));
+			payOpen = false;
+			await load();
+		} catch (e) {
+			payError = errorText(e);
+		}
+	}
+
 	function askDeactivate(row: Row) {
 		confirming = row;
 		confirmOpen = true;
@@ -156,6 +191,7 @@
 			{:else if column.id === 'status'}
 				<StatusBadge tone={tones[row.status]}>{statusLabels[row.status]}</StatusBadge>
 			{:else if column.id === 'actions'}
+				{#if isOwner && row.status === 'active'}<Button variant="quiet" onclick={() => askPay(row)}>{t('staff.pay.set')}</Button>{/if}
 				{#if row.status === 'invited'}
 					<Button variant="quiet" onclick={() => revoke(row)}>{t('staff.revoke')}</Button>
 				{:else if row.id !== you && (isOwner || row.role !== 'owner')}
@@ -201,6 +237,18 @@
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (roleOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="role-form">{t('staff.saveRole')}</Button>
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={t('staff.pay.title', { name: payRow?.name || payRow?.email || '' })} bind:open={payOpen}>
+	<form id="pay-form" class="stack" onsubmit={savePay}>
+		{#if payError}<p class="notice danger" role="alert">{payError}</p>{/if}
+		<Field label={t('staff.pay.field')} inputmode="decimal" bind:value={payText} error={payCents === null ? t('staff.pay.bad') : ''} />
+		<p class="muted">{t('staff.pay.note')}</p>
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (payOpen = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="pay-form" disabled={payCents === null}>{t('staff.pay.save')}</Button>
 	{/snippet}
 </SidePanel>
 

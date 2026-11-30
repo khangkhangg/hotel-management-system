@@ -427,7 +427,15 @@ func (h *handler) figures(ctx context.Context, tx pgx.Tx, p uuid.UUID, from, to 
 		return nil, err
 	}
 	f.Revenue += extras
-	f.Kept = f.Revenue - f.Commission - f.Discounts // shortcut: no discount records exist yet, so Discounts is 0, until the promo unit stores them
+	// promo money off, spread evenly over the nights of the stay like the revenue it reduces
+	if err := tx.QueryRow(ctx, `select coalesce(sum(round(u.discount::numeric * s.inside / s.nights)), 0)::bigint
+		from promo_use u join reservation r on r.id = u.reservation_id
+		cross join lateral (select count(*) as nights, count(*) filter (where n.date between $2 and $3) as inside
+			from reservation_room rr join reservation_night n on n.reservation_room_id = rr.id where rr.reservation_id = r.id and rr.active) s
+		where r.property_id = $1 and r.status in ('confirmed', 'checked_in', 'checked_out') and s.inside > 0`, p, from, to).Scan(&f.Discounts); err != nil {
+		return nil, err
+	}
+	f.Kept = f.Revenue - f.Commission - f.Discounts
 	f.ExtrasCost = extras * extrasBP / 10000
 
 	// room cost per occupied night, per room type; a type with nights and no cost is a missing input
