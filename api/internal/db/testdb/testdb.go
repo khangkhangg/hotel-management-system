@@ -106,6 +106,11 @@ func Create(ctx context.Context) (pool *pgxpool.Pool, cleanup func(), err error)
 	return pool, func() { pool.Close(); drop() }, nil
 }
 
+// MigratorURL is the address of a test database for the role that owns its tables.
+func MigratorURL(pool *pgxpool.Pool) string {
+	return roleURL("migrator", pool.Config().ConnConfig.Database)
+}
+
 var nameRE = regexp.MustCompile(`^[a-z][a-z0-9_]{2,40}$`)
 
 // Open connects to the named database and creates and migrates it when missing. It is never dropped,
