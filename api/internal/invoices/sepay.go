@@ -137,6 +137,11 @@ func (s *SePay) Issue(ctx context.Context, inv Invoice) (Receipt, error) {
 	if inv.BuyerTaxCode != "" {
 		buyer["tax_code"] = inv.BuyerTaxCode
 	}
+	// The provider takes a repeated reference for a retry, so every month needs its own.
+	ref := inv.FolioID
+	if inv.BillingPeriodID != nil {
+		ref = *inv.BillingPeriodID
+	}
 	var made struct {
 		Data struct {
 			TrackingCode string `json:"tracking_code"`
@@ -144,7 +149,7 @@ func (s *SePay) Issue(ctx context.Context, inv Invoice) (Receipt, error) {
 	}
 	err := s.call(ctx, http.MethodPost, "/v1/invoices/create", map[string]any{
 		"template_code": s.c.TemplateCode, "invoice_series": s.c.Series, "issued_date": inv.IssuedAt.In(ict).Format("2006-01-02 15:04:05"),
-		"currency": "VND", "provider_account_id": s.c.AccountID, "is_draft": false, "reference_code": "hotel-" + inv.FolioID.String(),
+		"currency": "VND", "provider_account_id": s.c.AccountID, "is_draft": false, "reference_code": "hotel-" + ref.String(),
 		"buyer": buyer, "items": items,
 	}, &made)
 	if err != nil {

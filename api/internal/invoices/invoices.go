@@ -21,6 +21,7 @@ var (
 	ErrNotFound        = errors.New("invoices: not found")
 	ErrSellerMissing   = errors.New("invoices: the seller details are not filled in")
 	ErrNotSettled      = errors.New("invoices: the folio is not paid in full")
+	ErrMonthNotSettled = errors.New("invoices: the month is not sent and paid in full")
 	ErrAlreadyInvoiced = errors.New("invoices: the folio already has an active invoice")
 	ErrAlreadyVoided   = errors.New("invoices: the invoice is already voided")
 	ErrAlreadyFixed    = errors.New("invoices: the invoice was already fixed or voided")
@@ -72,6 +73,7 @@ type Invoice struct {
 	Number         int        `json:"number"`
 	Status         string     `json:"status"`
 	FolioID        uuid.UUID  `json:"folioId"`
+	BillingPeriodID *uuid.UUID `json:"billingPeriodId,omitempty"` // the month of a long stay
 	ReservationID  uuid.UUID  `json:"reservationId"`
 	Code           string     `json:"code"`
 	GuestName      string     `json:"guestName"`
@@ -133,7 +135,7 @@ func split(amount int64, percent int) (net, vat int64) {
 	return net, amount - net
 }
 
-const columns = `i.id, coalesce(i.number, 0), i.status, i.folio_id, i.reservation_id, r.code, g.name, i.buyer_name, i.buyer_tax_code, i.buyer_address,
+const columns = `i.id, coalesce(i.number, 0), i.status, i.folio_id, i.billing_period_id, i.reservation_id, r.code, g.name, i.buyer_name, i.buyer_tax_code, i.buyer_address,
 	i.seller_legal_name, i.seller_tax_code, i.seller_address, i.vat_percent, i.currency, i.net, i.vat, i.total,
 	i.external_number, i.external_series, i.void_reason, i.refused_reason, coalesce(u.name, ''), i.issued_at, i.voided_at, coalesce(rb.number, 0)`
 
@@ -149,7 +151,7 @@ func find(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, withLines bool, 
 	out := []Invoice{}
 	for rows.Next() {
 		var v Invoice
-		if err := rows.Scan(&v.ID, &v.Number, &v.Status, &v.FolioID, &v.ReservationID, &v.Code, &v.GuestName, &v.BuyerName, &v.BuyerTaxCode, &v.BuyerAddress,
+		if err := rows.Scan(&v.ID, &v.Number, &v.Status, &v.FolioID, &v.BillingPeriodID, &v.ReservationID, &v.Code, &v.GuestName, &v.BuyerName, &v.BuyerTaxCode, &v.BuyerAddress,
 			&v.Seller.LegalName, &v.Seller.TaxCode, &v.Seller.Address, &v.VATPercent, &v.Currency, &v.Net, &v.VAT, &v.Total,
 			&v.ExternalNumber, &v.ExternalSeries, &v.VoidReason, &v.RefusedReason, &v.IssuedBy, &v.IssuedAt, &v.VoidedAt, &v.ReplacedBy); err != nil {
 			return nil, err
@@ -192,9 +194,9 @@ func one(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, cond string, args
 	return list[0], nil
 }
 
-// Issue copies the settled folio into a new invoice and asks the provider for its number. The
+// Issue copies the settled folio, or one paid month of a long stay, into a new invoice and asks the provider for its number. The
 // number is taken inside the transaction, so a refusal by the provider leaves no gap.
-func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID uuid.UUID, b Buyer, now time.Time) (Invoice, error) {
+func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID uuid.UUID, month *uuid.UUID, b Buyer, now time.Time) (Invoice, error) {
 	var reservationID uuid.UUID
 	// The folio row is locked so two people issuing at once cannot both pass the checks below.
 	if err := tx.QueryRow(ctx, `select reservation_id from folio where id = $1 and property_id = $2 for update`, folioID, a.PropertyID).Scan(&reservationID); err != nil {
@@ -203,7 +205,7 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 		}
 		return Invoice{}, err
 	}
-	inv := Invoice{ID: ids.New(), FolioID: folioID, ReservationID: reservationID, Status: "issued", IssuedAt: now,
+	inv := Invoice{ID: ids.New(), FolioID: folioID, BillingPeriodID: month, ReservationID: reservationID, Status: "issued", IssuedAt: now,
 		BuyerName: b.Name, BuyerTaxCode: b.TaxCode, BuyerAddress: b.Address, ExternalNumber: b.ExternalNumber, ExternalSeries: b.ExternalSeries}
 	if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, currency from property where id = $1`, a.PropertyID).
 		Scan(&inv.Seller.LegalName, &inv.Seller.TaxCode, &inv.Seller.Address, &inv.VATPercent, &inv.Currency); err != nil {
@@ -213,13 +215,26 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 		return Invoice{}, ErrSellerMissing
 	}
 	var active bool
-	if err := tx.QueryRow(ctx, `select exists (select 1 from invoice where folio_id = $1 and status = 'issued')`, folioID).Scan(&active); err != nil || active {
+	if err := tx.QueryRow(ctx, `select exists (select 1 from invoice where folio_id = $1 and billing_period_id is not distinct from $2 and status = 'issued')`, folioID, month).Scan(&active); err != nil || active {
 		if err == nil {
 			err = ErrAlreadyInvoiced
 		}
 		return Invoice{}, err
 	}
-	balance, _, err := folio.Balance(ctx, tx, a.OrgID, a.PropertyID, reservationID, now)
+	// Ensure brings the folio lines up to date before they are read.
+	if _, _, err := folio.Ensure(ctx, tx, a.OrgID, a.PropertyID, reservationID, now); err != nil {
+		return Invoice{}, err
+	}
+	sent := true
+	if month != nil {
+		err := tx.QueryRow(ctx, `select status in ('open', 'issued') from billing_period where id = $1 and folio_id = $2`, month, folioID).Scan(&sent)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Invoice{}, ErrNotFound
+		} else if err != nil {
+			return Invoice{}, err
+		}
+	}
+	owed, err := folio.Owed(ctx, tx, folioID, month)
 	if err != nil {
 		return Invoice{}, err
 	}
@@ -227,7 +242,7 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 	if err != nil {
 		return Invoice{}, err
 	}
-	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price, night from folio_line where folio_id = $1 order by auto desc, night nulls last, created_at, id`, folioID)
+	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price, night from folio_line where folio_id = $1 and billing_period_id is not distinct from $2 order by auto desc, night nulls last, created_at, id`, folioID, month)
 	if err != nil {
 		return Invoice{}, err
 	}
@@ -254,7 +269,10 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 	if err := rows.Err(); err != nil {
 		return Invoice{}, err
 	}
-	if balance > 0 || inv.Total <= 0 {
+	if !sent || owed > 0 || inv.Total <= 0 {
+		if month != nil {
+			return Invoice{}, ErrMonthNotSettled
+		}
 		return Invoice{}, ErrNotSettled
 	}
 	if err := tx.QueryRow(ctx, `insert into invoice_counter (property_id, organization_id, last_number) values ($1, $2, 1)
@@ -270,10 +288,10 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 	}
 	inv.ExternalNumber, inv.ExternalSeries = rc.Number, rc.Series
 	if _, err := tx.Exec(ctx, `insert into invoice (id, organization_id, property_id, folio_id, reservation_id, number, status, buyer_name, buyer_tax_code, buyer_address,
-		seller_legal_name, seller_tax_code, seller_address, vat_percent, currency, net, vat, total, external_number, external_series, issued_by, issued_at)
-		values ($1, $2, $3, $4, $5, $6, 'issued', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+		seller_legal_name, seller_tax_code, seller_address, vat_percent, currency, net, vat, total, external_number, external_series, issued_by, issued_at, billing_period_id)
+		values ($1, $2, $3, $4, $5, $6, 'issued', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
 		inv.ID, a.OrgID, a.PropertyID, folioID, reservationID, inv.Number, b.Name, b.TaxCode, b.Address, inv.Seller.LegalName, inv.Seller.TaxCode, inv.Seller.Address,
-		inv.VATPercent, inv.Currency, inv.Net, inv.VAT, inv.Total, inv.ExternalNumber, inv.ExternalSeries, a.UserID, now); err != nil {
+		inv.VATPercent, inv.Currency, inv.Net, inv.VAT, inv.Total, inv.ExternalNumber, inv.ExternalSeries, a.UserID, now, month); err != nil {
 		return Invoice{}, err
 	}
 	for i, l := range inv.Lines {
@@ -323,7 +341,7 @@ func Fix(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, id uuid.UUI
 	if _, err := tx.Exec(ctx, `update invoice set status = 'fixed' where id = $1`, id); err != nil {
 		return Invoice{}, err
 	}
-	inv, err := Issue(ctx, tx, p, a, old.FolioID, b, now)
+	inv, err := Issue(ctx, tx, p, a, old.FolioID, old.BillingPeriodID, b, now)
 	if err != nil {
 		return Invoice{}, err
 	}
@@ -336,14 +354,15 @@ func Fix(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, id uuid.UUI
 
 // RecordRefusal keeps a refused attempt in the list, without a number, so staff can fix it and send it again.
 // folioID may also be the id of the invoice being fixed.
-func RecordRefusal(ctx context.Context, tx pgx.Tx, a access.Actor, folioID uuid.UUID, b Buyer, reason string, now time.Time) error {
+func RecordRefusal(ctx context.Context, tx pgx.Tx, a access.Actor, folioID uuid.UUID, month *uuid.UUID, b Buyer, reason string, now time.Time) error {
 	_, err := tx.Exec(ctx, `insert into invoice (id, organization_id, property_id, folio_id, reservation_id, status, buyer_name, buyer_tax_code, buyer_address,
-			seller_legal_name, seller_tax_code, seller_address, vat_percent, currency, net, vat, total, refused_reason, issued_by, issued_at)
+			seller_legal_name, seller_tax_code, seller_address, vat_percent, currency, net, vat, total, refused_reason, issued_by, issued_at, billing_period_id)
 		select $1, $2, $3, f.id, f.reservation_id, 'refused', $5, $6, $7, p.seller_legal_name, p.seller_tax_code, p.seller_address, p.vat_percent, f.currency,
-			(t.total - round(t.total * 100.0 / (100 + p.vat_percent)))::bigint, round(t.total * 100.0 / (100 + p.vat_percent))::bigint, t.total, $8, $9, $10
+			(t.total - round(t.total * 100.0 / (100 + p.vat_percent)))::bigint, round(t.total * 100.0 / (100 + p.vat_percent))::bigint, t.total, $8, $9, $10, m.id
 		from folio f join property p on p.id = f.property_id
-		cross join lateral (select coalesce(sum(quantity * unit_price), 0)::bigint as total from folio_line where folio_id = f.id) t
+		cross join lateral (select coalesce((select billing_period_id from invoice where id = $4), $11::uuid) as id) m
+		cross join lateral (select coalesce(sum(quantity * unit_price), 0)::bigint as total from folio_line where folio_id = f.id and billing_period_id is not distinct from m.id) t
 		where f.id = coalesce((select folio_id from invoice where id = $4), $4) and f.property_id = $3`,
-		ids.New(), a.OrgID, a.PropertyID, folioID, b.Name, b.TaxCode, b.Address, reason, a.UserID, now)
+		ids.New(), a.OrgID, a.PropertyID, folioID, b.Name, b.TaxCode, b.Address, reason, a.UserID, now, month)
 	return err
 }

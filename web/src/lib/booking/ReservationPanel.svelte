@@ -312,6 +312,16 @@
 		const lines = folio!.lines.filter((l) => l.periodId === periodId && l.kind !== 'room').map((l) => `${lineText(l)} ${money(l.amount)}`);
 		return lines.length ? t('panel.monthIncludes', { day: formatDay(dueOn), lines: lines.join(', ') }) : t('panel.monthDue', { day: formatDay(dueOn) });
 	};
+	// A long stay is invoiced month by month, and the charges outside the months on their own.
+	const bills = $derived.by(() => {
+		const long = folio?.longStay;
+		if (!long) return [];
+		const months = long.periods.filter((m) => m.status === 'open' || m.status === 'issued').map((m) => ({ id: m.id, label: t('invoice.month', { seq: m.seq }), balance: m.owed, total: m.total }));
+		return long.otherTotal > 0 ? [...months, { id: '', label: t('invoice.otherCharges'), balance: long.otherOwed, total: long.otherTotal }] : months;
+	});
+	let picked = $state<string | null>(null);
+	// The newest sent month until the desk picks another.
+	const bill = $derived(bills.find((b) => b.id === picked) ?? bills.findLast((b) => b.id !== '') ?? bills[0]);
 	// The written agreement of a long stay, shown only where a tax rule reads one.
 	let signed = $state(false);
 	let signedOn = $state('');
@@ -454,7 +464,14 @@
 				<DepositBlock id={res.id} deposit={folio.longStay.deposit} balance={folio.balance} currency={folio.currency} status={res.status} onchange={() => { void load(id!); onchange?.(); }} />
 			{/if}
 
-			<InvoiceBlock folioId={folio.folioId} balance={folio.balance} total={folio.total} currency={folio.currency} guestName={res?.guest.name ?? ''} />
+			{#if !folio.longStay}
+				<InvoiceBlock folioId={folio.folioId} balance={folio.balance} total={folio.total} currency={folio.currency} guestName={res?.guest.name ?? ''} />
+			{:else if bill}
+				{#if bills.length > 1}<Choice label={t('invoice.for')} options={bills} value={bill.id} onchange={(v) => (picked = v)} />{/if}
+				{#key bill.id}
+					<InvoiceBlock folioId={folio.folioId} billingPeriodId={bill.id || undefined} balance={bill.balance} total={bill.total} currency={folio.currency} guestName={res?.guest.name ?? ''} />
+				{/key}
+			{/if}
 
 			{#if folio.payments.length}
 				<PanelSection title={t('panel.payments')}>
