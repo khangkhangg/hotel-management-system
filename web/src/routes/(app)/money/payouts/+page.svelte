@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import { payoutsCsv } from '#lib/booking/payoutsCsv.ts';
 	import { t } from '#lib/i18n.ts';
 	import QuickRanges from '#lib/ui/QuickRanges.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -9,13 +10,16 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Section from '#lib/ui/Section.svelte';
 
-	type Row = { date: string; provider: string; currency: string; payments: number; gross: number; refunds: number; net: number };
+	type Row = { date: string; provider: string; currency: string; payments: number; gross: number; refunds: number; net: number; imported?: boolean; fees: number; stillToCome: number; late: number };
+	type Bill = { provider: string; currency: string; reference: string; amount: number; dueOn: string; paidOn: string | null; late: boolean };
 
 	const iso = (d: Date) => d.toISOString().slice(0, 10);
 	let from = $state(iso(new Date(Date.now() - 29 * 86400000)));
 	let to = $state(iso(new Date()));
 	let rows = $state<Row[]>([]);
+	let bills = $state<Bill[]>([]);
 	let loaded = $state(false);
 	let message = $state('');
 
@@ -23,7 +27,7 @@
 		message = '';
 		shown = 25;
 		try {
-			rows = await api.get<Row[]>(`/api/payouts?from=${from}&to=${to}`);
+			[rows, bills] = await Promise.all([api.get<Row[]>(`/api/payouts?from=${from}&to=${to}`), api.get<Bill[]>(`/api/payouts/bills?from=${from}&to=${to}`)]);
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -39,6 +43,19 @@
 	const total = $derived(rows.reduce((n, r) => n + r.net, 0));
 	const taken = $derived(rows.reduce((n, r) => n + r.gross, 0));
 	const refunded = $derived(rows.reduce((n, r) => n + r.refunds, 0));
+	const late = $derived(rows.reduce((n, r) => n + (r.late ?? 0), 0));
+	const noReport = $derived(rows.filter((r) => !r.imported).length);
+	// A day with no imported report has no fee or bank figure to show, so the cell stays a dash rather than a made-up zero.
+	const settle = (r: Row, n: number) => (r.imported ? formatMoney(n, r.currency) : '—');
+	function exportCsv() {
+		const head = ['date', 'provider', 'currency', 'gross', 'refunds', 'net', 'fees', 'stillToCome', 'late'].map((k) => t(`payouts.csv.${k}`));
+		const url = URL.createObjectURL(new Blob([payoutsCsv(rows, head)], { type: 'text/csv' }));
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `payouts-${from}-to-${to}.csv`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
 	// The list pages at 25 rows; the totals always cover every row.
 	let shown = $state(25);
 	const columns = [
@@ -46,14 +63,28 @@
 		{ id: 'provider', label: t('payouts.provider'), value: (r: Row) => `${r.provider} · ${r.payments === 1 ? t('payments.countOne') : t('payments.count', { n: r.payments })}`, priority: 'detail' as const },
 		{ id: 'gross', label: t('payouts.gross'), value: (r: Row) => formatMoney(r.gross, r.currency), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'refunds', label: t('payouts.refunds'), value: (r: Row) => formatMoney(r.refunds, r.currency), priority: 'extra' as const, align: 'end' as const },
-		{ id: 'net', label: t('payouts.net'), value: (r: Row) => formatMoney(r.net, r.currency), priority: 'status' as const, align: 'end' as const }
+		{ id: 'net', label: t('payouts.net'), value: (r: Row) => formatMoney(r.net, r.currency), priority: 'status' as const, align: 'end' as const },
+		{ id: 'fees', label: t('payouts.fees'), value: (r: Row) => settle(r, r.fees), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'still', label: t('payouts.still'), value: (r: Row) => settle(r, r.stillToCome), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'late', label: t('payouts.late'), value: (r: Row) => settle(r, r.late), priority: 'extra' as const, align: 'end' as const }
+	];
+	const billColumns = [
+		{ id: 'provider', label: t('payouts.channel'), value: (b: Bill) => b.provider, priority: 'main' as const },
+		{ id: 'ref', label: t('payouts.reference'), value: (b: Bill) => b.reference, priority: 'detail' as const },
+		{ id: 'due', label: t('payouts.dueOn'), value: (b: Bill) => b.dueOn, priority: 'extra' as const },
+		{ id: 'amount', label: t('payouts.amount'), value: (b: Bill) => formatMoney(b.amount, b.currency), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'state', label: t('payouts.state'), value: (b: Bill) => (b.paidOn ? t('payouts.paidOn', { date: b.paidOn }) : b.late ? t('payouts.late') : t('payouts.notDue')), priority: 'status' as const, align: 'end' as const }
 	];
 	const currency = $derived(rows[0]?.currency ?? 'USD');
 </script>
 
 <svelte:head><title>{t('payouts.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('payouts.title')} note={t('payouts.note')} />
+<PageHeader title={t('payouts.title')} note={t('payouts.note')}>
+	{#snippet secondary()}
+		{#if rows.length}<Button variant="secondary" icon="file" onclick={exportCsv}>{t('payouts.export')}</Button>{/if}
+	{/snippet}
+</PageHeader>
 <LoadState {loaded} {message} what={t('payouts.title')} onretry={load} />
 
 <section class="card">
@@ -72,10 +103,20 @@
 			<p class="muted">{t('payouts.showing', { n: Math.min(shown, rows.length), total: rows.length })}</p>
 			{#if shown < rows.length}<div><Button variant="secondary" onclick={() => (shown += 25)}>{t('payouts.more')}</Button></div>{/if}
 			<p class="muted">{t('payouts.takenLine', { taken: formatMoney(taken, currency), refunds: formatMoney(refunded, currency) })}</p>
+			{#if noReport}<p class="muted">{t('payouts.noReport', { n: noReport })}</p>{/if}
+			{#if late > 0}<p class="late" role="status">{t('payouts.lateLine', { amount: formatMoney(late, currency) })}</p>{/if}
 			<p><strong>{t('payouts.total', { amount: formatMoney(total, currency) })}</strong></p>
 		{/if}
 	{/if}
 </section>
+
+{#if loaded && bills.length}
+	<section class="card">
+		<h2>{t('payouts.billsTitle')}</h2>
+		<p class="muted">{t('payouts.billsNote')}</p>
+		<DataTable flush label={t('payouts.billsTitle')} rows={bills} columns={billColumns} rowKey={(b) => b.provider + b.reference} />
+	</section>
+{/if}
 
 <style>
 	p {
@@ -95,6 +136,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	.late {
+		color: var(--color-status-danger-fg);
 	}
 	.muted {
 		color: var(--color-text-muted);

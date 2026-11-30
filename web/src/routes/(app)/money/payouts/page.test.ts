@@ -1,0 +1,59 @@
+import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { expect, test, vi } from 'vitest';
+import Page from './+page.svelte';
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get }, errorText: (e: unknown) => String(e) }));
+
+const day = { date: '2026-11-23', provider: 'stripe', currency: 'USD', payments: 1, gross: 20000, refunds: 3000, net: 17000 };
+const settled = { ...day, imported: true, fees: 1000, stillToCome: 16000, late: 16000 };
+const plain = { ...day, imported: false, fees: 0, stillToCome: 0, late: 0 };
+const bill = { provider: 'booking.com', currency: 'USD', reference: 'inv_oct', amount: 45000, dueOn: '2026-11-15', paidOn: null, late: true };
+
+function feed(rows: unknown[], bills: unknown[] = []) {
+	get.mockImplementation((path: string) => Promise.resolve(path.startsWith('/api/payouts/bills') ? bills : rows));
+}
+
+test('imported days show fees, what is still to come and what is late', async () => {
+	feed([settled]);
+	render(Page);
+	const table = await screen.findByRole('table', { name: 'Payouts' });
+	for (const head of ['Fees', 'Still to come', 'Late']) expect(within(table).getByRole('columnheader', { name: head })).toBeInTheDocument();
+	expect(screen.getByText('$10.00')).toBeInTheDocument();
+	expect(screen.getAllByText('$160.00').length).toBe(2);
+	expect(screen.getByText('Late: $160.00 was due and has not reached the bank.')).toBeInTheDocument();
+});
+
+test('a day with no report shows a dash and one line saying how to fill it in', async () => {
+	feed([plain]);
+	render(Page);
+	expect(await screen.findByText(/No settlement report imported/)).toBeInTheDocument();
+	expect(screen.getAllByText('—').length).toBe(3);
+	expect(screen.queryByText(/was due and has not reached/)).toBeNull();
+});
+
+test('commission bills list the channel, the amount and whether it is late', async () => {
+	feed([settled], [bill]);
+	render(Page);
+	const bills = within(await screen.findByRole('table', { name: 'Commission bills' }));
+	expect(bills.getByText('booking.com')).toBeInTheDocument();
+	expect(bills.getByText('$450.00')).toBeInTheDocument();
+	expect(bills.getByText('Late')).toBeInTheDocument();
+});
+
+test('export downloads every row, not only the ones showing', async () => {
+	feed([settled]);
+	const make = vi.fn((_blob: Blob) => 'blob:x');
+	vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: make, revokeObjectURL: vi.fn() }));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Export' }));
+	const blob = make.mock.calls[0][0];
+	expect(await blob.text()).toContain('2026-11-23,stripe,USD,200.00,30.00,170.00,10.00,160.00,160.00');
+});
+
+test('export is not offered with no rows', async () => {
+	feed([]);
+	render(Page);
+	await screen.findByText('No online payments');
+	expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
+});
