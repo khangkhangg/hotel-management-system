@@ -10,9 +10,9 @@ const india = { country: 'IN', fields: all, required: [...base, 'visaType', 'vis
 const brazil = { country: 'BR', fields: all.filter((f) => !/visa|entryDate|portOfEntry/.test(f)), required: [...base, 'purposeOfStay'], documents: ['passport', 'id_card', 'other'] };
 const tag = () => Date.now().toString(36).slice(-4);
 
-async function openDocuments(page: Page, name: string) {
-	await page.goto('/today');
-	await page.getByRole('row', { name: new RegExp(name) }).getByRole('button', { name }).click();
+// The stay panel opens from the calendar link, so a busy Today list cannot hide the row.
+async function openDocuments(page: Page, id: string, name: string) {
+	await page.goto(`/calendar?reservation=${id}`);
 	const panel = page.getByRole('dialog', { name: new RegExp(name) });
 	await panel.getByRole('button', { name: 'Documents' }).click();
 	return panel;
@@ -31,8 +31,8 @@ test.describe('desk registration per country', () => {
 		const name = `Country In ${tag()}`;
 		try {
 			await lan.page.route('**/api/registration/form', (r) => r.fulfill({ json: india }));
-			await stayFromToday(lan.page, name, 1, { roomIndex: 6 });
-			const panel = await openDocuments(lan.page, name);
+			const id = await stayFromToday(lan.page, name, 1);
+			const panel = await openDocuments(lan.page, id, name);
 			await expect(panel.getByText('Fields marked * are required.')).toBeVisible();
 			await expect(panel.getByLabel('Visa type *')).toBeVisible();
 			await expect(panel.getByLabel('Date you entered the country *')).toBeVisible();
@@ -53,8 +53,8 @@ test.describe('desk registration per country', () => {
 		const name = `Country Br ${tag()}`;
 		try {
 			await lan.page.route('**/api/registration/form', (r) => r.fulfill({ json: brazil }));
-			await stayFromToday(lan.page, name, 1, { roomIndex: 7 });
-			const panel = await openDocuments(lan.page, name);
+			const id = await stayFromToday(lan.page, name, 1);
+			const panel = await openDocuments(lan.page, id, name);
 			await expect(panel.getByLabel('Purpose of stay *')).toBeVisible();
 			await expect(panel.getByLabel('Visa type')).toHaveCount(0);
 			await expect(panel.getByLabel('Port of entry')).toHaveCount(0);

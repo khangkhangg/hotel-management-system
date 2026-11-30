@@ -79,7 +79,7 @@ test.describe('G3', () => {
 		await expect(page.getByRole('heading', { name: 'Check in online' })).toBeVisible();
 		await resetActs(page);
 
-		await page.getByLabel('Full name', { exact: true }).fill(name);
+		await page.getByLabel('Full name *', { exact: true }).fill(name);
 		await page.getByLabel('Date of birth').fill('1990-04-02');
 		await page.getByLabel('Sex').selectOption('female');
 		await page.getByLabel('Nationality').fill('German');
