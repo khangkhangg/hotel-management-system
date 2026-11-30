@@ -17,12 +17,19 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import TopBar from '#lib/shell/TopBar.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
+	import { menuCounts, type Count } from '#lib/shell/counts.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
 	let ready = $state(false);
 	let loadError = $state('');
+	let counts = $state<Record<string, Count>>({});
+	// read again on each screen, so a count drops once the work is done
+	$effect(() => {
+		if (ready && role && page.url.pathname) void menuCounts(role).then((c) => (counts = c));
+	});
 	let collapsed = $state(false);
 	let overlayOpen = $state(false);
 	const desktop = new MediaQuery('(min-width: 1280px)');
@@ -133,7 +140,7 @@
 	</main>
 {:else if ready && role}
 	<div class="shell">
-		<Sidebar {items} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
+		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
 		<div class="main">
 			<TopBar onsignout={requestSignOut} />
 			{#if session.viewingAs}
@@ -156,7 +163,7 @@
 				{/key}
 			</main>
 		</div>
-		<BottomBar {items} more={role ? moreGrouped(role) : []} user={session.current?.user.name ?? ''} role={viewingLabel} moreLabel={role ? moreLabel(role) : ''} onsignout={requestSignOut} />
+		<BottomBar {items} {counts} more={role ? moreGrouped(role) : []} user={session.current?.user.name ?? ''} role={viewingLabel} moreLabel={role ? moreLabel(role) : ''} onsignout={requestSignOut} />
 		<Toaster />
 		<ConnectionBanner wide={expanded && desktop.current} />
 		<Dialog title={connection.kept.length === 1 ? t('signout.titleOne') : t('signout.title', { n: connection.kept.length })} bind:open={confirmSignOut}>
@@ -166,6 +173,11 @@
 				<Button variant="secondary" onclick={signOutAnyway}>{t('signout.anyway')}</Button>
 			{/snippet}
 		</Dialog>
+	</div>
+{:else}
+	<div class="shell" aria-busy="true" aria-label={t('shell.loading')}>
+		<div class="blank"></div>
+		<main><SkeletonRows /></main>
 	</div>
 {/if}
 
@@ -187,6 +199,17 @@
 		display: flex;
 		min-block-size: 100dvh;
 		background: var(--color-page);
+	}
+	.blank {
+		display: none;
+		inline-size: var(--rail-width);
+		flex: none;
+		background: var(--color-surface);
+	}
+	@media (min-width: 640px) {
+		.blank {
+			display: block;
+		}
 	}
 	.main {
 		flex: 1 1 0;

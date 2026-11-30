@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
+	import { maskEmail } from '#lib/signin-steps.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -8,6 +9,7 @@
 	import Select from '#lib/ui/Select.svelte';
 
 	const currencies = ['USD', 'VND', 'EUR', 'GBP', 'JPY', 'THB', 'SGD', 'AUD'].map((id) => ({ id, label: id }));
+	const zones = ['UTC', ...Intl.supportedValuesOf('timeZone').filter((z) => z !== 'UTC')].map((id) => ({ id, label: id }));
 	let hotel = $state('');
 	let email = $state('');
 	let timeZone = $state('UTC');
@@ -37,7 +39,7 @@
 <svelte:head><title>{t('signUp.title')} · {t('app.name')}</title></svelte:head>
 
 {#if sentTo}
-	<PageHeader title={t('signUp.sent')} note={t('signUp.sentNote', { email: sentTo })} />
+	<PageHeader title={t('signUp.sent')} note={t('signUp.sentNote', { email: maskEmail(sentTo) })} />
 	<Button variant="quiet" block href="/sign-in">{t('back.toSignIn')}</Button>
 {:else}
 	<PageHeader title={t('signUp.title')} note={t('signUp.note')} />
@@ -45,7 +47,7 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<Field label={t('signUp.hotel')} autocomplete="organization" bind:value={hotel} />
 		<Field label={t('signUp.email')} type="email" autocomplete="email" bind:value={email} />
-		<Field label={t('signUp.timeZone')} bind:value={timeZone} />
+		<Select label={t('signUp.timeZone')} options={zones} bind:value={timeZone} />
 		<Select label={t('signUp.currency')} options={currencies} bind:value={currency} />
 		<Button type="submit" block disabled={busy}>{t('signUp.button')}</Button>
 	</form>

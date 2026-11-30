@@ -9,6 +9,7 @@ export type Change = {
 	body: unknown;
 	room: string;
 	label: string;
+	error?: string;
 };
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -51,7 +52,7 @@ export async function flush(q: Change[], send: (c: Change) => Promise<unknown>):
 			r.sent++;
 		} catch (e) {
 			if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 401) {
-				r.failed.push(q[i]);
+				r.failed.push({ ...q[i], error: e.message });
 				continue;
 			}
 			r.left = q.slice(i);

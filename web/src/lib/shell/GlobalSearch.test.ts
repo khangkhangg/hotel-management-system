@@ -1,5 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
-import { expect, test, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/svelte';import { expect, test, vi } from 'vitest';
 import GlobalSearch from './GlobalSearch.svelte';
 
 const get = vi.hoisted(() => vi.fn());

@@ -128,7 +128,7 @@ func (h *handler) openAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, *s.OrgID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `update notification set opened_at = $2 where user_id = $1 and opened_at is null`, s.UserID, h.Clock())
+		_, err := tx.Exec(r.Context(), `update notification set opened_at = $2 where user_id = $1 and opened_at is null and level <> 'urgent'`, s.UserID, h.Clock())
 		return err
 	})
 	if err != nil {

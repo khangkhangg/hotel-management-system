@@ -21,6 +21,7 @@
 	import RegistrationForm from '#lib/registration/RegistrationForm.svelte';
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
+	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
@@ -102,6 +103,7 @@
 			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
 		await suggestRooms(res);
+			await offerMoves(res);
 			extras = await api.get<Extra[]>(`/api/extras?source=${encodeURIComponent(res.source)}`).catch(() => []);
 			extraId = extras[0]?.id ?? '';
 			stay = res.status === 'confirmed' || res.status === 'pending' ? await api.get<StayState>(`/api/reservations/${reservation}/stay-state`).catch(() => null) : null;
@@ -278,6 +280,21 @@
 		}
 	}
 
+	// an arrival whose room is not ready today is offered one that is
+	let offers = $state<Record<string, { id: string; number: string }>>({});
+	async function offerMoves(r: Reservation) {
+		offers = {};
+		if (r.status !== 'confirmed') return;
+		for (const rr of r.rooms) {
+			const now = rooms.find((x) => x.id === rr.roomId);
+			if (rr.from !== session.today || !now || now.status === 'clean' || now.status === 'inspect') continue;
+			const free = await api.get<{ id: string; number: string }[]>(`/api/reservations/${r.id}/free-rooms?reservationRoomId=${rr.id}`).catch(() => []);
+			if (free[0]) offers[rr.id] = free[0];
+		}
+	}
+	// booking sites cancel their own bookings and keep any fee
+	const siteNames: Record<string, string> = { booking_com: 'Booking.com', agoda: 'Agoda', expedia: 'Expedia', google: 'Google' };
+	const site = $derived(siteNames[(res?.source ?? '').toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, '_')]);
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${r.status})` }));
 	const word = (v: string) => {
 		const w = v.replace('_', ' ');
@@ -300,6 +317,7 @@
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+	{#if !connection.online}<p class="notice" role="status">{t('panel.offline')}</p>{/if}
 	{#if loadFailed}
 		<p class="notice danger" role="alert">{t('panel.loadFailed')}</p>
 		<p class="muted">{t('panel.loadFailedBody')}</p>
@@ -324,6 +342,10 @@
 							<dd>{t('panel.room', { number: room.roomNumber })}</dd>
 						{/if}
 					</dl>
+					{#if offers[room.id]}
+						<p class="notice">{t('panel.notReady', { number: room.roomNumber ?? '', other: offers[room.id].number })}</p>
+						<div><Button variant="secondary" disabled={!connection.online} onclick={() => changeStay(room, { from: room.from, to: room.to, room: offers[room.id].id })}>{t('panel.moveTo', { number: offers[room.id].number })}</Button></div>
+					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
 							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...typeRooms(room.roomTypeId)]} bind:value={pick[room.id]} />
@@ -439,7 +461,8 @@
 	{#snippet actions()}
 		{#if res}
 			{#if moreItems.length}<span class="more"><MoreMenu label={t('panel.more')} items={moreItems} /></span>{/if}
-			{#if tab === 'documents' && canDocs}
+			<fieldset class="footer" disabled={!connection.online}>
+		{#if tab === 'documents' && canDocs}
 				<Button type="submit" form="registration-form">{t('panel.saveRegistration')}</Button>
 			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
 				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
@@ -453,15 +476,16 @@
 			{:else if res.status === 'checked_in'}
 				<Button onclick={checkOutClick}>{t('panel.checkOut')}</Button>
 			{/if}
+			</fieldset>
 		{/if}
 	{/snippet}
 </SidePanel>
 
 {#if cancelling}
-	<Dialog title={t('panel.cancelTitle', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (cancelling = false)}>
-		<p>{t('panel.cancelBody')}</p>
+	<Dialog title={t(site ? 'panel.siteCancelTitle' : 'panel.cancelTitle', { guest: res?.guest.name ?? '' })} open={true} onclose={() => (cancelling = false)}>
+		<p>{site ? t('panel.siteCancelBody', { site }) : t('panel.cancelBody')}</p>
 		<div class="fee" role="status">
-			{#if cancelFee === null}
+			{#if !site}{#if cancelFee === null}
 				<p>{t('cancelFee.loading')}</p>
 			{:else if cancelFee === 'failed'}
 				<p>{t('cancelFee.failed')}</p>
@@ -469,7 +493,7 @@
 				<p class="due-line">{t('cancelFee.free')}</p>
 			{:else}
 				<p class="due-line">{t('cancelFee.fee', { what: cancelFee.what, fee: money(cancelFee.fee) })}</p>
-			{/if}
+			{/if}{/if}
 			{#if cancelFee && cancelFee !== 'failed'}
 				{#if cancelFee.paid}<p>{t('cancelFee.paid', { paid: money(cancelFee.paid) })}</p>{/if}
 				{#if cancelFee.refund}<p>{t('cancelFee.refund', { refund: money(cancelFee.refund) })}</p>{/if}
@@ -482,7 +506,7 @@
 				onclick={() => {
 					cancelling = false;
 					run('cancel', undefined, t('panel.cancelled'), true);
-				}}>{t('panel.cancelConfirm')}</Button
+				}}>{t(site ? 'panel.siteCancelConfirm' : 'panel.cancelConfirm')}</Button
 			>
 			<Button onclick={() => (cancelling = false)}>{t('panel.keepBooking')}</Button>
 		{/snippet}
@@ -511,6 +535,9 @@
 {/if}
 
 <style>
+	fieldset.footer {
+		display: contents;
+	}
 	p {
 		margin: 0;
 	}

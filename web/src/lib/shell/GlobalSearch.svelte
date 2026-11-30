@@ -7,8 +7,11 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 
 	type Hit = { id: string; guestName: string; code: string; status: string; from: string; to: string };
-	let { onpick, delay }: { onpick: (id: string) => void; delay?: number } = $props();
+	type Props = { onpick: (id: string) => void; onopen?: (href: string) => void; guests?: boolean; rooms?: boolean; delay?: number };
+	let { onpick, onopen, guests = false, rooms = false, delay }: Props = $props();
 	let hits = $state<Hit[]>([]);
+	let people = $state<{ id: string; name: string }[]>([]);
+	let found = $state<{ id: string; number: string }[]>([]);
 	let asked = $state(false);
 	let query = $state('');
 	// On a narrow header the search is a button; opening it shows the box over the header.
@@ -19,13 +22,33 @@
 	async function search(q: string) {
 		query = q.trim();
 		asked = query !== '';
-		hits = asked ? await api.get<Hit[]>(`/api/reservations?q=${encodeURIComponent(q.trim())}&limit=8`).catch(() => []) : [];
+		const term = query;
+		[hits, people, found] = await Promise.all([
+			asked ? api.get<Hit[]>(`/api/reservations?q=${encodeURIComponent(term)}&limit=8`).catch(() => []) : [],
+			asked && guests ? api.get<{ id: string; name: string }[]>(`/api/guests?q=${encodeURIComponent(term)}`).catch(() => []) : [],
+			asked && rooms ? api.get<{ id: string; number: string }[]>('/api/rooms').then((l) => l.filter((r) => r.number.toLocaleLowerCase('en').includes(term.toLocaleLowerCase('en'))), () => []) : []
+		]);
 	}
-	function pick(id: string) {
+	function close() {
 		hits = [];
+		people = [];
+		found = [];
 		asked = false;
 		open = false;
-		onpick(id);
+	}
+	type Row = { key: string; who: string; meta?: string; state?: string; run: () => void };
+	const groups = $derived.by(() => {
+		const group = (id: 'guests' | 'bookings' | 'rooms', rows: Row[]) => ({ id, rows: rows.slice(0, 5) });
+		const g = group('guests', people.map((p) => ({ key: p.id, who: p.name, run: () => onopen?.(`/guests?guest=${p.id}`) })));
+		const b = group('bookings', hits.map((h) => ({ key: h.id, who: h.guestName, meta: `${h.code} · ${formatDay(h.from)} to ${formatDay(h.to)}`, state: words[h.status] ?? h.status, run: () => onpick(h.id) })));
+		const r = group('rooms', found.map((x) => ({ key: x.id, who: t('search.room', { number: x.number }), run: () => onopen?.(`/rooms?room=${x.number}`) })));
+		// digits are a room, a code or a phone number, letters are a name
+		return (/^[\d\s+]+$/.test(query) ? [r, b, g] : [g, b, r]).filter((x) => x.rows.length);
+	});
+	const total = $derived(groups.reduce((n, g) => n + g.rows.length, 0));
+	function pick(row: Row) {
+		close();
+		row.run();
 	}
 	// Slash jumps to the box, unless the person is already typing somewhere.
 	async function reveal() {
@@ -41,13 +64,12 @@
 	}
 	function enter(e: KeyboardEvent) {
 		// The panel takes focus at once, so a default Enter would press its first button.
-		if (e.key === 'Enter' && hits[0]) {
+		if (e.key === 'Enter' && groups[0]) {
 			e.preventDefault();
-			pick(hits[0].id);
+			pick(groups[0].rows[0]);
 		}
 		if (e.key === 'Escape') {
-			hits = [];
-			open = false;
+			close();
 			// A hidden box must not keep the focus, or the slash key would be taken for typing in it.
 			(e.target as HTMLElement).blur();
 		}
@@ -62,13 +84,19 @@
 	<SearchBox landmark={t('search.find')} label={t('search.global')} placeholder={t('search.hint')} onsearch={search} {delay} />
 	</div>
 	{#if asked}
-		<ul class="results">
-			{#each hits as h (h.id)}
-				<li><button type="button" onclick={() => pick(h.id)}><span class="who">{h.guestName}</span><span class="meta">{h.code} · {formatDay(h.from)} to {formatDay(h.to)}</span><span class="state">{words[h.status] ?? h.status}</span></button></li>
+		<div class="results">
+			{#each groups as g (g.id)}
+				{#if guests || rooms}<h2>{t(`search.${g.id}`, { n: g.rows.length })}</h2>{/if}
+				<ul>
+					{#each g.rows as row (row.key)}
+						<li><button type="button" onclick={() => pick(row)}><span class="who">{row.who}</span>{#if row.meta}<span class="meta">{row.meta}</span><span class="state">{row.state}</span>{/if}</button></li>
+					{/each}
+				</ul>
 			{:else}
-				<li class="none">{t('search.noneFor', { q: query })}</li>
+				<p class="none">{t('search.noneFor', { q: query })}</p>
 			{/each}
-		</ul>
+			{#if (guests || rooms) && total}<p class="none" role="status">{total === 1 ? t('search.oneResult') : t('search.results', { n: total })}</p>{/if}
+		</div>
 	{/if}
 </div>
 
@@ -93,4 +121,18 @@
 	.who { font: var(--font-control); }
 	.meta, .none, .state { color: var(--color-text-muted); font: var(--font-label); }
 	.none { padding: var(--space-2) var(--space-3); }
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	h2 {
+		margin: 0;
+		padding: var(--space-2) var(--space-3) 0;
+		font: var(--font-label);
+		color: var(--color-text-muted);
+	}
+	p.none {
+		margin: 0;
+	}
 </style>

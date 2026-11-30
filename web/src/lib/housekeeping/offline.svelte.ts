@@ -1,5 +1,6 @@
 import { api } from '../api.ts';
 import { t } from '../i18n.ts';
+import { connection } from '../shell/connection.svelte.ts';
 import { enqueue, flush, loadQueue, saveQueue, sendChange, type Change } from './queue.ts';
 
 /**
@@ -49,6 +50,7 @@ class Offline {
 		const total = this.queue.length;
 		const r = await flush(this.queue, sendChange);
 		this.queue = r.left;
+		connection.refused = [...connection.refused, ...r.failed];
 		saveQueue(this.queue, this.#user);
 		this.syncing = false;
 		if (r.left.length === 0) {

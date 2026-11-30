@@ -7,8 +7,8 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
-	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; ontoggle: () => void };
-	let { items, more, expanded, overlay, hotel, ontoggle }: Props = $props();
+	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; ontoggle: () => void; counts?: Record<string, { text: string; danger?: boolean }> };
+	let { items, more, expanded, overlay, hotel, ontoggle, counts = {} }: Props = $props();
 
 	const properties = $derived(session.properties.map((p) => ({ id: p.id, label: p.name })));
 	// The longest matching address is marked, so Money and Reports are not both marked
@@ -48,6 +48,7 @@
 					<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
 						<Icon name={item.icon} />
 						<span class="label">{item.label}</span>
+						{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{counts[item.id].text}</span>{/if}
 					</a>
 				</li>
 			{/each}
@@ -71,6 +72,7 @@
 							<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
 								<Icon name={item.icon} />
 								<span class="label">{item.label}</span>
+						{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{counts[item.id].text}</span>{/if}
 							</a>
 						</li>
 					{/each}
@@ -214,6 +216,23 @@
 	.railmore:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: var(--border-width-strong);
+	}
+	.count {
+		margin-inline-start: auto;
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-full);
+		background: var(--color-action-wash);
+		color: var(--color-action-ink);
+		font: var(--font-caption);
+		white-space: nowrap;
+	}
+	.count.danger {
+		background: var(--color-status-danger-bg);
+		color: var(--color-status-danger-fg);
+	}
+	.sidebar:not(.expanded) .count {
+		margin-inline-start: 0;
+		white-space: normal;
 	}
 	.more {
 		display: flex;

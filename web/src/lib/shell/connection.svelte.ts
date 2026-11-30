@@ -4,6 +4,8 @@ import { flush, loadQueue, saveQueue, sendChange, type Change } from '../houseke
 class Connection {
 	online = $state(true);
 	kept = $state<Change[]>([]);
+	/** Changes the server would not take, until the person has seen the list. */
+	refused = $state<Change[]>([]);
 	#user = '';
 
 	/** Starts watching. Returns the function that stops it. */
@@ -36,6 +38,7 @@ class Connection {
 		const r = await flush(loadQueue(this.#user), sendChange);
 		saveQueue(r.left, this.#user);
 		this.kept = r.left;
+		this.refused = [...this.refused, ...r.failed];
 		return r.left.length;
 	}
 

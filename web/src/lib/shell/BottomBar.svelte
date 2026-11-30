@@ -3,10 +3,16 @@
 	import { currentHref, type NavItem } from '#lib/nav.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from '#lib/ui/Icon.svelte';
-	import AccountBlock from './AccountBlock.svelte';
+	import { session } from '#lib/session.svelte.ts';
+	import { roleLabels, roles, type Role } from '#lib/nav.ts';
+	import Select from '#lib/ui/Select.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import { shortcutState } from './shortcuts.svelte.ts';
 
-	let { items, more = [], user = '', role = '', moreLabel = '', onsignout }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; moreLabel?: string; onsignout?: () => void } = $props();
+	let { items, more = [], user = '', role = '', moreLabel = '', onsignout, counts = {} }: { items: NavItem[]; more?: { id: string; label: string; items: NavItem[] }[]; user?: string; role?: string; moreLabel?: string; onsignout?: () => void; counts?: Record<string, { text: string; danger?: boolean }> } = $props();
 	let open = $state(false);
+	const views = $derived([{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))]);
+	const phoneCount = (id: string) => counts[id] && (Number(counts[id].text) > 9 ? '9+' : counts[id].text);
 	let button: HTMLButtonElement;
 	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
 	$effect(() => {
@@ -33,6 +39,7 @@
 				<a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
 					<Icon name={item.icon} />
 					<span>{item.label}</span>
+					{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{phoneCount(item.id)}</span>{/if}
 				</a>
 			</li>
 		{/each}
@@ -50,6 +57,15 @@
 	<button type="button" class="backdrop" aria-label={t('nav.close')} onclick={() => (open = false)}></button>
 	<div class="sheet" role="dialog" aria-label={moreLabel || t('nav.more')}>
 			<p class="by">{t('shell.byOperator')}</p>
+		{#if user && onsignout}
+			<div class="account">
+				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
+				{#if session.role === 'owner'}<Select label={t('shell.viewAs')} options={views} value={session.viewingAs ?? ''} onchange={(id) => void session.setViewAs(id as Role | '')} />{/if}
+				<p class="who"><span>{t('shell.language')}</span> <span>{t('shell.languageName')}</span></p>
+				<Button variant="quiet" block onclick={() => ((open = false), (shortcutState.help = true))}>{t('shell.help')}</Button>
+				<Button variant="quiet" block onclick={onsignout}>{t('shell.signOut')}</Button>
+			</div>
+		{/if}
 		{#each more as group (group.id)}
 			<h2>{group.label}</h2>
 			<ul>
@@ -58,7 +74,6 @@
 				{/each}
 			</ul>
 		{/each}
-		{#if user && onsignout}<div class="foot"><AccountBlock name={user} {role} {onsignout} /></div>{/if}
 	</div>
 {/if}
 
@@ -139,10 +154,27 @@
 		color: var(--color-text-subtle);
 		font: var(--font-caption);
 	}
-	.foot {
-		margin-block-start: var(--gap-group);
-		padding-block-start: var(--gap-group);
-		border-block-start: var(--border-width) solid var(--color-divider);
+	.account {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-tight);
+		padding-block-end: var(--gap-group);
+		margin-block-end: var(--gap-group);
+		border-block-end: var(--border-width) solid var(--color-divider);
+	}
+	.who {
+		display: flex;
+		justify-content: space-between;
+		margin: 0;
+		padding-inline: var(--space-2);
+		font: var(--font-body);
+	}
+	.count {
+		font: var(--font-caption);
+		color: var(--color-action-ink);
+	}
+	.count.danger {
+		color: var(--color-status-danger-fg);
 	}
 	.sheet h2 {
 		margin: var(--space-2) 0;
