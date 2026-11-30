@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import { vatByRate } from '#lib/booking/vatRates.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -21,7 +22,7 @@
 		seller: { legalName: string; taxCode: string; address: string };
 		vatPercent: number;
 		currency: string;
-		lines: { description: string; quantity: number; amount: number; net: number; vat: number }[];
+		lines: { description: string; quantity: number; amount: number; net: number; vat: number; vatPercent: number }[];
 		net: number;
 		vat: number;
 		total: number;
@@ -149,7 +150,9 @@
 				</tbody>
 				<tfoot>
 					<tr><th scope="row" colspan="4">{t('invoices.print.netTotal')}</th><td class="num">{money(inv.net)}</td></tr>
-					<tr><th scope="row" colspan="4">{t('invoices.print.vatTotal', { percent: inv.vatPercent })}</th><td class="num">{money(inv.vat)}</td></tr>
+					{#each vatByRate(inv.lines, inv.vatPercent) as r (r.percent)}
+						<tr><th scope="row" colspan="4">{t('invoices.print.vatTotal', { percent: r.percent })}</th><td class="num">{money(r.vat)}</td></tr>
+					{/each}
 					<tr class="grand"><th scope="row" colspan="4">{t('invoices.col.total')}</th><td class="num">{money(inv.total)}</td></tr>
 				</tfoot>
 			</table>
