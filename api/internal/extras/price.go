@@ -46,7 +46,8 @@ func channelFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string) (
 // ListFor is the one place that answers what an extra costs a guest. The desk, the guest booking page and the
 // catalog all read it. With a source, the price is the seller's price and extras not sold there are left out.
 func ListFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string, inactive, withCost bool) ([]Extra, error) {
-	rows, err := tx.Query(ctx, `select id, name, kind, unit, price, cost, active from extra where property_id = $1 and (active or $2) order by name`, prop, inactive)
+	rows, err := tx.Query(ctx, `select id, name, kind, unit, price, cost, active from extra where property_id = $1 and (active or $2)
+		and not exists (select 1 from package_part where extra_id = extra.id) order by name`, prop, inactive)
 	if err != nil {
 		return nil, err
 	}

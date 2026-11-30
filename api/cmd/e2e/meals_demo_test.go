@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -42,5 +43,27 @@ func TestDemoDishesCostWhatTheFactsSay(t *testing.T) {
 		if got[name] != cost {
 			t.Errorf("%s costs %d, want %d", name, got[name], cost)
 		}
+	}
+
+	packages := map[string]int64{}
+	testkit.Must(t, db.WithOrg(testkit.Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `select id, name from extra where category <> ''`)
+		if err != nil {
+			return err
+		}
+		all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[namedID])
+		if err != nil {
+			return err
+		}
+		for _, p := range all {
+			if packages[p.Name], err = meals.PackageCost(ctx, tx, w.A1, p.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
+	want = map[string]int64{"Hotel breakfast": 94, "Lunch set": 141, "Dinner set": 446, "Anniversary dinner": 2592, "Birthday cake": 900}
+	if !maps.Equal(packages, want) {
+		t.Errorf("packages cost %v, want %v", packages, want)
 	}
 }

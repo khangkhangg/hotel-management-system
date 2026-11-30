@@ -59,8 +59,10 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 				return err
 			}
 		}
+		dishID := map[string]uuid.UUID{}
 		for _, d := range dishes {
 			id := ids.New()
+			dishID[d.name] = id
 			if _, err := tx.Exec(ctx, `insert into dish (id, organization_id, property_id, name, allergens, allergens_recorded) values ($1, $2, $3, $4, $5, true)`,
 				id, org, property, d.name, d.allergens); err != nil {
 				return err
@@ -68,6 +70,51 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 			for at, l := range d.lines {
 				if _, err := tx.Exec(ctx, `insert into recipe_line (organization_id, dish_id, ingredient_id, quantity, position) values ($1, $2, $3, $4, $5)`,
 					org, id, byName[l.ingredient], l.quantity, at); err != nil {
+					return err
+				}
+			}
+		}
+		// A part with no dish is a named item with its cost; parts of one choice are "pick 1 of".
+		type sold struct {
+			dish, item string
+			cost       int64
+			quantity   int
+			choice     int
+			first      bool
+			share      int
+		}
+		packages := []struct {
+			name, category, model, slot string
+			price                       int64
+			notice                      *int
+			parts                       []sold
+		}{
+			{"Hotel breakfast", "breakfast", "order", "breakfast", 800, nil, []sold{
+				{dish: "Eggs and bread", quantity: 1, choice: 1, first: true, share: 100},
+				{dish: "Pho bo", quantity: 1, choice: 1, share: 100}, {dish: "Fruit and yoghurt", quantity: 1, choice: 1, share: 100}}},
+			{"Lunch set", "lunch", "order", "lunch", 1200, nil, []sold{{dish: "Chicken rice", quantity: 1, share: 100}}},
+			{"Dinner set", "dining", "order", "dinner", 1800, nil, []sold{{dish: "Grilled sea bass", quantity: 1, share: 100}}},
+			{"Anniversary dinner", "anniversary", "included", "dinner", 0, new(48), []sold{
+				{dish: "Grilled sea bass", quantity: 2, share: 34}, {item: "Small cake", cost: 900, quantity: 1, share: 35}, {item: "Flowers", cost: 800, quantity: 1, share: 31}}},
+			{"Birthday cake", "birthday", "order", "", 2000, nil, []sold{{item: "Small cake", cost: 900, quantity: 1, share: 100}}},
+		}
+		for _, p := range packages {
+			id := ids.New()
+			if _, err := tx.Exec(ctx, `insert into extra (id, organization_id, property_id, name, kind, unit, price, category, price_model, meal_slot, notice_hours, created_at)
+				values ($1, $2, $3, $4, 'service', 'each', $5, $6, $7, $8, $9, now())`, id, org, property, p.name, p.price, p.category, p.model, p.slot, p.notice); err != nil {
+				return err
+			}
+			for at, s := range p.parts {
+				var dish *uuid.UUID
+				var item *string
+				var cost *int64
+				if s.dish != "" {
+					dish = new(dishID[s.dish])
+				} else {
+					item, cost = &s.item, &s.cost
+				}
+				if _, err := tx.Exec(ctx, `insert into package_part (organization_id, extra_id, position, dish_id, item_name, item_cost, quantity, day, choice, is_default, price_share)
+					values ($1, $2, $3, $4, $5, $6, $7, 'chosen', $8, $9, $10)`, org, id, at, dish, item, cost, s.quantity, s.choice, s.first, s.share); err != nil {
 					return err
 				}
 			}

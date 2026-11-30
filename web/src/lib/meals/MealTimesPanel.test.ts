@@ -17,9 +17,28 @@ const values = {
 };
 const reply = (saved: boolean) => ({ saved, pack: 'Generic', values: structuredClone(values) });
 
+const dishPart = (dishId: string, name: string) => ({ dishId, name });
+const packages = [{ id: 'p1', name: 'Hotel breakfast', parts: [dishPart('eggs', 'Eggs and bread'), dishPart('pho', 'Pho bo')] }];
+let plans: { plans: string[]; links: object[] };
+const answer = (settings: object) => async (url: string) =>
+	url === '/api/meals/settings' ? settings : url === '/api/meals/packages' ? packages : structuredClone(plans);
+
 beforeEach(() => {
-	get.mockReset().mockResolvedValue(reply(false));
+	plans = { plans: [], links: [] };
+	get.mockReset().mockImplementation(answer(reply(false)));
 	put.mockReset().mockResolvedValue(undefined);
+});
+
+test('Included meals links a meal plan to a package and its default dish', async () => {
+	plans = { plans: ['Breakfast included'], links: [] };
+	render(MealTimesPanel, { open: true });
+	const block = await screen.findByRole('group', { name: 'Breakfast included' });
+	await fireEvent.change(within(block).getByLabelText('Package'), { target: { value: 'p1' } });
+	await fireEvent.change(within(block).getByLabelText('Default dish'), { target: { value: 'pho' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
+	await waitFor(() =>
+		expect(put).toHaveBeenCalledWith('/api/meals/plan-packages', { links: [{ mealPlan: 'Breakfast included', packageId: 'p1', dishId: 'pho' }] })
+	);
 });
 
 test('unsaved meal times say Not saved yet', async () => {
@@ -28,7 +47,7 @@ test('unsaved meal times say Not saved yet', async () => {
 });
 
 test('saved meal times do not say Not saved yet', async () => {
-	get.mockResolvedValue(reply(true));
+	get.mockImplementation(answer(reply(true)));
 	render(MealTimesPanel, { open: true });
 	await screen.findByRole('group', { name: 'Lunch' });
 	expect(screen.queryByText('Not saved yet')).toBeNull();
