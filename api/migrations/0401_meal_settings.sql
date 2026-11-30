@@ -33,6 +33,8 @@ begin
 end $$;
 -- +goose StatementEnd
 grant delete on meal_slot to app; -- a meal time put back to the pack's loses its row
+grant delete on notification to app; -- someone who becomes a cook loses messages that can name a guest
 
 -- +goose Down
+revoke delete on notification from app;
 drop table meal_slot, meal_settings;

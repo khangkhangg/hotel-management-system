@@ -12,6 +12,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/notify"
 	"hotelpms/api/internal/session"
 )
 
@@ -192,6 +193,9 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		if err := notify.ForgetForCook(r.Context(), tx, a.OrgID, t.userID); err != nil {
+			return err
+		}
 		action, afterRole := "user.moved", t.role
 		if in.Role != nil {
 			action, afterRole = "user.role_changed", *in.Role
@@ -246,6 +250,9 @@ func (h *handler) setStatus(status string) http.HandlerFunc {
 				}
 			}
 			if _, err := tx.Exec(ctx, `update membership set status = $2 where id = $1`, t.membershipID, status); err != nil {
+				return err
+			}
+			if err := notify.ForgetForCook(ctx, tx, a.OrgID, t.userID); err != nil {
 				return err
 			}
 			action := "user.reactivated"
