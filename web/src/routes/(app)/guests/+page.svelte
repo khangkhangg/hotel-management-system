@@ -11,6 +11,7 @@
 	import type { Guest } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { page } from '$app/state';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -81,6 +82,12 @@
 			message = errorText(e);
 		}
 	}
+
+	// the header search links here with ?guest=
+	$effect(() => {
+		const id = page.url.searchParams.get('guest');
+		if (id) untrack(() => show(id));
+	});
 
 	async function search(term: string) {
 		message = '';

@@ -11,6 +11,14 @@
 	type Listing = { unread: number; items: Item[] };
 
 	let listing = $state<Listing>({ unread: 0, items: [] });
+	// urgent items stay until someone acts, so they sit above the rest
+	const groups = $derived.by(() => {
+		const live = (i: Item) => i.level === 'urgent' && !i.resolvedAt;
+		const urgent = listing.items.filter(live);
+		if (!urgent.length) return [{ id: 'all', title: '', items: listing.items }];
+		const rest = listing.items.filter((i) => !live(i));
+		return [{ id: 'urgent', title: t('bell.urgent', { n: urgent.length }), items: urgent }, ...(rest.length ? [{ id: 'other', title: t('bell.other'), items: rest }] : [])];
+	});
 	let open = $state(false);
 	let root = $state<HTMLElement>();
 
@@ -67,8 +75,11 @@
 			{#if listing.items.length === 0}
 				<p class="muted">{t('bell.empty')}</p>
 			{:else}
-				<ul>
-					{#each listing.items as item (item.id)}
+				{#each groups as group (group.id)}
+					<div role={group.title ? 'region' : undefined} aria-label={group.title || undefined}>
+						{#if group.title}<h3>{group.title}</h3>{/if}
+						<ul>
+					{#each group.items as item (item.id)}
 						<li>
 							<button type="button" class="item" class:unread={!item.openedAt && !item.resolvedAt} onclick={() => openItem(item)}>
 								<span class="title">{item.title}{#if item.count > 1} <span class="times">× {item.count}</span>{/if}</span>
@@ -77,6 +88,8 @@
 						</li>
 					{/each}
 				</ul>
+					</div>
+				{/each}
 			{/if}
 		</section>
 	{/if}
@@ -140,6 +153,11 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--gap-related);
+	}
+	h3 {
+		margin: var(--space-3) 0 0;
+		font: var(--font-label);
+		color: var(--color-text-muted);
 	}
 	h2 {
 		margin: 0;

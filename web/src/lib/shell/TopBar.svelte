@@ -6,6 +6,8 @@
 	import NotificationBell from './NotificationBell.svelte';
 	import GlobalSearch from './GlobalSearch.svelte';
 	import OfflineChip from './OfflineChip.svelte';
+	import ShiftChip from './ShiftChip.svelte';
+	import { goto } from '$app/navigation';
 	import ShortcutHost from './ShortcutHost.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import { shortcutState } from './shortcuts.svelte.ts';
@@ -29,13 +31,17 @@
 	}
 
 	const canSearch = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/guests'));
+	const rooms = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/rooms'));
+	// owners and revenue managers work no shifts
+	const shifts = $derived(['manager', 'front_desk', 'housekeeping'].includes(session.role ?? ''));
 </script>
 
 <header class="topbar">
 	<div class="where"><span class="name">{session.propertyName}</span></div>
-	{#if canSearch}<div class="find"><GlobalSearch onpick={(id) => (stayId = id)} /></div>{/if}
+	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end">
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
+		{#if shifts}<ShiftChip />{/if}
 		<OfflineChip />
 		<NotificationBell />
 		<UserMenu {onsignout} />

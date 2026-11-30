@@ -25,7 +25,8 @@
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
 	import { applyHolds, applyPending, inspectedRooms, sendChange, type Change } from '#lib/housekeeping/queue.ts';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { page } from '$app/state';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
@@ -239,6 +240,12 @@
 	const openMine = $derived(groups.yours.filter((x) => x.status !== 'done'));
 	const doneMine = $derived(groups.yours.filter((x) => x.status === 'done'));
 	const allLines = $derived([...groups.yours.map(taskLine), ...groups.rest.map(taskLine), ...split.toClean.map(roomLine), ...split.others.map(roomLine)]);
+	// the header search links here with ?room=
+	let wanted = $derived(page.url.searchParams.get('room'));
+	$effect(() => {
+		const line = allLines.find((l) => l.number === wanted);
+		if (line) untrack(() => ((wanted = null), open(line)));
+	});
 	const picked = $derived(allLines.find((l) => l.id === pickedId));
 	const nextId = $derived(session.effectiveRole !== 'housekeeping' ? undefined : [...groups.yours, ...groups.rest].find((x) => x.status !== 'done')?.id ?? split.toClean.map(roomLine)[0]?.id);
 	// A manager gives a room to a housekeeper; the housekeeper then sees it first on their phone.

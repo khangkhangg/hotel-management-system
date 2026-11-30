@@ -1,5 +1,5 @@
 /** Shared by the header (help sheet) and the pages that have a New booking dialog. */
-export const shortcutState = $state({ help: false });
+export const shortcutState = $state({ help: false, search: false });
 
 let onNew: (() => void) | null = null;
 
