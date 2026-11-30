@@ -80,8 +80,10 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "seller_missing", "Fill in the seller details first: legal name, tax code and address.")
 	case errors.Is(err, ErrNotSettled):
 		httpx.Error(w, http.StatusConflict, "not_settled", "The folio must be paid in full before it is invoiced.")
+	case errors.Is(err, ErrMonthNotSettled):
+		httpx.Error(w, http.StatusConflict, "month_not_settled", "Send this monthly bill, then take payment for it, the months before it and the other charges. Then invoice it.")
 	case errors.Is(err, ErrAlreadyInvoiced):
-		httpx.Error(w, http.StatusConflict, "already_invoiced", "This folio already has an invoice. Void it to issue another.")
+		httpx.Error(w, http.StatusConflict, "already_invoiced", "This already has an invoice. Void it to issue another.")
 	case errors.Is(err, ErrAlreadyFixed):
 		httpx.Error(w, http.StatusConflict, "already_fixed", "That invoice was already fixed or voided.")
 	case errors.Is(err, ErrAlreadyVoided):
@@ -111,7 +113,10 @@ func (h *handler) issueWith(w http.ResponseWriter, r *http.Request, fix bool) {
 	if !ok {
 		return
 	}
-	var in struct{ BuyerName, BuyerTaxCode, BuyerAddress, ExternalNumber, ExternalSeries string }
+	var in struct {
+		BuyerName, BuyerTaxCode, BuyerAddress, ExternalNumber, ExternalSeries string
+		BillingPeriodID *uuid.UUID
+	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
@@ -129,13 +134,13 @@ func (h *handler) issueWith(w http.ResponseWriter, r *http.Request, fix bool) {
 		if fix {
 			inv, e = Fix(r.Context(), tx, p, a, id, b, h.Clock())
 		} else {
-			inv, e = Issue(r.Context(), tx, p, a, id, b, h.Clock())
+			inv, e = Issue(r.Context(), tx, p, a, id, in.BillingPeriodID, b, h.Clock())
 		}
 		return e
 	})
 	if errors.Is(err, ErrProvider) { // the failed transaction rolled back, so the refusal is kept in its own
 		_ = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-			return RecordRefusal(r.Context(), tx, a, id, b, strings.TrimPrefix(err.Error(), ErrProvider.Error()+"\n"), h.Clock())
+			return RecordRefusal(r.Context(), tx, a, id, in.BillingPeriodID, b, strings.TrimPrefix(err.Error(), ErrProvider.Error()+"\n"), h.Clock())
 		})
 	}
 	if !fail(w, err) {
@@ -152,9 +157,18 @@ func (h *handler) forFolio(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var month *uuid.UUID
+	if s := r.URL.Query().Get("billingPeriodId"); s != "" {
+		m, err := uuid.Parse(s)
+		if err != nil {
+			bad(w, "That month is not known.")
+			return
+		}
+		month = &m
+	}
 	var inv *Invoice
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		list, e := find(r.Context(), tx, a.PropertyID, true, `i.folio_id = $2 and i.status = 'issued'`, id)
+		list, e := find(r.Context(), tx, a.PropertyID, true, `i.folio_id = $2 and i.billing_period_id is not distinct from $3 and i.status = 'issued'`, id, month)
 		if len(list) > 0 {
 			inv = &list[0]
 		}
@@ -197,7 +211,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	var out []Invoice
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
-		out, e = find(r.Context(), tx, a.PropertyID, false, `(i.status <> 'refused' or not exists (select 1 from invoice j where j.folio_id = i.folio_id and (j.status = 'issued' and j.issued_at >= i.issued_at or j.status = 'refused' and (j.issued_at, j.id) > (i.issued_at, i.id)))) and ($2 = '' or i.status = $2) and ($3 = '' or i.number::text = $3
+		out, e = find(r.Context(), tx, a.PropertyID, false, `(i.status <> 'refused' or not exists (select 1 from invoice j where j.folio_id = i.folio_id and j.billing_period_id is not distinct from i.billing_period_id and (j.status = 'issued' and j.issued_at >= i.issued_at or j.status = 'refused' and (j.issued_at, j.id) > (i.issued_at, i.id)))) and ($2 = '' or i.status = $2) and ($3 = '' or i.number::text = $3
 			or position($3 in lower(i.buyer_name || ' ' || g.name || ' ' || r.code || ' ' || i.external_number)) > 0)`, status, q)
 		return e
 	})

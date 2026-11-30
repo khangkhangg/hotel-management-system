@@ -190,3 +190,20 @@ func TestSePayReferenceStaysTheSameWhenTheSameFolioIsTriedAgain(t *testing.T) {
 		t.Fatalf("a retry made a second invoice at the provider: %v then %v", refs[0], refs[1])
 	}
 }
+
+func TestSePayGivesEveryMonthItsOwnReference(t *testing.T) {
+	s := newSePayServer(t, `{"success":true,"data":{"status":"Success","invoice":{"invoice_number":"1"}}}`)
+	one, two := uuid.New(), uuid.New()
+	first, second := sample(), sample()
+	first.BillingPeriodID, second.BillingPeriodID = &one, &two
+	var refs []any
+	for _, inv := range []invoices.Invoice{first, second} {
+		if _, err := sepayFor(s, time.Second).Issue(context.Background(), inv); err != nil {
+			t.Fatal(err)
+		}
+		refs = append(refs, s.create["reference_code"])
+	}
+	if refs[0] == refs[1] {
+		t.Fatalf("the provider would take month 2 for month 1: %v", refs)
+	}
+}

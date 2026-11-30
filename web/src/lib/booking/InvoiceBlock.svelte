@@ -12,9 +12,9 @@
 	import { formatMoney } from './money.ts';
 
 	type Invoice = { id: string; number: number; externalNumber: string; externalSeries: string; total: number };
-	type Props = { folioId: string; balance: number; total: number; currency: string; guestName: string };
+	type Props = { folioId: string; balance: number; total: number; currency: string; guestName: string; billingPeriodId?: string };
 
-	let { folioId, balance, total, currency, guestName }: Props = $props();
+	let { folioId, balance, total, currency, guestName, billingPeriodId }: Props = $props();
 
 	let invoice = $state<Invoice | null>(null);
 	let justIssued = $state(false);
@@ -36,7 +36,7 @@
 	const ready = $derived(buyerName.trim() !== '' && (!manual || externalNumber.trim() !== ''));
 
 	async function load() {
-		invoice = (await api.get<{ invoice: Invoice | null }>(`/api/folios/${folioId}/invoice`)).invoice;
+		invoice = (await api.get<{ invoice: Invoice | null }>(`/api/folios/${folioId}/invoice${billingPeriodId ? `?billingPeriodId=${billingPeriodId}` : ''}`)).invoice;
 	}
 
 	$effect(() => {
@@ -64,7 +64,7 @@
 		saving = true;
 		message = '';
 		try {
-			await api.post(`/api/folios/${folioId}/invoice`, { buyerName, buyerTaxCode, buyerAddress, externalNumber, externalSeries });
+			await api.post(`/api/folios/${folioId}/invoice`, { buyerName, buyerTaxCode, buyerAddress, externalNumber, externalSeries, billingPeriodId });
 			issuing = false;
 			justIssued = true;
 			toasts.show(t('invoice.issued'));
@@ -108,7 +108,7 @@
 	{:else if settled}
 		<Button variant="secondary" onclick={openForm}>{t('invoice.issue')}</Button>
 	{:else}
-		<p class="muted">{t('invoice.needsPayment')}</p>
+		<p class="muted">{t(billingPeriodId ? 'invoice.needsMonthPayment' : 'invoice.needsPayment')}</p>
 	{/if}
 </PanelSection>
 

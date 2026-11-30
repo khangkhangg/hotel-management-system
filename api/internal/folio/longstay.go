@@ -326,6 +326,7 @@ type periodOut struct {
 	DueOn  string    `json:"dueOn"`
 	Status string    `json:"status"`
 	Total  int64     `json:"total"` // its lines, tax included
+	Owed   int64     `json:"owed"`  // still to pay before a sent month can be invoiced
 }
 
 type longOut struct {
@@ -333,10 +334,13 @@ type longOut struct {
 	AgreementNeeded bool        `json:"agreementNeeded"` // a tax rule of this place reads a written agreement
 	AgreementOn     *string     `json:"agreementOn"`
 	Deposit         depositOut  `json:"deposit"`
+	// The charges outside the monthly bills, which have an invoice of their own.
+	OtherTotal int64 `json:"otherTotal"`
+	OtherOwed  int64 `json:"otherOwed"`
 }
 
 // longView is the long stay part of a folio, or nil for a nightly stay.
-func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUID) (*longOut, error) {
+func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID uuid.UUID) (*longOut, error) {
 	out := &longOut{Periods: []periodOut{}}
 	err := tx.QueryRow(ctx, `select agreement_on::text from long_stay where reservation_id = $1`, reservationID).Scan(&out.AgreementOn)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -364,5 +368,33 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUI
 		out.Periods = append(out.Periods, p)
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	for i, m := range out.Periods {
+		if m.Status == "open" || m.Status == "issued" {
+			if out.Periods[i].Owed, err = Owed(ctx, tx, folioID, &m.ID); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if err := tx.QueryRow(ctx, `select coalesce(sum(quantity * unit_price), 0)::bigint from folio_line where folio_id = $1 and billing_period_id is null`, folioID).Scan(&out.OtherTotal); err != nil {
+		return nil, err
+	}
+	out.OtherOwed, err = Owed(ctx, tx, folioID, nil)
 	return out, err
+}
+
+// Owed is what must still be paid before a month, or with no month the other charges, can be
+// invoiced. Money covers every charge outside the monthly bills first, so a payment taken for an
+// extra never counts for a month. On a short stay this is the folio balance.
+func Owed(ctx context.Context, tx pgx.Tx, folioID uuid.UUID, month *uuid.UUID) (owed int64, err error) {
+	err = tx.QueryRow(ctx, `select
+		  coalesce((select sum(l.quantity * l.unit_price) from folio_line l left join billing_period b on b.id = l.billing_period_id
+		    where l.folio_id = $1 and (l.billing_period_id is null or b.status in ('open', 'issued')
+		      and ($2::uuid is null or (b.due_on, b.seq) <= (select due_on, seq from billing_period where id = $2)))), 0)
+		- coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
+		+ coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
+		folioID, month).Scan(&owed)
+	return owed, err
 }

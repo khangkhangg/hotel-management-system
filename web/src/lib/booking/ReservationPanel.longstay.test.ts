@@ -5,7 +5,8 @@ import { session } from '#lib/session.svelte.ts';
 
 const get = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put, post: vi.fn() }, errorText: (e: unknown) => String(e) }));
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put, post }, errorText: (e: unknown) => String(e) }));
 
 const res = {
 	id: 'r1', code: 'ABC12345', status: 'confirmed', total: 350000, currency: 'USD', source: 'direct', createdAt: '2026-11-20T00:00:00Z',
@@ -53,6 +54,30 @@ test('the money tab of a long stay shows one row for each month, then the other 
 	expect(rows[1]).toBe('Month 2, Dec 31 to Jan 14 Upcoming Due Dec 31$700.00');
 	expect(rows[2]).toBe('Parking$20.00');
 	expect(screen.queryByRole('checkbox', { name: 'Written agreement on file' })).toBeNull();
+});
+
+test('a sent month that is paid is invoiced on its own', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) {
+			const f = folio(false);
+			return { ...f, longStay: { ...f.longStay, otherTotal: 2000, otherOwed: 2000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 0 }, f.longStay.periods[1]] } };
+		}
+		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
+		if (path.includes('/invoice')) return { invoice: null };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	expect(await screen.findByRole('button', { name: 'Month 1' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Other charges' })).toBeTruthy();
+	await fireEvent.click(await screen.findByRole('button', { name: 'Issue invoice' }));
+	const form = (await screen.findByLabelText('Buyer address')).closest('form')!;
+	await fireEvent.input(screen.getByLabelText('Buyer address'), { target: { value: '9 Hai Ba Trung' } });
+	await fireEvent.submit(form);
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/folios/f1/invoice', expect.objectContaining({ billingPeriodId: 'm1' })));
+	expect(get).toHaveBeenCalledWith('/api/folios/f1/invoice?billingPeriodId=m1');
 });
 
 test('the money tab has the deposit, and a bill paid from it offers no refund', async () => {

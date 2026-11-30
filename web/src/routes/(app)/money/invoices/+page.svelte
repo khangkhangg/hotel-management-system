@@ -17,7 +17,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Row = { id: string; folioId: string; number: number; status: 'issued' | 'voided' | 'fixed' | 'refused'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
+	type Row = { id: string; folioId: string; billingPeriodId?: string; number: number; status: 'issued' | 'voided' | 'fixed' | 'refused'; code: string; buyerName: string; externalNumber: string; externalSeries: string; total: number; currency: string; issuedAt: string };
 
 	let q = $state('');
 	let term = $state('');
@@ -55,14 +55,14 @@
 		sending = true;
 		sendError = '';
 		try {
-			await api.post(`/api/folios/${shown.folioId}/invoice`, { buyerName: buyer.name.trim(), buyerTaxCode: buyer.taxCode.trim(), buyerAddress: buyer.address.trim(), externalNumber: '', externalSeries: '' });
+			await api.post(`/api/folios/${shown.folioId}/invoice`, { buyerName: buyer.name.trim(), buyerTaxCode: buyer.taxCode.trim(), buyerAddress: buyer.address.trim(), externalNumber: '', externalSeries: '', billingPeriodId: shown.billingPeriodId });
 			shownOpen = false;
 			toasts.show(t('invoices.sentAgain'));
 			await load();
 		} catch (e) {
 			sendError = errorText(e);
 			await load(); // a refusal is kept as the newest attempt, so the panel shows its answer
-			const again = rows.find((x) => x.status === 'refused' && x.folioId === shown?.folioId);
+			const again = rows.find((x) => x.status === 'refused' && x.folioId === shown?.folioId && x.billingPeriodId === shown?.billingPeriodId);
 			if (again && again.id !== shown.id) shown = await api.get<Detail>(`/api/invoices/${again.id}`).catch(() => shown);
 		} finally {
 			sending = false;

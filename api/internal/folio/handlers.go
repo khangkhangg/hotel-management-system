@@ -255,7 +255,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			rs.Close()
 		}
 		out.Balance = out.Total - out.Paid + out.Refunded
-		if out.LongStay, err = longView(ctx, tx, a.PropertyID, res); err == nil && out.LongStay != nil {
+		if out.LongStay, err = longView(ctx, tx, a.PropertyID, res, out.FolioID); err == nil && out.LongStay != nil {
 			out.LongStay.Deposit.Uses, err = depositUses(ctx, tx, a.PropertyID, a.Role)
 		}
 		return err
