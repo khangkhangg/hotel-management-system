@@ -3854,5 +3854,21 @@
 	"meals.offer.col.margin": "Margin",
 	"meals.offer.priceLine.person_night": "{price} per person per night",
 	"meals.offer.priceLine.stay": "{price} per stay",
-	"meals.offer.marginNote": "Margin is on the added price, before the room rate, with the default dish."
+	"meals.offer.marginNote": "Margin is on the added price, before the room rate, with the default dish.",
+	"meals.order.none": "No meals ordered.",
+	"meals.order.by": "Entered by {name}",
+	"meals.order.late": "Late",
+	"meals.order.status.served": "Served",
+	"meals.order.status.cancelled": "Cancelled",
+	"meals.order.status.waiting": "Waiting",
+	"meals.order.add": "Add meal",
+	"meals.order.date": "Date",
+	"meals.order.package": "Package",
+	"meals.order.noPackage": "No package is sold for this meal.",
+	"meals.order.many": "How many",
+	"meals.order.allergens": "Allergens: {list}",
+	"meals.order.adds": "Adds {amount} to the room {room} bill.",
+	"meals.order.lateReason": "Reason for the late order",
+	"meals.order.save": "Add {n} meals, {amount}",
+	"meals.order.save1": "Add 1 meal, {amount}"
 }

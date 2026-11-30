@@ -1,0 +1,355 @@
+package meals
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/access"
+	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/extras"
+	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/ids"
+)
+
+type DishPick struct {
+	DishID   uuid.UUID `json:"dishId"`
+	Portions int       `json:"portions"`
+}
+
+// OrderInput asks for a package on some dates of a stay. Portions is how many of the package on each date,
+// and Dishes says which dishes they chose from each "pick 1 of".
+type OrderInput struct {
+	Org, Property, Reservation uuid.UUID
+	PackageID                  uuid.UUID  `json:"packageId"`
+	Slot                       string     `json:"slot"`
+	Dates                      []string   `json:"dates"`
+	Portions                   int        `json:"portions"`
+	Dishes                     []DishPick `json:"dishes"`
+	LateReason                 string     `json:"lateReason"`
+	Key                        string     `json:"key"` // a repeat of the same key returns the first order
+	Source                     string     `json:"-"`
+	By                         uuid.UUID  `json:"-"` // nil for a guest
+	Now                        time.Time  `json:"-"`
+}
+
+var errLate = refusal{http.StatusBadRequest, "late", "Ordering has closed for this meal. Give a reason to add it anyway."}
+
+type orderLine struct {
+	dish     *uuid.UUID
+	portions int
+}
+
+// taxShare is how much of the package price carries one tax rate, as a weight of price shares times portions.
+type taxShare struct{ rate, weight int }
+
+// split reads the package's parts for this order: the dishes to cook and the weight of each tax rate.
+func split(ctx context.Context, tx pgx.Tx, in OrderInput, hotelRate int) (lines []orderLine, taxes []taxShare, chosen map[uuid.UUID]int, err error) {
+	rows, err := tx.Query(ctx, `select dish_id, quantity, choice, price_share, coalesce(vat_percent, $2) from package_part where extra_id = $1 order by position`, in.PackageID, hotelRate)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	picks, used := map[uuid.UUID]int{}, map[uuid.UUID]bool{}
+	for _, p := range in.Dishes {
+		if p.Portions < 0 {
+			return nil, nil, nil, bad("Choose how many of each dish.")
+		}
+		picks[p.DishID] += p.Portions
+	}
+	chosen = map[uuid.UUID]int{}
+	groups := map[int]int{} // portions chosen in each "pick 1 of"
+	var dish *uuid.UUID
+	var quantity, choice, share, rate int
+	_, err = pgx.ForEachRow(rows, []any{&dish, &quantity, &choice, &share, &rate}, func() error {
+		count := in.Portions
+		if choice > 0 {
+			count = 0
+			groups[choice] += 0
+			if dish != nil {
+				count, used[*dish] = picks[*dish], true
+				chosen[*dish] = count
+				groups[choice] += count
+			}
+		}
+		if count == 0 {
+			return nil
+		}
+		i := slices.IndexFunc(taxes, func(t taxShare) bool { return t.rate == rate })
+		if i < 0 {
+			i, taxes = len(taxes), append(taxes, taxShare{rate: rate})
+		}
+		taxes[i].weight += share * count
+		if dish != nil {
+			id := *dish
+			lines = append(lines, orderLine{&id, count * quantity})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	for _, n := range groups {
+		if n != in.Portions {
+			return nil, nil, nil, bad("Choose 1 dish for each portion.")
+		}
+	}
+	for dish := range picks {
+		if !used[dish] {
+			return nil, nil, nil, bad("That dish is not a choice in this package.")
+		}
+	}
+	if len(lines) == 0 {
+		lines = []orderLine{{nil, in.Portions}}
+	}
+	return lines, taxes, chosen, nil
+}
+
+// closes is when ordering for a meal ends: some hours before it starts, or at the midnight before it.
+func closes(date time.Time, slot Slot, hours *int, zone *time.Location) time.Time {
+	midnight := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, zone)
+	if hours == nil {
+		hours = slot.CutoffHours
+	}
+	if hours == nil {
+		return midnight
+	}
+	start, _ := time.Parse("15:04", slot.From)
+	return midnight.Add(time.Duration(start.Hour()-*hours)*time.Hour + time.Duration(start.Minute())*time.Minute)
+}
+
+// Order records meals for a stay, 1 row for each date and dish, and bills each date through the extras sale path.
+// A package whose price model is "included" is billed by whatever includes it, so nothing is added here.
+// A missing or closed stay or package is pgx.ErrNoRows.
+func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
+	// The lock makes 2 taps or 2 people wait, so the second sees the first one's key.
+	var status string
+	if err := tx.QueryRow(ctx, `select status from reservation where id = $1 and property_id = $2 for update`, in.Reservation, in.Property).Scan(&status); err != nil {
+		return nil, err
+	}
+	if in.Key != "" {
+		rows, err := tx.Query(ctx, `select id from meal_order where reservation_id = $1 and idempotency_key = $2 order by id`, in.Reservation, in.Key)
+		if err != nil {
+			return nil, err
+		}
+		if first, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID]); err != nil || len(first) > 0 {
+			return first, err
+		}
+	}
+	if status != "pending" && status != "confirmed" && status != "checked_in" {
+		return nil, bad("This stay is closed.")
+	}
+	var name, model, mealSlot, zoneName string
+	var cutoff *int
+	var hotelRate int
+	var from, to time.Time
+	if err := tx.QueryRow(ctx, `select e.name, e.price_model, e.meal_slot, e.cutoff_hours, p.time_zone, p.vat_percent,
+		(select min(lower(stay)) from reservation_room where reservation_id = $3), (select max(upper(stay)) from reservation_room where reservation_id = $3)
+		from extra e join property p on p.id = e.property_id
+		where e.id = $1 and e.property_id = $2 and e.active and e.category <> '' and (not exists (select 1 from extra_scope where extra_id = e.id)
+			or exists (select 1 from extra_scope s join reservation_room rr on rr.reservation_id = $3 and (s.room_type_id = rr.room_type_id or s.room_id = rr.room_id) where s.extra_id = e.id))`,
+		in.PackageID, in.Property, in.Reservation).Scan(&name, &model, &mealSlot, &cutoff, &zoneName, &hotelRate, &from, &to); err != nil {
+		return nil, err
+	}
+	zone, err := time.LoadLocation(zoneName)
+	if err != nil {
+		zone = time.UTC
+	}
+	rules, err := Settings(ctx, tx, in.Property)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == in.Slot })
+	in.LateReason = strings.TrimSpace(in.LateReason)
+	if i < 0 || (mealSlot != "" && mealSlot != in.Slot) || in.Portions < 1 || in.Portions > 100 || len(in.Dates) < 1 || len(in.Dates) > 31 ||
+		len(in.LateReason) > 500 || len(in.Key) > 100 {
+		return nil, bad("Choose the dates, the meal time and how many.")
+	}
+	slices.Sort(in.Dates)
+	dates, late := make([]time.Time, len(in.Dates)), make([]string, len(in.Dates))
+	for n, text := range in.Dates {
+		if dates[n], err = time.Parse("2006-01-02", text); err != nil || dates[n].Before(from) || dates[n].After(to) || (n > 0 && text == in.Dates[n-1]) {
+			return nil, bad("Choose dates inside the stay, each once.")
+		}
+		if !in.Now.Before(closes(dates[n], rules.Slots[i], cutoff, zone)) {
+			if in.LateReason == "" {
+				return nil, errLate
+			}
+			late[n] = in.LateReason
+		}
+	}
+	lines, taxes, chosen, err := split(ctx, tx, in, hotelRate)
+	if err != nil {
+		return nil, err
+	}
+	var price extras.Priced
+	var cost int64
+	if model != "included" {
+		var source string
+		if err := tx.QueryRow(ctx, `select source_channel from reservation where id = $1`, in.Reservation).Scan(&source); err != nil {
+			return nil, err
+		}
+		if price, err = extras.Resolve(ctx, tx, in.Property, in.PackageID, source); err != nil {
+			return nil, err
+		}
+		// shortcut: a dish with an unpriced ingredient records the sale at cost 0, until the food report needs to mark it unknown
+		if cost, err = packageCost(ctx, tx, in.Property, in.PackageID, chosen, in.Portions); err != nil && !errors.Is(err, ErrNoPrice) {
+			return nil, err
+		}
+	}
+	out := []uuid.UUID{}
+	for n, date := range dates {
+		billed := []uuid.UUID{}
+		// A price per stay is charged once, on the first date, and carries the cost of every date.
+		if model != "included" && !(model == "stay" && n > 0) {
+			dayCost := cost
+			if model == "stay" {
+				dayCost = cost * int64(len(dates))
+			}
+			if billed, err = bill(ctx, tx, in, name+", "+date.Format("Jan 2"), price, dayCost, taxes, hotelRate); err != nil {
+				return nil, err
+			}
+		}
+		for _, line := range lines {
+			id := ids.New()
+			var by *uuid.UUID
+			if in.By != uuid.Nil {
+				by = &in.By
+			}
+			if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, folio_line_ids, entered_by, late_reason, idempotency_key, created_at)
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+				id, in.Org, in.Property, in.Reservation, in.PackageID, line.dish, date, in.Slot, line.portions, in.Source, billed, by, late[n], in.Key, in.Now); err != nil {
+				return nil, err
+			}
+			out = append(out, id)
+		}
+	}
+	slices.SortFunc(out, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+	entry := audit.Entry{Action: "meal.ordered", TargetType: "reservation", TargetID: in.Reservation, TargetLabel: name, After: in}
+	if in.By == uuid.Nil {
+		return out, audit.RecordSystem(ctx, tx, in.Org, "website", entry)
+	}
+	return out, audit.Record(ctx, tx, entry)
+}
+
+// bill adds 1 date's sale to the folio, as 1 line for each tax rate in the package.
+func bill(ctx context.Context, tx pgx.Tx, in OrderInput, text string, price extras.Priced, cost int64, taxes []taxShare, hotelRate int) ([]uuid.UUID, error) {
+	total, weight := price.Price*int64(in.Portions), 0
+	for _, t := range taxes {
+		weight += t.weight
+	}
+	if weight == 0 {
+		taxes, weight = []taxShare{{hotelRate, 1}}, 1
+	}
+	out := []uuid.UUID{}
+	left, costLeft := total, cost
+	for i, t := range taxes {
+		amount, part := total*int64(t.weight)/int64(weight), cost*int64(t.weight)/int64(weight)
+		if i == len(taxes)-1 { // the last line takes what rounding left over
+			amount, part = left, costLeft
+		}
+		left, costLeft = left-amount, costLeft-part
+		if amount == 0 {
+			continue
+		}
+		sale := extras.Sale{Description: text, Quantity: in.Portions, Unit: price.Price, Cost: part, CommissionBP: price.CommissionBP, VATPercent: t.rate}
+		if len(taxes) > 1 {
+			sale.Quantity, sale.Unit = 1, amount
+		}
+		line, err := extras.AddSale(ctx, tx, in.Org, in.Property, in.Reservation, in.PackageID, in.By, in.Now, sale)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, line)
+	}
+	return out, nil
+}
+
+type orderedDish struct {
+	Name     string `json:"name"`
+	Portions int    `json:"portions"`
+}
+
+// orderOut is 1 date's order of a package. It carries what the guest pays and never what it costs.
+type orderOut struct {
+	Date        string        `json:"date"`
+	Slot        string        `json:"slot"`
+	PackageName string        `json:"packageName"`
+	Status      string        `json:"status"`
+	Source      string        `json:"source"`
+	EnteredBy   string        `json:"enteredBy"`
+	LateReason  string        `json:"lateReason"`
+	Amount      int64         `json:"amount"`
+	Dishes      []orderedDish `json:"dishes"`
+}
+
+func (h *handler) mountOrders(mux *http.ServeMux) {
+	mux.HandleFunc("/api/reservations/{id}/meals", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet:  httpx.Wrap(access.Require(h.Deps, access.OrdersView)(http.HandlerFunc(h.listOrders))),
+		http.MethodPost: httpx.Wrap(access.Require(h.Deps, access.OrdersEdit)(http.HandlerFunc(h.addOrder))),
+	}))
+}
+
+func (h *handler) listOrders(w http.ResponseWriter, r *http.Request) {
+	var res struct {
+		From   string     `json:"from"`
+		To     string     `json:"to"`
+		Orders []orderOut `json:"orders"`
+	}
+	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
+		ctx := r.Context()
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			return pgx.ErrNoRows
+		}
+		if err := tx.QueryRow(ctx, `select min(lower(rr.stay))::text, max(upper(rr.stay))::text from reservation r join reservation_room rr on rr.reservation_id = r.id
+			where r.id = $1 and r.property_id = $2 group by r.id`, id, a.PropertyID).Scan(&res.From, &res.To); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `select o.date::text, o.slot, e.name, o.status, o.source, coalesce(u.name, ''), o.late_reason,
+			coalesce((select sum(quantity * unit_price) from folio_line where id = any(o.folio_line_ids)), 0)::bigint,
+			jsonb_agg(jsonb_build_object('name', coalesce(d.name, e.name), 'portions', o.portions) order by d.name)
+			from meal_order o join extra e on e.id = o.extra_id left join dish d on d.id = o.dish_id left join app_user u on u.id = o.entered_by
+			where o.reservation_id = $1
+			group by o.date, o.slot, e.name, o.status, o.source, u.name, o.late_reason, o.folio_line_ids, o.created_at
+			order by o.date, array_position(array['breakfast', 'lunch', 'dinner'], o.slot), o.created_at`, id)
+		if err != nil {
+			return err
+		}
+		res.Orders, err = pgx.CollectRows(rows, pgx.RowToStructByPos[orderOut])
+		return err
+	}, func() { httpx.JSON(w, http.StatusOK, res) })
+}
+
+func (h *handler) addOrder(w http.ResponseWriter, r *http.Request) {
+	var in OrderInput
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	var made []uuid.UUID
+	h.in(w, r, func(tx pgx.Tx, a access.Actor) (err error) {
+		if in.Reservation, err = uuid.Parse(r.PathValue("id")); err != nil {
+			return pgx.ErrNoRows
+		}
+		// An included meal has no price of its own, so adding one here would give it away.
+		var model string
+		if err := tx.QueryRow(r.Context(), `select price_model from extra where id = $1 and property_id = $2`, in.PackageID, a.PropertyID).Scan(&model); err != nil {
+			return err
+		}
+		if model == "included" {
+			return bad("This package is only sold as part of a room offer.")
+		}
+		in.Org, in.Property, in.Source, in.By, in.Now = a.OrgID, a.PropertyID, "staff", a.UserID, h.Clock()
+		made, err = Order(r.Context(), tx, in)
+		if errors.Is(err, folio.ErrBad) {
+			return bad("That meal cannot be added to this stay.")
+		}
+		return err
+	}, func() { httpx.JSON(w, http.StatusCreated, map[string][]uuid.UUID{"ids": made}) })
+}

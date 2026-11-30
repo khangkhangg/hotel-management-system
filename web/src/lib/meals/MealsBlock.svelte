@@ -1,0 +1,209 @@
+<script lang="ts">
+	import { api, ApiError, errorText } from '#lib/api.ts';
+	import { addDays, formatDay, rangeDays, daysBetween } from '#lib/booking/dates.ts';
+	import { formatMoney } from '#lib/booking/money.ts';
+	import { t } from '#lib/i18n.ts';
+	import { allergenText, type Dish, type Package, type Part } from '#lib/meals/dishes.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+
+	type Props = { id: string; canAdd: boolean; roomId: string | null; roomTypeId: string; roomNumber: string; guests: number; currency: string; onchange?: () => void };
+	let { id, canAdd, roomId, roomTypeId, roomNumber, guests, currency, onchange }: Props = $props();
+
+	type Order = {
+		date: string; slot: string; packageName: string; status: string; source: string; enteredBy: string; lateReason: string; amount: number;
+		dishes: { name: string; portions: number }[];
+	};
+	let meals = $state<{ from: string; to: string; orders: Order[] } | null>(null);
+	let loadMessage = $state('');
+	async function load() {
+		loadMessage = '';
+		try {
+			meals = await api.get(`/api/reservations/${id}/meals`);
+		} catch (e) {
+			loadMessage = errorText(e);
+		}
+	}
+	$effect(() => {
+		void load();
+	});
+
+	const money = (n: number) => formatMoney(n, currency);
+	const slotName = (slot: string) => t(`meals.slot.${slot}`);
+
+	let adding = $state(false);
+	let packages = $state<Package[]>([]);
+	let dishes = $state<Dish[]>([]);
+	let date = $state('');
+	let slot = $state('breakfast');
+	let packageId = $state('');
+	let counts = $state<Record<string, string>>({});
+	let many = $state('');
+	let lateReason = $state('');
+	let late = $state(false);
+	let message = $state('');
+	let saving = $state(false);
+	let key = '';
+
+	const dates = $derived(meals ? rangeDays(meals.from, daysBetween(meals.from, meals.to) + 1) : []);
+	const offered = $derived(packages.filter((p) => p.active && p.priceModel !== 'included' && (!p.mealSlot || p.mealSlot === slot)));
+	const pkg = $derived(offered.find((p) => p.id === packageId));
+	const choices = $derived(pkg?.parts.filter((p): p is Part & { dishId: string } => p.choice > 0 && p.dishId !== null) ?? []);
+	const portions = $derived(
+		choices.length ? choices.filter((p) => p.choice === choices[0].choice).reduce((sum, p) => sum + (Number(counts[p.dishId]) || 0), 0) : Number(many) || 0
+	);
+	const total = $derived((pkg?.price ?? 0) * portions);
+	const allergens = (dishId: string) => {
+		const dish = dishes.find((d) => d.id === dishId);
+		return dish ? t('meals.order.allergens', { list: allergenText(dish) }) : '';
+	};
+
+	async function start() {
+		message = '';
+		const tomorrow = addDays(session.today, 1);
+		date = [tomorrow, session.today].find((d) => dates.includes(d)) ?? dates[0] ?? '';
+		packageId = lateReason = '';
+		late = false;
+		key = crypto.randomUUID();
+		try {
+			const [list, menu] = await Promise.all([
+				api.get<Package[]>(`/api/meals/packages?${roomId ? `room=${roomId}` : `roomType=${roomTypeId}`}`),
+				api.get<{ dishes: Dish[] }>('/api/meals/dishes')
+			]);
+			packages = list;
+			dishes = menu.dishes;
+			adding = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	function choose(chosen: string) {
+		many = String(guests);
+		const parts = offered.find((p) => p.id === chosen)?.parts.filter((p) => p.choice > 0) ?? [];
+		counts = Object.fromEntries(parts.map((p) => [p.dishId, p.isDefault ? String(guests) : '0']));
+	}
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		saving = true;
+		try {
+			await api.post(`/api/reservations/${id}/meals`, {
+				packageId, slot, dates: [date], portions, dishes: choices.map((p) => ({ dishId: p.dishId, portions: Number(counts[p.dishId]) || 0 })), lateReason, key
+			});
+			adding = false;
+			await load();
+			onchange?.();
+		} catch (e) {
+			late ||= e instanceof ApiError && e.code === 'late';
+			message = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+</script>
+
+<PanelSection title={t('tabs.meals')}>
+	<LoadState loaded={meals !== null} message={loadMessage} what={t('tabs.meals')} onretry={load} rows={1} />
+	{#if meals}
+		{#if !meals.orders.length}<p class="muted">{t('meals.order.none')}</p>{/if}
+		<ul>
+			{#each meals.orders as order, i (i)}
+				<li>
+					<span class="what">
+						<b>{formatDay(order.date)}, {slotName(order.slot)}</b>
+						<span>{order.dishes.map((d) => `${d.name} ${d.portions}`).join(', ')}</span>
+						{#if order.enteredBy}<small class="muted">{t('meals.order.by', { name: order.enteredBy })}</small>{/if}
+						{#if order.lateReason}<small class="muted">{order.lateReason}</small>{/if}
+					</span>
+					<span class="end">
+						{#if order.lateReason}<StatusBadge tone="warning">{t('meals.order.late')}</StatusBadge>{/if}
+						{#if order.status !== 'ordered'}<StatusBadge tone="neutral">{t(`meals.order.status.${order.status}`)}</StatusBadge>{/if}
+						{#if order.amount}<span>{money(order.amount)}</span>{/if}
+					</span>
+				</li>
+			{/each}
+		</ul>
+		{#if adding}
+			<form onsubmit={save}>
+				<Select label={t('meals.order.date')} options={dates.map((d) => ({ id: d, label: formatDay(d) }))} bind:value={date} />
+				<Segmented options={['breakfast', 'lunch', 'dinner'].map((s) => ({ id: s, label: slotName(s) }))} bind:value={slot} onchange={() => (packageId = '')} />
+				<Select label={t('meals.order.package')} options={[{ id: '', label: t('meals.offer.choosePackage') }, ...offered.map((p) => ({ id: p.id, label: `${p.name}, ${t(`meals.priceLine.${p.priceModel}`, { price: money(p.price) })}` }))]} bind:value={packageId} onchange={choose} />
+				{#if !offered.length}<p class="muted">{t('meals.order.noPackage')}</p>{/if}
+				{#if pkg}
+					{#each choices as part (part.dishId)}
+						<div>
+							<Field label={part.name} inputmode="numeric" bind:value={counts[part.dishId]} />
+							<small class="muted">{allergens(part.dishId)}</small>
+						</div>
+					{:else}
+						<Field label={t('meals.order.many')} inputmode="numeric" bind:value={many} />
+						{#each pkg.parts as part, i (i)}
+							{#if part.dishId}<small class="muted">{part.name}. {allergens(part.dishId)}</small>{/if}
+						{/each}
+					{/each}
+					<p>{t('meals.order.adds', { amount: money(total), room: roomNumber })}</p>
+				{/if}
+				{#if late}<Field label={t('meals.order.lateReason')} bind:value={lateReason} />{/if}
+				{#if message}<p class="error" role="alert">{message}</p>{/if}
+				<div class="actions">
+					<Button variant="quiet" onclick={() => (adding = false)}>{t('common.cancel')}</Button>
+					<Button type="submit" disabled={saving || !pkg || portions < 1}>{t(portions === 1 ? 'meals.order.save1' : 'meals.order.save', { n: portions, amount: money(total) })}</Button>
+				</div>
+			</form>
+		{:else}
+			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			{#if canAdd}<div><Button variant="secondary" icon="plus" onclick={start}>{t('meals.order.add')}</Button></div>{/if}
+		{/if}
+	{/if}
+</PanelSection>
+
+<style>
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		padding-block: var(--space-2);
+		border-block-end: var(--border-width) solid var(--color-divider);
+	}
+	.what,
+	form {
+		display: flex;
+		flex-direction: column;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+	form {
+		gap: var(--gap-related);
+	}
+	.end,
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		align-content: flex-start;
+		gap: var(--gap-related);
+	}
+	p {
+		margin: 0;
+	}
+	.muted {
+		color: var(--color-text-muted);
+	}
+	.error {
+		color: var(--color-status-danger-fg);
+	}
+</style>

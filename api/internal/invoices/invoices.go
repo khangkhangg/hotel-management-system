@@ -242,18 +242,22 @@ func Issue(ctx context.Context, tx pgx.Tx, p Provider, a access.Actor, folioID u
 	if err != nil {
 		return Invoice{}, err
 	}
-	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price, night from folio_line where folio_id = $1 and billing_period_id is not distinct from $2 order by auto desc, night nulls last, created_at, id`, folioID, month)
+	rows, err := tx.Query(ctx, `select description, quantity, quantity * unit_price, night, vat_percent from folio_line where folio_id = $1 and billing_period_id is not distinct from $2 order by auto desc, night nulls last, created_at, id`, folioID, month)
 	if err != nil {
 		return Invoice{}, err
 	}
 	for rows.Next() {
 		var l Line
 		var night *time.Time
-		if err := rows.Scan(&l.Description, &l.Quantity, &l.Amount, &night); err != nil {
+		var rate *int
+		if err := rows.Scan(&l.Description, &l.Quantity, &l.Amount, &night, &rate); err != nil {
 			rows.Close()
 			return Invoice{}, err
 		}
 		l.VATPercent = inv.VATPercent
+		if rate != nil { // a meal keeps the rate it was sold at
+			l.VATPercent = *rate
+		}
 		if night != nil {
 			for _, p := range periods {
 				if !night.Before(p.from) && !night.After(p.to) {

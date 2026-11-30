@@ -25,6 +25,7 @@
 	import InvoiceBlock from './InvoiceBlock.svelte';
 	import DepositBlock from './DepositBlock.svelte';
 	import EarlyCheckOut from './EarlyCheckOut.svelte';
+	import MealsBlock from '#lib/meals/MealsBlock.svelte';
 	import MeterBlock from './MeterBlock.svelte';
 	import NoticeBlock from './NoticeBlock.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
@@ -434,6 +435,10 @@
 				<div class="pay">
 					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
 				</div>
+			{/if}
+
+			{#if canDocs && id && res.rooms[0]}
+				<MealsBlock {id} canAdd={['pending', 'confirmed', 'checked_in'].includes(res.status)} roomId={res.rooms[0].roomId} roomTypeId={res.rooms[0].roomTypeId} roomNumber={res.rooms[0].roomNumber ?? ''} guests={res.rooms.reduce((n, r) => n + r.adults + r.children, 0)} currency={res.currency} onchange={() => { void load(id!); onchange?.(); }} />
 			{/if}
 
 			{#if res.guest.email || res.guest.phone}

@@ -34,6 +34,7 @@ function serve(agreementNeeded: boolean) {
 	get.mockImplementation(async (path: string) => {
 		if (path === '/api/reservations/r1') return res;
 		if (path.endsWith('/folio')) return folio(agreementNeeded);
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
 		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
 		if (path.endsWith('/thread')) return { pinned: [], items: [] };
 		return [];
@@ -65,6 +66,7 @@ test('a sent month that is paid is invoiced on its own', async () => {
 		}
 		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
 		if (path.includes('/invoice')) return { invoice: null };
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
 		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
 		if (path.endsWith('/thread')) return { pinned: [], items: [] };
 		return [];
@@ -85,6 +87,7 @@ test('the money tab has the deposit, and a bill paid from it offers no refund', 
 	get.mockImplementation(async (path: string) => {
 		if (path === '/api/reservations/r1') return res;
 		if (path.endsWith('/folio')) return { ...folio(false), payments: [{ id: 'p1', method: 'deposit', amount: 8280, note: 'Final bill', status: 'paid', createdAt: '', refunds: [] }] };
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
 		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
 		if (path.endsWith('/thread')) return { pinned: [], items: [] };
 		return [];
@@ -131,4 +134,10 @@ test('checking out a long stay early shows the rent that still runs before anyth
 	expect(await screen.findByRole('dialog', { name: 'Check out early' })).toBeTruthy();
 	expect(post).toHaveBeenCalledTimes(1);
 	expect(post).toHaveBeenCalledWith('/api/reservations/r1/check-out', { preview: true });
+});
+
+test('the booking tab shows the meals of the stay to the desk', async () => {
+	serve(false);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('No meals ordered.')).toBeInTheDocument();
 });
