@@ -2,7 +2,6 @@ package alerts_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -14,31 +13,38 @@ import (
 	"hotelpms/api/internal/folio"
 )
 
-// besideSweep takes the front desk's first locks, lets the alert sweep run until it ends or waits on a lock, then takes the rest.
+// besideSweep runs the alert sweep between the front desk's first locks and the rest.
 func besideSweep(h *hotel, first, rest func(tx pgx.Tx) error) {
 	h.w.T.Helper()
-	swept := make(chan error, 1)
-	err := db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
-		if err := first(tx); err != nil {
-			return err
-		}
-		go func() { swept <- alerts.Run(ctx, h.w.Pool, h.w.Now) }()
-		for deadline := time.Now().Add(10 * time.Second); len(swept) == 0 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-			var waiting bool
-			if err := h.w.Pool.QueryRow(ctx, `select exists (select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock')`).Scan(&waiting); err != nil {
-				return err
-			}
-			if waiting {
-				break
-			}
-		}
-		return rest(tx)
-	})
-	if err != nil {
-		h.w.T.Errorf("front desk: %v", err)
+	h.w.Beside(func() error { return alerts.Run(ctx, h.w.Pool, h.w.Now) }, first, rest)
+}
+
+// Channels also get prices that no trigger marks, such as a new mapping, because each sweep marks a connected hotel.
+func TestSweepMarksAConnectedHotelForItsChannels(t *testing.T) {
+	h := newHotel(t, 1)
+	marks := func() (n int) {
+		t.Helper()
+		must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `select count(*) from channel_dirty where property_id = $1`, h.prop).Scan(&n)
+		}))
+		return n
 	}
-	if err := <-swept; err != nil {
-		h.w.T.Errorf("alert sweep: %v", err)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, args...)
+			return err
+		}))
+	}
+	exec(`delete from channel_dirty`)
+	h.run()
+	if n := marks(); n != 0 {
+		t.Fatalf("%d marks with no connection", n)
+	}
+	exec(`insert into channel_connection (id, organization_id, property_id, mode, provider, enabled, created_at) values ($1, $2, $3, 'direct', 'fake', true, now())`, uuid.New(), h.w.OrgA, h.prop)
+	h.run()
+	if n := marks(); n != 1 {
+		t.Fatalf("%d marks for a connected hotel, want 1", n)
 	}
 }
 

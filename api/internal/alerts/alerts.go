@@ -197,7 +197,11 @@ func runProperty(ctx context.Context, pool *pgxpool.Pool, orgID, propertyID uuid
 		return errors.Join(failed...)
 	}
 	return inTx(func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `insert into alert_run (property_id, organization_id, ran_at) values ($1, $2, $3) on conflict (property_id) do update set ran_at = excluded.ran_at`, propertyID, orgID, now)
+		if _, err := tx.Exec(ctx, `insert into alert_run (property_id, organization_id, ran_at) values ($1, $2, $3) on conflict (property_id) do update set ran_at = excluded.ran_at`, propertyID, orgID, now); err != nil {
+			return err
+		}
+		// A new mapping, a switched-on connection or a yield rule marks nothing, so the channels get them from this mark.
+		_, err := tx.Exec(ctx, `select mark_channel_dirty(organization_id, property_id) from channel_connection where property_id = $1 and enabled`, propertyID)
 		return err
 	})
 }
