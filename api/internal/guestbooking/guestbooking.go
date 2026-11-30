@@ -898,6 +898,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 			return
 		case <-t.C:
 			_, _ = ExpireHolds(ctx, pool, time.Now())
+			_, _ = ReleaseGroupHolds(ctx, pool, time.Now())
 		}
 	}
 }

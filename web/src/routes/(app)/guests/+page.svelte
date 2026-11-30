@@ -22,6 +22,9 @@
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { returning } from '#lib/booking/returning.ts';
 
 	type Stay = { id: string; code: string; status: string; from: string; to: string; total: number; currency: string };
 
@@ -94,6 +97,22 @@
 		untrack(() => search(''));
 	});
 
+	// Whether the hotel group lets the desk forget a guest; only the owner can change it.
+	let forgetOn = $state(true);
+	let privacyOpen = $state(false);
+	$effect(() => {
+		if (canManage) api.get<{ forgetEnabled: boolean }>('/api/guests/settings').then((s) => (forgetOn = s.forgetEnabled), () => {});
+	});
+	async function setForget(v: boolean) {
+		message = '';
+		try {
+			await api.put('/api/guests/settings', { forgetEnabled: v });
+			forgetOn = v;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	const back = $derived(profile ? returning(profile.stays) : null);
 	let careNeeds = $state('');
 	let consent = $state(false);
 	$effect(() => {
@@ -107,6 +126,19 @@
 			await show(profile.guest.id);
 		} catch (e) {
 			message = errorText(e);
+		}
+	}
+
+	let careMessage = $state('');
+	// The desk chooses to pass the saved care needs on; housekeeping then sees them on the room.
+	async function tellHousekeeping() {
+		if (!profile) return;
+		careMessage = '';
+		try {
+			const r = await api.post<{ roomNumber: string }>(`/api/guests/${profile.guest.id}/care-task`, {});
+			toasts.show(t('guests.careTaskDone', { room: r.roomNumber }));
+		} catch (e) {
+			careMessage = errorText(e);
 		}
 	}
 
@@ -183,6 +215,7 @@
 
 <PageHeader title={t('guests.title')} note={t('guests.note')}>
 	{#snippet secondary()}<Button variant="secondary" href="/guests/groups">{t('guests.groups')}</Button>
+		{#if session.effectiveRole === 'owner'}<Button variant="secondary" icon="shield" onclick={() => (privacyOpen = true)}>{t('guests.privacy')}</Button>{/if}
 		{#if canBook}<Button variant="secondary" icon="file" onclick={exportRegistrations}>{t('registrations.export')}</Button>{/if}
 	{/snippet}
 </PageHeader>
@@ -217,6 +250,10 @@
 
 <SidePanel title={profile?.guest.name ?? t('guests.title')} bind:open>
 	{#if profile}
+		{#if back}
+			<p class="returning"><Icon name="bed" />{t(back.count === 1 ? 'guests.returning.one' : 'guests.returning.many', { n: back.count, date: formatDay(back.last) })}</p>
+		{/if}
+		{#if canManage && !forgetOn}<p class="muted">{t('guests.forgetOffHint')}</p>{/if}
 		{#if profile.guest.email || profile.guest.phone}
 			<PanelSection title={t('guests.contact')}>
 				<ul class="contact">
@@ -245,6 +282,8 @@
 				<Field label={t('guests.careNeeds')} bind:value={careNeeds} />
 				<Switch label={t('guests.consent')} checked={consent} on={t('guests.consentOn')} off={t('guests.consentOff')} onchange={(v) => (consent = v)} />
 				{#if canBook}<Button variant="secondary" onclick={saveCare}>{t('guests.careSave')}</Button>{/if}
+				{#if canBook && profile.guest.careNeeds}<Button variant="secondary" onclick={tellHousekeeping}>{t('guests.careTask')}</Button>{/if}
+				{#if careMessage}<p class="error" role="alert">{careMessage}</p>{/if}
 				<p class="muted">{t(`guests.reg.${profile.guest.registration ?? 'none'}`)}{#if profile.guest.keptUntil}. {t('guests.keptUntil', { date: profile.guest.keptUntil })}{/if}</p>
 			</PanelSection>
 			<PanelSection title={t('guests.notes')}>
@@ -280,7 +319,7 @@
 	{#snippet actions()}
 		{#if canManage && profile}
 			<Button variant="secondary" onclick={() => startMerge()}>{t('guests.merge')}</Button>
-			<Button variant="secondary" onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
+			<Button variant="secondary" disabled={!forgetOn} onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
 		{/if}
 		{#if canBook && profile}<Button onclick={() => goto(`/calendar?guest=${profile!.guest.id}`)}>{t('guests.bookAgain')}</Button>{/if}
 	{/snippet}
@@ -295,6 +334,12 @@
 	{/snippet}
 </Dialog>
 
+<Dialog title={t('guests.privacyTitle')} bind:open={privacyOpen}>
+	<Switch label={t('guests.forgetSwitch')} checked={forgetOn} on={t('guests.consentOn')} off={t('guests.consentOff')} onchange={setForget} />
+	<p class="muted">{forgetOn ? t('guests.forgetOnNote') : t('guests.forgetOffNote')}</p>
+	{#snippet actions()}<Button variant="secondary" onclick={() => (privacyOpen = false)}>{t('common.close')}</Button>{/snippet}
+</Dialog>
+
 <Dialog title={t('guests.mergeTitle', { name: profile?.guest.name ?? '' })} bind:open={merging}>
 	<Select label={t('guests.mergeFrom')} options={others.filter((g) => g.id !== profile?.guest.id).map((g) => ({ id: g.id, label: g.name }))} bind:value={mergeFrom} />
 	<p class="muted">{t('guests.mergeNote', { name: profile?.guest.name ?? '' })}</p>
@@ -307,6 +352,17 @@
 <style>
 	p {
 		margin: 0;
+	}
+	.error {
+		margin: 0;
+		color: var(--color-status-danger-fg);
+		font: var(--font-caption);
+	}
+	.returning {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
+		color: var(--color-text-subtle);
 	}
 	.contact {
 		list-style: none;

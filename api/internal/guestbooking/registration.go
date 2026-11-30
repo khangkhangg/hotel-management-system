@@ -90,6 +90,7 @@ func (h *handler) mountRegistration(mux *http.ServeMux) {
 	mux.HandleFunc("/api/reservations/{id}/registration", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet: desk(h.registrationOf), http.MethodPut: desk(h.deskRegisters),
 	}))
+	mux.HandleFunc("/api/registration/form", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: desk(h.registrationForm)}))
 	mux.HandleFunc("/api/registrations/export", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: desk(h.exportRegistrations)}))
 	mux.HandleFunc("/api/manage/{token}/registration", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet: h.withToken(h.guestStatus), http.MethodPut: h.withToken(h.guestRegisters),
@@ -111,6 +112,12 @@ func readRegistration(w http.ResponseWriter, r *http.Request) (in registration, 
 
 // save writes the record for the stay. A record the desk has verified is not changed by the guest.
 func save(ctx context.Context, tx pgx.Tx, org, prop, res uuid.UUID, in registration, photo []byte, kind, status string, by *uuid.UUID, now time.Time) error {
+	if f, err := missingField(ctx, tx, prop, in); err != nil || f != "" {
+		if err != nil {
+			return err
+		}
+		return errMissing(f)
+	}
 	var room, from, to string
 	err := tx.QueryRow(ctx, `select coalesce((select string_agg(distinct rm.number, ', ') from reservation_room x join room rm on rm.id = x.room_id where x.reservation_id = r.id and x.active), ''),
 		coalesce((select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id and active), ''),
@@ -166,6 +173,8 @@ func (h *handler) deskRegisters(w http.ResponseWriter, r *http.Request) {
 	})
 	if errors.Is(err, errNoStay) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+	} else if errors.As(err, new(errMissing)) {
+		httpx.Error(w, http.StatusBadRequest, "missing_field", "Fill in the fields marked required.")
 	} else if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
 	} else {
@@ -218,7 +227,11 @@ func (h *handler) guestStatus(w http.ResponseWriter, r *http.Request, tx pgx.Tx,
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	httpx.JSON(w, http.StatusOK, map[string]string{"status": status})
+	form, err := hotelForm(r.Context(), tx, a.prop)
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"status": status, "form": form})
 	return nil
 }
 
@@ -228,6 +241,9 @@ func (h *handler) guestRegisters(w http.ResponseWriter, r *http.Request, tx pgx.
 		return errRollbackPreview
 	}
 	switch err := save(r.Context(), tx, a.org, a.prop, a.res, in, photo, kind, "received", nil, h.Clock()); {
+	case errors.As(err, new(errMissing)):
+		httpx.Error(w, http.StatusBadRequest, "missing_field", "Fill in the fields marked required.")
+		return errRollbackPreview
 	case errors.Is(err, errVerified):
 		httpx.Error(w, http.StatusConflict, "already_verified", "The hotel has already checked this registration. Tell the front desk if something changed.")
 		return errRollbackPreview
