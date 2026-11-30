@@ -1,0 +1,69 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { beforeEach, expect, test, vi } from 'vitest';
+import ReservationPanel from './ReservationPanel.svelte';
+import { session } from '#lib/session.svelte.ts';
+
+const get = vi.hoisted(() => vi.fn());
+const put = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put, post: vi.fn() }, errorText: (e: unknown) => String(e) }));
+
+const res = {
+	id: 'r1', code: 'ABC12345', status: 'confirmed', total: 350000, currency: 'USD', source: 'direct', createdAt: '2026-11-20T00:00:00Z',
+	guest: { id: 'g1', name: 'Ana Reyes' },
+	rooms: [{ id: 'rr1', roomTypeId: 't1', roomTypeName: 'Studio', roomId: null, roomNumber: null, ratePlanId: 'p', from: '2026-12-01', to: '2027-01-15', adults: 1, children: 0, nights: [] }]
+};
+const folio = (agreementNeeded: boolean) => ({
+	folioId: 'f1', currency: 'USD', payments: [], total: 224000, paid: 0, refunded: 0, balance: 224000,
+	lines: [
+		{ id: 'l1', kind: 'room', description: 'Studio, 2026-12-01 to 2026-12-30', quantity: 1, unitPrice: 140000, amount: 140000, periodId: 'm1' },
+		{ id: 'l2', kind: 'tax', description: 'City tax 10%', quantity: 1, unitPrice: 14000, amount: 14000, periodId: 'm1' },
+		{ id: 'l3', kind: 'room', description: 'Studio, 2026-12-31 to 2027-01-14', quantity: 1, unitPrice: 70000, amount: 70000, periodId: 'm2' },
+		{ id: 'l4', kind: 'extra', description: 'Parking', quantity: 1, unitPrice: 2000, amount: 2000 }
+	],
+	longStay: {
+		agreementNeeded, agreementOn: null,
+		periods: [
+			{ id: 'm1', seq: 1, from: '2026-12-01', to: '2026-12-30', dueOn: '2026-12-01', status: 'upcoming', total: 154000 },
+			{ id: 'm2', seq: 2, from: '2026-12-31', to: '2027-01-14', dueOn: '2026-12-31', status: 'upcoming', total: 70000 }
+		]
+	}
+});
+
+function serve(agreementNeeded: boolean) {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) return folio(agreementNeeded);
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+}
+
+beforeEach(() => {
+	get.mockReset(); put.mockReset(); put.mockResolvedValue({});
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'front_desk' }], viewAs: '' };
+});
+
+test('the money tab of a long stay shows one row for each month, then the other charges', async () => {
+	serve(false);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const table = await screen.findByRole('table', { name: 'Monthly bills' });
+	const rows = within(table).getAllByRole('row').map((r) => r.textContent!.replace(/\s+/g, ' ').trim());
+	expect(rows[0]).toBe('Month 1, Dec 1 to Dec 30 Upcoming Due Dec 1. Includes City tax 10% $140.00$1,540.00');
+	expect(rows[1]).toBe('Month 2, Dec 31 to Jan 14 Upcoming Due Dec 31$700.00');
+	expect(rows[2]).toBe('Parking$20.00');
+	expect(screen.queryByRole('checkbox', { name: 'Written agreement on file' })).toBeNull();
+});
+
+test('a tax rule that reads a written agreement adds the box to the booking tab, and the date is saved', async () => {
+	serve(true);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const box = await screen.findByRole('checkbox', { name: 'Written agreement on file' });
+	expect(box).not.toBeChecked();
+	await fireEvent.click(box);
+	// Ticking proposes today, which the desk can change.
+	const date = screen.getByLabelText('Filed on') as HTMLInputElement;
+	await fireEvent.input(date, { target: { value: '2026-11-28' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save agreement' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/reservations/r1/written-agreement', { on: '2026-11-28' }));
+});

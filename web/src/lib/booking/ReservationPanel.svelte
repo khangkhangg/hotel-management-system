@@ -6,6 +6,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -22,7 +23,7 @@
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
-	import type { Folio, Reservation, ReservationRoom, Room } from './types.ts';
+	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
 	let { id, onclose, onchange, startTab = 'booking' }: Props = $props();
@@ -99,6 +100,8 @@
 			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
 			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
 			folio = await api.get<Folio>(`/api/reservations/${reservation}/folio`);
+			signed = !!folio.longStay?.agreementOn;
+			signedOn = folio.longStay?.agreementOn ?? session.today;
 			// The usual payment is what is still owed, so it starts filled in.
 			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
@@ -301,6 +304,28 @@
 		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
 	};
 	const money = (n: number) => formatMoney(n, res?.currency ?? 'USD');
+	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
+	// A long stay month shows its total, and below it what is in there besides the room.
+	const monthNote = (periodId: string, dueOn: string) => {
+		const lines = folio!.lines.filter((l) => l.periodId === periodId && l.kind !== 'room').map((l) => `${lineText(l)} ${money(l.amount)}`);
+		return lines.length ? t('panel.monthIncludes', { day: formatDay(dueOn), lines: lines.join(', ') }) : t('panel.monthDue', { day: formatDay(dueOn) });
+	};
+	// The written agreement of a long stay, shown only where a tax rule reads one.
+	let signed = $state(false);
+	let signedOn = $state('');
+	const agreementChanged = $derived(!!folio?.longStay && (signed ? signedOn : '') !== (folio.longStay.agreementOn ?? ''));
+	async function saveAgreement(event: SubmitEvent) {
+		event.preventDefault();
+		message = '';
+		try {
+			await api.put(`/api/reservations/${id}/written-agreement`, { on: signed ? signedOn : null });
+			toasts.show(t('panel.agreementSaved'));
+			await load(id!);
+			onchange?.();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 	const canMoney = $derived(session.effectiveRole !== 'revenue');
 	// Passport details go only to the roles that see the guest's contact details.
 	const canDocs = $derived(['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? ''));
@@ -371,6 +396,15 @@
 				</PanelSection>
 			{/each}
 
+			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}
+				<form class="agreement" onsubmit={saveAgreement}>
+					<Checkbox label={t('panel.agreement')} bind:checked={signed} />
+					{#if signed}<Field label={t('panel.agreementOn')} type="date" bind:value={signedOn} />{/if}
+					<small class="muted">{t('panel.agreementHint')}</small>
+					{#if agreementChanged}<div><Button type="submit" variant="secondary" disabled={!connection.online || (signed && !signedOn)}>{t('panel.agreementSave')}</Button></div>{/if}
+				</form>
+			{/if}
+
 			{#if res.status === 'confirmed' && owed}
 				<div class="pay">
 					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
@@ -389,11 +423,18 @@
 			{#if (res.status === 'confirmed' || res.status === 'pending') && id}<CancelRisk {id} {version} />{/if}
 
 		{:else if tab === 'money' && folio && canMoney}
-			<PanelSection title={t('panel.folio')}>
-				<table class="lines">
+			{@const title = folio.longStay ? t('panel.monthly') : t('panel.folio')}
+			<PanelSection {title}>
+				<table class="lines" aria-label={title}>
 					<tbody>
-						{#each folio.lines as line (line.id)}
-							<tr><td>{line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d))}{line.quantity > 1 ? ` × ${line.quantity}` : ''}</td><td class="num">{money(line.amount)}</td></tr>
+						{#each folio.longStay?.periods ?? [] as m (m.id)}
+							<tr>
+								<td>{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })} <StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></td>
+								<td class="num">{money(m.total)}</td>
+							</tr>
+						{/each}
+						{#each folio.lines.filter((l) => !l.periodId) as line (line.id)}
+							<tr><td>{lineText(line)}</td><td class="num">{money(line.amount)}</td></tr>
 						{/each}
 					</tbody>
 					<tfoot>
@@ -631,6 +672,14 @@
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
 		align-items: end;
 		gap: var(--gap-related);
+	}
+	.agreement {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.note {
+		display: block;
 	}
 	summary {
 		cursor: pointer;
