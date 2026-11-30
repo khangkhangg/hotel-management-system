@@ -47,8 +47,8 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	await page.goto('/book/main-hotel');
 	await expect(page.getByText('A quiet hotel by the sea.')).toBeVisible();
 	await expect(page.getByRole('figure', { name: 'Pool view' })).toBeVisible();
-	await expect(page.getByRole('listitem').filter({ hasText: /^Pool$/ })).toBeVisible();
-	await expect(page.getByRole('listitem').filter({ hasText: /^Wi-Fi$/ })).toBeVisible();
+	await expect(page.locator('.amenities').getByRole('listitem').filter({ hasText: /^Pool$/ })).toBeVisible();
+	await expect(page.locator('.amenities').getByRole('listitem').filter({ hasText: /^Wi-Fi$/ })).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('data-brand-scope', '');
 	expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe('#1D5C8F');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
