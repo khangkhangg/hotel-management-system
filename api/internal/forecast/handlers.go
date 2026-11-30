@@ -99,8 +99,12 @@ func dayNumbers(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to tim
 		func(_ string, n *Numbers, avail, _ int64) { n.Available = int(avail) }); err != nil {
 		return nil, err
 	}
-	err := get(`select l.night, 0, coalesce(sum(l.quantity * l.unit_price), 0)
-		from folio_line l join folio f on f.id = l.folio_id where f.property_id = $1 and l.kind = 'extra' and l.night >= $2 and l.night < $3 group by l.night`,
+	// Extra lines have no night, so they count on the hotel's day they were added.
+	err := get(`select day, 0, coalesce(sum(amount), 0) from (
+			select coalesce(l.night, (l.created_at at time zone p.time_zone)::date) as day, l.quantity * l.unit_price as amount
+			from folio_line l join folio f on f.id = l.folio_id join property p on p.id = f.property_id
+			where f.property_id = $1 and l.kind = 'extra') x
+		where day >= $2 and day < $3 group by day`,
 		func(_ string, n *Numbers, _, rev int64) { n.Extras = rev })
 	return out, err
 }
