@@ -237,8 +237,8 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		coalesce((select string_agg(distinct t.name, ', ') from reservation_room rr join room_type t on t.id = rr.room_type_id and t.organization_id = rr.organization_id where rr.reservation_id = r.id), ''),
 			(select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id),
 			(select to_char(max(upper(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id),
-			(select coalesce(sum(amount), 0) from payment where folio_id in (select id from folio where reservation_id = r.id))
-			- (select coalesce(sum(f.amount), 0) from refund f join payment py on py.id = f.payment_id join folio fo on fo.id = py.folio_id where fo.reservation_id = r.id and f.status = 'done')
+			(select coalesce(sum(amount), 0) from payment where purpose = 'stay' and folio_id in (select id from folio where reservation_id = r.id))
+			- (select coalesce(sum(f.amount), 0) from refund f join payment py on py.id = f.payment_id join folio fo on fo.id = py.folio_id where fo.reservation_id = r.id and py.purpose = 'stay' and f.status = 'done')
 		from reservation r join property p on p.id = r.property_id where r.id = $1`, a.res).Scan(&out.Status, &out.Currency, &hold, &out.Hotel, &out.Address, &out.Source, &out.Room, &out.From, &out.To, &out.Paid); err != nil {
 		return err
 	}

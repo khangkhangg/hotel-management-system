@@ -58,6 +58,9 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	}
 	mux.HandleFunc("/api/reservations/{id}/folio", one(http.MethodGet, h.get, access.ReservationsView, access.PaymentsTake))
 	mux.HandleFunc("/api/reservations/{id}/written-agreement", one(http.MethodPut, h.putAgreement, access.ReservationsEdit, access.CheckIn))
+	mux.HandleFunc("/api/reservations/{id}/deposit", one(http.MethodPost, h.takeDeposit, access.PaymentsTake))
+	mux.HandleFunc("/api/reservations/{id}/deposit/apply", one(http.MethodPost, h.applyDeposit, access.RefundsApprove))
+	mux.HandleFunc("/api/reservations/{id}/deposit/refund", one(http.MethodPost, h.refundDeposit, access.RefundsRequest))
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/payments", one(http.MethodPost, h.addPayment, access.PaymentsTake))
 	mux.HandleFunc("/api/payments/{id}/refunds", one(http.MethodPost, h.refund, access.RefundsRequest))
@@ -112,6 +115,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		bad(w, "Check the amount, the method and the text.")
 	case errors.Is(err, ErrRefundTooLarge):
 		httpx.Error(w, http.StatusConflict, "refund_too_large", "That is more than what is left of the payment.")
+	case errors.Is(err, ErrDepositTooLarge):
+		httpx.Error(w, http.StatusConflict, "deposit_too_large", "That is more than the deposit held or the amount owed.")
 	case errors.Is(err, ErrProviderRefused):
 		httpx.Error(w, http.StatusBadGateway, "provider_refused", "The card provider did not give the money back. Nothing was changed.")
 	case errors.Is(err, ErrNotYours):
@@ -212,7 +217,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		if err := lines.Err(); err != nil {
 			return err
 		}
-		pays, err := tx.Query(ctx, `select id, method, amount, note, status, created_at from payment where folio_id = $1 order by created_at, id`, out.FolioID)
+		pays, err := tx.Query(ctx, `select id, method, amount, note, status, created_at from payment where folio_id = $1 and purpose = 'stay' order by created_at, id`, out.FolioID)
 		if err != nil {
 			return err
 		}
@@ -571,8 +576,8 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 			 from payment p join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
 			 left join app_user u on u.id = p.taken_by
 			 join property pr on pr.id = f.property_id
-			 where f.property_id = $1
-			   and p.created_at >= ($2::date::timestamp at time zone pr.time_zone) and p.created_at < ($3::date::timestamp at time zone pr.time_zone)
+			 where f.property_id = $1 and p.purpose = 'stay' and p.method <> 'deposit'
+			   and p.created_at >=($2::date::timestamp at time zone pr.time_zone) and p.created_at < ($3::date::timestamp at time zone pr.time_zone)
 			 order by p.created_at`, a.PropertyID, from, to)
 		if err != nil {
 			return err
@@ -594,7 +599,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		done, err := tx.Query(r.Context(),
 			`select p.method, rf.amount from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id
 			 join property pr on pr.id = f.property_id
-			 where f.property_id = $1 and rf.status = 'done'
+			 where f.property_id = $1 and p.purpose = 'stay' and rf.status = 'done'
 			 and rf.decided_at >= ($2::date::timestamp at time zone pr.time_zone) and rf.decided_at < ($3::date::timestamp at time zone pr.time_zone)`,
 			a.PropertyID, from, to)
 		if err != nil {

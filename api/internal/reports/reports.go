@@ -69,8 +69,8 @@ func (h *handler) reservations(w http.ResponseWriter, r *http.Request) {
 	var out [][]string
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(), `select r.code, r.status, g.name, min(lower(x.stay)), max(upper(x.stay)), count(x.id), r.total, r.currency,
-			coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = r.id), 0)
-			- coalesce((select sum(rf.amount) from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id where f.reservation_id = r.id and rf.status = 'done'), 0)
+			coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = r.id and p.purpose = 'stay'), 0)
+			- coalesce((select sum(rf.amount) from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id where f.reservation_id = r.id and p.purpose = 'stay' and rf.status = 'done'), 0)
 			from reservation r join guest g on g.id = r.guest_id join reservation_room x on x.reservation_id = r.id
 			where r.property_id = $1 group by r.id, g.name
 			having min(lower(x.stay)) <= $3::date and max(upper(x.stay)) > $2::date order by min(lower(x.stay)), r.code`, a.PropertyID, from, to)

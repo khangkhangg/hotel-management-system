@@ -328,6 +328,7 @@ type longOut struct {
 	Periods         []periodOut `json:"periods"`
 	AgreementNeeded bool        `json:"agreementNeeded"` // a tax rule of this place reads a written agreement
 	AgreementOn     *string     `json:"agreementOn"`
+	Deposit         depositOut  `json:"deposit"`
 }
 
 // longView is the long stay part of a folio, or nil for a nightly stay.
@@ -338,6 +339,9 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUI
 		return nil, nil
 	}
 	if err != nil {
+		return nil, err
+	}
+	if out.Deposit, err = depositView(ctx, tx, reservationID); err != nil {
 		return nil, err
 	}
 	rules, err := place(ctx, tx, propertyID)

@@ -22,6 +22,7 @@
 	import RegistrationForm from '#lib/registration/RegistrationForm.svelte';
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
+	import DepositBlock from './DepositBlock.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -446,13 +447,17 @@
 				</table>
 			</PanelSection>
 
+			{#if folio.longStay}
+				<DepositBlock id={res.id} deposit={folio.longStay.deposit} balance={folio.balance} currency={folio.currency} status={res.status} onchange={() => { void load(id!); onchange?.(); }} />
+			{/if}
+
 			<InvoiceBlock folioId={folio.folioId} balance={folio.balance} total={folio.total} currency={folio.currency} guestName={res?.guest.name ?? ''} />
 
 			{#if folio.payments.length}
 				<PanelSection title={t('panel.payments')}>
 					{#each folio.payments as p (p.id)}
 						<div class="pay">
-							<span>{methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
+							<span>{p.method === 'deposit' ? t('deposit.title') : methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
 							<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{word(p.status)}</StatusBadge>
 							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{/each}
 						</div>
@@ -481,13 +486,13 @@
 				</PanelSection>
 			{/if}
 
-			{#if folio.payments.length}
+			{#if folio.payments.some((p) => p.method !== 'deposit')}
 				<details>
 					<summary>{t('panel.refund')}</summary>
 					<Field label={t('panel.refundReason')} bind:value={reason} />
 				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
-						{#each folio.payments as p (p.id)}
+						{#each folio.payments.filter((p) => p.method !== 'deposit') as p (p.id)}
 							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
 						{/each}
 					</p>

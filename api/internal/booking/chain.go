@@ -33,7 +33,7 @@ func stayStateOf(ctx context.Context, tx pgx.Tx, a access.Actor, id uuid.UUID, n
 		return s, err
 	}
 	s.RoomAssigned = unassigned == 0
-	if err = tx.QueryRow(ctx, `select coalesce(sum(p.amount), 0) from payment p join folio f on f.id = p.folio_id where f.reservation_id = $1`, id).Scan(&s.Paid); err != nil {
+	if err = tx.QueryRow(ctx, `select coalesce(sum(p.amount), 0) from payment p join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay'`, id).Scan(&s.Paid); err != nil {
 		return s, err
 	}
 	if s.Owes, _, err = folio.Balance(ctx, tx, a.OrgID, a.PropertyID, id, now); err != nil {

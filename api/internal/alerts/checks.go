@@ -417,8 +417,8 @@ func tagNotAnswered(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error)
 // The alert stays until the booking is confirmed or the money has gone back.
 func paidLate(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 	rows, err := tx.Query(ctx, `select r.id, r.code, r.status, r.currency,
-		coalesce((select sum(p.amount) from payment p where p.folio_id = fo.id), 0)
-		- coalesce((select sum(x.amount) from refund x join payment p on p.id = x.payment_id where p.folio_id = fo.id and x.status not in ('rejected', 'withdrawn')), 0)
+		coalesce((select sum(p.amount) from payment p where p.folio_id = fo.id and p.purpose = 'stay'), 0)
+		- coalesce((select sum(x.amount) from refund x join payment p on p.id = x.payment_id where p.folio_id = fo.id and p.purpose = 'stay' and x.status not in ('rejected', 'withdrawn')), 0)
 		from reservation r join folio fo on fo.reservation_id = r.id
 		where r.property_id = $1 and r.paid_late and r.status in ('pending', 'cancelled') order by r.created_at`, sc.propertyID)
 	if err != nil {

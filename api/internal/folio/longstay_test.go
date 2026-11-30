@@ -12,14 +12,16 @@ import (
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/group"
 	"hotelpms/api/internal/longstay"
+	"hotelpms/api/internal/reports"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
 )
 
 // A rent of 1,400.00 per 30 nights.
 func newLongHotel(t *testing.T) *hotel {
-	w := testkit.New(t, rooms.Mount, booking.Mount, folio.Mount, longstay.Mount)
+	w := testkit.New(t, rooms.Mount, booking.Mount, folio.Mount, longstay.Mount, reports.Mount, group.Mount)
 	h := &hotel{w: w, prop: w.A1}
 	h.owner = w.Member(w.OrgA, nil, "owner")
 	h.mgr = w.Member(w.OrgA, &w.A1, "manager")

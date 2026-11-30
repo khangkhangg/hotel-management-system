@@ -21,7 +21,7 @@ const folio = (agreementNeeded: boolean) => ({
 		{ id: 'l4', kind: 'extra', description: 'Parking', quantity: 1, unitPrice: 2000, amount: 2000 }
 	],
 	longStay: {
-		agreementNeeded, agreementOn: null,
+		agreementNeeded, agreementOn: null, deposit: { due: 150000, held: 0, waiting: 0, applied: 0, returned: 0 },
 		periods: [
 			{ id: 'm1', seq: 1, from: '2026-12-01', to: '2026-12-30', dueOn: '2026-12-01', status: 'upcoming', total: 154000 },
 			{ id: 'm2', seq: 2, from: '2026-12-31', to: '2027-01-14', dueOn: '2026-12-31', status: 'upcoming', total: 70000 }
@@ -53,6 +53,21 @@ test('the money tab of a long stay shows one row for each month, then the other 
 	expect(rows[1]).toBe('Month 2, Dec 31 to Jan 14 Upcoming Due Dec 31$700.00');
 	expect(rows[2]).toBe('Parking$20.00');
 	expect(screen.queryByRole('checkbox', { name: 'Written agreement on file' })).toBeNull();
+});
+
+test('the money tab has the deposit, and a bill paid from it offers no refund', async () => {
+	serve(false);
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) return { ...folio(false), payments: [{ id: 'p1', method: 'deposit', amount: 8280, note: 'Final bill', status: 'paid', createdAt: '', refunds: [] }] };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	expect(await screen.findByText('Deposit to take $1,500.00')).toBeTruthy();
+	expect(screen.getByText('Deposit $82.80, Final bill')).toBeTruthy();
+	expect(screen.queryByRole('button', { name: /Refund the rest/ })).toBeNull();
 });
 
 test('a tax rule that reads a written agreement adds the box to the booking tab, and the date is saved', async () => {

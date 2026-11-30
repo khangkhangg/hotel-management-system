@@ -107,8 +107,8 @@ func CancelPreviewFor(ctx context.Context, tx pgx.Tx, propertyID, reservationID 
 	var manual int64 // extras and adjustments people added by hand stay on a cancelled folio
 	if err = tx.QueryRow(ctx, `select
 		coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1 and not l.auto), 0),
-		coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = $1), 0)
-		- coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id where f.reservation_id = $1 and r.status = 'done'), 0)`,
+		coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay'), 0)
+		- coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
 		reservationID).Scan(&manual, &v.Paid); err != nil {
 		return
 	}
@@ -178,16 +178,19 @@ type closeRow struct {
 }
 
 type endOfDay struct {
-	Day            string        `json:"day"`
-	Currency       string        `json:"currency"`
-	Total          int64         `json:"total"`
-	ExpectedCash   int64         `json:"expectedCash"`
-	Float          int64         `json:"float"`
-	PaymentCount   int           `json:"paymentCount"`
-	PendingRefunds int           `json:"pendingRefunds"`
-	ByMethod       []methodTotal `json:"byMethod"`
-	ByPerson       []personTotal `json:"byPerson"`
-	Close          *closeRow     `json:"close"`
+	Day            string `json:"day"`
+	Currency       string `json:"currency"`
+	Total          int64  `json:"total"`
+	ExpectedCash   int64  `json:"expectedCash"`
+	Float          int64  `json:"float"`
+	PaymentCount   int    `json:"paymentCount"`
+	PendingRefunds int    `json:"pendingRefunds"`
+	// A deposit is money held, not money taken, so it has its own figures.
+	DepositsTaken    int64         `json:"depositsTaken"`
+	DepositsReturned int64         `json:"depositsReturned"`
+	ByMethod         []methodTotal `json:"byMethod"`
+	ByPerson         []personTotal `json:"byPerson"`
+	Close            *closeRow     `json:"close"`
 }
 
 var methodOrder = []string{"cash", "card_terminal", "bank_transfer", "other"}
@@ -211,18 +214,26 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 		}
 		return byMethod[m]
 	}
-	rows, err := tx.Query(ctx, `select p.method, p.amount, coalesce(u.name, '') from payment p join folio f on f.id = p.folio_id
-		left join app_user u on u.id = p.taken_by where f.property_id = $1 and p.created_at >= $2 and p.created_at < $3 order by p.created_at`, propertyID, from, to)
+	var cashDeposits int64 // in the drawer, though not money taken
+	rows, err := tx.Query(ctx, `select p.method, p.amount, coalesce(u.name, ''), p.purpose from payment p join folio f on f.id = p.folio_id
+		left join app_user u on u.id = p.taken_by where f.property_id = $1 and p.created_at >= $2 and p.created_at < $3 and p.method <> 'deposit' order by p.created_at`, propertyID, from, to)
 	if err != nil {
 		return
 	}
 	people, order := map[string]*personTotal{}, []string{}
 	for rows.Next() {
-		var m, who string
+		var m, who, purpose string
 		var amount int64
-		if err = rows.Scan(&m, &amount, &who); err != nil {
+		if err = rows.Scan(&m, &amount, &who, &purpose); err != nil {
 			rows.Close()
 			return
+		}
+		if purpose == "deposit" {
+			v.DepositsTaken += amount
+			if m == "cash" {
+				cashDeposits += amount
+			}
+			continue
 		}
 		row(m).Taken += amount
 		if people[who] == nil {
@@ -237,17 +248,24 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 	if err = rows.Err(); err != nil {
 		return
 	}
-	rows, err = tx.Query(ctx, `select p.method, sum(r.amount), coalesce(u.name, '') from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id left join app_user u on u.id = p.taken_by
-		where f.property_id = $1 and r.status = 'done' and r.decided_at >= $2 and r.decided_at < $3 group by p.method, u.name`, propertyID, from, to)
+	rows, err = tx.Query(ctx, `select p.method, sum(r.amount), coalesce(u.name, ''), p.purpose from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id left join app_user u on u.id = p.taken_by
+		where f.property_id = $1 and r.status = 'done' and r.decided_at >= $2 and r.decided_at < $3 group by p.method, u.name, p.purpose`, propertyID, from, to)
 	if err != nil {
 		return
 	}
 	for rows.Next() {
-		var m, who string
+		var m, who, purpose string
 		var amount int64
-		if err = rows.Scan(&m, &amount, &who); err != nil {
+		if err = rows.Scan(&m, &amount, &who, &purpose); err != nil {
 			rows.Close()
 			return
+		}
+		if purpose == "deposit" {
+			v.DepositsReturned += amount
+			if m == "cash" {
+				cashDeposits -= amount
+			}
+			continue
 		}
 		row(m).Refunded += amount
 		if people[who] != nil {
@@ -266,6 +284,12 @@ func dayTotals(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, day time.Ti
 			if m == "cash" {
 				v.ExpectedCash = t.Amount + v.Float
 			}
+		}
+	}
+	if cashDeposits != 0 {
+		v.ExpectedCash = v.Float + cashDeposits
+		if t := byMethod["cash"]; t != nil {
+			v.ExpectedCash += t.Taken - t.Refunded
 		}
 	}
 	for _, who := range order {
