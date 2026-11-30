@@ -5,7 +5,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { roleLabels, roles, type Role } from '#lib/nav.ts';
-	import Choice from '#lib/ui/Choice.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { shortcutState } from './shortcuts.svelte.ts';
 
@@ -60,7 +60,7 @@
 		{#if user && onsignout}
 			<div class="account">
 				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
-				{#if session.role === 'owner'}<Choice label={t('shell.viewAs')} options={views} value={session.viewingAs ?? ''} onchange={(id) => void session.setViewAs(id as Role | '')} />{/if}
+				{#if session.role === 'owner'}<Select label={t('shell.viewAs')} options={views} value={session.viewingAs ?? ''} onchange={(id) => void session.setViewAs(id as Role | '')} />{/if}
 				<p class="who"><span>{t('shell.language')}</span> <span>{t('shell.languageName')}</span></p>
 				<Button variant="quiet" block onclick={() => ((open = false), (shortcutState.help = true))}>{t('shell.help')}</Button>
 				<Button variant="quiet" block onclick={onsignout}>{t('shell.signOut')}</Button>
