@@ -7,5 +7,10 @@ import (
 	"hotelpms/api/internal/httpx"
 )
 
+type handler struct{ httpx.Deps }
+
 // Mount adds the meals routes, one h.mountX(mux) line for each area.
-func Mount(mux *http.ServeMux, d httpx.Deps) {}
+func Mount(mux *http.ServeMux, d httpx.Deps) {
+	h := &handler{d}
+	h.mountSettings(mux)
+}

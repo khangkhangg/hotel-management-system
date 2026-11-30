@@ -1,0 +1,15 @@
+{
+  "Generic": {
+    "slots": [
+      { "slot": "breakfast", "from": "06:30", "to": "10:00", "cutoffHours": null },
+      { "slot": "lunch", "from": "11:30", "to": "14:00", "cutoffHours": 3 },
+      { "slot": "dinner", "from": "18:00", "to": "21:30", "cutoffHours": 3 }
+    ],
+    "lateChargePercent": 100,
+    "marketDays": [],
+    "childrenBreakfast": true,
+    "deskAcceptsRequests": false,
+    "kitchenSeesCost": true,
+    "allergens": ["eggs", "gluten", "milk", "peanuts", "fish", "shellfish", "soy", "tree_nuts", "sesame"]
+  }
+}

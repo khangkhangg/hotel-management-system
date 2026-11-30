@@ -1,0 +1,135 @@
+<script lang="ts">
+	import { api, errorText } from '#lib/api.ts';
+	import { t } from '#lib/i18n.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+
+	type Slot = { slot: string; from: string; to: string; cutoffHours: number | null };
+	type Reply = { saved: boolean; values: { slots: Slot[]; marketDays: number[]; lateChargePercent: number } };
+
+	let { open = $bindable(false) }: { open?: boolean } = $props();
+
+	// Monday first, numbered as the server does, with Sunday 0.
+	const week = [1, 2, 3, 4, 5, 6, 0];
+
+	let loaded = $state(false);
+	let message = $state('');
+	let saved = $state(true);
+	let saving = $state(false);
+	let slots = $state<(Omit<Slot, 'cutoffHours'> & { cutoff: string })[]>([]);
+	let days = $state<boolean[]>([]);
+	let charge = $state('');
+	let before = $state('');
+
+	const form = () => JSON.stringify([slots, days, charge]);
+	const dirty = $derived(loaded && form() !== before);
+
+	async function load() {
+		try {
+			message = '';
+			const r = await api.get<Reply>('/api/meals/settings');
+			saved = r.saved;
+			slots = r.values.slots.map(({ cutoffHours, ...s }) => ({ ...s, cutoff: String(cutoffHours ?? '') }));
+			days = week.map((d) => r.values.marketDays.includes(d));
+			charge = String(r.values.lateChargePercent);
+			before = form();
+			loaded = true;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+	$effect(() => {
+		if (open) {
+			loaded = false;
+			load();
+		}
+	});
+
+	const closing = (current: string) =>
+		[...new Set(['3', '', current])].map((id) => ({ id, label: id === '' ? t('meals.times.midnight') : t('meals.times.hours', { n: id }) }));
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		saving = true;
+		message = '';
+		try {
+			await api.put('/api/meals/settings', {
+				slots: slots.map(({ cutoff, ...s }) => ({ ...s, cutoffHours: cutoff === '' ? null : Number(cutoff) })),
+				marketDays: week.filter((_, i) => days[i]),
+				lateChargePercent: Number(charge)
+			});
+			open = false;
+		} catch (e) {
+			message = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+</script>
+
+<SidePanel title={t('meals.times.title')} bind:open {dirty}>
+	{#snippet meta()}
+		{t('meals.times.note')}
+		{#if loaded && !saved}<StatusBadge tone="warning">{t('meals.times.unsaved')}</StatusBadge>{/if}
+	{/snippet}
+	<LoadState {loaded} {message} what={t('meals.times.title')} onretry={load} />
+	{#if loaded}
+		<form id="meal-times" class="stack" onsubmit={save}>
+			{#each slots as s (s.slot)}
+				<fieldset>
+					<legend>{t(`meals.slot.${s.slot}`)}</legend>
+					<div class="row">
+						<Field type="time" label={t('meals.times.from')} bind:value={s.from} />
+						<Field type="time" label={t('meals.times.to')} bind:value={s.to} />
+						<Select label={t('meals.times.closes')} options={closing(s.cutoff)} bind:value={s.cutoff} />
+					</div>
+				</fieldset>
+			{/each}
+			<fieldset>
+				<legend>{t('meals.times.marketDays')}</legend>
+				<div class="days">
+					{#each week as day, i (day)}<Checkbox label={t(`meals.day.${day}`)} bind:checked={days[i]} />{/each}
+				</div>
+			</fieldset>
+			<Field label={t('meals.times.charge')} inputmode="numeric" bind:value={charge} />
+		</form>
+	{/if}
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="meal-times" disabled={!loaded || saving}>{t('meals.times.save')}</Button>
+	{/snippet}
+</SidePanel>
+
+<style>
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-inline-size: 0;
+	}
+	legend {
+		padding: 0;
+		margin-block-end: var(--gap-related);
+		font: var(--font-body-strong);
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-section);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		gap: var(--gap-related);
+	}
+	.days {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--gap-group);
+	}
+</style>

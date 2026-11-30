@@ -72,6 +72,9 @@ var matrix = []route{
 	{"GET", "/api/price-limits", []access.Permission{access.RatesEdit}},
 	{"GET", "/api/competitor-rates?from=2026-11-01&to=2026-11-30", []access.Permission{access.RatesEdit}},
 	{"GET", "/api/overbooking-hints", []access.Permission{access.RatesEdit}},
+	// meals
+	{"GET", "/api/meals/settings", []access.Permission{access.MealsSetup}},
+	{"PUT", "/api/meals/settings", []access.Permission{access.MealsSetup}},
 	// channels
 	{"GET", "/api/channel", []access.Permission{access.ChannelsManage}},
 	{"POST", "/api/channel/sync", []access.Permission{access.ChannelsManage}},
