@@ -24,6 +24,7 @@
 	import HousekeepingToday from '#lib/today/HousekeepingToday.svelte';
 	import OwnerToday from '#lib/today/OwnerToday.svelte';
 	import ManagerShift from '#lib/today/ManagerShift.svelte';
+	import GuestReplyPanel from '#lib/today/GuestReplyPanel.svelte';
 	import RevenueToday from '#lib/today/RevenueToday.svelte';
 	import RefundsWaiting from '#lib/today/RefundsWaiting.svelte';
 	import { deskChores } from '#lib/today/manager.ts';
@@ -38,6 +39,7 @@
 	let message = $state('');
 	let newOpen = $state(false);
 	let refundsReady = $state(false);
+	let replyTo = $state<{ id: string; guest: string } | null>(null);
 	let attentionReady = $state(false);
 
 	let late = $state(new Set<string>());
@@ -98,7 +100,7 @@
 	};
 	const buttonText = (n: NeedRow) => (n.open === 'assign' ? t('panel.assign') : n.open === 'checkin' ? t('panel.checkIn') : n.open === 'money' ? t('today.settle') : t('today.reply'));
 	function go(n: NeedRow) {
-		if (n.open === 'reply') goto(`/inbox?reservation=${encodeURIComponent(n.reservationId)}`);
+		if (n.open === 'reply') replyTo = { id: n.reservationId, guest: n.guest };
 		else open(n.reservationId, n.open === 'money' ? 'money' : undefined);
 	}
 
@@ -251,6 +253,7 @@
 {/if}
 
 <ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={load} />
+{#if replyTo}<GuestReplyPanel reservationId={replyTo.id} guest={replyTo.guest} onclose={() => (replyTo = null)} onsent={load} />{/if}
 <BookingDialog bind:open={newOpen} from={today} onsaved={(id) => (load(), open(id))} />
 
 <style>

@@ -60,6 +60,27 @@ test('owner: a price change outside the safe range opens a panel with its reason
 	expect(JSON.parse(applied).changes[0]).toMatchObject({ ratePlanId: 'p9', price: 130000 });
 });
 
+test('desk: a waiting chat opens a message panel, the guest words are there and a reply is sent without leaving Today', async ({ page }) => {
+	await loginAs(page, 'lan@hotel.com');
+	const lastAt = new Date(Date.now() - 20 * 60000).toISOString();
+	await page.route('**/api/messages', (route) => route.fulfill({ json: [{ reservationId: 'r1', code: 'C1', guest: 'Jun Park', last: 'Can we check in early?', lastSender: 'guest', lastAt, unread: 1 }] }));
+	let thread = [{ sender: 'guest', body: 'Can we check in early?', createdAt: lastAt }];
+	await page.route('**/api/reservations/r1/messages', (route) => {
+		if (route.request().method() === 'GET') return route.fulfill({ json: thread });
+		thread = [...thread, { sender: 'staff', body: JSON.parse(route.request().postData()!).body, createdAt: new Date().toISOString() }];
+		return route.fulfill({ status: 201, json: {} });
+	});
+	await page.goto('/today');
+	await page.getByRole('row').filter({ hasText: 'Jun Park' }).getByRole('button', { name: /Reply/ }).click();
+	await expect(page).toHaveURL(/\/today/);
+	const panel = page.getByRole('dialog', { name: /Jun Park/ });
+	await expect(panel.getByText('Can we check in early?')).toBeVisible();
+	await panel.getByLabel('Your reply').fill('Yes, from 12:00.');
+	await panel.getByRole('button', { name: /^Send reply/ }).click();
+	await expect(panel.getByText('Yes, from 12:00.')).toBeVisible();
+	await expect(page).toHaveURL(/\/today/);
+});
+
 test('manager: a shift the system closed is a clock fix, one tap uses the last task and nothing moves alone', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
 	const fix = { shiftId: 's1', name: 'Tuan Nguyen', startedAt: '2026-11-23T05:00:00Z', endedAt: '2026-11-23T13:00:00Z', suggestedEnd: '2026-11-23T11:40:00Z' };
