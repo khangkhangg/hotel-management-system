@@ -103,6 +103,6 @@ func TestAnEarlyCheckOutTurnsTheDaysStayOverCleanIntoTheCheckOutClean(t *testing
 	f := newStayover(t)
 	f.sweepOn(t, "2026-11-30")
 	desk := f.w.Member(f.w.OrgA, &f.w.A1, "front_desk") // a week on, the first sign-in has expired
-	desk.Do("POST", "/api/reservations/"+f.res+"/check-out", &f.w.A1, "").Want(t, 204)
+	desk.Do("POST", "/api/reservations/"+f.res+"/check-out", &f.w.A1, `{"confirm":true}`).Want(t, 204)
 	f.wantTasks(t, "2026-11-30 checkout_clean todo")
 }
