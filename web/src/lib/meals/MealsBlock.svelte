@@ -3,9 +3,11 @@
 	import { addDays, formatDay, rangeDays, daysBetween } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
-	import { allergenText, type Dish, type Package, type Part } from '#lib/meals/dishes.ts';
+	import { allergenLabel, allergenText, type Dish, type Package, type Part } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import DietFields from '#lib/meals/DietFields.svelte';
+	import { dietAnswer, dietDraft, dietUnfinished, type Diet, type DietDraft } from '#lib/meals/diet.ts';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
@@ -20,7 +22,8 @@
 		date: string; slot: string; packageName: string; status: string; source: string; enteredBy: string; lateReason: string; amount: number;
 		dishes: { name: string; portions: number }[];
 	};
-	let meals = $state<{ from: string; to: string; orders: Order[] } | null>(null);
+	type Conflict = { person: number; date: string; slot: string; dishName: string; allergens: string[]; unrecorded: boolean };
+	let meals = $state<{ from: string; to: string; orders: Order[]; diet?: Diet[]; conflicts?: Conflict[]; allergens?: string[] } | null>(null);
 	let loadMessage = $state('');
 	async function load() {
 		loadMessage = '';
@@ -90,6 +93,38 @@
 		counts = Object.fromEntries(parts.map((p) => [p.dishId, p.isDefault ? String(guests) : '0']));
 	}
 
+	const answer = (d: Diet) => (d.status === 'allergens' ? d.allergens.map(allergenLabel).join(', ') : t(`meals.diet.${d.status}`));
+	const warning = (c: Conflict) =>
+		t(c.unrecorded ? 'meals.diet.unrecorded' : 'meals.diet.contains', { n: c.person, dish: c.dishName, list: c.allergens.map(allergenLabel).join(', '), when: `${formatDay(c.date)}, ${slotName(c.slot)}` });
+
+	let draft = $state<DietDraft[] | null>(null);
+	let dietMessage = $state('');
+
+	function editDiet() {
+		dietMessage = '';
+		draft = (meals?.diet ?? []).map((d) => dietDraft(d, meals?.allergens ?? []));
+	}
+
+	async function saveDiet(event: SubmitEvent) {
+		event.preventDefault();
+		dietMessage = '';
+		saving = true;
+		// Only the answers that changed are sent, so the others keep who confirmed them.
+		const people = (draft ?? [])
+			.map(dietAnswer)
+			.filter((p, i) => p.status !== meals?.diet?.[i].status || p.allergens.join() !== meals?.diet?.[i].allergens.join());
+		try {
+			await api.put(`/api/reservations/${id}/diet`, { people });
+			draft = null;
+			await load();
+			onchange?.();
+		} catch (e) {
+			dietMessage = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
@@ -131,6 +166,23 @@
 				</li>
 			{/each}
 		</ul>
+		{#if meals.diet?.length}
+			<h4>{t('meals.diet.title')}</h4>
+			{#each meals.conflicts ?? [] as c, i (i)}<p class="error">{warning(c)}</p>{/each}
+			{#if draft}
+				<form onsubmit={saveDiet}>
+					<DietFields people={draft} allergens={meals.allergens ?? []} />
+					{#if dietMessage}<p class="error" role="alert">{dietMessage}</p>{/if}
+					<div class="actions">
+						<Button variant="quiet" onclick={() => (draft = null)}>{t('common.cancel')}</Button>
+						<Button type="submit" disabled={saving || dietUnfinished(draft)}>{t('meals.diet.save')}</Button>
+					</div>
+				</form>
+			{:else}
+				{#each meals.diet as d (d.person)}<p>{t('meals.diet.line', { n: d.person, answer: answer(d) })}</p>{/each}
+				{#if canAdd}<div><Button variant="secondary" onclick={editDiet}>{t('meals.diet.edit')}</Button></div>{/if}
+			{/if}
+		{/if}
 		{#if adding}
 			<form onsubmit={save}>
 				<Select label={t('meals.order.date')} options={dates.map((d) => ({ id: d, label: formatDay(d) }))} bind:value={date} />
@@ -196,6 +248,10 @@
 		justify-content: flex-end;
 		align-content: flex-start;
 		gap: var(--gap-related);
+	}
+	h4 {
+		margin: 0;
+		font: var(--font-body-strong);
 	}
 	p {
 		margin: 0;

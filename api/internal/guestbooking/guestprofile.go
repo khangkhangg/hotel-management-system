@@ -61,6 +61,9 @@ func (h *handler) forgetGuest(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `delete from guest_merge where kept_id = $1`, id); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(r.Context(), `delete from reservation_diet where reservation_id in (select id from reservation where guest_id = $1)`, id); err != nil {
+			return err
+		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "guest.forgotten", TargetType: "guest", TargetID: id, TargetLabel: "Former guest"})
 	})
 	finishGuestWrite(w, err)

@@ -301,6 +301,9 @@ func (h *handler) listOrders(w http.ResponseWriter, r *http.Request) {
 		From   string     `json:"from"`
 		To     string     `json:"to"`
 		Orders []orderOut `json:"orders"`
+		Diet      []dietOut  `json:"diet"`
+		Conflicts []Conflict `json:"conflicts"`
+		Allergens []string   `json:"allergens"`
 	}
 	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
 		ctx := r.Context()
@@ -322,7 +325,17 @@ func (h *handler) listOrders(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		res.Orders, err = pgx.CollectRows(rows, pgx.RowToStructByPos[orderOut])
+		if res.Orders, err = pgx.CollectRows(rows, pgx.RowToStructByPos[orderOut]); err != nil {
+			return err
+		}
+		if res.Diet, err = dietOf(ctx, tx, id); err != nil {
+			return err
+		}
+		if res.Conflicts, err = Conflicts(ctx, tx, id); err != nil {
+			return err
+		}
+		rules, err := Settings(ctx, tx, a.PropertyID)
+		res.Allergens = rules.Allergens
 		return err
 	}, func() { httpx.JSON(w, http.StatusOK, res) })
 }

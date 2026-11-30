@@ -10,6 +10,7 @@ import (
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/invoices"
 	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/rooms"
@@ -23,9 +24,9 @@ type orderHotel struct {
 	stay, brekky, eggs, pho string
 }
 
-func newOrderHotel(t *testing.T) *orderHotel {
+func newOrderHotel(t *testing.T, more ...httpx.Mount) *orderHotel {
 	t.Helper()
-	w := testkit.New(t, meals.Mount, rooms.Mount, booking.Mount, folio.MountWith(nil), invoices.MountWith(invoices.Manual{}))
+	w := testkit.New(t, append(more, meals.Mount, rooms.Mount, booking.Mount, folio.MountWith(nil), invoices.MountWith(invoices.Manual{}))...)
 	h := &orderHotel{w: w, owner: w.Member(w.OrgA, nil, "owner"), desk: w.Member(w.OrgA, &w.A1, "front_desk")}
 	kind := decode[made](t, h.owner.Do("POST", "/api/room-types", &w.A1, `{"name":"Deluxe","baseGuests":2,"maxGuests":3}`).Want(t, 201)).ID
 	h.owner.Do("POST", "/api/rooms", &w.A1, fmt.Sprintf(`{"roomTypeId":%q,"number":"305","floor":3}`, kind)).Want(t, 201)
