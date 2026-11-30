@@ -172,3 +172,118 @@ All of these are KEEP.
 3. "Included counts need no sync." Live counts are fine for future days, but closed days need a saved copy.
 4. "Hiding old food extras avoids undated sales." It also stops sales that work today.
 5. "A cook role protects privacy." A restricted view does too, with less database change.
+
+## Round 2
+
+Written 2026-11-30 against version 3 of `proposal.md`, `facts.md` and `board-list.md`. I ran no app and no tests. Line numbers are lines of `proposal.md` unless another file is named.
+
+The approval rules do not control spending, and an unanswered request can leave breakfast without ingredients. I found no wrong total in `facts.md`.
+
+### Blockers
+
+#### O20. Cooking can stop while a request waits
+- Line 238 says "Buy now" lines may be bought and the rest wait. "Buy now" covers 1 day, and the next market is Thursday.
+- In `facts.md` the shelf has 10 eggs, and 1 December uses all 10. The eggs for 2 December and the chicken for Wednesday lunch are "Wait" lines.
+- If Linh does not answer, no rule says the 1 day window moves forward tomorrow. Line 271 does not say when a list covering many meals expires.
+- A large order approved after Thursday has no market day before Friday dinner. The kitchen does not see it while it waits.
+- Alternative: "Buy now" covers everything needed before the next market day after today, recalculated daily. Requests show a "decide by" time, and the cook sees waiting orders.
+- Verdict: CHANGE.
+
+#### O21. The budget and thresholds are easy to get around
+- Over budget, "Buy now" lines are still allowed every day (line 238), so the month can overrun with no approval.
+- The cook picks the range (line 126), so 1 large list can become 2 small ones under the amount limit. An order of 24 sets can become 12 and 12, under the 20 portion limit.
+- On 30 November, "Wait" lines worth 45.00 can be bought on 1 December from a new budget of 1,000.00.
+- Kitchen and manager edit unit costs and recipe amounts (line 116), so a price under the 40% floor can be made to pass.
+- No check is stated for a purchase never sent for approval. The 10% flag compares with an "approved total" only.
+- Line 234 leaves money thresholds empty, without saying whether empty means no approval or always.
+- Alternative: add up purchases per day and orders per date and room. Check every recorded purchase against the rules. Count the budget in the month the meals are served. Recheck margins when a cost changes, and tell the owner. State that empty means off, and show it.
+- Verdict: CHANGE.
+
+#### O22. Nobody covers an absent approver
+- Line 150 says nobody approves their own request, and line 245 lets the owner move rules between owner and manager.
+- No rule names a stand-in, a time limit or a message outside the app. A large order entered by Daniel has no stated approver.
+- A hotel where one person is owner and manager is not described.
+- Alternative: the owner names 1 stand-in, unanswered requests pass to that person after a set time, and approvers get an email. The owner approves the manager's own requests.
+- Verdict: CHANGE.
+
+#### O23. The margin can look better than it is
+- Line 158 uses "recipe cost of served portions". Meals that were never closed have sales and no cost, so margin rises when staff skip the close.
+- Walk-ins have a cost, no sale and no dish. Leftovers and trim are outside the margin.
+- Board B12 records brisket at 14.00 against 11.00. No rule updates the ingredient cost, so later margins can stay at 11.00.
+- Alternative: show "12 of 90 meals not closed" above the margin and count booked portions for them. Add walk-in and leftover cost as lines. Offer "use this price" when a purchase is recorded.
+- Verdict: CHANGE.
+
+#### O24. Prefilled closing records plans as facts
+- Line 43 gives a normal close as 2 taps, "Close meal, Confirm", with served numbers prefilled. My round 1 advice to prefill caused this.
+- A busy cook confirms booked numbers, and release 3 learns a 100% show-up rate.
+- Line 251 divides "included portions served" by included booked. If 1 served number per dish mixes included and ordered portions, that figure does not exist.
+- Alternative: leave served blank with a "same as booked" button, mark closes that used it, and keep those out of the rate. Compute the rate on included and ordered together.
+- Verdict: CHANGE.
+
+### Major
+
+#### O25. Items such as flowers are never bought
+- `facts.md` costs 8.00 of flowers in the anniversary dinner, and the buy list has no flowers line. The package editor allows "other item with its cost", but the buy list totals ingredients only.
+- Tonight's 19:00 dinner in room 202 can arrive with no flowers.
+- Alternative: other items appear on the buy list by date, or go to the staff owner as a task.
+- Verdict: CHANGE.
+
+#### O26. The shared kitchen account hides who spent money
+- Line 283 gives the kitchen 1 account on a shared device, so purchases, closes and price changes cannot name Hoa.
+- The cook types shelf stock, quantity and price, and the receipt photo is not stated as required.
+- Line 274 says the second person "sees who already did it", which shows the same account for both.
+- Alternative: record purchases and closes with a name and the existing PIN check. Require a receipt photo or a reason.
+- Verdict: CHANGE.
+
+#### O27. Dietary labels can show names to the kitchen
+- The role table keeps names from the kitchen. `facts.md` labels needs as "Ines: gluten" in the breakfast table.
+- Boards built from that table would copy names onto a shared tablet and paper. With no label at all, staff cannot tell which of 2 guests has the allergy.
+- Alternative: label people "205, guest 2" on kitchen screens and print. Keep names on front desk screens.
+- Verdict: CHANGE.
+
+#### O28. Daily work is undercounted
+- Line 44 gives the weekly buy as 3 taps. The sample list has 15 ingredients, each with shelf stock to check and a price to record.
+- Someone must also ask each guest about allergies, close 3 meals and answer requests. After the budget is spent, purchases keep going to the owner.
+- Alternative: shelf stock is optional with 0 as default, recording takes 1 receipt total, and the owner can approve a top-up for the rest of the month.
+- Verdict: CHANGE.
+
+#### O29. Other waiting states have no outcome
+- Line 241 keeps the full price on the bill while a discount waits, so a guest can check out and pay it before the answer.
+- Line 240 leaves a large order "requested". Nothing says what the guest or desk is told on rejection or expiry.
+- Alternative: check-out lists waiting meal discounts, and rejected or expired orders go to "Needs you".
+- Verdict: CHANGE.
+
+#### O30. Boards are missing or in the wrong release
+Release 1 has no board for these:
+
+1. Selling a room offer at the desk (line 56).
+2. Resolving an allergy conflict, with confirm and replace dish.
+3. No-show review and the reversing line.
+4. The cook's view of a rejected or expired request.
+5. Booked portions by date range.
+
+- Release 1 also has no board for the Today meals line and occasion reminder, or the housekeeping setup note.
+- Release 2 has no staff board to accept or decline guest requests, or to override a sold-out limit.
+- B9 shows offline in release 1, but line 68 puts the offline cook view in release 2. Move B9 to release 2.
+- C4, the approvals log, is release 2 while approvals are release 1. Move C4 to release 1.
+- C6 repeats C5 at desktop width, so it is the 1 surplus board.
+- Verdict: CHANGE.
+
+### Facts arithmetic
+
+I recalculated these and found no wrong total.
+
+| Checked | Result |
+| --- | --- |
+| 5 dish costs and offer margins | Correct |
+| Breakfast 7, 5 and 2 portions, 14 total, 22.64 | Correct |
+| 50 portions, buy list 106.00, 61.00, 45.00 and packs | Correct |
+| Over budget by 36.00, large order 432.00 and 107.04 | Correct |
+| Report 2,630.00, 565.58, 2,064.42, 804.78, 125.22 | Correct |
+| 35 boards (10, 15, 10) | Correct |
+
+2 statements need fixing, although no sum is wrong. `facts.md` says the report shows "First month", while line 156 compares with last month. "Served 11" on 30 November does not say whether the 1 walk-in is inside it.
+
+### What version 3 got right
+
+KEEP dishes per meal plan, "not asked" per person, "not recorded" closes, reversing lines, and selling price and budget off kitchen screens. KEEP saved cost for past sales and the refusal to call the spend gap waste.
