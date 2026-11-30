@@ -407,7 +407,7 @@
 {/snippet}
 
 {#if loaded && rooms.length === 0}
-	<EmptyState title={t('rooms.emptyTitle')} text={t('rooms.empty')}>
+	<EmptyState title={t('rooms.emptyTitle')} text={t(canSetUp ? 'rooms.empty' : 'rooms.emptyReadOnly')}>
 		{#snippet action()}{#if canSetUp}<Button onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
 	</EmptyState>
 {:else if loaded && byPerson}

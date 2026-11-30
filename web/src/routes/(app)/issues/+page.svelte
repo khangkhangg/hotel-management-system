@@ -182,7 +182,7 @@ t			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button varia
 			{/if}
 		{/snippet}
 		{#snippet empty()}
-		<EmptyState title={t('issues.emptyTitle')} text={t('issues.empty')}>
+		<EmptyState title={t('issues.emptyTitle')} text={t(canWrite ? 'issues.empty' : 'issues.emptyReadOnly')}>
 			{#snippet action()}{#if canWrite}<Button disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
 		</EmptyState>
 	{/snippet}
