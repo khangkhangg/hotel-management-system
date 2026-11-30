@@ -226,7 +226,10 @@ func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		if err != nil {
 			return err
 		}
-		if err := step(booking.CheckOut, id); err != nil {
+		if err := step(func(ctx context.Context, tx pgx.Tx, org, property, id uuid.UUID, now time.Time) error {
+			_, _, err := booking.CheckOut(ctx, tx, org, property, id, booking.Leaving{}, now)
+			return err
+		}, id); err != nil {
 			return err
 		}
 		left, leftPay = append(left, id), append(leftPay, p)
