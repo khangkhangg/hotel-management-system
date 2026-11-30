@@ -195,6 +195,18 @@ func (h *handler) putTariff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		// A new price changes a sent bill when it starts by that bill's reading and after the price it used.
+		var billed bool
+		if err := tx.QueryRow(r.Context(), `select exists (select 1 from folio_line l join meter_reading x on x.id = l.meter_reading_id join meter m on m.id = x.meter_id
+			join room rm on rm.id = m.room_id left join billing_period p on p.id = l.billing_period_id
+			where rm.property_id = $1 and m.kind = $2 and x.read_on >= $3::date and p.status is distinct from 'draft'
+			and not exists (select 1 from tariff t where t.property_id = $1 and t.meter_kind = $2 and t.effective_from > $3::date and t.effective_from <= x.read_on))`,
+			a.PropertyID, in.Kind, in.From).Scan(&billed); err != nil {
+			return err
+		}
+		if billed {
+			return refusal{http.StatusConflict, "billed", "A bill the guest has used the price for that day. Pick a later day."}
+		}
 		if _, err := tx.Exec(r.Context(), `insert into tariff (id, organization_id, property_id, meter_kind, effective_from, price_milli) values ($1, $2, $3, $4, $5, $6)`,
 			ids.New(), a.OrgID, a.PropertyID, in.Kind, in.From, in.PriceMilli); err != nil {
 			return err
@@ -356,6 +368,14 @@ func (h *handler) record(w http.ResponseWriter, r *http.Request) {
 		case lower:
 			return refusal{http.StatusConflict, "lower_reading", "Lower than " + previous + ". Check the meter, or ask the manager if it was replaced."}
 		}
+		var billed bool
+		if err := tx.QueryRow(ctx, `select exists (select 1 from meter_reading x join folio_line l on l.meter_reading_id = x.id
+			left join billing_period p on p.id = l.billing_period_id where x.meter_id = $1 and x.read_on = $2 and p.status is distinct from 'draft')`, meter, today).Scan(&billed); err != nil {
+			return err
+		}
+		if billed {
+			return refusal{http.StatusConflict, "billed", "Today's reading is already on a bill the guest has. Record a new reading tomorrow."}
+		}
 		if _, err := tx.Exec(ctx, `insert into meter_reading (id, organization_id, meter_id, read_on, value, replaced, old_final, taken_by, taken_at)
 			values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (meter_id, read_on) do update
 			set value = excluded.value, replaced = excluded.replaced, old_final = excluded.old_final, taken_by = excluded.taken_by, taken_at = excluded.taken_at`,
@@ -366,6 +386,20 @@ func (h *handler) record(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, `update housekeeping_task t set status = 'done', done_at = $2 where t.room_id = $1 and t.kind = 'meter_read' and t.status <> 'done'
 			and not exists (select 1 from meter m where m.room_id = t.room_id and not exists (select 1 from meter_reading x where x.meter_id = m.id and x.read_on >= t.date))`, room, h.Clock()); err != nil {
 			return err
+		}
+		rows, err := tx.Query(ctx, `select p.id from billing_period p join reservation_room rr on rr.reservation_id = p.reservation_id
+			where rr.room_id = $1 and rr.active and p.status = 'draft'`, room)
+		if err != nil {
+			return err
+		}
+		drafts, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		if err != nil {
+			return err
+		}
+		for _, id := range drafts {
+			if _, err := PostMeterLines(ctx, tx, a.OrgID, id, h.Clock()); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "meter_reading.recorded", TargetType: "room", TargetID: room, TargetLabel: number, After: in})
 	})

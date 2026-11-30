@@ -26,6 +26,7 @@ import (
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/guestcare"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/notify"
 	"hotelpms/api/internal/password"
@@ -119,6 +120,7 @@ func main() {
 	go alerts.RunSweeper(ctx, pool, time.Minute)
 	go workitems.RunSweeper(ctx, pool, time.Minute)
 	go automation.RunSweeper(ctx, pool, time.Minute)
+	go longstay.RunSweeper(ctx, pool, time.Hour)
 	go guestbooking.RunSweeper(ctx, pool, time.Minute)
 	go guestcare.RunSweeper(ctx, pool, sender, cfg.BaseURL, 15*time.Minute)
 	go pricingengine.RunSweeper(ctx, pool, time.Hour)

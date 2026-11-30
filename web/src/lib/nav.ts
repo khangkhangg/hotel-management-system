@@ -96,6 +96,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox', 
 	],
 	'/money': [
 		tab('payments', 'Payments', '/money/payments', ['owner', 'manager', 'front_desk']),
+		tab('statements', 'Statements', '/money/statements', ['owner', 'manager', 'front_desk']),
 		tab('end-of-day', 'End of day', '/money/end-of-day', ['owner', 'manager', 'front_desk']),
 		tab('invoices', 'Invoices', '/money/invoices', ['owner', 'manager', 'front_desk']),
 		tab('payouts', 'Payouts', '/money/payouts', om),
@@ -130,9 +131,9 @@ const homeOf = (path: string) => Object.keys(alsoOn).find((s) => alsoOn[s as key
 const screenOf = (path: string) => (Object.keys(tabs) as (keyof typeof tabs)[]).find((s) => [s, ...(alsoOn[s] ?? [])].some((p) => matches(p, path)));
 
 /** The tabs a role sees on the screen that holds this path, or none when the screen has no tabs. */
-export function tabsFor(role: Role, path: string): Tab[] {
+export function tabsFor(role: Role, path: string, longStay = false): Tab[] {
 	const screen = screenOf(path);
-	return screen ? tabs[screen].filter((t) => t.roles.includes(role)) : [];
+	return screen ? tabs[screen].filter((t) => t.roles.includes(role) && (t.id !== 'statements' || longStay)) : [];
 }
 
 /** The menu for a role, in order. At most 5 items, so it fits the phone's bottom bar. */

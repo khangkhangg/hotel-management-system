@@ -61,6 +61,8 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/reservations/{id}/deposit", one(http.MethodPost, h.takeDeposit, access.PaymentsTake))
 	mux.HandleFunc("/api/reservations/{id}/deposit/apply", one(http.MethodPost, h.applyDeposit, access.RefundsApprove))
 	mux.HandleFunc("/api/reservations/{id}/deposit/refund", one(http.MethodPost, h.refundDeposit, access.RefundsRequest))
+	mux.HandleFunc("/api/statements", one(http.MethodGet, h.statements, access.PaymentsTake))
+	mux.HandleFunc("/api/billing-periods/{id}/statement", one(http.MethodPost, h.issueBill, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/payments", one(http.MethodPost, h.addPayment, access.PaymentsTake))
 	mux.HandleFunc("/api/payments/{id}/refunds", one(http.MethodPost, h.refund, access.RefundsRequest))

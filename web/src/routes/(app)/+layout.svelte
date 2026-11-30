@@ -41,7 +41,7 @@
 	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
 	const noAccess = $derived({ screen: screenName(path) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
-	const tabset = $derived(role ? tabsFor(role, path) : []);
+	const tabset = $derived(role ? tabsFor(role, path, session.longStay) : []);
 	const denied = $derived(ready && role !== null && !allowed(role, path) && path !== '/');
 
 	let loadCode = $state('');

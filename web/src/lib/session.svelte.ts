@@ -7,7 +7,7 @@ export type Me = {
 	memberships: { propertyId: string; propertyName: string; role: Role }[];
 	viewAs: string;
 };
-export type Property = { id: string; name: string; currency: string; today: string; timeZone: string };
+export type Property = { id: string; name: string; currency: string; today: string; timeZone: string; longStay?: boolean };
 
 const remembered = (key: string): string | null => {
 	try {
@@ -53,6 +53,11 @@ class SessionStore {
 	/** The active property's IANA time zone, for the bar clock. Empty until the properties load. */
 	get timeZone(): string {
 		return this.properties.find((p) => p.id === this.activeProperty)?.timeZone ?? '';
+	}
+
+	/** The active property sells a long stay plan. */
+	get longStay(): boolean {
+		return !!this.properties.find((p) => p.id === this.activeProperty)?.longStay;
 	}
 
 	get currency(): string {
