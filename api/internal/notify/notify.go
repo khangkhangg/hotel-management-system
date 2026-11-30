@@ -197,6 +197,19 @@ type Preferences struct {
 	EmailActionNeeded bool
 }
 
+// ForgetForCook removes what a cook was told in another job, because that text can name a guest.
+// A property's notifications stay while the person still has another job there. Call it after a membership changes.
+func ForgetForCook(ctx context.Context, tx pgx.Tx, orgID, user uuid.UUID) error {
+	if _, err := tx.Exec(ctx, `delete from notification n where n.organization_id = $1 and n.user_id = $2
+		and exists (select 1 from membership where organization_id = $1 and user_id = $2 and role = 'kitchen' and status = 'active')
+		and not exists (select 1 from membership m where m.organization_id = $1 and m.user_id = $2 and m.status = 'active'
+			and m.role <> 'kitchen' and (m.property_id is null or m.property_id = n.property_id))`, orgID, user); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `select pg_notify('notifications', $1)`, user.String())
+	return err
+}
+
 // preferencesOf returns a person's choices, or the defaults (urgent by email, nothing else) when they made none.
 func preferencesOf(ctx context.Context, tx pgx.Tx, user uuid.UUID) (Preferences, error) {
 	p := Preferences{EmailUrgent: true}

@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/notify"
 	"hotelpms/api/internal/otp"
 	"hotelpms/api/internal/password"
 	"hotelpms/api/internal/session"
@@ -254,6 +255,9 @@ func (h *handler) acceptInvite(w http.ResponseWriter, r *http.Request) {
 			if err := tenant.AddMembership(ctx, tx, inv.Org, user.ID, inv.Property, inv.Role); err != nil {
 				return err
 			}
+		}
+		if err := notify.ForgetForCook(ctx, tx, inv.Org, user.ID); err != nil {
+			return err
 		}
 		if _, err = tx.Exec(ctx, `update invite set accepted_at = $2 where id = $1`, inv.ID, now); err != nil {
 			return err
