@@ -7,6 +7,8 @@
 	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
+	import Bills from '#lib/guest/Bills.svelte';
+	import type { Bills as LongBills } from '#lib/guest/monthly.ts';
 	import CheckInOnline from '#lib/guest/CheckInOnline.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -30,7 +32,7 @@
 		hotel: string;
 		room: string;
 		email: string;
-		source: string;
+		source: string; long?: boolean; holdEnded?: boolean;
 		address: string;
 	};
 
@@ -47,6 +49,7 @@
 	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
 
 	let view = $state<View | null>(null);
+	let bills = $state<LongBills | null>(null);
 	let invalid = $state(false);
 	let offline = $state(false);
 	let legal = $state<{ name: string; taxCode: string; address: string; phone: string; email: string } | null>(null);
@@ -66,7 +69,10 @@
 	const load = () =>
 		api
 			.get<View>(`/api/manage/${token}`)
-			.then((v) => (view = v))
+			.then(async (v) => {
+				bills = v.long ? await api.get<LongBills>(`/api/manage/${token}/bills`) : null;
+				view = v;
+			})
 			.catch((e) => {
 				if (e instanceof TypeError) offline = true;
 				else invalid = true;
@@ -183,15 +189,20 @@
 			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
 			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
-			<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>
-			{#if view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
+			{#if !view.long}<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>{/if}
+			{#if view.holdEnded}
+				<p role="status">{t('monthly.holdEnded')}</p>
+				<div><Button variant="secondary" href={`/book/${slug}`}>{t('monthly.bookAgain')}</Button></div>
+			{/if}
+			{#if bills}<Bills token={token!} {locale} {t} data={bills} onchange={load} />{/if}
+			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
 			<div class="row">
 				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
 				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
 			</div>
 			{#if confirming}
 				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
-					<p>{#if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
+					<p>{#if bills?.cancel}{t(bills.cancel.owe ? 'monthly.cancelOwe' : 'monthly.cancelKeep', { keep: money(bills.cancel.keep), back: money(bills.cancel.back), owe: money(bills.cancel.owe) })}{:else if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
 					{#snippet actions()}
 						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
 						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
@@ -200,7 +211,7 @@
 			{/if}
 			{#if view.cancellable}
 				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
-			{#if extras.length}
+			{#if extras.length && !view.long}
 				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
 				{#if panel === 'extras'}
 					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>

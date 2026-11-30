@@ -3745,5 +3745,9 @@
 	"meters.shown": "{value} {unit} on {day}",
 	"meters.missing": "Reading missing",
 	"meters.ask": "Ask housekeeping to read",
-	"meters.asked": "Asked. Housekeeping has it on Rooms."
+	"meters.asked": "Asked. Housekeeping has it on Rooms.",
+	"longStay.field.onlineBooking": "Online booking of long stays",
+	"longStay.choice.false": "Off",
+	"longStay.choice.true": "On",
+	"statements.guestSent": "Guest says it was sent on {date}."
 }

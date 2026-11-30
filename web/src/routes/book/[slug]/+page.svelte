@@ -12,6 +12,8 @@
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import MonthlyLedger from '#lib/guest/MonthlyLedger.svelte';
+	import type { Monthly } from '#lib/guest/monthly.ts';
 
 	type Info = {
 		name: string;
@@ -21,13 +23,14 @@
 		legal: { name: string; taxCode: string; address: string; phone: string; email: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
 		payments: string[];
 		roomTypes: { id: string; name: string; baseGuests: number; maxGuests: number; sizeM2: number; beds: string; amenities: string[] }[];
-		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number }[];
+		ratePlans: { id: string; roomTypeId: string; name: string; freeCancelUntilDays: number; lateCancelPenalty: string; lateCancelPercent: number; monthly?: boolean }[];
+		longStay?: { minNights: number; maxNights: number };
 		extras: { id: string; name: string; unit: string; price: number }[];
 		checkIn: string; directSaving: number; sellerName: string; site: { color: string; logo: string; texts: Record<string, Record<string, string>>; auto: Record<string, string[]>; amenities: string[]; photos: { id: string; caption: string }[] };
 		reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 	};
-	type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[] };
-	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string };
+	type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[]; monthly?: Monthly };
+	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string; monthly?: Monthly };
 
 	const slug = page.params.slug ?? '';
 	const saved = (() => {
@@ -228,7 +231,12 @@
 		busy = false;
 	}
 
-	const allSoldOut = $derived(searched && !Object.values(quotes).some((q) => !q.soldOut));
+	// A long stay is billed by the month: its card replaces the nightly cards of the same room type.
+	const limits = $derived(info?.longStay && info.ratePlans.some((p) => p.monthly) ? info.longStay : undefined);
+	const monthlyTypes = $derived(new Set((info?.ratePlans ?? []).filter((p) => quotes[p.id]?.monthly).map((p) => p.roomTypeId)));
+	const nightlyOf = (typeId: string) => Math.min(...(info?.ratePlans ?? []).filter((p) => p.roomTypeId === typeId && !p.monthly && quotes[p.id]).map((p) => quotes[p.id].total));
+	const tooLong = $derived(!!limits && nights > limits.maxNights);
+	const allSoldOut = $derived(searched && !tooLong && !Object.values(quotes).some((q) => !q.soldOut));
 
 	async function joinWaitlist(event: SubmitEvent) {
 		event.preventDefault();
@@ -257,7 +265,7 @@
 		try {
 			made = await api.post<Made>(`/api/public/${slug}/bookings`, {
 				guest: { name, email, phone, locale },
-				paymentKind: kind,
+				paymentKind: current?.monthly ? 'bank_transfer' : kind,
 				key: bookingKey,
 				attribution: captureAttribution(),
 				...body(chosen.planId, chosen.typeId)
@@ -477,6 +485,11 @@
 				<Button type="submit" disabled={busy || nights < 1}>{t('guest.search')}</Button>
 			</form>
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			{#if searched && limits}
+				{#if tooLong}<p role="status">{t('monthly.tooLong', { count: limits.maxNights })} {[info.legal.phone, info.legal.email].filter(Boolean).join(' · ')}</p>
+				{:else if nights < limits.minNights}<p class="muted">{t('monthly.short', { count: limits.minNights })}</p>
+				{:else if nRooms > 1}<p role="status">{t('monthly.oneRoom')}</p>{/if}
+			{/if}
 			{#if info.roomTypes.length === 0}<p class="muted">{t('guest.empty')}</p>{/if}
 			{#if lastRoomGone || allSoldOut}<div class="row"><Button variant="secondary" onclick={nextDates}>{t('guest.nextDates')}</Button></div>{/if}
 				{#if allSoldOut}
@@ -497,21 +510,33 @@
 				{#each info.ratePlans as p (p.id)}
 					{@const rt = info.roomTypes.find((x) => x.id === p.roomTypeId)}
 					{@const q = quotes[p.id]}
-					{#if rt && q}
+					{#if rt && q && (q.monthly || !monthlyTypes.has(rt.id))}
 						<li class="card">
 							<div>
 								<h2>{rt.name} <span class="muted">{p.name}</span></h2>
 								<p class="muted">{t('guest.upTo', { count: rt.maxGuests })} · {t('guest.nights', { count: nights })}{#if q.rooms > 0 && !q.soldOut} · {t('guest.free', { free: q.free, total: q.rooms })}{/if}</p>
 								<p class="muted">{[rt.sizeM2 > 0 ? t('guest.size', { count: rt.sizeM2 }) : '', rt.beds, ...rt.amenities].filter(Boolean).join(' · ')}</p>
-								<p class="muted">{t(cancellationTerms(p).key, cancellationTerms(p).params)}</p>
+								{#if q.monthly}
+									<p class="muted">{t(`monthly.cancel.${q.monthly.lateCancelCost}`, { count: q.monthly.freeCancelDays })}</p>
+								{:else}
+									<p class="muted">{t(cancellationTerms(p).key, cancellationTerms(p).params)}</p>
+								{/if}
 							</div>
 							<div class="buy">
-								<p><strong>{money(q.total)}</strong> <span class="muted">{t('guest.withTaxes')}</span></p>
-							{#if info.directSaving > 0}<p class="muted">{t('guest.directSaving', { percent: info.directSaving })}</p>{/if}
+								{#if q.monthly}
+									{@const m = q.monthly}
+									<p><strong>{m.model === 'all_in' ? t('monthly.forNights', { amount: money(m.stayCost), count: nights }) : t('monthly.fromMonth', { amount: money(m.rent + m.extras.reduce((sum, x) => sum + x.price, 0)) })}</strong> <span class="muted">{t('guest.withTaxes')}</span></p>
+									{#if m.model === 'all_in' && nightlyOf(rt.id) > m.stayCost && nightlyOf(rt.id) < Infinity}<p class="muted">{t('monthly.saving', { saving: money(nightlyOf(rt.id) - m.stayCost), count: nights, amount: money(nightlyOf(rt.id)) })}</p>{/if}
+									<p>{t('monthly.todayLine', { amount: money(m.today), deposit: money(m.deposit) })}</p>
+								{:else}
+									<p><strong>{money(q.total)}</strong> <span class="muted">{t('guest.withTaxes')}</span></p>
+								{/if}
+							{#if info.directSaving > 0 && !q.monthly}<p class="muted">{t('guest.directSaving', { percent: info.directSaving })}</p>{/if}
 								{#if q.soldOut}
 									<p class="muted">{t('guest.soldOut')}</p>
 								{:else}
 									<Button
+											variant={q.monthly ? 'secondary' : 'primary'}
 										onclick={() => {
 											picked = [];
 											requoted = null;
@@ -532,12 +557,12 @@
 			{:else}
 				<p class="muted">{t('guest.holdLine')}</p>
 			{/if}
-			<div class="split">
+			<div class="split" class:monthly={current.monthly}>
 				<form id="guest-form" class="stack" onsubmit={book}>
 					<Field label={t('guest.name')} autocomplete="name" bind:value={name} />
 					<Field label={t('guest.email')} type="email" autocomplete="email" bind:value={email} />
 					<Field label={t('guest.phone')} type="tel" autocomplete="tel" bind:value={phone} />
-					{#if info?.extras.length}
+					{#if info?.extras.length && !current.monthly}
 						<fieldset class="pay">
 							<legend>{t('guest.extras')}</legend>
 							{#each info.extras as x (x.id)}
@@ -548,6 +573,7 @@
 							{/each}
 						</fieldset>
 					{/if}
+					{#if !current.monthly}
 					<fieldset class="pay">
 						<legend>{t('guest.payHow')}</legend>
 						{#each info.payments as k (k)}
@@ -557,19 +583,38 @@
 							</label>
 						{/each}
 					</fieldset>
+					{/if}
 					{#if error}<p class="error" role="alert">{error}</p>{/if}
-					<Button type="submit" disabled={busy || !name.trim() || !email.trim() || !kind}>{kind === 'card' ? t('guest.payNow') : t('guest.confirm')}</Button>
+					<div class="submit">
+						<Button type="submit" disabled={busy || !name.trim() || !email.trim() || (!kind && !current.monthly)}>{current.monthly ? t('monthly.confirm') : kind === 'card' ? t('guest.payNow') : t('guest.confirm')}</Button>
+					</div>
 				</form>
 				<aside class="card summary" aria-label={t('guest.yourStay')}>
 					<h2>{t('guest.yourStay')}</h2>
 					<p>{nRooms > 1 ? `${nRooms} × ` : ''}{typeName} · {from} → {to} · {t('guest.nights', { count: nights })}</p>
-					<ul class="plain">
+					{#if current.monthly}
+						<MonthlyLedger monthly={current.monthly} {locale} {money} {t} />
+					{:else}
+						<ul class="plain">
 						{#each current.lines as l, i (i)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
 					</ul>
 					<p class="total"><span>{t('guest.total')}</span><strong>{money(current.total)}</strong></p>
 					{#if info?.legal.vatPercent}{@const vat = vatForStay(current.total, from, to, info.legal.vatPercent, info.legal.vatPeriods)}<p class="muted">{vat.rates.length === 1 ? t('guest.vat', { rate: vat.rates[0], amount: money(vat.amount) }) : t('guest.vatMixed', { rates: vat.rates.map((r) => r + '%').join(' / '), amount: money(vat.amount) })}</p>{/if}
+					{/if}
 				</aside>
 			</div>
+			{#if current.monthly}
+				{@const m = current.monthly}
+				<div class="bar">
+					<details>
+						<summary>{t('monthly.bar', { amount: money(m.today), deposit: money(m.deposit) })}</summary>
+						<p>{t('monthly.today', { amount: money(m.today) })}</p>
+						<p>{t('monthly.later', { amount: money(m.stayCost - m.periods[0].amount) })}</p>
+						<p>{t('monthly.stayCost', { amount: money(m.stayCost) })}</p>
+					</details>
+					<Button type="submit" form="guest-form" disabled={busy || !name.trim() || !email.trim()}>{t('monthly.confirm')}</Button>
+				</div>
+			{/if}
 		{:else if step === 'done' && made}
 			<section class="card stack">
 				<h2>{t('guest.done.title', { state: t(`guest.done.${made.status}`) })}</h2>
@@ -601,8 +646,11 @@
 				{:else if made.card === 'failed'}
 					<div class="card stack" role="alert"><p>{t('guest.done.cardFailed')}</p><div class="row"><Button onclick={tryAgain} disabled={busy}>{t('guest.done.retry')}</Button><Button variant="secondary" onclick={bookAgain}>{t('guest.done.again')}</Button></div></div>
 				{/if}
-				{#if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
-				{#if made.holdUntil}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
+				{#if made.monthly}
+					<p><strong>{t('monthly.send', { amount: money(made.monthly.today), time: new Date(made.monthly.payBy ?? '').toLocaleString(locale) })}</strong></p>
+					<MonthlyLedger monthly={made.monthly} {locale} {money} {t} />
+				{:else if made.total !== undefined}<p><strong>{money(made.total)}</strong></p>{/if}
+				{#if made.holdUntil && !made.monthly}<p class="muted">{t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(locale) })}</p>{/if}
 				{#if made.status !== 'cancelled'}
 				<section class="stack" aria-label={t('guest.stay.title')}>
 					<h3>{t('guest.stay.title')}</h3>
@@ -620,7 +668,7 @@
 			{#if made.bankDetails}
 					<p>{t('guest.done.bank')}</p>
 					<ul class="plain">
-						{#each [...bankFields(made.bankDetails), { label: t('guest.done.reference'), value: made.code }] as f}
+						{#each [...bankFields(made.bankDetails), { label: t('guest.done.reference'), value: made.monthly?.reference ?? made.code }] as f}
 							<li class="row">
 								{#if f.label}<span class="muted">{f.label}</span>{/if}
 								<span>{f.value}</span>
@@ -636,6 +684,32 @@
 {/if}
 
 <style>
+	.bar {
+		display: none;
+	}
+	@media (max-width: 640px) {
+		.monthly aside {
+			order: -1;
+		}
+		.monthly .submit {
+			display: none;
+		}
+		.bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--gap-related);
+			position: sticky;
+			inset-block-end: 0;
+			padding: var(--space-3);
+			background: var(--color-surface);
+			border-block-start: var(--border-width) solid var(--color-border);
+		}
+		.bar summary {
+			min-block-size: var(--control-height);
+		}
+	}
 	.skip {
 		position: absolute;
 		inset-inline-start: var(--space-2);

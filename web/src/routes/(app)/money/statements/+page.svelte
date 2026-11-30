@@ -21,7 +21,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; lateFee?: number; waiver?: string; reference: string; lines: { description: string; amount: number }[] };
+	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; lateFee?: number; waiver?: string; reference: string; guestSentOn?: string; guestSentNote?: string; lines: { description: string; amount: number }[] };
 	type Data = { currency: string; rows: Bill[]; billed: { amount: number; count: number }; late: number; deposits: number | null; canWaive?: boolean };
 
 	let data = $state<Data>({ currency: 'USD', rows: [], billed: { amount: 0, count: 0 }, late: 0, deposits: null });
@@ -187,6 +187,7 @@
 				<tfoot><tr><th scope="row">{t('panel.total')}</th><td class="num">{money(chosen.total)}</td></tr></tfoot>
 			</table>
 			<p class="muted">{t('statements.dueRef', { due: formatDay(chosen.dueOn), reference: chosen.reference })}</p>
+			{#if chosen.guestSentOn}<p class="notice">{t('statements.guestSent', { date: formatDay(chosen.guestSentOn) })} {chosen.guestSentNote}</p>{/if}
 			{#if chosen.metersMissing}<p class="notice">{t(manager ? 'statements.missingManager' : 'statements.missingDesk')}</p>{/if}
 			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 		</div>

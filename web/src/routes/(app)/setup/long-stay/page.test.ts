@@ -9,7 +9,7 @@ const put = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', () => ({ api: { get, post, put }, errorText: (e: unknown) => String(e) }));
 
 const values = {
-	minNights: 28, maxNights: 365, noticeDays: 30, partPeriodPrice: 'per_30', billDaysBefore: 7,
+	onlineBooking: false, minNights: 28, maxNights: 365, noticeDays: 30, partPeriodPrice: 'per_30', billDaysBefore: 7,
 	freeCancelDays: 7, lateCancelCost: 'first_month', depositReturnDays: 7, depositCovers: 'Unpaid bills and damage', bankHoldDays: 3,
 	graceDays: 5, lateFeeFlat: 2500, lateFeePercent: 0, waiveRoles: ['owner'], readingRoles: ['housekeeping', 'manager', 'owner'],
 	depositUseRoles: ['front_desk', 'manager', 'owner'], depositDamageRoles: ['manager', 'owner']
@@ -92,4 +92,14 @@ test('who may use a deposit is set with the cancel and deposit rules', async () 
 	await fireEvent.click(within(damage).getByLabelText('Front desk'));
 	await fireEvent.click(within(panel).getByRole('button', { name: /^Save/ }));
 	expect(put).toHaveBeenCalledWith('/api/long-stay/rules', expect.objectContaining({ depositUseRoles: ['front_desk', 'manager', 'owner'], depositDamageRoles: ['front_desk', 'manager', 'owner'] }));
+});
+
+test('the owner turns on online booking of long stays', async () => {
+	as('owner');
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Edit Stay' }));
+	const panel = await screen.findByRole('dialog', { name: 'Stay' });
+	await fireEvent.change(within(panel).getByLabelText('Online booking of long stays'), { target: { value: 'true' } });
+	await fireEvent.click(within(panel).getByRole('button', { name: /^Save/ }));
+	expect(put).toHaveBeenCalledWith('/api/long-stay/rules', expect.objectContaining({ onlineBooking: true }));
 });
