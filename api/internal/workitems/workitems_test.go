@@ -77,6 +77,7 @@ func (h *hotel) refund(res uuid.UUID, amount int64, ago time.Duration) uuid.UUID
 }
 
 type itemJSON struct {
+	Detail  string    `json:"detail"`
 	Kind       string                 `json:"kind"`
 	ID         uuid.UUID              `json:"id"`
 	Subject    string                 `json:"subject"`
@@ -214,6 +215,9 @@ func TestNowRanksGroupsAndFlagsPastTarget(t *testing.T) {
 	mg := n.group("manager")
 	if len(mg) != 1 || mg[0].Kind != "refund" || mg[0].Money == nil || *mg[0].Money != 4100 {
 		t.Fatalf("manager group %+v", mg)
+	}
+	if mg[0].Detail != "Left early" {
+		t.Fatalf("a refund row carries the reason the desk gave, so the decision can be made on the row: %+v", mg[0])
 	}
 	if n.Roles["front_desk"] != 2 || n.Roles["manager"] != 1 {
 		t.Fatalf("roles %v", n.Roles)
