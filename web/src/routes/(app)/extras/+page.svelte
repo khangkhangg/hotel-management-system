@@ -243,7 +243,7 @@
 <svelte:head><title>{t('extras.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('extras.title')} note={summary || t('extras.note')}>
-	{#snippet primary()}{#if manager}<Button icon="plus" onclick={() => openExtra(null)}>{t('extras.add')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if manager}<Button icon="plus" disabled={!loaded} onclick={() => openExtra(null)}>{t('extras.add')}</Button>{/if}{/snippet}
 </PageHeader>
 
 <LoadState {loaded} {message} what={t('extras.title')} onretry={load} />
