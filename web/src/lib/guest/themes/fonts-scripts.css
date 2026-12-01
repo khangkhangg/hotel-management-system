@@ -1,0 +1,25 @@
+/* The scripts the theme faces do not cover. Each file has a unicode-range, so only the guest's script downloads. */
+@import '@fontsource/noto-naskh-arabic/arabic-400.css';
+@import '@fontsource/noto-naskh-arabic/arabic-700.css';
+@import '@fontsource/noto-sans-arabic/arabic-400.css';
+@import '@fontsource/noto-sans-arabic/arabic-700.css';
+@import '@fontsource/noto-nastaliq-urdu/arabic-400.css';
+@import '@fontsource/noto-serif-devanagari/devanagari-400.css';
+@import '@fontsource/noto-serif-devanagari/devanagari-700.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-400.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-700.css';
+@import '@fontsource/noto-serif-bengali/bengali-400.css';
+@import '@fontsource/noto-serif-bengali/bengali-700.css';
+@import '@fontsource/noto-sans-bengali/bengali-400.css';
+@import '@fontsource/noto-sans-bengali/bengali-700.css';
+
+:root[data-theme]:lang(ur) body * {
+	line-height: 2 !important;
+}
+:root[data-theme]:is(:lang(ar), :lang(hi), :lang(bn)) body * {
+	letter-spacing: normal !important;
+	font-stretch: normal !important;
+}
+:root[data-theme]:lang(zh-Hans) body * {
+	font-family: system-ui, sans-serif !important;
+}
