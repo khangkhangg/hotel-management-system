@@ -578,7 +578,7 @@
 								<h2>{offer.name}</h2>
 								<p class="muted">{rt.name}, {p.name}</p>
 								{#if offer.description}<p>{offer.description}</p>{/if}
-								<ul>
+								<ul class="meals">
 									{#each offer.meals as m (m.packageId + m.date)}
 										<li>
 											{mealWhen(m, locale, t)}
@@ -612,6 +612,7 @@
 					<Field label={t('guest.phone')} type="tel" autocomplete="tel" bind:value={phone} />
 					{#if chosen?.offer}
 						<OfferChoices offer={chosen.offer} persons={(split?.[0]?.adults ?? 1) + (split?.[0]?.children ?? 0)} {locale} {t} bind:picked={dishPicks} bind:answers bind:consent />
+						<p class="total"><span>{t('guest.total')} <span class="muted">{t('guest.withTaxes')}</span></span><strong>{money(current.total)}</strong></p>
 						{#if terms}<p class="muted">{t(terms.key, terms.params)}</p>{/if}
 					{/if}
 					{#if info?.extras.length && !current.monthly}
@@ -892,6 +893,11 @@
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
 		align-items: end;
 		gap: var(--gap-related);
+	}
+	.meals {
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	.rooms,
 	.plain {
