@@ -88,7 +88,7 @@ func dayNumbers(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to tim
 		}
 		return rows.Err()
 	}
-	if err := get(`select n.date, count(*), coalesce(sum(n.price), 0)
+	if err := get(`select n.date, count(*) filter (where `+booking.SoldOnce+`), coalesce(sum(n.price), 0)
 		from reservation_night n join reservation_room rr on rr.id = n.reservation_room_id join reservation r on r.id = rr.reservation_id
 		where r.property_id = $1 and rr.active and r.status not in ('cancelled', 'no_show') and n.date >= $2 and n.date < $3 group by n.date`,
 		func(_ string, n *Numbers, sold, rev int64) { n.Sold = int(sold); n.Rooms = rev }); err != nil {
