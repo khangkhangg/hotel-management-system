@@ -1,0 +1,149 @@
+# Hotel PMS
+
+Hotel PMS is a property management system for hotels. Staff run bookings, rooms, money and guest requests in it, and guests book rooms on the hotel's own booking page.
+
+## What it does
+
+- Front desk work includes a per-role Today list, a calendar with drag to book and move, group bookings, a stay panel, guest records and an inbox for messages and reviews.
+- Rooms and staff screens cover housekeeping (with offline support on phones), issues, lost and found, shifts, schedules, time off and a staff kiosk at the desk.
+- Prices include rate plans, promo codes, yield rules, price suggestions, forecasts and shared plans for hotel chains.
+- Money screens cover payments, refunds, cash counts, end-of-day close, invoices, payouts, reports and profit.
+- Guests get a booking page in 10 languages, where they can book, check in online, change their stay, send messages and leave reviews.
+
+Long stays run from 28 to 365 nights with monthly bills, deposits, meter readings, recurring charges, late fees, notice to leave and stay-over cleaning. Their rules are settings that start from a country pack.
+
+Meals and room packages let a hotel sell meals and offers at the desk or online. The kitchen gets order counts, an offline cook view and a buy list, and managers get purchases, budgets, approvals and a food report. Dietary needs are recorded, but the screens make no allergy safety claim.
+
+Staff roles are owner, manager, front desk, revenue, housekeeping and kitchen. Each role gets its own menu, and one account can work with several properties. Sign-in takes a password or Google, then a code sent by email.
+
+### Outside services
+
+The server has code for these services, and each needs your own account and settings:
+
+| Area | Services |
+|---|---|
+| Online payment (one per server) | Stripe, VNPay or MoMo |
+| Sales channels | Channex, Beds24, Agoda, Booking.com, Expedia, Google, or a generic channel manager |
+| E-invoices | SePay eInvoice, a custom endpoint, or manual entry |
+| Email and translation | SMTP and LibreTranslate |
+
+## Stack
+
+- The API is written in Go (version in `api/go.mod`).
+- Data is in PostgreSQL (CI uses 16), with row-level security to keep organizations apart. Migrations run with goose.
+- The web app uses SvelteKit, Svelte 5 and TypeScript on Node 22.
+- Tests use Go's test tool, Vitest and Playwright.
+
+## Run it locally
+
+You need Go, Node 22 and a local PostgreSQL server.
+
+### Demo hotel
+
+This is the quickest way to try the app. The server makes a temporary database with sample data, uses fake email and payment services, and never belongs on a public machine.
+
+1. Set `PGHOST`, `PGPORT`, `PGUSER` and `PGPASSWORD` for a PostgreSQL superuser. The defaults are `127.0.0.1`, `5432` and `postgres` with no password.
+2. Start the API, which listens on port 8080:
+
+   ```bash
+   cd api
+   HOTEL_DEMO=1 go run ./cmd/e2e
+   ```
+
+3. In a second terminal, start the web app:
+
+   ```bash
+   cd web
+   npm ci
+   npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+   ```
+
+4. Sign in through `http://127.0.0.1:5173/api/test/login?email=...` with one of the sample accounts in [docs/demo-hotel.md](docs/demo-hotel.md).
+
+The commands above are for bash. In PowerShell, set `$env:HOTEL_DEMO = "1"` and then run `go run ./cmd/e2e`.
+
+### Real server
+
+1. Create 2 database roles and a database as a PostgreSQL superuser. The role names must be `migrator` and `app`:
+
+   ```sql
+   create role migrator login password 'choose-one';
+   create role app login password 'choose-another';
+   create database hotel_pms owner migrator;
+   ```
+
+2. Set these variables:
+
+   ```bash
+   export MIGRATE_DATABASE_URL='postgres://migrator:choose-one@127.0.0.1:5432/hotel_pms'
+   export DATABASE_URL='postgres://app:choose-another@127.0.0.1:5432/hotel_pms'
+   export BASE_URL='http://127.0.0.1:5173'
+   export COOKIE_SECURE=false   # only for plain HTTP on your own machine
+   ```
+
+3. Create the first organization, property and owner. The command runs the migrations and prints an invite link:
+
+   ```bash
+   cd api
+   go run ./cmd/server setup --org "My Company" --property "My Hotel" \
+     --timezone Asia/Ho_Chi_Minh --currency VND --owner-email "$OWNER_EMAIL"
+   ```
+
+4. Start the API with `go run ./cmd/server`, and the web app as in step 3 of the demo.
+
+Without `SMTP_URL`, emails (including sign-in codes) are printed in the API log.
+
+For a production web build, run `npm run build` in `web`. The web server reads `API_ORIGIN` to reach the API.
+
+### Optional settings
+
+| Purpose | Variables |
+|---|---|
+| Server | `LISTEN_ADDR`, `TRUSTED_PROXIES` |
+| Email | `SMTP_URL`, `SMTP_FROM` |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_ORGANIZATION_ID` |
+| VNPay | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `PAYMENT_ORGANIZATION_ID` |
+| MoMo | `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`, `MOMO_URL`, `PAYMENT_ORGANIZATION_ID` |
+| Translation | `LIBRETRANSLATE_URL`, `LIBRETRANSLATE_API_KEY` |
+| Stored e-invoice secrets | `SECRETS_KEY` |
+
+Channel secrets are also read from the environment, under the variable name entered for each connection.
+
+## Test it
+
+| Check | Folder | Command |
+|---|---|---|
+| Go vet and tests (needs the PostgreSQL superuser variables) | `api` | `go vet ./...` and `go test ./...` |
+| Type check | `web` | `npm run check` |
+| Unit and component tests | `web` | `npm test` |
+| Browser tests | `web` | `npm run test:e2e` |
+| Design check | repository root | `npx --yes @enmera/ai-design-check web/src` |
+
+Browser tests start their own API and web server on ports 8080 and 5173. They use the installed Microsoft Edge, or Chrome with `E2E_BROWSER=chrome`. Some specs are skipped unless `HOTEL_DEMO=1` is set.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `api/cmd/server` | The API server and the `setup` command |
+| `api/cmd/e2e` | The test and demo server |
+| `api/internal` | Go packages, mostly one per feature |
+| `api/migrations` | Database migrations |
+| `web/src/routes` | Staff screens, sign-in and the guest booking page |
+| `web/src/lib` | Components and shared code, with menus in `nav.ts` |
+| `web/messages` | Screen text and guest translations |
+| `web/e2e` | Browser tests |
+| `docs` | Specs, plans, research, mockups and the design system |
+| `scripts` | Helper scripts for running local copies |
+
+The scripts in `scripts` load a `.superpowers/env.sh` file that is not in the repository, so they need that file on your machine.
+
+Start with [docs/target-model.md](docs/target-model.md) for the product shape and [docs/design-system.md](docs/design-system.md) for screen rules. Some documents in `docs` are proposals, so check the code before relying on them.
+
+## Unfinished
+
+- Booking page themes are not built.
+- Message templates have a WhatsApp option, but the server has no WhatsApp or Zalo sender.
+- There are no door lock links, native mobile app, split folios or city ledger.
+- Staff screens are mainly in English.
