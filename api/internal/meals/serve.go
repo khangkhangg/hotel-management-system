@@ -342,45 +342,50 @@ type historyClose struct {
 
 // history is the closed meals from one date to another, newest first.
 func (h *handler) history(w http.ResponseWriter, r *http.Request) {
-	closes := []*historyClose{}
-	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
-		ctx := r.Context()
-		from, errFrom := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
-		to, errTo := time.Parse(time.DateOnly, r.URL.Query().Get("to"))
-		if errFrom != nil || errTo != nil || to.Before(from) || to.Sub(from) > 30*24*time.Hour {
-			return bad("Choose up to 31 days.")
-		}
-		rows, err := tx.Query(ctx, `select c.date::text, c.slot, c.kind, u.name, c.closed_at, c.walk_ins, c.left_over,
-				array(select distinct s.room from meal_served s where s.property_id = c.property_id and s.date = c.date and s.slot = c.slot and s.no_show order by 1)
-			from meal_close c join app_user u on u.id = c.closed_by where c.property_id = $1 and c.date between $2 and $3
-			order by c.date desc, array_position(array['dinner', 'lunch', 'breakfast'], c.slot)`, a.PropertyID, from, to)
-		if err != nil {
-			return err
-		}
-		var c historyClose
-		if _, err := pgx.ForEachRow(rows, []any{&c.Date, &c.Slot, &c.Kind, &c.By, &c.At, &c.WalkIns, &c.LeftOver, &c.NoShows}, func() error {
-			row := c
-			row.Dishes = []historyDish{}
-			closes = append(closes, &row)
-			return nil
-		}); err != nil {
-			return err
-		}
-		rows, err = tx.Query(ctx, `select c.date::text, c.slot, d.name, c.included, c.ordered, c.served from meal_close_dish c join dish d on d.id = c.dish_id
-			where c.property_id = $1 and c.date between $2 and $3 order by d.name`, a.PropertyID, from, to)
-		if err != nil {
-			return err
-		}
-		var key mealKey
-		var d historyDish
-		_, err = pgx.ForEachRow(rows, []any{&key.Date, &key.Slot, &d.Name, &d.Included, &d.Ordered, &d.Served}, func() error {
-			for _, c := range closes {
-				if c.mealKey == key {
-					c.Dishes, c.Booked, c.Served = append(c.Dishes, d), c.Booked+d.Included+d.Ordered, c.Served+d.Served
-				}
-			}
-			return nil
-		})
+	var closes []*historyClose
+	h.in(w, r, func(tx pgx.Tx, a access.Actor) (err error) {
+		closes, err = closedMeals(r.Context(), tx, a.PropertyID, r.URL.Query().Get("from"), r.URL.Query().Get("to"))
 		return err
 	}, func() { httpx.JSON(w, http.StatusOK, map[string]any{"closes": closes}) })
+}
+
+func closedMeals(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText string) ([]*historyClose, error) {
+	from, errFrom := time.Parse(time.DateOnly, fromText)
+	to, errTo := time.Parse(time.DateOnly, toText)
+	if errFrom != nil || errTo != nil || to.Before(from) || to.Sub(from) > 30*24*time.Hour {
+		return nil, bad("Choose up to 31 days.")
+	}
+	rows, err := tx.Query(ctx, `select c.date::text, c.slot, c.kind, u.name, c.closed_at, c.walk_ins, c.left_over,
+			array(select distinct s.room from meal_served s where s.property_id = c.property_id and s.date = c.date and s.slot = c.slot and s.no_show order by 1)
+		from meal_close c join app_user u on u.id = c.closed_by where c.property_id = $1 and c.date between $2 and $3
+		order by c.date desc, array_position(array['dinner', 'lunch', 'breakfast'], c.slot)`, property, from, to)
+	if err != nil {
+		return nil, err
+	}
+	closes := []*historyClose{}
+	var c historyClose
+	if _, err := pgx.ForEachRow(rows, []any{&c.Date, &c.Slot, &c.Kind, &c.By, &c.At, &c.WalkIns, &c.LeftOver, &c.NoShows}, func() error {
+		row := c
+		row.Dishes = []historyDish{}
+		closes = append(closes, &row)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	rows, err = tx.Query(ctx, `select c.date::text, c.slot, d.name, c.included, c.ordered, c.served from meal_close_dish c join dish d on d.id = c.dish_id
+		where c.property_id = $1 and c.date between $2 and $3 order by d.name`, property, from, to)
+	if err != nil {
+		return nil, err
+	}
+	var key mealKey
+	var d historyDish
+	_, err = pgx.ForEachRow(rows, []any{&key.Date, &key.Slot, &d.Name, &d.Included, &d.Ordered, &d.Served}, func() error {
+		for _, c := range closes {
+			if c.mealKey == key {
+				c.Dishes, c.Booked, c.Served = append(c.Dishes, d), c.Booked+d.Included+d.Ordered, c.Served+d.Served
+			}
+		}
+		return nil
+	})
+	return closes, err
 }

@@ -111,6 +111,8 @@ var matrix = []route{
 	{"POST", "/api/meals/undo", []access.Permission{access.KitchenView}},
 	{"POST", "/api/meals/close", []access.Permission{access.KitchenClose}},
 	{"GET", "/api/meals/history", []access.Permission{access.KitchenView}},
+	{"GET", "/api/meals/reports?from=2026-11-01&to=2026-11-30", []access.Permission{access.BudgetView}},
+	{"GET", "/api/meals/reports.csv?from=2026-11-01&to=2026-11-30", []access.Permission{access.BudgetView}},
 	{"GET", "/api/meals/buy", []access.Permission{access.BuyingUse}},
 	{"GET", "/api/meals/budget", []access.Permission{access.BudgetView}},
 	{"PUT", "/api/meals/budget", []access.Permission{access.BudgetEdit}},

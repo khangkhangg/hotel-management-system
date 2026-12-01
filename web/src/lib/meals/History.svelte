@@ -11,30 +11,35 @@
 		booked: number; served: number; noShows: string[]; dishes: { name: string; served: number }[];
 	};
 
+	// Reports passes its own dates, which replaces the 2 date fields here
+	let { range }: { range?: { from: string; to: string } } = $props();
 	let to = $state(session.today);
 	let from = $state(addDays(session.today, -6));
 	let closes = $state<Close[] | null>(null);
 	let message = $state('');
 	let asked = 0;
+	const dates = $derived(range ?? { from, to });
 
 	async function load() {
 		const turn = ++asked;
 		message = '';
 		closes = null;
 		try {
-			const got = await api.get<{ closes: Close[] }>(`/api/meals/history?from=${from}&to=${to}`);
+			const got = await api.get<{ closes: Close[] }>(`/api/meals/history?from=${dates.from}&to=${dates.to}`);
 			if (turn === asked) closes = got.closes;
 		} catch (e) {
 			if (turn === asked) message = errorText(e);
 		}
 	}
 	$effect(() => {
-		if (from && to) void load();
+		if (dates.from && dates.to) void load();
 	});
 </script>
 
+{#if !range}
 <Field type="date" label={t('meals.times.from')} bind:value={from} />
 <Field type="date" label={t('meals.times.to')} bind:value={to} />
+{/if}
 <LoadState loaded={!!closes} {message} what={t('meals.history.title')} onretry={load} />
 {#each closes ?? [] as c (c.date + c.slot)}
 	<section>
