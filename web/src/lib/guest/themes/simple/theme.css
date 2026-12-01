@@ -1,0 +1,401 @@
+@import '@fontsource/source-sans-3/400.css';
+@import '@fontsource/source-sans-3/700.css';
+@import '@fontsource/source-sans-3/900.css';
+
+:root[data-theme='simple'] {
+	--simple-sun: #FFE27A;
+	--simple-edge: #737373;
+	--simple-rule: 8px solid var(--palette-text);
+	--simple-line: 2px solid var(--palette-text);
+	--simple-pad: 20px;
+	--palette-page: #FFFFFF;
+	--palette-surface: #FFFFFF;
+	--palette-text: #141414;
+	--palette-text-subtle: #141414;
+	--palette-text-muted: #4D4D4D;
+	--palette-border: #141414;
+	--palette-border-strong: #141414;
+	--palette-border-soft: #141414;
+	--palette-ink: #141414;
+
+	--font-family: 'Source Sans 3', system-ui, sans-serif;
+	--font-weight-medium: 700;
+	--font-weight-semibold: 700;
+	--font-size-sm: 15px;
+	--line-height-sm: 22px;
+	--font-size-md: 17px;
+	--line-height-md: 26px;
+	--font-body: 400 var(--font-size-md) / var(--line-height-md) var(--font-family);
+	--font-body-strong: 700 var(--font-size-md) / var(--line-height-md) var(--font-family);
+	--font-control: 900 18px / 24px var(--font-family);
+	--font-label: 700 var(--font-size-sm) / var(--line-height-sm) var(--font-family);
+	--font-input: 400 17px / 24px var(--font-family);
+	--font-heading: 900 30px / 34px var(--font-family);
+
+	--radius-sm: 0;
+	--radius-md: 0;
+	--radius-lg: 0;
+	--radius-control: 0;
+	--radius-panel: 0;
+	--radius-badge: 0;
+	--border-width: 2px;
+	--control-height: 48px;
+	--page-width: 100%;
+}
+/* A script font is named only for its own language, so other pages never download it. */
+:root[data-theme='simple']:lang(ar) {
+	--font-family: 'Source Sans 3', 'Noto Sans Arabic', system-ui, sans-serif;
+}
+:root[data-theme='simple']:lang(hi) {
+	--font-family: 'Source Sans 3', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+:root[data-theme='simple']:lang(bn) {
+	--font-family: 'Source Sans 3', 'Noto Sans Bengali', system-ui, sans-serif;
+}
+:root[data-theme='simple']:lang(ur) {
+	--font-family: 'Noto Nastaliq Urdu', system-ui, sans-serif;
+}
+:root[data-theme='simple']:lang(zh-Hans) {
+	--font-family: system-ui, sans-serif;
+}
+@media (min-width: 1024px) {
+	:root[data-theme='simple'] {
+		--simple-pad: 32px;
+		--font-size-sm: 16px;
+		--line-height-sm: 24px;
+		--font-size-md: 18px;
+		--line-height-md: 28px;
+	}
+}
+
+:root[data-theme='simple'] body {
+	font: var(--font-body);
+	color: var(--color-text);
+	background: var(--palette-surface);
+}
+/* No motion beyond opening and closing. */
+:root[data-theme='simple'] * {
+	transition: none !important;
+}
+
+/* Header */
+:root[data-theme='simple'] [data-part='header'] {
+	flex-wrap: nowrap;
+	min-block-size: 64px;
+	padding: 0 var(--simple-pad);
+	background: var(--simple-sun);
+	border-block-end: var(--simple-rule);
+}
+:root[data-theme='simple'] [data-part='header'] h1 {
+	font: 900 22px / 28px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='header'] .actions {
+	margin-inline-start: auto;
+	flex-wrap: nowrap;
+}
+:root[data-theme='simple'] [data-part='header'] .actions .button {
+	background: transparent;
+	color: var(--color-text);
+	text-decoration: underline;
+	padding-inline: 8px;
+}
+/* The language names are in many scripts, so the list uses the device's own font. */
+:root[data-theme='simple'] [data-part='header'] select {
+	font: 700 16px / 24px system-ui, sans-serif;
+	border: 0;
+	background: var(--simple-sun);
+	color: var(--color-text);
+}
+
+@media (max-width: 639px) {
+	:root[data-theme='simple'] [data-part='header'] h1 ~ .actions .button {
+		display: none;
+	}
+}
+
+/* Buttons are boxed in black. */
+:root[data-theme='simple'] .button.primary,
+:root[data-theme='simple'] .button.secondary {
+	min-block-size: 56px;
+	border: var(--simple-line);
+}
+:root[data-theme='simple'] .button.primary:disabled {
+	border-color: var(--simple-edge);
+}
+:root[data-theme='simple'] input:not([type='radio'], [type='checkbox']) {
+	border: var(--simple-line);
+}
+
+/* The price comes first, then the rate and its rule, then Select. */
+:root[data-theme='simple'] [data-part='rates'] {
+	gap: 0;
+}
+:root[data-theme='simple'] [data-part='rate'] {
+	padding-block: 16px 0;
+	border-block-start: var(--simple-line);
+}
+:root[data-theme='simple'] [data-part='rates'] > [data-part='rate']:first-child {
+	padding-block-start: 0;
+	border: 0;
+}
+:root[data-theme='simple'] [data-part='rate'] .rate {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+	padding-block-end: 16px;
+}
+:root[data-theme='simple'] [data-part='rate'] .buy {
+	display: contents;
+	text-align: start;
+}
+:root[data-theme='simple'] [data-part='rate'] .buy > p:first-child {
+	order: -1;
+}
+:root[data-theme='simple'] [data-part='rate'] .buy > p:first-child strong {
+	display: block;
+	font: 900 56px / 58px var(--font-family);
+	overflow-wrap: anywhere;
+}
+:root[data-theme='simple'] [data-part='rate'] .buy .muted {
+	color: var(--color-text);
+	font: 700 15px / 22px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='rate'] .what {
+	flex: none;
+}
+:root[data-theme='simple'] [data-part='rate'] .what h3 {
+	font: var(--font-body-strong);
+}
+:root[data-theme='simple'] [data-part='rate'] [data-rule] {
+	font: 400 var(--font-size-sm) / var(--line-height-sm) var(--font-family);
+	color: var(--color-text);
+}
+:root[data-theme='simple'] [data-part='rate'] .buy .button {
+	order: 1;
+	inline-size: 100%;
+}
+@media (min-width: 1024px) {
+	:root[data-theme='simple'] [data-part='rate'] .buy > p:first-child strong {
+		font: 900 64px / 64px var(--font-family);
+	}
+	:root[data-theme='simple'] [data-part='rate'] .buy > p:first-child strong:has(bdi:only-child) {
+		overflow-wrap: anywhere;
+	}
+}
+:root[data-theme='simple'] [data-part='offers'] {
+	border-block-start: var(--simple-line);
+}
+:root[data-theme='simple'] [data-part='offers'] > summary,
+:root[data-theme='simple'] [data-part='room-details'] > summary {
+	min-block-size: 56px;
+	justify-content: space-between;
+	gap: 12px;
+	font-weight: 700;
+	color: var(--color-text);
+	list-style: none;
+}
+:root[data-theme='simple'] [data-part='offers'] > summary::after,
+:root[data-theme='simple'] [data-part='room-details'] > summary::after {
+	content: '';
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	margin-inline-end: 6px;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	rotate: 45deg;
+}
+:root[data-theme='simple'] details[open] > summary::after {
+	rotate: 225deg;
+}
+:root[data-theme='simple'] [data-part='offers'] [data-offer] {
+	border-block-start: var(--simple-line);
+}
+
+/* Steppers: square boxes round a big number */
+:root[data-theme='simple'] [data-part='stepper'] {
+	flex-wrap: wrap;
+	font-weight: 700;
+}
+:root[data-theme='simple'] [data-part='stepper'] > span {
+	flex-basis: 100%;
+}
+:root[data-theme='simple'] [data-part='stepper'] output {
+	flex: 1;
+	font: 900 40px / 48px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='stepper'] .button.secondary {
+	min-block-size: 48px;
+}
+
+/* Details: a receipt and a boxed form on the yellow sheet */
+:root[data-theme='simple'] [data-part='summary'] {
+	gap: 8px;
+	padding: 20px;
+	border: 0;
+	border-block-start: var(--simple-rule);
+}
+:root[data-theme='simple'] [data-part='summary'] .muted {
+	color: var(--color-text);
+}
+:root[data-theme='simple'] [data-part='summary'] > ul {
+	padding-block: 12px;
+	border-block-start: var(--simple-line);
+}
+:root[data-theme='simple'] [data-part='summary'] > details {
+	border-block-start: var(--simple-line);
+}
+:root[data-theme='simple'] [data-part='summary'] > .total {
+	flex-direction: column;
+	gap: 0;
+	padding-block-start: 12px;
+	border-block-start: var(--simple-rule);
+	font-weight: 700;
+}
+:root[data-theme='simple'] [data-part='summary'] > .total strong {
+	font: 900 56px / 60px var(--font-family);
+	overflow-wrap: anywhere;
+}
+:root[data-theme='simple'] [data-part='summary'] [data-rule] {
+	padding-block-start: 12px;
+	border-block-start: var(--simple-line);
+}
+:root[data-theme='simple'] [data-part='form'] {
+	gap: 16px;
+}
+:root[data-theme='simple'] [data-part='form'] fieldset {
+	margin-inline: calc(-1 * var(--simple-pad));
+	padding: 24px var(--simple-pad) 0;
+	border-block-start: var(--simple-rule);
+}
+:root[data-theme='simple'] [data-part='form'] fieldset + fieldset:has(.list) {
+	border: 0;
+	padding-block-start: 0;
+}
+:root[data-theme='simple'] [data-part='form'] fieldset:not(:has(.list)) + fieldset:has(.list) {
+	border-block-start: var(--simple-rule);
+	padding-block-start: 24px;
+}
+:root[data-theme='simple'] [data-part='form'] legend {
+	float: inline-start;
+	inline-size: 100%;
+	font: 900 24px / 30px var(--font-family);
+	margin-block-end: 8px;
+}
+:root[data-theme='simple'] [data-part='form'] legend + * {
+	clear: both;
+}
+:root[data-theme='simple'] [data-part='form'] input[type='radio'],
+:root[data-theme='simple'] [data-part='form'] input[type='checkbox'] {
+	flex: none;
+	inline-size: 20px;
+	block-size: 20px;
+	margin: 3px 0;
+	accent-color: var(--brand);
+}
+:root[data-theme='simple'] [data-part='form'] .choice:has(input:checked) {
+	border-color: var(--brand);
+	border-width: 4px;
+}
+:root[data-theme='simple'] [data-part='form'] .choice:has(input[name^='dish-']) {
+	border: 0;
+	border-block-start: var(--simple-line);
+	padding-inline: 0;
+}
+:root[data-theme='simple'] [data-part='form'] > label.choice {
+	border: 4px solid var(--palette-text);
+	font-weight: 700;
+}
+:root[data-theme='simple'] [data-part='form'] > label.choice .muted {
+	font-weight: 400;
+}
+:root[data-theme='simple'] [data-part='form'] .list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+:root[data-theme='simple'] [data-part='form'] > .button {
+	align-self: flex-start;
+	min-inline-size: min(320px, 100%);
+}
+:root[data-theme='simple'] [data-part='confirm-bar'] {
+	padding: 12px var(--simple-pad);
+	background: var(--simple-sun);
+	border-block-start: var(--simple-rule);
+}
+:root[data-theme='simple'] [data-part='confirm-bar'] strong {
+	font: 900 26px / 30px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='confirm-bar'] .missing {
+	color: var(--color-text);
+}
+
+/* Confirmation: a longer receipt */
+:root[data-theme='simple'] [data-part='confirmation'] {
+	inline-size: min(560px, 100% - 40px);
+	box-sizing: border-box;
+	margin: 20px auto;
+	padding: 24px 20px;
+	gap: 12px;
+	border: 0;
+	border-block-start: var(--simple-rule);
+}
+:root[data-theme='simple'] [data-part='confirmation'] > h2 {
+	font: 900 30px / 34px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='confirmation'] > p:nth-child(2) strong {
+	display: block;
+	font: 900 64px / 68px var(--font-family);
+	overflow-wrap: anywhere;
+}
+:root[data-theme='simple'] [data-part='confirmation'] > :nth-child(3) {
+	flex-direction: column;
+	align-items: stretch;
+	padding-block-end: 24px;
+	border-block-end: var(--simple-rule);
+}
+:root[data-theme='simple'] [data-part='confirmation'] > p > strong > bdi:only-child {
+	font: 900 56px / 60px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='confirmation'] > p:has(+ ul) {
+	font: 900 26px / 30px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='confirmation'] li.row {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	column-gap: 12px;
+	padding-block: 8px;
+	border-block-start: var(--simple-line);
+	font: 900 22px / 28px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='confirmation'] li.row > * {
+	grid-column: 1;
+}
+:root[data-theme='simple'] [data-part='confirmation'] li.row > .muted {
+	font: 400 15px / 22px var(--font-family);
+	color: var(--color-text);
+}
+:root[data-theme='simple'] [data-part='confirmation'] li.row > .button {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	align-self: center;
+	min-block-size: 48px;
+	border: var(--simple-line);
+}
+:root[data-theme='simple'] [data-part='confirmation'] > section {
+	padding-block-start: 24px;
+	border-block-start: var(--simple-rule);
+	gap: 4px;
+}
+:root[data-theme='simple'] [data-part='confirmation'] h3 {
+	font: 900 26px / 30px var(--font-family);
+}
+:root[data-theme='simple'] [data-part='confirmation'] > .row:last-child .button {
+	flex: 1;
+	background: var(--color-action);
+	color: var(--color-action-text);
+}
+
+:root[data-theme='simple'] footer.legal a {
+	min-inline-size: 44px;
+}
