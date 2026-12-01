@@ -1,0 +1,419 @@
+@import '@fontsource/source-serif-4/600.css';
+@import '@fontsource/onest/400.css';
+@import '@fontsource/onest/600.css';
+
+:root[data-theme='modern'] {
+	--modern-navy: #0E1A33;
+	--modern-apricot: #F0C7A4;
+	--modern-on-navy: #FFFFFF;
+	--palette-page: #FFFFFF;
+	--palette-surface: #FFFFFF;
+	--palette-text: #0E1A33;
+	--palette-text-subtle: #0E1A33;
+	--palette-text-muted: #4A5568;
+	--palette-border: #79859A;
+	--palette-border-strong: #79859A;
+	--palette-border-soft: #79859A;
+	--palette-ink: #0E1A33;
+
+	--font-family: 'Onest', system-ui, sans-serif;
+	--modern-serif: 'Source Serif 4', Georgia, serif;
+	--font-weight-medium: 600;
+	--font-size-sm: 14px;
+	--line-height-sm: 20px;
+	--font-size-md: 17px;
+	--line-height-md: 28px;
+	--font-body: 400 var(--font-size-md) / var(--line-height-md) var(--font-family);
+	--font-body-strong: 600 var(--font-size-md) / var(--line-height-md) var(--font-family);
+	--font-control: 600 16px / 24px var(--font-family);
+	--font-label: 600 var(--font-size-sm) / var(--line-height-sm) var(--font-family);
+	--font-input: 400 16px / 24px var(--font-family);
+	--font-heading: 600 24px / 30px var(--modern-serif);
+
+	--radius-control: 8px;
+	--radius-md: 0;
+	--radius-panel: 0;
+	--control-height: 48px;
+	--page-width: 100%;
+	--modern-pad: 20px;
+}
+/* A script font is named only for its own language, so other pages never download it. */
+:root[data-theme='modern']:lang(ar) {
+	--font-family: 'Onest', 'Noto Sans Arabic', system-ui, sans-serif;
+	--modern-serif: 'Source Serif 4', 'Noto Sans Arabic', serif;
+}
+:root[data-theme='modern']:lang(hi) {
+	--font-family: 'Onest', 'Noto Sans Devanagari', system-ui, sans-serif;
+	--modern-serif: 'Source Serif 4', 'Noto Sans Devanagari', serif;
+}
+:root[data-theme='modern']:lang(bn) {
+	--font-family: 'Onest', 'Noto Sans Bengali', system-ui, sans-serif;
+	--modern-serif: 'Source Serif 4', 'Noto Sans Bengali', serif;
+}
+:root[data-theme='modern']:lang(ur) {
+	--font-family: 'Noto Nastaliq Urdu', system-ui, sans-serif;
+	--modern-serif: 'Noto Nastaliq Urdu', serif;
+}
+:root[data-theme='modern']:lang(zh-Hans) {
+	--font-family: system-ui, sans-serif;
+	--modern-serif: system-ui, sans-serif;
+}
+@media (min-width: 1024px) {
+	:root[data-theme='modern'] {
+		--modern-pad: 80px;
+	}
+}
+
+:root[data-theme='modern'] body {
+	font: var(--font-body);
+	color: var(--color-text);
+	background: var(--palette-surface);
+}
+
+/* Header */
+:root[data-theme='modern'] [data-part='header'] {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 5;
+	box-sizing: border-box;
+	min-block-size: 56px;
+	flex-wrap: nowrap;
+	padding: 4px var(--modern-pad);
+	border: 0;
+}
+:root[data-theme='modern'] [data-part='header'] h1 {
+	font: 600 22px / 28px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='header'] .actions {
+	margin-inline-start: auto;
+	flex-wrap: nowrap;
+}
+:root[data-theme='modern'] [data-part='header'] .actions .button {
+	order: 1;
+	color: var(--color-text);
+	text-decoration: underline;
+	padding-inline: 8px;
+}
+/* The language names are in many scripts, so the list uses the device's own font. */
+:root[data-theme='modern'] [data-part='header'] select {
+	font: 400 16px / 24px system-ui, sans-serif;
+	border: 0;
+	background: var(--palette-surface);
+	color: var(--color-text);
+}
+@media (min-width: 1024px) {
+	:root[data-theme='modern'] [data-part='header'] {
+		min-block-size: 72px;
+		gap: 40px;
+	}
+	:root[data-theme='modern'] [data-part='header'] h1 {
+		font-size: 28px;
+	}
+}
+@media (max-width: 1023px) {
+	:root[data-theme='modern'] [data-part='header'] .actions .button {
+		display: none;
+	}
+}
+
+/* Rates are rows: the name and rule at the start, the total and Select at the end. */
+:root[data-theme='modern'] [data-part='rates'] {
+	gap: 0;
+	border-block-start: 2px solid var(--modern-navy);
+}
+:root[data-theme='modern'] [data-part='rate'] {
+	padding-block: 16px 0;
+	border-block-start: 1px solid var(--palette-border);
+}
+:root[data-theme='modern'] [data-part='rates'] > [data-part='rate']:first-child {
+	border-block-start: 0;
+}
+:root[data-theme='modern'] [data-part='rate'] .rate {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 8px 20px;
+	align-items: center;
+	padding-block-end: 16px;
+}
+:root[data-theme='modern'] [data-part='rate'] .what h3 {
+	font: var(--font-body-strong);
+}
+:root[data-theme='modern'] [data-part='rate'] [data-rule] {
+	font: 400 14px / 20px var(--font-family);
+	color: var(--color-text);
+}
+:root[data-theme='modern'] [data-part='rate'] .buy {
+	display: flex;
+	gap: 4px;
+}
+:root[data-theme='modern'] [data-part='rate'] .buy strong {
+	font: 600 24px / 30px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='rate'] .buy .muted {
+	font: 400 14px / 20px var(--font-family);
+	color: var(--color-text);
+}
+@media (max-width: 639px) {
+	:root[data-theme='modern'] [data-part='rate'] .rate {
+		grid-template-columns: 1fr;
+	}
+	:root[data-theme='modern'] [data-part='rate'] .buy {
+		align-items: stretch;
+		margin: 0;
+	}
+}
+:root[data-theme='modern'] [data-part='offers'] {
+	border-block: 1px solid var(--palette-border);
+}
+:root[data-theme='modern'] [data-part='offers'] > summary {
+	min-block-size: 56px;
+	justify-content: space-between;
+	font-weight: 600;
+	color: var(--color-text);
+}
+:root[data-theme='modern'] [data-part='offers'] > summary::after {
+	content: '';
+	inline-size: 8px;
+	block-size: 8px;
+	margin-inline-end: 6px;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	rotate: 45deg;
+}
+:root[data-theme='modern'] [data-part='offers'][open] > summary::after {
+	rotate: 225deg;
+}
+
+/* Phone search opens full screen, with a navy top half. */
+:root[data-theme='modern'] dialog.full {
+	padding: 0;
+}
+:root[data-theme='modern'] dialog.full > header {
+	padding: 8px 12px 8px 20px;
+}
+:root[data-theme='modern'] dialog.full:has(.dates) > header {
+	background: var(--modern-navy);
+	color: var(--modern-on-navy);
+}
+:root[data-theme='modern'] dialog.full > header h2 {
+	font: var(--font-body-strong);
+}
+:root[data-theme='modern'] dialog.full:has(.dates) > header .button {
+	color: var(--modern-on-navy);
+	background: transparent;
+}
+:root[data-theme='modern'] dialog.full > .body {
+	margin: 0;
+	gap: 0;
+}
+:root[data-theme='modern'] [data-part='calendar'] .name {
+	font: 600 24px / 30px var(--modern-serif);
+	text-align: start;
+	padding-block: 8px;
+}
+:root[data-theme='modern'] [data-part='stepper'] {
+	min-block-size: 72px;
+	border-block-start: 1px solid var(--palette-border);
+	font-weight: 600;
+}
+:root[data-theme='modern'] [data-part='stepper'] output {
+	font: 600 22px / 28px var(--modern-serif);
+}
+
+/* Details */
+:root[data-theme='modern'] [data-part='summary'] {
+	box-sizing: border-box;
+	gap: 8px;
+	padding: 32px var(--modern-pad);
+	border: 0;
+	background: var(--modern-apricot);
+}
+:root[data-theme='modern'] [data-part='summary'] .muted,
+:root[data-theme='modern'] [data-part='summary'] summary {
+	color: var(--color-text);
+}
+:root[data-theme='modern'] [data-part='summary'] h2 {
+	font: 600 32px / 38px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='summary'] details {
+	border-block: 1px solid var(--modern-navy);
+}
+:root[data-theme='modern'] [data-part='summary'] > ul {
+	padding-block: 12px;
+	border-block: 1px solid var(--modern-navy);
+}
+/* The total comes before its lines. */
+:root[data-theme='modern'] [data-part='summary'] > * {
+	order: 3;
+}
+:root[data-theme='modern'] [data-part='summary'] > h2,
+:root[data-theme='modern'] [data-part='summary'] > h2 + p,
+:root[data-theme='modern'] [data-part='summary'] > h2 + p + p,
+:root[data-theme='modern'] [data-part='summary'] > h2 + p + p + p {
+	order: 0;
+}
+:root[data-theme='modern'] [data-part='summary'] > ul,
+:root[data-theme='modern'] [data-part='summary'] > details {
+	order: 2;
+}
+:root[data-theme='modern'] [data-part='summary'] > .total {
+	order: 1;
+	flex-direction: column;
+	gap: 0;
+}
+:root[data-theme='modern'] [data-part='summary'] .total strong {
+	order: -1;
+	font: 600 72px / 76px var(--modern-serif);
+	overflow-wrap: anywhere;
+}
+:root[data-theme='modern'] [data-part='form'] fieldset {
+	margin-block-start: 16px;
+}
+:root[data-theme='modern'] [data-part='form'] legend {
+	font: 600 22px / 28px var(--modern-serif);
+	margin-block-end: 8px;
+}
+:root[data-theme='modern'] [data-part='form'] input[type='radio'],
+:root[data-theme='modern'] [data-part='form'] input[type='checkbox'] {
+	flex: none;
+	inline-size: 20px;
+	block-size: 20px;
+	margin: 4px 0;
+	accent-color: var(--brand);
+}
+:root[data-theme='modern'] [data-part='form'] .choice {
+	border-radius: 8px;
+}
+:root[data-theme='modern'] [data-part='form'] .choice:has(input:checked) {
+	border-color: var(--brand);
+	border-width: 2px;
+}
+:root[data-theme='modern'] [data-part='form'] .choice:has(input[name^='dish-']) {
+	border: 0;
+	border-block-start: 1px solid var(--palette-border);
+	border-radius: 0;
+	padding-inline: 0;
+}
+:root[data-theme='modern'] [data-part='form'] > label.choice {
+	border: 2px solid var(--modern-navy);
+	font-weight: 600;
+}
+:root[data-theme='modern'] [data-part='form'] > label.choice .muted {
+	font-weight: 400;
+}
+:root[data-theme='modern'] [data-part='form'] .list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+:root[data-theme='modern'] footer.legal a {
+	min-inline-size: 44px;
+}
+:root[data-theme='modern'] [data-guest] > footer.legal {
+	padding-inline: var(--modern-pad);
+	font-size: 14px;
+	line-height: 20px;
+}
+:root[data-theme='modern'] [data-part='form'] > .button {
+	inline-size: 100%;
+	min-block-size: 56px;
+}
+:root[data-theme='modern'] [data-part='confirm-bar'] {
+	padding: 12px 20px;
+}
+:root[data-theme='modern'] [data-part='confirm-bar'] strong {
+	font: 600 24px / 30px var(--modern-serif);
+}
+
+/* Confirmation: status and code on navy, the bank details and stay on white. */
+:root[data-theme='modern'] [data-part='confirmation'] {
+	display: block;
+	padding: 0;
+	border: 0;
+}
+:root[data-theme='modern'] [data-part='confirmation'] > * {
+	margin: 0 var(--modern-pad) 16px;
+}
+:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(-n + 3) {
+	margin: 0;
+	padding: 8px var(--modern-pad);
+	background: var(--modern-navy);
+	color: var(--modern-on-navy);
+}
+:root[data-theme='modern'] [data-part='confirmation'] > h2:first-child {
+	padding-block-start: 48px;
+	font: 600 44px / 48px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='confirmation'] > p:nth-child(2) strong {
+	display: block;
+	font: 600 64px / 72px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(3) {
+	padding-block-end: 48px;
+	margin-block-end: 32px;
+}
+:root[data-theme='modern'] [data-part='confirmation'] > p:has(+ ul) {
+	font: 600 28px / 34px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='confirmation'] > .row:last-child .button {
+	min-inline-size: 240px;
+	background: var(--color-action);
+	border-color: var(--color-action);
+	color: var(--color-action-text);
+}
+:root[data-theme='modern'] [data-part='confirmation'] > .row:last-child {
+	margin-block-end: 32px;
+}
+:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(3) .button {
+	background: transparent;
+	border-color: var(--modern-on-navy);
+	color: var(--modern-on-navy);
+}
+:root[data-theme='modern'] [data-part='confirmation'] > p > strong bdi {
+	font: 600 64px / 72px var(--modern-serif);
+}
+:root[data-theme='modern'] [data-part='confirmation'] li.row {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	column-gap: 12px;
+	padding-block: 8px;
+	border-block-start: 1px solid var(--palette-border);
+	font-weight: 600;
+}
+:root[data-theme='modern'] [data-part='confirmation'] li.row > * {
+	grid-column: 1;
+}
+:root[data-theme='modern'] [data-part='confirmation'] li.row > .muted {
+	font: 400 14px / 20px var(--font-family);
+}
+:root[data-theme='modern'] [data-part='confirmation'] li.row > .button {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	align-self: center;
+	border-color: var(--palette-border);
+}
+:root[data-theme='modern'] [data-part='confirmation'] h3 {
+	font: 600 32px / 38px var(--modern-serif);
+}
+@media (min-width: 1024px) {
+	:root[data-theme='modern'] [data-part='confirmation'] {
+		min-block-size: calc(100vh - 72px);
+		background: linear-gradient(to right, var(--modern-navy) 50%, var(--palette-surface) 50%);
+	}
+	:root[data-theme='modern'][dir='rtl'] [data-part='confirmation'] {
+		background: linear-gradient(to left, var(--modern-navy) 50%, var(--palette-surface) 50%);
+	}
+	:root[data-theme='modern'] [data-part='confirmation'] > * {
+		margin-inline-start: calc(50% + var(--modern-pad));
+		padding-block-start: 16px;
+	}
+	:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(-n + 3) {
+		float: inline-start;
+		clear: inline-start;
+		box-sizing: border-box;
+		inline-size: 50%;
+		margin: 0;
+	}
+	:root[data-theme='modern'] [data-part='confirmation'] > h2:first-child {
+		padding-block-start: 96px;
+	}
+}
