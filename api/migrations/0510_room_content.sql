@@ -51,7 +51,10 @@ grant select, insert, update, delete on property_photo_size, room_type_text to a
 -- +goose Down
 drop table room_type_text;
 drop table property_photo_size;
+-- forced row level security would hide every row from the owner's delete
+alter table property_photo no force row level security;
 delete from property_photo where kind = 'room';
+alter table property_photo force row level security;
 drop index property_photo_one_cover;
 alter table property_photo
   drop constraint property_photo_of_org,

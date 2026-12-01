@@ -15,6 +15,7 @@ import (
 	"hotelpms/api/internal/db/testdb"
 	"hotelpms/api/internal/testkit"
 	"hotelpms/api/internal/translate"
+	"hotelpms/api/migrations"
 )
 
 type roomContent struct {
@@ -191,6 +192,25 @@ func TestRemovingARoomTypeRemovesItsPhotosAndTexts(t *testing.T) {
 	}))
 	if n := h.sql(t, `select from property_photo`) + h.sql(t, `select from room_type_text`); n != 0 {
 		t.Fatalf("%d rows left", n)
+	}
+}
+
+func TestTheRoomContentMigrationRollsBackWithRoomPhotosStored(t *testing.T) {
+	h := newHotel(t)
+	h.add(t, roomUpload(h.roomType(t, h.prop, "Deluxe"), "", png))
+	h.add(t, upload("gallery", "", png))
+	file, err := migrations.FS.ReadFile("0510_room_content.sql")
+	testkit.Must(t, err)
+	up, down, _ := strings.Cut(string(file), "-- +goose Down")
+	owner, err := pgx.Connect(testkit.Ctx, testdb.MigratorURL(h.w.Pool))
+	testkit.Must(t, err)
+	defer owner.Close(testkit.Ctx)
+	for _, part := range []string{down, up} {
+		_, err := owner.Exec(testkit.Ctx, part)
+		testkit.Must(t, err)
+	}
+	if n := h.sql(t, `select from property_photo`); n != 1 {
+		t.Fatalf("%d photos left, want the gallery photo", n)
 	}
 }
 

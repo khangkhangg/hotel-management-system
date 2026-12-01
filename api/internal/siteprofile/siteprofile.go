@@ -12,10 +12,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
@@ -132,10 +134,57 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 	return out, ph.Err()
 }
 
-// PhotoData returns one picture of the property, or pgx.ErrNoRows.
-func PhotoData(ctx context.Context, tx pgx.Tx, prop, id uuid.UUID) (contentType string, data []byte, err error) {
-	err = tx.QueryRow(ctx, `select content_type, data from property_photo where id = $1 and property_id = $2`, id, prop).Scan(&contentType, &data)
-	return
+// one decode at a time, so many first requests cannot use up the server's memory
+var resizing sync.Mutex
+
+// PhotoData returns one picture of the property, or pgx.ErrNoRows. A width of 400, 800 or 1600 gives
+// a copy that wide, made and saved on first use. Any other width, a logo, a narrower picture and a
+// file that cannot be decoded give the original.
+func PhotoData(ctx context.Context, pool *pgxpool.Pool, org, prop, id uuid.UUID, width int) (contentType string, data []byte, err error) {
+	sized := slices.Contains([]int{400, 800, 1600}, width)
+	saved := func() error {
+		return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `select s.content_type, s.data from property_photo_size s join property_photo p on p.id = s.photo_id
+				where p.id = $1 and p.property_id = $2 and s.width = $3`, id, prop, width).Scan(&contentType, &data)
+		})
+	}
+	if sized {
+		if err = saved(); !errors.Is(err, pgx.ErrNoRows) {
+			return
+		}
+		resizing.Lock()
+		defer resizing.Unlock()
+		if err = saved(); !errors.Is(err, pgx.ErrNoRows) {
+			return
+		}
+	}
+	var kind string
+	err = db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select kind, content_type, data from property_photo where id = $1 and property_id = $2`, id, prop).Scan(&kind, &contentType, &data)
+	})
+	if err != nil || !sized || kind == "logo" {
+		return
+	}
+	fullW, fullH, bad := Dimensions(data)
+	if bad != nil {
+		return
+	}
+	small, smallType, _, _, bad := Resize(data, width)
+	if bad != nil {
+		return
+	}
+	err = db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		// photos stored before sizes were kept learn theirs here
+		if _, err := tx.Exec(ctx, `update property_photo set width = $2, height = $3 where id = $1 and width = 0`, id, fullW, fullH); err != nil {
+			return err
+		}
+		if fullW <= width {
+			return nil
+		}
+		_, err := tx.Exec(ctx, `insert into property_photo_size (photo_id, organization_id, width, content_type, data) values ($1, $2, $3, $4, $5) on conflict do nothing`, id, org, width, smallType, small)
+		return err
+	})
+	return smallType, small, err
 }
 
 // contrastWithWhite is the WCAG contrast of a #RRGGBB colour against white. Text on the brand colour is white.
