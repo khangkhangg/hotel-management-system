@@ -71,6 +71,9 @@ func TestACleanerSeesWhatTheArrivingGuestAskedFor(t *testing.T) {
 	h.desk.Do("POST", "/api/reservations/"+leaving+"/check-out", &h.prop, "").Want(t, 204)
 	arriving := h.book("2026-11-24", "2026-11-25")
 	h.desk.Do("POST", "/api/reservations/"+arriving+"/assign", &h.prop, fmt.Sprintf(`{"roomId":%q,"force":true,"reason":"cleaning now"}`, h.roomID("101"))).Want(t, 204)
+	// A second guest who asked for nothing does not hide the request.
+	h.exec(`insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality, document_type, document_number, arrival_date, departure_date, created_at, updated_at)
+		values ($1, $2, $3, $4, 'Olga Petrova', '1990-01-01', 'female', 'Russia', 'passport', 'X0', '2026-11-24', '2026-11-25', now(), now())`, uuid.New(), h.w.OrgA, h.prop, uuid.MustParse(arriving))
 	h.exec(`insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality, document_type, document_number, arrival_date, departure_date, requests, created_at, updated_at)
 		values ($1, $2, $3, $4, 'Ivan Petrov', '1990-01-01', 'male', 'Russia', 'passport', 'X1', '2026-11-24', '2026-11-25', 'Add a baby cot', now(), now())`, uuid.New(), h.w.OrgA, h.prop, uuid.MustParse(arriving))
 	body := h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-24", &h.prop, "").Want(t, 200).Body

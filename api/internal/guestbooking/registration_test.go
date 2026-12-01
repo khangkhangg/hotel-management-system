@@ -30,7 +30,7 @@ func TestTheDeskRegistersAForeignGuestAndOnlyTheDeskReadsIt(t *testing.T) {
 	room := h.row(t, `select id::text from room where number = '101'`)
 	desk.Do("POST", "/api/reservations/"+id+"/assign", h.prop, `{"roomId":"`+room+`"}`).Want(t, 204)
 
-	desk.Do("GET", "/api/reservations/"+id+"/registration", h.prop, "").Want(t, 404)
+	desk.Do("GET", "/api/reservations/"+id+"/registration", h.prop, "").Want(t, 200, `{"people":[]}`)
 	desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, reg("")).Want(t, 200, `"status":"verified"`)
 	got := desk.Do("GET", "/api/reservations/"+id+"/registration", h.prop, "").Want(t, 200, `"documentNumber":"C01X00T47"`, `"room":"101"`, `"arrivalDate":"2026-12-10"`, `"departureDate":"2026-12-12"`)
 	if strings.Contains(got.Body, "documentPhoto") {
@@ -65,7 +65,7 @@ func TestARegistrationWithBadFieldsOrAPhotoThatIsNotASmallImageIsRefused(t *test
 	} {
 		desk.Do("PUT", "/api/reservations/"+id+"/registration", h.prop, bad).Want(t, 400)
 	}
-	desk.Do("GET", "/api/reservations/"+id+"/registration", h.prop, "").Want(t, 404)
+	desk.Do("GET", "/api/reservations/"+id+"/registration", h.prop, "").Want(t, 200, `{"people":[]}`)
 }
 
 func TestAGuestRegistersOnlineFromTheManageLinkAndTheDeskVerifiesIt(t *testing.T) {
