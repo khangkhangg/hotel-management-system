@@ -9,6 +9,7 @@
 		type Change, type Compare, type Numbers, type Outlook, type Period, type Summary, type Trend
 	} from '#lib/reports/reports.ts';
 	import TrendChart from '#lib/reports/TrendChart.svelte';
+	import FoodLog from '#lib/meals/FoodLog.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -23,6 +24,8 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 
+	let view = $state('rooms');
+	const seesFood = $derived(session.role === 'owner' || session.role === 'manager');
 	let period = $state<Period>('month');
 	let compare = $state<Compare>('last_year');
 	let metric = $state<'revenue' | 'occupancy' | 'adr'>('revenue');
@@ -249,9 +252,16 @@
 
 <svelte:head><title>{t('reports.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('reports.title')} note={t('forecast.note', { currency: cur })}>
-	{#snippet secondary()}{#if canExport}<Button variant="secondary" onclick={toExports}>{t('forecast.export')}</Button>{/if}{/snippet}
+<PageHeader title={t('reports.title')} note={view === 'food' ? t('reports.foodNote') : t('forecast.note', { currency: cur })}>
+	{#snippet secondary()}{#if canExport && view === 'rooms'}<Button variant="secondary" onclick={toExports}>{t('forecast.export')}</Button>{/if}{/snippet}
 </PageHeader>
+
+{#if seesFood}
+	<div><Segmented options={[{ id: 'rooms', label: t('reports.view.rooms') }, { id: 'food', label: t('reports.view.food') }]} bind:value={view} /></div>
+{/if}
+{#if view === 'food'}
+	<FoodLog />
+{:else}
 
 <section class="stack" aria-label={t('reports.title')}>
 	<div class="controls">
@@ -362,6 +372,8 @@
 		</div>
 	{/if}
 </section>
+
+{/if}
 
 <SidePanel title={panel ? t(`forecast.${panel === 'revenue' ? 'tileRevenue' : panel === 'adr' ? 'tileAdr' : panel === 'revpar' ? 'tileRevpar' : 'mOccupancy'}`) : ''} open={panel !== null} onclose={() => (panel = null)}>
 	{#if panel && summary}
