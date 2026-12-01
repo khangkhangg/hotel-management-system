@@ -88,4 +88,8 @@ test('import: a Booking.com file is read, sent once, and the lines that did not 
 	expect(bodies).toEqual([{ reviews: [{ reference: '123', name: 'Anna', score: 9, comment: 'Quiet' }, { reference: '9', name: 'Bao', score: 7, comment: 'Fine Noisy' }] }]);
 });
 
-const axeOf = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations;
+const axeOf = async (page: Page) => {
+	// A button that has just been enabled is still fading to its colour, which reads as low contrast.
+	await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+	return (await new AxeBuilder({ page }).analyze()).violations;
+};
