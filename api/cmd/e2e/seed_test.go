@@ -25,7 +25,7 @@ func TestTheSeedMatchesTheDemoFacts(t *testing.T) {
 		if err := tx.QueryRow(ctx, `select currency from property where id = $1`, property).Scan(&currency); err != nil {
 			return err
 		}
-		for _, email := range []string{"mai@hotel.com", "daniel@hotel.com"} {
+		for _, email := range []string{"mai@hotel.com", "daniel@hotel.com", "kitchen@hotel.com"} {
 			var role string
 			if err := tx.QueryRow(ctx, `select m.role from membership m join app_user u on u.id = m.user_id where u.email = $1`, email).Scan(&role); err != nil {
 				return err
@@ -37,7 +37,7 @@ func TestTheSeedMatchesTheDemoFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if currency != "VND" || roles["mai@hotel.com"] != "manager" || roles["daniel@hotel.com"] != "front_desk" {
+	if currency != "VND" || roles["mai@hotel.com"] != "manager" || roles["daniel@hotel.com"] != "front_desk" || roles["kitchen@hotel.com"] != "kitchen" {
 		t.Fatalf("currency %s, roles %v", currency, roles)
 	}
 }

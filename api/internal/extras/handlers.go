@@ -316,7 +316,7 @@ func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID
 	if quantity > folio.MaxQuantity {
 		return uuid.Nil, folio.ErrBad
 	}
-	return post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: quantity, unit: p.Price, amount: p.Price * int64(quantity), cost: p.Cost * int64(quantity)})
+	return post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: quantity, unit: p.Price, amount: p.Price * int64(quantity), cost: new(p.Cost * int64(quantity))})
 }
 
 type sale struct {
@@ -325,7 +325,7 @@ type sale struct {
 	bp              int64
 	quantity        int
 	unit, amount    int64
-	cost            int64
+	cost            *int64 // nil while unknown
 	description     string
 	singleLineTotal bool // package part: one line holding the whole share
 }
@@ -361,7 +361,8 @@ func div(n, d int64) int64 { return (n + d/2) / d }
 type Sale struct {
 	Description  string
 	Quantity     int
-	Unit, Cost   int64
+	Unit         int64
+	Cost         *int64 // nil while an ingredient has no price
 	CommissionBP int64
 	VATPercent   int // copied onto the line, so a later change of rate leaves it
 }

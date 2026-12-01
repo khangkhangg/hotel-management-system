@@ -6,7 +6,7 @@ const login: Record<string, string> = {
 	manager: 'mai@hotel.com',
 	front_desk: 'daniel@hotel.com',
 	housekeeping: 'tuan@hotel.com',
-	revenue: 'rita@hotel.com'
+	revenue: 'rita@hotel.com', kitchen: 'kitchen@hotel.com'
 };
 const signIn = (page: Page, role: string) => page.request.get(`/api/test/login?email=${login[role]}`);
 

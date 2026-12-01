@@ -22,6 +22,13 @@ const lists = new Set([
 // Roles that cannot add what the empty screen asks for, so there is no next step to offer them.
 const readOnly = new Set(['manager /setup/chain-plans', 'revenue /setup/chain-plans', 'front_desk /extras', 'front_desk /rooms', 'front_desk /issues', 'front_desk /lost-and-found', 'housekeeping /rooms']);
 
+// Not built yet (room packages Tasks 8, 11 and 14), so there is nothing to load or retry. Remove a line when its screen is built.
+const unbuilt: Record<string, string> = {
+	'/meals': 'Meal counts are not shown here yet',
+	'/meals/orders': 'Orders are not listed here yet',
+	'/meals/buy': 'The buy list is not ready yet'
+};
+
 const screensOf = (role: Role) => {
 	const hrefs = [...itemsFor(role), ...moreFor(role)].flatMap((i) => {
 		const tabs = tabsFor(role, i.href);
@@ -64,6 +71,18 @@ const noViolations = async (page: Page) => {
 
 for (const role of Object.keys(people) as Role[]) {
 	for (const path of screensOf(role)) {
+		if (unbuilt[path]) {
+			test(`${role} ${path}: a screen that is not built yet says so`, async ({ page }) => {
+				await page.emulateMedia({ reducedMotion: 'reduce' }); // a screen still fading in fails the contrast check
+				await loginAs(page, people[role]);
+				await page.goto(path);
+				await expect(page.locator('main .empty h2')).toHaveText(unbuilt[path], { timeout: 10_000 }); // a cold dev server compiles the page first
+				await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+				await noViolations(page);
+			});
+			continue;
+		}
+
 		test(`${role} ${path}: loading shows a skeleton, an error says what failed and retries`, async ({ page }) => {
 			await loginAs(page, people[role]);
 			const held = await intercept(page, (route) =>
@@ -104,7 +123,8 @@ for (const role of Object.keys(people) as Role[]) {
 			await page.waitForTimeout(1500);
 
 			const empty = page.locator('main .empty');
-			await expect(empty.locator('h2'), 'a title that names what belongs here').toBeVisible();
+			// A screen with two lists has two empty states, so more than one title can match. The first title is checked.
+			await expect(empty.locator('h2').first(), 'a title that names what belongs here').toBeVisible();
 			if (!readOnly.has(`${role} ${path}`)) await expect(empty.locator('button, a').first(), 'one next step').toBeVisible();
 			await noViolations(page);
 		});

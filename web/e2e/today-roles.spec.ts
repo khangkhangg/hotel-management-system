@@ -10,8 +10,8 @@ const roles = [
 	{ email: 'rita@hotel.com', name: 'revenue', first: 'prices' }
 ];
 
-const item = (n: number, kind = 'refund') => ({
-	kind, id: 'i' + n, subject: kind === 'refund' ? `Refund ${n}.00m, Guest ${n}` : `Item ${n}`, detail: 'Above the limit', role: 'owner',
+const item = (n: number, kind = 'risky_booking') => ({
+	kind, id: 'i' + n, subject: `Item ${n}`, detail: 'Above the limit', role: 'owner',
 	waitingMinutes: 10 + n, pastTarget: false, money: 1000 * n, owner: null, suggested: null
 });
 const now = (items: unknown[]) => ({
@@ -44,12 +44,13 @@ for (const r of roles) {
 test('owner: needs you lists decisions only and counts the desk in one line', async ({ page }) => {
 	await noRefunds(page);
 	await page.route('**/api/team/now', (route) => route.fulfill({
-		json: now([item(1), item(2, 'price_exception'), { ...item(3, 'chat'), role: 'front_desk', subject: 'Reply to Jun Park' }])
+		json: now([item(1), item(2, 'price_exception'), { ...item(3, 'chat'), role: 'front_desk', subject: 'Reply to Jun Park' }, item(4, 'refund')])
 	}));
 	await openToday(page, 'owner@hotel.com');
 	const needs = page.locator('[data-block="needs"]');
 	await expect(needs.getByRole('heading', { name: 'Needs you (2)' })).toBeVisible();
 	await expect(needs).not.toContainText('Reply to Jun Park');
+	await expect(needs).not.toContainText('Item 4'); // refunds have their own list above, so they are not repeated here
 	await expect(page.getByText('Front desk has 1 waiting')).toBeVisible();
 });
 
