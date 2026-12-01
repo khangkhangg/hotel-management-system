@@ -16,18 +16,14 @@ const people: Record<Role, string> = {
 const lists = new Set([
 	'/calendar', '/inbox', '/guests', '/issues', '/lost-and-found', '/extras', '/reviews', '/risk', '/rooms', '/money/payments', '/money/payouts',
 	'/prices/rates','/prices/plans', '/prices/suggestions', '/prices/yield', '/prices/promo-codes', '/setup/staff', '/setup/activity',
-	'/setup/sync-log', '/setup/chain-plans'
+	'/setup/sync-log', '/setup/chain-plans', '/meals/orders'
 ]);
 
 // Roles that cannot add what the empty screen asks for, so there is no next step to offer them.
 const readOnly = new Set(['manager /setup/chain-plans', 'revenue /setup/chain-plans', 'front_desk /extras', 'front_desk /rooms', 'front_desk /issues', 'front_desk /lost-and-found', 'housekeeping /rooms']);
 
-// Not built yet (room packages Tasks 8, 11 and 14), so there is nothing to load or retry. Remove a line when its screen is built.
-const unbuilt: Record<string, string> = {
-	'/meals': 'Meal counts are not shown here yet',
-	'/meals/orders': 'Orders are not listed here yet',
-	'/meals/buy': 'The buy list is not ready yet'
-};
+// Not built yet (room packages Task 14), so there is nothing to load or retry. Remove a line when its screen is built.
+const unbuilt: Record<string, string> = { '/meals/buy': 'The buy list is not ready yet' };
 
 const screensOf = (role: Role) => {
 	const hrefs = [...itemsFor(role), ...moreFor(role)].flatMap((i) => {
@@ -108,6 +104,21 @@ for (const role of Object.keys(people) as Role[]) {
 			await expect(retry, 'the retry loads the screen').not.toHaveCount(before);
 		});
 
+		// Meals today counts portions rather than listing records, so an empty meal is a count of zero.
+		if (path === '/meals') test(`${role} ${path}: a meal with nothing to cook says so and names the next one`, async ({ page }) => {
+			await loginAs(page, people[role]);
+			await page.route('**/api/meals/kitchen*', async (route) => {
+				const res = await route.fetch();
+				const meal = withoutLists(await res.json()) as object;
+				await route.fulfill({ response: res, json: { ...meal, total: 0, waiting: 0, closed: null, next: { slot: 'dinner', date: '2030-01-15', portions: 2 } } });
+			});
+			await page.goto(path);
+			const empty = page.locator('main .empty');
+			await expect(empty.locator('h2')).toHaveText(/^Nothing to cook for (Breakfast|Lunch|Dinner)$/, { timeout: 10_000 });
+			await expect(empty).toContainText('Next: Dinner,');
+			await expect(page.getByRole('button', { name: 'Refresh' })).toBeVisible();
+			await noViolations(page);
+		});
 		if (!lists.has(path)) continue;
 		test(`${role} ${path}: an empty list says what belongs here and offers one next step`, async ({ page }) => {
 			await loginAs(page, people[role]);

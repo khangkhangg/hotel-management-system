@@ -224,7 +224,10 @@
 		{#if q || slot || status || source}
 			<EmptyState title={t('meals.orders.noMatch')} />
 		{:else}
-			<EmptyState title={t('meals.orders.empty')} text={t('meals.orders.emptyText')} />
+			<EmptyState title={t('meals.orders.empty')} text={t('meals.orders.emptyText')}>
+				<!-- Meals are ordered from a stay, which is opened from the calendar. -->
+				{#snippet action()}<Button variant="secondary" href="/calendar">{t('overview.openCalendar')}</Button>{/snippet}
+			</EmptyState>
 		{/if}
 	{/each}
 
