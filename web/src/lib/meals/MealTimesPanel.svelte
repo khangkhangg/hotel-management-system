@@ -11,7 +11,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Slot = { slot: string; from: string; to: string; cutoffHours: number | null };
-	type Reply = { saved: boolean; values: { slots: Slot[]; marketDays: number[]; lateChargePercent: number } };
+	type Reply = { saved: boolean; values: { slots: Slot[]; marketDays: number[]; lateChargePercent: number; kitchenNames: string[] } };
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -25,6 +25,7 @@
 	let slots = $state<(Omit<Slot, 'cutoffHours'> & { cutoff: string })[]>([]);
 	let days = $state<boolean[]>([]);
 	let charge = $state('');
+	let names = $state('');
 	let before = $state('');
 
 	// Included meals: which package, and which dish when a guest has not chosen, serves each meal plan.
@@ -33,7 +34,7 @@
 	let packages = $state<Package[]>([]);
 	const dishesOf = (id: string) => [...new Map((packages.find((p) => p.id === id)?.parts ?? []).filter((p) => p.dishId).map((p) => [p.dishId!, { id: p.dishId!, label: p.name }])).values()];
 
-	const form = () => JSON.stringify([slots, days, charge, links]);
+	const form = () => JSON.stringify([slots, days, charge, names, links]);
 	const dirty = $derived(loaded && form() !== before);
 
 	async function load() {
@@ -50,6 +51,7 @@
 			slots = r.values.slots.map(({ cutoffHours, ...s }) => ({ ...s, cutoff: String(cutoffHours ?? '') }));
 			days = week.map((d) => r.values.marketDays.includes(d));
 			charge = String(r.values.lateChargePercent);
+			names = r.values.kitchenNames.join(', ');
 			before = form();
 			loaded = true;
 		} catch (e) {
@@ -74,7 +76,8 @@
 			await api.put('/api/meals/settings', {
 				slots: slots.map(({ cutoff, ...s }) => ({ ...s, cutoffHours: cutoff === '' ? null : Number(cutoff) })),
 				marketDays: week.filter((_, i) => days[i]),
-				lateChargePercent: Number(charge)
+				lateChargePercent: Number(charge),
+				kitchenNames: names.split(',').map((n) => n.trim()).filter(Boolean)
 			});
 			if (links.length) await api.put('/api/meals/plan-packages', { links: links.filter((l) => l.packageId) });
 			open = false;
@@ -129,6 +132,7 @@
 				</div>
 			</fieldset>
 			<Field label={t('meals.times.charge')} inputmode="numeric" bind:value={charge} />
+			<Field label={t('meals.times.kitchenNames')} bind:value={names} />
 		</form>
 	{/if}
 	{#snippet actions()}

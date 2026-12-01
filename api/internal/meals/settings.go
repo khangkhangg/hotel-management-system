@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -37,6 +38,7 @@ type Rules struct {
 	DeskAcceptsRequests bool     `json:"deskAcceptsRequests"`
 	KitchenSeesCost     bool     `json:"kitchenSeesCost"`
 	Allergens           []string `json:"allergens"`
+	KitchenNames        []string `json:"kitchenNames"` // who can be picked as the buyer
 }
 
 // Packs are data: a country gets one by being added to packs.json under its code.
@@ -161,6 +163,9 @@ func (r Rules) valid() error {
 	if slices.ContainsFunc(r.MarketDays, func(d int) bool { return d < 0 || d > 6 }) {
 		return errors.New("Choose market days from the week.")
 	}
+	if len(r.KitchenNames) > 50 || slices.ContainsFunc(r.KitchenNames, func(n string) bool { return n == "" || len(n) > 100 }) {
+		return errors.New("Give up to 50 kitchen names, none of them empty.")
+	}
 	return nil
 }
 
@@ -206,6 +211,9 @@ func (h *handler) putSettings(w http.ResponseWriter, r *http.Request) {
 				refused = errors.New("Meals are breakfast, lunch and dinner.")
 				return refused
 			}
+		}
+		for i, name := range values.KitchenNames {
+			values.KitchenNames[i] = strings.TrimSpace(name)
 		}
 		check := values
 		check.Slots = slots

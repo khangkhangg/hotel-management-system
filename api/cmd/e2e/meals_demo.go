@@ -52,6 +52,10 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 		if err := tx.QueryRow(ctx, `select exists (select 1 from ingredient where property_id = $1)`, property).Scan(&done); err != nil || done {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `insert into meal_settings (property_id, organization_id, overrides) values ($1, $2, '{"kitchenNames":["Hoa","Minh"]}')
+			on conflict (property_id) do nothing`, property, org); err != nil {
+			return err
+		}
 		byName := map[string]uuid.UUID{}
 		for _, i := range ingredients {
 			byName[i.name] = ids.New()

@@ -7,6 +7,7 @@
     ],
     "lateChargePercent": 100,
     "marketDays": [],
+    "kitchenNames": [],
     "childrenBreakfast": true,
     "deskAcceptsRequests": false,
     "kitchenSeesCost": true,

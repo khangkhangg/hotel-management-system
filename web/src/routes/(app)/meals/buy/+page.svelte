@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RecordPurchase from '#lib/meals/RecordPurchase.svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
@@ -16,7 +17,7 @@
 
 	type Use = { date: string; slot: string; dish: string; portions: number; quantity: number };
 	type Line = { key: string; name: string; food: boolean; grade: string; qualityNote: string; unit: string; packSize: number; need: number; onShelf: number; buy: number; unitCost?: number; cost?: number; uses: Use[] };
-	type List = { from: string; to: string; untilMarketDay: boolean; costShown: boolean; total?: number; missingCost: number; portions: number; covered: number; needsRecipe: string[]; lines: Line[] };
+	type List = { from: string; to: string; untilMarketDay: boolean; costShown: boolean; total?: number; missingCost: number; portions: number; covered: number; needsRecipe: string[]; names: string[]; lines: Line[] };
 
 	let list = $state<List | null>(null);
 	let message = $state('');
@@ -26,6 +27,7 @@
 	let dates = $state<{ from: string; to: string } | null>(null);
 	let opened = $state<Line | null>(null);
 	let open = $state(false);
+	let recording = $state(false);
 	// shortcut: shelf amounts last while the page is open, store them when cooks want them back after a reload
 	const shelf: Record<string, number> = {};
 	let asked = 0;
@@ -102,6 +104,9 @@
 <svelte:head><title>{t('meals.buy.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('meals.buy.title')}>
+	{#snippet primary()}
+		{#if list?.lines.some((l) => l.buy > 0)}<Button onclick={() => (recording = true)}>{t('meals.record.title')}</Button>{/if}
+	{/snippet}
 	{#snippet secondary()}
 		{#if list?.lines.length}
 			<Button variant="secondary" onclick={() => window.print()}>{t('meals.kitchen.print')}</Button>
@@ -184,6 +189,19 @@
 		<p>{t('meals.buy.needTotal', { need: amount(opened.need, opened.unit), buy: amount(opened.buy, opened.unit) })}</p>
 	{/if}
 </SidePanel>
+
+{#if list}
+	<RecordPurchase
+		lines={list.lines}
+		names={list.names}
+		costShown={list.costShown}
+		bind:open={recording}
+		onsaved={() => {
+			toasts.show(t('meals.record.saved'));
+			load();
+		}}
+	/>
+{/if}
 
 <style>
 	.range {
