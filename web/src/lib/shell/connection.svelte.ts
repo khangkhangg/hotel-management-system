@@ -1,4 +1,4 @@
-import { flush, loadQueue, saveQueue, sendChange, type Change } from '../housekeeping/queue.ts';
+import { enqueue, flush, loadQueue, saveQueue, sendChange, type Change } from '../housekeeping/queue.ts';
 
 /** Whether this device has a connection, and the changes it keeps for later, whichever screen made them. */
 class Connection {
@@ -7,6 +7,7 @@ class Connection {
 	/** Changes the server would not take, until the person has seen the list. */
 	refused = $state<Change[]>([]);
 	#user = '';
+	#sending: Promise<number> | null = null;
 
 	/** Starts watching. Returns the function that stops it. */
 	start(user: string): () => void {
@@ -33,13 +34,27 @@ class Connection {
 		this.kept = loadQueue(this.#user);
 	}
 
+	/** Keeps a change to send later. */
+	keep(c: Change) {
+		saveQueue(enqueue(loadQueue(this.#user), c), this.#user);
+		this.refresh();
+	}
+
 	/** Tries to send what is kept, in order. Returns how many changes are still kept. */
-	async send(): Promise<number> {
-		const r = await flush(loadQueue(this.#user), sendChange);
-		saveQueue(r.left, this.#user);
-		this.kept = r.left;
+	send(): Promise<number> {
+		// 2 callers at once share 1 run, so no change goes twice
+		return (this.#sending ??= this.#flush().finally(() => (this.#sending = null)));
+	}
+
+	async #flush(): Promise<number> {
+		const before = loadQueue(this.#user);
+		const r = await flush(before, sendChange);
+		const added = loadQueue(this.#user).filter((c) => !before.some((b) => b.id === c.id));
+		const left = [...r.left, ...added];
+		saveQueue(left, this.#user);
+		this.kept = left;
 		this.refused = [...this.refused, ...r.failed];
-		return r.left.length;
+		return left.length;
 	}
 
 	/** Deletes what is kept on this device. */

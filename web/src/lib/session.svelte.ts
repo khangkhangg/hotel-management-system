@@ -1,5 +1,6 @@
 import { api, resetApi, setProperty } from './api.ts';
 import type { Role } from './nav.ts';
+import { forgetMeals } from './meals/offline.ts';
 
 export type Me = {
 	user: { id: string; name: string; email: string };
@@ -94,6 +95,7 @@ class SessionStore {
 		this.properties = [];
 		this.activeProperty = null;
 		resetApi();
+		forgetMeals();
 	}
 }
 

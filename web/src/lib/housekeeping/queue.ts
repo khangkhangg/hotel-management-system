@@ -3,7 +3,7 @@ import { api, ApiError } from '../api.ts';
 /** One tap made without a connection: sent again, in the order it was made, when the connection is back. */
 export type Change = {
 	id: string;
-	kind: 'task' | 'hold' | 'inspection';
+	kind: 'task' | 'hold' | 'inspection' | 'meal';
 	method: 'PATCH' | 'PUT' | 'POST';
 	path: string;
 	body: unknown;

@@ -8,9 +8,11 @@
 	import Section from '#lib/ui/Section.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import { connection } from '#lib/shell/connection.svelte.ts';
+	import { tickChange } from './offline.ts';
 	import { allergenList, roomName, type KitchenMeal, type KitchenServing } from './kitchen.ts';
 
-	let { meal, onchange }: { meal: KitchenMeal; onchange: () => void } = $props();
+	let { meal, onchange, offline = false }: { meal: KitchenMeal; onchange: () => void; offline?: boolean } = $props();
 
 	const sum = (rooms: KitchenServing[], key: 'portions' | 'served') => rooms.reduce((n, r) => n + r.dishes.reduce((m, d) => m + d[key], 0), 0);
 	const waiting = $derived(meal.serving.filter((r) => r.status === 'waiting'));
@@ -27,21 +29,27 @@
 	const toastRoom = (room: string) => (room ? t('meals.serve.room', { room }) : roomName(room));
 	const key = (r: KitchenServing) => ({ date: meal.date, slot: meal.slot, stay: r.stay, room: r.room });
 
-	async function send(path: string, body: object, message?: string, undo?: object) {
+	async function send(path: string, body: object, message?: string, undo?: object, later?: ReturnType<typeof tickChange>) {
 		saving = true;
 		failed = '';
 		try {
-			await api.post(`/api/meals/${path}`, body);
+			await (later ? api.post(`/api/meals/${path}`, body, later.id) : api.post(`/api/meals/${path}`, body));
 			if (message) toasts.show(message, { undo: undo && { label: t('meals.serve.undo'), run: () => void send('undo', undo) } });
 		} catch (e) {
-			failed = errorText(e);
+			// no connection or a server fault keeps a served tick, a refusal is shown
+			if (later && (e instanceof TypeError || (e as { status?: number }).status! >= 500)) {
+				connection.keep(later);
+				toasts.show(t('meals.offline.kept', { room: toastRoom(later.room) }));
+			} else failed = errorText(e);
 		} finally {
 			saving = false;
 			onchange();
 		}
 	}
-	const serve = (r: KitchenServing, n: number, dishes?: { dishId: string; portions: number }[]) =>
-		send('serve', { ...key(r), ...(dishes && { dishes }) }, count('meals.serve.toast', n).replace('{room}', toastRoom(r.room)), key(r));
+	const serve = (r: KitchenServing, n: number, dishes?: { dishId: string; portions: number }[]) => {
+		const body = { ...key(r), ...(dishes && { dishes }) };
+		return send('serve', body, count('meals.serve.toast', n).replace('{room}', toastRoom(r.room)), key(r), tickChange(body, t('meals.serve.served', { n })));
+	};
 
 	function openPart(r: KitchenServing) {
 		part = r;
@@ -78,7 +86,7 @@
 						<div class="actions">
 							<Button disabled={saving} onclick={() => serve(r, sum([r], 'portions'))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 							{#if sum([r], 'portions') > 1}<Button variant="secondary" disabled={saving} onclick={() => openPart(r)}>{t('meals.serve.part')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
-							<Button variant="quiet" disabled={saving} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
+							<Button variant="quiet" disabled={saving || offline} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 						</div>
 					</li>
 				{/each}
@@ -95,7 +103,7 @@
 							<b>{roomName(r.room)}</b>
 							<span>{r.status === 'no_show' ? t('meals.serve.noShowBy', { name: r.by }) : r.dishes.map((d) => `${d.name} ${d.served}`).join(', ')}</span>
 						</div>
-						<Button variant="secondary" disabled={saving} onclick={() => send('undo', key(r))}>{t('meals.serve.undo')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
+						{#if r.queued}<StatusBadge tone="warning">{t('offline.kept')}</StatusBadge>{:else}<Button variant="secondary" disabled={saving || offline} onclick={() => send('undo', key(r))}>{t('meals.serve.undo')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
 					</li>
 				{/each}
 			</ul>
