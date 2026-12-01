@@ -217,6 +217,7 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		model = "included"
 	}
 	out := []uuid.UUID{}
+	first := []uuid.UUID{}
 	for n, date := range dates {
 		if isOccasion(category) {
 			if err := keepOccasion(ctx, tx, in.Org, in.Property, in.Reservation, in.PackageID, date, rules.Slots[i].From); err != nil {
@@ -224,6 +225,9 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 			}
 		}
 		billed := []uuid.UUID{}
+		if model == "stay" && n > 0 {
+			billed = first // 1 charge for the stay, shared by its dates so cancelling 1 takes off its part
+		}
 		// A price per stay is charged once, on the first date, and carries the cost of every date.
 		if model != "included" && !(model == "stay" && n > 0) {
 			dayCost := cost
@@ -233,6 +237,9 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 			if billed, err = bill(ctx, tx, in, name+", "+date.Format("Jan 2"), price, dayCost, taxes, hotelRate); err != nil {
 				return nil, err
 			}
+		}
+		if n == 0 {
+			first = billed
 		}
 		for _, line := range lines {
 			id := ids.New()
@@ -347,9 +354,13 @@ type orderOut struct {
 	LateReason  string        `json:"lateReason"`
 	Amount      int64         `json:"amount"`
 	Dishes      []orderedDish `json:"dishes"`
+	OrderIDs    []uuid.UUID   `json:"orderIds"`
 }
 
 func (h *handler) mountOrders(mux *http.ServeMux) {
+	mux.HandleFunc("/api/reservations/{id}/meals/charge", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodPost: httpx.Wrap(access.Require(h.Deps, access.OrdersEdit)(http.HandlerFunc(h.reviewCharge))),
+	}))
 	mux.HandleFunc("/api/reservations/{id}/meals", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet:  httpx.Wrap(access.Require(h.Deps, access.OrdersView)(http.HandlerFunc(h.listOrders))),
 		http.MethodPost: httpx.Wrap(access.Require(h.Deps, access.OrdersEdit)(http.HandlerFunc(h.addOrder))),
@@ -377,9 +388,10 @@ func (h *handler) listOrders(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rows, err := tx.Query(ctx, `select o.date::text, o.slot, e.name, o.status, o.source, coalesce(u.name, ''), o.late_reason,
-			coalesce((select sum(quantity * unit_price) from folio_line where id = any(o.folio_line_ids)), 0)::bigint,
-			jsonb_agg(jsonb_build_object('name', coalesce(d.name, e.name), 'portions', o.portions) order by d.name)
+			coalesce(sum(c.on_bill), 0)::bigint,
+			jsonb_agg(jsonb_build_object('name', coalesce(d.name, e.name), 'portions', o.portions) order by d.name), array_agg(o.id order by o.id)
 			from meal_order o join extra e on e.id = o.extra_id left join dish d on d.id = o.dish_id left join app_user u on u.id = o.entered_by
+			left join (select order_id, sum(share - back) as on_bill from (`+chargeSQL+`) x group by 1) c on c.order_id = o.id
 			where o.reservation_id = $1
 			group by o.date, o.slot, e.name, o.status, o.source, u.name, o.late_reason, o.folio_line_ids, o.created_at
 			order by o.date, array_position(array['breakfast', 'lunch', 'dinner'], o.slot), o.created_at`, id)

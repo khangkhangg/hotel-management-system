@@ -94,7 +94,7 @@ type orderRow struct {
 	Category, Package, DishName string
 }
 
-// billed orders are cancelled only with reversing lines, which do not exist yet.
+// billed orders keep their dish choices, because the sale carries the cost of what was ordered.
 func billed(lines int, source string) bool { return lines > 0 || source == "offer" }
 
 func stays(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time.Time) (map[uuid.UUID]*listStay, error) {
@@ -175,6 +175,26 @@ func swaps(parts []partOf, extra, dish uuid.UUID, charged bool) []choiceOut {
 	return out
 }
 
+// misfitOrders are the orders whose package is only sold in other rooms, or whose room offer is not
+// sold on the rate plan the stay moved to.
+func misfitOrders(ctx context.Context, tx pgx.Tx, property uuid.UUID) (map[uuid.UUID]bool, error) {
+	rows, err := tx.Query(ctx, `select o.id from meal_order o where o.property_id = $1 and o.status = 'ordered' and (
+			exists (select 1 from extra_scope s where s.extra_id = o.extra_id) and not exists (select 1 from extra_scope s join reservation_room rr
+				on rr.reservation_id = o.reservation_id and rr.active and (s.room_type_id = rr.room_type_id or s.room_id = rr.room_id) where s.extra_id = o.extra_id)
+			or o.source = 'offer' and exists (select 1 from reservation_meal m join reservation_room rr on rr.id = m.reservation_room_id
+				where m.reservation_id = o.reservation_id and m.extra_id = o.extra_id and m.source = 'offer'
+				and not exists (select 1 from room_offer_plan p where p.offer_id = m.offer_id and p.rate_plan_id = rr.rate_plan_id)))`, property)
+	if err != nil {
+		return nil, err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	out := map[uuid.UUID]bool{}
+	for _, id := range found {
+		out[id] = true
+	}
+	return out, err
+}
+
 // orderList is the stays' meals from one date to another, and what the desk has to act on.
 func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time.Time) ([]*listRow, []need, error) {
 	byID, err := stays(ctx, tx, property, from, to)
@@ -226,7 +246,7 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 	}
 	dishOf := func(o orderRow, name string, n int) listDish {
 		id := o.ID
-		d := listDish{Name: name, Portions: n, OrderID: &id, CanCancel: o.Status == "ordered" && !billed(len(o.Lines), o.Source)}
+		d := listDish{Name: name, Portions: n, OrderID: &id, CanCancel: o.Status == "ordered" && o.Source != "offer"}
 		if o.Status == "ordered" && o.Dish != nil {
 			d.Choices = swaps(parts, o.Extra, *o.Dish, billed(len(o.Lines), o.Source))
 		}
@@ -251,6 +271,10 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 		} else {
 			row.Dishes = append(row.Dishes, listDish{Name: names[p.Dish], Portions: p.Included})
 		}
+	}
+	misfits, err := misfitOrders(ctx, tx, property)
+	if err != nil {
+		return nil, nil, err
 	}
 	paid := map[uuid.UUID]*listRow{} // 1 bill line is shared by the dishes of 1 sale, so it is added once
 	waiting := map[*listRow]bool{}
@@ -283,6 +307,9 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 		if o.Date.Before(s.From) || o.Date.After(s.To) {
 			flag("outside", o.DishName, "")
 		}
+		if misfits[o.ID] {
+			flag("room", o.Package, "")
+		}
 		if o.Included {
 			continue // already counted with the stay's included meals
 		}
@@ -298,7 +325,8 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 	for line := range paid {
 		lines = append(lines, line)
 	}
-	amounts, err := tx.Query(ctx, `select id, quantity * unit_price from folio_line where id = any($1)`, lines)
+	amounts, err := tx.Query(ctx, `select f.id, f.quantity * f.unit_price + coalesce((select sum(r.unit_price) from folio_line r where r.reverses = f.id), 0)::bigint
+		from folio_line f where f.id = any($1)`, lines)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -360,7 +388,7 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 		return cmp.Or(strings.Compare(a.Date, b.Date), slices.Index(slotOrder, a.Slot)-slices.Index(slotOrder, b.Slot),
 			strings.Compare(a.Room, b.Room), strings.Compare(a.Guest, b.Guest))
 	})
-	kinds := []string{"allergy", "not_asked", "occasion", "late", "outside", "no_plan"}
+	kinds := []string{"allergy", "not_asked", "occasion", "late", "outside", "room", "no_plan"}
 	slices.SortStableFunc(needs, func(a, b need) int {
 		return cmp.Or(slices.Index(kinds, a.Kind)-slices.Index(kinds, b.Kind), strings.Compare(a.Date, b.Date), strings.Compare(a.Room, b.Room))
 	})
@@ -467,6 +495,10 @@ func hold(ctx context.Context, tx pgx.Tx, r *http.Request, property uuid.UUID) (
 		return id, o, pgx.ErrNoRows
 	}
 	var status string
+	// The stay is locked first, as every change to its meals and bill does.
+	if _, err = tx.Exec(ctx, `select 1 from reservation where id = (select reservation_id from meal_order where id = $1) for update`, id); err != nil {
+		return id, o, err
+	}
 	if err = tx.QueryRow(ctx, `select o.reservation_id, o.extra_id, o.dish_id, o.source, o.folio_line_ids, o.status, e.name from meal_order o join extra e on e.id = o.extra_id
 		where o.id = $1 and o.property_id = $2 for update of o`, id, property).Scan(&o.reservation, &o.extra, &o.dish, &o.source, &o.lines, &status, &o.name); err != nil {
 		return id, o, err
@@ -477,20 +509,34 @@ func hold(ctx context.Context, tx pgx.Tx, r *http.Request, property uuid.UUID) (
 	return id, o, nil
 }
 
+// cancelOrder takes an order off the kitchen and its charge off the bill. After the cut-off it needs a
+// reason and the late charge stays.
 func (h *handler) cancelOrder(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if r.ContentLength != 0 && !httpx.Decode(w, r, &in) {
+		return
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
 	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
 		ctx := r.Context()
 		id, o, err := hold(ctx, tx, r, a.PropertyID)
 		if err != nil {
 			return err
 		}
-		if billed(len(o.lines), o.source) {
-			return refusal{http.StatusConflict, "billed", "This order is on the bill, and taking it off the bill is not built yet."}
+		if o.source == "offer" {
+			return refusal{http.StatusConflict, "offer", "This is part of a room offer, so it cannot be cancelled on its own."}
+		}
+		if len(o.lines) > 0 {
+			if err := cancelCharge(ctx, tx, a, id, o.reservation, in.Reason, h.Clock()); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `update meal_order set status = 'cancelled' where id = $1`, id); err != nil {
 			return err
 		}
-		return audit.Record(ctx, tx, audit.Entry{Action: "meal.cancelled", TargetType: "reservation", TargetID: o.reservation, TargetLabel: o.name})
+		return audit.Record(ctx, tx, audit.Entry{Action: "meal.cancelled", TargetType: "reservation", TargetID: o.reservation, TargetLabel: o.name, Reason: in.Reason})
 	}, func() { w.WriteHeader(http.StatusNoContent) })
 }
 
