@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { countOf, insertField, languageName, rowState, type Rule } from './messages.ts';
 
-const rule = (r: Partial<Rule>): Rule => ({ kind: 'room_ready', enabled: false, always: false, locked: false, missing: [], days: 0, timed: false, channel: 'email', whatsapp: 'none', sent: 0, bounced: 0, filledIn: 0, reviews: 0, waiting: 0, ...r });
+const rule = (r: Partial<Rule>): Rule => ({ kind: 'room_ready', enabled: false, always: false, locked: false, missing: [], days: 0, timed: false, channel: 'email', sent: 0, bounced: 0, filledIn: 0, reviews: 0, waiting: 0, ...r });
 
 describe('messages', () => {
 	test('a field goes in at the caret and the caret lands after it', () => {

@@ -32,6 +32,9 @@ var defaultDays = map[string]int{"checkin_invite": 2, "reconfirm": 3, "review_re
 // Only reconfirm reads its timing today, so only it may change.
 var timed = []string{"reconfirm"}
 
+// These are posted in the booking page chat, in English. The others are emailed.
+var byChat = []string{"room_ready", "review_request"}
+
 // Languages the hotel's guests need besides English, by country. A new market is one more line here.
 var countryLanguages = map[string][]string{"VN": {"vi", "ru"}, "BR": {"pt"}}
 
@@ -106,7 +109,7 @@ func country(ctx context.Context, tx pgx.Tx, property uuid.UUID) (c string, err 
 // missing lists the required languages that have no text or no check yet.
 func missing(ctx context.Context, tx pgx.Tx, property uuid.UUID, kind string, langs []string) ([]string, error) {
 	rows, err := tx.Query(ctx, `select x.language from message_text x join message_template t on t.id = x.template_id
-		where t.property_id = $1 and t.rule_kind = $2 and x.checked_at is not null`, property, kind)
+		where t.property_id = $1 and t.rule_kind = $2 and x.checked_at is not null and x.pending_body is null`, property, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +152,7 @@ func Days(ctx context.Context, tx pgx.Tx, property uuid.UUID, kind string) (int,
 }
 
 // Text returns the English words the hotel set for a message, or fallback when it has none.
-// A WhatsApp text that waits for approval is not used: its old words keep going out.
+// New words that wait for a check are not used: the old words keep going out.
 func Text(ctx context.Context, tx pgx.Tx, property uuid.UUID, kind, fallback string) string {
 	var body string
 	if err := tx.QueryRow(ctx, `select x.body from message_text x join message_template t on t.id = x.template_id

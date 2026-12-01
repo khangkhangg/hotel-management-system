@@ -6,8 +6,7 @@ export type Rule = {
 	missing: string[];
 	days: number;
 	timed: boolean;
-	channel: 'email' | 'whatsapp';
-	whatsapp: 'none' | 'pending' | 'approved';
+	channel: 'email' | 'chat';
 	sent: number;
 	bounced: number;
 	filledIn: number;
@@ -21,7 +20,6 @@ export type Template = {
 	id: string;
 	name: string;
 	ruleKind: string | null;
-	whatsapp: 'none' | 'pending' | 'approved';
 	sent: number;
 	updatedAt: string | null;
 	updatedBy: string;
@@ -30,7 +28,7 @@ export type Template = {
 
 export type Text = { language: string; subject: string; body: string; pendingBody: string; checked: boolean; checkedBy: string; checkedAt: string | null; updatedBy: string };
 
-export type TemplateDetail = { id: string; name: string; ruleKind: string | null; whatsapp: 'none' | 'pending' | 'approved'; languages: string[]; texts: Text[] };
+export type TemplateDetail = { id: string; name: string; ruleKind: string | null; languages: string[]; texts: Text[] };
 
 export type Sent = { id: string; guest: string; kind: string; channel: string; status: 'sent' | 'bounced' | 'no_email'; sentAt: string };
 

@@ -36,7 +36,6 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/messages/templates/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: read(h.template)}))
 	mux.HandleFunc("/api/messages/templates/{id}/texts/{lang}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: edit(h.saveText)}))
 	mux.HandleFunc("/api/messages/templates/{id}/texts/{lang}/check", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.check)}))
-	mux.HandleFunc("/api/messages/templates/{id}/whatsapp-approved", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.approve)}))
 	mux.HandleFunc("/api/reservations/{id}/send-template", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: read(h.sendTemplate)}))
 	mux.HandleFunc("/api/messages/sent", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: read(h.sent)}))
 }
@@ -81,7 +80,6 @@ type rule struct {
 	Days     int      `json:"days"`
 	Timed    bool     `json:"timed"`
 	Channel  string   `json:"channel"`
-	WhatsApp string   `json:"whatsapp"`
 	Sent     int      `json:"sent"`
 	Bounced  int      `json:"bounced"`
 	FilledIn int      `json:"filledIn"` // invited guests who filled in the registration
@@ -105,16 +103,17 @@ func (h *handler) automatic(w http.ResponseWriter, r *http.Request) {
 		since := h.Clock().AddDate(0, 0, -30)
 		for _, k := range Kinds {
 			x := rule{Kind: k, Always: k == "booking_confirmation", Timed: slices.Contains(timed, k), Channel: "email"}
+			if slices.Contains(byChat, k) {
+				x.Channel = "chat"
+			}
 			if x.Enabled, err = Enabled(ctx, tx, a.PropertyID, k); err != nil {
 				return err
 			}
 			if x.Days, err = Days(ctx, tx, a.PropertyID, k); err != nil {
 				return err
 			}
-			if err = tx.QueryRow(ctx, `select coalesce((select channel from automation_setting where property_id = $1 and kind = $2), 'email'),
-				(select whatsapp from message_template where property_id = $1 and rule_kind = $2),
-				count(*) filter (where status = 'sent'), count(*) filter (where status <> 'sent')
-				from message_log where property_id = $1 and kind = $2 and sent_at >= $3`, a.PropertyID, k, since).Scan(&x.Channel, &x.WhatsApp, &x.Sent, &x.Bounced); err != nil {
+			if err = tx.QueryRow(ctx, `select count(*) filter (where status = 'sent'), count(*) filter (where status <> 'sent')
+				from message_log where property_id = $1 and kind = $2 and sent_at >= $3`, a.PropertyID, k, since).Scan(&x.Sent, &x.Bounced); err != nil {
 				return err
 			}
 			if err := counts(ctx, tx, a.PropertyID, k, since, &x); err != nil {
@@ -147,8 +146,8 @@ func (h *handler) setRule(w http.ResponseWriter, r *http.Request) {
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.Channel != nil && *in.Channel != "email" && *in.Channel != "whatsapp" {
-		bad(w, "Choose email or WhatsApp.")
+	if in.Channel != nil && *in.Channel != "email" {
+		bad(w, "WhatsApp sending is not available yet.")
 		return
 	}
 	if in.Days != nil && (!slices.Contains(timed, kind) || *in.Days < 1 || *in.Days > 7) {
@@ -168,19 +167,12 @@ func (h *handler) setRule(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		var channel string
-		if err := tx.QueryRow(ctx, `select coalesce((select channel from automation_setting where property_id = $1 and kind = $2), 'email')`, a.PropertyID, kind).Scan(&channel); err != nil {
-			return err
-		}
-		on, was := before, channel
+		on := before
 		if in.Enabled != nil {
 			on = *in.Enabled
 		}
 		if in.Days != nil {
 			days = *in.Days
-		}
-		if in.Channel != nil {
-			channel = *in.Channel
 		}
 		if on && !before {
 			c, err := country(ctx, tx, a.PropertyID)
@@ -196,26 +188,13 @@ func (h *handler) setRule(w http.ResponseWriter, r *http.Request) {
 				return errDone
 			}
 		}
-		if _, err := tx.Exec(ctx, `insert into automation_setting (organization_id, property_id, kind, enabled, days, channel, updated_at) values ($1, $2, $3, $4, $5, $6, $7)
-			on conflict (property_id, kind) do update set enabled = excluded.enabled, days = excluded.days, channel = excluded.channel, updated_at = excluded.updated_at`,
-			a.OrgID, a.PropertyID, kind, on, days, channel, h.Clock()); err != nil {
+		if _, err := tx.Exec(ctx, `insert into automation_setting (organization_id, property_id, kind, enabled, days, updated_at) values ($1, $2, $3, $4, $5, $6)
+			on conflict (property_id, kind) do update set enabled = excluded.enabled, days = excluded.days, updated_at = excluded.updated_at`,
+			a.OrgID, a.PropertyID, kind, on, days, h.Clock()); err != nil {
 			return err
 		}
-		if channel != was {
-			if channel == "whatsapp" {
-				_, err = tx.Exec(ctx, `update message_template set whatsapp = 'pending' where property_id = $1 and rule_kind = $2 and whatsapp = 'none'`, a.PropertyID, kind)
-			} else {
-				_, err = tx.Exec(ctx, `update message_text x set body = coalesce(pending_body, body), pending_body = null from message_template t where t.id = x.template_id and t.property_id = $1 and t.rule_kind = $2`, a.PropertyID, kind)
-				if err == nil {
-					_, err = tx.Exec(ctx, `update message_template set whatsapp = 'none' where property_id = $1 and rule_kind = $2`, a.PropertyID, kind)
-				}
-			}
-			if err != nil {
-				return err
-			}
-		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "messages.rule.changed", TargetType: "message_rule", TargetID: a.PropertyID, TargetLabel: kind,
-			Before: map[string]any{"enabled": before, "channel": was}, After: map[string]any{"enabled": on, "days": days, "channel": channel}})
+			Before: map[string]any{"enabled": before}, After: map[string]any{"enabled": on, "days": days}})
 	})
 	if done {
 		w.WriteHeader(http.StatusNoContent)
@@ -226,7 +205,6 @@ type template struct {
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	RuleKind  *string         `json:"ruleKind"`
-	WhatsApp  string          `json:"whatsapp"`
 	Sent      int             `json:"sent"`
 	UpdatedAt *time.Time      `json:"updatedAt"`
 	UpdatedBy string          `json:"updatedBy"`
@@ -241,11 +219,11 @@ type templateLangs struct {
 func (h *handler) templates(w http.ResponseWriter, r *http.Request) {
 	out := []template{}
 	ok := h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
-		rows, err := tx.Query(ctx, `select t.id, t.name, t.rule_kind, t.whatsapp,
+		rows, err := tx.Query(ctx, `select t.id, t.name, t.rule_kind,
 			(select count(*) from message_log l where l.property_id = t.property_id and l.kind = t.rule_kind and l.status = 'sent' and l.sent_at >= $2),
 			(select x.updated_at from message_text x where x.template_id = t.id order by x.updated_at desc limit 1),
 			coalesce((select x.updated_by_name from message_text x where x.template_id = t.id order by x.updated_at desc limit 1), ''),
-			coalesce((select json_agg(json_build_object('language', x.language, 'checked', x.checked_at is not null) order by x.language) from message_text x where x.template_id = t.id), '[]')
+			coalesce((select json_agg(json_build_object('language', x.language, 'checked', x.checked_at is not null and x.pending_body is null) order by x.language) from message_text x where x.template_id = t.id), '[]')
 			from message_template t where t.property_id = $1 order by t.rule_kind is null, array_position($3::text[], t.rule_kind), t.name`, a.PropertyID, h.Clock().AddDate(0, 0, -30), Kinds)
 		if err != nil {
 			return err
@@ -253,7 +231,7 @@ func (h *handler) templates(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var t template
-			if err := rows.Scan(&t.ID, &t.Name, &t.RuleKind, &t.WhatsApp, &t.Sent, &t.UpdatedAt, &t.UpdatedBy, &t.Languages); err != nil {
+			if err := rows.Scan(&t.ID, &t.Name, &t.RuleKind, &t.Sent, &t.UpdatedAt, &t.UpdatedBy, &t.Languages); err != nil {
 				return err
 			}
 			out = append(out, t)
@@ -308,13 +286,12 @@ func (h *handler) template(w http.ResponseWriter, r *http.Request) {
 		ID        string    `json:"id"`
 		Name      string    `json:"name"`
 		RuleKind  *string   `json:"ruleKind"`
-		WhatsApp  string    `json:"whatsapp"`
 		Languages []string  `json:"languages"`
 		Texts     []textOut `json:"texts"`
 	}
 	found := false
 	ok := h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
-		err := tx.QueryRow(ctx, `select id, name, rule_kind, whatsapp from message_template where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&out.ID, &out.Name, &out.RuleKind, &out.WhatsApp)
+		err := tx.QueryRow(ctx, `select id, name, rule_kind from message_template where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&out.ID, &out.Name, &out.RuleKind)
 		if err == pgx.ErrNoRows {
 			return nil
 		}
@@ -327,7 +304,7 @@ func (h *handler) template(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		out.Languages = RequiredLanguages(c)
-		rows, err := tx.Query(ctx, `select language, subject, body, coalesce(pending_body, ''), checked_at, coalesce(checked_by_name, ''), updated_at, updated_by_name from message_text where template_id = $1
+		rows, err := tx.Query(ctx, `select language, coalesce(pending_subject, subject), body, coalesce(pending_body, ''), checked_at, coalesce(checked_by_name, ''), updated_at, updated_by_name from message_text where template_id = $1
 			order by array_position($2::text[], language), language`, id, allLanguages)
 		if err != nil {
 			return err
@@ -339,7 +316,7 @@ func (h *handler) template(w http.ResponseWriter, r *http.Request) {
 			if err := rows.Scan(&t.Language, &t.Subject, &t.Body, &t.PendingBody, &t.CheckedAt, &t.CheckedBy, &t.UpdatedAt, &t.UpdatedBy); err != nil {
 				return err
 			}
-			t.Checked = t.CheckedAt != nil
+			t.Checked = t.CheckedAt != nil && t.PendingBody == ""
 			out.Texts = append(out.Texts, t)
 		}
 		return rows.Err()
@@ -375,11 +352,11 @@ func (h *handler) saveText(w http.ResponseWriter, r *http.Request) {
 	}
 	found := true
 	ok := h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
-		var who, whatsapp string
+		var who string
 		if err := tx.QueryRow(ctx, `select name from app_user where id = $1`, a.UserID).Scan(&who); err != nil {
 			return err
 		}
-		err := tx.QueryRow(ctx, `select whatsapp from message_template where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&whatsapp)
+		err := tx.QueryRow(ctx, `select id from message_template where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&id)
 		if err == pgx.ErrNoRows {
 			found = false
 			return nil
@@ -387,23 +364,14 @@ func (h *handler) saveText(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		// With WhatsApp on, the old words keep going out. The first text in a language has no old words, so it goes in directly.
-		if whatsapp != "none" {
-			tag, err := tx.Exec(ctx, `update message_text set pending_body = $3, subject = $4, checked_at = null, checked_by_name = null, updated_at = $5, updated_by_name = $6 where template_id = $1 and language = $2`,
-				id, lang, in.Body, in.Subject, h.Clock(), who)
-			if err != nil {
-				return err
-			}
-			if tag.RowsAffected() == 1 {
-				if _, err := tx.Exec(ctx, `update message_template set whatsapp = 'pending' where id = $1`, id); err != nil {
-					return err
-				}
-				return audit.Record(ctx, tx, audit.Entry{Action: "messages.text.changed", TargetType: "message_template", TargetID: id, TargetLabel: lang})
-			}
-		}
-		if _, err := tx.Exec(ctx, `insert into message_text (template_id, organization_id, language, subject, body, updated_at, updated_by_name) values ($1, $2, $3, $4, $5, $6, $7)
-			on conflict (template_id, language) do update set subject = excluded.subject, body = excluded.body, pending_body = null, checked_at = null, checked_by_name = null, updated_at = excluded.updated_at, updated_by_name = excluded.updated_by_name`,
-			id, a.OrgID, lang, in.Subject, in.Body, h.Clock(), who); err != nil {
+		// Checked or waiting words stay as they are, and the new ones wait for a check.
+		if _, err := tx.Exec(ctx, `insert into message_text as x (template_id, organization_id, language, subject, body, updated_at, updated_by_name) values ($1, $2, $3, $4, $5, $6, $7)
+			on conflict (template_id, language) do update set
+			subject = case when x.checked_at is null and x.pending_body is null then excluded.subject else x.subject end,
+			body = case when x.checked_at is null and x.pending_body is null then excluded.body else x.body end,
+			pending_subject = case when x.checked_at is null and x.pending_body is null then null else excluded.subject end,
+			pending_body = case when x.checked_at is null and x.pending_body is null then null else excluded.body end,
+			updated_at = excluded.updated_at, updated_by_name = excluded.updated_by_name`, id, a.OrgID, lang, in.Subject, in.Body, h.Clock(), who); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "messages.text.changed", TargetType: "message_template", TargetID: id, TargetLabel: lang})
@@ -427,7 +395,7 @@ func (h *handler) check(w http.ResponseWriter, r *http.Request) {
 	}
 	var n int64
 	ok := h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
-		tag, err := tx.Exec(ctx, `update message_text x set checked_at = $3, checked_by_name = (select name from app_user where id = $4)
+		tag, err := tx.Exec(ctx, `update message_text x set subject = coalesce(pending_subject, subject), body = coalesce(pending_body, body), pending_subject = null, pending_body = null, checked_at = $3, checked_by_name = (select name from app_user where id = $4)
 			from message_template t where t.id = x.template_id and x.template_id = $1 and x.language = $2 and t.property_id = $5`, id, lang, h.Clock(), a.UserID, a.PropertyID)
 		if err != nil {
 			return err
@@ -442,37 +410,6 @@ func (h *handler) check(w http.ResponseWriter, r *http.Request) {
 	}
 	if n == 0 {
 		notFound(w)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// approve is what WhatsApp's answer will call once the connection exists. Until then a manager records it.
-func (h *handler) approve(w http.ResponseWriter, r *http.Request) {
-	id, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		notFound(w)
-		return
-	}
-	var n int64
-	ok := h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
-		tag, err := tx.Exec(ctx, `update message_template set whatsapp = 'approved' where id = $1 and property_id = $2 and whatsapp <> 'none'`, id, a.PropertyID)
-		if err != nil {
-			return err
-		}
-		if n = tag.RowsAffected(); n == 0 {
-			return nil
-		}
-		if _, err := tx.Exec(ctx, `update message_text set body = pending_body, pending_body = null where template_id = $1 and pending_body is not null`, id); err != nil {
-			return err
-		}
-		return audit.Record(ctx, tx, audit.Entry{Action: "messages.whatsapp.approved", TargetType: "message_template", TargetID: id})
-	})
-	if !ok {
-		return
-	}
-	if n == 0 {
-		httpx.Conflict(w, "not_pending", "This template is not waiting for WhatsApp.", nil)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
