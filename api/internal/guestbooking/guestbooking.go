@@ -592,7 +592,7 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 			out.Total, out.Lines, m.Reference = m.StayCost, []lineOut{}, ""
 		}
 		if len(in.Rooms) == 1 && in.Rooms[0].OfferID == nil && out.Monthly == nil && sellerName(r.Context(), tx, prop, in.Seller) == "" {
-			if out.Offers, err = offersBeside(r.Context(), tx, prop, in.Rooms[0], due, h.Clock()); err != nil {
+			if out.Offers, err = offersBeside(r.Context(), tx, prop, in.Rooms[0], due, in.Guest.Locale, h.Clock()); err != nil {
 				return err
 			}
 		}
@@ -609,13 +609,13 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
-func offersBeside(ctx context.Context, tx pgx.Tx, prop uuid.UUID, rm booking.RoomRequest, due int64, now time.Time) ([]meals.GuestOffer, error) {
+func offersBeside(ctx context.Context, tx pgx.Tx, prop uuid.UUID, rm booking.RoomRequest, due int64, lang string, now time.Time) ([]meals.GuestOffer, error) {
 	from, e1 := time.Parse(time.DateOnly, rm.From)
 	to, e2 := time.Parse(time.DateOnly, rm.To)
 	if e1 != nil || e2 != nil {
 		return nil, nil
 	}
-	return meals.GuestOffers(ctx, tx, rm.RatePlanID, meals.OfferStay{Property: prop, RoomType: rm.RoomTypeID, From: from, To: to, Adults: rm.Adults, Children: rm.Children}, due, now)
+	return meals.GuestOffers(ctx, tx, rm.RatePlanID, meals.OfferStay{Property: prop, RoomType: rm.RoomTypeID, From: from, To: to, Adults: rm.Adults, Children: rm.Children}, due, lang, now)
 }
 
 type madeOut struct {

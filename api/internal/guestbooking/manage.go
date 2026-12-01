@@ -24,6 +24,7 @@ import (
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/meals"
 )
 
 // LinkLife is how long an emailed manage link works.
@@ -45,6 +46,8 @@ func (h *handler) mountManage(mux *http.ServeMux) {
 	mux.HandleFunc("/api/manage/{token}/resend", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.withToken(h.resend)}))
 	mux.HandleFunc("/api/manage/{token}/cancel", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.cancel}))
 	mux.HandleFunc("/api/manage/{token}/review", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.reviewState), http.MethodPost: h.withToken(h.postReview)}))
+	mux.HandleFunc("/api/manage/{token}/meals", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withToken(h.meals), http.MethodPost: h.withToken(h.orderMeal)}))
+	mux.HandleFunc("/api/manage/{token}/meals/{id}/cancel", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.withToken(h.cancelMeal)}))
 	h.mountReviews(mux)
 	h.mountBills(mux)
 	h.mountChat(mux)
@@ -489,5 +492,46 @@ func (h *handler) addExtra(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a 
 		return err
 	}
 	w.WriteHeader(http.StatusCreated)
+	return nil
+}
+
+// meals is the stay's own meals and what it can still order.
+func (h *handler) meals(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
+	out, err := meals.ReadGuestMeals(r.Context(), tx, a.prop, a.res, r.URL.Query().Get("lang"), h.Clock())
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (h *handler) orderMeal(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
+	var in meals.GuestAsk
+	if !readJSON(w, r, &in) {
+		return errRollbackPreview
+	}
+	requested, err := meals.GuestOrder(r.Context(), tx, a.org, a.prop, a.res, in, h.Clock())
+	if err != nil {
+		if meals.WriteGuestError(w, err) {
+			return errRollbackPreview
+		}
+		return err
+	}
+	httpx.JSON(w, http.StatusCreated, map[string]bool{"requested": requested})
+	return nil
+}
+
+func (h *handler) cancelMeal(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		return pgx.ErrNoRows
+	}
+	if err := meals.GuestCancel(r.Context(), tx, a.org, a.prop, a.res, id, h.Clock()); err != nil {
+		if meals.WriteGuestError(w, err) {
+			return errRollbackPreview
+		}
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

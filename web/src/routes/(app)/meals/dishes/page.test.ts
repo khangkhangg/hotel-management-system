@@ -87,7 +87,7 @@ test('none of these is sent as recorded with no allergens', async () => {
 	expect(screen.getByText(/Allergens not recorded/)).toBeInTheDocument();
 	await fireEvent.click(screen.getByLabelText('None of these'));
 	await fireEvent.click(screen.getByRole('button', { name: 'Save dish' }));
-	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/dishes', { name: 'Plain rice', inUse: true, allergensRecorded: true, allergens: [], lines: [] }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/dishes', { name: 'Plain rice', names: {}, inUse: true, allergensRecorded: true, allergens: [], lines: [] }));
 });
 
 test('an ingredient that does not exist can be created and added', async () => {

@@ -11,7 +11,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Slot = { slot: string; from: string; to: string; cutoffHours: number | null };
-	type Reply = { saved: boolean; values: { slots: Slot[]; marketDays: number[]; lateChargePercent: number; kitchenNames: string[]; onlineOffers: boolean } };
+	type Reply = { saved: boolean; values: { slots: Slot[]; marketDays: number[]; lateChargePercent: number; kitchenNames: string[]; onlineOffers: boolean; onlineOrders: boolean; deskAcceptsRequests: boolean } };
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -27,6 +27,8 @@
 	let charge = $state('');
 	let names = $state('');
 	let online = $state(false);
+	let ordering = $state(false);
+	let deskAccepts = $state(false);
 	let before = $state('');
 
 	// Included meals: which package, and which dish when a guest has not chosen, serves each meal plan.
@@ -35,7 +37,7 @@
 	let packages = $state<Package[]>([]);
 	const dishesOf = (id: string) => [...new Map((packages.find((p) => p.id === id)?.parts ?? []).filter((p) => p.dishId).map((p) => [p.dishId!, { id: p.dishId!, label: p.name }])).values()];
 
-	const form = () => JSON.stringify([slots, days, charge, names, links, online]);
+	const form = () => JSON.stringify([slots, days, charge, names, links, online, ordering, deskAccepts]);
 	const dirty = $derived(loaded && form() !== before);
 
 	async function load() {
@@ -54,6 +56,8 @@
 			charge = String(r.values.lateChargePercent);
 			names = r.values.kitchenNames.join(', ');
 			online = r.values.onlineOffers;
+			ordering = r.values.onlineOrders;
+			deskAccepts = r.values.deskAcceptsRequests;
 			before = form();
 			loaded = true;
 		} catch (e) {
@@ -80,7 +84,9 @@
 				marketDays: week.filter((_, i) => days[i]),
 				lateChargePercent: Number(charge),
 				kitchenNames: names.split(',').map((n) => n.trim()).filter(Boolean),
-				onlineOffers: online
+				onlineOffers: online,
+				onlineOrders: ordering,
+				deskAcceptsRequests: deskAccepts
 			});
 			if (links.length) await api.put('/api/meals/plan-packages', { links: links.filter((l) => l.packageId) });
 			open = false;
@@ -137,6 +143,8 @@
 			<Field label={t('meals.times.charge')} inputmode="numeric" bind:value={charge} />
 			<Field label={t('meals.times.kitchenNames')} bind:value={names} />
 			<Checkbox label={t('meals.times.onlineOffers')} bind:checked={online} />
+			<Checkbox label={t('meals.times.onlineOrders')} bind:checked={ordering} />
+			{#if ordering}<Checkbox label={t('meals.times.deskAccepts')} bind:checked={deskAccepts} />{/if}
 		</form>
 	{/if}
 	{#snippet actions()}

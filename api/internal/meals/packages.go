@@ -29,20 +29,23 @@ type part struct {
 }
 
 type packageFields struct {
-	Name        string      `json:"name"`
-	Category    string      `json:"category"`
-	PriceModel  string      `json:"priceModel"`
-	Price       int64       `json:"price"`
-	Active      bool        `json:"active"`
-	MealSlot    string      `json:"mealSlot"`
-	CutoffHours *int        `json:"cutoffHours"`
-	NoticeHours *int        `json:"noticeHours"`
-	StaffOwner  *uuid.UUID  `json:"staffOwner"` // who sets an occasion up
-	SetupNote   string      `json:"setupNote"`
-	Description string      `json:"description"`
-	Parts       []part      `json:"parts"`
-	RoomTypeIDs []uuid.UUID `json:"roomTypeIds"`
-	RoomIDs     []uuid.UUID `json:"roomIds"`
+	Name        string     `json:"name"`
+	Category    string     `json:"category"`
+	PriceModel  string     `json:"priceModel"`
+	Price       int64      `json:"price"`
+	Active      bool       `json:"active"`
+	MealSlot    string     `json:"mealSlot"`
+	CutoffHours *int       `json:"cutoffHours"`
+	NoticeHours *int       `json:"noticeHours"`
+	StaffOwner  *uuid.UUID `json:"staffOwner"` // who sets an occasion up
+	SetupNote   string     `json:"setupNote"`
+	// guests ordering on their manage page wait for staff, and stop at the day's limit
+	NeedsApproval bool        `json:"needsApproval"`
+	DailyLimit    *int        `json:"dailyLimit"`
+	Description   string      `json:"description"`
+	Parts         []part      `json:"parts"`
+	RoomTypeIDs   []uuid.UUID `json:"roomTypeIds"`
+	RoomIDs       []uuid.UUID `json:"roomIds"`
 }
 
 type packageOut struct {
@@ -145,7 +148,7 @@ func (h *handler) listPackages(w http.ResponseWriter, r *http.Request) {
 	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
 		ctx := r.Context()
 		costs := access.Can(a.Role, access.MealsSetup)
-		rows, err := tx.Query(ctx, `select e.id, e.name, e.category, e.price_model, e.price, e.active, e.meal_slot, e.cutoff_hours, e.notice_hours, e.description, e.staff_owner, e.setup_note, e.photo is not null,
+		rows, err := tx.Query(ctx, `select e.id, e.name, e.category, e.price_model, e.price, e.active, e.meal_slot, e.cutoff_hours, e.notice_hours, e.description, e.staff_owner, e.setup_note, e.needs_approval, e.daily_limit, e.photo is not null,
 			array(select room_type_id from extra_scope where extra_id = e.id and room_type_id is not null),
 			array(select room_id from extra_scope where extra_id = e.id and room_id is not null)
 			from extra e where e.property_id = $1 and e.category <> ''
@@ -156,7 +159,7 @@ func (h *handler) listPackages(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var p packageOut
-		if _, err = pgx.ForEachRow(rows, []any{&p.ID, &p.Name, &p.Category, &p.PriceModel, &p.Price, &p.Active, &p.MealSlot, &p.CutoffHours, &p.NoticeHours, &p.Description, &p.StaffOwner, &p.SetupNote, &p.HasPhoto, &p.RoomTypeIDs, &p.RoomIDs}, func() error {
+		if _, err = pgx.ForEachRow(rows, []any{&p.ID, &p.Name, &p.Category, &p.PriceModel, &p.Price, &p.Active, &p.MealSlot, &p.CutoffHours, &p.NoticeHours, &p.Description, &p.StaffOwner, &p.SetupNote, &p.NeedsApproval, &p.DailyLimit, &p.HasPhoto, &p.RoomTypeIDs, &p.RoomIDs}, func() error {
 			row := p
 			out = append(out, &row)
 			return nil
@@ -217,7 +220,7 @@ func (in *packageFields) check() error {
 	case !slices.Contains([]string{"breakfast", "in_room", "dining", "lunch", "birthday", "anniversary", "other"}, in.Category),
 		!slices.Contains([]string{"included", "person_night", "order", "stay"}, in.PriceModel),
 		!slices.Contains([]string{"", "breakfast", "lunch", "dinner"}, in.MealSlot),
-		outside(in.CutoffHours, 168), outside(in.NoticeHours, 720), len(in.Description) > 1000, len(in.SetupNote) > 500:
+		outside(in.CutoffHours, 168), outside(in.NoticeHours, 720), in.DailyLimit != nil && (*in.DailyLimit < 1 || *in.DailyLimit > 10000), len(in.Description) > 1000, len(in.SetupNote) > 500:
 		return bad("One of the values cannot be used.")
 	case in.PriceModel != "included" && (in.Price < 1 || in.Price > 1_000_000_000):
 		return bad("Give a price above 0.")
@@ -336,8 +339,9 @@ func (h *handler) writePackage(ctx context.Context, tx pgx.Tx, a access.Actor, i
 		return err
 	}
 	if err := tx.QueryRow(ctx, `update extra set name = $3, unit = $4, price = $5, category = $6, price_model = $7, active = $8, meal_slot = $9,
-			cutoff_hours = $10, notice_hours = $11, description = $12, staff_owner = $13, setup_note = $14 where id = $1 and property_id = $2 and category <> '' returning id`,
-		id, a.PropertyID, in.Name, unit, in.Price, in.Category, in.PriceModel, in.Active, in.MealSlot, in.CutoffHours, in.NoticeHours, in.Description, in.StaffOwner, strings.TrimSpace(in.SetupNote)).Scan(&id); err != nil {
+			cutoff_hours = $10, notice_hours = $11, description = $12, staff_owner = $13, setup_note = $14,
+			needs_approval = $15, daily_limit = $16 where id = $1 and property_id = $2 and category <> '' returning id`,
+		id, a.PropertyID, in.Name, unit, in.Price, in.Category, in.PriceModel, in.Active, in.MealSlot, in.CutoffHours, in.NoticeHours, in.Description, in.StaffOwner, strings.TrimSpace(in.SetupNote), in.NeedsApproval, in.DailyLimit).Scan(&id); err != nil {
 		return err
 	}
 	for _, table := range []string{"package_part", "extra_scope"} {

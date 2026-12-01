@@ -7,6 +7,7 @@
 	import { allergenLabel, amountUnit, toAmount, toQuantity, type Dish, type Ingredient } from '#lib/meals/dishes.ts';
 	import IngredientFields, { type Draft } from '#lib/meals/IngredientFields.svelte';
 	import { session } from '#lib/session.svelte.ts';
+	import { offered } from '#lib/guest/locale.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -24,6 +25,8 @@
 	let id = start?.id ?? '';
 	let known = $state(untrack(() => [...ingredients]));
 	let name = $state(start?.name ?? '');
+	let names = $state<Record<string, string>>({ ...start?.names });
+	const language = new Intl.DisplayNames('en', { type: 'language' });
 	let inUse = $state(start?.inUse ?? true);
 	let lines = $state((start?.lines ?? []).map((l) => ({ ingredientId: l.ingredientId, amount: toAmount(l.quantity, l.unit) })));
 	let picked = $state<string[]>([...(start?.allergens ?? [])]);
@@ -147,6 +150,7 @@
 		saving = true;
 		const body = {
 			name,
+			names: $state.snapshot(names),
 			inUse,
 			allergensRecorded: none || picked.length > 0,
 			allergens: $state.snapshot(picked),
@@ -178,6 +182,12 @@
 		<div class="name"><Field label={t('meals.dish.name')} bind:value={name} /></div>
 		<Switch label={t('meals.dish.inUse')} checked={inUse} on={t('meals.dish.inUse')} off={t('meals.dishes.off')} onchange={(v) => (inUse = v)} />
 	</div>
+	<details>
+		<summary>{t('meals.dish.names')}</summary>
+		<div class="names">
+			{#each offered().filter((l) => l.code !== 'en') as l (l.code)}<Field label={language.of(l.code) ?? l.code} bind:value={() => names[l.code] ?? '', (v) => (names[l.code] = v)} />{/each}
+		</div>
+	</details>
 </form>
 
 <Section title={t('meals.dish.ingredients')}>
@@ -286,6 +296,16 @@
 		margin: 0;
 		font: var(--font-heading);
 		overflow-wrap: anywhere;
+	}
+	summary {
+		min-block-size: var(--control-height);
+		align-content: center;
+		cursor: pointer;
+	}
+	.names {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		gap: var(--gap-related);
 	}
 	.name {
 		flex: 1 1 var(--field-min);

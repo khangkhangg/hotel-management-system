@@ -22,15 +22,17 @@ import (
 
 // Dish responses go to the kitchen, so they carry food and cost only: no selling price and nothing about a guest.
 type dishOut struct {
-	ID                uuid.UUID `json:"id"`
-	Name              string    `json:"name"`
-	Allergens         []string  `json:"allergens"`
-	AllergensRecorded bool      `json:"allergensRecorded"`
-	Tags              []string  `json:"tags"`
-	InUse             bool      `json:"inUse"`
-	HasPhoto          bool      `json:"hasPhoto"`
-	Cost              *int64    `json:"cost,omitempty"`
-	Lines             []lineOut `json:"lines"`
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	// what guests read, by language
+	Names             map[string]string `json:"names"`
+	Allergens         []string          `json:"allergens"`
+	AllergensRecorded bool              `json:"allergensRecorded"`
+	Tags              []string          `json:"tags"`
+	InUse             bool              `json:"inUse"`
+	HasPhoto          bool              `json:"hasPhoto"`
+	Cost              *int64            `json:"cost,omitempty"`
+	Lines             []lineOut         `json:"lines"`
 }
 
 type lineOut struct {
@@ -148,14 +150,14 @@ func (h *handler) listDishes(w http.ResponseWriter, r *http.Request) {
 		if res.CostShown, err = showsCost(ctx, tx, a); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `select id, name, allergens, allergens_recorded, tags, in_use, photo is not null
+		rows, err := tx.Query(ctx, `select id, name, names, allergens, allergens_recorded, tags, in_use, photo is not null
 			from dish where property_id = $1 order by lower(name)`, a.PropertyID)
 		if err != nil {
 			return err
 		}
 		byID := map[uuid.UUID]*dishOut{}
 		var d dishOut
-		if _, err = pgx.ForEachRow(rows, []any{&d.ID, &d.Name, &d.Allergens, &d.AllergensRecorded, &d.Tags, &d.InUse, &d.HasPhoto}, func() error {
+		if _, err = pgx.ForEachRow(rows, []any{&d.ID, &d.Name, &d.Names, &d.Allergens, &d.AllergensRecorded, &d.Tags, &d.InUse, &d.HasPhoto}, func() error {
 			row := d
 			row.Lines = []lineOut{}
 			byID[row.ID], res.Dishes = &row, append(res.Dishes, &row)
@@ -200,14 +202,17 @@ func (h *handler) listDishes(w http.ResponseWriter, r *http.Request) {
 
 var code = regexp.MustCompile(`^[a-z_]{1,30}$`)
 
+var language = regexp.MustCompile(`^[a-z]{2}(-[A-Za-z]{2,4})?$`)
+
 // saveDish adds a dish (POST) or changes the fields given (PATCH).
 func (h *handler) saveDish(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Name              *string   `json:"name"`
-		Allergens         *[]string `json:"allergens"`
-		AllergensRecorded *bool     `json:"allergensRecorded"`
-		Tags              *[]string `json:"tags"`
-		InUse             *bool     `json:"inUse"`
+		Name              *string            `json:"name"`
+		Names             *map[string]string `json:"names"`
+		Allergens         *[]string          `json:"allergens"`
+		AllergensRecorded *bool              `json:"allergensRecorded"`
+		Tags              *[]string          `json:"tags"`
+		InUse             *bool              `json:"inUse"`
 		Lines             *[]struct {
 			IngredientID uuid.UUID `json:"ingredientId"`
 			Quantity     int64     `json:"quantity"`
@@ -230,6 +235,18 @@ func (h *handler) saveDish(w http.ResponseWriter, r *http.Request) {
 			return bad("Choose allergens from the list.")
 		}
 		var err error
+		var names map[string]string
+		if in.Names != nil {
+			names = map[string]string{}
+			for lang, name := range *in.Names {
+				if !language.MatchString(lang) || len(name) > 200 || len(*in.Names) > 30 {
+					return bad("Give each name a language and up to 200 characters.")
+				}
+				if name = strings.TrimSpace(name); name != "" {
+					names[lang] = name
+				}
+			}
+		}
 		var before map[uuid.UUID]int64
 		if adding {
 			_, err = tx.Exec(ctx, `insert into dish (id, organization_id, property_id, name) values ($1, $2, $3, $4)`, id, a.OrgID, a.PropertyID, *in.Name)
@@ -242,8 +259,8 @@ func (h *handler) saveDish(w http.ResponseWriter, r *http.Request) {
 		// A dish with allergens has them recorded, whatever the flag says.
 		err = tx.QueryRow(ctx, `update dish set name = coalesce($3, name), allergens = coalesce($4, allergens),
 				allergens_recorded = coalesce($5, allergens_recorded) or cardinality(coalesce($4, allergens)) > 0,
-				tags = coalesce($6, tags), in_use = coalesce($7, in_use)
-			where id = $1 and property_id = $2 returning id`, id, a.PropertyID, in.Name, in.Allergens, in.AllergensRecorded, in.Tags, in.InUse).Scan(&id)
+				tags = coalesce($6, tags), in_use = coalesce($7, in_use), names = coalesce($8, names)
+			where id = $1 and property_id = $2 returning id`, id, a.PropertyID, in.Name, in.Allergens, in.AllergensRecorded, in.Tags, in.InUse, names).Scan(&id)
 		if err != nil {
 			return err
 		}

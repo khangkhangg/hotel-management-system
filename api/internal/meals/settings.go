@@ -37,6 +37,7 @@ type Rules struct {
 	ChildrenBreakfast   bool     `json:"childrenBreakfast"`
 	DeskAcceptsRequests bool     `json:"deskAcceptsRequests"`
 	OnlineOffers        bool     `json:"onlineOffers"` // guests book room offers on the website
+	OnlineOrders        bool     `json:"onlineOrders"` // guests order meals on their manage page
 	KitchenSeesCost     bool     `json:"kitchenSeesCost"`
 	Allergens           []string `json:"allergens"`
 	KitchenNames        []string `json:"kitchenNames"` // who can be picked as the buyer

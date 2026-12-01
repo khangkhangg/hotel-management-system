@@ -13,6 +13,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import GuestMeals, { type Meals } from '#lib/guest/GuestMeals.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
 	type View = {
@@ -60,9 +61,15 @@
 	let message = $state('');
 	let confirming = $state(false);
 	// A star tapped in the review email is sent by the chat panel, so that link opens it.
-	let panel = $state<'' | 'dates' | 'chat' | 'extras'>(page.url.searchParams.get('stars') ? 'chat' : '');
+	let panel = $state<'' | 'dates' | 'chat' | 'extras' | 'meals'>(page.url.searchParams.get('stars') ? 'chat' : '');
 	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
 	let busy = $state(false);
+	let meals = $state<Meals | null>(null);
+	const loadMeals = () =>
+		api
+			.get<Meals>(`/api/manage/${token}/meals?lang=${locale}`)
+			.then((m) => (meals = m))
+			.catch(() => undefined);
 
 	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
 
@@ -87,7 +94,10 @@
 			.catch(() => undefined);
 	});
 	$effect(() => {
-		if (token) load();
+		if (token) {
+			load();
+			loadMeals();
+		}
 	});
 
 	async function requestLink(event: SubmitEvent) {
@@ -234,6 +244,14 @@
 			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
 		</section>
 	{/if}
+	{#if view && token && meals?.on}
+			<Button variant="secondary" onclick={() => (panel = 'meals')}>{t('manage.meals.open')}</Button>
+			{#if panel === 'meals'}
+				<SidePanel title={t('manage.meals.open')} open onclose={() => (panel = '')}>
+					<GuestMeals {token} data={meals} {locale} {t} onchange={() => { loadMeals(); load(); }} />
+				</SidePanel>
+			{/if}
+		{/if}
 	{#if view && token}
 		<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
 		{#if panel === 'chat'}

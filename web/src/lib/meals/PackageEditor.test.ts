@@ -42,7 +42,7 @@ test('a breakfast package with a pick 1 of is saved with the first dish as defau
 	await waitFor(() =>
 		expect(post).toHaveBeenCalledWith('/api/meals/packages', {
 			name: 'Hotel breakfast', category: 'breakfast', priceModel: 'order', price: 800, active: true, mealSlot: 'breakfast',
-			cutoffHours: null, noticeHours: null, staffOwner: null, setupNote: '', description: '', roomTypeIds: [], roomIds: [],
+			cutoffHours: null, noticeHours: null, staffOwner: null, setupNote: '', needsApproval: false, dailyLimit: null, description: '', roomTypeIds: [], roomIds: [],
 			parts: [
 				{ dishId: 'eggs', name: '', ...choice, isDefault: true },
 				{ dishId: 'pho', name: '', ...choice, isDefault: false }
