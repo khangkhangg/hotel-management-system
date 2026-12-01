@@ -6,8 +6,42 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/folio"
 )
+
+func TestTheCalendarBesideTheAlertChecksReadingBills(t *testing.T) {
+	h := newHotel(t, 2)
+	// The checks lock bills by booking code and the calendar shows stays by arrival, so these two orders differ.
+	stay := func(from, code string) uuid.UUID {
+		id := uuid.MustParse(newID(t, h.book(h.desk, from, "2026-11-26", "").Want(t, 201)).ID)
+		must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `update reservation set code = $2, status = 'checked_in' where id = $1`, id, code); err != nil {
+				return err
+			}
+			_, _, err := folio.Ensure(ctx, tx, h.w.OrgA, h.property, id, h.w.Now)
+			return err
+		}))
+		return id
+	}
+	early, late := stay("2026-11-23", "ZZZZ"), stay("2026-11-24", "AAAA")
+	bill := func(id uuid.UUID) func(pgx.Tx) error {
+		return func(tx pgx.Tx) error {
+			_, _, err := folio.Balance(ctx, tx, h.w.OrgA, h.property, id, h.w.Now)
+			return err
+		}
+	}
+	h.w.Beside(func() error {
+		r := h.desk.Do("GET", "/api/calendar?from=2026-11-23&to=2026-11-30", &h.property, "")
+		if r.Status != 200 {
+			return errors.New(r.Body)
+		}
+		return nil
+	}, bill(late), bill(early))
+}
 
 // suite adds a second room type, whose nights a two-room booking locks after the first type's.
 func (h *hotel) suite() (roomType, ratePlan string) {
