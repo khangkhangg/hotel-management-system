@@ -169,28 +169,65 @@ func TestTheHotelRulesCountryDecidesTheLanguages(t *testing.T) {
 	}
 }
 
-func TestWhatsAppKeepsTheOldTextUntilApproved(t *testing.T) {
+func TestEditingACheckedTextKeepsTheOldWordsGoingOutUntilChecked(t *testing.T) {
 	w, m, _ := setup(t)
 	id := templateID(t, m, w, "room_ready")
-	m.Do("PUT", "/api/messages/templates/"+id+"/texts/en", &w.A1, `{"subject":"s","body":"Old text"}`).Want(t, 204)
-	m.Do("PUT", "/api/messages/automatic/room_ready", &w.A1, `{"channel":"whatsapp"}`).Want(t, 204)
-	m.Do("PUT", "/api/messages/templates/"+id+"/texts/en", &w.A1, `{"subject":"s","body":"New text"}`).Want(t, 204)
+	vi := "/api/messages/templates/" + id + "/texts/vi"
+	m.Do("PUT", vi, &w.A1, `{"subject":"Old subject","body":"Old words"}`).Want(t, 204)
+	m.Do("POST", vi+"/check", &w.A1, "").Want(t, 204)
+	m.Do("PUT", vi, &w.A1, `{"subject":"New subject","body":"New words"}`).Want(t, 204)
+
+	sends := func(subject, body string) {
+		t.Helper()
+		if err := db.WithOrg(context.Background(), w.Pool, w.OrgA, func(tx pgx.Tx) error {
+			s, b, err := messaging.Compose(context.Background(), tx, w.A1, "room_ready", "vi", nil)
+			if s != subject || b != body {
+				t.Fatalf("guest gets %q %q, want %q %q", s, b, subject, body)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sends("Old subject", "Old words")
 	var d struct {
-		WhatsApp string `json:"whatsapp"`
-		Texts    []struct {
+		Texts []struct {
 			Language    string `json:"language"`
+			Subject     string `json:"subject"`
 			Body        string `json:"body"`
 			PendingBody string `json:"pendingBody"`
+			Checked     bool   `json:"checked"`
 		} `json:"texts"`
 	}
 	get(t, m, w, "/api/messages/templates/"+id, &d)
-	if d.WhatsApp != "pending" || d.Texts[0].Body != "Old text" || d.Texts[0].PendingBody != "New text" {
-		t.Fatalf("%+v", d)
+	if x := d.Texts[1]; x.Language != "vi" || x.Checked || x.Subject != "New subject" || x.Body != "Old words" || x.PendingBody != "New words" {
+		t.Fatalf("%+v", d.Texts)
 	}
-	m.Do("POST", "/api/messages/templates/"+id+"/whatsapp-approved", &w.A1, "").Want(t, 204)
-	get(t, m, w, "/api/messages/templates/"+id, &d)
-	if d.WhatsApp != "approved" || d.Texts[0].Body != "New text" || d.Texts[0].PendingBody != "" {
-		t.Fatalf("%+v", d)
+	m.Do("POST", vi+"/check", &w.A1, "").Want(t, 204)
+	sends("New subject", "New words")
+}
+
+func TestAutomaticMessagesSayHowTheyReallyGo(t *testing.T) {
+	w, m, _ := setup(t)
+	// A WhatsApp choice saved before it was withdrawn changes nothing.
+	m.Do("PUT", "/api/messages/automatic/room_ready", &w.A1, `{"enabled":false}`).Want(t, 204)
+	if err := db.WithOrg(context.Background(), w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), `update automation_setting set channel = 'whatsapp' where property_id = $1`, w.A1)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m.Do("PUT", "/api/messages/automatic/reconfirm", &w.A1, `{"channel":"whatsapp"}`).Want(t, 400)
+	var l list
+	get(t, m, w, "/api/messages/automatic", &l)
+	for _, i := range l.Items {
+		want := "email"
+		if i.Kind == "room_ready" || i.Kind == "review_request" {
+			want = "chat"
+		}
+		if i.Channel != want {
+			t.Fatalf("%s goes by %s, want %s", i.Kind, i.Channel, want)
+		}
 	}
 }
 

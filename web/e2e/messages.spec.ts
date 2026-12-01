@@ -24,6 +24,13 @@ test('a manager checks a text in every language, then switches the message on', 
 		await expect(ready.getByRole('switch')).toBeDisabled();
 		await expect(ready).toContainText('Needs a person to check the text first');
 		await expect(row(page, 'Booking confirmation')).toContainText('Always on');
+		// The page says how guests really get each message, and offers no WhatsApp.
+		await expect(ready).toContainText('Booking page chat');
+		await expect(row(page, 'Reconfirm')).toContainText('Email');
+		await row(page, 'Reconfirm').getByRole('button', { name: 'Edit' }).click();
+		await expect(page.getByRole('dialog')).toContainText('Sent by email');
+		await expect(page.getByRole('dialog').getByRole('button', { name: 'WhatsApp' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
 
 		await ready.getByRole('button', { name: 'Edit' }).click();
 		await page.getByRole('button', { name: 'Edit the words' }).click();
@@ -120,7 +127,7 @@ for (const width of [390, 744, 1280]) {
 
 test('three messages show the one number that tells whether they work', async ({ browser, baseURL }) => {
 	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
-	const rule = (kind: string, extra: object = {}) => ({ kind, enabled: true, always: false, locked: false, missing: [], days: 2, timed: false, channel: 'email', whatsapp: 'none', sent: 3, bounced: 0, filledIn: 0, reviews: 0, waiting: 0, ...extra });
+	const rule = (kind: string, extra: object = {}) => ({ kind, enabled: true, always: false, locked: false, missing: [], days: 2, timed: false, channel: 'email', sent: 3, bounced: 0, filledIn: 0, reviews: 0, waiting: 0, ...extra });
 	try {
 		await mgr.page.route('**/api/messages/automatic', (r) =>
 			r.fulfill({ json: { country: 'VN', languages: ['en'], canEdit: true, items: [rule('booking_confirmation'), rule('checkin_invite', { filledIn: 4 }), rule('reconfirm'), rule('room_ready'), rule('review_request', { reviews: 2 }), rule('waiting_list', { waiting: 1 })] } })

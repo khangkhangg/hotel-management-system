@@ -144,6 +144,6 @@ Start with [docs/target-model.md](docs/target-model.md) for the product shape an
 ## Unfinished
 
 - Booking page themes are not built.
-- Message templates have a WhatsApp option, but the server has no WhatsApp or Zalo sender.
+- The server has no WhatsApp or Zalo sender, so messages go by email or the booking page chat.
 - There are no door lock links, native mobile app, split folios or city ledger.
 - Staff screens are mainly in English.

@@ -79,21 +79,17 @@
 	// The rule panel.
 	let rule = $state<Rule | null>(null);
 	let rulePanel = $state(false);
-	let channel = $state<string>('email');
 	let days = $state('');
 	const openRule = (r: Rule) => {
 		rule = r;
-		channel = r.channel;
 		days = String(r.days);
 		problem = '';
 		rulePanel = true;
 	};
-	const ruleDirty = $derived(!!rule && (channel !== rule.channel || (rule.timed && days !== String(rule.days))));
+	const ruleDirty = $derived(!!rule && rule.timed && days !== String(rule.days));
 	async function saveRule() {
 		if (!rule) return;
-		const body: Record<string, unknown> = { channel };
-		if (rule.timed) body.days = Number(days);
-		if (await run(() => api.put(`/api/messages/automatic/${rule!.kind}`, body), t('msgs.saved'))) rulePanel = false;
+		if (await run(() => api.put(`/api/messages/automatic/${rule!.kind}`, { days: Number(days) }), t('msgs.saved'))) rulePanel = false;
 	}
 
 	// The template panel.
@@ -157,19 +153,6 @@
 		busy = false;
 		await afterText(t('msgs.template.checked'));
 	};
-	const approve = async () => {
-		const id = tpl!.id;
-		try {
-			busy = true;
-			await api.post(`/api/messages/templates/${id}/whatsapp-approved`);
-		} catch (e) {
-			problem = errorText(e);
-			busy = false;
-			return;
-		}
-		busy = false;
-		await afterText(t('msgs.saved'));
-	};
 	function insert(f: string) {
 		const r = insertField(body, f, area?.selectionStart ?? body.length);
 		body = r.body;
@@ -229,7 +212,6 @@
 								{#if countOf(r)}{@const c = countOf(r)!}<span class="hint">{t(c.key, { n: c.n })}</span>{/if}
 							<span class="badges">
 								<StatusBadge tone="neutral">{t(`msgs.channel.${r.channel}`)}</StatusBadge>
-								{#if r.whatsapp === 'pending'}<StatusBadge tone="warning">{t('msgs.whatsapp.pending')}</StatusBadge>{/if}
 							</span>
 						</div>
 						<div class="actions">
@@ -305,20 +287,10 @@
 		{#if problem}<p class="notice danger" role="alert">{problem}</p>{/if}
 		<p class="hint">{when(rule)}</p>
 		<div class="field">
-			<span class="label" id="channel-label">{t('msgs.channel')}</span>
-			{#if canEdit}
-				<Segmented
-					options={[
-						{ id: 'email', label: t('msgs.channel.email') },
-						{ id: 'whatsapp', label: t('msgs.channel.whatsapp') }
-					]}
-					bind:value={channel}
-				/>
-			{:else}
-				<StatusBadge tone="neutral">{t(`msgs.channel.${channel}`)}</StatusBadge>
-			{/if}
+			<span class="label">{t('msgs.channel')}</span>
+			<StatusBadge tone="neutral">{t(`msgs.channel.${rule.channel}`)}</StatusBadge>
+			<p class="hint">{t(`msgs.channel.hint.${rule.channel}`)}</p>
 		</div>
-		{#if rule.whatsapp === 'pending' || (channel === 'whatsapp' && rule.channel !== 'whatsapp')}<p class="notice" role="status">{t('msgs.whatsapp.pending')}</p>{/if}
 		{#if rule.timed && canEdit}
 			<Field label={t('msgs.timing')} type="number" inputmode="numeric" bind:value={days} />
 			<p class="hint">{t('msgs.timing.hint')}</p>
@@ -328,17 +300,13 @@
 		<Button variant="secondary" onclick={() => openTemplate(templates.find((x) => x.ruleKind === rule!.kind)?.id ?? '')}>{t('msgs.words.open')}</Button>
 	{/if}
 	{#snippet actions()}
-		{#if auto?.canEdit}<Button disabled={busy || !ruleDirty || !canEdit} onclick={saveRule}>{t('msgs.save')}</Button>{/if}
+		{#if auto?.canEdit && rule?.timed}<Button disabled={busy || !ruleDirty || !canEdit} onclick={saveRule}>{t('msgs.save')}</Button>{/if}
 	{/snippet}
 </SidePanel>
 
 <SidePanel title={tpl?.name ?? ''} wide bind:open={tplPanel} {dirty} onclose={() => (tpl = null)}>
 	{#if tpl}
 		{#if problem}<p class="notice danger" role="alert">{problem}</p>{/if}
-		{#if tpl.whatsapp === 'pending'}
-			<p class="notice" role="status">{t('msgs.whatsapp.pending')}</p>
-			{#if auto?.canEdit}<Button variant="secondary" disabled={busy || offline} onclick={approve}>{t('msgs.whatsapp.approve')}</Button>{/if}
-		{/if}
 		<div class="field">
 			<span class="label">{t('msgs.template.language')}</span>
 			<Segmented options={langs.map((l) => ({ id: l, label: languageName(l, country) }))} value={lang} onchange={(l) => pick(l)} />
