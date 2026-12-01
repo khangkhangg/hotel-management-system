@@ -41,6 +41,7 @@
 	let panel = $state<{ s: Suggestion } | null>(null);
 	let refunds = $state(0);
 	let refundsLoaded = $state(false);
+	let refundsFailed = $state(false);
 	let busy = $state(false);
 
 	async function load() {
@@ -73,7 +74,7 @@
 		exceptions.map((s) => ({ kind: 'price_exception', id: `${s.ratePlanId}|${s.date}`, subject: `${s.roomType}, ${formatDay(s.date)}`, role: 'owner', waitingMinutes: 0, pastTarget: false, money: null, owner: null, suggested: null }))
 	);
 	// Refunds have their own list, which has every waiting one, not only those sent up to the owner.
-	const needs = $derived([...view.needs.filter((i) => i.kind !== 'refund'), ...(channelRow(channel) ? [channelRow(channel)!] : []), ...exceptionItems]);
+	const needs = $derived([...view.needs.filter((i) => i.kind !== 'refund' || (refundsFailed && !refunds)), ...(channelRow(channel) ? [channelRow(channel)!] : []), ...exceptionItems]);
 	const nights = $derived(nightlyOccupancy(calendar.stays, calendar.rooms.length, rangeDays(today, 14)));
 	const tonight = $derived(nights[0]);
 	const lastNight = $derived(nightlyOccupancy(calendar.stays, calendar.rooms.length, [addDays(today, -1)])[0]);
@@ -117,9 +118,9 @@
 			{#snippet action()}<Button href="/setup">{t('today.setupAction')}</Button>{/snippet}
 		</EmptyState>
 	{/if}
-	<div class="waiting" data-block={refunds ? 'needs' : undefined}><RefundsWaiting onchange={load} bind:count={refunds} bind:loaded={refundsLoaded} /></div>
+	<div class="waiting" data-block={refunds || refundsFailed ? 'needs' : undefined}><RefundsWaiting onchange={load} bind:count={refunds} bind:loaded={refundsLoaded} bind:failed={refundsFailed} /></div>
 	<LateFeeRequests onchange={load} />
-	{#if needs.length || (refundsLoaded && !refunds)}<NeedsYou items={needs} onpick={pick} />{/if}
+	{#if needs.length || (refundsLoaded && !refunds && !refundsFailed)}<NeedsYou items={needs} onpick={pick} />{/if}
 	{#if view.desk.waiting > 0}
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>
 	{/if}

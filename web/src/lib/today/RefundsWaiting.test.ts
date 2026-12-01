@@ -12,6 +12,15 @@ beforeEach(() => {
 	api.post.mockReset().mockResolvedValue(undefined);
 });
 
+test('a list that does not load shows the reason and a retry, never nothing', async () => {
+	api.get.mockRejectedValueOnce(new Error('offline'));
+	render(RefundsWaiting);
+	expect((await screen.findByRole('alert')).textContent).toMatch(/refunds/i);
+	await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+	expect(await screen.findByRole('button', { name: 'Pham Linh (AB12)' })).toBeTruthy();
+	expect(screen.queryByRole('alert')).toBeNull();
+});
+
 test('one click in the list approves, and the button shows the amount', async () => {
 	render(RefundsWaiting);
 	await fireEvent.click(await screen.findByRole('button', { name: /^Approve \$4,500\.00 ?Pham Linh$/ }));
