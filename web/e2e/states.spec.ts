@@ -123,7 +123,9 @@ for (const role of Object.keys(people) as Role[]) {
 			await page.waitForTimeout(1500);
 
 			const empty = page.locator('main .empty');
-			await expect(empty.locator('h2'), 'a title that names what belongs here').toBeVisible();
+			// A screen with two lists has two empty states, and each one needs its title.
+			await expect(empty.first()).toBeVisible();
+			for (const one of await empty.all()) await expect(one.locator('h2'), 'a title that names what belongs here').toBeVisible();
 			if (!readOnly.has(`${role} ${path}`)) await expect(empty.locator('button, a').first(), 'one next step').toBeVisible();
 			await noViolations(page);
 		});
