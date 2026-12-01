@@ -23,6 +23,7 @@
 	import ManagerToday from '#lib/today/ManagerToday.svelte';
 	import HousekeepingToday from '#lib/today/HousekeepingToday.svelte';
 	import OwnerToday from '#lib/today/OwnerToday.svelte';
+	import MealsToday from '#lib/meals/MealsToday.svelte';
 	import ManagerShift from '#lib/today/ManagerShift.svelte';
 	import GuestReplyPanel from '#lib/today/GuestReplyPanel.svelte';
 	import RevenueToday from '#lib/today/RevenueToday.svelte';
@@ -131,6 +132,7 @@
 <PageHeader title={t('today.title')} note={!classic ? t('today.noteDate', { date: `${weekday(today)} ${formatDay(today)}` }) : t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
 	{#snippet primary()}{#if canBook}<Button icon="plus" onclick={() => (newOpen = true)}>{t('booking.new')}</Button>{/if}{/snippet}
 </PageHeader>
+{#if ['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? '')}<MealsToday />{/if}
 {#if session.effectiveRole === 'owner'}
 	<OwnerToday {today} />
 {:else if session.effectiveRole === 'housekeeping'}

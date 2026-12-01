@@ -17,6 +17,7 @@
 	type Task = { id: string; roomId: string; roomNumber: string; status: string; roomStatus: string; assignedTo: string | null; arrivalToday: boolean; departureToday: boolean };
 
 	let tasks = $state<Task[]>([]);
+	let setups = $state<{ room: string; time: string; note: string }[]>([]);
 	let loaded = $state(false);
 	let shift = $state<ReturnType<typeof shiftState> | null>(null);
 	let message = $state('');
@@ -24,6 +25,7 @@
 	async function load() {
 		try {
 			tasks = await api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`);
+			setups = (await api.get<typeof setups>('/api/meals/setups').catch(() => [])) ?? [];
 			// The week must be published, or the person has no plan to show yet.
 			const [plan, duty] = await Promise.all([
 				api.get<{ published: boolean; shifts: PlannedShift[] }>(`/api/schedule/mine?start=${mondayOf(today)}`).catch(() => null),
@@ -57,6 +59,7 @@
 {:else}
 	<div data-block="rooms">
 		{#if shift}<p class="shift" role="status">{shift.kind === 'off' ? t('today.hk.off') : t('today.hk.' + shift.kind, { start: shift.start, end: shift.end })}</p>{/if}
+		{#each setups as s, i (i)}<p class="shift">{t('meals.setup.room', { room: s.room, time: s.time, note: s.note })}</p>{/each}
 		{#if shift?.kind !== 'off'}
 		<Section title={t('today.hk.title', { count: rooms.length })}>
 			{#if rooms.length === 0}

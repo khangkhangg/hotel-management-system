@@ -81,6 +81,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		bad(w, "long_stay_one_room", "A long stay is one room per booking.")
 	case errors.Is(err, ErrLongStayMove):
 		httpx.Error(w, http.StatusConflict, "long_stay_move", "A long stay moves only to a long stay plan, and a nightly stay cannot move onto one.")
+	case errors.As(err, new(meals.NoticeError)):
+		bad(w, "late", err.Error())
 	case errors.Is(err, meals.ErrNotOffered):
 		bad(w, "not_offered", "That room offer is not sold for this stay and rate plan.")
 	case errors.Is(err, ErrStayRule):

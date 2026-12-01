@@ -31,6 +31,15 @@
 	let cutoff = $state(text(start?.cutoffHours));
 	let notice = $state(text(start?.noticeHours));
 	let description = $state(start?.description ?? '');
+	let staffOwner = $state(start?.staffOwner ?? '');
+	let setupNote = $state(start?.setupNote ?? '');
+	const occasion = $derived(category === 'birthday' || category === 'anniversary');
+	let staff = $state<{ id: string; name: string; role: string }[]>([]);
+	// The reminder and Done are on the desk's Today, so only desk roles are offered.
+	api.get<typeof staff>('/api/colleagues?q=').then(
+		(list) => (staff = (list ?? []).filter((c) => ['owner', 'manager', 'front_desk'].includes(c.role))),
+		(e) => (message = errorText(e))
+	);
 	let day = $state(start?.parts[0]?.day ?? 'chosen');
 
 	// A slot is one part, or a "pick 1 of" with several choices of which one is the default.
@@ -146,7 +155,7 @@
 			}))
 		);
 		const body = {
-			name, category, priceModel, price: cents, active, mealSlot, cutoffHours: number(cutoff), noticeHours: number(notice), description, parts,
+			name, category, priceModel, price: cents, active, mealSlot, cutoffHours: number(cutoff), noticeHours: number(notice), staffOwner: staffOwner || null, setupNote, description, parts,
 			roomTypeIds: scope === 'types' ? $state.snapshot(typeIds) : [],
 			roomIds: scope === 'rooms' ? $state.snapshot(roomIds) : []
 		};
@@ -235,6 +244,10 @@
 				<Select label={t('meals.package.mealTime')} options={[{ id: '', label: t('meals.package.anyTime') }, ...['breakfast', 'lunch', 'dinner'].map((x) => ({ id: x, label: t(`meals.slot.${x}`) }))]} bind:value={mealSlot} />
 				<Field label={t('meals.package.cutoff')} inputmode="numeric" placeholder={t('meals.package.mealCutoff')} bind:value={cutoff} />
 				<Field label={t('meals.package.notice')} inputmode="numeric" bind:value={notice} />
+				{#if occasion}
+					<Select label={t('meals.package.staffOwner')} options={[{ id: '', label: t('meals.package.noStaffOwner') }, ...staff.map((c) => ({ id: c.id, label: c.name }))]} bind:value={staffOwner} />
+					<Field label={t('meals.package.setupNote')} bind:value={setupNote} />
+				{/if}
 			</div>
 		{/snippet}
 	</Section>
