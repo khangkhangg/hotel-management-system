@@ -85,7 +85,8 @@ func stayChanged(ctx context.Context, tx pgx.Tx, reservation uuid.UUID, now time
 		Approval     string // of the request a large order waits on, empty for other orders
 	}
 	rows, err := tx.Query(ctx, `select o.id, o.date, o.slot, o.status, o.dropped_by_stay, e.cutoff_hours,
-		coalesce((select status from approval_request q where q.id = o.approval_id), '') from meal_order o join extra e on e.id = o.extra_id
+		coalesce((select status from approval_request q where q.id = o.approval_id),
+		case when o.ask is not null and o.folio_line_ids = '{}' then 'pending' else '' end) from meal_order o join extra e on e.id = o.extra_id
 		where o.reservation_id = $1 order by o.id for update of o`, reservation)
 	if err != nil {
 		return err

@@ -429,7 +429,8 @@ type heldOrder struct {
 }
 
 // chargeHeld posts an approved large order's sales and sends it to the kitchen.
-func chargeHeld(ctx context.Context, tx pgx.Tx, a access.Actor, id uuid.UUID, o heldOrder, now time.Time) error {
+// id is the approval the orders wait on, nil for a guest's request.
+func chargeHeld(ctx context.Context, tx pgx.Tx, a access.Actor, id *uuid.UUID, o heldOrder, now time.Time) error {
 	var open bool
 	if err := tx.QueryRow(ctx, `select status in ('pending', 'confirmed', 'checked_in') from reservation where id = $1 for update`, o.Reservation).Scan(&open); err != nil {
 		return err
@@ -445,7 +446,7 @@ func chargeHeld(ctx context.Context, tx pgx.Tx, a access.Actor, id uuid.UUID, o 
 	sold := 0
 	for _, b := range o.Bills {
 		var live bool
-		if err := tx.QueryRow(ctx, `select exists (select 1 from meal_order where id = any($1) and approval_id = $2 and status = 'waiting')`, b.Orders, id).Scan(&live); err != nil {
+		if err := tx.QueryRow(ctx, `select exists (select 1 from meal_order where id = any($1) and approval_id is not distinct from $2 and status = 'waiting')`, b.Orders, id).Scan(&live); err != nil {
 			return err
 		}
 		if !live {
@@ -746,7 +747,7 @@ func (h *handler) decide(approve bool) http.HandlerFunc {
 					if err := json.Unmarshal(change, &o); err != nil {
 						return err
 					}
-					if err := chargeHeld(ctx, tx, a, id, o, h.Clock()); err != nil {
+					if err := chargeHeld(ctx, tx, a, &id, o, h.Clock()); err != nil {
 						return err
 					}
 				case MarginSpend:

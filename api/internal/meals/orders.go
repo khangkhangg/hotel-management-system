@@ -42,6 +42,8 @@ type OrderInput struct {
 	Now                        time.Time   `json:"-"`
 }
 
+var errLargeGuest = refusal{http.StatusConflict, "ask_reception", "That is a large order. Please ask reception."}
+
 var errLate = refusal{http.StatusBadRequest, "late", "Ordering has closed for this meal. Give a reason to add it anyway."}
 
 type orderLine struct {
@@ -174,6 +176,12 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		return nil, bad("Choose the dates, the meal time and how many.")
 	}
 	slices.Sort(in.Dates)
+	var limit *int
+	var needsApproval bool
+	// The lock makes 2 stays taking the last portion of a day wait for each other.
+	if err := tx.QueryRow(ctx, `select daily_limit, needs_approval from extra where id = $1 for no key update`, in.PackageID).Scan(&limit, &needsApproval); err != nil {
+		return nil, err
+	}
 	dates, late := make([]time.Time, len(in.Dates)), make([]string, len(in.Dates))
 	for n, text := range in.Dates {
 		if dates[n], err = time.Parse("2006-01-02", text); err != nil || dates[n].Before(from) || dates[n].After(to) || (n > 0 && text == in.Dates[n-1]) {
@@ -188,6 +196,18 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 				return nil, errLate
 			}
 			late[n] = in.LateReason
+		}
+		if limit != nil && !in.Included {
+			sold, err := soldOn(ctx, tx, in.PackageID, dates[n], "ordered", "served", "waiting")
+			if err != nil {
+				return nil, err
+			}
+			if sold+in.Portions > *limit && in.Source == "guest" {
+				return nil, ErrSoldOut
+			}
+			if sold+in.Portions > *limit && in.LateReason == "" {
+				return nil, refusal{http.StatusBadRequest, "late", "The daily limit is reached. Give a reason to add it anyway."}
+			}
 		}
 	}
 	lines, taxes, chosen, err := split(ctx, tx, in, hotelRate)
@@ -220,6 +240,14 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 	hold, err := holdIfLarge(ctx, tx, in, model, dates, lines, price.Price)
 	if err != nil {
 		return nil, err
+	}
+	if hold != nil && in.Source == "guest" {
+		return nil, errLargeGuest // a guest cannot ask an approver, so reception takes it
+	}
+	// A guest's request is held like a large order, and the desk answers it.
+	asks := needsApproval && in.Source == "guest" && !in.Included
+	if asks {
+		hold = &holding{}
 	}
 	orderStatus := "ordered"
 	if hold != nil {
@@ -274,7 +302,15 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 			out = append(out, id)
 		}
 	}
-	if hold != nil {
+	if asks {
+		hold.keep(in, taxes, hotelRate, price)
+		if _, err := tx.Exec(ctx, `update meal_order set ask = $2 where id = any($1)`, out, hold.change); err != nil {
+			return nil, err
+		}
+		if err := tellRequest(ctx, tx, in, name); err != nil {
+			return nil, err
+		}
+	} else if hold != nil {
 		if err := hold.ask(ctx, tx, in, name, taxes, hotelRate, price, cost, out); err != nil {
 			return nil, err
 		}
@@ -515,6 +551,14 @@ func holdIfLarge(ctx context.Context, tx pgx.Tx, in OrderInput, model string, da
 	return h, nil
 }
 
+// keep notes what a waiting order will charge once someone says yes.
+func (h *holding) keep(in OrderInput, taxes []taxShare, hotelRate int, price extras.Priced) {
+	h.change.Reservation, h.change.Package, h.change.By, h.change.Portions, h.change.Price, h.change.HotelRate = in.Reservation, in.PackageID, in.By, in.Portions, price, hotelRate
+	for _, t := range taxes {
+		h.change.Taxes = append(h.change.Taxes, [2]int{t.rate, t.weight})
+	}
+}
+
 // ask stores the request of a waiting order, with what it will charge once approved.
 func (h *holding) ask(ctx context.Context, tx pgx.Tx, in OrderInput, name string, taxes []taxShare, hotelRate int, price extras.Priced, cost *int64, orders []uuid.UUID) error {
 	var zoneName string
@@ -534,10 +578,7 @@ func (h *holding) ask(ctx context.Context, tx pgx.Tx, in OrderInput, name string
 	if i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == in.Slot }); !lapses.After(in.Now) && i >= 0 {
 		lapses = closes(first, rules.Slots[i], new(int), zone) // ordered after that noon, so it lapses when the meal starts
 	}
-	h.change.Reservation, h.change.Package, h.change.By, h.change.Portions, h.change.Price, h.change.HotelRate = in.Reservation, in.PackageID, in.By, in.Portions, price, hotelRate
-	for _, t := range taxes {
-		h.change.Taxes = append(h.change.Taxes, [2]int{t.rate, t.weight})
-	}
+	h.keep(in, taxes, hotelRate, price)
 	total := 0
 	for _, m := range h.meals {
 		total += m.Portions

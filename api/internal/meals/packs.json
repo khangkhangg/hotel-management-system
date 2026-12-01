@@ -11,6 +11,7 @@
     "childrenBreakfast": true,
     "deskAcceptsRequests": false,
     "onlineOffers": false,
+    "onlineOrders": false,
     "kitchenSeesCost": true,
     "allergens": ["eggs", "gluten", "milk", "peanuts", "fish", "shellfish", "soy", "tree_nuts", "sesame"],
     "approvals": {

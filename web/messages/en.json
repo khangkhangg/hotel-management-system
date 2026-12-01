@@ -4358,5 +4358,17 @@
 	"meals.offline.stale": "Newer orders and allergies are not shown.",
 	"meals.offline.noClose": "Saving is off without a connection, so you cannot close the meal. Reconnect first.",
 	"meals.offline.notKept": "That meal is not saved on this device. Reconnect to see it.",
-	"meals.offline.kept": "{room}, kept on this device"
+	"meals.offline.kept": "{room}, kept on this device",
+	"meals.orders.need.request": "{room}: {dish}, asked by the guest",
+	"meals.orders.limitReached": "The daily limit is reached",
+	"meals.orders.accept": "Accept",
+	"meals.orders.override": "Override and accept",
+	"meals.orders.decline": "Decline",
+	"meals.orders.reasonDecline": "Reason, needed to decline",
+	"meals.orders.reasonOverride": "Reason, needed to decline or override",
+	"meals.times.onlineOrders": "Guests order meals on their manage page",
+	"meals.times.deskAccepts": "Front desk can accept guest requests",
+	"meals.package.needsApproval": "Guest orders wait until staff accept",
+	"meals.package.dailyLimit": "Daily limit",
+	"meals.dish.names": "Names guests read"
 }

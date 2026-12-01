@@ -50,6 +50,8 @@ test('a guest books an offer with a dish for each person, and allergies only wit
 
 	const sent = post.mock.calls.at(-1)![1];
 	expect(sent.consent).toBe(true);
+	expect(sent.consentText).toContain('I agree that the hotel uses these allergy answers');
+	expect(sent.consentLang).toBe('en');
 	expect(sent.diet).toEqual([{ person: 1, allergens: ['eggs'] }]);
 	expect(sent.rooms[0].offerId).toBe('o');
 	expect(sent.rooms[0].picks).toEqual([{ packageId: 'b', date: '2027-01-11', dishes: [{ dishId: 'eggs', portions: 1 }, { dishId: 'pho', portions: 1 }] }]);

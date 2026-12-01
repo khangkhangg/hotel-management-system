@@ -2,12 +2,12 @@ import { t } from '#lib/i18n.ts';
 
 export type Ingredient = { id: string; name: string; kind: string; unit: string; packSize: number; unitCost?: number; grade: string; qualityNote: string };
 export type Line = { ingredientId: string; name: string; unit: string; grade: string; qualityNote: string; quantity: number; unitCost?: number };
-export type Dish = { id: string; name: string; allergens: string[]; allergensRecorded: boolean; inUse: boolean; hasPhoto: boolean; cost?: number; lines: Line[] };
+export type Dish = { id: string; name: string; names?: Record<string, string>; allergens: string[]; allergensRecorded: boolean; inUse: boolean; hasPhoto: boolean; cost?: number; lines: Line[] };
 
 export type Part = { dishId: string | null; name: string; cost?: number; quantity: number; day: string; choice: number; isDefault: boolean; priceShare: number; vatPercent: number | null };
 export type Package = {
 	id: string; name: string; category: string; priceModel: string; price: number; active: boolean; mealSlot: string;
-	cutoffHours: number | null; noticeHours: number | null; staffOwner: string | null; setupNote: string; description: string; hasPhoto: boolean; cost?: number; marginPct?: number;
+	cutoffHours: number | null; noticeHours: number | null; staffOwner: string | null; setupNote: string; needsApproval?: boolean; dailyLimit?: number | null; description: string; hasPhoto: boolean; cost?: number; marginPct?: number;
 	parts: Part[]; roomTypeIds: string[]; roomIds: string[];
 };
 

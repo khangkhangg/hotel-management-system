@@ -65,6 +65,10 @@ type need struct {
 	Unrecorded    bool       `json:"unrecorded,omitempty"`
 	Count         int        `json:"count,omitempty"`
 	Reason        string     `json:"reason,omitempty"`
+	OrderID       *uuid.UUID `json:"orderId,omitempty"` // a guest's request, answered through it
+	Amount        int64      `json:"amount,omitempty"`
+	SoldOut       bool       `json:"soldOut,omitempty"`
+	CanAnswer     bool       `json:"canAnswer,omitempty"`
 	ApprovalID    *uuid.UUID `json:"approvalId,omitempty"`
 }
 
@@ -407,7 +411,7 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 		return nil, nil, err
 	}
 	needs = append(needs, ended...)
-	kinds := []string{"rejected", "lapsed", "allergy", "not_asked", "occasion", "late", "outside", "room", "no_plan"}
+	kinds := []string{"request", "rejected", "lapsed", "allergy", "not_asked", "occasion", "late", "outside", "room", "no_plan"}
 	slices.SortStableFunc(needs, func(a, b need) int {
 		return cmp.Or(slices.Index(kinds, a.Kind)-slices.Index(kinds, b.Kind), strings.Compare(a.Date, b.Date), strings.Compare(a.Room, b.Room))
 	})
@@ -418,6 +422,9 @@ func (h *handler) mountList(mux *http.ServeMux) {
 	view := httpx.Wrap(access.Require(h.Deps, access.OrdersView)(http.HandlerFunc(h.orders)))
 	edit := func(f http.HandlerFunc) http.Handler {
 		return httpx.Wrap(access.Require(h.Deps, access.OrdersEdit)(f))
+	}
+	for path, yes := range map[string]bool{"accept": true, "decline": false} {
+		mux.HandleFunc("/api/meals/orders/{id}/"+path, httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.answerRequest(yes)).ServeHTTP}))
 	}
 	mux.HandleFunc("/api/meals/orders", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: view.ServeHTTP}))
 	mux.HandleFunc("/api/meals/orders/{id}/cancel", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: edit(h.cancelOrder).ServeHTTP}))
@@ -470,6 +477,12 @@ func (h *handler) orders(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		// requests are shown whatever dates are picked, because they wait for an answer
+		requests, err := openRequests(ctx, tx, a.PropertyID, today, a.Role == access.Owner || a.Role == access.Manager || rules.DeskAcceptsRequests)
+		if err != nil {
+			return err
+		}
+		needs = append(requests, needs...)
 		res.From, res.To, res.Slots, res.NeedsYou, res.PageSize = from.Format(time.DateOnly), to.Format(time.DateOnly), rules.Slots, needs, pageSize
 		res.Totals = []total{}
 		for _, row := range rows {
@@ -545,11 +558,13 @@ func (h *handler) cancelOrder(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if o.waits { // the whole request goes, so an approval cannot charge a part of it
-			var request uuid.UUID
-			if err := tx.QueryRow(ctx, `select approval_id from meal_order where id = $1`, id).Scan(&request); err != nil {
+		var request uuid.UUID
+		if o.waits {
+			if err := tx.QueryRow(ctx, `select coalesce(approval_id, $2) from meal_order where id = $1`, id, uuid.Nil).Scan(&request); err != nil {
 				return err
 			}
+		}
+		if request != uuid.Nil { // the whole large order goes, so an approval cannot charge a part of it
 			if err := withdraw(ctx, tx, a.OrgID, a.PropertyID, LargeOrderSpend, request.String()); err != nil {
 				return err
 			}

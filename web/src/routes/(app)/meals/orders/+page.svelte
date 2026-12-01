@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { allergenLabel } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import GuestRequest from '#lib/meals/GuestRequest.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -26,7 +27,7 @@
 		included: string[]; ordered: boolean; amount: number; enteredBy: string; enteredAt: string | null; late: boolean;
 	};
 	type Need = {
-		kind: 'allergy' | 'not_asked' | 'occasion' | 'late' | 'outside' | 'no_plan' | 'room' | 'rejected' | 'lapsed'; approvalId?: string; reservationId: string; room: string; guest: string; date: string; slot: string;
+		kind: 'allergy' | 'not_asked' | 'occasion' | 'late' | 'outside' | 'no_plan' | 'room' | 'rejected' | 'lapsed' | 'request'; approvalId?: string; orderId?: string; amount?: number; soldOut?: boolean; canAnswer?: boolean; reservationId: string; room: string; guest: string; date: string; slot: string;
 		dish?: string; person?: number; allergens?: string[]; unrecorded?: boolean; count?: number; reason?: string;
 	};
 	type List = {
@@ -107,7 +108,7 @@
 		t(`meals.orders.need.${n.kind === 'allergy' && n.unrecorded ? 'unrecorded' : n.kind}`, {
 			room: room(n), guest: n.guest, dish: n.dish ?? '', n: n.person ?? 0, list: (n.allergens ?? []).map(allergenLabel).join(', ')
 		});
-	const needText = (n: Need) => [n.guest, ...(n.date ? [formatDay(n.date)] : []), ...(n.slot ? [slotName(n.slot)] : []), ...(n.reason ? [n.reason] : [])].join(', ');
+	const needText = (n: Need) => [n.guest, ...(n.date ? [formatDay(n.date)] : []), ...(n.slot ? [slotName(n.slot)] : []), ...(n.reason ? [n.reason] : []), ...(n.amount ? [`${n.count} × ${formatMoney(n.amount / (n.count || 1), session.currency)}`] : []), ...(n.soldOut ? [t('meals.orders.limitReached')] : [])].join(', ');
 
 	async function told(n: Need) {
 		try {
@@ -198,6 +199,7 @@
 						<span class="what"><b>{needTitle(n)}</b><span class="muted">{needText(n)}</span></span>
 						<Button variant="secondary" href={stayLink(n.reservationId)}>{t('meals.orders.openStayFor', { room: n.room || n.guest })}</Button>
 						{#if n.approvalId}<Button variant="secondary" onclick={() => told(n)}>{t('meals.orders.told')}<span class="visually-hidden">, {n.room || n.guest}</span></Button>{/if}
+						{#if n.orderId && n.canAnswer}<GuestRequest orderId={n.orderId} who={n.room || n.guest} soldOut={!!n.soldOut} ondone={load} />{/if}
 					</li>
 				{/each}
 				{#if unasked.length}

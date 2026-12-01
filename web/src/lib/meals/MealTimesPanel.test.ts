@@ -15,7 +15,7 @@ const values = {
 	marketDays: [],
 	lateChargePercent: 100,
 	kitchenNames: ['Hoa'],
-	onlineOffers: false
+	onlineOffers: false, onlineOrders: false, deskAcceptsRequests: false
 };
 const reply = (saved: boolean) => ({ saved, pack: 'Generic', values: structuredClone(values) });
 
@@ -70,7 +70,7 @@ test('saving sends the times, market days and charge', async () => {
 			marketDays: [1],
 			lateChargePercent: 50,
 			kitchenNames: ['Hoa', 'Minh'],
-			onlineOffers: false
+			onlineOffers: false, onlineOrders: false, deskAcceptsRequests: false
 		})
 	);
 });
@@ -89,4 +89,12 @@ test('a failed load can be tried again', async () => {
 	render(MealTimesPanel, { open: true });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 	expect(await screen.findByRole('group', { name: 'Lunch' })).toBeInTheDocument();
+});
+
+test('guest ordering and desk answers are turned on together', async () => {
+	render(MealTimesPanel, { open: true });
+	await fireEvent.click(await screen.findByLabelText('Guests order meals on their manage page'));
+	await fireEvent.click(screen.getByLabelText('Front desk can accept guest requests'));
+	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/meals/settings', expect.objectContaining({ onlineOrders: true, deskAcceptsRequests: true })));
 });

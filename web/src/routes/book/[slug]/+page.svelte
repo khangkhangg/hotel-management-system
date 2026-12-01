@@ -293,7 +293,7 @@
 				key: bookingKey,
 				attribution: captureAttribution(),
 				...body(chosen.planId, chosen.typeId, chosen.offer),
-				...(chosen.offer && Object.keys(answers).length ? { diet: Object.entries(answers).map(([person, allergens]) => ({ person: +person, allergens })), consent } : {})
+				...(chosen.offer && Object.keys(answers).length ? { diet: Object.entries(answers).map(([person, allergens]) => ({ person: +person, allergens })), consent, consentText: `${t('guest.offer.consent')} ${t('guest.offer.consentNote')}`, consentLang: locale } : {})
 			});
 			keepStay(made.code, { from, to, adults, children, rooms });
 			kept = true;
