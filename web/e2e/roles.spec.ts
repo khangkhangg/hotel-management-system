@@ -10,7 +10,7 @@ const login: Record<Role, string> = {
 	manager: 'mai@hotel.com',
 	front_desk: 'daniel@hotel.com',
 	housekeeping: 'tuan@hotel.com',
-	revenue: 'rita@hotel.com'
+	revenue: 'rita@hotel.com', kitchen: 'kitchen@hotel.com'
 };
 
 const everyScreen = [...new Set(roles.flatMap((r) => [...itemsFor(r), ...moreFor(r)].map((i) => i.href)))].filter((p) => p !== '/').sort(); // the overview is where everyone lands, and it sends a role to its own home
