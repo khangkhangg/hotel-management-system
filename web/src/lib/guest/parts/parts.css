@@ -1,0 +1,88 @@
+/* Layout shared by the guest parts. Themes restyle them through tokens and the data-part attributes. */
+[data-guest] .page {
+	max-inline-size: var(--page-width);
+	margin-inline: auto;
+	padding: var(--space-4);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	font: var(--font-body);
+}
+[data-guest] .stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+}
+[data-guest] .row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--gap-related);
+}
+[data-guest] .card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	padding: var(--space-4);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+}
+[data-guest] .muted {
+	margin: 0;
+	color: var(--color-text-muted);
+}
+[data-guest] .plain {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-related);
+}
+[data-guest] .line {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-4);
+	margin: 0;
+}
+[data-guest] .text {
+	margin: 0;
+	white-space: pre-line;
+}
+[data-guest] h1,
+[data-guest] h2,
+[data-guest] h3,
+[data-guest] h4 {
+	margin: 0;
+	font: var(--font-heading);
+	overflow-wrap: anywhere;
+}
+[data-guest] h3,
+[data-guest] h4 {
+	font: var(--font-body-strong);
+}
+[data-guest] p {
+	margin: 0;
+}
+/* A long "Select {name}" wraps instead of pushing the page sideways. */
+[data-guest] .button {
+	white-space: normal;
+}
+[data-guest] summary {
+	min-block-size: var(--control-height);
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	color: var(--color-action-ink);
+}
+[data-guest] .skip {
+	position: absolute;
+	inset-inline-start: var(--space-2);
+	inset-block-start: -100px;
+	padding: var(--space-2) var(--space-4);
+	background: var(--color-surface);
+}
+[data-guest] .skip:focus {
+	inset-block-start: var(--space-2);
+}

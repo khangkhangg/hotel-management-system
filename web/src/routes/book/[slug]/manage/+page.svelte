@@ -15,6 +15,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import GuestMeals, { type Meals } from '#lib/guest/GuestMeals.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 
 	type View = {
 		total: number;
@@ -159,18 +160,15 @@
 <main id="main" class="page">
 	<h1>{t('guest.manage')}</h1>
 	{#if offline}
-		<div class="card stack" role="status">
-			<p>{t('guest.offline')}</p>
-			<div class="row">
-				<Button
-					variant="secondary"
-					onclick={() => {
-						offline = false;
-						load();
-					}}>{t('guest.tryAgain')}</Button
-				>
-			</div>
-		</div>
+		<StatusChip tone="offline" text={t('guest.offline')}>
+			<Button
+				variant="secondary"
+				onclick={() => {
+					offline = false;
+					load();
+				}}>{t('guest.tryAgain')}</Button
+			>
+		</StatusChip>
 	{/if}
 	{#if message}<p role="status">{message}</p>{/if}
 
@@ -187,7 +185,7 @@
 			</form>
 		{/if}
 	{:else if invalid}
-		<p role="alert">{t('manage.invalid')}</p>
+		<StatusChip tone="error" text={t('manage.invalid')} />
 		<Button href={`/book/${slug}/manage`}>{t('manage.newLink')}</Button>
 	{:else if view}
 		<section class="card stack">
@@ -201,7 +199,7 @@
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
 			{#if !view.long}<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>{/if}
 			{#if view.holdEnded}
-				<p role="status">{t('monthly.holdEnded')}</p>
+				<StatusChip tone="warning" text={t('monthly.holdEnded')} />
 				<div><Button variant="secondary" href={`/book/${slug}`}>{t('monthly.bookAgain')}</Button></div>
 			{/if}
 			{#if bills}<Bills token={token!} {locale} {t} data={bills} onchange={load} />{/if}

@@ -5,6 +5,7 @@
 	import { api } from '#lib/api.ts';
 	import { cancellationTerms, type Terms } from '#lib/guest/cancellation.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
 
 	let { kind }: { kind: 'terms' | 'privacy' } = $props();
@@ -44,7 +45,7 @@
 <main id="main" class="page">
 	<h1>{t(`guest.${kind}.title`)}</h1>
 	{#if missing}
-		<p role="alert">{t('guest.error.generic')}</p>
+		<StatusChip tone="error" text={t('guest.error.generic')} />
 	{:else if info}
 		<p><a href={`/book/${slug}?lang=${locale}`}>{info.name}</a></p>
 		{#if kind === 'terms'}

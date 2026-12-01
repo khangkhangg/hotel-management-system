@@ -36,7 +36,7 @@
 		gap: var(--gap-related);
 		box-sizing: border-box;
 		min-inline-size: var(--control-height);
-		block-size: var(--control-height);
+		min-block-size: var(--control-height);
 		padding-inline: var(--pad-control-x);
 		border: var(--border-width) solid transparent;
 		border-radius: var(--radius-control);

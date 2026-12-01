@@ -23,7 +23,8 @@ test('a guest books an offer with a dish for each person, and allergies only wit
 	post.mockImplementation(async (path: string, body: { rooms: { offerId?: string }[] }) => {
 		if (path.endsWith('/bookings')) return { code: 'AB12', status: 'confirmed', currency: 'USD', total: 14500 };
 		const sold = body.rooms[0].offerId;
-		return { total: sold ? 14500 : 8000, currency: 'USD', soldOut: false, free: 1, rooms: 1, lines: [], offers: sold ? undefined : [offer] };
+		const quote = { total: sold ? 14500 : 8000, currency: 'USD', soldOut: false, free: 1, rooms: 1, lines: [], offers: sold ? undefined : [offer] };
+		return path.endsWith('/availability') ? { plans: { p: quote } } : quote;
 	});
 	render(Page, { data: { info } });
 	const from = await screen.findByLabelText('Arrival');
