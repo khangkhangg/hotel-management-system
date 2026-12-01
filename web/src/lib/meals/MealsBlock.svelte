@@ -21,7 +21,7 @@
 
 	type Order = {
 		date: string; slot: string; packageName: string; status: string; source: string; enteredBy: string; lateReason: string; amount: number;
-		dishes: { name: string; portions: number }[];
+		dishes: { name: string; portions: number }[]; orderIds: string[];
 	};
 	type Conflict = { person: number; date: string; slot: string; dishName: string; allergens: string[]; unrecorded: boolean };
 	let meals = $state<{ from: string; to: string; orders: Order[]; diet?: Diet[]; conflicts?: Conflict[]; allergens?: string[]; included?: string[] } | null>(null);
@@ -102,6 +102,34 @@
 	const warning = (c: Conflict) =>
 		t(c.unrecorded ? 'meals.diet.unrecorded' : 'meals.diet.contains', { n: c.person, dish: c.dishName, list: c.allergens.map(allergenLabel).join(', '), when: `${formatDay(c.date)}, ${slotName(c.slot)}` });
 
+	// A cancelled meal can still be on the bill, as the late or no-show charge. Staff keep it or reverse it.
+	let review = $state<Order | null>(null);
+	let choice = $state('keep');
+	let reason = $state('');
+	let reviewMessage = $state('');
+
+	function ask(order: Order) {
+		review = order;
+		choice = 'keep';
+		reason = reviewMessage = '';
+	}
+
+	async function saveReview(event: SubmitEvent) {
+		event.preventDefault();
+		reviewMessage = '';
+		saving = true;
+		try {
+			await api.post(`/api/reservations/${id}/meals/charge`, { orderIds: review?.orderIds, reverse: choice === 'reverse', reason });
+			review = null;
+			await load();
+			onchange?.();
+		} catch (e) {
+			reviewMessage = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
 	let draft = $state<DietDraft[] | null>(null);
 	let dietMessage = $state('');
 
@@ -167,10 +195,25 @@
 						{#if order.lateReason}<StatusBadge tone="warning">{t('meals.order.late')}</StatusBadge>{/if}
 						{#if order.status !== 'ordered'}<StatusBadge tone="neutral">{t(`meals.order.status.${order.status}`)}</StatusBadge>{/if}
 						{#if order.amount}<span>{money(order.amount)}</span>{/if}
+						{#if order.status === 'cancelled' && order.amount > 0}<Button variant="quiet" onclick={() => ask(order)}>{t('meals.charge.review')}</Button>{/if}
 					</span>
 				</li>
 			{/each}
 		</ul>
+		{#if review}
+			<form onsubmit={saveReview}>
+				<h4>{t('meals.charge.title', { date: formatDay(review.date), slot: slotName(review.slot) })}</h4>
+				<p>{review.dishes.map((d) => `${d.name} ${d.portions}`).join(', ')}. {t('meals.charge.is', { amount: money(review.amount) })}</p>
+				<Segmented options={['keep', 'reverse'].map((c) => ({ id: c, label: t(`meals.charge.${c}`) }))} bind:value={choice} />
+				{#if choice === 'reverse'}<Field label={t('meals.charge.reason')} bind:value={reason} />{/if}
+				<p class="muted">{t('meals.charge.after', { amount: money(choice === 'keep' ? review.amount : 0) })}</p>
+				{#if reviewMessage}<p class="error" role="alert">{reviewMessage}</p>{/if}
+				<div class="actions">
+					<Button variant="quiet" onclick={() => (review = null)}>{t('common.cancel')}</Button>
+					<Button type="submit" disabled={saving || (choice === 'reverse' && !reason.trim())}>{t(`meals.charge.${choice}Save`, { amount: money(review.amount) })}</Button>
+				</div>
+			</form>
+		{/if}
 		{#if meals.diet?.length}
 			<h4>{t('meals.diet.title')}</h4>
 			{#each meals.conflicts ?? [] as c, i (i)}<p class="error">{warning(c)}</p>{/each}

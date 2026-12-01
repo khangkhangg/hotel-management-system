@@ -14,6 +14,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/meals"
 )
 
 // UndoWindow is how long after a cancel or no-show the same person can take it back.
@@ -114,6 +115,9 @@ func Restore(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, no
 		return err
 	}
 	if _, err := tx.Exec(ctx, `update reservation set status = $2, cancelled_at = null where id = $1`, id, before); err != nil {
+		return err
+	}
+	if err := meals.OnStayChanged(ctx, tx, id, now); err != nil {
 		return err
 	}
 	return audit.Record(ctx, tx, audit.Entry{Action: "reservation.restored", TargetType: "reservation", TargetID: id, TargetLabel: code,

@@ -75,12 +75,12 @@ test('a row opens its dishes, where one is replaced or cancelled after asking', 
 	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/orders/o1/cancel'));
 });
 
-test('a billed dish says why it cannot be cancelled', async () => {
+test('a dish of a room offer says why it cannot be cancelled', async () => {
 	list.rows = [row({ dishes: [{ name: 'Pho bo', portions: 1, orderId: 'o1', canCancel: false }] })];
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: '102' }));
 	expect(screen.queryByRole('button', { name: 'Cancel Pho bo' })).toBeNull();
-	expect(screen.getByText('On the bill. Cancelling it here is not possible yet.')).toBeInTheDocument();
+	expect(screen.getByText('Part of a room offer, so it cannot be cancelled on its own.')).toBeInTheDocument();
 });
 
 test('no orders, a failed load and a second page', async () => {
@@ -122,4 +122,22 @@ test('a later day cannot be marked served yet', async () => {
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: '102' }));
 	expect(screen.queryByRole('button', { name: 'Mark served' })).toBeNull();
+});
+
+test('cancelling after the cut-off asks for a reason and sends it', async () => {
+	api.post.mockRejectedValueOnce(Object.assign(new Error('Ordering has closed for this meal.'), { code: 'late' }));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: '102' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Cancel Pho bo' }));
+	expect(screen.queryByLabelText('Reason for cancelling late')).toBeNull();
+	await fireEvent.click(screen.getByRole('button', { name: 'Cancel order' }));
+	await fireEvent.input(await screen.findByLabelText('Reason for cancelling late'), { target: { value: 'Guest left early' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Cancel order' }));
+	await waitFor(() => expect(api.post).toHaveBeenLastCalledWith('/api/meals/orders/o1/cancel', { reason: 'Guest left early' }));
+});
+
+test('a package that no longer fits the room is in Needs you', async () => {
+	list.needsYou = [need({ kind: 'room', dish: 'Deluxe breakfast' })];
+	render(Page);
+	expect(await screen.findByText('102, Deluxe breakfast is not sold for this room')).toBeInTheDocument();
 });

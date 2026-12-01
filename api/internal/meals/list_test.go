@@ -135,18 +135,20 @@ func TestKitchenGets403OnOrders(t *testing.T) {
 	cook.Do("PUT", "/api/meals/orders/"+h.stay+"/dish", &h.w.A1, `{}`).Want(t, 403)
 }
 
-// A billed order stays until reversing lines exist, so the bill and the sales never disagree with the orders.
-func TestABilledOrderCannotBeCancelled(t *testing.T) {
+// An offer's price is for the whole offer, so 1 of its orders cannot be taken off on its own.
+func TestAnOrderOfARoomOfferCannotBeCancelledAlone(t *testing.T) {
 	h := newOrderHotel(t)
 	h.desk.Do("POST", h.url(), &h.w.A1, h.body("", "2026-11-24")).Want(t, 201)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update meal_order set source = 'offer'`)
+		return err
+	}))
 	dish := h.list(t, nov24).Rows[0].Dishes[0]
 	if dish.CanCancel {
-		t.Errorf("a billed order says it can be cancelled")
+		t.Errorf("an offer order says it can be cancelled")
 	}
-	h.desk.Do("POST", "/api/meals/orders/"+dish.OrderID+"/cancel", &h.w.A1, "").Want(t, 409, "bill")
-	if lines, sales, _, rows := h.sums(t); lines != 1600 || sales != 1600 || rows != 2 || h.list(t, nov24).Total != 1 {
-		t.Errorf("lines %d, sales %d, orders %d", lines, sales, rows)
-	}
+	h.desk.Do("POST", "/api/meals/orders/"+dish.OrderID+"/cancel", &h.w.A1, "").Want(t, 409, "room offer")
+	h.wantBill(t, 1600)
 }
 
 func TestCancellingAChoiceTwiceIsRefused(t *testing.T) {

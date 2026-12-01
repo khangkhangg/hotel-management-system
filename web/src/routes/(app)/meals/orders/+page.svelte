@@ -9,6 +9,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
@@ -25,7 +26,7 @@
 		included: string[]; ordered: boolean; amount: number; enteredBy: string; enteredAt: string | null; late: boolean;
 	};
 	type Need = {
-		kind: 'allergy' | 'not_asked' | 'occasion' | 'late' | 'outside' | 'no_plan'; reservationId: string; room: string; guest: string; date: string; slot: string;
+		kind: 'allergy' | 'not_asked' | 'occasion' | 'late' | 'outside' | 'no_plan' | 'room'; reservationId: string; room: string; guest: string; date: string; slot: string;
 		dish?: string; person?: number; allergens?: string[]; unrecorded?: boolean; count?: number; reason?: string;
 	};
 	type List = {
@@ -113,6 +114,9 @@
 	let cancelling = $state<Dish | null>(null);
 	let confirming = $state(false);
 	let failed = $state('');
+	// Set once the server says ordering has closed, because a late cancel needs a reason.
+	let late = $state(false);
+	let reason = $state('');
 	let saving = $state(false);
 
 	function show(r: Row) {
@@ -122,6 +126,8 @@
 	}
 	function ask(d: Dish) {
 		cancelling = d;
+		late = false;
+		reason = failed = '';
 		confirming = true;
 	}
 	const mark = (path: string) => act(() => api.post(`/api/meals/${path}`, { date: row!.date, slot: row!.slot, stay: row!.reservationId }));
@@ -137,6 +143,22 @@
 			saving = false;
 			confirming = false;
 			await load();
+		}
+	}
+
+	async function cancel() {
+		saving = true;
+		failed = '';
+		const url = `/api/meals/orders/${cancelling?.orderId}/cancel`;
+		try {
+			await (late ? api.post(url, { reason }) : api.post(url));
+			open = confirming = false;
+			await load();
+		} catch (e) {
+			late ||= (e as { code?: string }).code === 'late';
+			failed = errorText(e);
+		} finally {
+			saving = false;
 		}
 	}
 </script>
@@ -256,9 +278,11 @@
 
 <Dialog title={t('meals.orders.cancel', { name: cancelling?.name ?? '' })} bind:open={confirming}>
 	<p>{t('meals.orders.cancelText')}</p>
+	{#if late}<Field label={t('meals.orders.lateReason')} bind:value={reason} />{/if}
+	{#if failed}<p class="notice danger" role="alert">{failed}</p>{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (confirming = false)}>{t('meals.orders.keep')}</Button>
-		<Button disabled={saving} onclick={() => act(() => api.post(`/api/meals/orders/${cancelling?.orderId}/cancel`))}>{t('meals.orders.confirmCancel')}</Button>
+		<Button disabled={saving} onclick={cancel}>{t('meals.orders.confirmCancel')}</Button>
 	{/snippet}
 </Dialog>
 

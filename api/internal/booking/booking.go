@@ -352,6 +352,9 @@ func Cancel(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 	if err := promo.Return(ctx, tx, id, now); err != nil {
 		return err
 	}
+	if err := meals.OnStayChanged(ctx, tx, id, now); err != nil {
+		return err
+	}
 	return record(ctx, tx, orgID, audit.Entry{Action: "reservation.cancelled", TargetType: "reservation", TargetID: id, TargetLabel: code,
 		Before: map[string]string{"status": status}, After: map[string]string{"status": "cancelled"}})
 }

@@ -109,8 +109,16 @@ func SellOffer(ctx context.Context, tx pgx.Tx, s Sale) error {
 	if perPerson {
 		quantity = (s.Stay.Adults + s.Stay.Children) * int(s.Stay.To.Sub(s.Stay.From).Hours()/24)
 	}
-	_, err = bill(ctx, tx, OrderInput{Org: s.Org, Property: s.Property, Reservation: s.Reservation, PackageID: items[0].PackageID, Portions: quantity, By: s.By, Now: s.Now},
+	billed, err := bill(ctx, tx, OrderInput{Org: s.Org, Property: s.Property, Reservation: s.Reservation, PackageID: items[0].PackageID, Portions: quantity, By: s.By, Now: s.Now},
 		name, extras.Priced{Price: price}, quote.Cost, taxes, hotelRate)
+	if err != nil {
+		return err
+	}
+	nights := 0 // a price per stay does not follow the nights
+	if perPerson {
+		nights = int(s.Stay.To.Sub(s.Stay.From).Hours() / 24)
+	}
+	_, err = tx.Exec(ctx, `update folio_line set offer_room = $2, offer_nights = $3 where id = any($1)`, billed, s.Room, nights)
 	return err
 }
 
@@ -277,7 +285,8 @@ func portions(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time.
 			coalesce((select min(x.number) from reservation_room rr join room x on x.id = rr.room_id where rr.reservation_id = o.reservation_id and rr.active), ''),
 			o.portions, o.included, o.status = 'waiting'
 		from meal_order o join reservation r on r.id = o.reservation_id and r.status not in ('cancelled', 'no_show')
-		where o.property_id = $1 and o.date between $2 and $3 and o.dish_id is not null and o.status <> 'cancelled' and ($4::uuid is null or o.reservation_id = $4)
+		where o.property_id = $1 and o.date between $2 and $3 and o.dish_id is not null
+			and exists (select 1 from reservation_room s where s.reservation_id = o.reservation_id and o.date between lower(s.stay) and upper(s.stay)) and o.status <> 'cancelled' and ($4::uuid is null or o.reservation_id = $4)
 		order by o.created_at, o.id`, property, from, to, reservation)
 	if err != nil {
 		return nil, err

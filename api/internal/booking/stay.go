@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/housekeeping"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/longstay"
+	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/rooms"
 )
 
@@ -222,6 +223,9 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, h
 			return false, rentTo, err
 		}
 	}
+	if err := meals.OnCheckOut(ctx, tx, id, now); err != nil {
+		return false, rentTo, err
+	}
 	// An early check-out changes the nights or months to pay. It must run before the new status freezes the folio.
 	if early > 0 {
 		if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, id, now); err != nil {
@@ -266,7 +270,10 @@ func NoShow(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 	if _, err := tx.Exec(ctx, `update reservation_room set active = false where reservation_id = $1`, id); err != nil {
 		return err
 	}
-	return setStatus(ctx, tx, orgID, id, code, "reservation.no_show", status, "no_show")
+	if err := setStatus(ctx, tx, orgID, id, code, "reservation.no_show", status, "no_show"); err != nil {
+		return err
+	}
+	return meals.OnStayChanged(ctx, tx, id, now)
 }
 
 // Move puts one room of a booking into another room type for the same nights, at the other rate plan's prices.

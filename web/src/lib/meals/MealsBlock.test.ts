@@ -112,3 +112,31 @@ test('a dish inside what the stay includes is saved as a free choice', async () 
 	await waitFor(() => expect(post).toHaveBeenCalled());
 	expect(post.mock.calls[0][1]).toMatchObject({ packageId: 'brekky', included: true });
 });
+
+const kept = { date: '2026-11-30', slot: 'breakfast', packageName: 'Hotel breakfast', status: 'cancelled', source: 'staff', enteredBy: '', lateReason: '', amount: 800, dishes: [{ name: 'Eggs and bread', portions: 1 }], orderIds: ['o1'] };
+
+test('a charge left on a cancelled meal is reversed with a reason', async () => {
+	meals.orders = [kept];
+	open(false);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Review charge' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Reverse the charge' }));
+	expect(screen.getByRole('button', { name: 'Reverse $8.00' })).toBeDisabled();
+	await fireEvent.input(screen.getByLabelText('Reason, needed to reverse'), { target: { value: 'Flight cancelled' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Reverse $8.00' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/meals/charge', { orderIds: ['o1'], reverse: true, reason: 'Flight cancelled' }));
+});
+
+test('keeping a charge changes nothing on the bill', async () => {
+	meals.orders = [kept];
+	open(false);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Review charge' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Keep $8.00' }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/meals/charge', { orderIds: ['o1'], reverse: false, reason: '' }));
+});
+
+test('a cancelled meal with nothing on the bill has no review', async () => {
+	meals.orders = [{ ...kept, amount: 0 }];
+	open(false);
+	expect(await screen.findByText('Eggs and bread 1')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Review charge' })).toBeNull();
+});
