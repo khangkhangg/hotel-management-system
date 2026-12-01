@@ -1,0 +1,415 @@
+@import '@fontsource/prata/400.css';
+@import '@fontsource/mulish/400.css';
+@import '@fontsource/mulish/700.css';
+
+:root[data-theme='elegant'] {
+	--palette-page: #f5f4f0;
+	--palette-surface: #ffffff;
+	--palette-surface-muted: #f5f4f0;
+	--palette-surface-sunken: #f5f4f0;
+	--palette-text: #1b2733;
+	--palette-text-subtle: #1b2733;
+	--palette-text-muted: #4e5a66;
+	--palette-ink: #1b2733;
+	--palette-border: #7a8791;
+	--palette-divider: #7a8791;
+	--palette-border-strong: #7a8791;
+	--palette-border-soft: #7a8791;
+	--elegant-powder: #c3d1d9;
+	--elegant-display: 'Prata', serif;
+	--font-family: 'Mulish', sans-serif;
+	--font-weight-medium: 400;
+	--font-weight-semibold: 700;
+	--line-height-sm: 22px;
+	--line-height-md: 28px;
+	--radius-sm: 0;
+	--radius-md: 0;
+	--radius-lg: 0;
+	--radius-xl: 0;
+	--radius-full: 0;
+}
+/* A script's font joins the stack only in its own language, so the language list does not download them all. */
+:root[data-theme='elegant']:lang(ar) {
+	--elegant-display: 'Prata', 'Noto Sans Arabic', serif;
+	--font-family: 'Mulish', 'Noto Sans Arabic', sans-serif;
+}
+:root[data-theme='elegant']:lang(ur) {
+	--elegant-display: 'Prata', 'Noto Nastaliq Urdu', serif;
+	--font-family: 'Mulish', 'Noto Nastaliq Urdu', sans-serif;
+}
+:root[data-theme='elegant']:lang(hi) {
+	--elegant-display: 'Prata', 'Noto Sans Devanagari', serif;
+	--font-family: 'Mulish', 'Noto Sans Devanagari', sans-serif;
+}
+:root[data-theme='elegant']:lang(bn) {
+	--elegant-display: 'Prata', 'Noto Sans Bengali', serif;
+	--font-family: 'Mulish', 'Noto Sans Bengali', sans-serif;
+}
+:root[data-theme='elegant'] body {
+	margin: 0;
+	background: var(--color-page);
+}
+:root[data-theme='elegant'] [data-guest] {
+	font: var(--font-input);
+	color: var(--color-text);
+}
+:root[data-theme='elegant'] [data-guest] :is(h1, h2) {
+	font-family: var(--elegant-display);
+	font-weight: 400;
+}
+
+/* Header on porcelain: wordmark, initial, language. */
+:root[data-theme='elegant'] [data-part='header'] {
+	background: var(--color-page);
+	min-block-size: 64px;
+	padding-inline: max(20px, 2.6vw);
+}
+:root[data-theme='elegant'] [data-part='header'] > h1 {
+	flex: 1;
+	min-inline-size: 0;
+	font: 400 20px/28px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='header']:has(> h1) .actions {
+	flex: 1;
+	justify-content: flex-end;
+}
+:root[data-theme='elegant'] [data-part='header']:has(> h1) .actions .button {
+	display: none;
+}
+:root[data-theme='elegant'] [data-part='header']:has(> h1) select {
+	border: 0;
+	background: transparent;
+	font: var(--font-control);
+	color: var(--color-text);
+}
+@media (max-width: 639px) {
+	:root[data-theme='elegant'] .mark-centre {
+		display: none;
+	}
+}
+
+/* Steppers and calendar */
+:root[data-theme='elegant'] [data-part='stepper'] {
+	min-block-size: 64px;
+	border-block-end: 1px solid var(--color-border);
+	font: var(--font-control);
+}
+:root[data-theme='elegant'] [data-part='stepper'] output {
+	font: 400 22px/32px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='calendar'] .name {
+	font: 400 24px/32px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='calendar'] button {
+	min-block-size: 48px;
+	font-family: var(--elegant-display);
+}
+
+/* Rates are rows between hairlines, total and Select at the end. */
+:root[data-theme='elegant'] [data-part='rates'] {
+	gap: 0;
+	border-block-end: 1px solid var(--color-border);
+}
+:root[data-theme='elegant'] [data-part='rate'] {
+	padding-block: 20px;
+}
+:root[data-theme='elegant'] [data-part='rate'] .what {
+	flex-basis: 12rem;
+}
+:root[data-theme='elegant'] [data-part='rate'] .buy {
+	text-align: end;
+}
+:root[data-theme='elegant'] [data-part='rate'] .buy strong {
+	font: 400 24px/36px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='rate'] h3 {
+	font: var(--font-control);
+}
+:root[data-theme='elegant'] [data-part='offers'] summary {
+	justify-content: space-between;
+	min-block-size: 56px;
+	color: var(--color-text);
+}
+
+/* Full screen sheets */
+:root[data-theme='elegant'] [data-guest] dialog.full {
+	padding: 16px 20px 32px;
+	background: var(--color-surface);
+}
+:root[data-theme='elegant'] [data-guest] dialog.full > header h2 {
+	font: 400 24px/32px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header h2 {
+	font: 400 48px/60px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header button .visually-hidden {
+	position: static;
+	inline-size: auto;
+	block-size: auto;
+	clip-path: none;
+}
+:root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header button {
+	padding-inline: 8px;
+}
+
+/* The hotel */
+:root[data-theme='elegant'] .gallery ul {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: start;
+	gap: 8px;
+}
+:root[data-theme='elegant'] .gallery li:nth-child(3n + 1) {
+	grid-column: 1 / -1;
+}
+:root[data-theme='elegant'] .gallery img {
+	aspect-ratio: 4 / 3;
+}
+@media (min-width: 1024px) {
+	:root[data-theme='elegant'] .gallery ul {
+		grid-template-columns: 496fr 384fr 256fr;
+		gap: 32px;
+	}
+	:root[data-theme='elegant'] .gallery li:nth-child(3n + 1) {
+		grid-column: auto;
+		margin-block-start: 144px;
+	}
+	:root[data-theme='elegant'] .gallery li:nth-child(3n + 2) img {
+		aspect-ratio: 4 / 5;
+	}
+	:root[data-theme='elegant'] .gallery li:nth-child(3n) {
+		margin-block-start: 288px;
+	}
+	:root[data-theme='elegant'] .gallery li:nth-child(3n) img {
+		aspect-ratio: 2 / 3;
+	}
+}
+:root[data-theme='elegant'] .reviews li {
+	display: flex;
+	flex-direction: column;
+	padding-block: 32px;
+	border-block-start: 1px solid var(--color-border);
+}
+:root[data-theme='elegant'] .reviews li > p:not(.muted) {
+	order: -1;
+	margin-block-end: 8px;
+	font: 400 24px/36px var(--elegant-display);
+}
+:root[data-theme='elegant'] .amenities h3 {
+	font: 400 28px/40px var(--elegant-display);
+	margin-block-end: 24px;
+}
+:root[data-theme='elegant'] .amenities ul {
+	justify-content: center;
+	font: 400 20px/40px var(--elegant-display);
+}
+:root[data-theme='elegant'] .amenities li {
+	border: 0;
+	padding: 0;
+}
+:root[data-theme='elegant'] .amenities li + li::before {
+	content: '\00b7';
+	margin-inline-end: 8px;
+}
+
+/* Footer */
+:root[data-theme='elegant'] [data-part='foot'] footer {
+	align-items: center;
+	border: 0;
+	padding: 12px 0 0;
+	color: var(--color-text);
+}
+:root[data-theme='elegant'] [data-guest] footer.legal a {
+	min-inline-size: 44px;
+	justify-content: center;
+	color: var(--color-text);
+}
+
+/* The folio slip */
+:root[data-theme='elegant'] [data-part='summary'] {
+	gap: 8px;
+	padding: 32px 18px;
+	text-align: center;
+}
+:root[data-theme='elegant'] [data-part='summary'] > h2 {
+	font: var(--font-control);
+	color: var(--color-text-muted);
+}
+:root[data-theme='elegant'] [data-part='summary'] > h2 + p {
+	font: 400 28px/36px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='summary'] .total {
+	align-items: center;
+	margin-block-start: 8px;
+	padding-block-start: 16px;
+	border-block-start: 4px double var(--color-text);
+	text-align: start;
+}
+:root[data-theme='elegant'] [data-part='summary'] .total strong {
+	font: 400 32px/44px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='summary'] .line,
+:root[data-theme='elegant'] [data-part='summary'] details {
+	text-align: start;
+}
+
+/* Fields keep only a bottom edge. */
+:root[data-theme='elegant'] [data-part='form'] .field input {
+	border-width: 0 0 1px;
+	border-color: var(--color-border);
+	padding-inline: 0;
+	background: transparent;
+}
+:root[data-theme='elegant'] [data-part='form'] .field label {
+	font: var(--font-control);
+}
+:root[data-theme='elegant'] [data-part='form'] legend {
+	font: 400 20px/32px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='form'] .choice {
+	border-width: 0 0 1px;
+	padding-inline: 0;
+	align-items: center;
+}
+:root[data-theme='elegant'] [data-part='form'] .list {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+:root[data-theme='elegant'] [data-part='form'] .list label {
+	min-block-size: 48px;
+	padding-inline: 12px;
+	border: 1px solid var(--color-border);
+}
+:root[data-theme='elegant'] [data-part='form'] .list label:has(:checked) {
+	border: 2px solid var(--color-action);
+	font-weight: 700;
+}
+:root[data-theme='elegant'] [data-guest] input:is([type='checkbox'], [type='radio']) {
+	inline-size: var(--size-checkbox);
+	block-size: var(--size-checkbox);
+	accent-color: var(--color-action);
+}
+:root[data-theme='elegant'] [data-part='form'] > .button {
+	min-block-size: 56px;
+	inline-size: 100%;
+}
+
+/* The confirmation is the same slip, the code at its head. */
+:root[data-theme='elegant'] [data-part='confirmation'] {
+	padding: 32px 24px;
+	border-color: var(--color-border);
+}
+:root[data-theme='elegant'] [data-part='confirmation'] > h2 {
+	order: 1;
+	padding-block-start: 16px;
+	border-block-start: 4px double var(--color-text);
+	text-align: center;
+	font: 400 26px/36px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='confirmation'] > h2 ~ * {
+	order: 2;
+}
+:root[data-theme='elegant'] [data-part='confirmation'] > h2 + p {
+	order: 0;
+	text-align: center;
+	font: var(--font-control);
+	color: var(--color-text-muted);
+}
+:root[data-theme='elegant'] [data-part='confirmation'] > h2 + p strong {
+	display: block;
+	font: 400 40px/52px var(--elegant-display);
+	color: var(--color-text);
+}
+:root[data-theme='elegant'] [data-part='confirmation'] li {
+	justify-content: space-between;
+	min-block-size: 44px;
+	border-block-end: 1px solid var(--color-border);
+}
+:root[data-theme='elegant'] [data-part='confirmation'] h3 {
+	font: 400 22px/32px var(--elegant-display);
+}
+:root[data-theme='elegant'] [data-part='confirmation'] > .row {
+	justify-content: center;
+}
+:root[data-theme='elegant'] [data-part='confirmation'] li {
+	flex-wrap: nowrap;
+}
+:root[data-theme='elegant'] [data-part='confirmation'] li > span:last-of-type {
+	margin-inline-start: auto;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+:root[data-theme='elegant'] [data-guest] > footer.legal {
+	align-items: center;
+	text-align: center;
+}
+
+/* Total and Select share a row. */
+:root[data-theme='elegant'] [data-part='rate'] .what {
+	flex-basis: 100%;
+}
+:root[data-theme='elegant'] [data-part='rate'] .buy {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	column-gap: 12px;
+	inline-size: 100%;
+	text-align: start;
+}
+:root[data-theme='elegant'] [data-part='rate'] .buy > * {
+	grid-column: 1;
+}
+:root[data-theme='elegant'] [data-part='rate'] .buy > .button {
+	grid-area: 1 / 2 / span 4;
+	min-block-size: 48px;
+	padding-inline: 22px;
+}
+:root[data-theme='elegant'] [data-part='folio'] [data-part='rate'] .what {
+	flex-basis: 16rem;
+}
+:root[data-theme='elegant'] [data-part='folio'] [data-part='rate'] .buy {
+	display: flex;
+	align-items: flex-end;
+	inline-size: auto;
+	margin-inline-start: auto;
+	text-align: end;
+}
+:root[data-theme='elegant'] [data-part='offers'] summary::after {
+	content: '';
+	inline-size: 8px;
+	block-size: 8px;
+	margin-inline-end: 4px;
+	border: solid currentColor;
+	border-width: 0 1px 1px 0;
+	rotate: 45deg;
+}
+
+/* Month arrows sit beside the month name. */
+:root[data-theme='elegant'] [data-part='calendar'] {
+	position: relative;
+}
+:root[data-theme='elegant'] [data-part='calendar'] .turn {
+	position: absolute;
+	inset-inline: 0;
+	inset-block-start: 0;
+}
+:root[data-theme='elegant'] [data-part='calendar'] .name {
+	min-block-size: 44px;
+}
+:root[data-theme='elegant'] [data-part='calendar'] .grid[aria-hidden] {
+	font: var(--font-control);
+	color: var(--color-text-muted);
+}
+
+/* The bill: a double hairline, then lines, then the total. */
+:root[data-theme='elegant'] [data-part='summary'] > :is(ul, details) {
+	padding-block-start: 12px;
+	border-block-start: 4px double var(--color-text);
+}
+:root[data-theme='elegant'] [data-part='summary'] .total {
+	border-block-start: 1px solid var(--color-text);
+}
+:root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header button {
+	flex-direction: row-reverse;
+}
