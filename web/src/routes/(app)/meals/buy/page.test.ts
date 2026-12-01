@@ -10,7 +10,7 @@ const line = (key: string, name: string, more: object) => ({
 	key, name, food: true, grade: 'A', qualityNote: '', unit: 'kg', packSize: 1000, need: 1000, onShelf: 0, buy: 1000, unitCost: 100, cost: 100, uses: [], ...more
 });
 const list = {
-	from: '2026-11-30', to: '2026-12-03', untilMarketDay: true, costShown: true, total: 11400, missingCost: 0, portions: 50, covered: 50, needsRecipe: [],
+	from: '2026-11-30', to: '2026-12-03', untilMarketDay: true, costShown: true, total: 11400, missingCost: 0, portions: 50, covered: 50, needsRecipe: [], names: ['Hoa'],
 	lines: [
 		line('b', 'Butter', { need: 380, buy: 500, packSize: 250, cost: 600, qualityNote: 'Unsalted',
 			uses: [{ date: '2026-12-01', slot: 'breakfast', dish: 'Eggs and bread', portions: 5, quantity: 20 }] }),
@@ -22,7 +22,7 @@ const share = vi.fn(async () => {});
 
 beforeEach(() => {
 	answer = list;
-	api.get.mockReset().mockImplementation(async () => structuredClone(answer));
+	api.get.mockReset().mockImplementation(async (url: string) => (url === '/api/meals/dishes' ? { dishes: [] } : structuredClone(answer)));
 	Object.defineProperty(navigator, 'share', { value: share, configurable: true });
 	share.mockClear();
 });
@@ -35,6 +35,12 @@ test('the list shows what to buy with its cost and what it covers', async () => 
 	expect(screen.getByText('380 g')).toBeInTheDocument();
 	expect(screen.getByText('Not food')).toBeInTheDocument();
 	expect(api.get).toHaveBeenCalledWith('/api/meals/buy?');
+});
+
+test('Record purchase opens with the buyers', async () => {
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Record purchase' }));
+	expect(screen.getByRole('button', { name: 'Hoa' })).toBeInTheDocument();
 });
 
 test('shelf stock is sent in thousandths and a line opens its dishes', async () => {

@@ -254,12 +254,13 @@ func packageItems(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to t
 
 // The kitchen's own response: food and ingredient cost only, never a selling price, a budget or anything about a guest.
 type buyOut struct {
-	From           string `json:"from"`
-	To             string `json:"to"`
-	UntilMarketDay bool   `json:"untilMarketDay"`
-	CostShown      bool   `json:"costShown"`
-	Total          *int64 `json:"total,omitempty"`
-	MissingCost    int    `json:"missingCost"`
+	From           string   `json:"from"`
+	To             string   `json:"to"`
+	UntilMarketDay bool     `json:"untilMarketDay"`
+	CostShown      bool     `json:"costShown"`
+	Total          *int64   `json:"total,omitempty"`
+	MissingCost    int      `json:"missingCost"`
+	Names          []string `json:"names"` // who can be picked as the buyer
 	*Buying
 }
 
@@ -299,6 +300,7 @@ func (h *handler) getBuy(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		res.Names = rules.KitchenNames
 		onShelf := map[string]int64{}
 		for _, text := range q["shelf"] {
 			i := strings.LastIndex(text, ":")

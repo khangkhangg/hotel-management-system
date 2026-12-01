@@ -13,7 +13,8 @@ const values = {
 		{ slot: 'dinner', from: '18:00', to: '21:30', cutoffHours: 3 }
 	],
 	marketDays: [],
-	lateChargePercent: 100
+	lateChargePercent: 100,
+	kitchenNames: ['Hoa']
 };
 const reply = (saved: boolean) => ({ saved, pack: 'Generic', values: structuredClone(values) });
 
@@ -60,12 +61,14 @@ test('saving sends the times, market days and charge', async () => {
 	await fireEvent.change(within(lunch).getByLabelText('Ordering closes'), { target: { value: '' } });
 	await fireEvent.click(screen.getByLabelText('Mon'));
 	await fireEvent.input(screen.getByLabelText('Late cancel or no-show charge, % of the price'), { target: { value: '50' } });
+	await fireEvent.input(screen.getByLabelText('Kitchen names, separated by commas'), { target: { value: 'Hoa, Minh, ' } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
 	await waitFor(() =>
 		expect(put).toHaveBeenCalledWith('/api/meals/settings', {
 			slots: [values.slots[0], { slot: 'lunch', from: '12:00', to: '14:00', cutoffHours: null }, values.slots[2]],
 			marketDays: [1],
-			lateChargePercent: 50
+			lateChargePercent: 50,
+			kitchenNames: ['Hoa', 'Minh']
 		})
 	);
 });

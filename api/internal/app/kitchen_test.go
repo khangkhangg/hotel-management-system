@@ -41,6 +41,8 @@ var kitchenMay = []string{
 	"GET /api/meals/kitchen",
 	// ticking, closing and past meals, with the same rooms and dishes
 	"POST /api/meals/serve", "POST /api/meals/no-show", "POST /api/meals/undo", "POST /api/meals/close", "GET /api/meals/history",
+	// recording what the cook paid at the market
+	"POST /api/meals/purchases", "POST /api/meals/purchases/{id}/photo",
 	"GET /api/meals/buy",
 	// dishes and ingredients, which carry food and cost only
 	"GET /api/meals/dishes", "POST /api/meals/dishes", "PATCH /api/meals/dishes/{id}", "GET /api/meals/dishes/{id}/photo",
