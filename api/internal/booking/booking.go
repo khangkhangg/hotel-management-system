@@ -60,6 +60,8 @@ type RoomRequest struct {
 	ChildAges  []int     `json:"childAges,omitempty"` // public booking only: read, then folded into Adults and Children
 	// A room offer sold with the room. Only a booking made at the desk may carry one.
 	OfferID *uuid.UUID `json:"offerId,omitempty"`
+	// Why the offer is sold inside the notice of its occasion.
+	LateReason string `json:"lateReason,omitempty"`
 }
 
 type CreateInput struct {
@@ -152,7 +154,7 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 		s.from, e1 = time.Parse(day, r.From)
 		s.to, e2 = time.Parse(day, r.To)
 		nights := int(s.to.Sub(s.from).Hours() / 24)
-		if e1 != nil || e2 != nil || nights < 1 || nights > MaxNights || r.Children < 0 || (r.OfferID != nil && in.By == uuid.Nil) {
+		if e1 != nil || e2 != nil || nights < 1 || nights > MaxNights || r.Children < 0 || (r.OfferID != nil && in.By == uuid.Nil) || len(r.LateReason) > 500 {
 			return Reservation{}, ErrBad
 		}
 		if s.from.Before(today) {
@@ -270,7 +272,7 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 			continue
 		}
 		if err := meals.SellOffer(ctx, tx, meals.Sale{Org: orgID, Property: propertyID, Reservation: res.ID, Room: roomIDs[i], RatePlan: st.req.RatePlanID, Offer: *st.req.OfferID,
-			By: in.By, Now: now, Stay: meals.OfferStay{Property: propertyID, RoomType: st.req.RoomTypeID, From: st.from, To: st.to, Adults: st.req.Adults, Children: st.req.Children}}); err != nil {
+			By: in.By, Now: now, LateReason: st.req.LateReason, Stay: meals.OfferStay{Property: propertyID, RoomType: st.req.RoomTypeID, From: st.from, To: st.to, Adults: st.req.Adults, Children: st.req.Children}}); err != nil {
 			return Reservation{}, err
 		}
 	}

@@ -56,6 +56,7 @@ type Sale struct {
 	RatePlan, Offer, By              uuid.UUID
 	Stay                             OfferStay
 	Now                              time.Time
+	LateReason                       string // needed for an occasion inside its notice
 }
 
 // SellOffer copies the offer's meals, makes the orders for its occasions and bills the added price.
@@ -83,7 +84,7 @@ func SellOffer(ctx context.Context, tx pgx.Tx, s Sale) error {
 			return err
 		}
 	}
-	if err := orderOccasions(ctx, tx, s); err != nil {
+	if err := orderOccasions(ctx, tx, s, items); err != nil {
 		return err
 	}
 	// Each package's tax shares add up to 100, so the added price is split evenly between the packages.
@@ -118,7 +119,19 @@ func SellOffer(ctx context.Context, tx pgx.Tx, s Sale) error {
 }
 
 // orderOccasions makes the order rows of the offer's birthday and anniversary packages. They are not charged on their own.
-func orderOccasions(ctx context.Context, tx pgx.Tx, s Sale) error {
+func orderOccasions(ctx context.Context, tx pgx.Tx, s Sale, items []offerItem) error {
+	rules, err := Settings(ctx, tx, s.Property)
+	if err != nil {
+		return err
+	}
+	var zoneName string
+	if err := tx.QueryRow(ctx, `select time_zone from property where id = $1`, s.Property).Scan(&zoneName); err != nil {
+		return err
+	}
+	zone, err := time.LoadLocation(zoneName)
+	if err != nil {
+		zone = time.UTC
+	}
 	rows, err := tx.Query(ctx, `select extra_id, item, slot, day, per_person, dish_id, quantity from reservation_meal
 		where reservation_room_id = $1 and ordered and (choice = 0 or is_default) order by item, position`, s.Room)
 	if err != nil {
@@ -152,11 +165,31 @@ func orderOccasions(ctx context.Context, tx pgx.Tx, s Sale) error {
 		if first.PerPerson {
 			times = s.Stay.Adults + s.Stay.Children
 		}
+		at := items[first.Item].Time
+		if at == "" {
+			at = rules.Slots[slices.IndexFunc(rules.Slots, func(x Slot) bool { return x.Slot == first.Slot })].From
+		}
+		var notice *int
+		var category string
+		if err := tx.QueryRow(ctx, `select notice_hours, category from extra where id = $1`, first.Extra).Scan(&notice, &category); err != nil {
+			return err
+		}
 		for night := s.Stay.From; night.Before(s.Stay.To); night = night.AddDate(0, 0, 1) {
+			date, late := served(night, first.Slot), ""
+			if insideNotice(s.Now, date, at, notice, zone) {
+				if late = strings.TrimSpace(s.LateReason); late == "" {
+					return NoticeError(*notice)
+				}
+			}
+			if isOccasion(category) {
+				if err := keepOccasion(ctx, tx, s.Org, s.Property, s.Reservation, first.Extra, date, at); err != nil {
+					return err
+				}
+			}
 			for _, d := range dishes {
-				if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, entered_by, created_at)
-					values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'offer', $10, $11)`, ids.New(), s.Org, s.Property, s.Reservation, first.Extra, d.Dish,
-					served(night, first.Slot), first.Slot, d.Quantity*times, s.By, s.Now); err != nil {
+				if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, entered_by, created_at, late_reason)
+					values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'offer', $10, $11, $12)`, ids.New(), s.Org, s.Property, s.Reservation, first.Extra, d.Dish,
+					date, first.Slot, d.Quantity*times, s.By, s.Now, late); err != nil {
 					return err
 				}
 			}

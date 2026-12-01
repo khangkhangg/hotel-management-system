@@ -39,3 +39,17 @@ test('the desk sells a room offer on its base plan and records an allergy', asyn
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/reservations/r1/diet', { people: [{ person: 2, status: 'allergens', allergens: ['milk'] }] }));
 	expect(post.mock.calls[0][1].rooms[0]).toMatchObject({ roomTypeId: 't1', ratePlanId: 'flex', offerId: 'o1' });
 });
+
+test('an offer inside its notice asks for a reason and sends it', async () => {
+	const { ApiError } = await import('#lib/api.ts');
+	post.mockRejectedValueOnce(new ApiError(400, 'late', 'This needs 48 hours notice. Give a reason to add it anyway.'));
+	render(BookingDialog, { open: true, from: '2030-12-05', onsaved: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Anniversary night, $65.00 more' }));
+	await fireEvent.input(screen.getByLabelText('Guest name'), { target: { value: 'Ruth Cole' } });
+	await waitFor(() => expect(screen.getByRole('button', { name: 'Create booking' })).toBeEnabled());
+	await fireEvent.click(screen.getByRole('button', { name: 'Create booking' }));
+	await fireEvent.input(await screen.findByLabelText('Reason for the late order'), { target: { value: 'Asked on the phone' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Create booking' }));
+	await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+	expect(post.mock.calls[1][1].rooms[0]).toMatchObject({ offerId: 'o1', lateReason: 'Asked on the phone' });
+});

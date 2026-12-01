@@ -40,6 +40,8 @@
 	let loaded = $state(false);
 	type Hold = { roomId: string; hold: string; reason: string };
 	let holds = $state<Hold[]>([]);
+	// Today's occasions, by room number: the time and the setup note, nothing else.
+	let setups = $state<{ room: string; time: string; note: string }[]>([]);
 	let plan = $state<Plan | null>(null);
 	let message = $state('');
 	let typeOpen = $state(false);
@@ -72,11 +74,12 @@
 	async function load() {
 		try {
 			message = '';
-			[rooms, types, tasks, holds] = await Promise.all([
+			[rooms, types, tasks, holds, setups] = await Promise.all([
 				api.get<Room[]>('/api/rooms'),
 				api.get<RoomType[]>('/api/room-types'),
 				api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`),
-				api.get<Hold[]>(`/api/housekeeping/holds?date=${today}`).catch(() => [] as Hold[])
+				api.get<Hold[]>(`/api/housekeeping/holds?date=${today}`).catch(() => [] as Hold[]),
+				api.get<typeof setups>('/api/meals/setups').catch(() => [])
 			]);
 			overlay();
 			roomType = roomType || types[0]?.id || '';
@@ -343,6 +346,8 @@
 		{/if}
 {/if}{/snippet}
 
+{#snippet setupLines(room: string)}{#each setups ?? [] as s, i (i)}{#if s.room === room}<span class="line due">{t('meals.setup.line', { time: s.time, note: s.note })}</span>{/if}{/each}{/snippet}
+
 {#snippet phoneList(list: Line[], assignable: boolean, work: boolean)}
 	{#if work}
 		<ul class="cards">
@@ -351,7 +356,7 @@
 					<button type="button" class="peek" onclick={() => open(r)}>
 						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge></span>
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
-						{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
+						{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
 {#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
 {#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn', { time: r.task.leavesBy })}</span>{/if}{#if r.task?.requests}<span class="line">{t('rooms.requests', { what: r.task.requests })}</span>{/if}
@@ -366,7 +371,7 @@
 			{#each list as r (r.id)}
 				<li>
 					<button type="button" class="rowbtn" onclick={() => open(r)}>
-						<span class="main"><strong>{r.number}</strong><span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}{#if holdOf(r.roomId)} · {holdWord(holdOf(r.roomId))}{/if}</span></span>
+						<span class="main"><strong>{r.number}</strong><span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}{#if holdOf(r.roomId)} · {holdWord(holdOf(r.roomId))}{/if}</span>{@render setupLines(r.number)}</span>
 						<StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge>
 					</button>
 				</li>
@@ -384,7 +389,7 @@
 					{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
 					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}
 					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>
-				{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
+				{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 			{:else if column.id === 'type'}
 				<span class="nowrap">{column.value(r)}</span>
 			{:else if column.id === 'status'}

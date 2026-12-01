@@ -58,6 +58,9 @@
 		phone = g.phone ?? '';
 	}
 
+	// An offer inside the notice of its occasion is sold with a reason.
+	let late = $state(false);
+	let lateReason = $state('');
 	// Room offers are sold at the desk only. A hotel without meals simply gets no offers.
 	let offers = $state<Offer[]>([]);
 	let packages = $state<Package[]>([]);
@@ -85,7 +88,8 @@
 			name = guest?.name ?? '';
 			email = guest?.email ?? '';
 			phone = guest?.phone ?? '';
-			message = '';
+			message = lateReason = '';
+			late = false;
 		}
 	});
 
@@ -145,7 +149,7 @@
 		try {
 			const body = {
 				guest: { name, email, phone },
-				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: l.from || arrival, to: l.to || departure, adults: +l.adults, children: +l.children || 0, ...(offerOf(l) ? { offerId: l.offerId } : {}) }))
+				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: l.from || arrival, to: l.to || departure, adults: +l.adults, children: +l.children || 0, ...(offerOf(l) ? { offerId: l.offerId, ...(lateReason ? { lateReason } : {}) } : {}) }))
 			};
 			// A room picked on the calendar is used as it is; otherwise the first room that is free and ready.
 			const res = await createStay(api, body, checkIn && !roomId);
@@ -161,6 +165,7 @@
 			if (checkIn) toasts.show(res.noRoom ? t('booking.bookedNoRoom') : t('booking.bookedCheckedIn'));
 			onsaved(res.id);
 		} catch (e) {
+			late ||= e instanceof ApiError && e.code === 'late';
 			message = e instanceof ApiError && e.code === 'sold_out' ? t('booking.soldOut') : errorText(e);
 		} finally {
 			saving = false;
@@ -233,6 +238,7 @@
 				<p class="quote">{t('booking.total', { amount: formatMoney(lines.reduce((a, l) => a + lineTotal(l), 0), lines[0].quote?.currency ?? 'USD') })}</p>
 			{/if}
 		</PanelSection>
+		{#if late && selling}<Field label={t('meals.order.lateReason')} bind:value={lateReason} />{/if}
 		{#if selling}
 			<PanelSection title={t('meals.diet.title')}><DietFields people={diet} {allergens} /></PanelSection>
 		{/if}

@@ -146,16 +146,16 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 	if status != "pending" && status != "confirmed" && status != "checked_in" {
 		return nil, bad("This stay is closed.")
 	}
-	var name, model, mealSlot, zoneName string
-	var cutoff *int
+	var name, model, mealSlot, zoneName, category string
+	var cutoff, notice *int
 	var hotelRate int
 	var from, to time.Time
-	if err := tx.QueryRow(ctx, `select e.name, e.price_model, e.meal_slot, e.cutoff_hours, p.time_zone, p.vat_percent,
+	if err := tx.QueryRow(ctx, `select e.name, e.price_model, e.meal_slot, e.cutoff_hours, p.time_zone, p.vat_percent, e.notice_hours, e.category,
 		(select min(lower(stay)) from reservation_room where reservation_id = $3), (select max(upper(stay)) from reservation_room where reservation_id = $3)
 		from extra e join property p on p.id = e.property_id
 		where e.id = $1 and e.property_id = $2 and e.active and e.category <> '' and (not exists (select 1 from extra_scope where extra_id = e.id)
 			or exists (select 1 from extra_scope s join reservation_room rr on rr.reservation_id = $3 and (s.room_type_id = rr.room_type_id or s.room_id = rr.room_id) where s.extra_id = e.id))`,
-		in.PackageID, in.Property, in.Reservation).Scan(&name, &model, &mealSlot, &cutoff, &zoneName, &hotelRate, &from, &to); err != nil {
+		in.PackageID, in.Property, in.Reservation).Scan(&name, &model, &mealSlot, &cutoff, &zoneName, &hotelRate, &notice, &category, &from, &to); err != nil {
 		return nil, err
 	}
 	zone, err := time.LoadLocation(zoneName)
@@ -178,7 +178,11 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		if dates[n], err = time.Parse("2006-01-02", text); err != nil || dates[n].Before(from) || dates[n].After(to) || (n > 0 && text == in.Dates[n-1]) {
 			return nil, bad("Choose dates inside the stay, each once.")
 		}
-		if !in.Now.Before(closes(dates[n], rules.Slots[i], cutoff, zone)) {
+		short := insideNotice(in.Now, dates[n], rules.Slots[i].From, notice, zone)
+		if short && in.LateReason == "" {
+			return nil, refusal{http.StatusBadRequest, "late", NoticeError(*notice).Error()}
+		}
+		if short || !in.Now.Before(closes(dates[n], rules.Slots[i], cutoff, zone)) {
 			if in.LateReason == "" {
 				return nil, errLate
 			}
@@ -212,6 +216,11 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 	}
 	out := []uuid.UUID{}
 	for n, date := range dates {
+		if isOccasion(category) {
+			if err := keepOccasion(ctx, tx, in.Org, in.Property, in.Reservation, in.PackageID, date, rules.Slots[i].From); err != nil {
+				return nil, err
+			}
+		}
 		billed := []uuid.UUID{}
 		// A price per stay is charged once, on the first date, and carries the cost of every date.
 		if model != "included" && !(model == "stay" && n > 0) {

@@ -42,7 +42,7 @@ test('a breakfast package with a pick 1 of is saved with the first dish as defau
 	await waitFor(() =>
 		expect(post).toHaveBeenCalledWith('/api/meals/packages', {
 			name: 'Hotel breakfast', category: 'breakfast', priceModel: 'order', price: 800, active: true, mealSlot: 'breakfast',
-			cutoffHours: null, noticeHours: null, description: '', roomTypeIds: [], roomIds: [],
+			cutoffHours: null, noticeHours: null, staffOwner: null, setupNote: '', description: '', roomTypeIds: [], roomIds: [],
 			parts: [
 				{ dishId: 'eggs', name: '', ...choice, isDefault: true },
 				{ dishId: 'pho', name: '', ...choice, isDefault: false }
@@ -86,4 +86,15 @@ test('a server refusal keeps what was typed', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Save package' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('add up to 100');
 	expect(screen.getByLabelText('Name')).toHaveValue('Anniversary dinner');
+});
+
+test('an occasion package keeps its staff owner from the desk and its setup note', async () => {
+	get.mockImplementation(async (url: string) => (url.startsWith('/api/colleagues') ? [{ id: 'lan', name: 'Lan', role: 'front_desk' }, { id: 'hoa', name: 'Hoa', role: 'kitchen' }] : []));
+	open({ ...anniversary, staffOwner: null, setupNote: '' });
+	await screen.findByRole('option', { name: 'Lan' });
+	expect(screen.queryByRole('option', { name: 'Hoa' })).not.toBeInTheDocument();
+	await fireEvent.change(screen.getByLabelText('Staff owner'), { target: { value: 'lan' } });
+	await fireEvent.input(screen.getByLabelText('Setup note'), { target: { value: 'Set up before 18:00.' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save package' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/meals/packages/p1', expect.objectContaining({ staffOwner: 'lan', setupNote: 'Set up before 18:00.' })));
 });

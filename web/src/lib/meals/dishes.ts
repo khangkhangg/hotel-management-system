@@ -7,7 +7,7 @@ export type Dish = { id: string; name: string; allergens: string[]; allergensRec
 export type Part = { dishId: string | null; name: string; cost?: number; quantity: number; day: string; choice: number; isDefault: boolean; priceShare: number; vatPercent: number | null };
 export type Package = {
 	id: string; name: string; category: string; priceModel: string; price: number; active: boolean; mealSlot: string;
-	cutoffHours: number | null; noticeHours: number | null; description: string; hasPhoto: boolean; cost?: number; marginPct?: number;
+	cutoffHours: number | null; noticeHours: number | null; staffOwner: string | null; setupNote: string; description: string; hasPhoto: boolean; cost?: number; marginPct?: number;
 	parts: Part[]; roomTypeIds: string[]; roomIds: string[];
 };
 

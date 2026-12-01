@@ -43,3 +43,15 @@ test('a stay-over clean is named and starting it warns that the guest is still i
 	expect(screen.queryByRole('button', { name: /^Start ?308$/ })).not.toBeInTheDocument();
 	expect(screen.queryByText(/leaves by/)).not.toBeInTheDocument();
 });
+
+test('a room with an occasion shows when to set it up and the note', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/rooms') return [{ id: 'r', number: '202', floor: 2, status: 'clean', roomTypeId: 't' }];
+		if (path === '/api/room-types') return [{ id: 't', name: 'Deluxe' }];
+		if (path === '/api/meals/setups') return [{ room: '202', time: '19:00', note: 'Anniversary, set up before 18:00.' }];
+		return [];
+	});
+	render(Page);
+	// once on the phone card, once in the wide table
+	expect(await screen.findAllByText('Set up for 19:00. Anniversary, set up before 18:00.')).toHaveLength(2);
+});
