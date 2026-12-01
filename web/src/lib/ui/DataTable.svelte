@@ -171,6 +171,9 @@
 		td[data-priority='main'] {
 			grid-column: 1;
 		}
+		.open {
+			min-block-size: var(--control-height);
+		}
 		td[data-priority='status'] {
 			grid-column: 2;
 			grid-row: 1;
