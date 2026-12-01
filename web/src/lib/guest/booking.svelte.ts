@@ -281,13 +281,16 @@ export class Booking {
 		this.requoted = null;
 		if (offer) {
 			[this.dishPicks, this.answers, this.consent, this.error, this.busy] = [{}, {}, false, '', true];
+			const seq = this.#seq;
 			try {
-				this.requoted = await this.#quote(planId, typeId, offer);
+				const quote = await this.#quote(planId, typeId, offer);
+				if (seq !== this.#seq) return;
+				this.requoted = quote;
 			} catch (e) {
-				this.error = this.#oops(e);
+				if (seq === this.#seq) this.error = this.#oops(e);
 				return;
 			} finally {
-				this.busy = false;
+				if (seq === this.#seq) this.busy = false;
 			}
 		}
 		this.chosen = { typeId, planId, offer };

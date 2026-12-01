@@ -74,6 +74,17 @@ test('an answer that arrives after the dates changed is dropped', async () => {
 	expect([b.quotes, b.busy]).toEqual([{}, false]);
 });
 
+test('an offer price that arrives after the dates changed is dropped', async () => {
+	const b = ready();
+	let answer = (_: unknown) => {};
+	post.mockReturnValue(new Promise((r) => (answer = r)));
+	const asked = b.select('t', 'p', { id: 'o', meals: [] } as never);
+	b.to = '2026-12-09';
+	answer(quote);
+	await asked;
+	expect([b.chosen, b.requoted, b.step]).toEqual([null, null, 'room']);
+});
+
 test('the first search uses info.today plus 1 day and runs on arrival', async () => {
 	const b = createBooking(() => info, 'a1', { preview: false });
 	b.start()();
