@@ -151,6 +151,31 @@ func TestAManagerAsksAndTheOwnerWaivesALateFee(t *testing.T) {
 	h.mgr.Do("POST", url, &h.prop, `{"reason":"Again"}`).Want(t, 409, "no_late_fee")
 }
 
+func TestTheOneWhoAskedSeesTheRequestOnTheStayAndCanWithdrawIt(t *testing.T) {
+	h := newLongHotel(t)
+	res, month := h.lateStay()
+	url := "/api/billing-periods/" + month + "/late-fee/waiver"
+	stay := "/api/reservations/" + res + "/folio"
+	h.desk.Do("GET", stay, &h.prop, "").Want(t, 200, `"lateFee":2500`, `"canWaive":false`)
+	h.desk.Do("POST", url, &h.prop, `{"reason":"Bank was closed"}`).Want(t, 201, `"status":"pending"`)
+	id := h.waiting()[0]
+	h.desk.Do("GET", stay, &h.prop, "").Want(t, 200, `"waiverId":"`+id+`"`, `"waiverMine":true`)
+	h.mgr.Do("GET", stay, &h.prop, "").Want(t, 200, `"waiverMine":false`)
+	h.owner.Do("GET", stay, &h.prop, "").Want(t, 200, `"canWaive":true`)
+
+	withdraw := "/api/late-fee-waivers/" + id + "/withdraw"
+	h.mgr.Do("POST", withdraw, &h.prop, `{}`).Want(t, 409, "not_yours")
+	h.w.Member(h.w.OrgB, nil, "owner").Do("POST", withdraw, &h.w.B1, `{}`).Want(t, 404)
+	h.desk.Do("POST", withdraw, &h.prop, `{}`).Want(t, 204)
+	h.desk.Do("POST", withdraw, &h.prop, `{}`).Want(t, 409, "already_decided")
+	h.owner.Do("POST", "/api/late-fee-waivers/"+id+"/approve", &h.prop, `{}`).Want(t, 409, "already_decided")
+	if n := len(h.waiting()); n != 0 {
+		t.Fatalf("waiting after the withdrawal: %d", n)
+	}
+	h.desk.Do("GET", "/api/statements", &h.prop, "").Want(t, 200, `"waiver":""`)
+	h.desk.Do("POST", url, &h.prop, `{"reason":"Asked again"}`).Want(t, 201, `"status":"pending"`)
+}
+
 func TestTheOwnerWaivesAtOnceAndCanKeepAFeeAskedAbout(t *testing.T) {
 	h := newLongHotel(t)
 	res, month := h.lateStay()

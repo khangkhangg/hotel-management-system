@@ -160,6 +160,7 @@ var matrix = []route{
 	{"GET", "/api/reservations/" + nobody + "/recurring-charges", []access.Permission{access.ReservationsView}},
 	{"POST", "/api/reservations/" + nobody + "/recurring-charges", []access.Permission{access.PaymentsTake}},
 	{"DELETE", "/api/reservations/" + nobody + "/recurring-charges/" + nobody, []access.Permission{access.PaymentsTake}},
+	{"POST", "/api/late-fee-waivers/" + nobody + "/withdraw", []access.Permission{access.PaymentsTake}},
 }
 
 func TestEveryRoleIsAllowedOrRefusedOnEachRouteExactlyAsThePermissionTableSays(t *testing.T) {

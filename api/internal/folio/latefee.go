@@ -77,7 +77,7 @@ func (h *handler) askWaiver(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var before string
-		if err := tx.QueryRow(ctx, `select coalesce((select status from late_fee_waiver where billing_period_id = $1 and status <> 'rejected'), '')`, periodID).Scan(&before); err != nil {
+		if err := tx.QueryRow(ctx, `select coalesce((select status from late_fee_waiver where billing_period_id = $1 and status in ('pending', 'approved')), '')`, periodID).Scan(&before); err != nil {
 			return err
 		}
 		if before == "approved" {
@@ -159,6 +159,8 @@ func (h *handler) decideWaiver(approve bool) http.HandlerFunc {
 
 func failWaiver(w http.ResponseWriter, err error) bool {
 	switch {
+	case errors.Is(err, ErrNotYours):
+		httpx.Error(w, http.StatusConflict, "not_yours", "Only the person who asked can withdraw this request.")
 	case errors.Is(err, errNoLateFee):
 		httpx.Error(w, http.StatusConflict, "no_late_fee", "This bill has no late fee to waive.")
 	case errors.Is(err, errAlreadyAsked):
@@ -171,6 +173,43 @@ func failWaiver(w http.ResponseWriter, err error) bool {
 		return fail(w, err)
 	}
 	return true
+}
+
+// withdrawWaiver closes a request its asker no longer wants decided.
+func (h *handler) withdrawWaiver(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		ctx := r.Context()
+		var reservationID uuid.UUID
+		var requester *uuid.UUID
+		var status string
+		var amount int64
+		if err := tx.QueryRow(ctx, `select p.reservation_id, w.requested_by, w.status, w.amount from late_fee_waiver w
+			join billing_period p on p.id = w.billing_period_id join reservation r on r.id = p.reservation_id
+			where w.id = $1 and r.property_id = $2 for update of w`, id, a.PropertyID).Scan(&reservationID, &requester, &status, &amount); err != nil {
+			return err
+		}
+		if status != "pending" {
+			return ErrAlreadyDecided
+		}
+		if requester == nil || *requester != a.UserID {
+			return ErrNotYours
+		}
+		if _, err := tx.Exec(ctx, `update late_fee_waiver set status = 'withdrawn', decided_at = $2 where id = $1`, id, h.Clock()); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "late_fee_waiver.withdrawn", TargetType: "reservation", TargetID: reservationID, After: map[string]any{"amount": amount}})
+	})
+	if !failWaiver(w, err) {
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 // listWaivers shows the late fee waivers that wait for a decision.

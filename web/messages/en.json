@@ -323,6 +323,8 @@
 	"billFee.reason": "Reason",
 	"billFee.send": "Send request",
 	"billFee.sent": "Request sent.",
+	"billFee.withdraw": "Withdraw request",
+	"billFee.withdrawn": "Request withdrawn.",
 	"charges.title": "Monthly charges",
 	"charges.price": "{amount} a month",
 	"charges.end": "End",

@@ -65,6 +65,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, card payments.Provider) {
 	mux.HandleFunc("/api/late-fee-waivers", one(http.MethodGet, h.listWaivers, access.PaymentsTake))
 	mux.HandleFunc("/api/late-fee-waivers/{id}/approve", one(http.MethodPost, h.decideWaiver(true), access.PaymentsTake)) // the long stay rules say who
 	mux.HandleFunc("/api/late-fee-waivers/{id}/reject", one(http.MethodPost, h.decideWaiver(false), access.PaymentsTake))
+	mux.HandleFunc("/api/late-fee-waivers/{id}/withdraw", one(http.MethodPost, h.withdrawWaiver, access.PaymentsTake))
 	mux.HandleFunc("/api/statements", one(http.MethodGet, h.statements, access.PaymentsTake))
 	mux.HandleFunc("/api/billing-periods/{id}/statement", one(http.MethodPost, h.issueBill, access.PaymentsTake))
 	mux.HandleFunc("/api/folios/{id}/lines", one(http.MethodPost, h.addLine, access.ReservationsEdit, access.PaymentsTake))
@@ -261,6 +262,12 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		out.Balance = out.Total - out.Paid + out.Refunded
 		if out.LongStay, err = longView(ctx, tx, a.PropertyID, res, out.FolioID); err == nil && out.LongStay != nil {
 			out.LongStay.Deposit.Back = max(0, min(out.LongStay.Deposit.Applied, -out.Balance))
+			for i, m := range out.LongStay.Periods {
+				out.LongStay.Periods[i].WaiverMine = m.waiverBy != nil && *m.waiverBy == a.UserID
+			}
+			if out.LongStay.CanWaive, err = mayWaive(ctx, tx, a.PropertyID, a.Role); err != nil {
+				return err
+			}
 			out.LongStay.Deposit.Uses, err = depositUses(ctx, tx, a.PropertyID, a.Role)
 		}
 		return err

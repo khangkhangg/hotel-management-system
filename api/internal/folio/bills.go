@@ -196,7 +196,7 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 				coalesce(b.guest_sent_on::text, ''), b.guest_sent_note
 			from bill b join reservation r on r.id = b.reservation_id join guest g on g.id = r.guest_id join property pr on pr.id = r.property_id
 				left join money m on m.reservation_id = r.id
-			left join late_fee_waiver w on w.billing_period_id = b.id and w.status <> 'rejected'
+			left join late_fee_waiver w on w.billing_period_id = b.id and w.status in ('pending', 'approved')
 			order by b.due_on, g.name, b.seq`, a.PropertyID, today)
 		if err != nil {
 			return err
