@@ -1,0 +1,405 @@
+@import '@fontsource/spectral/300.css';
+@import '@fontsource/spectral/500.css';
+@import '@fontsource/fira-sans/400.css';
+@import '@fontsource/fira-sans/600.css';
+
+/* Colours and sizes are copied from the busy boards. */
+:root[data-theme='busy'] {
+	--palette-page: #f2f6f7;
+	--palette-surface: #ffffff;
+	--palette-surface-muted: #f2f6f7;
+	--palette-text: #102a33;
+	--palette-text-subtle: #102a33;
+	--palette-text-muted: #46606a;
+	--palette-border: #d3dee1;
+	--palette-divider: #d3dee1;
+	--palette-border-strong: #6c858f;
+	--palette-border-soft: #6c858f;
+	--palette-text-inverse: #ffffff;
+	--busy-lagoon: #07485b;
+	--busy-on-lagoon: #c4dae0;
+	--busy-rule-on-lagoon: rgb(255 255 255 / 0.28);
+	--busy-disabled: #d3dee1;
+	--busy-disabled-text: #33474f;
+	--color-disabled-bg: var(--busy-disabled);
+	--color-disabled-text: var(--busy-disabled-text);
+	--radius-control: 4px;
+	--radius-md: 4px;
+	--radius-card: 4px;
+	--radius-panel: 4px;
+	--busy-sans: 'Fira Sans', sans-serif;
+	--busy-serif: 'Spectral', serif;
+	--busy-bar: 72px;
+	--font-family: var(--busy-sans);
+	--font-body: 400 16px / 24px var(--busy-sans);
+	--font-body-strong: 600 16px / 24px var(--busy-sans);
+	--font-control: 600 16px / 24px var(--busy-sans);
+	--font-label: 400 14px / 20px var(--busy-sans);
+	--font-caption: 400 14px / 20px var(--busy-sans);
+	--font-input: 400 16px / 24px var(--busy-sans);
+	--font-title: 600 16px / 24px var(--busy-sans);
+	--font-heading: 300 28px / 35px var(--busy-serif);
+}
+/* Other scripts use 1 family for headings too, which keeps the font bytes within budget. */
+:root[data-theme='busy']:lang(ar) {
+	--busy-sans: 'Fira Sans', 'Noto Sans Arabic', sans-serif;
+	--busy-serif: var(--busy-sans);
+}
+:root[data-theme='busy']:lang(ur) {
+	--busy-sans: 'Noto Nastaliq Urdu', 'Fira Sans', sans-serif;
+	--busy-serif: var(--busy-sans);
+}
+:root[data-theme='busy']:lang(hi) {
+	--busy-sans: 'Fira Sans', 'Noto Sans Devanagari', sans-serif;
+	--busy-serif: var(--busy-sans);
+}
+:root[data-theme='busy']:lang(bn) {
+	--busy-sans: 'Fira Sans', 'Noto Sans Bengali', sans-serif;
+	--busy-serif: var(--busy-sans);
+}
+:root[data-theme='busy']:lang(zh-Hans) {
+	--busy-sans: system-ui, sans-serif;
+	--busy-serif: system-ui, serif;
+}
+@media (width >= 1024px) {
+	:root[data-theme='busy'] {
+		--busy-bar: 88px;
+	}
+}
+
+:root[data-theme='busy'] body {
+	background: var(--color-page);
+	color: var(--color-text);
+	font: var(--font-body);
+}
+:root[data-theme='busy'] [data-guest] .page {
+	font: var(--font-body);
+}
+:root[data-theme='busy'] [data-guest] .card {
+	border: 0;
+	padding: 20px 16px;
+}
+
+/* Header: language at the start, crest in the middle, Manage at the end. */
+:root[data-theme='busy'] [data-part='header'] {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 8px;
+	padding: 14px 16px;
+}
+:root[data-theme='busy'] [data-part='header'] .actions {
+	display: contents;
+}
+:root[data-theme='busy'] [data-part='header'] .crest-link {
+	grid-area: 1 / 2;
+}
+:root[data-theme='busy'] [data-part='header'] .actions > label {
+	grid-area: 1 / 1;
+	justify-self: start;
+	inline-size: 96px;
+}
+:root[data-theme='busy'] [data-part='header'] .actions > a {
+	grid-area: 1 / 3;
+	justify-self: end;
+	padding-inline: 0;
+	color: inherit;
+	font: var(--font-label);
+	text-align: end;
+	text-decoration: underline;
+	text-underline-offset: 6px;
+	white-space: normal;
+	max-inline-size: 100px;
+}
+:root[data-theme='busy'] [data-part='header'] .tools {
+	grid-area: 1 / 1;
+	justify-self: start;
+	margin-inline-start: 160px;
+}
+:root[data-theme='busy'] [data-part='header'] select {
+	inline-size: 100%;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+:root[data-theme='busy'] [data-part='header'] option {
+	color: var(--palette-text);
+}
+@media (width >= 640px) {
+	:root[data-theme='busy'] [data-part='header'] {
+		padding-inline: 40px;
+	}
+	:root[data-theme='busy'] [data-part='header'] .actions > label {
+		inline-size: 140px;
+	}
+	:root[data-theme='busy'] [data-part='header'] .actions > a {
+		max-inline-size: none;
+		white-space: nowrap;
+	}
+}
+
+/* Rates: name, price and button in 1 row, the cancel rule below. */
+:root[data-theme='busy'] [data-part='rates'] {
+	gap: 0;
+}
+:root[data-theme='busy'] [data-part='rate'] {
+	padding-block: 20px 0;
+}
+:root[data-theme='busy'] [data-part='rates'] > li:first-child {
+	border-block-start: 0;
+}
+:root[data-theme='busy'] [data-part='rates'] .rate {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 16px;
+	align-items: start;
+}
+:root[data-theme='busy'] [data-part='rates'] :is([data-part='rate'] > .rate > .what, .buy) {
+	display: contents;
+}
+:root[data-theme='busy'] [data-part='rates'] h3 {
+	grid-column: 1;
+	font: var(--font-body-strong);
+}
+:root[data-theme='busy'] [data-part='rates'] [data-offer] > .what {
+	grid-column: 1;
+	grid-row: 1 / span 3;
+	min-inline-size: 0;
+}
+:root[data-theme='busy'] [data-part='rates'] [data-rule] {
+	grid-column: 1 / -1;
+	order: 2;
+	margin-block-start: 10px;
+	color: var(--color-text);
+	font: var(--font-label);
+}
+:root[data-theme='busy'] [data-part='rates'] .buy > p {
+	grid-column: 2;
+	margin: 0;
+	text-align: end;
+	font: var(--font-label);
+}
+:root[data-theme='busy'] [data-part='rates'] .buy strong {
+	display: block;
+	font: 500 28px / 34px var(--busy-serif);
+}
+:root[data-theme='busy'] [data-part='rates'] .buy .button {
+	grid-column: 1 / -1;
+	order: 3;
+	min-block-size: 48px;
+	margin-block-start: 12px;
+	white-space: normal;
+}
+:root[data-theme='busy'] [data-part='offers'] > summary {
+	display: none;
+}
+:root[data-theme='busy'] [data-part='offers'] > ul {
+	gap: 0;
+}
+:root[data-theme='busy'] [data-part='offers'] [data-offer] {
+	margin-block-start: 20px;
+	padding-block-start: 20px;
+	border-block-start: 1px solid var(--color-border);
+}
+@media (width >= 640px) {
+	:root[data-theme='busy'] [data-part='rates'] .rate {
+		grid-template-columns: minmax(0, 1fr) auto minmax(108px, 144px);
+	}
+	:root[data-theme='busy'] [data-part='rates'] .buy .button {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+		order: 0;
+		margin: 0;
+	}
+	:root[data-theme='busy'] [data-part='rates'] [data-offer] > .what {
+		grid-column: 1;
+		grid-row: 1 / span 3;
+	}
+}
+
+/* Stay sheet and room details */
+:root[data-theme='busy'] dialog {
+	border: 0;
+	padding: 20px 16px;
+}
+:root[data-theme='busy'] dialog > header .button {
+	inline-size: auto;
+	min-block-size: 48px;
+	padding-inline: 20px;
+	border-color: var(--palette-border-strong);
+}
+:root[data-theme='busy'] dialog > header .button svg {
+	display: none;
+}
+:root[data-theme='busy'] dialog > header .button span {
+	position: static;
+	inline-size: auto;
+	block-size: auto;
+	clip-path: none;
+}
+:root[data-theme='busy'] dialog:has([data-sheet='room']) {
+	inline-size: min(1040px, 100% - 32px);
+}
+@media (width >= 640px) {
+	:root[data-theme='busy'] dialog:has([data-sheet='room']) {
+		padding-inline: 48px;
+	}
+}
+:root[data-theme='busy'] dialog:has([data-sheet='stay']) {
+	margin: auto 0 0;
+	inline-size: 100%;
+	max-inline-size: 100%;
+	max-block-size: 92dvh;
+	overflow-y: auto;
+	border-radius: 16px 16px 0 0;
+}
+@media (width >= 640px) {
+	:root[data-theme='busy'] dialog:has([data-sheet='stay']) {
+		/* Above the bottom bar, so it opens upward. */
+		margin: auto auto var(--busy-bar);
+		inline-size: min(720px, 100% - 32px);
+		max-block-size: calc(100dvh - var(--busy-bar) - 16px);
+		border-radius: 4px 4px 0 0;
+		box-shadow: var(--shadow-float);
+	}
+}
+:root[data-theme='busy'] [data-part='calendar'] .name {
+	font: 300 24px / 32px var(--busy-serif);
+}
+:root[data-theme='busy'] [data-part='calendar'] .grid {
+	row-gap: 4px;
+}
+:root[data-theme='busy'] [data-part='stepper'] output {
+	font: 300 28px / 35px var(--busy-serif);
+}
+
+/* Details */
+:root[data-theme='busy'] [data-part='summary'] {
+	gap: 0;
+	border-radius: 4px;
+	padding: 20px 16px 12px;
+}
+:root[data-theme='busy'] img + [data-part='summary'] {
+	border-radius: 0 0 4px 4px;
+}
+:root[data-theme='busy'] [data-part='summary'] > p,
+:root[data-theme='busy'] [data-part='summary'] .line {
+	padding-block: 12px;
+	border-block-start: 1px solid var(--color-border);
+}
+:root[data-theme='busy'] [data-part='summary'] > h2 {
+	padding-block-end: 8px;
+}
+:root[data-theme='busy'] [data-part='summary'] .total {
+	align-items: baseline;
+	border-block-start: 2px solid var(--color-text);
+}
+:root[data-theme='busy'] [data-part='summary'] .total strong {
+	font: 500 36px / 44px var(--busy-serif);
+}
+:root[data-theme='busy'] [data-part='form'] input:not([type='checkbox'], [type='radio']) {
+	block-size: 52px;
+	border-color: var(--palette-border-strong);
+}
+:root[data-theme='busy'] [data-part='form'] .choice {
+	border-color: var(--palette-border-strong);
+	background: var(--color-surface);
+}
+:root[data-theme='busy'] [data-part='form'] .choice:has(input:checked) {
+	border: 2px solid var(--brand);
+}
+:root[data-theme='busy'] [data-part='form'] input:is([type='checkbox'], [type='radio']) {
+	inline-size: 20px;
+	block-size: 20px;
+	flex: none;
+	accent-color: var(--brand);
+}
+:root[data-theme='busy'] [data-part='form'] legend {
+	padding: 0;
+}
+:root[data-theme='busy'] [data-part='form'] fieldset:has(input[name='kind']) > legend {
+	margin-block: 16px 8px;
+	font: var(--font-heading);
+}
+:root[data-theme='busy'] [data-part='form'] .list {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+:root[data-theme='busy'] [data-part='form'] .list label {
+	min-block-size: 48px;
+	padding-inline: 14px;
+	border: 1px solid var(--palette-border-strong);
+	border-radius: 4px;
+	background: var(--color-surface);
+}
+:root[data-theme='busy'] [data-part='form'] .list label:has(input:checked) {
+	border: 2px solid var(--brand);
+}
+:root[data-theme='busy'] [data-part='form'] > .button {
+	min-block-size: 52px;
+}
+
+/* Confirmation: the title and code sit on lagoon, the rest on white. */
+:root[data-theme='busy'] [data-part='confirmation'] h3 {
+	font: var(--font-heading);
+}
+:root[data-theme='busy'] [data-part='confirmation'].card {
+	gap: 0;
+	padding: 0 0 20px;
+}
+:root[data-theme='busy'] [data-part='confirmation'] > :is(h2, h2 + p, h2 + p + .row) {
+	margin: 0;
+	padding-inline: 20px;
+	justify-content: center;
+	background: var(--busy-lagoon);
+	color: var(--palette-text-inverse);
+	text-align: center;
+}
+:root[data-theme='busy'] [data-part='confirmation'] > h2 {
+	padding-block: 32px 20px;
+	font: 300 30px / 38px var(--busy-serif);
+}
+:root[data-theme='busy'] [data-part='confirmation'] > h2 + p {
+	color: var(--busy-on-lagoon);
+}
+:root[data-theme='busy'] [data-part='confirmation'] > h2 + p strong {
+	display: block;
+	color: var(--palette-text-inverse);
+	font: 300 48px / 64px var(--busy-serif);
+	letter-spacing: 0.04em;
+}
+:root[data-theme='busy'] [data-part='confirmation'] > h2 + p + .row {
+	margin-block-end: 8px;
+	padding-block: 8px 32px;
+}
+:root[data-theme='busy'] [data-part='confirmation'] > h2 + p + .row .button {
+	border-color: var(--busy-on-lagoon);
+	background: transparent;
+	color: var(--palette-text-inverse);
+}
+:root[data-theme='busy'] [data-part='confirmation'] > :not(h2, h2 + p, h2 + p + .row) {
+	margin: 12px 16px 0;
+}
+:root[data-theme='busy'] [data-part='confirmation'] ul > li {
+	justify-content: space-between;
+	padding-block: 8px;
+	border-block-start: 1px solid var(--color-border);
+}
+:root[data-theme='busy'] [data-part='confirmation'] > .row:last-child .button {
+	flex: 1;
+	min-block-size: 52px;
+	border-color: var(--brand);
+	background: var(--brand);
+	color: var(--color-action-text);
+}
+
+/* Short footer links such as Terms are narrower than 44px in Fira Sans. */
+:root[data-theme='busy'] .legal a {
+	min-inline-size: var(--control-height);
+}
+
+/* These scripts use 400 only: their 700 file would pass the font budget with the English first paint. */
+:root[data-theme='busy']:is(:lang(ar), :lang(hi), :lang(bn)) [data-guest] * {
+	font-weight: 400 !important;
+}
