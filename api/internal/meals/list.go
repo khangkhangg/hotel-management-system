@@ -342,8 +342,21 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 			needs = append(needs, about("no_plan", id, s.From.Format(time.DateOnly), ""))
 		}
 	}
+	// shortcut: 1 ticked room marks a stay of 2 rooms, split the row by room when group stays need it
+	ticked := map[string]string{}
+	var key, mark string
+	marks, err := tx.Query(ctx, `select date::text || slot || reservation_id::text, case when bool_and(no_show) then 'no_show' else 'served' end
+		from meal_served where property_id = $1 and date between $2 and $3 group by 1`, property, from, to)
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, err := pgx.ForEachRow(marks, []any{&key, &mark}, func() error { ticked[key] = mark; return nil }); err != nil {
+		return nil, nil, err
+	}
 	for _, row := range rows {
 		switch {
+		case ticked[row.Date+row.Slot+row.ReservationID.String()] != "":
+			row.Status = ticked[row.Date+row.Slot+row.ReservationID.String()]
 		case conflicted[row.Date+row.Slot+row.ReservationID.String()]:
 			row.Status = "conflict"
 		case waiting[row]:

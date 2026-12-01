@@ -24,6 +24,7 @@ type kitchenRoom struct {
 }
 
 type kitchenDish struct {
+	ID                 uuid.UUID     `json:"id"`
 	Name              string        `json:"name"`
 	Allergens         []string      `json:"allergens"`
 	AllergensRecorded bool          `json:"allergensRecorded"`
@@ -46,6 +47,7 @@ type kitchenAllergy struct {
 	Conflicts  []kitchenClash `json:"conflicts"`
 	Unrecorded []string       `json:"unrecorded"`
 	Changed    bool           `json:"changed"`
+	stay       uuid.UUID
 }
 
 type kitchenUnasked struct {
@@ -82,6 +84,8 @@ type kitchenMeal struct {
 	Asked     int              `json:"asked"`
 	Changes   []kitchenChange  `json:"changes"`
 	Next      *kitchenNext     `json:"next"`
+	Serving   []*kitchenServing `json:"serving"`
+	Closed    *kitchenClosed    `json:"closed"`
 }
 
 type kitchenBooked struct {
@@ -200,7 +204,7 @@ func (h *handler) meal(ctx context.Context, tx pgx.Tx, a access.Actor, dateText,
 	var allergens []string
 	var recorded bool
 	if _, err := pgx.ForEachRow(rows, []any{&id, &name, &allergens, &recorded}, func() error {
-		dishes[id] = &kitchenDish{Name: name, Allergens: append([]string{}, allergens...), AllergensRecorded: recorded, Rooms: []kitchenRoom{}}
+		dishes[id] = &kitchenDish{ID: id, Name: name, Allergens: append([]string{}, allergens...), AllergensRecorded: recorded, Rooms: []kitchenRoom{}}
 		return nil
 	}); err != nil {
 		return nil, err
@@ -261,7 +265,7 @@ func (h *handler) meal(ctx context.Context, tx pgx.Tx, a access.Actor, dateText,
 				continue
 			}
 			entry := kitchenAllergy{Room: room, Guest: p.Person, Allergens: p.Allergens, Has: []string{}, Conflicts: []kitchenClash{},
-				Unrecorded: []string{}, Changed: !since.IsZero() && p.ConfirmedAt.After(since)}
+				Unrecorded: []string{}, stay: stay, Changed: !since.IsZero() && p.ConfirmedAt.After(since)}
 			for _, name := range stayDishes[stay] {
 				i := slices.IndexFunc(conflicts, func(c Conflict) bool {
 					return c.Person == p.Person && c.Date == res.Date && c.Slot == slot && c.DishName == name
@@ -284,6 +288,28 @@ func (h *handler) meal(ctx context.Context, tx pgx.Tx, a access.Actor, dateText,
 		}
 	}
 
+	if res.Serving, err = servingRows(ctx, tx, a.PropertyID, date, slot); err != nil {
+		return nil, err
+	}
+	for _, row := range res.Serving {
+		people, err := dietOf(ctx, tx, row.Stay)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range people {
+			if p.Status == "not_asked" {
+				row.NotAsked++
+			}
+		}
+		for _, allergy := range res.Allergies {
+			if allergy.stay == row.Stay {
+				row.Allergies = append(row.Allergies, allergy)
+			}
+		}
+	}
+	if res.Closed, err = closedMeal(ctx, tx, a.PropertyID, date, slot); err != nil {
+		return nil, err
+	}
 	if !since.IsZero() {
 		// shortcut: cancelled and moved meals are not listed, add them when Task 13 records when they changed.
 		rows, err := tx.Query(ctx, `select o.created_at, coalesce((select min(x.number) from reservation_room rr join room x on x.id = rr.room_id

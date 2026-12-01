@@ -286,6 +286,14 @@ func replaceChoices(ctx context.Context, tx pgx.Tx, in OrderInput, dates []time.
 			and included and status = 'ordered'`, in.Reservation, in.PackageID, date, in.Slot); err != nil {
 			return err
 		}
+		var served bool
+		if err := tx.QueryRow(ctx, `select exists (select 1 from meal_order where reservation_id = $1 and extra_id = $2 and date = $3 and slot = $4
+			and included and status = 'served')`, in.Reservation, in.PackageID, date, in.Slot).Scan(&served); err != nil {
+			return err
+		}
+		if served {
+			return bad("That meal was already served.")
+		}
 	}
 	return nil
 }

@@ -2,8 +2,11 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, weekday } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
+	import CloseMealPanel from '#lib/meals/CloseMealPanel.svelte';
+	import History from '#lib/meals/History.svelte';
+	import ServeView from '#lib/meals/ServeView.svelte';
 	import CookView from '#lib/meals/CookView.svelte';
-	import type { KitchenMeal } from '#lib/meals/kitchen.ts';
+	import { clock, type KitchenMeal } from '#lib/meals/kitchen.ts';
 	import MealTimesPanel from '#lib/meals/MealTimesPanel.svelte';
 	import PrintSheet from '#lib/meals/PrintSheet.svelte';
 	import { session } from '#lib/session.svelte.ts';
@@ -18,6 +21,10 @@
 
 	let times = $state(false);
 	const setup = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
+	const closes = $derived(setup || session.effectiveRole === 'kitchen');
+	let view = $state('cook');
+	let closing = $state(false);
+	let past = $state(false);
 
 	let meal = $state<KitchenMeal | null>(null);
 	let message = $state('');
@@ -88,6 +95,7 @@
 	<PageHeader title={t('meals.today.title')}>
 		{#snippet secondary()}
 			<Button variant="secondary" onclick={openRange}>{t('meals.kitchen.booked')}</Button>
+			<Button variant="secondary" onclick={() => (past = true)}>{t('meals.history.button')}</Button>
 			{#if setup}<Button variant="secondary" icon="clock" onclick={() => (times = true)}>{t('meals.times.title')}</Button>{/if}
 		{/snippet}
 	</PageHeader>
@@ -101,19 +109,30 @@
 			<Segmented options={slots} value={meal.slot} onchange={(id) => go(meal!.date, id)} />
 		</div>
 	{/if}
+	{#if meal}
+		<Segmented options={[{ id: 'cook', label: t('meals.serve.cook') }, { id: 'serve', label: t('meals.serve.tab') }]} bind:value={view} />
+	{/if}
 	<LoadState loaded={!!meal} {message} what={t('meals.today.title')} onretry={load} />
 	{#if meal}
 		<div>
 			<h2>{t('meals.kitchen.heading', { slot: t(`meals.slot.${meal.slot}`), n: meal.total })}</h2>
 			<p>{t('meals.kitchen.hours', { from: meal.from, to: meal.to, included: meal.included, ordered: meal.ordered })}</p>
 		</div>
-		<CookView {meal} />
+		{#if meal.closed}<p>{t(`meals.close.done.${meal.closed.kind}`, { name: meal.closed.by, time: clock(meal.closed.at, session.timeZone) })}</p>{/if}
+		{#if view === 'serve'}<ServeView {meal} onchange={load} />{:else}<CookView {meal} />{/if}
 		<div class="actions">
 			<Button variant="secondary" onclick={load}>{t('meals.kitchen.refresh')}</Button>
 			<Button onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
+			{#if closes && !meal.closed && meal.date <= session.today}<Button onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
 		</div>
 	{/if}
 {/if}
+
+{#if meal}<CloseMealPanel {meal} bind:open={closing} onclosed={load} />{/if}
+
+<SidePanel title={t('meals.history.title')} bind:open={past}>
+	{#if past}<History />{/if}
+</SidePanel>
 
 <SidePanel title={t('meals.kitchen.booked')} bind:open={ranging}>
 	<Field type="date" label={t('meals.times.from')} bind:value={from} />
