@@ -50,6 +50,8 @@ type Photo struct {
 	ID      uuid.UUID `json:"id"`
 	Caption string    `json:"caption"`
 	Cover   bool      `json:"cover"`
+	Width   int       `json:"width"`
+	Height  int       `json:"height"`
 }
 
 // Public is what the guest site shows.
@@ -115,14 +117,14 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 	if err := am.Err(); err != nil {
 		return out, err
 	}
-	ph, err := tx.Query(ctx, `select id, caption, cover from property_photo where property_id = $1 and kind = 'gallery' order by cover desc, created_at, id`, prop)
+	ph, err := tx.Query(ctx, `select id, caption, cover, width, height from property_photo where property_id = $1 and kind = 'gallery' order by cover desc, created_at, id`, prop)
 	if err != nil {
 		return out, err
 	}
 	defer ph.Close()
 	for ph.Next() {
 		var p Photo
-		if err := ph.Scan(&p.ID, &p.Caption, &p.Cover); err != nil {
+		if err := ph.Scan(&p.ID, &p.Caption, &p.Cover, &p.Width, &p.Height); err != nil {
 			return out, err
 		}
 		out.Photos = append(out.Photos, p)
@@ -177,6 +179,9 @@ func mount(mux *http.ServeMux, d httpx.Deps, tr translate.Translator) {
 	mux.HandleFunc("/api/site/texts/{locale}/{field}", one(http.MethodPut, h.putText))
 	mux.HandleFunc("/api/site/translate", one(http.MethodPost, h.translateTexts))
 	mux.HandleFunc("/api/site/amenities", one(http.MethodPut, h.putAmenities))
+	mux.HandleFunc("/api/site/rooms", one(http.MethodGet, h.getRooms))
+	mux.HandleFunc("/api/site/rooms/{id}/texts/{locale}", one(http.MethodPut, h.putRoomText))
+	mux.HandleFunc("/api/site/rooms/{id}/translate", one(http.MethodPost, h.translateRoom))
 	mux.HandleFunc("/api/site/photos", one(http.MethodPost, h.postPhoto))
 	guard := func(f http.HandlerFunc) http.HandlerFunc {
 		return httpx.Wrap(access.Require(d, access.BrandingConfigure)(f))
@@ -400,7 +405,10 @@ func (h *handler) putAmenities(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-var errTooMany = errors.New("siteprofile: the gallery is full")
+var (
+	errTooMany     = errors.New("siteprofile: the gallery is full")
+	errTooManyRoom = errors.New("siteprofile: the room has all its photos")
+)
 
 func (h *handler) postPhoto(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
@@ -408,14 +416,16 @@ func (h *handler) postPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Kind    string `json:"kind"`
-		Caption string `json:"caption"`
-		Data    string `json:"data"`
+		Kind       string    `json:"kind"`
+		RoomTypeID uuid.UUID `json:"roomTypeId"`
+		Caption    string    `json:"caption"`
+		Data       string    `json:"data"`
 	}
 	if !readBody(w, r, int64(base64.StdEncoding.EncodedLen(maxPhotoBytes))+8<<10, &in) {
 		return
 	}
-	if (in.Kind != "gallery" && in.Kind != "logo") || utf8.RuneCountInString(in.Caption) > maxCaption {
+	room := in.Kind == "room"
+	if (in.Kind != "gallery" && in.Kind != "logo" && !room) || room == (in.RoomTypeID == uuid.Nil) || utf8.RuneCountInString(in.Caption) > maxCaption {
 		bad(w, "bad_request", "Check the details and try again.")
 		return
 	}
@@ -434,11 +444,33 @@ func (h *handler) postPhoto(w http.ResponseWriter, r *http.Request) {
 		bad(w, "not_an_image", "Use a JPEG, PNG or WebP picture.")
 		return
 	}
+	// A header that cannot be read stores no size, and the picture is then served as it is.
+	width, height, err := Dimensions(raw)
+	if errors.Is(err, ErrTooBig) {
+		httpx.Error(w, http.StatusRequestEntityTooLarge, "too_large", "That picture has too many pixels. Use one under 40 megapixels.")
+		return
+	}
 	id := ids.New()
+	var roomType *uuid.UUID
+	added := map[string]any{"photoId": id, "kind": in.Kind}
+	if room {
+		roomType, added["roomTypeId"] = &in.RoomTypeID, in.RoomTypeID
+	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		if in.Kind == "logo" {
 			if _, err := tx.Exec(r.Context(), `delete from property_photo where property_id = $1 and kind = 'logo'`, a.PropertyID); err != nil {
 				return err
+			}
+		} else if room {
+			if err := ownRoom(r.Context(), tx, a.PropertyID, in.RoomTypeID); err != nil {
+				return err
+			}
+			var n int
+			if err := tx.QueryRow(r.Context(), `select count(*) from property_photo where room_type_id = $1`, in.RoomTypeID).Scan(&n); err != nil {
+				return err
+			}
+			if n >= maxRoomPhotos {
+				return errTooManyRoom
 			}
 		} else {
 			var n int
@@ -449,14 +481,18 @@ func (h *handler) postPhoto(w http.ResponseWriter, r *http.Request) {
 				return errTooMany
 			}
 		}
-		if _, err := tx.Exec(r.Context(), `insert into property_photo (id, organization_id, property_id, kind, content_type, caption, data) values ($1, $2, $3, $4, $5, $6, $7)`,
-			id, a.OrgID, a.PropertyID, in.Kind, ctype, strings.TrimSpace(in.Caption), raw); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into property_photo (id, organization_id, property_id, kind, content_type, caption, data, room_type_id, width, height) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+			id, a.OrgID, a.PropertyID, in.Kind, ctype, strings.TrimSpace(in.Caption), raw, roomType, width, height); err != nil {
 			return err
 		}
-		return audit.Record(r.Context(), tx, audit.Entry{Action: "site.photo_added", TargetType: "property", TargetID: a.PropertyID, After: map[string]any{"photoId": id, "kind": in.Kind}})
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "site.photo_added", TargetType: "property", TargetID: a.PropertyID, After: added})
 	})
 	if errors.Is(err, errTooMany) {
 		httpx.Error(w, http.StatusConflict, "too_many_photos", "The gallery holds up to 12 photos. Remove one first.")
+		return
+	}
+	if errors.Is(err, errTooManyRoom) {
+		httpx.Error(w, http.StatusConflict, "too_many_room_photos", "A room holds up to 6 photos. Remove one first.")
 		return
 	}
 	if fail(w, err) {
@@ -521,7 +557,7 @@ func (h *handler) putCaption(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// putCover makes one gallery photo the one the guest page shows first.
+// putCover makes one photo the first of the gallery, or of its room type.
 func (h *handler) putCover(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -533,11 +569,11 @@ func (h *handler) putCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.changed(w, r, a, "photo_cover_changed", map[string]any{"photoId": id}, func(tx pgx.Tx) error {
-		var one int
-		if err := tx.QueryRow(r.Context(), `select 1 from property_photo where id = $1 and property_id = $2 and kind = 'gallery'`, id, a.PropertyID).Scan(&one); err != nil {
+		var roomType *uuid.UUID
+		if err := tx.QueryRow(r.Context(), `select room_type_id from property_photo where id = $1 and property_id = $2 and kind in ('gallery', 'room')`, id, a.PropertyID).Scan(&roomType); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(r.Context(), `update property_photo set cover = false where property_id = $1 and cover`, a.PropertyID); err != nil {
+		if _, err := tx.Exec(r.Context(), `update property_photo set cover = false where property_id = $1 and room_type_id is not distinct from $2 and cover`, a.PropertyID, roomType); err != nil {
 			return err
 		}
 		_, err := tx.Exec(r.Context(), `update property_photo set cover = true where id = $1`, id)
