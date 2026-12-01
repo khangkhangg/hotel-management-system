@@ -93,16 +93,18 @@ for (const width of [1280, 744, 390]) {
 	for (const dir of ['ltr', 'rtl']) {
 		test(`owner at ${width}px ${dir}: nothing scrolls sideways, buttons are 44px on the phone`, async ({ page }) => {
 			await page.setViewportSize({ width, height: 900 });
-			await page.route('**/api/team/now', (route) => route.fulfill({ json: now(Array.from({ length: 6 }, (_, i) => item(i + 1))) }));
+			// A waiting refund brings a list with a row to open, which no earlier spec has to leave behind.
+			await page.route('**/api/payments?*', (route) => route.fulfill({ json: { payments: [], totals: {}, pendingRefunds: [{ id: 'f1', code: 'VQ1', guestName: 'Refund Guest', amount: 500000, reason: 'Unhappy', currency: 'VND' }] } }));
+			await page.route('**/api/team/now',(route) => route.fulfill({ json: now(Array.from({ length: 6 }, (_, i) => item(i + 1))) }));
 			await openToday(page, 'owner@hotel.com');
 			await page.evaluate((d) => (document.documentElement.dir = d), dir);
 			await expect(page.getByRole('heading', { name: 'Needs you (6)' })).toBeVisible();
 			const out = await page.evaluate(() => ({
 				sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-				short: [...document.querySelectorAll<HTMLElement>('main button, main a.button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).length
+				short: [...document.querySelectorAll<HTMLElement>('main button, main a.button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => `${b.getBoundingClientRect().height}px ${b.outerHTML}`)
 			}));
 			expect(out.sideways).toBe(false);
-			if (width === 390) expect(out.short).toBe(0);
+			if (width === 390) expect(out.short).toEqual([]);
 		});
 	}
 }

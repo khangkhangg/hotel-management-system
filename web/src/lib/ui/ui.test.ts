@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { createRawSnippet, type Component } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -320,11 +320,19 @@ describe('SidePanel', () => {
 
 describe('SearchBox', () => {
 	test('reports what was typed once the person pauses', async () => {
+		// The test moves the clock itself, so a busy machine cannot stretch the gap between two keys.
+		vi.useFakeTimers();
 		const onsearch = vi.fn();
-		render(SearchBox, { label: 'Search guests', delay: 10, onsearch });
-		await userEvent.type(screen.getByRole('searchbox', { name: 'Search guests' }), 'lan');
-		await vi.waitFor(() => expect(onsearch).toHaveBeenLastCalledWith('lan'));
-		expect(onsearch).toHaveBeenCalledTimes(1);
+		render(SearchBox, { label: 'Search guests', delay: 250, onsearch });
+		const box = screen.getByRole('searchbox', { name: 'Search guests' });
+		for (const value of ['l', 'la', 'lan']) {
+			await fireEvent.input(box, { target: { value } });
+			vi.advanceTimersByTime(249);
+		}
+		expect(onsearch).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1);
+		expect(onsearch.mock.calls).toEqual([['lan']]);
+		vi.useRealTimers();
 	});
 
 	test('shows its label as the placeholder so the box is not unnamed', () => {

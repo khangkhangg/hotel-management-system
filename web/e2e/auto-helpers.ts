@@ -42,6 +42,6 @@ export async function book(page: Page, guest: string, from: string, to: string) 
 		guest: { name: guest, email: `${guest.toLowerCase().replace(/\W+/g, '.')}@example.com`, phone: '+84 90 000 0000' },
 		rooms: [{ roomTypeId: types[0].id, ratePlanId: plan.id, from, to, adults: 2, children: 0 }]
 	});
-	expect(r.status).toBe(201);
+	expect(r.status, JSON.stringify(r.body)).toBe(201);
 	return r.body.id;
 }
