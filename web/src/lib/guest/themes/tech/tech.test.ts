@@ -1,0 +1,52 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fireEvent, render } from '@testing-library/svelte';
+import { describe, expect, test, vi } from 'vitest';
+import { createBooking } from '../../booking.svelte.ts';
+import { full } from '../fixtures.ts';
+import Home from './Home.svelte';
+import theme from './index.ts';
+
+vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1'), data: {} } }));
+
+function draw(to = '2026-12-03') {
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	[b.from, b.to] = ['2026-12-02', to];
+	[b.quotes, b.searched] = [full.quotes, true];
+	return render(Home, { b }).container;
+}
+const shown = (el: Element) => [...el.querySelectorAll('[data-part="room"][data-shown] .stage h3')].map((h) => h.textContent);
+
+describe('tech', () => {
+	test('every room name and total is listed beside the stage', () => {
+		const rows = [...draw().querySelectorAll('[data-part="room-list"] button')].map((r) => r.textContent);
+		expect(rows).toHaveLength(2);
+		expect(rows[0]).toContain('Deluxe');
+		expect(rows[0]).toContain('$120.00');
+		expect(rows[1]).toContain('Suite');
+		expect(rows[1]).toContain('$300.00');
+	});
+
+	test('choosing a room changes the stage', async () => {
+		const el = draw();
+		expect(shown(el)).toEqual(['Deluxe']);
+		await fireEvent.click(el.querySelectorAll('[data-part="room-list"] button')[1]);
+		expect(shown(el)).toEqual(['Suite']);
+	});
+
+	test.each([['2026-12-03', 1], ['2026-12-06', 4]])('the night timeline to %s has %i marks', (to, nights) => {
+		expect(draw(to).querySelectorAll('[data-part="console"] [data-night]')).toHaveLength(nights);
+	});
+
+	test('primary buttons are amber, and the hotel colour fills only the logo mark', () => {
+		const folder = 'src/lib/guest/themes/tech';
+		const css = readFileSync(`${folder}/theme.css`, 'utf8');
+		expect(css).toMatch(/--color-action: #ffc46b;/);
+		expect(css).toMatch(/--color-action-text: #17100a;/);
+		expect(css).toMatch(/color-scheme: dark;/);
+		expect(theme.themeColor).toBe('#070A12');
+		const uses = readdirSync(folder)
+			.filter((f) => /\.(svelte|css)$/.test(f))
+			.flatMap((f) => [...readFileSync(`${folder}/${f}`, 'utf8').matchAll(/var\(--brand\)/g)].map(() => f));
+		expect(uses).toEqual(['Mark.svelte']);
+	});
+});
