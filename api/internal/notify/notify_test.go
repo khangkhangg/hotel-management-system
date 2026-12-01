@@ -452,11 +452,26 @@ func (p *person) openStream() (events <-chan string, closeStream func()) {
 	return out, cancel
 }
 
+// A screen reads the list and opens the stream at the same time, so what arrives between the two must not be lost.
+func TestStreamStartsWithWhatAlreadyArrived(t *testing.T) {
+	a := newApp(t)
+	mgr := a.person(a.orgA, &a.a1, access.Manager)
+	a.send(notify.Input{ToRole: access.Manager, Level: notify.Info, Key: "k", Title: "t"})
+	events, closeStream := mgr.openStream()
+	defer closeStream()
+	select {
+	case <-events:
+	case <-time.After(2 * time.Second):
+		t.Fatal("no event within 2 seconds")
+	}
+}
+
 func TestStreamDeliversWithoutReload(t *testing.T) {
 	a := newApp(t)
 	mgr := a.person(a.orgA, &a.a1, access.Manager)
 	events, closeStream := mgr.openStream()
 	defer closeStream()
+	<-events // the list as it stands
 	a.send(notify.Input{ToRole: access.Manager, Level: notify.Info, Key: "k", Title: "t"})
 	select {
 	case name := <-events:
@@ -476,6 +491,8 @@ func TestStreamIsPerUser(t *testing.T) {
 	theirs, closeTheirs := bystander.openStream()
 	defer closeMine()
 	defer closeTheirs()
+	<-mine // each stream starts with the list as it stands
+	<-theirs
 	a.send(notify.Input{ToRole: access.Manager, Level: notify.Info, Key: "k", Title: "t"})
 	select {
 	case <-mine:
@@ -507,6 +524,7 @@ func TestStreamStopsWhenTheSessionEnds(t *testing.T) {
 	mgr := a.person(a.orgA, &a.a1, access.Manager)
 	events, closeStream := mgr.openStream()
 	defer closeStream()
+	<-events // the list as it stands
 	must(t, db.WithoutOrg(ctx, a.pool, func(tx pgx.Tx) error { return session.EndAll(ctx, tx, mgr.id) }))
 	a.send(notify.Input{ToRole: access.Manager, Level: notify.Info, Key: "k", Title: "t"})
 	select {
