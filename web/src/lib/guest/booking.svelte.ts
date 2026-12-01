@@ -1,0 +1,460 @@
+// The state and actions of the booking page. Themes draw it and never change it.
+import { page } from '$app/state';
+import { api, ApiError } from '#lib/api.ts';
+import { captureAttribution } from '#lib/booking/attribution.ts';
+import { formatMoney } from '#lib/booking/money.ts';
+import { cancellationTerms } from './cancellation.ts';
+import { roomCards } from './cards.ts';
+import { direction, pickLocale, translate } from './locale.ts';
+import { picksOf, type Offer } from './offers.ts';
+import { keepStay, keptStay, splitGuests } from './stay.ts';
+import type { Info, Made, Quote } from './types.ts';
+
+const saved = (): string | undefined => {
+	try {
+		return localStorage.getItem('guest-locale') ?? undefined;
+	} catch {
+		return undefined;
+	}
+};
+
+/** The ISO day n days after another. */
+export const addDays = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+export class Booking {
+	readonly slug: string;
+	readonly preview: boolean;
+	#info: () => Info;
+	#seq = 0;
+	#hold: ReturnType<typeof setTimeout> | undefined;
+	// One key per page, so a double click or a retry finds the booking already made.
+	#key = crypto.randomUUID();
+
+	constructor(info: () => Info, slug: string, opts: { preview: boolean }) {
+		this.#info = info;
+		this.slug = slug;
+		this.preview = opts.preview;
+	}
+
+	get info(): Info {
+		return this.#info();
+	}
+
+	gone = $state(false); // a payment return for a booking that is not there
+	locale = $state('en');
+	#step = $state<'room' | 'details' | 'done'>('room');
+	#from = $state('');
+	#to = $state('');
+	#adults = $state('2');
+	#children = $state('0');
+	#roomsAsked = $state('1');
+	#ages = $state<string[]>([]);
+	#promo = $state('');
+	quotes = $state<Record<string, Quote>>({});
+	chosen = $state<{ typeId: string; planId: string; offer?: Offer } | null>(null);
+	dishPicks = $state<Record<string, string>>({});
+	answers = $state<Record<number, string[]>>({});
+	consent = $state(false);
+	name = $state('');
+	email = $state('');
+	phone = $state('');
+	kind = $state('');
+	searched = $state(false);
+	wlName = $state('');
+	wlEmail = $state('');
+	wlDone = $state(false);
+	error = $state('');
+	offline = $state(false);
+	copied = $state(false);
+	moreEmail = $state(false);
+	otherEmail = $state('');
+	sentTo = $state('');
+	lastRoomGone = $state(false);
+	holdEnded = $state(false);
+	busy = $state(false);
+	picked = $state<string[]>([]);
+	requoted = $state<Quote | null>(null);
+	made = $state<Made | null>(null);
+	kept = $state(false); // dates are shown only when this device saw the search
+
+	get step() {
+		return this.#step;
+	}
+	set step(v) {
+		this.#step = v;
+		// Nothing is held while the guest types, so after 15 minutes the page only warns that the room and price may have moved.
+		clearTimeout(this.#hold);
+		this.holdEnded = false;
+		if (v === 'details') this.#hold = setTimeout(() => (this.holdEnded = true), 15 * 60_000);
+	}
+
+	get from() {
+		return this.#from;
+	}
+	set from(v) {
+		if (v !== this.#from) this.#reset();
+		this.#from = v;
+	}
+	get to() {
+		return this.#to;
+	}
+	set to(v) {
+		if (v !== this.#to) this.#reset();
+		this.#to = v;
+	}
+	get adults() {
+		return this.#adults;
+	}
+	set adults(v) {
+		if (v !== this.#adults) this.#reset();
+		this.#adults = v;
+	}
+	get children() {
+		return this.#children;
+	}
+	set children(v) {
+		if (v !== this.#children) this.#reset();
+		this.#children = v;
+		const n = this.nChildren;
+		this.#ages = Array.from({ length: n }, (_, i) => this.#ages[i] ?? '5');
+	}
+	get rooms() {
+		return this.#roomsAsked;
+	}
+	set rooms(v) {
+		if (v !== this.#roomsAsked) this.#reset();
+		this.#roomsAsked = v;
+	}
+	get ages() {
+		return this.#ages;
+	}
+	setAge = (i: number, v: string) => {
+		if (v === this.#ages[i]) return;
+		this.#reset();
+		this.#ages[i] = v;
+	};
+	get promo() {
+		return this.#promo;
+	}
+	set promo(v) {
+		if (v !== this.#promo) this.#reset();
+		this.#promo = v;
+	}
+
+	// Old totals go away with the search they answered, so a summary never pairs new dates with an old price.
+	#reset() {
+		this.#seq++;
+		this.quotes = {};
+		this.searched = false;
+		this.wlDone = false;
+		this.chosen = null;
+		this.picked = [];
+		this.requoted = null;
+		this.error = '';
+		this.offline = false;
+		this.lastRoomGone = false;
+		this.busy = false;
+	}
+
+	t = (key: string, params: Record<string, string | number> = {}) => translate(this.locale, key, params);
+	money = (n: number) => formatMoney(n, this.info.currency);
+	dir = $derived(direction(this.locale));
+	nights = $derived(this.from && this.to ? Math.round((Date.parse(this.to) - Date.parse(this.from)) / 86400000) : 0);
+	nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+this.rooms) || 1)));
+	nChildren = $derived(Math.max(0, Math.min(8, Math.floor(+this.children) || 0)));
+	split = $derived(splitGuests(this.nRooms, +this.adults || 1, +this.children || 0));
+	// One age per child, handed to the rooms in order; 5 when the box is empty.
+	roomAges = $derived.by(() => {
+		let used = 0;
+		return (this.split ?? []).map((g) => Array.from({ length: g.children }, () => +(this.ages[used++] || 5)));
+	});
+	cards = $derived(roomCards(this.info, this.quotes));
+	current = $derived(this.requoted ?? (this.chosen ? this.quotes[this.chosen.planId] : undefined));
+	typeName = $derived(this.info.roomTypes.find((x) => x.id === this.chosen?.typeId)?.name ?? '');
+	plan = $derived(this.info.ratePlans.find((x) => x.id === this.chosen?.planId));
+	terms = $derived(this.plan && cancellationTerms(this.plan));
+	// A tour agency's link carries its channel id; the hotel then names the seller and ignores the promo code.
+	seller = $derived(this.info.sellerName ? (page.url.searchParams.get('seller') ?? '') : '');
+	needsConsent = $derived(!!this.chosen?.offer && Object.keys(this.answers).length > 0 && !this.consent);
+	/** Why confirm is disabled, in the guest's words, or ''. */
+	missing = $derived.by(() => {
+		const key = !this.name.trim() ? 'name' : !this.email.trim() ? 'email' : this.needsConsent ? 'consent' : !this.kind && !this.current?.monthly ? 'payment' : '';
+		return key ? this.t(`guest.missing.${key}`) : '';
+	});
+	// A long stay is billed by the month.
+	limits = $derived(this.info.longStay && this.info.ratePlans.some((p) => p.monthly) ? this.info.longStay : undefined);
+	tooLong = $derived(!!this.limits && this.nights > this.limits.maxNights);
+	allSoldOut = $derived(this.searched && !this.tooLong && this.cards.length > 0 && this.cards.every((c) => c.soldOut));
+	nightlyOf = (typeId: string) => Math.min(...this.info.ratePlans.filter((p) => p.roomTypeId === typeId && !p.monthly && this.quotes[p.id]).map((p) => this.quotes[p.id].total));
+
+	// The hotel's text comes in the guest's language when the hotel wrote it, then in the hotel's own language, then in English.
+	siteLocale = (field: string): string => {
+		const x = this.info.site.texts;
+		return [this.locale, this.info.defaultLocale, 'en', ...Object.keys(x)].find((l) => x[l]?.[field]) ?? '';
+	};
+	siteText = (field: string): string => this.info.site.texts[this.siteLocale(field)]?.[field] ?? '';
+	// A text a translation service wrote says so, since nobody has read it.
+	machine = (field: string): boolean => !!this.info.site.auto?.[this.siteLocale(field)]?.includes(field);
+
+	pickLanguage = (l: string) => {
+		this.locale = l;
+		try {
+			localStorage.setItem('guest-locale', l);
+		} catch {
+			/* the choice lasts until the page closes */
+		}
+	};
+
+	/** What the page does on arrival, in the browser. Returns the clean-up. */
+	start = (): (() => void) => {
+		const info = this.info;
+		this.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved: saved(), browser: navigator.languages, fallback: info.defaultLocale });
+		this.kind = info.payments[0] ?? '';
+		if (!this.preview) captureAttribution();
+		// A stay for tomorrow night is the usual first try, so the guest sees rooms without typing dates first.
+		if (!this.from && !this.to) {
+			const today = info.today ?? new Date().toISOString().slice(0, 10);
+			this.from = addDays(today, 1);
+			this.to = addDays(today, 2);
+		}
+		// Back from the payment page: the webhook may take a few seconds to confirm, so ask a few times.
+		const code = page.url.searchParams.get('done');
+		let tries = 0;
+		let timer: ReturnType<typeof setTimeout>;
+		const look = async () => {
+			try {
+				const made = await api.get<Made>(`/api/public/${this.slug}/bookings/${code}`);
+				const stay = keptStay(code!);
+				if (stay) {
+					[this.from, this.to, this.adults, this.children, this.rooms] = [stay.from, stay.to, stay.adults, stay.children, stay.rooms];
+					this.kept = true;
+				}
+				this.made = made;
+				this.step = 'done';
+				if (made.status === 'pending' && ++tries < 10) timer = setTimeout(look, 2000);
+			} catch {
+				this.gone = true;
+			}
+		};
+		if (code) look();
+		else this.search();
+		return () => {
+			clearTimeout(timer);
+			clearTimeout(this.#hold);
+		};
+	};
+
+	#stay = () => ({
+		seller: this.seller,
+		promo: this.seller ? '' : this.promo.trim(),
+		extras: this.picked.map((id) => ({ id, quantity: 1 })),
+		rooms: (this.split ?? []).map((g, i) => ({ from: this.from, to: this.to, ...g, childAges: this.roomAges[i] }))
+	});
+	#body = (planId: string, typeId: string, offer?: Offer) => {
+		const stay = this.#stay();
+		return { ...stay, rooms: stay.rooms.map((r) => ({ roomTypeId: typeId, ratePlanId: planId, ...r, ...(offer ? { offerId: offer.id, picks: picksOf(offer, this.dishPicks) } : {}) })) };
+	};
+	#quote = (planId: string, typeId: string, offer?: Offer) => api.post<Quote>(`/api/public/${this.slug}/quote`, { ...this.#body(planId, typeId, offer), paymentKind: 'hotel' });
+
+	// A request that never reached the hotel keeps what the guest typed and offers Try again.
+	#oops = (e: unknown): string => {
+		if (e instanceof TypeError) {
+			this.offline = true;
+			return '';
+		}
+		return e instanceof ApiError ? this.t(`guest.error.${e.code}`) : this.t('guest.error.generic');
+	};
+
+	// Extras change the total, so the quote is asked again with them.
+	toggleExtra = async (id: string) => {
+		this.picked = this.picked.includes(id) ? this.picked.filter((x) => x !== id) : [...this.picked, id];
+		if (!this.chosen) return;
+		try {
+			this.requoted = await this.#quote(this.chosen.planId, this.chosen.typeId, this.chosen.offer);
+		} catch {
+			this.error = this.t('guest.error.generic');
+		}
+	};
+
+	select = async (typeId: string, planId: string, offer?: Offer) => {
+		this.picked = [];
+		this.requoted = null;
+		if (offer) {
+			[this.dishPicks, this.answers, this.consent, this.error, this.busy] = [{}, {}, false, '', true];
+			try {
+				this.requoted = await this.#quote(planId, typeId, offer);
+			} catch (e) {
+				this.error = this.#oops(e);
+				return;
+			} finally {
+				this.busy = false;
+			}
+		}
+		this.chosen = { typeId, planId, offer };
+		this.step = 'details';
+	};
+
+	search = async (event?: Event) => {
+		event?.preventDefault();
+		this.#reset();
+		const seq = this.#seq;
+		if (this.nights < 1) return;
+		if (!this.split) {
+			this.error = this.t('guest.roomsNeedAdults');
+			return;
+		}
+		this.busy = true;
+		try {
+			const reply = await api.post<{ plans: Record<string, Quote | null> }>(`/api/public/${this.slug}/availability`, { ...this.#stay(), paymentKind: 'hotel' });
+			// The reply stops at 20 plans, so the others are quoted one by one. A plan with no price is left out.
+			const rest = await Promise.all(
+				this.info.ratePlans
+					.filter((p) => !(p.id in reply.plans))
+					.map(async (p) => {
+						try {
+							return [p.id, await this.#quote(p.id, p.roomTypeId)] as const;
+						} catch (e) {
+							if (!(e instanceof ApiError) || e.code === 'slow_down' || e.code === 'promo_invalid') throw e;
+							return [p.id, null] as const;
+						}
+					})
+			);
+			if (seq !== this.#seq) return;
+			this.quotes = Object.fromEntries([...Object.entries(reply.plans), ...rest].filter((x): x is [string, Quote] => !!x[1]));
+			this.searched = true;
+		} catch (e) {
+			if (seq === this.#seq) this.error = this.#oops(e);
+		} finally {
+			if (seq === this.#seq) this.busy = false;
+		}
+	};
+
+	joinWaitlist = async (event?: Event) => {
+		event?.preventDefault();
+		if (this.preview) return;
+		this.error = '';
+		this.busy = true;
+		try {
+			await api.post(`/api/public/${this.slug}/waitlist`, { name: this.wlName, email: this.wlEmail, arrive: this.from, depart: this.to, adults: +this.adults || 1, locale: this.locale });
+			this.wlDone = true;
+		} catch (e) {
+			this.error = this.#oops(e);
+		}
+		this.busy = false;
+	};
+
+	book = async (event?: Event) => {
+		event?.preventDefault();
+		if (this.preview || !this.chosen) return;
+		this.error = '';
+		this.offline = false;
+		this.busy = true;
+		const { planId, typeId, offer } = this.chosen;
+		try {
+			const made = await api.post<Made>(`/api/public/${this.slug}/bookings`, {
+				guest: { name: this.name, email: this.email, phone: this.phone, locale: this.locale },
+				paymentKind: this.current?.monthly ? 'bank_transfer' : this.kind,
+				key: this.#key,
+				attribution: captureAttribution(),
+				...this.#body(planId, typeId, offer),
+				...(offer && Object.keys(this.answers).length
+					? {
+							diet: Object.entries(this.answers).map(([person, allergens]) => ({ person: +person, allergens })),
+							consent: this.consent,
+							consentText: `${this.t('guest.offer.consent')} ${this.t('guest.offer.consentNote')}`,
+							consentLang: this.locale
+						}
+					: {})
+			});
+			this.made = made;
+			keepStay(made.code, { from: this.from, to: this.to, adults: this.adults, children: this.children, rooms: this.rooms });
+			this.kept = true;
+			if (made.checkoutUrl) {
+				window.location.href = made.checkoutUrl;
+				return;
+			}
+			this.step = 'done';
+		} catch (e) {
+			if (e instanceof TypeError) {
+				this.offline = true;
+				this.busy = false;
+				return;
+			}
+			const code = e instanceof ApiError && e.code ? e.code : 'generic';
+			this.error = this.t(`guest.error.${code}`) === `guest.error.${code}` ? this.t('guest.error.generic') : this.t(`guest.error.${code}`);
+			if (code === 'sold_out' || code === 'offer_gone' || code === 'dish_sold_out') {
+				const message = this.error;
+				this.step = 'room';
+				await this.search();
+				this.error = message;
+				this.lastRoomGone = code === 'sold_out';
+			}
+		}
+		this.busy = false;
+	};
+
+	checkAgain = async () => {
+		try {
+			this.made = await api.get<Made>(`/api/public/${this.slug}/bookings/${this.made?.code}`);
+		} catch (e) {
+			this.error = this.#oops(e);
+		}
+	};
+	retry = () => (this.step === 'details' ? this.book() : this.search());
+
+	nextDates = () => {
+		const [from, to] = [addDays(this.from, 1), addDays(this.to, 1)];
+		this.from = from;
+		this.to = to;
+		return this.search();
+	};
+
+	copy = async (text: string = this.made?.code ?? '') => {
+		try {
+			await navigator.clipboard.writeText(text);
+			this.copied = true;
+			setTimeout(() => (this.copied = false), 3000);
+		} catch {
+			/* the value is on the screen to copy by hand */
+		}
+	};
+
+	sendElsewhere = async (event?: Event) => {
+		event?.preventDefault();
+		this.busy = true;
+		this.error = '';
+		try {
+			await api.post(`/api/public/${this.slug}/bookings/${this.made?.code}/email`, { email: this.email, newEmail: this.otherEmail.trim() });
+			this.sentTo = this.otherEmail.trim();
+			this.moreEmail = false;
+		} catch (e) {
+			this.error = this.#oops(e);
+		}
+		this.busy = false;
+	};
+
+	// A failed card payment opens a new payment page for the same booking. If the hotel has let it go meanwhile, the status says so.
+	tryAgain = async () => {
+		this.busy = true;
+		this.error = '';
+		try {
+			window.location.href = (await api.post<{ checkoutUrl: string }>(`/api/public/${this.slug}/bookings/${this.made?.code}/retry-card`, {})).checkoutUrl;
+		} catch (e) {
+			if (e instanceof ApiError && e.code === 'not_failed') await this.checkAgain();
+			else this.error = this.#oops(e);
+			this.busy = false;
+		}
+	};
+
+	// A new booking needs a new key, or the server would answer with the old one.
+	bookAgain = () => {
+		this.#reset();
+		this.sentTo = '';
+		this.moreEmail = false;
+		this.#key = crypto.randomUUID();
+		this.made = null;
+		this.step = 'room';
+	};
+}
+
+export const createBooking = (info: () => Info, slug: string, opts: { preview: boolean }): Booking => new Booking(info, slug, opts);
