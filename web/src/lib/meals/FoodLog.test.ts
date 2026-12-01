@@ -24,8 +24,19 @@ beforeEach(() => {
 	api.get.mockReset().mockImplementation(async (url: string) => (url.startsWith('/api/meals/history') ? { closes: [] } : url.includes('.csv') ? 'a,b' : log));
 });
 
+const open = async (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+test('the food view opens on the summary report', () => {
+	api.get.mockReturnValue(new Promise(() => {}));
+	render(FoodLog);
+	expect(screen.getByRole('button', { name: 'Summary' })).toHaveAttribute('aria-pressed', 'true');
+	expect(screen.getByLabelText('Month')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull();
+});
+
 test('closed meals are counted apart from as booked, with booked portions', async () => {
 	render(FoodLog);
+	await open('Meals');
 	expect(await screen.findByText('72 of 87 meals closed, 58 counted, 14 as booked (estimate)')).toBeInTheDocument();
 	expect(screen.getByRole('table', { name: 'Booked portions' })).toHaveTextContent('Pho bo');
 	expect(api.get).toHaveBeenCalledWith('/api/meals/reports?from=2026-11-24&to=2026-12-07');
@@ -37,7 +48,7 @@ test('spending lists purchases and requests, calls margin an estimate and export
 	URL.revokeObjectURL = vi.fn();
 	vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 	render(FoodLog);
-	await fireEvent.click(screen.getByRole('button', { name: 'Spending' }));
+	await open('Spending');
 	expect(await screen.findByRole('table', { name: 'Approval requests' })).toHaveTextContent('Sales $432.00, cost $107.04, margin (estimate) $324.96');
 	expect(screen.getByRole('table', { name: 'Purchases' })).toHaveTextContent('$930.00');
 	await fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
@@ -47,6 +58,7 @@ test('spending lists purchases and requests, calls margin an estimate and export
 test('a failed load offers a retry', async () => {
 	api.get.mockRejectedValue(new Error('offline'));
 	render(FoodLog);
+	await open('Meals');
 	expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
 });
 
@@ -58,6 +70,7 @@ test('only the owner and manager are offered the food logs', async () => {
 	first.unmount();
 	session.role = 'manager';
 	render(Reports);
-	await fireEvent.click(screen.getByRole('button', { name: 'Food' }));
+	await open('Food');
+	await open('Meals');
 	expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
 });
