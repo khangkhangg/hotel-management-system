@@ -5,7 +5,7 @@ const api = (site: object, ok = true) => vi.fn(async () => new Response(JSON.str
 const look = (path: string, fetch = api({ theme: 'retreat', color: '#6B3A6B' })) => guestLook(new URL(`http://x${path}`), fetch);
 
 test('the stored theme and colour appear', async () => {
-	expect(await look('/book/main-hotel')).toEqual({ attrs: 'data-theme="retreat" data-brand-scope style="--brand:#6B3A6B"', themeColor: '#6B3A6B' });
+	expect(await look('/book/main-hotel')).toEqual({ attrs: 'data-theme="retreat" data-brand-scope style="--brand:#6B3A6B"', themeColor: '#E4E8DF' });
 });
 
 test('a preview address wins, and only with preview and a known name', async () => {

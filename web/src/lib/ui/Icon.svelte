@@ -1,94 +1,33 @@
 <script module lang="ts">
-	import {
-		Bell,
-		BedDouble,
-		Calendar,
-		CalendarCheck,
-		ChartColumn,
-		Check,
-		ChevronDown,
-		ChevronLeft,
-		ChevronRight,
-		ChevronUp,
-		ChevronsUpDown,
-		Clock,
-		CreditCard,
-		FileText,
-		Link,
-		List,
-		LogIn,
-		MessageSquare,
-		Moon,
-		Package,
-		PanelLeft,
-		Plus,
-		Search,
-		ShieldCheck,
-		Table2,
-		Tag,
-		TriangleAlert,
-		User,
-		Users,
-		Utensils,
-		ShoppingBasket,
-		Activity,
-		LogOut,
-		X,
-		Ellipsis,
-		Minus,
-		WifiOff
-	} from '@lucide/svelte';
+	import { Ellipsis } from '@lucide/svelte';
+	import { hairline } from './icons/hairline';
 
-	const icons = {
-		calendar: Calendar,
-		arrivals: LogIn,
-		today: CalendarCheck,
-		guests: User,
-		card: CreditCard,
-		moon: Moon,
-		grid: Table2,
-		tag: Tag,
-		link: Link,
-		list: List,
-	users: Users,
-	utensils: Utensils,
-	basket: ShoppingBasket,
-	logout: LogOut,
-	activity: Activity,
-		chart: ChartColumn,
-		file: FileText,
-		shield: ShieldCheck,
-		bed: BedDouble,
-		alert: TriangleAlert,
-		box: Package,
-		panel: PanelLeft,
-		clock: Clock,
-		plus: Plus,
-		search: Search,
-		swap: ChevronsUpDown,
-		check: Check,
-		bell: Bell,
-		close: X,
-	more: Ellipsis,
-		chat: MessageSquare,
-		left: ChevronLeft,
-		right: ChevronRight,
-		up: ChevronUp,
-		down: ChevronDown,
-		minus: Minus,
-		offline: WifiOff
-	} as const;
+	// Hairline UI draws every icon; "more" has no horizontal ellipsis there, so it stays lucide.
+	const lucide = { more: Ellipsis } as const;
+	const names = [...Object.keys(hairline), ...Object.keys(lucide)] as const;
 
-	export type IconName = keyof typeof icons;
-	export const iconNames = Object.keys(icons) as IconName[];
+	export type IconName =
+		| 'calendar' | 'arrivals' | 'today' | 'guests' | 'card' | 'moon' | 'grid' | 'tag' | 'link'
+		| 'list' | 'users' | 'chart' | 'utensils' | 'basket' | 'logout' | 'activity' | 'file'
+		| 'globe' | 'shield' | 'bed' | 'alert' | 'box' | 'panel' | 'clock' | 'plus' | 'search'
+		| 'swap' | 'check' | 'bell' | 'close' | 'more' | 'chat' | 'left' | 'right' | 'up' | 'down'
+		| 'minus' | 'offline' | 'dashboard' | 'building' | 'door' | 'coffee' | 'chef' | 'key'
+		| 'inbox' | 'star' | 'flag' | 'gift' | 'lostfound' | 'tablet' | 'settings';
+	export const iconNames = names as unknown as IconName[];
 </script>
 
 <script lang="ts">
 	let { name }: { name: IconName } = $props();
-	const Glyph = $derived(icons[name]);
+	const Glyph = $derived(name in lucide ? lucide[name as keyof typeof lucide] : null);
 </script>
 
-<span class="icon"><Glyph aria-hidden="true" /></span>
+<span class="icon">
+	{#if Glyph}
+		<Glyph aria-hidden="true" />
+	{:else}
+		<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@html hairline[name]}</svg>
+	{/if}
+</span>
 
 <style>
 	.icon {

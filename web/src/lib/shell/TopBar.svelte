@@ -4,6 +4,7 @@
 	import { formatClock } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import NotificationBell from './NotificationBell.svelte';
+	import GuestSiteLink from './GuestSiteLink.svelte';
 	import GlobalSearch from './GlobalSearch.svelte';
 	import OfflineChip from './OfflineChip.svelte';
 	import ShiftChip from './ShiftChip.svelte';
@@ -30,6 +31,7 @@
 		if (changed) location.reload();
 	}
 
+	const canSite = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/setup/booking-site'));
 	const canSearch = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/guests'));
 	const rooms = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/rooms'));
 	// owners and revenue managers work no shifts
@@ -43,7 +45,7 @@
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
 		{#if shifts}<ShiftChip />{/if}
 		<OfflineChip />
-		<NotificationBell />
+		{#if canSite}<GuestSiteLink />{/if}<NotificationBell />
 		<UserMenu {onsignout} />
 	</div>
 </header>
