@@ -2,7 +2,11 @@ import { plainAmount } from './money.ts';
 
 type PayoutRow = { date: string; provider: string; currency: string; gross: number; refunds: number; net: number; imported?: boolean; fees: number; stillToCome: number; late: number };
 
-const quote = (s: string) => (/[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
+// a leading apostrophe stops a spreadsheet from running typed text as a formula
+const quote = (s: string) => {
+	const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+	return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+};
 
 /** One line per day and provider, amounts typed the way a person would. Days with no report leave the last three cells empty. */
 export function payoutsCsv(rows: PayoutRow[], head: string[]): string {
