@@ -35,7 +35,7 @@ test('the owner sets a seller price, hides an extra there and sells a package; t
 	await page.getByRole('button', { name: 'Seller packages' }).click();
 	await page.getByRole('button', { name: 'New seller package' }).click();
 	await page.getByLabel('Package name').fill('Tour plan');
-	await page.getByLabel('Seller').selectOption({ label: 'Saigon Tours' });
+	await page.getByLabel('Seller', { exact: true }).selectOption({ label: 'Saigon Tours' });
 	await page.getByLabel('Room price for the stay').fill('100');
 	await page.getByLabel('City tour', { exact: true }).check();
 	await page.getByLabel('Price the guest sees').fill('150');
