@@ -15,8 +15,10 @@
 	{#if review}
 		<figure aria-live="polite">
 			<blockquote dir="auto">{review.comment}</blockquote>
-			<figcaption><strong>{review.name}</strong> {b.t('guest.reviewRating', { rating: review.rating })}</figcaption>
-			{#if review.reply}<p dir="auto"><strong>{b.t('guest.hotelReply')}</strong> {review.reply}</p>{/if}
+			<figcaption>
+				<strong>{review.name}</strong> {b.t('guest.reviewRating', { rating: review.rating })}
+				{#if review.reply}<p dir="auto"><strong>{b.t('guest.hotelReply')}</strong> {review.reply}</p>{/if}
+			</figcaption>
 		</figure>
 		{#if total > 1}
 			<div class="turn">
