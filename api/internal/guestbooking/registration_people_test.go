@@ -122,7 +122,8 @@ func TestIDPhotosAreDeletedAfterTheStayAndOnCancelButTheFieldsStay(t *testing.T)
 
 	left, _ := stay("2026-12-10", "2026-12-12")
 	inHouse, code := stay("2026-12-10", "2026-12-12")
-	h.checkIn(t, code)
+	// The arrival day is still ahead, so the desk route cannot check this stay in.
+	h.sql(t, `update reservation set status = 'checked_in' where code = $1`, code)
 
 	h.mgr.Do("PUT", "/api/registration/settings", h.prop, `{"photoDays":5}`).Want(t, 403)
 	h.owner.Do("PUT", "/api/registration/settings", h.prop, `{"photoDays":-1}`).Want(t, 400)

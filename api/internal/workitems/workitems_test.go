@@ -401,6 +401,9 @@ func (h *hotel) room(number, arrival string) uuid.UUID {
 		rr, h.w.OrgA, res, rt, rm, rp)
 	h.exec(`insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality, document_type, document_number, arrival_date, departure_date, arrival_time, created_at, updated_at) values ($1, $2, $3, $4, 'G', '1990-01-01', 'other', 'VN', 'passport', 'X1', '2026-11-23', '2026-11-24', $5, $6, $6)`,
 		ids.New(), h.w.OrgA, h.prop, res, arrival, h.w.Now)
+	// A second guest who gave no arrival time does not hide the first one's.
+	h.exec(`insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality, document_type, document_number, arrival_date, departure_date, created_at, updated_at) values ($1, $2, $3, $4, 'H', '1990-01-01', 'other', 'VN', 'passport', 'X2', '2026-11-23', '2026-11-24', $5, $5)`,
+		ids.New(), h.w.OrgA, h.prop, res, h.w.Now)
 	h.exec(`insert into housekeeping_task (id, organization_id, property_id, room_id, date, created_at) values ($1, $2, $3, $4, '2026-11-23', $5)`, ids.New(), h.w.OrgA, h.prop, rm, h.w.Now)
 	return rm
 }

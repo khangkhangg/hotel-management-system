@@ -107,6 +107,22 @@
 	// Whether the hotel group lets the desk forget a guest; only the owner can change it.
 	let forgetOn = $state(true);
 	let privacyOpen = $state(false);
+	let photoDays = $state('');
+	let daysError = $state('');
+	$effect(() => {
+		if (session.effectiveRole === 'owner') api.get<{ photoDays: number }>('/api/registration/settings').then((s) => (photoDays = String(s.photoDays)), () => {});
+	});
+	async function savePhotoDays(event: SubmitEvent) {
+		event.preventDefault();
+		daysError = '';
+		try {
+			// An empty field must be refused, not read as 0 days.
+			await api.put('/api/registration/settings', { photoDays: photoDays.trim() === '' ? null : Number(photoDays) });
+			toasts.show(t('registration.photoDaysSaved'));
+		} catch (e) {
+			daysError = errorText(e);
+		}
+	}
 	$effect(() => {
 		if (canManage) api.get<{ forgetEnabled: boolean }>('/api/guests/settings').then((s) => (forgetOn = s.forgetEnabled), () => {});
 	});
@@ -344,6 +360,12 @@
 <Dialog title={t('guests.privacyTitle')} bind:open={privacyOpen}>
 	<Switch label={t('guests.forgetSwitch')} checked={forgetOn} on={t('guests.consentOn')} off={t('guests.consentOff')} onchange={setForget} />
 	<p class="muted">{forgetOn ? t('guests.forgetOnNote') : t('guests.forgetOffNote')}</p>
+	<form onsubmit={savePhotoDays}>
+		<Field label={t('registration.photoDays')} inputmode="numeric" bind:value={photoDays} />
+		<p class="muted">{t('registration.photoDaysNote')}</p>
+		{#if daysError}<p role="alert">{daysError}</p>{/if}
+		<Button type="submit" variant="secondary">{t('registration.photoDaysSave')}</Button>
+	</form>
 	{#snippet actions()}<Button variant="secondary" onclick={() => (privacyOpen = false)}>{t('common.close')}</Button>{/snippet}
 </Dialog>
 
