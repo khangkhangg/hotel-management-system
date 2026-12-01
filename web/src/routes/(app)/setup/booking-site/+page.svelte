@@ -19,7 +19,7 @@
 	let saved = $state('');
 
 	type Photo = { id: string; caption: string; cover: boolean };
-	type Site = { slug: string; texts: Record<string, unknown>; auto: Record<string, string[]>; photos: Photo[] };
+	type Site = { slug: string; theme?: string; texts: Record<string, unknown>; auto: Record<string, string[]>; photos: Photo[] };
 	type Legal = { name: string; taxCode: string; address: string; vatPercent: number; phone: string; email: string };
 	let site = $state<Site>({ slug: '', texts: {}, auto: {}, photos: [] });
 	let legal = $state<Legal>({ name: '', taxCode: '', address: '', vatPercent: 0, phone: '', email: '' });
@@ -109,6 +109,10 @@
 <h2>{t('site.guestsSee')}</h2>
 <p class="muted">{t('site.guestsSeeNote')}</p>
 <ul class="facts">
+<li>
+<div><strong>{t('theme.line', { name: t(`theme.name.${site.theme}`) })}</strong></div>
+<Button variant="secondary" href="/setup/branding">{t('theme.change')}</Button>
+</li>
 <li>
 <div><strong>{t('site.cover')}</strong><span class="muted">{cover ? cover.caption || t('site.coverChosen') : t('site.coverNone')}</span></div>
 <Button variant="secondary" disabled={!site.photos.length} onclick={() => show('cover')}>{t('site.coverEdit')}</Button>

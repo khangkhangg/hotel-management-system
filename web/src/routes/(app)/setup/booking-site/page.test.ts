@@ -6,7 +6,7 @@ const get = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', () => ({ api: { get, put }, errorText: (e: unknown) => String(e) }));
 
-const site = { slug: 'inn', texts: { en: { description: 'A quiet hotel' }, es: { description: 'Un hotel' } }, auto: { es: ['description'] }, photos: [{ id: 'p1', caption: 'Pool', cover: false }, { id: 'p2', caption: 'Lobby', cover: true }] };
+const site = { slug: 'inn', theme: 'retreat', texts: { en: { description: 'A quiet hotel' }, es: { description: 'Un hotel' } }, auto: { es: ['description'] }, photos: [{ id: 'p1', caption: 'Pool', cover: false }, { id: 'p2', caption: 'Lobby', cover: true }] };
 const pub = { legal: { name: 'Inn Co', taxCode: '0312345678', address: '1 Beach Rd', vatPercent: 8, phone: '+84 28 1234', email: 'hi@inn.test' } };
 
 function feed() {
@@ -50,6 +50,13 @@ test('the cover photo is chosen in a panel', async () => {
 	expect(within(panel).getByRole('button', { name: /Lobby/ })).toHaveAttribute('aria-pressed', 'true');
 	await fireEvent.click(within(panel).getByRole('button', { name: /Pool/ }));
 	expect(put).toHaveBeenCalledWith('/api/site/photos/p1/cover');
+});
+
+test('shows the live theme with a link to change it', async () => {
+	feed();
+	render(Page);
+	expect(await screen.findByText('Theme: Retreat')).toBeInTheDocument();
+	expect(screen.getByRole('link', { name: 'Change' })).toHaveAttribute('href', '/setup/branding');
 });
 
 test('machine drafts are named and link to the texts', async () => {
