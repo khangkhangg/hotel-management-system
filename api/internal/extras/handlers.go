@@ -356,3 +356,28 @@ func post(ctx context.Context, tx pgx.Tx, org, prop, reservation, by uuid.UUID, 
 
 // div rounds n/d to the nearest whole unit, halves up.
 func div(n, d int64) int64 { return (n + d/2) / d }
+
+// Sale is 1 bill line of a package that has already been priced.
+type Sale struct {
+	Description  string
+	Quantity     int
+	Unit, Cost   int64
+	CommissionBP int64
+	VATPercent   int // copied onto the line, so a later change of rate leaves it
+}
+
+// AddSale posts a package's line to a stay's folio and records the sale, the same way Add does for a plain extra.
+// by is uuid.Nil for a guest. A closed stay is folio.ErrBad.
+func AddSale(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra, by uuid.UUID, now time.Time, in Sale) (uuid.UUID, error) {
+	s, err := loadStay(ctx, tx, prop, reservation)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	line, err := post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: in.CommissionBP, name: in.Description,
+		quantity: in.Quantity, unit: in.Unit, amount: in.Unit * int64(in.Quantity), cost: in.Cost})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	_, err = tx.Exec(ctx, `update folio_line set vat_percent = $2 where id = $1`, line, in.VATPercent)
+	return line, err
+}

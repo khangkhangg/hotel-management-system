@@ -16,6 +16,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/rooms"
 )
 
@@ -80,6 +81,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		bad(w, "long_stay_one_room", "A long stay is one room per booking.")
 	case errors.Is(err, ErrLongStayMove):
 		httpx.Error(w, http.StatusConflict, "long_stay_move", "A long stay moves only to a long stay plan, and a nightly stay cannot move onto one.")
+	case errors.Is(err, meals.ErrNotOffered):
+		bad(w, "not_offered", "That room offer is not sold for this stay and rate plan.")
 	case errors.Is(err, ErrStayRule):
 		bad(w, "stay_rule", "That stay breaks a rule on the rate: a closed night, a minimum stay, or no arrival or departure that day.")
 	case errors.Is(err, ErrPast):
@@ -133,6 +136,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	var res Reservation
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
+		in.By = a.UserID
 		res, e = Create(r.Context(), tx, a.OrgID, a.PropertyID, in, h.Clock())
 		return
 	})

@@ -119,6 +119,34 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 				}
 			}
 		}
-		return nil
+		return seedOffers(ctx, tx, org, property)
 	})
+}
+
+// seedOffers adds the room offers of facts.md on the hotel's Flexible plans. Anniversary night is sold on Deluxe only.
+func seedOffers(ctx context.Context, tx pgx.Tx, org, property uuid.UUID) error {
+	for _, o := range []struct {
+		name, model, pkg, day, at, onlyType string
+		added                               int64
+	}{
+		{"Bed and breakfast", "person_night", "Hotel breakfast", "every", "", "", 800},
+		{"Anniversary night", "stay", "Anniversary dinner", "arrival", "19:00", "Deluxe", 6500},
+		{"Stay with lunch", "person_night", "Lunch set", "every", "", "", 1200},
+	} {
+		id := ids.New()
+		if _, err := tx.Exec(ctx, `insert into room_offer (id, organization_id, property_id, name, added_price, price_model, min_nights, on_sale, created_at)
+			values ($1, $2, $3, $4, $5, $6, 1, true, now())`, id, org, property, o.name, o.added, o.model); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `insert into room_offer_plan (organization_id, offer_id, room_type_id, rate_plan_id)
+			select distinct on (t.id) $1, $2, t.id, p.id from rate_plan p join room_type t on t.id = p.room_type_id
+			where p.property_id = $3 and p.name = 'Flexible' and ($4 = '' or t.name = $4)`, org, id, property, o.onlyType); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `insert into room_offer_item (organization_id, offer_id, position, extra_id, day, at_time)
+			select $1, $2, 0, id, $3, nullif($4, '')::time from extra where property_id = $5 and name = $6`, org, id, o.day, o.at, property, o.pkg); err != nil {
+			return err
+		}
+	}
+	return nil
 }

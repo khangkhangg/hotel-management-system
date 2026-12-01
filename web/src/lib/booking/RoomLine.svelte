@@ -43,8 +43,8 @@
 			<Button variant="quiet" onclick={onremove}>{t('booking.removeRoom', { n: number })}</Button>
 		</div>
 	{/if}
-	<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={line.roomType} onchange={(id) => (line.roomType = id)} />
-	<Choice label={t('booking.ratePlan')} options={plansOfType.map((x) => ({ id: x.id, label: x.name }))} value={line.ratePlan} onchange={(id) => (line.ratePlan = id)} />
+	<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={line.roomType} onchange={(id) => ((line.roomType = id), (line.offerId = ''))} />
+	<Choice label={t('booking.ratePlan')} options={plansOfType.map((x) => ({ id: x.id, label: x.name }))} value={line.ratePlan} onchange={(id) => ((line.ratePlan = id), (line.offerId = ''))} />
 	{#if number > 1}
 		<FormGrid>
 			<Field label={t('booking.roomArrival', { n: number })} type="date" bind:value={() => a, (v) => (line.from = v)} />

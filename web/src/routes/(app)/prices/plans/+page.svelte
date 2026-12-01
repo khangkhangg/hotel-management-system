@@ -24,6 +24,7 @@
 	let name = $state('');
 	let freeDays = $state('2');
 	let penalty = $state('first_night');
+	let meal = $state('');
 	let kind = $state('nightly');
 
 	const cancellation = (p: RatePlan) =>
@@ -64,7 +65,7 @@
 		event.preventDefault();
 		message = '';
 		try {
-			await api.post('/api/rate-plans', { roomTypeId: roomType, name, freeCancelUntilDays: freeDays === '' ? null : +freeDays, lateCancelPenalty: penalty });
+			await api.post('/api/rate-plans', { roomTypeId: roomType, name, freeCancelUntilDays: freeDays === '' ? null : +freeDays, lateCancelPenalty: penalty, mealPlan: meal.trim() });
 			open = false;
 			name = '';
 			await load();
@@ -116,6 +117,7 @@
 		{#if kind === 'nightly'}
 			<Field label={t('rate-plans.freeDays')} inputmode="numeric" bind:value={freeDays} />
 			<Select label={t('rate-plans.latePenalty')} options={penalties} bind:value={penalty} />
+			<Field label={t('rate-plans.mealPlan')} bind:value={meal} />
 		{/if}
 	</form>
 	{#snippet actions()}

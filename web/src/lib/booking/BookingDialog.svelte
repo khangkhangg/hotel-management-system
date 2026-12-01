@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -9,11 +9,15 @@
 	import Field from '#lib/ui/Field.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { addDays } from './dates.ts';
+	import { addDays, daysBetween } from './dates.ts';
 	import { createStay } from './walkin.ts';
 	import { formatMoney } from './money.ts';
 	import RoomLine from './RoomLine.svelte';
 	import type { BookingLine, RatePlan, RoomType } from './types.ts';
+	import Choice from '#lib/ui/Choice.svelte';
+	import DietFields from '#lib/meals/DietFields.svelte';
+	import { dietAnswer, dietDraft, dietUnfinished, type DietDraft } from '#lib/meals/diet.ts';
+	import { allergenLabel, type Dish, type Offer, type Package } from '#lib/meals/dishes.ts';
 
 	// `to`, `roomId` and `roomTypeId` come from nights dragged across a room's row on the calendar.
 	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; roomNumber?: string; guest?: { name: string; email?: string; phone?: string }; onsaved: (reservationId: string) => void };
@@ -54,7 +58,21 @@
 		phone = g.phone ?? '';
 	}
 
+	// Room offers are sold at the desk only. A hotel without meals simply gets no offers.
+	let offers = $state<Offer[]>([]);
+	let packages = $state<Package[]>([]);
+	let dishes = $state<Dish[]>([]);
+	let allergens = $state<string[]>([]);
+	let diet = $state<DietDraft[]>([]);
+
 	onMount(async () => {
+		void Promise.all([
+			api.get<{ offers: Offer[] }>('/api/meals/offers'),
+			api.get<Package[]>('/api/meals/packages'),
+			api.get<{ dishes: Dish[]; allergens: string[] }>('/api/meals/dishes')
+		])
+			.then(([o, p, d]) => ([offers, packages, dishes, allergens] = [o.offers ?? [], p, d.dishes ?? [], d.allergens ?? []]))
+			.catch(() => {});
 		[types, plans] = await Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')]).catch(() => [[], []] as [RoomType[], RatePlan[]]);
 	});
 
@@ -71,6 +89,50 @@
 		}
 	});
 
+	const stayOf = (l: BookingLine) => {
+		const from = l.from || arrival;
+		return { from, nights: daysBetween(from, l.to || departure), guests: +l.adults + +l.children };
+	};
+	const planOf = (l: BookingLine, o: Offer) => plans.find((p) => p.roomTypeId === l.roomType && o.ratePlanIds.includes(p.id));
+	const offersFor = (l: BookingLine) => {
+		const { from, nights } = stayOf(l);
+		return offers.filter((o) => o.onSale && planOf(l, o) && nights >= o.minNights && (!o.saleFrom || o.saleFrom <= from) && (!o.saleTo || o.saleTo >= from));
+	};
+	const offerOf = (l: BookingLine) => offersFor(l).find((o) => o.id === l.offerId);
+	const added = (l: BookingLine, o: Offer) => o.addedPrice * (o.priceModel === 'person_night' ? stayOf(l).guests * stayOf(l).nights : 1);
+	const lineTotal = (l: BookingLine) => {
+		const o = offerOf(l);
+		return (l.quote?.total ?? 0) + (o ? added(l, o) : 0);
+	};
+
+	function chooseOffer(l: BookingLine, id: string) {
+		l.offerId = id;
+		const o = offerOf(l);
+		if (o) l.ratePlan = planOf(l, o)!.id;
+	}
+
+	const partsOf = (id: string) => packages.find((p) => p.id === id)?.parts ?? [];
+	const contains = (id: string) => {
+		const d = dishes.find((x) => x.id === id);
+		if (!d) return '';
+		if (!d.allergensRecorded) return t('booking.offer.unrecorded', { dish: d.name });
+		return d.allergens.length ? t('booking.offer.contains', { dish: d.name, list: d.allergens.map(allergenLabel).join(', ') }) : '';
+	};
+
+	// One answer for each guest, asked only when an offer is being sold.
+	const selling = $derived(lines.some((l) => offerOf(l)));
+	const guestCount = $derived(lines.reduce((sum, l) => sum + (+l.adults + +l.children || 0), 0));
+	$effect(() => {
+		const count = guestCount;
+		const list = allergens;
+		untrack(() => {
+			diet = Array.from({ length: count }, (_, i) => {
+				const fresh = dietDraft({ person: i + 1, status: 'not_asked', allergens: [] }, list);
+				return { ...fresh, status: diet[i]?.status ?? fresh.status, picked: { ...fresh.picked, ...diet[i]?.picked } };
+			});
+		});
+	});
+
 	const allAvailable = $derived(lines.length > 0 && lines.every((l) => l.quote?.available));
 	const nightsText = (n: number) => (n === 1 ? '1 night' : `${n} nights`);
 
@@ -83,10 +145,13 @@
 		try {
 			const body = {
 				guest: { name, email, phone },
-				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: l.from || arrival, to: l.to || departure, adults: +l.adults, children: +l.children || 0 }))
+				rooms: lines.map((l) => ({ roomTypeId: l.roomType, ratePlanId: l.ratePlan, from: l.from || arrival, to: l.to || departure, adults: +l.adults, children: +l.children || 0, ...(offerOf(l) ? { offerId: l.offerId } : {}) }))
 			};
 			// A room picked on the calendar is used as it is; otherwise the first room that is free and ready.
 			const res = await createStay(api, body, checkIn && !roomId);
+			const asked = selling ? diet.map(dietAnswer).filter((d) => d.status !== 'not_asked') : [];
+			// The booking already exists, so a failure here is only reported.
+			if (asked.length) await api.put(`/api/reservations/${res.id}/diet`, { people: asked }).catch((e) => toasts.show(errorText(e)));
 			if (roomId) {
 				// Booked on a room's row: the booking takes that room if it is ready, and says so if it is not.
 				await api.post(`/api/reservations/${res.id}/assign`, { roomId }).catch((e) => toasts.show(errorText(e)));
@@ -145,18 +210,39 @@
 						{t('booking.pickDates')}
 					{/if}
 				</p>
+				{@const options = offersFor(l)}
+				{#if l.quote && options.length}
+					<Choice
+						label={t('booking.offer.price')}
+						options={[{ id: '', label: t('booking.offer.roomOnly') }, ...options.map((o) => ({ id: o.id, label: t('booking.offer.option', { name: o.name, amount: formatMoney(added(l, o), l.quote!.currency) }) }))]}
+						value={offerOf(l)?.id ?? ''}
+						onchange={(id) => chooseOffer(l, id)}
+					/>
+					{@const offer = offerOf(l)}
+					{#if offer}
+						{#each offer.items as item, n (n)}
+							{@const parts = partsOf(item.packageId)}
+							<p>{t(`booking.offer.${item.day}`, { name: packages.find((p) => p.id === item.packageId)?.name ?? '', parts: parts.map((p) => p.name).join(', ') })}</p>
+							{#each parts as part, m (m)}{#if part.dishId && contains(part.dishId)}<p class="hint">{contains(part.dishId)}</p>{/if}{/each}
+						{/each}
+						<p class="quote">{t('booking.offer.total', { name: offer.name, amount: formatMoney(lineTotal(l), l.quote.currency), plan: planOf(l, offer)?.name ?? '' })}</p>
+					{/if}
+				{/if}
 			{/each}
 			{#if lines.length > 1 && allAvailable}
-				<p class="quote">{t('booking.total', { amount: formatMoney(lines.reduce((a, l) => a + (l.quote?.total ?? 0), 0), lines[0].quote?.currency ?? 'USD') })}</p>
+				<p class="quote">{t('booking.total', { amount: formatMoney(lines.reduce((a, l) => a + lineTotal(l), 0), lines[0].quote?.currency ?? 'USD') })}</p>
 			{/if}
 		</PanelSection>
+		{#if selling}
+			<PanelSection title={t('meals.diet.title')}><DietFields people={diet} {allergens} /></PanelSection>
+		{/if}
 	</form>
 	{#snippet actions()}
 		{#if name.trim() === ''}<small>{t('booking.needName')}</small>{:else if !allAvailable}<small>{t('booking.needRoom')}</small>{/if}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 		<!-- A guest at the desk now is the common case, so then Book and check in is the main button and a plain booking is quieter. -->
-		<Button type="submit" form="booking-form" variant={canWalkIn ? 'secondary' : 'primary'} disabled={saving || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>
-		{#if canWalkIn}<Button disabled={saving || !allAvailable || name.trim() === ''} onclick={() => create(true)}>{t('booking.createAndCheckIn')}</Button>{/if}
+		<Button type="submit" form="booking-form" variant={canWalkIn ? 'secondary' : 'primary'} disabled={saving || (selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>
+		{#if canWalkIn}<Button disabled={saving || (selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''} onclick={() => create(true)}>{t('booking.createAndCheckIn')}</Button>{/if}
 	{/snippet}
 </SidePanel>
 

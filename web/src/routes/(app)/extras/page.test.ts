@@ -16,6 +16,7 @@ test('three tabs: packages with dishes sit beside extras, then room offers and s
 	get.mockImplementation(async (url: string) => {
 		if (url === '/api/meals/packages') return [{ id: 'p1', name: 'Lunch set', category: 'lunch', priceModel: 'order', price: 1200, cost: 141, marginPct: 88, active: true, parts: [] }];
 		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
 		return [];
 	});
 	render(Page);
@@ -26,4 +27,20 @@ test('three tabs: packages with dishes sit beside extras, then room offers and s
 	expect(screen.queryByText('Lunch set')).toBeNull();
 	await fireEvent.click(screen.getByRole('button', { name: 'Seller packages' }));
 	expect(screen.getByRole('button', { name: 'New seller package' })).toBeInTheDocument();
+});
+
+test('room offers list their added price and margin, and open the editor', async () => {
+	const offer = { id: 'o1', name: 'Anniversary night', ratePlanIds: ['fd'], addedPrice: 6500, priceModel: 'stay', saleFrom: '', saleTo: '', minNights: 1, onSale: true, description: '', hasPhoto: false, items: [], marginPct: 60, margin: 3908 };
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/meals/offers') return { offers: [offer], plans: [{ id: 'fd', name: 'Flexible', roomTypeId: 'd', roomType: 'Deluxe', price: 8000, freeCancelDays: 2, penalty: 'first_night' }] };
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		return [];
+	});
+	render(Page);
+	await fireEvent.click(screen.getByRole('button', { name: 'Room offers' }));
+	expect((await screen.findAllByText('Anniversary night')).length).toBeGreaterThan(0);
+	expect(screen.getAllByText('$65.00 per stay').length).toBeGreaterThan(0);
+	expect(screen.getAllByText('60% $39.08').length).toBeGreaterThan(0);
+	await fireEvent.click(screen.getByRole('button', { name: 'New room offer' }));
+	expect(screen.getByRole('button', { name: 'Save room offer' })).toBeInTheDocument();
 });

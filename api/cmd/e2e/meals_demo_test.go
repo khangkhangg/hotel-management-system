@@ -15,8 +15,25 @@ import (
 func TestDemoDishesCostWhatTheFactsSay(t *testing.T) {
 	w := testkit.New(t)
 	ctx := context.Background()
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `insert into room_type (id, organization_id, property_id, name, base_guests, max_guests, created_at)
+			values ('00000000-0000-0000-0000-0000000000d1', $1, $2, 'Deluxe', 2, 3, now())`, w.OrgA, w.A1); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `insert into rate_plan (id, organization_id, property_id, room_type_id, name, created_at)
+			values ('00000000-0000-0000-0000-0000000000d2', $1, $2, '00000000-0000-0000-0000-0000000000d1', 'Flexible', now())`, w.OrgA, w.A1)
+		return err
+	}))
 	for range 2 { // running it twice changes nothing
 		testkit.Must(t, seedMeals(ctx, w.Pool, w.OrgA, w.A1))
+	}
+	var offers string
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select string_agg(o.name || ' ' || o.added_price, ', ' order by o.name) from room_offer o
+			where exists (select 1 from room_offer_item where offer_id = o.id) and exists (select 1 from room_offer_plan where offer_id = o.id)`).Scan(&offers)
+	}))
+	if want := "Anniversary night 6500, Bed and breakfast 800, Stay with lunch 1200"; offers != want {
+		t.Errorf("offers %q, want %q", offers, want)
 	}
 	got := map[string]int64{}
 	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {

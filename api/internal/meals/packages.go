@@ -53,15 +53,21 @@ type packageOut struct {
 
 // PackageCost is what one sale costs today: every lone part, and the default of each "pick 1 of".
 func PackageCost(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID) (int64, error) {
-	rows, err := tx.Query(ctx, `select p.dish_id, coalesce(p.item_cost, 0), p.quantity from package_part p join extra e on e.id = p.extra_id
-		where p.extra_id = $1 and e.property_id = $2 and (p.choice = 0 or p.is_default)`, extra, property)
+	return packageCost(ctx, tx, property, extra, nil, 1)
+}
+
+// packageCost is the cost of `portions` of a package. chosen counts the dishes picked from each "pick 1 of"; nil takes the defaults.
+func packageCost(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID, chosen map[uuid.UUID]int, portions int) (int64, error) {
+	rows, err := tx.Query(ctx, `select p.dish_id, coalesce(p.item_cost, 0), p.quantity, p.choice, p.is_default from package_part p join extra e on e.id = p.extra_id
+		where p.extra_id = $1 and e.property_id = $2`, extra, property)
 	if err != nil {
 		return 0, err
 	}
 	type slot struct {
-		Dish     *uuid.UUID
-		Cost     int64
-		Quantity int64
+		Dish           *uuid.UUID
+		Cost, Quantity int64
+		Choice         int
+		IsDefault      bool
 	}
 	slots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[slot])
 	if err != nil {
@@ -69,12 +75,27 @@ func PackageCost(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID) (int
 	}
 	var sum int64
 	for _, s := range slots {
+		count := portions
+		if s.Choice > 0 {
+			switch {
+			case chosen != nil:
+				count = 0
+				if s.Dish != nil {
+					count = chosen[*s.Dish]
+				}
+			case !s.IsDefault:
+				count = 0
+			}
+		}
+		if count == 0 {
+			continue
+		}
 		if s.Dish != nil {
 			if s.Cost, err = DishCost(ctx, tx, property, *s.Dish); err != nil {
 				return 0, err
 			}
 		}
-		sum += s.Cost * s.Quantity
+		sum += s.Cost * s.Quantity * int64(count)
 	}
 	return sum, nil
 }
