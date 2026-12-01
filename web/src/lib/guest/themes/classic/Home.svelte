@@ -59,6 +59,14 @@
 		border-radius: var(--radius-md);
 		background: var(--color-surface-muted);
 	}
+	/* A book control stays in view: on a phone the stay bar follows the scroll. */
+	@media (max-width: 639px) {
+		.page > :global([data-part='search']) {
+			position: sticky;
+			inset-block-start: 0;
+			z-index: 1;
+		}
+	}
 	.loading {
 		position: absolute;
 		inline-size: var(--size-hidden);
