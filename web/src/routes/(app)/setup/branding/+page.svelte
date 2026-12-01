@@ -1,5 +1,7 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
+	import ThemePicker from '#lib/setup/ThemePicker.svelte';
 	import { brandPresets, carriesWhiteText } from '#lib/brand.ts';
 	import { readBase64 } from '#lib/file.ts';
 	import { t } from '#lib/i18n.ts';
@@ -11,8 +13,9 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 
-	type Site = { slug: string; color: string; logo: string };
+	type Site = ComponentProps<typeof ThemePicker>['site'] & { color: string; logo: string };
 
+	let site = $state<Site>();
 	let slug = $state('');
 	let saved = $state('');
 	let color = $state<string>(brandPresets[0].color);
@@ -32,6 +35,7 @@
 		try {
 			message = '';
 			const s = await api.get<Site>('/api/site');
+			site = s;
 			slug = s.slug;
 			saved = s.color;
 			if (s.color) color = s.color;
@@ -92,19 +96,15 @@
 <LoadState {loaded} {message} what={t('branding.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
-{#if loaded}
-<Section title={t('branding.preview')}>
-	<div class="preview" data-brand-scope style:--brand={readable ? color : saved || brandPresets[0].color}>
-		{#if logo}<img class="logo" src={`/api/public/${slug}/photos/${logo}`} alt={t('branding.logoAlt')} />{/if}
-		<div class="row"><Button type="button">{t('branding.sampleButton')}</Button></div>
-	</div>
-</Section>
+{#if loaded && site}
+<ThemePicker {site} version={`${saved}|${logo}`} />
 
 <Section title={t('branding.colour')}>
 <div class="row"><Button variant="secondary" onclick={() => (colourOpen = true)}>{t('branding.changeColour')}</Button></div>
 </Section>
 
 <Section title={t('branding.logo')}>
+{#if logo}<img class="logo" src={`/api/public/${slug}/photos/${logo}`} alt={t('branding.logoAlt')} />{/if}
 <p class="muted">{t('branding.logoNote')}</p>
 <div class="row"><Button variant="secondary" onclick={() => (logoOpen = true)}>{t('branding.changeLogo')}</Button></div>
 </Section>
@@ -131,14 +131,6 @@
 <style>
 	p {
 		margin: 0;
-	}
-	.preview {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
-		padding: var(--space-4);
-		border-radius: var(--radius-md);
-		background: var(--color-surface-muted);
 	}
 	.logo {
 		block-size: var(--space-8);
