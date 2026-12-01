@@ -83,7 +83,7 @@
 		<div class="title">
 			<h1>{info.name}</h1>
 			{#if b.siteText('tagline')}
-				<p class="tagline">{b.siteText('tagline')}</p>
+				<p class="tagline" dir="auto">{b.siteText('tagline')}</p>
 				{#if b.machine('tagline')}<p class="meta">{b.t('guest.machine')}</p>{/if}
 			{/if}
 			<p class="meta">
@@ -456,6 +456,10 @@
 		color: var(--busy-on-lagoon);
 		font: var(--font-label);
 	}
+	.amenities :global(h3),
+	.reviews :global(h3) {
+		font: var(--font-heading);
+	}
 	.amenities :global(ul) {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
@@ -604,7 +608,9 @@
 			padding: 96px 40px;
 		}
 		.band > h2,
-		.pair h2 {
+		.pair h2,
+		.amenities :global(h3),
+		.reviews :global(h3) {
 			font-size: 44px;
 			line-height: 52px;
 		}
