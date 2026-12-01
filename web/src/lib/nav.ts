@@ -135,6 +135,14 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 	]
 };
 
+// Setup has too many screens for one row of tabs, so they are grouped by job
+const setupGroups = {
+	hotel: ['checklist', 'rules', 'staff', 'activity'],
+	daily: ['checkout-rules', 'cash-float', 'food', 'long-stay'],
+	website: ['booking-site', 'guest-details', 'site-content', 'branding'],
+	connections: ['channels', 'sync-log', 'invoicing', 'automations', 'chain-plans']
+};
+
 const matches = (href: string, path: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 
 // A screen can hold more than one address: Messages is a tab inside Inbox.
@@ -147,6 +155,15 @@ export function tabsFor(role: Role, path: string, longStay = false): Tab[] {
 	// the kitchen's menu already is the meals screens, so a second row of tabs would repeat it
 	const screen = role === 'kitchen' ? undefined : screenOf(path);
 	return screen ? tabs[screen].filter((t) => t.roles.includes(role) && (t.id !== 'statements' || longStay)) : [];
+}
+
+/** The tabs of a Setup path by group, without the groups the role has no screen in. Other screens have none. */
+export function groupsFor(role: Role, path: string): { id: string; tabs: Tab[] }[] {
+	if (screenOf(path) !== '/setup') return [];
+	const own = tabsFor(role, path);
+	return Object.entries(setupGroups)
+		.map(([id, ids]) => ({ id, tabs: own.filter((t) => ids.includes(t.id)) }))
+		.filter((g) => g.tabs.length);
 }
 
 /** The menu for a role, in order. At most 5 items, so it fits the phone's bottom bar. */
