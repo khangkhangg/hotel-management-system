@@ -20,4 +20,5 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h.mountDiet(mux)
 	h.mountList(mux)
 	h.mountOccasions(mux)
+	h.mountKitchen(mux)
 }
