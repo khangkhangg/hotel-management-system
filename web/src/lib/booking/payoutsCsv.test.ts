@@ -16,3 +16,7 @@ test('a day with no imported report leaves the settlement cells empty, and zero-
 test('a provider name with a comma or quote is quoted', () => {
 	expect(payoutsCsv([{ ...row, provider: 'Bank, "Big"' }], head).split('\r\n')[1].startsWith('2026-11-23,"Bank, ""Big""",USD')).toBe(true);
 });
+
+test('a provider name a spreadsheet would run as a formula is kept as text', () => {
+	expect(payoutsCsv([{ ...row, provider: '=cmd()' }], head).split('\r\n')[1].startsWith("2026-11-23,'=cmd(),USD")).toBe(true);
+});
