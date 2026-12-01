@@ -3,10 +3,8 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import type { Booking } from '../booking.svelte.ts';
-	import { below } from '../narrow.ts';
 
 	let { b }: { b: Booking } = $props();
-	const narrow = below(640);
 	let open = $state(false);
 	const day = (iso: string) => (iso ? new Intl.DateTimeFormat(b.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) : '');
 
@@ -31,16 +29,15 @@
 
 <div data-part="search">
 	{#if b.seller}<p class="seller"><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> <span class="muted">{b.t('guest.sellerNote')}</span></p>{/if}
-	{#if narrow.current}
-		<button type="button" class="bar" onclick={() => (open = true)}>
-			<span><bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi> · {b.t('guest.nights', { count: b.nights })} · {b.t('guest.adults')} {b.adults} · {b.t('guest.rooms')} {b.rooms}</span>
-			<strong>{b.t('guest.change')}</strong>
-		</button>
-		{#if open}
-			<Dialog title={b.t('guest.chooseDates')} closeLabel={b.t('guest.close')} full bind:open>{@render fields()}</Dialog>
-		{/if}
+	<!-- CSS picks the bar or the fields, so the server's drawing is already right on a phone. -->
+	<button type="button" class="bar" onclick={() => (open = true)}>
+		<span><bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi> · {b.t('guest.nights', { count: b.nights })} · {b.t('guest.adults')} {b.adults} · {b.t('guest.rooms')} {b.rooms}</span>
+		<strong>{b.t('guest.change')}</strong>
+	</button>
+	{#if open}
+		<Dialog title={b.t('guest.chooseDates')} closeLabel={b.t('guest.close')} full bind:open>{@render fields()}</Dialog>
 	{:else}
-		{@render fields()}
+		<div class="inline">{@render fields()}</div>
 	{/if}
 </div>
 
@@ -72,5 +69,16 @@
 	}
 	strong {
 		color: var(--color-action-ink);
+	}
+	.inline {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.bar {
+			display: none;
+		}
+		.inline {
+			display: block;
+		}
 	}
 </style>

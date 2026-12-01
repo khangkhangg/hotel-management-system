@@ -20,7 +20,7 @@
 	<Steps {b} />
 	<SearchFields {b} />
 	<Notices {b} />
-	{#if b.busy && !b.searched}
+	{#if !b.searched && (b.busy || !b.arrived) && b.info.ratePlans.length}
 		<div class="stack" aria-busy="true">
 			<span class="loading">{b.t('guest.loadingRooms')}</span>
 			<span class="skeleton" aria-hidden="true"></span>
@@ -54,7 +54,8 @@
 	}
 	.skeleton {
 		display: block;
-		block-size: calc(4 * var(--control-height));
+		/* Tall enough to keep the text below out of the first screen, so it does not move when rooms arrive. */
+		block-size: 50vh;
 		border-radius: var(--radius-md);
 		background: var(--color-surface-muted);
 	}

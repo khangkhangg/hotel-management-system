@@ -52,7 +52,8 @@
 </div>
 
 <style>
-	div:empty {
+	/* Svelte leaves blank text behind, so :empty would not match. */
+	div[data-part='notices']:not(:has(*)) {
 		display: none;
 	}
 	a {

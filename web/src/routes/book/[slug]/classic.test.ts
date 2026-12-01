@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { createBooking } from '#lib/guest/booking.svelte.ts';
 import { full } from '#lib/guest/themes/fixtures.ts';
+import { themeFor } from '#lib/guest/themes/index.ts';
 import Page from './+page.svelte';
 
 const post = vi.hoisted(() => vi.fn());
@@ -13,6 +15,14 @@ const twoPlans = { ...full.info, ratePlans: [full.info.ratePlans[0], { ...full.i
 beforeEach(() => {
 	post.mockReset();
 	post.mockResolvedValue({ plans: { ...full.quotes, p3: { ...full.quotes.p1, total: 11000, offers: undefined } } });
+});
+
+test('what the server draws already has the dates, the stay bar and 2 loading cards, so nothing jumps', () => {
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	const { container } = render(themeFor('classic').Home, { b });
+	expect([b.from, b.to]).toEqual(['2026-12-02', '2026-12-03']);
+	expect(container.querySelectorAll('.skeleton')).toHaveLength(2);
+	expect(screen.getByRole('button', { name: /Change$/ })).toBeInTheDocument();
 });
 
 test('classic puts the stay bar before the description and reviews', async () => {

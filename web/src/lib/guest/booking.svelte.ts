@@ -34,7 +34,12 @@ export class Booking {
 		this.#info = info;
 		this.slug = slug;
 		this.preview = opts.preview;
+		// Set here, not on arrival, so the server draws the same dates as the browser and nothing jumps.
+		const today = info().today;
+		if (today) [this.#from, this.#to] = [addDays(today, 1), addDays(today, 2)];
 	}
+
+	arrived = $state(false); // the first search has started
 
 	get info(): Info {
 		return this.#info();
@@ -300,6 +305,7 @@ export class Booking {
 	search = async (event?: Event) => {
 		event?.preventDefault();
 		this.#reset();
+		this.arrived = true;
 		const seq = this.#seq;
 		if (this.nights < 1) return;
 		if (!this.split) {
