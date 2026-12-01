@@ -14,7 +14,7 @@ const breakfast: Offer = {
 	description: 'Breakfast each morning.',
 	total: 13600,
 	allergens: ['eggs', 'gluten', 'milk'],
-	meals: [{ packageId: 'b', name: 'Breakfast', date: '2026-12-03', from: '07:00', to: '10:00', perPerson: true, items: [], choices: [], dishes: [{ id: 'eggs', name: 'Eggs and bread', allergens: ['eggs', 'gluten'], allergensRecorded: true, isDefault: true }] }]
+	meals: [{ packageId: 'b', name: 'Breakfast', date: '2026-12-03', from: '07:00', to: '10:00', perPerson: true, items: [], dishes: [], choices: [{ count: 1, dishes: [{ id: 'eggs', name: 'Eggs and bread', allergens: ['eggs', 'gluten'], allergensRecorded: true, isDefault: true }] }] }]
 };
 
 const hotel = (over: Partial<Info>): Info => ({
