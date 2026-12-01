@@ -10,6 +10,29 @@ Hotel PMS is a property management system for hotels. Staff run bookings, rooms,
 - Money screens cover payments, refunds, cash counts, end-of-day close, invoices, payouts, reports and profit.
 - Guests get a booking page in 10 languages, where they can book, check in online, change their stay, send messages and leave reviews.
 
+### Guest booking page themes
+
+The owner picks one of 6 looks for the booking page in Setup > Branding, with a live preview: Elegant, Modern, Retreat, Simple, Busy or Tech. Every theme has the same features, so a new guest sees the same steps in any of them. Rooms can have photos and descriptions, which the owner edits in Setup and which are translated for guests.
+
+The top bar has a "View guest site" icon that opens the booking page. The sidebar uses one hairline icon style, and each menu item has its own icon.
+
+Self check-in gives each guest a welcome screen. Each guest has one registration record. ID photos are deleted 30 days after check-out, and the owner can change that number in settings.
+
+These pictures are design mockups from the design canvas (`docs/research/booking-themes`), not screenshots of the running app. The built pages follow them.
+
+| Theme | Desktop | Phone |
+|---|---|---|
+| Elegant | ![Elegant on desktop](docs/screenshots/elegant-desktop.png) | ![Elegant on a phone](docs/screenshots/elegant-phone.png) |
+| Modern | ![Modern on desktop](docs/screenshots/modern-desktop.png) | ![Modern on a phone](docs/screenshots/modern-phone.png) |
+| Retreat | ![Retreat on desktop](docs/screenshots/retreat-desktop.png) | ![Retreat on a phone](docs/screenshots/retreat-phone.png) |
+| Simple | ![Simple on desktop](docs/screenshots/simple-desktop.png) | ![Simple on a phone](docs/screenshots/simple-phone.png) |
+| Busy | ![Busy on desktop](docs/screenshots/busy-desktop.png) | ![Busy on a phone](docs/screenshots/busy-phone.png) |
+| Tech | ![Tech on desktop](docs/screenshots/tech-desktop.png) | ![Tech on a phone](docs/screenshots/tech-phone.png) |
+
+Self check-in welcome screen (Elegant):
+
+![Self check-in welcome screen](docs/screenshots/self-check-in-welcome.png)
+
 Long stays run from 28 to 365 nights with monthly bills, deposits, meter readings, recurring charges, late fees, notice to leave and stay-over cleaning. Their rules are settings that start from a country pack.
 
 Meals and room packages let a hotel sell meals and offers at the desk or online. The kitchen gets order counts, an offline cook view and a buy list, and managers get purchases, budgets, approvals and a food report. Dietary needs are recorded, but the screens make no allergy safety claim.
@@ -143,7 +166,6 @@ Start with [docs/target-model.md](docs/target-model.md) for the product shape an
 
 ## Unfinished
 
-- Booking page themes are not built.
-- The server has no WhatsApp or Zalo sender, so messages go by email or the booking page chat.
+- WhatsApp is not sent to guests, and the server has no Zalo sender, so messages go by email or the booking page chat.
 - There are no door lock links, native mobile app, split folios or city ledger.
 - Staff screens are mainly in English.
