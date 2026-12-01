@@ -222,14 +222,10 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, h
 			return false, rentTo, err
 		}
 	}
-	// An early check-out shortens a long stay's months. It must run before the new status freezes the folio.
+	// An early check-out changes the nights or months to pay. It must run before the new status freezes the folio.
 	if early > 0 {
-		if long, err := longstay.Booked(ctx, tx, id); err != nil {
+		if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, id, now); err != nil {
 			return false, rentTo, err
-		} else if long != nil {
-			if _, _, err := folio.Ensure(ctx, tx, orgID, propertyID, id, now); err != nil {
-				return false, rentTo, err
-			}
 		}
 	}
 	if err := folio.ChargeLateCheckOut(ctx, tx, orgID, propertyID, id, now); err != nil {
