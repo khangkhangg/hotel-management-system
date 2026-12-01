@@ -357,14 +357,14 @@ func SetAgreement(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservation
 }
 
 type periodOut struct {
-	ID     uuid.UUID `json:"id"`
-	Seq    int       `json:"seq"`
-	From   string    `json:"from"`
-	To     string    `json:"to"` // the last night
-	DueOn  string    `json:"dueOn"`
-	Status string    `json:"status"`
-	Total  int64     `json:"total"` // its lines, tax included
-	Owed   int64     `json:"owed"`  // still to pay before a sent month can be invoiced
+	ID         uuid.UUID  `json:"id"`
+	Seq        int        `json:"seq"`
+	From       string     `json:"from"`
+	To         string     `json:"to"` // the last night
+	DueOn      string     `json:"dueOn"`
+	Status     string     `json:"status"`
+	Total      int64      `json:"total"`    // its lines, tax included
+	Owed       int64      `json:"owed"`     // still to pay before a sent month can be invoiced
 	LateFee    int64      `json:"lateFee"`  // zero once waived
 	WaiverID   *uuid.UUID `json:"waiverId"` // the request that waits
 	WaiverMine bool       `json:"waiverMine"`
@@ -373,7 +373,7 @@ type periodOut struct {
 
 type longOut struct {
 	Periods         []periodOut `json:"periods"`
-	CanWaive        bool        `json:"canWaive"` // this role takes a late fee off without asking
+	CanWaive        bool        `json:"canWaive"`        // this role takes a late fee off without asking
 	AgreementNeeded bool        `json:"agreementNeeded"` // a tax rule of this place reads a written agreement
 	AgreementOn     *string     `json:"agreementOn"`
 	Deposit         depositOut  `json:"deposit"`

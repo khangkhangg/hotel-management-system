@@ -5,7 +5,7 @@ import LateFeeWaiver from './LateFeeWaiver.svelte';
 const post = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { post } }));
 
-const month = { id: 'm1', status: 'open', owed: 142500, lateFee: 2500, waiverId: null as string | null, waiverMine: false };
+const month = { id: 'm1', status: 'open' as const, owed: 142500, lateFee: 2500, waiverId: null as string | null, waiverMine: false };
 const show = (extra: Partial<typeof month> = {}, canWaive = false) => {
 	const onchange = vi.fn();
 	render(LateFeeWaiver, { month: { ...month, ...extra }, currency: 'USD', canWaive, onchange });
