@@ -1,0 +1,368 @@
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/500-italic.css';
+@import '@fontsource/alegreya-sans/400.css';
+@import '@fontsource/alegreya-sans/700.css';
+
+:root[data-theme='retreat'] {
+	--palette-page: #e4e8df;
+	--palette-surface: #f3f4ee;
+	--palette-surface-muted: #e4e8df;
+	--palette-surface-sunken: #e4e8df;
+	--palette-text: #1f3329;
+	--palette-text-subtle: #1f3329;
+	--palette-text-muted: #45564c;
+	--palette-ink: #1f3329;
+	--palette-border: #66776d;
+	--palette-divider: #66776d;
+	--palette-border-strong: #66776d;
+	--palette-border-soft: #66776d;
+	--retreat-water: #b9cfcd;
+	--retreat-display: 'Cormorant Garamond', serif;
+	--font-family: 'Alegreya Sans', sans-serif;
+	--font-weight-medium: 400;
+	--font-weight-semibold: 700;
+	--font-size-sm: 15px;
+	--font-size-md: 17px;
+	--line-height-sm: 22px;
+	--line-height-md: 27px;
+	--radius-sm: 16px;
+	--radius-md: 32px;
+	--radius-lg: 999px;
+	--radius-xl: 32px;
+}
+/* A script's font joins the display stack only, in its own language. Body text in those scripts uses
+   the system face, because the server first renders in Latin and a second weight breaks the font budget. */
+:root[data-theme='retreat']:lang(ar) {
+	--retreat-display: 'Cormorant Garamond', 'Noto Sans Arabic', serif;
+}
+:root[data-theme='retreat']:lang(ur) {
+	--retreat-display: 'Cormorant Garamond', 'Noto Nastaliq Urdu', serif;
+}
+:root[data-theme='retreat']:lang(hi) {
+	--retreat-display: 'Cormorant Garamond', 'Noto Sans Devanagari', serif;
+}
+:root[data-theme='retreat']:lang(bn) {
+	--retreat-display: 'Cormorant Garamond', 'Noto Sans Bengali', serif;
+}
+:root[data-theme='retreat'] body {
+	margin: 0;
+	background: var(--color-page);
+}
+:root[data-theme='retreat'] [data-guest] {
+	font: var(--font-input);
+	color: var(--color-text);
+	font-variant-numeric: lining-nums;
+}
+:root[data-theme='retreat'] [data-guest] :is(h1, h2) {
+	font-family: var(--retreat-display);
+	font-weight: 500;
+}
+:root[data-theme='retreat'] [data-guest] .button {
+	min-block-size: 52px;
+	padding-inline: 28px;
+	border-radius: 999px;
+}
+:root[data-theme='retreat'] [data-guest] .button.icon-only {
+	min-inline-size: 52px;
+	padding-inline: 0;
+}
+
+/* No bar: the wordmark and 1 Menu pill on sage. */
+:root[data-theme='retreat'] [data-part='header'] {
+	flex-wrap: nowrap;
+	min-block-size: 64px;
+	padding: 8px 16px;
+	border: 0;
+	background: var(--color-page);
+}
+:root[data-theme='retreat'] [data-part='header'] > h1 {
+	min-inline-size: 0;
+	font: 500 26px/32px var(--retreat-display);
+}
+@media (min-width: 1024px) {
+	:root[data-theme='retreat'] [data-part='header'] {
+		min-block-size: 88px;
+		padding-inline: 64px;
+	}
+	:root[data-theme='retreat'] [data-part='header'] > h1 {
+		font-size: 36px;
+	}
+}
+
+/* Rates sit in panels with the total large and a pill button. */
+:root[data-theme='retreat'] [data-part='rates'] {
+	gap: 12px;
+}
+:root[data-theme='retreat'] [data-part='rate'] {
+	padding: 24px;
+	border: 0;
+	border-radius: 32px;
+	background: var(--color-surface);
+}
+:root[data-theme='retreat'] .room:nth-child(even) [data-part='rate'] {
+	background: var(--color-page);
+}
+:root[data-theme='retreat'] [data-part='rate'] .what {
+	flex-basis: 100%;
+}
+:root[data-theme='retreat'] [data-part='rate'] h3 {
+	font: var(--font-control);
+}
+:root[data-theme='retreat'] [data-part='rate'] .buy {
+	flex: 1;
+	align-items: stretch;
+	text-align: start;
+}
+:root[data-theme='retreat'] [data-part='rate'] .buy strong {
+	font: 500 44px/48px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='offers'] summary {
+	justify-content: space-between;
+	min-block-size: 52px;
+	margin-block-start: 12px;
+	padding-inline: 28px;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+	color: var(--color-text);
+}
+:root[data-theme='retreat'] [data-part='offers'] summary::after {
+	content: '+';
+}
+:root[data-theme='retreat'] [data-part='offers'][open] summary::after {
+	content: '\2212';
+}
+@media (min-width: 744px) {
+	:root[data-theme='retreat'] [data-part='rate'] .buy {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		column-gap: 16px;
+	}
+	:root[data-theme='retreat'] [data-part='rate'] .buy > * {
+		grid-column: 1;
+	}
+	:root[data-theme='retreat'] [data-part='rate'] .buy > .button {
+		grid-area: 1 / 2 / span 4;
+	}
+}
+
+/* The date sheet: months scroll vertically on foam. */
+:root[data-theme='retreat'] [data-guest] dialog.full {
+	padding: 16px;
+	background: var(--color-page);
+}
+:root[data-theme='retreat'] [data-part='calendar'] .months {
+	flex-direction: column;
+	padding: 16px 8px;
+	border-radius: 32px;
+	background: var(--color-surface);
+}
+:root[data-theme='retreat'] [data-part='calendar'] .name {
+	font: italic 500 28px/40px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='calendar'] button[data-day] {
+	min-block-size: 48px;
+	border-radius: 999px;
+	font: 500 20px/1 var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='stepper'] {
+	min-block-size: 64px;
+	border-block-end: 1px solid var(--color-border);
+	font: var(--font-control);
+}
+:root[data-theme='retreat'] [data-part='stepper'] output {
+	font: 500 24px/32px var(--retreat-display);
+}
+
+/* Gallery as 2 offset columns, amenities as pills. */
+:root[data-theme='retreat'] .gallery ul {
+	grid-template-columns: 1fr 1fr;
+	align-items: start;
+	gap: 16px;
+	max-inline-size: 880px;
+	margin-inline: auto;
+}
+:root[data-theme='retreat'] .gallery button {
+	display: block;
+	inline-size: 100%;
+}
+:root[data-theme='retreat'] [data-part='foot'] .water {
+	stroke: var(--color-text);
+	opacity: 0.2;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] li .button {
+	padding-inline: 8px;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] li {
+	gap: 8px;
+}
+:root[data-theme='retreat'] .gallery li:nth-child(even) {
+	margin-block-start: 56px;
+}
+:root[data-theme='retreat'] .gallery img {
+	aspect-ratio: 4 / 5;
+	border-radius: 32px;
+}
+:root[data-theme='retreat'] .amenities h3 {
+	margin-block-end: 24px;
+	font: italic 500 40px/48px var(--retreat-display);
+}
+:root[data-theme='retreat'] .amenities ul {
+	justify-content: center;
+}
+:root[data-theme='retreat'] .amenities li {
+	padding: 10px 24px;
+	border-color: var(--color-border);
+	font: 500 24px/30px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='foot'] footer {
+	position: relative;
+	z-index: 1;
+	border-block-start: 1px solid var(--color-text);
+	padding: 16px 0 0;
+	color: var(--color-text);
+}
+:root[data-theme='retreat'] [data-guest] footer.legal a {
+	min-inline-size: 44px;
+	color: var(--color-text);
+}
+:root[data-theme='retreat'] [data-guest] > footer.legal {
+	align-items: center;
+	text-align: center;
+}
+
+/* The summary: the room fills the arch, the total below. */
+:root[data-theme='retreat'] [data-part='summary'] {
+	gap: 8px;
+	border: 0;
+	background: transparent;
+	text-align: center;
+}
+:root[data-theme='retreat'] [data-part='summary'] > h2 {
+	font: var(--font-control);
+}
+:root[data-theme='retreat'] [data-part='summary'] > h2 + p {
+	font: 500 36px/40px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='summary'] .muted {
+	color: var(--color-text);
+}
+:root[data-theme='retreat'] [data-part='summary'] .total {
+	flex-direction: column;
+	align-items: center;
+	gap: 0;
+}
+:root[data-theme='retreat'] [data-part='summary'] .total strong {
+	font: 500 56px/64px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='summary'] .line:not(.total),
+:root[data-theme='retreat'] [data-part='summary'] details {
+	text-align: start;
+}
+
+/* Rounded fields and choices, payment kinds as 2 large pills. */
+:root[data-theme='retreat'] [data-part='form'] .field input {
+	block-size: 52px;
+	padding-inline: 24px;
+	border-color: var(--color-border);
+	border-radius: 999px;
+}
+:root[data-theme='retreat'] [data-part='form'] .field label {
+	font: var(--font-control);
+}
+:root[data-theme='retreat'] [data-part='form'] legend {
+	font: 500 24px/32px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='form'] .choice {
+	align-items: center;
+	padding: 12px 24px;
+	border-color: var(--color-border);
+	border-radius: 32px;
+	background: var(--color-surface);
+}
+:root[data-theme='retreat'] [data-part='form'] .choice:has(input[type='radio']:checked) {
+	border: 2px solid var(--color-action);
+}
+:root[data-theme='retreat'] [data-part='form'] fieldset:has(input[name='kind']) {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+:root[data-theme='retreat'] [data-part='form'] .choice:has(input[name='kind']) {
+	padding-inline: 16px;
+	border-radius: 48px;
+}
+:root[data-theme='retreat'] [data-part='form'] .choice:has(input[name='kind']:checked) {
+	background: var(--color-action);
+	color: var(--color-action-text);
+}
+:root[data-theme='retreat'] [data-part='form'] .choice:has(input[name='kind']:checked) .muted {
+	color: var(--color-action-text);
+}
+:root[data-theme='retreat'] [data-part='form'] .list {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+:root[data-theme='retreat'] [data-part='form'] .list label {
+	min-block-size: 48px;
+	padding-inline: 18px;
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+}
+:root[data-theme='retreat'] [data-part='form'] .list label:has(:checked) {
+	border: 2px solid var(--color-action);
+	font-weight: 700;
+}
+:root[data-theme='retreat'] [data-guest] input:is([type='checkbox'], [type='radio']) {
+	flex: none;
+	inline-size: var(--size-checkbox);
+	block-size: var(--size-checkbox);
+	accent-color: var(--color-action);
+}
+:root[data-theme='retreat'] [data-part='form'] .choice:has(input[name='kind']:checked) input {
+	accent-color: var(--color-surface);
+}
+:root[data-theme='retreat'] [data-part='form'] > .button {
+	inline-size: 100%;
+}
+
+/* The confirmation is 1 tall arch. */
+:root[data-theme='retreat'] [data-part='confirmation'] {
+	padding: 88px 24px 32px;
+	border: 0;
+	border-radius: 180px 180px 32px 32px;
+	background: var(--retreat-water);
+	text-align: center;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] > h2 {
+	font: 500 32px/36px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='confirmation'] > h2 + p strong {
+	display: block;
+	font: 500 48px/56px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .muted {
+	color: var(--color-text);
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .row {
+	justify-content: center;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] ul {
+	padding: 16px 20px;
+	border-radius: 32px;
+	background: var(--color-surface);
+	text-align: start;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] li {
+	flex-wrap: nowrap;
+	justify-content: space-between;
+	border-block-end: 1px solid var(--color-border);
+}
+:root[data-theme='retreat'] [data-part='confirmation'] li > span:last-of-type {
+	margin-inline-start: auto;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] h3 {
+	font: 500 28px/36px var(--retreat-display);
+}
