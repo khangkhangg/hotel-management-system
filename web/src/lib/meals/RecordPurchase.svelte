@@ -2,6 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
+	import { shrinkPhoto } from '#lib/photo.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -93,7 +94,7 @@
 				});
 				saved = res.id;
 			}
-			if (photo) await api.post(`/api/meals/purchases/${saved}/photo`, photo);
+			if (photo) await api.post(`/api/meals/purchases/${saved}/photo`, await shrinkPhoto(photo));
 			open = false;
 			onsaved();
 		} catch (e) {

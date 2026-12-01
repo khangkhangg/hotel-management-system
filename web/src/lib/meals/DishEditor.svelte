@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
+	import { shrinkPhoto } from '#lib/photo.ts';
 	import { allergenLabel, amountUnit, toAmount, toQuantity, type Dish, type Ingredient } from '#lib/meals/dishes.ts';
 	import IngredientFields, { type Draft } from '#lib/meals/IngredientFields.svelte';
 	import { session } from '#lib/session.svelte.ts';
@@ -154,7 +155,7 @@
 		try {
 			if (id) await api.patch(`/api/meals/dishes/${id}`, body);
 			else id = (await api.post<{ id: string }>('/api/meals/dishes', body)).id;
-			if (photo) await api.post(`/api/meals/dishes/${id}/photo`, photo);
+			if (photo) await api.post(`/api/meals/dishes/${id}/photo`, await shrinkPhoto(photo));
 			onsaved();
 		} catch (e) {
 			message = errorText(e);

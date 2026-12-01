@@ -4,6 +4,8 @@ import RecordPurchase from './RecordPurchase.svelte';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('#lib/api.ts', () => ({ api, errorText: (e: Error) => e.message }));
+const shrinkPhoto = vi.hoisted(() => vi.fn(async (file: Blob) => file));
+vi.mock('#lib/photo.ts', () => ({ shrinkPhoto }));
 vi.mock('#lib/session.svelte.ts', () => ({ session: { currency: 'USD' } }));
 
 const line = (key: string, name: string, more: object) => ({ key, name, unit: 'kg', buy: 1000, unitCost: 1100, cost: 1100, ...more });
@@ -106,5 +108,15 @@ test('a waiting list opens with the Buy now amounts, and held items unticked', (
 	expect((screen.getByLabelText('Beef brisket bought, g') as HTMLInputElement).value).toBe('1000');
 	expect((screen.getByLabelText('Paid for Beef brisket') as HTMLInputElement).value).toBe('11.00');
 	expect((screen.getByLabelText('Butter') as HTMLInputElement).checked).toBe(false);
+});
+
+test('the receipt photo is shrunk before it is sent', async () => {
+	const small = new Blob(['small'], { type: 'image/jpeg' });
+	shrinkPhoto.mockResolvedValueOnce(small);
+	open();
+	await fireEvent.click(screen.getByRole('button', { name: 'Hoa' }));
+	await fireEvent.change(screen.getByLabelText('Receipt photo'), { target: { files: [new File(['big'], 'r.jpg', { type: 'image/jpeg' })] } });
+	await fireEvent.click(save());
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/purchases/p1/photo', small));
 });
 
