@@ -374,7 +374,6 @@ func (h *handler) getBuy(w http.ResponseWriter, r *http.Request) {
 			res.Total = &total
 		}
 		return waits(ctx, tx, a, &res, total, h.Clock())
-		return nil
 	}, func() { httpx.JSON(w, http.StatusOK, res) })
 }
 
