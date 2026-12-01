@@ -24,7 +24,7 @@ type kitchenRoom struct {
 }
 
 type kitchenDish struct {
-	ID                 uuid.UUID     `json:"id"`
+	ID                uuid.UUID     `json:"id"`
 	Name              string        `json:"name"`
 	Allergens         []string      `json:"allergens"`
 	AllergensRecorded bool          `json:"allergensRecorded"`
@@ -69,21 +69,21 @@ type kitchenNext struct {
 }
 
 type kitchenMeal struct {
-	Date      string           `json:"date"`
-	Slot      string           `json:"slot"`
-	From      string           `json:"from"`
-	To        string           `json:"to"`
-	AsOf      time.Time        `json:"asOf"`
-	Total     int              `json:"total"`
-	Included  int              `json:"included"`
-	Ordered   int              `json:"ordered"`
-	Waiting   int              `json:"waiting"`
-	Dishes    []*kitchenDish   `json:"dishes"`
-	Allergies []kitchenAllergy `json:"allergies"`
-	NotAsked  []kitchenUnasked `json:"notAsked"`
-	Asked     int              `json:"asked"`
-	Changes   []kitchenChange  `json:"changes"`
-	Next      *kitchenNext     `json:"next"`
+	Date      string            `json:"date"`
+	Slot      string            `json:"slot"`
+	From      string            `json:"from"`
+	To        string            `json:"to"`
+	AsOf      time.Time         `json:"asOf"`
+	Total     int               `json:"total"`
+	Included  int               `json:"included"`
+	Ordered   int               `json:"ordered"`
+	Waiting   int               `json:"waiting"`
+	Dishes    []*kitchenDish    `json:"dishes"`
+	Allergies []kitchenAllergy  `json:"allergies"`
+	NotAsked  []kitchenUnasked  `json:"notAsked"`
+	Asked     int               `json:"asked"`
+	Changes   []kitchenChange   `json:"changes"`
+	Next      *kitchenNext      `json:"next"`
 	Serving   []*kitchenServing `json:"serving"`
 	Closed    *kitchenClosed    `json:"closed"`
 }

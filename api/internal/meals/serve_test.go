@@ -113,7 +113,9 @@ func TestServingARoomTwiceNamesWhoDidIt(t *testing.T) {
 
 func TestPartServedNoShowAndUndo(t *testing.T) {
 	h, cook, three, one := newServing(t)
-	part := func(n int) string { return fmt.Sprintf(`,"room":"401","dishes":[{"dishId":%q,"portions":%d}]`, h.pho, n) }
+	part := func(n int) string {
+		return fmt.Sprintf(`,"room":"401","dishes":[{"dishId":%q,"portions":%d}]`, h.pho, n)
+	}
 	h.tick(cook, "serve", three, part(2)).Want(t, 400)
 	h.tick(cook, "serve", three, part(0)).Want(t, 400)
 	h.tick(cook, "serve", three, part(1)).Want(t, 204)

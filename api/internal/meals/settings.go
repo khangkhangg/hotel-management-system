@@ -36,6 +36,7 @@ type Rules struct {
 	MarketDays          []int    `json:"marketDays"` // 0 is Sunday, as in time.Weekday
 	ChildrenBreakfast   bool     `json:"childrenBreakfast"`
 	DeskAcceptsRequests bool     `json:"deskAcceptsRequests"`
+	OnlineOffers        bool     `json:"onlineOffers"` // guests book room offers on the website
 	KitchenSeesCost     bool     `json:"kitchenSeesCost"`
 	Allergens           []string `json:"allergens"`
 	KitchenNames        []string `json:"kitchenNames"` // who can be picked as the buyer

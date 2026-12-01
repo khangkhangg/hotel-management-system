@@ -57,6 +57,7 @@ type Sale struct {
 	Stay                             OfferStay
 	Now                              time.Time
 	LateReason                       string // needed for an occasion inside its notice
+	Picks                            []Pick // dishes chosen from the "pick 1 of" groups
 }
 
 // SellOffer copies the offer's meals, makes the orders for its occasions and bills the added price.
@@ -84,8 +85,19 @@ func SellOffer(ctx context.Context, tx pgx.Tx, s Sale) error {
 			return err
 		}
 	}
-	if err := orderOccasions(ctx, tx, s, items); err != nil {
+	cooked, included, err := readPicks(ctx, tx, s)
+	if err != nil {
 		return err
+	}
+	if err := orderOccasions(ctx, tx, s, items, cooked); err != nil {
+		return err
+	}
+	for _, in := range included {
+		if _, err := Order(ctx, tx, in); errors.As(err, new(refusal)) {
+			return ErrChoice
+		} else if err != nil {
+			return err
+		}
 	}
 	// Each package's tax shares add up to 100, so the added price is split evenly between the packages.
 	rows, err := tx.Query(ctx, `select coalesce(p.vat_percent, pr.vat_percent), sum(p.price_share)::int from reservation_meal m
@@ -123,7 +135,7 @@ func SellOffer(ctx context.Context, tx pgx.Tx, s Sale) error {
 }
 
 // orderOccasions makes the order rows of the offer's birthday and anniversary packages. They are not charged on their own.
-func orderOccasions(ctx context.Context, tx pgx.Tx, s Sale, items []offerItem) error {
+func orderOccasions(ctx context.Context, tx pgx.Tx, s Sale, items []offerItem, cooked map[pickKey][]orderLine) error {
 	rules, err := Settings(ctx, tx, s.Property)
 	if err != nil {
 		return err
@@ -190,10 +202,20 @@ func orderOccasions(ctx context.Context, tx pgx.Tx, s Sale, items []offerItem) e
 					return err
 				}
 			}
-			for _, d := range dishes {
+			lines, picked := cooked[pickKey{first.Extra, date.Format(time.DateOnly)}]
+			if !picked {
+				for _, d := range dishes {
+					lines = append(lines, orderLine{d.Dish, d.Quantity * times})
+				}
+			}
+			var by *uuid.UUID // nil for a guest
+			if s.By != uuid.Nil {
+				by = &s.By
+			}
+			for _, d := range lines {
 				if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, entered_by, created_at, late_reason)
-					values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'offer', $10, $11, $12)`, ids.New(), s.Org, s.Property, s.Reservation, first.Extra, d.Dish,
-					date, first.Slot, d.Quantity*times, s.By, s.Now, late); err != nil {
+					values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'offer', $10, $11, $12)`, ids.New(), s.Org, s.Property, s.Reservation, first.Extra, d.dish,
+					date, first.Slot, d.portions, by, s.Now, late); err != nil {
 					return err
 				}
 			}

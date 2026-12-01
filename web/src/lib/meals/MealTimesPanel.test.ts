@@ -14,7 +14,8 @@ const values = {
 	],
 	marketDays: [],
 	lateChargePercent: 100,
-	kitchenNames: ['Hoa']
+	kitchenNames: ['Hoa'],
+	onlineOffers: false
 };
 const reply = (saved: boolean) => ({ saved, pack: 'Generic', values: structuredClone(values) });
 
@@ -68,9 +69,19 @@ test('saving sends the times, market days and charge', async () => {
 			slots: [values.slots[0], { slot: 'lunch', from: '12:00', to: '14:00', cutoffHours: null }, values.slots[2]],
 			marketDays: [1],
 			lateChargePercent: 50,
-			kitchenNames: ['Hoa', 'Minh']
+			kitchenNames: ['Hoa', 'Minh'],
+			onlineOffers: false
 		})
 	);
+});
+
+test('the owner turns room offers on for online booking', async () => {
+	render(MealTimesPanel, { open: true });
+	const box = await screen.findByRole('checkbox', { name: 'Sell room offers on the booking page' });
+	expect(box).not.toBeChecked();
+	await fireEvent.click(box);
+	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/meals/settings', expect.objectContaining({ onlineOffers: true })));
 });
 
 test('a failed load can be tried again', async () => {
