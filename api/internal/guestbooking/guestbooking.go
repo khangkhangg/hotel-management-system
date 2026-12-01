@@ -29,6 +29,7 @@ import (
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/payments"
 	"hotelpms/api/internal/promo"
 	"hotelpms/api/internal/ratelimit"
@@ -395,6 +396,8 @@ type bookIn struct {
 	Attribution attribution           `json:"attribution"`
 	Promo       string                `json:"promo"`
 	Seller      string                `json:"seller"` // a tour agency's channel id, from its link
+	Diet        []meals.GuestDiet     `json:"diet"`
+	Consent     bool                  `json:"consent"` // to the use of the allergy answers
 }
 
 type lineOut struct {
@@ -432,9 +435,34 @@ func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, maxNi
 	} else if slices.ContainsFunc(in.Rooms, func(rm booking.RoomRequest) bool { return nightsOf(rm.From, rm.To) > maxNightly }) {
 		return booking.Reservation{}, uuid.Nil, 0, nil, booking.ErrBad
 	}
-	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: source}, now)
+	offers := false
+	for i, rm := range in.Rooms {
+		in.Rooms[i].LateReason = "" // only staff may sell inside a notice
+		offers = offers || rm.OfferID != nil || len(rm.Picks) > 0
+	}
+	if offers {
+		rules, err := meals.Settings(ctx, tx, prop)
+		// shortcut: 1 room with an offer, share the dish choices between rooms when guests ask for more
+		if err == nil && (!rules.OnlineOffers || source != "website" || long || len(in.Rooms) != 1) {
+			err = meals.ErrNotOffered
+		}
+		if err != nil {
+			return booking.Reservation{}, uuid.Nil, 0, nil, err
+		}
+	}
+	res, err := booking.Create(ctx, tx, org, prop, booking.CreateInput{Guest: in.Guest, Rooms: in.Rooms, Source: source, GuestOffers: offers}, now)
 	if err != nil {
 		return res, uuid.Nil, 0, nil, err
+	}
+	if offers {
+		if err := meals.GuestSoldOut(ctx, tx, prop, res.ID); err != nil {
+			return res, uuid.Nil, 0, nil, err
+		}
+		if len(in.Diet) > 0 {
+			if err := meals.SaveGuestDiet(ctx, tx, org, prop, res.ID, in.Diet, now); err != nil {
+				return res, uuid.Nil, 0, nil, err
+			}
+		}
 	}
 	if strings.TrimSpace(in.Promo) != "" {
 		nights, arrival := 0, time.Time{}
@@ -490,6 +518,12 @@ func bookingError(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "one_room", "Monthly stays are for one room.")
 	case err == nil:
 		return false
+	case errors.Is(err, meals.ErrNotOffered), errors.As(err, new(meals.NoticeError)):
+		httpx.Error(w, http.StatusConflict, "offer_gone", "That offer can no longer be booked for these dates. Choose another.")
+	case errors.Is(err, meals.ErrSoldOut):
+		httpx.Error(w, http.StatusConflict, "dish_sold_out", "One of those dishes is sold out. Choose again.")
+	case errors.Is(err, meals.ErrChoice):
+		httpx.Error(w, http.StatusBadRequest, "bad_choice", "Check the dish choices and allergy answers.")
 	case errors.Is(err, booking.ErrSoldOut):
 		httpx.Error(w, http.StatusConflict, "sold_out", "The last room was just taken. Choose other dates or another room.")
 	case errors.Is(err, booking.ErrStayRule), errors.Is(err, booking.ErrTooFar):
@@ -529,13 +563,14 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Guest = booking.GuestInput{Name: "Quote"}
 	out := struct {
-		Total    int64     `json:"total"`
-		Currency string    `json:"currency"`
-		SoldOut  bool      `json:"soldOut"`
-		Free     int       `json:"free"`  // rooms of this type free on every night of the stay
-		Rooms    int       `json:"rooms"` // rooms of this type the hotel has
-		Lines    []lineOut `json:"lines"`
-		Monthly  *monthly  `json:"monthly,omitempty"` // a long stay is billed by the month
+		Total    int64              `json:"total"`
+		Currency string             `json:"currency"`
+		SoldOut  bool               `json:"soldOut"`
+		Free     int                `json:"free"`  // rooms of this type free on every night of the stay
+		Rooms    int                `json:"rooms"` // rooms of this type the hotel has
+		Lines    []lineOut          `json:"lines"`
+		Monthly  *monthly           `json:"monthly,omitempty"` // a long stay is billed by the month
+		Offers   []meals.GuestOffer `json:"offers,omitempty"`
 	}{Lines: []lineOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		if len(in.Rooms) > 0 && validDay(in.Rooms[0].From) && validDay(in.Rooms[0].To) {
@@ -554,6 +589,11 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		} else if m := out.Monthly; m != nil {
 			out.Total, out.Lines, m.Reference = m.StayCost, []lineOut{}, ""
 		}
+		if len(in.Rooms) == 1 && in.Rooms[0].OfferID == nil && out.Monthly == nil && sellerName(r.Context(), tx, prop, in.Seller) == "" {
+			if out.Offers, err = offersBeside(r.Context(), tx, prop, in.Rooms[0], due, h.Clock()); err != nil {
+				return err
+			}
+		}
 		return errRollback
 	})
 	if errors.Is(err, booking.ErrSoldOut) {
@@ -565,6 +605,15 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+func offersBeside(ctx context.Context, tx pgx.Tx, prop uuid.UUID, rm booking.RoomRequest, due int64, now time.Time) ([]meals.GuestOffer, error) {
+	from, e1 := time.Parse(time.DateOnly, rm.From)
+	to, e2 := time.Parse(time.DateOnly, rm.To)
+	if e1 != nil || e2 != nil {
+		return nil, nil
+	}
+	return meals.GuestOffers(ctx, tx, rm.RatePlanID, meals.OfferStay{Property: prop, RoomType: rm.RoomTypeID, From: from, To: to, Adults: rm.Adults, Children: rm.Children}, due, now)
 }
 
 type madeOut struct {
@@ -589,6 +638,10 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	if !slices.Contains(kinds, in.PaymentKind) || !childAges(&in) || !sane(in) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check your name, email and the dates, then try again.")
+		return
+	}
+	if len(in.Diet) > 0 && (!in.Consent || in.Rooms[0].OfferID == nil) {
+		httpx.Error(w, http.StatusBadRequest, "consent_needed", "Tick the consent line to send allergy answers.")
 		return
 	}
 	now := h.Clock()
@@ -722,7 +775,7 @@ func sane(in bookIn) bool {
 	if len(in.Key) > 64 || len(in.Promo) > 20 || !extrasOK(in) {
 		return false
 	}
-	if len(in.Rooms) < 1 || len(in.Rooms) > 4 {
+	if len(in.Rooms) < 1 || len(in.Rooms) > 4 || len(in.Diet) > 40 || slices.ContainsFunc(in.Rooms, func(r booking.RoomRequest) bool { return len(r.Picks) > 100 }) {
 		return false
 	}
 	for _, r := range in.Rooms {
