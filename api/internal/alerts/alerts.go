@@ -89,7 +89,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	}
 	var failures []error
 	for _, p := range pairs {
-		if err := db.WithOrg(ctx, pool, p.org, func(tx pgx.Tx) error { return RunProperty(ctx, tx, p.org, p.property, now) }); err != nil {
+		if err := runProperty(ctx, pool, p.org, p.property, now); err != nil {
 			failures = append(failures, fmt.Errorf("property %s: %w", p.property, err))
 		}
 	}
@@ -135,85 +135,75 @@ func settings(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, c check) (en
 	return
 }
 
-// RunProperty runs the checks for one property inside the caller's transaction (db.WithOrg for orgID).
-func RunProperty(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, now time.Time) error {
-	today, currency, err := booking.HotelToday(ctx, tx, orgID, propertyID, now)
-	if err != nil {
+// runProperty runs the checks for one property. Each step has its own transaction, because one long one keeps
+// nights, bills and the audit chain locked together and deadlocks with the front desk.
+func runProperty(ctx context.Context, pool *pgxpool.Pool, orgID, propertyID uuid.UUID, now time.Time) error {
+	inTx := func(fn func(pgx.Tx) error) error { return db.WithOrg(ctx, pool, orgID, fn) }
+	base := scope{orgID: orgID, propertyID: propertyID, now: now, loc: time.UTC}
+	var typeIDs []uuid.UUID
+	if err := inTx(func(tx pgx.Tx) (err error) {
+		if base.today, base.currency, err = booking.HotelToday(ctx, tx, orgID, propertyID, now); err != nil {
+			return err
+		}
+		var zone string
+		if err := tx.QueryRow(ctx, `select time_zone from property where id = $1`, propertyID).Scan(&zone); err != nil {
+			return err
+		}
+		if loc, lerr := time.LoadLocation(zone); lerr == nil {
+			base.loc = loc
+		}
+		types, err := tx.Query(ctx, `select id from room_type where property_id = $1`, propertyID)
+		if err != nil {
+			return err
+		}
+		if typeIDs, err = pgx.CollectRows(types, pgx.RowTo[uuid.UUID]); err != nil {
+			return err
+		}
+		// Snoozed alerts come back once their time is up and the problem is still there.
+		_, err = tx.Exec(ctx, `update alert set status = 'open', snoozed_until = null where property_id = $1 and status = 'snoozed' and snoozed_until <= $2`, propertyID, now)
+		return err
+	}); err != nil {
 		return err
 	}
-	var zone string
-	if err := tx.QueryRow(ctx, `select time_zone from property where id = $1`, propertyID).Scan(&zone); err != nil {
-		return err
-	}
-	loc, lerr := time.LoadLocation(zone)
-	if lerr != nil {
-		loc = time.UTC
-	}
-	local := now.In(loc)
-	base := scope{orgID: orgID, propertyID: propertyID, now: now, loc: loc, today: today, hour: float64(local.Hour()) + float64(local.Minute())/60, currency: currency}
+	local := now.In(base.loc)
+	base.hour = float64(local.Hour()) + float64(local.Minute())/60
 
 	// Inventory is kept rooms.InventoryDays ahead of today. Without this, nights past the last room added would read as sold out.
-	types, err := tx.Query(ctx, `select id from room_type where property_id = $1`, propertyID)
-	if err != nil {
-		return err
-	}
-	var typeIDs []uuid.UUID
-	for types.Next() {
-		var id uuid.UUID
-		if err := types.Scan(&id); err != nil {
-			types.Close()
-			return err
-		}
-		typeIDs = append(typeIDs, id)
-	}
-	types.Close()
-	if err := types.Err(); err != nil {
-		return err
-	}
 	for _, id := range typeIDs {
-		if err := rooms.EnsureInventory(ctx, tx, orgID, id, today); err != nil {
+		if err := inTx(func(tx pgx.Tx) error { return rooms.EnsureInventory(ctx, tx, orgID, id, base.today) }); err != nil {
 			return err
 		}
 	}
 
-	// Snoozed alerts come back once their time is up and the problem is still there.
-	if _, err := tx.Exec(ctx, `update alert set status = 'open', snoozed_until = null where property_id = $1 and status = 'snoozed' and snoozed_until <= $2`, propertyID, now); err != nil {
-		return err
-	}
 	var failed []error
 	for _, c := range registry {
-		enabled, th, err := settings(ctx, tx, propertyID, c)
-		if err != nil {
-			return err
-		}
-		if !enabled {
-			continue // turning a check off already closed its alerts
-		}
-		sc := base
-		sc.th = th
-		// One broken check must not undo the others, so each runs behind its own savepoint.
-		if _, err := tx.Exec(ctx, `savepoint chk`); err != nil {
-			return err
-		}
-		found, err := c.find(ctx, tx, sc)
-		if err == nil {
-			err = reconcile(ctx, tx, sc, c, found)
-		}
-		if err != nil {
-			failed = append(failed, fmt.Errorf("%s: %w", c.kind, err))
-			if _, rerr := tx.Exec(ctx, `rollback to savepoint chk`); rerr != nil {
-				return rerr
+		if err := inTx(func(tx pgx.Tx) error {
+			enabled, th, err := settings(ctx, tx, propertyID, c)
+			if err != nil || !enabled { // turning a check off already closed its alerts
+				return err
 			}
+			sc := base
+			sc.th = th
+			found, err := c.find(ctx, tx, sc)
+			if err != nil {
+				return err
+			}
+			return reconcile(ctx, tx, sc, c, found)
+		}); err != nil {
+			failed = append(failed, fmt.Errorf("%s: %w", c.kind, err))
 		}
-		if _, err := tx.Exec(ctx, `release savepoint chk`); err != nil {
+	}
+	if len(failed) > 0 {
+		return errors.Join(failed...)
+	}
+	return inTx(func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `insert into alert_run (property_id, organization_id, ran_at) values ($1, $2, $3) on conflict (property_id) do update set ran_at = excluded.ran_at`, propertyID, orgID, now); err != nil {
 			return err
 		}
-	}
-	_, err = tx.Exec(ctx, `insert into alert_run (property_id, organization_id, ran_at) values ($1, $2, $3) on conflict (property_id) do update set ran_at = excluded.ran_at`, propertyID, orgID, now)
-	if err != nil {
+		// A new mapping, a switched-on connection or a yield rule marks nothing, so the channels get them from this mark.
+		_, err := tx.Exec(ctx, `select mark_channel_dirty(organization_id, property_id) from channel_connection where property_id = $1 and enabled`, propertyID)
 		return err
-	}
-	return errors.Join(failed...)
+	})
 }
 
 // reconcile makes the open alerts of one check match what it found now.

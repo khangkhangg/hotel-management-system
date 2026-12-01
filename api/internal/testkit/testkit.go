@@ -47,6 +47,34 @@ func Must(t *testing.T, err error) {
 	}
 }
 
+// Beside takes the first locks in org A, lets other run until it ends or waits on a lock, then takes the rest.
+func (w *World) Beside(other func() error, first, rest func(pgx.Tx) error) {
+	w.T.Helper()
+	done := make(chan error, 1)
+	err := db.WithOrg(Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		if err := first(tx); err != nil {
+			return err
+		}
+		go func() { done <- other() }()
+		for deadline := time.Now().Add(10 * time.Second); len(done) == 0 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			var waiting bool
+			if err := w.Pool.QueryRow(Ctx, `select exists (select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock')`).Scan(&waiting); err != nil {
+				return err
+			}
+			if waiting {
+				break
+			}
+		}
+		return rest(tx)
+	})
+	if err != nil {
+		w.T.Errorf("holder of the first locks: %v", err)
+	}
+	if err := <-done; err != nil {
+		w.T.Errorf("run beside it: %v", err)
+	}
+}
+
 // New starts a server with the given routes. The clock is fixed at noon UTC on 2026-11-23 until moved with Advance.
 func New(t *testing.T, mounts ...httpx.Mount) *World {
 	t.Helper()

@@ -967,31 +967,37 @@ func ExpireHolds(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int, e
 	n := 0
 	var failed []error
 	for _, s := range all {
+		var due []uuid.UUID
 		err := db.WithOrg(ctx, pool, s.org, func(tx pgx.Tx) error {
-			rows, err := tx.Query(ctx, `select id from reservation where property_id = $1 and status = 'pending' and hold_until <= $2 order by hold_until for update`, s.prop, now)
+			rows, err := tx.Query(ctx, `select id from reservation where property_id = $1 and status = 'pending' and hold_until <= $2 order by hold_until`, s.prop, now)
 			if err != nil {
 				return err
 			}
-			var due []uuid.UUID
-			for rows.Next() {
-				var id uuid.UUID
-				if err := rows.Scan(&id); err != nil {
-					rows.Close()
-					return err
-				}
-				due = append(due, id)
-			}
-			rows.Close()
-			for _, id := range due {
-				if err := booking.Cancel(ctx, tx, s.org, s.prop, id, now); err != nil {
-					return err
-				}
-				n++
-			}
-			return rows.Err()
+			due, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			return err
 		})
 		if err != nil {
 			failed = append(failed, err) // one property's trouble must not keep the others' rooms held
+		}
+		// One transaction per booking: a long one keeps the audit lock while it waits for the next booking's nights.
+		for _, id := range due {
+			released := false
+			if err := db.WithOrg(ctx, pool, s.org, func(tx pgx.Tx) error {
+				// Checked again under the row lock: the guest may have paid since the list was read.
+				var one int
+				err := tx.QueryRow(ctx, `select 1 from reservation where id = $1 and status = 'pending' and hold_until <= $2 for update`, id, now).Scan(&one)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return nil
+				} else if err != nil {
+					return err
+				}
+				released = true
+				return booking.Cancel(ctx, tx, s.org, s.prop, id, now)
+			}); err != nil {
+				failed = append(failed, err)
+			} else if released {
+				n++
+			}
 		}
 	}
 	return n, errors.Join(failed...)

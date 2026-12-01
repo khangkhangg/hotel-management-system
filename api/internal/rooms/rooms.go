@@ -130,7 +130,8 @@ func EnsureInventory(ctx context.Context, tx pgx.Tx, orgID, roomTypeID uuid.UUID
 		return err
 	}
 	_, err := tx.Exec(ctx,
-		`update inventory set total = (select count(*) from room where room_type_id = $1 and status <> 'out_of_order')
-		 where room_type_id = $1 and date >= $2`, roomTypeID, today)
+		// Only changed rows: a rewrite locks every night and marks the channels, which deadlocks with bookings.
+		`with n as (select count(*) as rooms from room where room_type_id = $1 and status <> 'out_of_order')
+		 update inventory set total = n.rooms from n where room_type_id = $1 and date >= $2 and total <> n.rooms`, roomTypeID, today)
 	return err
 }
