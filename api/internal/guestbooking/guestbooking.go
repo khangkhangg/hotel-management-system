@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	netmail "net/mail"
@@ -1069,6 +1070,9 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-t.C:
 			_, _ = ExpireHolds(ctx, pool, time.Now())
 			_, _ = ReleaseGroupHolds(ctx, pool, time.Now())
+			if err := DropPhotos(ctx, pool, time.Now()); err != nil {
+				log.Printf("drop ID photos: %v", err)
+			}
 		}
 	}
 }

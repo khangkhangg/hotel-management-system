@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
@@ -23,17 +24,23 @@ import (
 	"hotelpms/api/internal/ids"
 )
 
-const maxPhoto = 2 << 20
-
-var (
-	errNoStay   = errors.New("guestbooking: no stay to register")
-	errVerified = errors.New("guestbooking: the desk already checked this registration")
-	photoTypes  = map[string]string{"image/png": "\x89PNG\r\n\x1a\n", "image/jpeg": "\xff\xd8\xff"}
+const (
+	maxPhoto  = 2 << 20
+	maxPeople = 20 // the most people one guest link can add to a booking
 )
 
-// registration is the stay registration record of a foreign guest: what the local police registration asks for.
+var (
+	errNoStay    = errors.New("guestbooking: no stay to register")
+	errVerified  = errors.New("guestbooking: the desk already checked this registration")
+	errDuplicate = errors.New("guestbooking: another person has this document number")
+	errTooMany   = errors.New("guestbooking: too many people on this booking")
+	photoTypes   = map[string]string{"image/png": "\x89PNG\r\n\x1a\n", "image/jpeg": "\xff\xd8\xff"}
+)
+
+// registration is the stay registration record of one guest: what the local police registration asks for.
 // The room and the dates come from the stay, never from the request.
 type registration struct {
+	ID             string `json:"id,omitempty"` // the desk sends it to correct one person
 	FullName       string `json:"fullName"`
 	DateOfBirth    string `json:"dateOfBirth"`
 	Sex            string `json:"sex"`
@@ -88,9 +95,13 @@ func (h *handler) mountRegistration(mux *http.ServeMux) {
 		return httpx.Wrap(access.Require(h.Deps, access.ReservationsEdit)(f))
 	}
 	mux.HandleFunc("/api/reservations/{id}/registration", httpx.Methods(map[string]http.HandlerFunc{
-		http.MethodGet: desk(h.registrationOf), http.MethodPut: desk(h.deskRegisters),
+		http.MethodGet: desk(h.registrationOf), http.MethodPut: desk(h.deskRegisters), http.MethodDelete: desk(h.deskRemoves),
 	}))
 	mux.HandleFunc("/api/registration/form", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: desk(h.registrationForm)}))
+	mux.HandleFunc("/api/registration/settings", httpx.Methods(map[string]http.HandlerFunc{
+		http.MethodGet: desk(h.getPhotoDays),
+		http.MethodPut: httpx.Wrap(access.Require(h.Deps, access.PaymentsConfigure)(http.HandlerFunc(h.putPhotoDays))), // owner only, like the other hotel choices
+	}))
 	mux.HandleFunc("/api/registrations/export", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: desk(h.exportRegistrations)}))
 	mux.HandleFunc("/api/manage/{token}/registration", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet: h.withToken(h.guestStatus), http.MethodPut: h.withToken(h.guestRegisters),
@@ -110,7 +121,7 @@ func readRegistration(w http.ResponseWriter, r *http.Request) (in registration, 
 	return in, nil, "", false
 }
 
-// save writes the record for the stay. A record the desk has verified is not changed by the guest.
+// save writes the record of one person of the stay. A record the desk has verified is not changed by the guest.
 func save(ctx context.Context, tx pgx.Tx, org, prop, res uuid.UUID, in registration, photo []byte, kind, status string, by *uuid.UUID, now time.Time) error {
 	if f, err := missingField(ctx, tx, prop, in); err != nil || f != "" {
 		if err != nil {
@@ -122,19 +133,42 @@ func save(ctx context.Context, tx pgx.Tx, org, prop, res uuid.UUID, in registrat
 	err := tx.QueryRow(ctx, `select coalesce((select string_agg(distinct rm.number, ', ') from reservation_room x join room rm on rm.id = x.room_id where x.reservation_id = r.id and x.active), ''),
 		coalesce((select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id and active), ''),
 		coalesce((select to_char(max(upper(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id and active), '')
-		from reservation r where r.id = $1 and r.property_id = $2`, res, prop).Scan(&room, &from, &to)
+		from reservation r where r.id = $1 and r.property_id = $2 for update`, res, prop).Scan(&room, &from, &to)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && from == "") {
 		return errNoStay
 	}
 	if err != nil {
 		return err
 	}
+	number := strings.TrimSpace(in.DocumentNumber)
+	if in.ID != "" {
+		// The row takes the corrected number first, so the upsert below finds it.
+		tag, err := tx.Exec(ctx, `update stay_registration set document_number = $1 where id::text = $2 and reservation_id = $3 and property_id = $4`, number, in.ID, res, prop)
+		var pg *pgconn.PgError
+		switch {
+		case errors.As(err, &pg) && pg.Code == "23505":
+			return errDuplicate
+		case err != nil:
+			return err
+		case tag.RowsAffected() == 0:
+			return errNoStay
+		}
+	}
+	if status == "received" {
+		var others int
+		if err := tx.QueryRow(ctx, `select count(*) from stay_registration where reservation_id = $1 and upper(document_number) <> upper($2)`, res, number).Scan(&others); err != nil {
+			return err
+		}
+		if others >= maxPeople {
+			return errTooMany
+		}
+	}
 	tag, err := tx.Exec(ctx, `insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality,
 		document_type, document_number, document_expiry, visa_type, visa_expiry, entry_date, port_of_entry, purpose_of_stay, room, arrival_date, departure_date,
 		arrival_time, requests, signed_name, document_photo, document_photo_type, status, created_by, created_at, updated_at)
 		values ($1, $2, $3, $4, $5, $6::date, $7, $8, $9, $10, nullif($11, '')::date, $12, nullif($13, '')::date, nullif($14, '')::date, $15, $16, $17, $18::date, $19::date,
 		$20, $21, $22, $23, $24, $25, $26, $27, $27)
-		on conflict (property_id, reservation_id) do update set full_name = excluded.full_name, date_of_birth = excluded.date_of_birth, sex = excluded.sex,
+		on conflict (property_id, reservation_id, upper(document_number)) do update set full_name = excluded.full_name, date_of_birth = excluded.date_of_birth, sex = excluded.sex,
 		nationality = excluded.nationality, document_type = excluded.document_type, document_number = excluded.document_number, document_expiry = excluded.document_expiry,
 		visa_type = excluded.visa_type, visa_expiry = excluded.visa_expiry, entry_date = excluded.entry_date, port_of_entry = excluded.port_of_entry,
 		purpose_of_stay = excluded.purpose_of_stay, room = excluded.room, arrival_date = excluded.arrival_date, departure_date = excluded.departure_date,
@@ -143,7 +177,7 @@ func save(ctx context.Context, tx pgx.Tx, org, prop, res uuid.UUID, in registrat
 		document_photo_type = case when excluded.document_photo is null then stay_registration.document_photo_type else excluded.document_photo_type end,
 		status = excluded.status, updated_at = excluded.updated_at
 		where stay_registration.status = 'received' or excluded.status = 'verified'`,
-		ids.New(), org, prop, res, strings.TrimSpace(in.FullName), in.DateOfBirth, in.Sex, strings.TrimSpace(in.Nationality), in.DocumentType, strings.TrimSpace(in.DocumentNumber),
+		ids.New(), org, prop, res, strings.TrimSpace(in.FullName), in.DateOfBirth, in.Sex, strings.TrimSpace(in.Nationality), in.DocumentType, number,
 		in.DocumentExpiry, in.VisaType, in.VisaExpiry, in.EntryDate, in.PortOfEntry, in.PurposeOfStay, room, from, to,
 		in.ArrivalTime, in.Requests, in.SignedName, photo, kind, status, by, now)
 	if err == nil && tag.RowsAffected() == 0 {
@@ -173,6 +207,8 @@ func (h *handler) deskRegisters(w http.ResponseWriter, r *http.Request) {
 	})
 	if errors.Is(err, errNoStay) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+	} else if errors.Is(err, errDuplicate) {
+		httpx.Error(w, http.StatusConflict, "duplicate", "Another person on this booking has this document number.")
 	} else if errors.As(err, new(errMissing)) {
 		httpx.Error(w, http.StatusBadRequest, "missing_field", "Fill in the fields marked required.")
 	} else if err != nil {
@@ -187,7 +223,7 @@ func (h *handler) registrationOf(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var out struct {
+	type person struct {
 		registration
 		Room          string  `json:"room"`
 		ArrivalDate   string  `json:"arrivalDate"`
@@ -195,43 +231,85 @@ func (h *handler) registrationOf(w http.ResponseWriter, r *http.Request) {
 		Status        string  `json:"status"`
 		CreatedBy     *string `json:"createdBy,omitempty"`
 	}
-	var photo []byte
-	var kind string
+	people := []person{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select full_name, to_char(date_of_birth, 'YYYY-MM-DD'), sex, nationality, document_type, document_number,
+		rows, err := tx.Query(r.Context(), `select id::text, full_name, to_char(date_of_birth, 'YYYY-MM-DD'), sex, nationality, document_type, document_number,
 			coalesce(to_char(document_expiry, 'YYYY-MM-DD'), ''), visa_type, coalesce(to_char(visa_expiry, 'YYYY-MM-DD'), ''), coalesce(to_char(entry_date, 'YYYY-MM-DD'), ''),
 			port_of_entry, purpose_of_stay, arrival_time, requests, signed_name, room, to_char(arrival_date, 'YYYY-MM-DD'), to_char(departure_date, 'YYYY-MM-DD'),
 			status, created_by::text, document_photo, document_photo_type
-			from stay_registration where reservation_id::text = $1 and property_id = $2`, r.PathValue("id"), a.PropertyID).
-			Scan(&out.FullName, &out.DateOfBirth, &out.Sex, &out.Nationality, &out.DocumentType, &out.DocumentNumber, &out.DocumentExpiry, &out.VisaType, &out.VisaExpiry,
-				&out.EntryDate, &out.PortOfEntry, &out.PurposeOfStay, &out.ArrivalTime, &out.Requests, &out.SignedName, &out.Room, &out.ArrivalDate, &out.DepartureDate,
-				&out.Status, &out.CreatedBy, &photo, &kind)
+			from stay_registration where reservation_id::text = $1 and property_id = $2 order by created_at, id`, r.PathValue("id"), a.PropertyID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var p person
+			var photo []byte
+			var kind string
+			if err := rows.Scan(&p.ID, &p.FullName, &p.DateOfBirth, &p.Sex, &p.Nationality, &p.DocumentType, &p.DocumentNumber, &p.DocumentExpiry, &p.VisaType, &p.VisaExpiry,
+				&p.EntryDate, &p.PortOfEntry, &p.PurposeOfStay, &p.ArrivalTime, &p.Requests, &p.SignedName, &p.Room, &p.ArrivalDate, &p.DepartureDate,
+				&p.Status, &p.CreatedBy, &photo, &kind); err != nil {
+				return err
+			}
+			if photo != nil {
+				p.DocumentPhoto = "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(photo)
+			}
+			people = append(people, p)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		httpx.InternalError(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"people": people})
+}
+
+func (h *handler) deskRemoves(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var name string
+		if err := tx.QueryRow(r.Context(), `delete from stay_registration where id::text = $1 and reservation_id = $2 and property_id = $3 returning full_name`,
+			r.URL.Query().Get("person"), id, a.PropertyID).Scan(&name); err != nil {
+			return err
+		}
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "registration.removed", TargetType: "reservation", TargetID: id, TargetLabel: name})
 	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case err != nil:
-		httpx.Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
+		httpx.InternalError(w, err)
 	default:
-		if photo != nil {
-			out.DocumentPhoto = "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(photo)
-		}
-		httpx.JSON(w, http.StatusOK, out)
+		w.WriteHeader(http.StatusNoContent)
 	}
 }
 
-// guestStatus tells the guest only whether a registration exists, so a forwarded link never shows a passport.
+// guestStatus gives the guest only a status and a count, so a forwarded link never shows a passport.
 func (h *handler) guestStatus(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
 	var status string
-	err := tx.QueryRow(r.Context(), `select status from stay_registration where reservation_id = $1`, a.res).Scan(&status)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	var people int
+	if err := tx.QueryRow(r.Context(), `select case when count(*) = 0 then '' when bool_and(status = 'verified') then 'verified' else 'received' end, count(*)
+		from stay_registration where reservation_id = $1`, a.res).Scan(&status, &people); err != nil {
 		return err
 	}
 	form, err := hotelForm(r.Context(), tx, a.prop)
 	if err != nil {
 		return err
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"status": status, "form": form})
+	days, err := photoDays(r.Context(), tx, a.prop)
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"status": status, "people": people, "photoDays": days, "form": form})
 	return nil
 }
 
@@ -240,12 +318,19 @@ func (h *handler) guestRegisters(w http.ResponseWriter, r *http.Request, tx pgx.
 	if !ok {
 		return errRollbackPreview
 	}
+	if in.ID != "" {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "The request could not be read.")
+		return errRollbackPreview
+	}
 	switch err := save(r.Context(), tx, a.org, a.prop, a.res, in, photo, kind, "received", nil, h.Clock()); {
 	case errors.As(err, new(errMissing)):
 		httpx.Error(w, http.StatusBadRequest, "missing_field", "Fill in the fields marked required.")
 		return errRollbackPreview
 	case errors.Is(err, errVerified):
 		httpx.Error(w, http.StatusConflict, "already_verified", "The hotel has already checked this registration. Tell the front desk if something changed.")
+		return errRollbackPreview
+	case errors.Is(err, errTooMany):
+		httpx.Error(w, http.StatusConflict, "too_many", "This booking has the most people the link can add. Tell the front desk.")
 		return errRollbackPreview
 	case err != nil:
 		return err

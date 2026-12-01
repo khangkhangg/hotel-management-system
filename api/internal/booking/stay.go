@@ -241,6 +241,9 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, h
 			return false, rentTo, err
 		}
 	}
+	if _, err := tx.Exec(ctx, `update reservation set checked_out_at = $2 where id = $1`, id, now); err != nil {
+		return false, rentTo, err
+	}
 	return longEarly, rentTo, setStatus(ctx, tx, orgID, id, code, "reservation.checked_out", status, "checked_out")
 }
 

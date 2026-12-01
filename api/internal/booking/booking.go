@@ -351,6 +351,9 @@ func Cancel(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 	if _, err := tx.Exec(ctx, `update reservation set status = 'cancelled', cancelled_at = $2 where id = $1`, id, now); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `update stay_registration set document_photo = null, document_photo_type = '' where reservation_id = $1`, id); err != nil {
+		return err
+	}
 	if err := promo.Return(ctx, tx, id, now); err != nil {
 		return err
 	}

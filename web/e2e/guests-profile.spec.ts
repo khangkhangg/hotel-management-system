@@ -94,3 +94,18 @@ test('the desk saves care needs and consent, and the panel shows the registratio
 	await expect(panel.getByLabel('Care needs')).toHaveValue('Feather-free pillows');
 	await expect(panel.getByRole('switch', { name: 'Marketing messages' })).toHaveAttribute('aria-checked', 'true');
 });
+
+test('the owner sets how many days ID photos are kept', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	await page.goto('/guests');
+	await page.getByRole('button', { name: 'Guest data' }).click();
+	const days = page.getByLabel('Days to keep ID photos after check-out');
+	await expect(days).toHaveValue('30');
+	await days.fill('');
+	await page.getByRole('button', { name: 'Save days' }).click();
+	await expect(page.getByRole('alert')).toContainText('0 to 365');
+	await days.fill('30');
+	await page.getByRole('button', { name: 'Save days' }).click();
+	await expect(page.getByText('Days saved')).toBeVisible();
+});
+

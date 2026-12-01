@@ -105,7 +105,7 @@ func roomJobs(ctx context.Context, tx pgx.Tx, property uuid.UUID, l *loaded) ([]
 		join housekeeping_task t on t.room_id = rm.id and t.date = $2::date and t.status <> 'done' and t.kind <> 'meter_read'
 		left join stay_registration sr on sr.reservation_id = rv.id
 		where rm.property_id = $1 and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2::date
-		order by rm.id`, property, l.today)
+		order by rm.id, nullif(sr.arrival_time, '')`, property, l.today)
 	if err != nil {
 		return nil, err
 	}

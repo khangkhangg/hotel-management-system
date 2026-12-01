@@ -1,6 +1,10 @@
 <script lang="ts">
-	import { api, ApiError, errorText } from '#lib/api.ts';
+	import { untrack } from 'svelte';
+	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -11,22 +15,43 @@
 	type Props = { id: string; guestName: string; onsaved: () => void };
 	let { id, guestName, onsaved }: Props = $props();
 
+	type Person = Registration & { id: string; status: string };
+
 	let value = $state<Registration>(emptyRegistration());
-	let status = $state('');
+	let people = $state<Person[]>([]);
+	let selected = $state(''); // an empty id is a new person
 	let message = $state('');
+	let removing = $state(false);
 	let form = $state<RegistrationForm>(genericForm);
+	const person = $derived(people.find((p) => p.id === selected));
+	const status = $derived(person?.status ?? '');
 
 	$effect(() => {
 		api.get<RegistrationForm>('/api/registration/form').then((f) => (form = f), () => {});
 	});
 
+	function pick(next: string) {
+		selected = next;
+		message = '';
+		const p = people.find((x) => x.id === next);
+		// The booker's name only helps with the first person.
+		value = p ? { ...emptyRegistration(), ...p } : emptyRegistration(people.length ? '' : guestName);
+	}
+
+	async function load(of: string, number = '') {
+		const r = await api.get<{ people: Person[] }>(`/api/reservations/${of}/registration`);
+		if (of !== id) return;
+		people = r.people;
+		pick((people.find((p) => p.documentNumber.toUpperCase() === number.trim().toUpperCase()) ?? people[0])?.id ?? '');
+	}
+
 	$effect(() => {
-		value = emptyRegistration(guestName);
-		status = '';
-		api.get<Registration & { status: string }>(`/api/reservations/${id}/registration`).then(
-			(r) => { value = { ...emptyRegistration(), ...r }; status = r.status; },
-			(e) => { if (!(e instanceof ApiError && e.status === 404)) message = errorText(e); }
-		);
+		const of = id;
+		untrack(() => {
+			people = [];
+			pick('');
+			load(of).catch((e) => (message = errorText(e)));
+		});
 	});
 
 	async function save(event: SubmitEvent) {
@@ -34,9 +59,19 @@
 		message = '';
 		if (missingField(value, form)) { message = t(form.country ? 'reg.missingMarked' : 'registration.missing'); return; }
 		try {
-			await api.put(`/api/reservations/${id}/registration`, registrationBody(value));
-			status = 'verified';
+			await api.put(`/api/reservations/${id}/registration`, { ...registrationBody(value), ...(selected && { id: selected }) });
+			await load(id, value.documentNumber);
 			toasts.show(t('registration.saved'));
+			onsaved();
+		} catch (e) { message = errorText(e); }
+	}
+
+	async function remove() {
+		removing = false;
+		try {
+			await api.delete(`/api/reservations/${id}/registration?person=${selected}`);
+			await load(id);
+			toasts.show(t('registration.removed'));
 			onsaved();
 		} catch (e) { message = errorText(e); }
 	}
@@ -46,11 +81,23 @@
 	<p class="status">
 		<StatusBadge tone={status === 'verified' ? 'success' : status ? 'warning' : 'neutral'}>{status ? t(`registration.status.${status}`) : t('registration.status.none')}</StatusBadge>
 	</p>
+	{#if people.length}
+		<Select label={t('registration.person')} options={[...people.map((p) => ({ id: p.id, label: p.fullName })), { id: '', label: t('registration.addPerson') }]} value={selected} onchange={pick} />
+	{/if}
 	<form id="registration-form" onsubmit={save}>
 		<RegistrationFields bind:value {form} {t} onerror={(m) => (message = m)} />
 	</form>
 	{#if message}<p class="error" role="alert">{message}</p>{/if}
+	{#if person}<div><Button variant="quiet" onclick={() => (removing = true)}>{t('registration.remove')}</Button></div>{/if}
 </PanelSection>
+
+<Dialog title={t('registration.removeTitle', { name: person?.fullName ?? '' })} bind:open={removing}>
+	<p>{t('registration.removeBody')}</p>
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (removing = false)}>{t('common.cancel')}</Button>
+		<Button onclick={remove}>{t('registration.remove')}</Button>
+	{/snippet}
+</Dialog>
 
 <style>
 	p { margin: 0; }

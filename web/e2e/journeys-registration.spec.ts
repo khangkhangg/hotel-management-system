@@ -36,7 +36,20 @@ test('F15: the desk registers a foreign guest from the Today row in 3 actions', 
 		await expectWithin(page, 3, 'F15');
 		await expectCleanScreen(page, 'F15');
 
-		const saved = (await api<{ documentNumber: string; status: string; room: string }>(page, 'GET', `/api/reservations/${id}/registration`)).body;
+		// The desk adds a second person and removes that record again.
+		await panel.getByLabel('Person', { exact: true }).selectOption({ label: 'Add another person' });
+		await panel.getByLabel('Full name *', { exact: true }).or(panel.getByLabel('Full name', { exact: true })).fill('Ben Meyer');
+		await panel.getByLabel('Date of birth').fill('1992-05-03');
+		await panel.getByLabel('Sex').selectOption('male');
+		await panel.getByLabel('Nationality').fill('German');
+		await panel.getByLabel('Document number').fill('D22');
+		await panel.getByRole('button', { name: 'Save registration' }).click();
+		await expect(panel.getByLabel('Person', { exact: true }).locator('option:checked')).toHaveText('Ben Meyer');
+		await panel.getByRole('button', { name: 'Remove this person' }).click();
+		await page.getByRole('dialog', { name: 'Remove Ben Meyer?' }).getByRole('button', { name: 'Remove this person' }).click();
+		await expect(panel.getByLabel('Person', { exact: true }).locator('option', { hasText: 'Ben Meyer' })).toHaveCount(0);
+
+		const saved = (await api<{ people: { documentNumber: string; status: string; room: string }[] }>(page, 'GET', `/api/reservations/${id}/registration`)).body.people[0];
 		expect(saved).toMatchObject({ documentNumber: 'C01X00T47', status: 'verified' });
 		expect(saved.room).not.toBe('');
 		const today = await hotelToday(page);
@@ -90,14 +103,26 @@ test.describe('G3', () => {
 		await page.getByLabel('Type your full name to sign').fill(name);
 		await page.getByRole('button', { name: 'Send registration' }).click();
 		await expect(page.getByText('We have your registration')).toBeVisible();
+		await expect(page.getByText('People registered: 1')).toBeVisible();
+		await expect(page.getByText('after check-out: 30')).toBeVisible();
 		await expectWithin(page, 5, 'G3');
 		await expectCleanScreen(page, 'G3');
+
+		// A second guest of the same booking gets an own record.
+		await page.getByRole('button', { name: 'Add another person' }).click();
+		await page.getByLabel('Full name *', { exact: true }).fill('Ben Meyer');
+		await page.getByLabel('Date of birth').fill('1992-05-03');
+		await page.getByLabel('Sex').selectOption('male');
+		await page.getByLabel('Nationality').fill('German');
+		await page.getByLabel('Document number').fill('D22');
+		await page.getByRole('button', { name: 'Send registration' }).click();
+		await expect(page.getByText('People registered: 2')).toBeVisible();
 
 		// The desk sees it as received, ready to check.
 		const desk = await personPage(browser, baseURL, 'lan@hotel.com', { width: 1280, height: 900 });
 		try {
 			const row = (await api<{ id: string; code: string }[]>(desk.page, 'GET', `/api/reservations?q=${code}`)).body.find((r) => r.code === code);
-			const saved = (await api<{ status: string; arrivalTime: string }>(desk.page, 'GET', `/api/reservations/${row?.id}/registration`)).body;
+			const saved = (await api<{ people: { status: string; arrivalTime: string }[] }>(desk.page, 'GET', `/api/reservations/${row?.id}/registration`)).body.people[0];
 			expect(saved).toMatchObject({ status: 'received', arrivalTime: '15:30' });
 		} finally {
 			await desk.ctx.close();
