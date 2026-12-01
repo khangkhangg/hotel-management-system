@@ -91,6 +91,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		CheckoutCutoff string  `json:"checkoutCutoff"`
 		Blocks         []block `json:"blocks"`
 	}{Rooms: []roomRow{}, Stays: []stay{}, Blocks: []block{}, Holds: []hold{}, StopSells: []stopSell{}}
+	var today time.Time
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(r.Context(), `select to_char(checkout_cutoff, 'HH24:MI') from property where id = $1`, a.PropertyID).Scan(&out.CheckoutCutoff); err != nil {
 			return err
@@ -191,22 +192,23 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 
-		// The desk settles today's arrivals and the guests in the house, so those carry what is still owed.
-		today, _, err := HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
-		if err != nil {
-			return err
-		}
-		for i, s := range out.Stays {
-			if s.Status == "checked_in" || ((s.Status == "confirmed" || s.Status == "pending") && s.From == today.Format(day)) {
-				b, _, err := folio.Balance(r.Context(), tx, a.OrgID, a.PropertyID, s.ReservationID, h.Clock())
-				if err != nil {
-					return err
-				}
-				out.Stays[i].Balance = &b
-			}
-		}
-		return nil
+		today, _, err = HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
+		return err
 	})
+	// The desk settles today's arrivals and the guests in the house, so those carry what is still owed.
+	// One transaction per bill, because two bills locked at once deadlock with the alert checks.
+	for i, s := range out.Stays {
+		if err != nil {
+			break
+		}
+		if s.Status == "checked_in" || ((s.Status == "confirmed" || s.Status == "pending") && s.From == today.Format(day)) {
+			err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+				b, _, err := folio.Balance(r.Context(), tx, a.OrgID, a.PropertyID, s.ReservationID, h.Clock())
+				out.Stays[i].Balance = &b
+				return err
+			})
+		}
+	}
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusOK, out)
 	}

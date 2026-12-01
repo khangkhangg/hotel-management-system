@@ -176,11 +176,6 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, h
 			return false, rentTo, err
 		}
 	}
-	if longEarly && how.Reason != "" {
-		if err := endedEarly(ctx, tx, orgID, id, code, how.Reason); err != nil {
-			return false, rentTo, err
-		}
-	}
 	// The guest keeps at least the first night, so a check-out on the arrival day still pays for it and the stay is never empty.
 	var early int
 	if err := tx.QueryRow(ctx, `select count(*) from reservation_room where reservation_id = $1 and active and upper(stay) > greatest($2::date, lower(stay) + 1)`, id, today).Scan(&early); err != nil {
@@ -239,6 +234,12 @@ func CheckOut(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, h
 	}
 	if err := folio.ChargeLateCheckOut(ctx, tx, orgID, propertyID, id, now); err != nil {
 		return false, rentTo, err
+	}
+	// The audit log is locked after the nights and the bill, in the order bookings and payments take them.
+	if longEarly && how.Reason != "" {
+		if err := endedEarly(ctx, tx, orgID, id, code, how.Reason); err != nil {
+			return false, rentTo, err
+		}
 	}
 	return longEarly, rentTo, setStatus(ctx, tx, orgID, id, code, "reservation.checked_out", status, "checked_out")
 }
