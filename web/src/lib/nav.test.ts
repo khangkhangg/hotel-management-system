@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, type Role } from './nav.ts';
+import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 const more = (role: Role) => moreFor(role).map((i) => i.label);
@@ -270,4 +270,25 @@ test('Money has a Statements tab only for a hotel with a long stay plan', () => 
 	expect(tabsFor('front_desk', '/money/payments').map((x) => x.label)).toEqual(['Payments', 'End of day', 'Invoices']);
 	expect(allowed('front_desk', '/money/statements')).toBe(true);
 	expect(allowed('revenue', '/money/statements')).toBe(false);
+});
+
+describe('setup groups', () => {
+	const grouped = (role: Role) => groupsFor(role, '/setup/channels').map((g) => [g.id, g.tabs.map((t) => t.label)]);
+	test('the Setup screens are grouped by job, each in exactly one group', () => {
+		expect(grouped('owner')).toEqual([
+			['hotel', ['Checklist', 'Hotel rules', 'Staff', 'Activity']],
+			['daily', ['Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay']],
+			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding']],
+			['connections', ['Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']]
+		]);
+		for (const role of roles) expect(groupsFor(role, '/setup').flatMap((g) => g.tabs).length, role).toBe(tabsFor(role, '/setup').length);
+	});
+	test('a role sees only the groups that have a screen it may open', () => {
+		expect(grouped('manager').map(([id]) => id)).toEqual(['hotel', 'daily', 'connections']);
+		expect(grouped('revenue')).toEqual([['connections', ['Channels', 'Sync log', 'Chain plans']]]);
+		expect(grouped('front_desk')).toEqual([]);
+	});
+	test('other screens keep one row of tabs', () => {
+		expect(groupsFor('owner', '/prices/rates')).toEqual([]);
+	});
 });

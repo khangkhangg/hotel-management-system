@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Segmented from './Segmented.svelte';
+	import { t } from '#lib/i18n.ts';
 
 	type Tab = { id: string; label: string; href: string };
-	let { tabs, value, label }: { tabs: Tab[]; value: string; label: string } = $props();
+	type Group = { id: string; tabs: Tab[] };
+	let { tabs, groups = [], value, label }: { tabs: Tab[]; groups?: Group[]; value: string; label: string } = $props();
+	const group = $derived(groups.find((g) => g.tabs.some((x) => x.id === value)));
 
 	let bar: HTMLElement | undefined = $state();
 	// The open tab is brought into view, so on a phone it is never hidden past the edge.
 	$effect(() => {
 		value;
-		bar?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+		if (!groups.length) bar?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 	});
 
 	const open = (id: string) => {
@@ -18,8 +21,19 @@
 	};
 </script>
 
-<nav class="tabbar" bind:this={bar} aria-label={label} style="--tabs: {tabs.length}">
-	<Segmented options={tabs} {value} onchange={open} />
+<nav class="tabbar" class:grouped={groups.length} bind:this={bar} aria-label={label} style="--tabs: {tabs.length}">
+	{#if !groups.length}
+		<Segmented options={tabs} {value} onchange={open} />
+	{:else}
+		{#if groups.length > 1}
+			<Segmented options={groups.map((g) => ({ id: g.id, label: t(`tabs.group.${g.id}`) }))} value={group?.id ?? ''} onchange={(id) => open(groups.find((g) => g.id === id)!.tabs[0].id)} />
+		{/if}
+		<div class="screens">
+			{#each group?.tabs ?? [] as tab (tab.id)}
+				<a href={tab.href} aria-current={tab.id === value ? 'page' : undefined}>{tab.label}</a>
+			{/each}
+		</div>
+	{/if}
 </nav>
 
 <style>
@@ -31,5 +45,37 @@
 	.tabbar :global(.segmented) {
 		min-inline-size: calc(var(--tabs) * 6.5rem);
 		inline-size: 100%;
+	}
+	/* Groups and their screens wrap, so nothing scrolls sideways */
+	.grouped {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.grouped :global(.segmented) {
+		min-inline-size: 0;
+	}
+	.screens {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--gap-group);
+		border-block-end: var(--border-width) solid var(--color-border);
+	}
+	a {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--control-height);
+		border-block-end: var(--border-width-strong) solid transparent;
+		color: var(--color-text-muted);
+		font: var(--font-label);
+		text-decoration: none;
+	}
+	a[aria-current='page'] {
+		border-block-end-color: var(--color-action);
+		color: var(--color-text);
+	}
+	a:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: calc(-1 * var(--border-width-strong));
 	}
 </style>

@@ -37,7 +37,7 @@ test('F38: a word in the box blocks saving and says what to type', async ({ page
 
 test('F38: the float has its own tab beside the other Setup pages', async ({ page }) => {
 	await open(page);
-	await expect(page.getByRole('button', { name: 'Cash float' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('link', { name: 'Cash float' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('F38: a failed load says so and offers Try again', async ({ page }) => {

@@ -6,7 +6,7 @@
 	import { api, ApiError, onUnauthorized, errorText } from '#lib/api.ts';
 	import { drafts, returnTo } from '#lib/draft.ts';
 	import { t } from '#lib/i18n.ts';
-	import { allowed, homeFor, homeName, itemsFor, moreGrouped, moreLabel, roleLabels, rolesFor, screenName, tabAt, tabsFor } from '#lib/nav.ts';
+	import { allowed, homeFor, homeName, itemsFor, moreGrouped, moreLabel, roleLabels, rolesFor, screenName, tabAt, tabsFor, groupsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import BottomBar from '#lib/shell/BottomBar.svelte';
 	import TabBar from '#lib/ui/TabBar.svelte';
@@ -42,6 +42,7 @@
 	const noAccess = $derived({ screen: screenName(path) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
 	const tabset = $derived(role ? tabsFor(role, path, session.longStay) : []);
+	const groups = $derived(role ? groupsFor(role, path) : []);
 	const denied = $derived(ready && role !== null && !allowed(role, path) && path !== '/');
 
 	let loadCode = $state('');
@@ -156,7 +157,7 @@
 							<PageHeader title={t('access.cannotOpen', { screen: noAccess.screen })} note={t('access.openTo', { screen: noAccess.screen, roles: rolesText })} />
 							<p><Button href={homeFor(role)}>{t('access.goHome', { screen: homeName(role) })}</Button></p>
 						{:else}
-							{#if tabset.length}<TabBar tabs={tabset} value={tabAt(path)?.id ?? ''} label={t(`tabs.${path.split('/')[1]}`)} />{/if}
+							{#if tabset.length}<TabBar tabs={tabset} {groups} value={tabAt(path)?.id ?? ''} label={t(`tabs.${path.split('/')[1]}`)} />{/if}
 							{@render children()}
 						{/if}
 					</div>

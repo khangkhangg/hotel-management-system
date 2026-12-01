@@ -115,7 +115,7 @@ Front desk uses a desktop and sometimes an iPad at the desk. Housekeeping uses a
 | Loading | Skeleton rows in the shape of the content. No spinner for lists. |
 | Error | Says what failed and what to do, with a retry button. Never a raw error code alone. |
 | Calendar | Rooms down, days across. Colour shows stay status. Today is marked. A stay can be opened by tap. Drag is a desktop extra, never the only way. |
-| Tabs | For related content of one thing. Not for switching between unrelated screens. |
+| Tabs | For related content of one thing. Not for switching between unrelated screens. Too many for one row (Setup): group by job, with a segmented control for the groups and wrapping links for the screens of one group (changed 2026-12-01: 17 tabs in one row scrolled sideways). |
 
 ## 4. Always follow
 
