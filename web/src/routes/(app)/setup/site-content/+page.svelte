@@ -11,6 +11,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import RoomContent from '#lib/setup/RoomContent.svelte';
 
 	type Photo = { id: string; caption: string; cover?: boolean };
 	type Site = {
@@ -220,6 +221,8 @@
 			<input type="file" accept="image/png,image/jpeg,image/webp" onchange={addPhoto} disabled={busy} />
 		</label>
 	</section>
+
+	<RoomContent {slug} />
 
 	<SidePanel title={t('siteContent.panelTitle', { language: language(locale)?.name ?? locale })} bind:open={textOpen}>
 		<form id="text-form" class="stack" onsubmit={saveTexts}>
