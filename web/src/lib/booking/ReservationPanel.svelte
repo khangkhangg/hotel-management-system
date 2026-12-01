@@ -26,8 +26,10 @@
 	import DepositBlock from './DepositBlock.svelte';
 	import EarlyCheckOut from './EarlyCheckOut.svelte';
 	import MealsBlock from '#lib/meals/MealsBlock.svelte';
+	import LateFeeWaiver from './LateFeeWaiver.svelte';
 	import MeterBlock from './MeterBlock.svelte';
 	import NoticeBlock from './NoticeBlock.svelte';
+	import RecurringCharges from './RecurringCharges.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -459,7 +461,7 @@
 					<tbody>
 						{#each folio.longStay?.periods ?? [] as m (m.id)}
 							<tr>
-								<td>{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })} <StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></td>
+								<td>{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })} <StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
 								<td class="num">{money(m.total)}</td>
 							</tr>
 						{/each}
@@ -477,6 +479,7 @@
 			</PanelSection>
 
 			{#if folio.longStay}
+				{#key version}<RecurringCharges id={res.id} currency={folio.currency} canEnd={canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)} onchange={() => { void load(id!); onchange?.(); }} />{/key}
 				<DepositBlock id={res.id} deposit={folio.longStay.deposit} balance={folio.balance} currency={folio.currency} status={res.status} onchange={() => { void load(id!); onchange?.(); }} />
 			{/if}
 

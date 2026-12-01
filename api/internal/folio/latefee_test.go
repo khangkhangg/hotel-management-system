@@ -151,6 +151,31 @@ func TestAManagerAsksAndTheOwnerWaivesALateFee(t *testing.T) {
 	h.mgr.Do("POST", url, &h.prop, `{"reason":"Again"}`).Want(t, 409, "no_late_fee")
 }
 
+func TestTheOneWhoAskedSeesTheRequestOnTheStayAndCanWithdrawIt(t *testing.T) {
+	h := newLongHotel(t)
+	res, month := h.lateStay()
+	url := "/api/billing-periods/" + month + "/late-fee/waiver"
+	stay := "/api/reservations/" + res + "/folio"
+	h.desk.Do("GET", stay, &h.prop, "").Want(t, 200, `"lateFee":2500`, `"canWaive":false`)
+	h.desk.Do("POST", url, &h.prop, `{"reason":"Bank was closed"}`).Want(t, 201, `"status":"pending"`)
+	id := h.waiting()[0]
+	h.desk.Do("GET", stay, &h.prop, "").Want(t, 200, `"waiverId":"`+id+`"`, `"waiverMine":true`)
+	h.mgr.Do("GET", stay, &h.prop, "").Want(t, 200, `"waiverMine":false`)
+	h.owner.Do("GET", stay, &h.prop, "").Want(t, 200, `"canWaive":true`)
+
+	withdraw := "/api/late-fee-waivers/" + id + "/withdraw"
+	h.mgr.Do("POST", withdraw, &h.prop, `{}`).Want(t, 409, "not_yours")
+	h.w.Member(h.w.OrgB, nil, "owner").Do("POST", withdraw, &h.w.B1, `{}`).Want(t, 404)
+	h.desk.Do("POST", withdraw, &h.prop, `{}`).Want(t, 204)
+	h.desk.Do("POST", withdraw, &h.prop, `{}`).Want(t, 409, "already_decided")
+	h.owner.Do("POST", "/api/late-fee-waivers/"+id+"/approve", &h.prop, `{}`).Want(t, 409, "already_decided")
+	if n := len(h.waiting()); n != 0 {
+		t.Fatalf("waiting after the withdrawal: %d", n)
+	}
+	h.desk.Do("GET", "/api/statements", &h.prop, "").Want(t, 200, `"waiver":""`)
+	h.desk.Do("POST", url, &h.prop, `{"reason":"Asked again"}`).Want(t, 201, `"status":"pending"`)
+}
+
 func TestTheOwnerWaivesAtOnceAndCanKeepAFeeAskedAbout(t *testing.T) {
 	h := newLongHotel(t)
 	res, month := h.lateStay()
@@ -224,6 +249,40 @@ func TestALateCancelOfALongStayCostsWhatTheRulesSay(t *testing.T) {
 			h.cancel(res)
 			if v := h.long(res); v.Total != fee {
 				t.Fatalf("fee %d, want %d: %v", v.Total, fee, v.lines())
+			}
+		})
+	}
+}
+
+func TestStatementsShowWhatACancelledStayStillOwes(t *testing.T) {
+	for name, sent := range map[string]bool{"sent": true, "unsent": false} {
+		t.Run(name, func(t *testing.T) {
+			h := newLongHotel(t)
+			res := h.stay("2026-11-27", "2027-01-26") // inside the 7 free days
+			if sent {
+				h.send(res, 0)
+			}
+			h.cancel(res)
+			var v struct {
+				Rows []struct {
+					FolioID, Guest, Status string
+					Owed                   int64
+					Cancelled              bool
+				}
+			}
+			list := func() {
+				must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/statements", &h.prop, "").Want(t, 200).Body), &v))
+			}
+			list()
+			if len(v.Rows) != 1 || !v.Rows[0].Cancelled || v.Rows[0].Owed != 140000 || v.Rows[0].Status != "open" || v.Rows[0].Guest != "Ana Reyes" {
+				t.Fatalf("rows: %+v", v.Rows)
+			}
+			pay(t, h, v.Rows[0].FolioID, 140000)
+			list()
+			for _, r := range v.Rows {
+				if r.Cancelled || r.Owed != 0 {
+					t.Fatalf("after paying: %+v", v.Rows)
+				}
 			}
 		})
 	}

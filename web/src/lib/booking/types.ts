@@ -56,9 +56,9 @@ export type Reservation = {
 export type FolioLine = { id: string; kind: string; description: string; quantity: number; unitPrice: number; amount: number; periodId?: string };
 export type Refund = { id: string; amount: number; reason: string; status: 'pending' | 'done' | 'rejected' | 'withdrawn' };
 export type Payment = { id: string; method: string; amount: number; note: string; status: string; createdAt: string; refunds: Refund[] };
-export type BillingPeriod = { id: string; seq: number; from: string; to: string; dueOn: string; status: 'upcoming' | 'draft' | 'open' | 'issued'; total: number; owed: number };
+export type BillingPeriod = { id: string; seq: number; from: string; to: string; dueOn: string; status: 'upcoming' | 'draft' | 'open' | 'issued'; total: number; owed: number; lateFee?: number; waiverId?: string | null; waiverMine?: boolean };
 export type Deposit = { due: number; held: number; waiting: number; applied: number; returned: number; back?: number; uses?: string[] };
-export type Folio = { longStay?: { otherTotal: number; otherOwed: number; periods: BillingPeriod[]; agreementNeeded: boolean; agreementOn: string | null; deposit: Deposit };folioId: string; currency: string; lines: FolioLine[]; payments: Payment[]; total: number; paid: number; refunded: number; balance: number };
+export type Folio = { longStay?: { otherTotal: number; otherOwed: number; periods: BillingPeriod[]; canWaive?: boolean; agreementNeeded: boolean; agreementOn: string | null; deposit: Deposit };folioId: string; currency: string; lines: FolioLine[]; payments: Payment[]; total: number; paid: number; refunded: number; balance: number };
 export type ThreadItem = {
 	type: 'note' | 'event';
 	id?: string;

@@ -56,7 +56,7 @@ func ratio(num, den int64) int64 {
 func window(r *http.Request, tx pgx.Tx, property uuid.UUID, from, to time.Time) (p Period, err error) {
 	p.From, p.To = from.Format("2006-01-02"), to.Format("2006-01-02")
 	err = tx.QueryRow(r.Context(), `
-		select (select count(*) from reservation_night n join reservation_room rr on rr.id = n.reservation_room_id join reservation r on r.id = rr.reservation_id
+		select (select count(*) filter (where `+booking.SoldOnce+`) from reservation_night n join reservation_room rr on rr.id = n.reservation_room_id join reservation r on r.id = rr.reservation_id
 		        where r.property_id = $1 and rr.active and r.status not in ('cancelled', 'no_show') and n.date >= $2 and n.date < $3),
 		       (select coalesce(sum(n.price), 0) from reservation_night n join reservation_room rr on rr.id = n.reservation_room_id join reservation r on r.id = rr.reservation_id
 		        where r.property_id = $1 and rr.active and r.status not in ('cancelled', 'no_show') and n.date >= $2 and n.date < $3),
@@ -88,9 +88,9 @@ func (h *handler) weekly(r *http.Request) (out Weekly, status int, err error) {
 			return err
 		}
 		rows, err := tx.Query(r.Context(), `
-			select to_char(g.d, 'YYYY-MM-DD'), count(n.date),
-			       count(n.date) filter (where x.created_at > $2::timestamptz - interval '7 days'),
-			       count(n.date) filter (where x.created_at <= $2::timestamptz - interval '7 days' and x.created_at > $2::timestamptz - interval '14 days')
+			select to_char(g.d, 'YYYY-MM-DD'), count(n.date) filter (where `+booking.SoldOnce+`),
+			       count(n.date) filter (where x.created_at > $2::timestamptz - interval '7 days' and `+booking.SoldOnce+`),
+			       count(n.date) filter (where x.created_at <= $2::timestamptz - interval '7 days' and x.created_at > $2::timestamptz - interval '14 days' and `+booking.SoldOnce+`)
 			from generate_series($3::date, $3::date + 13, interval '1 day') g(d)
 			left join (reservation_night n join reservation_room rr on rr.id = n.reservation_room_id
 			           join reservation x on x.id = rr.reservation_id and x.property_id = $1 and rr.active and x.status not in ('cancelled', 'no_show'))
