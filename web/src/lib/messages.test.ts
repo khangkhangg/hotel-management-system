@@ -52,7 +52,7 @@ describe('message files', () => {
 	it.each(drafts)('%s has no English text left except the words that are the same in many languages', (f) => {
 		const d = read(f);
 		// Brand words and words that are the same in the language ("Total", "Confirmation", "Hotel", "Parking", "Photos", "Restaurant").
-		const same = new Set(['guest.total', 'guest.step.done', 'manage.chat.hotel', 'guest.photos', 'amenity.parking', 'amenity.restaurant']);
+		const same = new Set(['guest.total', 'guest.step.done', 'manage.chat.hotel', 'guest.photos', 'amenity.parking', 'amenity.restaurant', 'guest.allergen.gluten']);
 		expect(Object.keys(guestEn).filter((k) => d[k] === guestEn[k] && /[A-Za-z]{4}/.test(d[k]) && !same.has(k))).toEqual([]);
 	});
 });

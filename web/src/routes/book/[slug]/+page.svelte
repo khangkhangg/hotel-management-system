@@ -10,6 +10,8 @@
 	import { bankFields, keepStay, keptStay, splitGuests, vatForStay } from '#lib/guest/stay.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import OfferChoices from '#lib/guest/OfferChoices.svelte';
+	import { allergenLine, mealWhen, picksOf, type Offer } from '#lib/guest/offers.ts';
 	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import MonthlyLedger from '#lib/guest/MonthlyLedger.svelte';
@@ -29,7 +31,7 @@
 		checkIn: string; directSaving: number; sellerName: string; site: { color: string; logo: string; texts: Record<string, Record<string, string>>; auto: Record<string, string[]>; amenities: string[]; photos: { id: string; caption: string }[] };
 		reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 	};
-	type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[]; monthly?: Monthly };
+	type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[]; monthly?: Monthly; offers?: Offer[] };
 	type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string; monthly?: Monthly };
 
 	const slug = page.params.slug ?? '';
@@ -52,7 +54,16 @@
 	let children = $state('0');
 	let ages = $state<string[]>([]);
 	let quotes = $state<Record<string, Quote>>({});
-	let chosen = $state<{ typeId: string; planId: string } | null>(null);
+	let chosen = $state<{ typeId: string; planId: string; offer?: Offer } | null>(null);
+	// the offer's dish and allergy answers
+	let dishPicks = $state<Record<string, string>>({});
+	let answers = $state<Record<number, string[]>>({});
+	let consent = $state(false);
+	const needsConsent = $derived(!!chosen?.offer && Object.keys(answers).length > 0 && !consent);
+	const terms = $derived.by(() => {
+		const p = info?.ratePlans.find((x) => x.id === chosen?.planId);
+		return p && cancellationTerms(p);
+	});
 	let name = $state('');
 	let email = $state('');
 	let phone = $state('');
@@ -172,16 +183,29 @@
 	});
 	// A tour agency's link carries its channel id; the hotel then names the seller and ignores the promo code.
 	const seller = $derived(info?.sellerName ? (page.url.searchParams.get('seller') ?? '') : '');
-	const body = (planId: string, typeId: string) => ({ seller, promo: seller ? '' : promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g, i) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g, childAges: roomAges[i] })) });
+	const body = (planId: string, typeId: string, offer?: Offer) => ({ seller, promo: seller ? '' : promo.trim(), extras: picked.map((id) => ({ id, quantity: 1 })), rooms: (split ?? []).map((g, i) => ({ roomTypeId: typeId, ratePlanId: planId, from, to, ...g, childAges: roomAges[i], ...(offer ? { offerId: offer.id, picks: picksOf(offer, dishPicks) } : {}) })) });
 
 	// Extras change the total, so the quote is asked again with them.
 	async function toggleExtra(id: string) {
 		picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
 		if (!chosen) return;
 		try {
-			requoted = await api.post<Quote>(`/api/public/${slug}/quote`, { ...body(chosen.planId, chosen.typeId), paymentKind: 'hotel' });
+			requoted = await api.post<Quote>(`/api/public/${slug}/quote`, { ...body(chosen.planId, chosen.typeId, chosen.offer), paymentKind: 'hotel' });
 		} catch {
 			error = t('guest.error.generic');
+		}
+	}
+
+	async function selectOffer(typeId: string, planId: string, offer: Offer) {
+		[dishPicks, answers, consent, picked, error, busy] = [{}, {}, false, [], '', true];
+		try {
+			requoted = await api.post<Quote>(`/api/public/${slug}/quote`, { ...body(planId, typeId, offer), paymentKind: 'hotel' });
+			chosen = { typeId, planId, offer };
+			step = 'details';
+		} catch (e) {
+			error = oops(e);
+		} finally {
+			busy = false;
 		}
 	}
 
@@ -268,7 +292,8 @@
 				paymentKind: current?.monthly ? 'bank_transfer' : kind,
 				key: bookingKey,
 				attribution: captureAttribution(),
-				...body(chosen.planId, chosen.typeId)
+				...body(chosen.planId, chosen.typeId, chosen.offer),
+				...(chosen.offer && Object.keys(answers).length ? { diet: Object.entries(answers).map(([person, allergens]) => ({ person: +person, allergens })), consent } : {})
 			});
 			keepStay(made.code, { from, to, adults, children, rooms });
 			kept = true;
@@ -285,12 +310,12 @@
 			}
 			const code = e instanceof ApiError && e.code ? e.code : 'generic';
 			error = t(`guest.error.${code}`) === `guest.error.${code}` ? t('guest.error.generic') : t(`guest.error.${code}`);
-			if (code === 'sold_out') {
+			if (code === 'sold_out' || code === 'offer_gone' || code === 'dish_sold_out') {
 				const message = error;
 				step = 'room';
 				await search();
 				error = message;
-				lastRoomGone = true;
+				lastRoomGone = code === 'sold_out';
 			}
 		}
 		busy = false;
@@ -547,6 +572,29 @@
 								{/if}
 							</div>
 						</li>
+					{#each q.offers ?? [] as offer (offer.id)}
+						<li class="card">
+							<div>
+								<h2>{offer.name}</h2>
+								<p class="muted">{rt.name}, {p.name}</p>
+								{#if offer.description}<p>{offer.description}</p>{/if}
+								<ul>
+									{#each offer.meals as m (m.packageId + m.date)}
+										<li>
+											{mealWhen(m, locale, t)}
+											{#each [...m.dishes, ...m.choices.flatMap((c) => c.dishes)] as d (d.id)}<br /><span class="muted">{d.name}: {allergenLine(d, locale, t)}</span>{/each}
+											{#each m.items as item (item)}<br /><span class="muted">{item}: {t('guest.offer.itemUnrecorded')}</span>{/each}
+										</li>
+									{/each}
+								</ul>
+								<p class="muted">{t(cancellationTerms(p).key, cancellationTerms(p).params)}</p>
+							</div>
+							<div class="buy">
+								<p><strong>{money(offer.total)}</strong> <span class="muted">{t('guest.withTaxes')}</span></p>
+								<Button disabled={busy} onclick={() => selectOffer(rt.id, p.id, offer)}>{t('guest.offer.select', { name: offer.name })}</Button>
+							</div>
+						</li>
+					{/each}
 					{/if}
 				{/each}
 			</ul>
@@ -562,6 +610,10 @@
 					<Field label={t('guest.name')} autocomplete="name" bind:value={name} />
 					<Field label={t('guest.email')} type="email" autocomplete="email" bind:value={email} />
 					<Field label={t('guest.phone')} type="tel" autocomplete="tel" bind:value={phone} />
+					{#if chosen?.offer}
+						<OfferChoices offer={chosen.offer} persons={(split?.[0]?.adults ?? 1) + (split?.[0]?.children ?? 0)} {locale} {t} bind:picked={dishPicks} bind:answers bind:consent />
+						{#if terms}<p class="muted">{t(terms.key, terms.params)}</p>{/if}
+					{/if}
 					{#if info?.extras.length && !current.monthly}
 						<fieldset class="pay">
 							<legend>{t('guest.extras')}</legend>
@@ -586,7 +638,7 @@
 					{/if}
 					{#if error}<p class="error" role="alert">{error}</p>{/if}
 					<div class="submit">
-						<Button type="submit" disabled={busy || !name.trim() || !email.trim() || (!kind && !current.monthly)}>{current.monthly ? t('monthly.confirm') : kind === 'card' ? t('guest.payNow') : t('guest.confirm')}</Button>
+						<Button type="submit" disabled={busy || !name.trim() || !email.trim() || needsConsent || (!kind && !current.monthly)}>{current.monthly ? t('monthly.confirm') : kind === 'card' ? t('guest.payNow') : t('guest.confirm')}</Button>
 					</div>
 				</form>
 				<aside class="card summary" aria-label={t('guest.yourStay')}>
@@ -599,7 +651,7 @@
 						{#each current.lines as l, i (i)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
 					</ul>
 					<p class="total"><span>{t('guest.total')}</span><strong>{money(current.total)}</strong></p>
-					{#if info?.legal.vatPercent}{@const vat = vatForStay(current.total, from, to, info.legal.vatPercent, info.legal.vatPeriods)}<p class="muted">{vat.rates.length === 1 ? t('guest.vat', { rate: vat.rates[0], amount: money(vat.amount) }) : t('guest.vatMixed', { rates: vat.rates.map((r) => r + '%').join(' / '), amount: money(vat.amount) })}</p>{/if}
+					{#if info?.legal.vatPercent && !chosen?.offer}{@const vat = vatForStay(current.total, from, to, info.legal.vatPercent, info.legal.vatPeriods)}<p class="muted">{vat.rates.length === 1 ? t('guest.vat', { rate: vat.rates[0], amount: money(vat.amount) }) : t('guest.vatMixed', { rates: vat.rates.map((r) => r + '%').join(' / '), amount: money(vat.amount) })}</p>{/if}
 					{/if}
 				</aside>
 			</div>

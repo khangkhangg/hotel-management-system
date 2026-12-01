@@ -2341,6 +2341,7 @@
 	"meals.times.hours": "{n} hours before",
 	"meals.times.marketDays": "Market days",
 	"meals.times.charge": "Late cancel or no-show charge, % of the price",
+	"meals.times.onlineOffers": "Sell room offers on the booking page",
 	"meals.times.kitchenNames": "Kitchen names, separated by commas",
 	"meals.times.save": "Save meal times",
 	"meals.slot.breakfast": "Breakfast",
