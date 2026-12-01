@@ -50,7 +50,7 @@ func seedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 			return err
 		}
 		var typ, plan uuid.UUID
-		if err := tx.QueryRow(who, `select rt.id, rp.id from room_type rt join rate_plan rp on rp.room_type_id = rt.id where rt.property_id = $1 order by rt.created_at limit 1`, property).Scan(&typ, &plan); err != nil {
+		if err := tx.QueryRow(who, `select rt.id, rp.id from room_type rt join rate_plan rp on rp.room_type_id = rt.id where rt.property_id = $1 and rp.id not in (select rate_plan_id from long_stay_plan) order by rt.created_at limit 1`, property).Scan(&typ, &plan); err != nil {
 			return err
 		}
 		thisMonth := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)

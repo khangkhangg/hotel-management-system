@@ -13,6 +13,7 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
 )
@@ -20,7 +21,7 @@ import (
 // emptyHotel gives a property with two room types, eight rooms and prices for 60 nights, through the same API the app uses.
 func emptyHotel(t *testing.T) (*testkit.World, *testkit.Person) {
 	t.Helper()
-	w := testkit.New(t, rooms.Mount, booking.Mount)
+	w := testkit.New(t, rooms.Mount, booking.Mount, folio.Mount)
 	mgr := w.Member(w.OrgA, &w.A1, "manager")
 	for _, ty := range []struct {
 		name  string
