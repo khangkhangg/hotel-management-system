@@ -254,6 +254,40 @@ func TestALateCancelOfALongStayCostsWhatTheRulesSay(t *testing.T) {
 	}
 }
 
+func TestStatementsShowWhatACancelledStayStillOwes(t *testing.T) {
+	for name, sent := range map[string]bool{"sent": true, "unsent": false} {
+		t.Run(name, func(t *testing.T) {
+			h := newLongHotel(t)
+			res := h.stay("2026-11-27", "2027-01-26") // inside the 7 free days
+			if sent {
+				h.send(res, 0)
+			}
+			h.cancel(res)
+			var v struct {
+				Rows []struct {
+					FolioID, Guest, Status string
+					Owed                   int64
+					Cancelled              bool
+				}
+			}
+			list := func() {
+				must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/statements", &h.prop, "").Want(t, 200).Body), &v))
+			}
+			list()
+			if len(v.Rows) != 1 || !v.Rows[0].Cancelled || v.Rows[0].Owed != 140000 || v.Rows[0].Status != "open" || v.Rows[0].Guest != "Ana Reyes" {
+				t.Fatalf("rows: %+v", v.Rows)
+			}
+			pay(t, h, v.Rows[0].FolioID, 140000)
+			list()
+			for _, r := range v.Rows {
+				if r.Cancelled || r.Owed != 0 {
+					t.Fatalf("after paying: %+v", v.Rows)
+				}
+			}
+		})
+	}
+}
+
 func TestCreditLeftByAShorterBillGoesBackThroughTheDeposit(t *testing.T) {
 	h := newLongHotel(t)
 	res := h.stay("2026-12-01", "2026-12-31")

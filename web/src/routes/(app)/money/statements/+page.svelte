@@ -21,7 +21,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; lateFee?: number; waiver?: string; reference: string; guestSentOn?: string; guestSentNote?: string; lines: { description: string; amount: number }[] };
+	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; lateFee?: number; waiver?: string; reference: string; guestSentOn?: string; guestSentNote?: string; cancelled?: boolean; lines: { description: string; amount: number }[] };
 	type Data = { currency: string; rows: Bill[]; billed: { amount: number; count: number }; late: number; deposits: number | null; canWaive?: boolean };
 
 	let data = $state<Data>({ currency: 'USD', rows: [], billed: { amount: 0, count: 0 }, late: 0, deposits: null });
@@ -48,14 +48,15 @@
 	const month = (day: string) => new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(day));
 	const rows = $derived(data.rows.filter((b) => (filter === 'all' || b.status === filter) && `${b.guest} ${b.room} ${b.reference}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
 	const status = (b: Bill) => (b.status === 'late' ? t(b.daysLate === 1 ? 'statements.lateOne' : 'statements.lateDays', { n: b.daysLate }) : t(`statements.${b.status}`));
+	const billName = (b: Bill) => (b.cancelled ? t('statements.cancelledOf', { guest: b.guest }) : t('statements.billOf', { guest: b.guest, month: month(b.from) }));
 	const tones = { late: 'danger', open: 'info', draft: 'neutral', paid: 'success' } as const;
 	const filters = ['all', 'late', 'open', 'paid', 'draft'].map((id) => ({ id, label: t(`statements.${id}`) }));
 	const columns = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (b: Bill) => b.guest, priority: 'main' as const },
 		{ id: 'room', label: t('statements.room'), value: (b: Bill) => b.room || t('statements.noRoom'), priority: 'detail' as const },
-		{ id: 'bill', label: t('statements.bill'), value: (b: Bill) => month(b.from), priority: 'extra' as const },
+		{ id: 'bill', label: t('statements.bill'), value: (b: Bill) => (b.cancelled ? t('statements.cancelFee') : month(b.from)), priority: 'extra' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (b: Bill) => money(b.status === 'paid' ? b.total : b.owed), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'due', label: t('statements.due'), value: (b: Bill) => formatDay(b.dueOn), priority: 'detail' as const },
+		{ id: 'due', label: t('statements.due'), value: (b: Bill) => (b.dueOn ? formatDay(b.dueOn) : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: status, priority: 'status' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
@@ -132,6 +133,7 @@
 				{#if column.id === 'status'}
 					<StatusBadge tone={tones[b.status]}>{status(b)}</StatusBadge>
 					{#if b.metersMissing}<StatusBadge tone="warning">{t('statements.missing')}</StatusBadge>{/if}
+					{#if b.cancelled}<StatusBadge tone="neutral">{t('statements.cancelled')}</StatusBadge>{/if}
 					{#if b.waiver === 'pending'}<StatusBadge tone="neutral">{t('billFee.waitingOwner')}</StatusBadge>{/if}
 				{:else if column.id === 'amount' && b.lateFee}
 					{column.value(b)} <small>{t('billFee.includes', { amount: money(b.lateFee) })}</small>
@@ -159,7 +161,7 @@
 <Dialog title={t('panel.takePayment')} bind:open={taking}>
 	{#if chosen}
 		<form id="bill-pay" class="stack" onsubmit={(e) => (e.preventDefault(), take())}>
-			<p class="muted">{t('statements.billOf', { guest: chosen.guest, month: month(chosen.from) })}</p>
+			<p class="muted">{billName(chosen)}</p>
 			<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
 			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" />
 			<Field label={t('panel.note')} bind:value={note} />
@@ -177,8 +179,8 @@
 	{#snippet actions()}<Button type="submit" form="bill-waive" disabled={!reason.trim()}>{t(data.canWaive ? 'billFee.waiveShort' : 'billFee.send')}</Button>{/snippet}
 </Dialog>
 
-<Dialog title={chosen ? t('statements.billOf', { guest: chosen.guest, month: month(chosen.from) }) : ''} bind:open={checking}>
-	{#if chosen}
+<Dialog title={chosen ? billName(chosen) : ''} bind:open={checking}>
+	{#if chosen && !chosen.cancelled}
 		<div class="stack">
 			<table class="lines">
 				<tbody>

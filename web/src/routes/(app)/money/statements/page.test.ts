@@ -50,6 +50,15 @@ test('the desk cannot send a bill with a missing reading, and the filter narrows
 	expect(screen.queryByText('Hugo Tran')).not.toBeInTheDocument();
 });
 
+test('what a cancelled stay owes has no month or due day, and can be taken', async () => {
+	show('front_desk', null, [{ ...bill, id: 'f1', guest: 'Marta Ruiz', status: 'open', from: '', dueOn: '', lines: [], cancelled: true }]);
+	expect(await screen.findByText('Cancel fee')).toBeInTheDocument();
+	expect(screen.getByText('Cancelled')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Take payment from Marta Ruiz' }));
+	const dialog = within(screen.getByRole('dialog', { name: 'Take payment' }));
+	expect(dialog.getByText('Marta Ruiz, cancelled stay')).toBeInTheDocument();
+});
+
 test('the desk asks the owner to waive a late fee, with a reason', async () => {
 	show('front_desk', null, [{ ...late, lateFee: 2500, waiver: '' }]);
 	await fireEvent.click(await screen.findByRole('button', { name: /Ask the owner.*Hugo Tran/ }));

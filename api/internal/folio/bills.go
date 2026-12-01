@@ -151,6 +151,7 @@ type billRow struct {
 	// What the guest said about sending the money. It changes no status.
 	GuestSentOn   string `json:"guestSentOn,omitempty"`
 	GuestSentNote string `json:"guestSentNote,omitempty"`
+	Cancelled     bool   `json:"cancelled,omitempty"` // all a cancelled stay owes, with no month or due day
 }
 
 // statements lists every built bill of the property: late first, then open, draft and paid.
@@ -227,6 +228,45 @@ func (h *handler) statements(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}); err != nil {
 			return err
+		}
+		// A cancel fee is on no monthly bill, so a cancelled stay that owes gets one row for all it owes.
+		// shortcut: each cancelled long stay's bill is rebuilt on every load, post the fee at cancel time when a hotel has hundreds.
+		rows, err = tx.Query(ctx, `select r.id, g.name, coalesce((select rm.number from reservation_room rr join room rm on rm.id = rr.room_id
+				where rr.reservation_id = r.id order by rr.active desc, lower(rr.stay) desc limit 1), '')
+			from long_stay l join reservation r on r.id = l.reservation_id join guest g on g.id = r.guest_id
+			where r.property_id = $1 and r.status in ('cancelled', 'no_show') order by g.name`, a.PropertyID)
+		if err != nil {
+			return err
+		}
+		var called []billRow
+		c := billRow{Status: "open", Cancelled: true}
+		if _, err := pgx.ForEachRow(rows, []any{&c.ReservationID, &c.Guest, &c.Room}, func() error {
+			called = append(called, c)
+			return nil
+		}); err != nil {
+			return err
+		}
+		for _, c := range called {
+			if c.FolioID, _, err = Ensure(ctx, tx, a.OrgID, a.PropertyID, c.ReservationID, h.Clock()); err != nil {
+				return err
+			}
+			if c.Owed, err = longstay.Owed(ctx, tx, c.FolioID, nil); err != nil {
+				return err
+			}
+			if c.Owed <= 0 {
+				continue
+			}
+			c.ID, c.Total = c.FolioID, c.Owed
+			out.Rows = slices.DeleteFunc(out.Rows, func(x billRow) bool {
+				if x.ReservationID != c.ReservationID {
+					return false
+				}
+				if x.Status == "late" {
+					out.Late -= x.Owed
+				}
+				return true
+			})
+			out.Rows = append(out.Rows, c)
 		}
 		for i := range out.Rows {
 			lines, err := tx.Query(ctx, `select description, quantity * unit_price from folio_line where billing_period_id = $1 order by auto desc, night nulls last, created_at, id`, out.Rows[i].ID)
