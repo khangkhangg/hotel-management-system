@@ -27,4 +27,5 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	h.mountBudget(mux)
 	h.mountApprovals(mux)
 	h.mountReports(mux)
+	h.mountFoodReport(mux)
 }

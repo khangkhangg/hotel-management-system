@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n.ts';
 	type Props = {
 		label: string;
-		type?: 'text' | 'date' | 'email' | 'tel' | 'time' | 'number' | 'password' | 'search';
+		type?: 'text' | 'date' | 'email' | 'tel' | 'time' | 'number' | 'password' | 'search' | 'month';
 		value?: string;
 		placeholder?: string;
 		autocomplete?: AutoFill;

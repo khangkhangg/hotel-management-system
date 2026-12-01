@@ -4,6 +4,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { when } from '#lib/meals/approvals.ts';
+	import FoodReport from '#lib/meals/FoodReport.svelte';
 	import History from '#lib/meals/History.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -26,7 +27,7 @@
 	};
 	type Log = { currency: string; meals: number; closed: number; counted: number; asBooked: number; booked: Booked[]; purchases: Purchase[]; approvals: Request[] };
 
-	let view = $state('meals');
+	let view = $state('summary');
 	let from = $state(addDays(session.today, -6));
 	let to = $state(addDays(session.today, 7));
 	let log = $state<Log | null>(null);
@@ -102,9 +103,12 @@
 
 <div class="food">
 	<div class="bar">
-		<Segmented options={[{ id: 'meals', label: t('meals.reports.meals') }, { id: 'spending', label: t('meals.reports.spending') }]} bind:value={view} />
-		<Button variant="secondary" onclick={save}>{t('meals.reports.export')}</Button>
+		<Segmented options={[{ id: 'summary', label: t('meals.reports.summary') }, { id: 'meals', label: t('meals.reports.meals') }, { id: 'spending', label: t('meals.reports.spending') }]} bind:value={view} />
+		{#if view !== 'summary'}<Button variant="secondary" onclick={save}>{t('meals.reports.export')}</Button>{/if}
 	</div>
+	{#if view === 'summary'}
+	<FoodReport />
+	{:else}
 	{#if failed}<p class="notice danger" role="alert">{failed}</p>{/if}
 	<div><QuickRanges onpick={(f, u) => ((from = f), (to = u))} /></div>
 	<FormGrid>
@@ -134,6 +138,7 @@
 				{#snippet empty()}<p>{t('meals.reports.noPurchases')}</p>{/snippet}
 			</DataTable>
 		</Section>
+	{/if}
 	{/if}
 </div>
 
