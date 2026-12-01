@@ -76,7 +76,7 @@ for (const role of Object.keys(people) as Role[]) {
 				await page.emulateMedia({ reducedMotion: 'reduce' }); // a screen still fading in fails the contrast check
 				await loginAs(page, people[role]);
 				await page.goto(path);
-				await expect(page.locator('main .empty h2')).toHaveText(unbuilt[path]);
+				await expect(page.locator('main .empty h2')).toHaveText(unbuilt[path], { timeout: 10_000 }); // a cold dev server compiles the page first
 				await expect(page.locator('main [role="alert"]')).toHaveCount(0);
 				await noViolations(page);
 			});
