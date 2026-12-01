@@ -1,0 +1,21 @@
+import { t } from '#lib/i18n.ts';
+
+export type KitchenRoom = { room: string; included: number; ordered: number; waiting: number };
+export type KitchenDish = { name: string; allergens: string[]; allergensRecorded: boolean; included: number; ordered: number; waiting: number; rooms: KitchenRoom[] };
+export type KitchenAllergy = {
+	room: string; guest: number; allergens: string[]; has: string[];
+	conflicts: { dish: string; allergens: string[] }[]; unrecorded: string[]; changed: boolean;
+};
+export type KitchenMeal = {
+	date: string; slot: string; from: string; to: string; asOf: string;
+	total: number; included: number; ordered: number; waiting: number;
+	dishes: KitchenDish[]; allergies: KitchenAllergy[]; notAsked: { room: string; guests: number }[]; asked: number;
+	changes: { at: string; room: string; dish: string; portions: number }[];
+	next: { date: string; slot: string; portions: number } | null;
+};
+
+export const allergenList = (codes: string[]) => codes.map((c) => t(`meals.allergen.${c}`)).join(', ');
+export const roomName = (room: string) => room || t('meals.kitchen.noRoom');
+export const unaskedCount = (m: KitchenMeal) => m.notAsked.reduce((n, r) => n + r.guests, 0);
+export const clock = (at: string, timeZone: string) =>
+	new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timeZone || undefined }).format(new Date(at));
