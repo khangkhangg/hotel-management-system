@@ -28,6 +28,7 @@
 	import MealsBlock from '#lib/meals/MealsBlock.svelte';
 	import MeterBlock from './MeterBlock.svelte';
 	import NoticeBlock from './NoticeBlock.svelte';
+	import RecurringCharges from './RecurringCharges.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
 
@@ -477,6 +478,7 @@
 			</PanelSection>
 
 			{#if folio.longStay}
+				{#key version}<RecurringCharges id={res.id} currency={folio.currency} canEnd={canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)} onchange={() => { void load(id!); onchange?.(); }} />{/key}
 				<DepositBlock id={res.id} deposit={folio.longStay.deposit} balance={folio.balance} currency={folio.currency} status={res.status} onchange={() => { void load(id!); onchange?.(); }} />
 			{/if}
 
