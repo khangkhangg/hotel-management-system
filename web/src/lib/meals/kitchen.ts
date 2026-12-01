@@ -1,12 +1,17 @@
 import { t } from '#lib/i18n.ts';
 
 export type KitchenRoom = { room: string; included: number; ordered: number; waiting: number };
-export type KitchenDish = { name: string; allergens: string[]; allergensRecorded: boolean; included: number; ordered: number; waiting: number; rooms: KitchenRoom[] };
+export type KitchenDish = { id: string; name: string; allergens: string[]; allergensRecorded: boolean; included: number; ordered: number; waiting: number; rooms: KitchenRoom[] };
 export type KitchenAllergy = {
 	room: string; guest: number; allergens: string[]; has: string[];
 	conflicts: { dish: string; allergens: string[] }[]; unrecorded: string[]; changed: boolean;
 };
+export type KitchenServing = {
+	stay: string; room: string; status: 'waiting' | 'served' | 'no_show'; by: string; notAsked: number;
+	dishes: { id: string; name: string; portions: number; served: number }[]; allergies: KitchenAllergy[];
+};
 export type KitchenMeal = {
+	serving: KitchenServing[]; closed: { kind: 'counted' | 'as_booked'; by: string; at: string } | null;
 	date: string; slot: string; from: string; to: string; asOf: string;
 	total: number; included: number; ordered: number; waiting: number;
 	dishes: KitchenDish[]; allergies: KitchenAllergy[]; notAsked: { room: string; guests: number }[]; asked: number;

@@ -19,7 +19,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Dish = { name: string; portions: number; orderId?: string; canCancel: boolean; choices?: { id: string; name: string }[] };
-	type Status = 'booked' | 'ordered' | 'waiting' | 'not_asked' | 'conflict';
+	type Status = 'booked' | 'ordered' | 'waiting' | 'not_asked' | 'conflict' | 'served' | 'no_show';
 	type Row = {
 		date: string; slot: string; reservationId: string; room: string; guest: string; status: Status; notAsked: number; dishes: Dish[];
 		included: string[]; ordered: boolean; amount: number; enteredBy: string; enteredAt: string | null; late: boolean;
@@ -32,7 +32,7 @@
 		slots: { slot: string; from: string; to: string }[]; needsYou: Need[]; rows: Row[]; totals: { date: string; slot: string; portions: number }[];
 		total: number; pageSize: number;
 	};
-	const tones = { booked: 'success', ordered: 'info', waiting: 'neutral', not_asked: 'warning', conflict: 'danger' } as const;
+	const tones = { booked: 'success', ordered: 'info', waiting: 'neutral', not_asked: 'warning', conflict: 'danger', served: 'success', no_show: 'neutral' } as const;
 
 	let range = $state('today');
 	let q = $state('');
@@ -124,6 +124,7 @@
 		cancelling = d;
 		confirming = true;
 	}
+	const mark = (path: string) => act(() => api.post(`/api/meals/${path}`, { date: row!.date, slot: row!.slot, stay: row!.reservationId }));
 	async function act(request: () => Promise<unknown>) {
 		saving = true;
 		failed = '';
@@ -241,6 +242,14 @@
 		</ul>
 		{#snippet actions()}
 			<Button href={stayLink(row!.reservationId)}>{t('meals.orders.openStay')}</Button>
+			{#if row!.date <= session.today}
+				{#if row!.status === 'served' || row!.status === 'no_show'}
+					<Button variant="secondary" disabled={saving} onclick={() => mark('undo')}>{t('meals.orders.undo')}</Button>
+				{:else if row!.status !== 'waiting'}
+					<Button variant="secondary" disabled={saving} onclick={() => mark('serve')}>{t('meals.orders.serve')}</Button>
+					<Button variant="quiet" disabled={saving} onclick={() => mark('no-show')}>{t('meals.orders.noShow')}</Button>
+				{/if}
+			{/if}
 		{/snippet}
 	</SidePanel>
 {/if}

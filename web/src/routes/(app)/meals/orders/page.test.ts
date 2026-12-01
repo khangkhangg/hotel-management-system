@@ -100,3 +100,26 @@ test('no orders, a failed load and a second page', async () => {
 	await fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
 	await waitFor(() => expect(asked()).toContain('page=2'));
 });
+
+test('a meal of today is marked served or no-show from its row, and can be undone', async () => {
+	render(Page);
+	const key = { date: '2026-11-30', slot: 'breakfast', stay: 'r1' };
+	await fireEvent.click(await screen.findByRole('button', { name: '102' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Mark served' }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/serve', key));
+	await fireEvent.click(await screen.findByRole('button', { name: '102' }));
+	list.rows = [row({ status: 'served' })];
+	await fireEvent.click(screen.getByRole('button', { name: 'No-show' }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/no-show', key));
+	await waitFor(() => expect(screen.getByRole('button', { name: '102' }).closest('tr')).toHaveTextContent('Served'));
+	await fireEvent.click(screen.getByRole('button', { name: '102' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Undo served or no-show' }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/undo', key));
+});
+
+test('a later day cannot be marked served yet', async () => {
+	list.rows = [row({ date: '2026-12-01' })];
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: '102' }));
+	expect(screen.queryByRole('button', { name: 'Mark served' })).toBeNull();
+});

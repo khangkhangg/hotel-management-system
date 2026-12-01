@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -16,7 +16,7 @@ const meal = {
 	],
 	allergies: [{ room: '205', guest: 2, allergens: ['gluten'], has: [], conflicts: [{ dish: 'Eggs and bread', allergens: ['gluten'] }], unrecorded: [], changed: false }],
 	notAsked: [{ room: '103', guests: 2 }, { room: '302', guests: 1 }],
-	asked: 4, changes: [], next: null
+	asked: 4, changes: [], next: null, serving: [], closed: null
 };
 let answer: object = meal;
 
@@ -85,4 +85,34 @@ test('booked portions show by date', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
 	expect(await screen.findByText('Dec 2, Breakfast')).toBeInTheDocument();
 	expect(api.get).toHaveBeenLastCalledWith('/api/meals/kitchen?from=2026-12-01&to=2026-12-07');
+});
+
+test('the cook switches to serve and opens the close panel', async () => {
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Close meal' }));
+	expect(screen.getByRole('button', { name: 'Save counted' })).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Serve' }));
+	expect(screen.getByText('Nothing to serve at this meal')).toBeInTheDocument();
+});
+
+test('a closed meal shows who closed it, and the front desk cannot close', async () => {
+	answer = { ...meal, closed: { kind: 'counted', by: 'Linh', at: '2026-12-01T10:05:00Z' } };
+	render(Page);
+	expect(await screen.findByText('Closed as counted by Linh at 10:05.')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Close meal' })).toBeNull();
+	cleanup();
+	answer = meal;
+	session.effectiveRole = 'front_desk';
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	expect(screen.queryByRole('button', { name: 'Close meal' })).toBeNull();
+	session.effectiveRole = 'kitchen';
+});
+
+test('history opens from the page', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { closes: [] };
+	await fireEvent.click(screen.getByRole('button', { name: 'History' }));
+	expect(await screen.findByText('No meal was closed on these dates.')).toBeInTheDocument();
 });
