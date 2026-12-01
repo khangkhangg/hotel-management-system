@@ -184,6 +184,7 @@ type portion struct {
 	Extra, Dish                uuid.UUID
 	Room                       string
 	Included, Ordered, Waiting int
+	Order                      uuid.UUID // the order behind these portions, nil for what the booking includes
 }
 
 // included is what the bookings include, before anyone chooses: the fixed parts and the defaults. reservation nil is every stay.
@@ -243,7 +244,7 @@ func portions(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time.
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `select o.reservation_id, o.date, o.slot, o.extra_id, o.dish_id,
+	rows, err := tx.Query(ctx, `select o.id, o.reservation_id, o.date, o.slot, o.extra_id, o.dish_id,
 			coalesce((select min(x.number) from reservation_room rr join room x on x.id = rr.room_id where rr.reservation_id = o.reservation_id and rr.active), ''),
 			o.portions, o.included, o.status = 'waiting'
 		from meal_order o join reservation r on r.id = o.reservation_id and r.status not in ('cancelled', 'no_show')
@@ -255,7 +256,7 @@ func portions(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time.
 	var o portion
 	var n int
 	var choice, waiting bool
-	_, err = pgx.ForEachRow(rows, []any{&o.Reservation, &o.Date, &o.Slot, &o.Extra, &o.Dish, &o.Room, &n, &choice, &waiting}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&o.Order, &o.Reservation, &o.Date, &o.Slot, &o.Extra, &o.Dish, &o.Room, &n, &choice, &waiting}, func() error {
 		row := o
 		switch {
 		case waiting:
@@ -278,7 +279,7 @@ func portions(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time.
 				take := min(left, d.Included)
 				out[i].Included -= take
 				left -= take
-				d.Dish, d.Included = o.Dish, take
+				d.Dish, d.Included, d.Order = o.Dish, take, o.Order
 				out = append(out, d)
 			}
 		}
