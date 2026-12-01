@@ -102,7 +102,7 @@
 
 {#snippet preview(frame: string, box: string)}
 	<div class="clip" dir="ltr" style={box}>
-		{#key key}<iframe title={t('theme.previewOf', { name: nameOf(chosen) })} {src} style={frame} onload={check}></iframe>{/key}
+		{#key key}<iframe inert aria-hidden="true" title={t('theme.previewOf', { name: nameOf(chosen) })} {src} style={frame} onload={check}></iframe>{/key}
 		{#if broken === key}
 			<div class="cover failed" role="alert">
 				<StatusBadge tone="danger">{t('theme.previewFailed')}</StatusBadge>
