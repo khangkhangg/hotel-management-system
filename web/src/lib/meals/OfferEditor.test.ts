@@ -6,7 +6,8 @@ const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', () => ({ api: { get, post, put }, errorText: (e: unknown) => String(e) }));
-vi.mock('#lib/session.svelte.ts', () => ({ session: { currency: 'USD' } }));
+const session = vi.hoisted(() => ({ currency: 'USD', effectiveRole: 'owner' }));
+vi.mock('#lib/session.svelte.ts', () => ({ session }));
 
 const plan = (id: string, name: string, roomTypeId: string, roomType: string, price: number) => ({ id, name, roomTypeId, roomType, price, freeCancelDays: 2, penalty: 'first_night' });
 const plans = [plan('fs', 'Flexible', 'studio', 'Studio', 7000), plan('fd', 'Flexible', 'deluxe', 'Deluxe', 8000)];
@@ -55,4 +56,16 @@ test('a server refusal keeps what was typed', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Save room offer' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('already used');
 	expect(screen.getByLabelText('Name')).toHaveValue('Anniversary night');
+});
+
+test("a manager's price under the margin floor is sent to the owner", async () => {
+	session.effectiveRole = 'manager';
+	get.mockResolvedValue({ rules: [{ kind: 'margin', percent: 40 }] });
+	put.mockResolvedValue({ id: 'o1', waiting: true });
+	open(night);
+	await fireEvent.input(screen.getByLabelText('Added price'), { target: { value: '30' } });
+	expect(await screen.findByText('Under the 40% margin floor. The old price stays on sale until the owner approves.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Send to owner' }));
+	await waitFor(() => expect(put).toHaveBeenCalled());
+	session.effectiveRole = 'owner';
 });

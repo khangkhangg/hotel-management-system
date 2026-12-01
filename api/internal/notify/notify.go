@@ -36,6 +36,7 @@ type Input struct {
 	Title      string
 	Body       string
 	ActionURL  string
+	Email      bool      // send now whatever the person chose, for what waits on their answer
 	Now        time.Time // zero means the current time
 }
 
@@ -57,6 +58,9 @@ func Send(ctx context.Context, tx pgx.Tx, in Input) error {
 		due, err := emailDue(ctx, tx, user, in.Level, in.Now, loc)
 		if err != nil {
 			return err
+		}
+		if in.Email {
+			due = &in.Now
 		}
 		if err := insert(ctx, tx, user, in, due, 0, true); err != nil {
 			return err

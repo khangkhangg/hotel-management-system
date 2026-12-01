@@ -28,17 +28,18 @@ type DishPick struct {
 // and Dishes says which dishes they chose from each "pick 1 of".
 type OrderInput struct {
 	Org, Property, Reservation uuid.UUID
-	PackageID                  uuid.UUID  `json:"packageId"`
-	Slot                       string     `json:"slot"`
-	Dates                      []string   `json:"dates"`
-	Portions                   int        `json:"portions"`
-	Dishes                     []DishPick `json:"dishes"`
-	LateReason                 string     `json:"lateReason"`
-	Included                   bool       `json:"included"` // a choice within what the stay includes, which is not charged
-	Key                        string     `json:"key"`      // a repeat of the same key returns the first order
-	Source                     string     `json:"-"`
-	By                         uuid.UUID  `json:"-"` // nil for a guest
-	Now                        time.Time  `json:"-"`
+	PackageID                  uuid.UUID   `json:"packageId"`
+	Slot                       string      `json:"slot"`
+	Dates                      []string    `json:"dates"`
+	Portions                   int         `json:"portions"`
+	Dishes                     []DishPick  `json:"dishes"`
+	LateReason                 string      `json:"lateReason"`
+	Included                   bool        `json:"included"` // a choice within what the stay includes, which is not charged
+	Key                        string      `json:"key"`      // a repeat of the same key returns the first order
+	Source                     string      `json:"-"`
+	Role                       access.Role `json:"-"` // the owner's own orders never wait
+	By                         uuid.UUID   `json:"-"` // nil for a guest
+	Now                        time.Time   `json:"-"`
 }
 
 var errLate = refusal{http.StatusBadRequest, "late", "Ordering has closed for this meal. Give a reason to add it anyway."}
@@ -216,6 +217,14 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		}
 		model = "included"
 	}
+	hold, err := holdIfLarge(ctx, tx, in, model, dates, lines, price.Price)
+	if err != nil {
+		return nil, err
+	}
+	orderStatus := "ordered"
+	if hold != nil {
+		orderStatus = "waiting"
+	}
 	out := []uuid.UUID{}
 	first := []uuid.UUID{}
 	for n, date := range dates {
@@ -234,25 +243,40 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 			if model == "stay" && cost != nil {
 				dayCost = new(*cost * int64(len(dates)))
 			}
-			if billed, err = bill(ctx, tx, in, name+", "+date.Format("Jan 2"), price, dayCost, taxes, hotelRate); err != nil {
+			if hold != nil {
+				hold.change.Bills = append(hold.change.Bills, heldBill{Text: name + ", " + date.Format("Jan 2"), Cost: dayCost})
+			} else if billed, err = bill(ctx, tx, in, name+", "+date.Format("Jan 2"), price, dayCost, taxes, hotelRate); err != nil {
 				return nil, err
 			}
 		}
 		if n == 0 {
 			first = billed
 		}
-		for _, line := range lines {
+		for i, line := range lines {
 			id := ids.New()
+			var held int64
+			if hold != nil && len(hold.change.Bills) > 0 {
+				last := &hold.change.Bills[len(hold.change.Bills)-1]
+				last.Orders = append(last.Orders, id)
+				if i == 0 && (model != "stay" || n == 0) {
+					held = price.Price * int64(in.Portions)
+				}
+			}
 			var by *uuid.UUID
 			if in.By != uuid.Nil {
 				by = &in.By
 			}
-			if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, folio_line_ids, entered_by, late_reason, idempotency_key, created_at, included)
-				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
-				id, in.Org, in.Property, in.Reservation, in.PackageID, line.dish, date, in.Slot, line.portions, in.Source, billed, by, late[n], in.Key, in.Now, in.Included); err != nil {
+			if _, err := tx.Exec(ctx, `insert into meal_order (id, organization_id, property_id, reservation_id, extra_id, dish_id, date, slot, portions, source, folio_line_ids, entered_by, late_reason, idempotency_key, created_at, included, status, held_amount)
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+				id, in.Org, in.Property, in.Reservation, in.PackageID, line.dish, date, in.Slot, line.portions, in.Source, billed, by, late[n], in.Key, in.Now, in.Included, orderStatus, held); err != nil {
 				return nil, err
 			}
 			out = append(out, id)
+		}
+	}
+	if hold != nil {
+		if err := hold.ask(ctx, tx, in, name, taxes, hotelRate, price, cost, out); err != nil {
+			return nil, err
 		}
 	}
 	slices.SortFunc(out, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
@@ -434,6 +458,7 @@ func (h *handler) addOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var made []uuid.UUID
+	var waiting bool
 	h.in(w, r, func(tx pgx.Tx, a access.Actor) (err error) {
 		if in.Reservation, err = uuid.Parse(r.PathValue("id")); err != nil {
 			return pgx.ErrNoRows
@@ -446,11 +471,87 @@ func (h *handler) addOrder(w http.ResponseWriter, r *http.Request) {
 		if model == "included" && !in.Included {
 			return bad("This package is only sold as part of a room offer.")
 		}
-		in.Org, in.Property, in.Source, in.By, in.Now = a.OrgID, a.PropertyID, "staff", a.UserID, h.Clock()
+		in.Org, in.Property, in.Source, in.By, in.Role, in.Now = a.OrgID, a.PropertyID, "staff", a.UserID, a.Role, h.Clock()
 		made, err = Order(r.Context(), tx, in)
 		if errors.Is(err, folio.ErrBad) {
 			return bad("That meal cannot be added to this stay.")
 		}
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(r.Context(), `select exists (select 1 from meal_order where id = any($1) and status = 'waiting')`, made).Scan(&waiting)
+	}, func() { httpx.JSON(w, http.StatusCreated, map[string]any{"ids": made, "waiting": waiting}) })
+}
+
+type holding struct {
+	need   Need
+	change heldOrder
+	sales  int64
+	meals  []Meal
+}
+
+// holdIfLarge is nil when the order can go to the kitchen at once.
+func holdIfLarge(ctx context.Context, tx pgx.Tx, in OrderInput, model string, dates []time.Time, lines []orderLine, price int64) (*holding, error) {
+	if model == "included" || in.Role == access.Owner {
+		return nil, nil
+	}
+	h := &holding{}
+	portions := 0
+	for _, l := range lines {
+		portions += l.portions
+	}
+	for n, date := range dates {
+		amount := price * int64(in.Portions)
+		if model == "stay" && n > 0 {
+			amount = 0
+		}
+		h.meals = append(h.meals, Meal{Date: date, Portions: portions, Amount: amount})
+		h.sales += amount
+	}
+	var err error
+	if h.need, err = Check(ctx, tx, in.Property, Spend{Kind: LargeOrderSpend, Reservation: in.Reservation, Meals: h.meals}); err != nil || h.need.Rule == "" {
+		return nil, err
+	}
+	return h, nil
+}
+
+// ask stores the request of a waiting order, with what it will charge once approved.
+func (h *holding) ask(ctx context.Context, tx pgx.Tx, in OrderInput, name string, taxes []taxShare, hotelRate int, price extras.Priced, cost *int64, orders []uuid.UUID) error {
+	var zoneName string
+	if err := tx.QueryRow(ctx, `select time_zone from property where id = $1`, in.Property).Scan(&zoneName); err != nil {
 		return err
-	}, func() { httpx.JSON(w, http.StatusCreated, map[string][]uuid.UUID{"ids": made}) })
+	}
+	zone, err := time.LoadLocation(zoneName)
+	if err != nil {
+		zone = time.UTC
+	}
+	rules, err := Settings(ctx, tx, in.Property)
+	if err != nil {
+		return err
+	}
+	first := h.meals[0].Date
+	lapses := LapsesAt(rules.MarketDays, first, zone)
+	if i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == in.Slot }); !lapses.After(in.Now) && i >= 0 {
+		lapses = closes(first, rules.Slots[i], new(int), zone) // ordered after that noon, so it lapses when the meal starts
+	}
+	h.change.Reservation, h.change.Package, h.change.By, h.change.Portions, h.change.Price, h.change.HotelRate = in.Reservation, in.PackageID, in.By, in.Portions, price, hotelRate
+	for _, t := range taxes {
+		h.change.Taxes = append(h.change.Taxes, [2]int{t.rate, t.weight})
+	}
+	total := 0
+	for _, m := range h.meals {
+		total += m.Portions
+	}
+	figures := map[string]any{"name": name, "slot": in.Slot, "portions": total, "dates": len(h.meals), "price": price.Price, "sales": h.sales,
+		"period": h.need.Period, "total": h.need.Total, "limit": h.need.Limit, "byPortions": h.need.Portions}
+	if cost != nil {
+		figures["cost"] = *cost * int64(len(h.meals))
+	}
+	id, err := request(ctx, tx, asking{Org: in.Org, Property: in.Property, By: in.By, Need: h.need, Kind: LargeOrderSpend, Now: in.Now, Lapses: &lapses,
+		Title: "A large order needs approval: " + name, Figures: figures, Change: h.change})
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `update meal_order set approval_id = $2 where id = any($1)`, orders, id)
+	return err
 }

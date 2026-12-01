@@ -11,8 +11,8 @@
 	import { amountUnit, toAmount, toQuantity, type Dish } from './dishes.ts';
 
 	type Line = { key: string; name: string; unit: string; buy: number; unitCost?: number; cost?: number };
-	type Props = { lines: Line[]; names: string[]; costShown: boolean; open?: boolean; onsaved: () => void };
-	let { lines, names, costShown, open = $bindable(false), onsaved }: Props = $props();
+	type Props = { lines: Line[]; names: string[]; costShown: boolean; waits?: Record<string, number>; open?: boolean; onsaved: () => void };
+	let { lines, names, costShown, waits = {}, open = $bindable(false), onsaved }: Props = $props();
 
 	type Row = Line & { bought: boolean; amount: string; paid: string; usePrice: boolean };
 	let rows = $state<Row[]>([]);
@@ -31,7 +31,12 @@
 		if (!open) return;
 		rows = lines
 			.filter((l) => l.buy > 0)
-			.map((l) => ({ ...l, bought: true, amount: toAmount(l.buy, l.unit), paid: l.cost === undefined ? '' : plainAmount(l.cost, session.currency), usePrice: false }));
+			.map((l) => {
+				// while a list waits, a held line opens at what may be bought now, and unticked when that is nothing
+				const now = l.key in waits ? waits[l.key] : l.buy;
+				const cost = l.cost === undefined || now === l.buy ? l.cost : Math.round((l.cost * (now || l.buy)) / l.buy);
+				return { ...l, bought: now > 0, amount: toAmount(now || l.buy, l.unit), paid: cost === undefined ? '' : plainAmount(cost, session.currency), usePrice: false };
+			});
 		buyer = reason = saved = failed = '';
 		photo = null;
 		key = crypto.randomUUID();
@@ -42,7 +47,9 @@
 	const typed = (r: Row) => ({ quantity: toQuantity(r.amount, r.unit), paid: parseMoney(r.paid, session.currency) });
 	const chosen = $derived(rows.filter((r) => r.bought));
 	const total = $derived(chosen.reduce((sum, r) => sum + (typed(r).paid ?? 0), 0));
-	const ready = $derived(!!buyer && chosen.length > 0 && chosen.every((r) => typed(r).quantity > 0 && typed(r).paid !== null));
+	// buying more of a held line than may be bought now needs a reason, which goes to the owner
+	const early = $derived(chosen.some((r) => r.key in waits && (typed(r).quantity ?? 0) > waits[r.key]));
+	const ready = $derived(!!buyer && (!early || !!reason.trim()) && chosen.length > 0 && chosen.every((r) => typed(r).quantity > 0 && typed(r).paid !== null));
 	const percent = (from: number, to: number) => Math.round((Math.abs(to - from) / from) * 100);
 
 	/** The price per unit paid, when the money differs from the list's price for that amount. */
@@ -75,7 +82,7 @@
 				const res = await api.post<{ id: string }>('/api/meals/purchases', {
 					key,
 					buyer,
-					reason: different ? reason : '',
+					reason: different || early ? reason : '',
 					lines: chosen.map((r) => ({
 						key: r.key,
 						name: r.name,
@@ -137,7 +144,7 @@
 			</div>
 		{/each}
 		<label class="photo">{t('meals.record.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} /></label>
-		{#if different}<Field label={t('meals.record.why')} bind:value={reason} />{/if}
+		{#if early || different}<Field label={t(early ? 'meals.record.whyEarly' : 'meals.record.why')} bind:value={reason} />{/if}
 		<p class="total">{t('meals.record.total', { total: money(total) })}</p>
 	{/if}
 	{#snippet actions()}

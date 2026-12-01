@@ -116,7 +116,8 @@ func Sweep(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	}
 	var failures []error
 	for _, org := range orgs {
-		failures = append(failures, db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error { return remind(ctx, tx, org, now) }))
+		failures = append(failures, db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error { return remind(ctx, tx, org, now) }),
+			db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error { return answerLate(ctx, tx, org, now) }))
 	}
 	return errors.Join(failures...)
 }
@@ -168,7 +169,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 			return
 		case <-t.C:
 			if err := Sweep(ctx, pool, time.Now()); err != nil {
-				log.Printf("meal reminders: %v", err)
+				log.Printf("meal reminders and approvals: %v", err)
 			}
 		}
 	}

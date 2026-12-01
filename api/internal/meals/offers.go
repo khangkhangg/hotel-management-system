@@ -253,6 +253,7 @@ func (h *handler) saveOffer(w http.ResponseWriter, r *http.Request) {
 	}
 	adding := r.Method == http.MethodPost
 	id := ids.New()
+	waits := false
 	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
 		ctx := r.Context()
 		err := in.check()
@@ -264,50 +265,88 @@ func (h *handler) saveOffer(w http.ResponseWriter, r *http.Request) {
 				return pgx.ErrNoRows
 			}
 		}
-		args := []any{id, a.PropertyID, in.Name, in.AddedPrice, in.PriceModel, in.SaleFrom, in.SaleTo, in.MinNights, in.OnSale, in.Description}
-		if adding {
-			_, err = tx.Exec(ctx, `insert into room_offer (id, property_id, name, added_price, price_model, sale_from, sale_to, min_nights, on_sale, description, organization_id, created_at)
-				values ($1, $2, $3, $4, $5, nullif($6, '')::date, nullif($7, '')::date, $8, $9, $10, $11, $12)`, append(args, a.OrgID, h.Clock())...)
-		} else {
-			err = tx.QueryRow(ctx, `update room_offer set name = $3, added_price = $4, price_model = $5, sale_from = nullif($6, '')::date, sale_to = nullif($7, '')::date,
-				min_nights = $8, on_sale = $9, description = $10 where id = $1 and property_id = $2 returning id`, args...).Scan(&id)
+		waits, err = keepMargin(ctx, tx, a, h.Clock(), gated{target: id, adding: adding, name: in.Name, kind: "offer", body: &in,
+			margin: func(tx pgx.Tx) (margin, error) { return offerMargin(ctx, tx, a.PropertyID, id) },
+			write: func(tx pgx.Tx, offSale bool) error {
+				v := in
+				v.OnSale = v.OnSale && !offSale
+				return h.writeOffer(ctx, tx, a, id, adding, &v)
+			}})
+		return err
+	}, func() { saved(w, id, adding, waits) })
+}
+
+// offerMargin is the added price against the cost, for 1 person night or for 1 stay of the minimum nights, as the list shows it.
+func offerMargin(ctx context.Context, tx pgx.Tx, property, offer uuid.UUID) (m margin, err error) {
+	var model string
+	var nights int
+	if err = tx.QueryRow(ctx, `select added_price, on_sale, price_model, min_nights from room_offer where id = $1 and property_id = $2`, offer, property).
+		Scan(&m.price, &m.onSale, &model, &nights); err != nil {
+		return m, err
+	}
+	if model == "person_night" {
+		nights = 1
+	}
+	items, err := offerItems(ctx, tx, offer)
+	if err != nil {
+		return m, err
+	}
+	for _, item := range items {
+		cost, err := packageCostBy(ctx, tx, marginDishCost, property, item.PackageID, nil, 1)
+		if errors.Is(err, ErrNoPrice) {
+			return m, nil
+		} else if err != nil {
+			return m, err
 		}
+		if item.Day == "every" {
+			cost *= int64(nights)
+		}
+		m.cost += cost
+	}
+	m.checked = m.price > 0
+	return m, nil
+}
+
+// writeOffer saves a checked room offer.
+func (h *handler) writeOffer(ctx context.Context, tx pgx.Tx, a access.Actor, id uuid.UUID, adding bool, in *offerFields) error {
+	var err error
+	args := []any{id, a.PropertyID, in.Name, in.AddedPrice, in.PriceModel, in.SaleFrom, in.SaleTo, in.MinNights, in.OnSale, in.Description}
+	if adding {
+		_, err = tx.Exec(ctx, `insert into room_offer (id, property_id, name, added_price, price_model, sale_from, sale_to, min_nights, on_sale, description, organization_id, created_at)
+				values ($1, $2, $3, $4, $5, nullif($6, '')::date, nullif($7, '')::date, $8, $9, $10, $11, $12)`, append(args, a.OrgID, h.Clock())...)
+	} else {
+		err = tx.QueryRow(ctx, `update room_offer set name = $3, added_price = $4, price_model = $5, sale_from = nullif($6, '')::date, sale_to = nullif($7, '')::date,
+				min_nights = $8, on_sale = $9, description = $10 where id = $1 and property_id = $2 returning id`, args...).Scan(&id)
+	}
+	if err != nil {
+		return err
+	}
+	for _, table := range []string{"room_offer_plan", "room_offer_item"} {
+		if _, err := tx.Exec(ctx, `delete from `+table+` where offer_id = $1`, id); err != nil {
+			return err
+		}
+	}
+	for _, plan := range in.RatePlanIDs {
+		tag, err := tx.Exec(ctx, `insert into room_offer_plan (organization_id, offer_id, room_type_id, rate_plan_id)
+				select $1, $2, room_type_id, id from rate_plan p where id = $3 and property_id = $4 and not exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id)
+				on conflict do nothing`, a.OrgID, id, plan, a.PropertyID)
 		if err != nil {
 			return err
 		}
-		for _, table := range []string{"room_offer_plan", "room_offer_item"} {
-			if _, err := tx.Exec(ctx, `delete from `+table+` where offer_id = $1`, id); err != nil {
-				return err
-			}
+		if tag.RowsAffected() == 0 {
+			return bad("Choose 1 base rate plan of this hotel for each room type.")
 		}
-		for _, plan := range in.RatePlanIDs {
-			tag, err := tx.Exec(ctx, `insert into room_offer_plan (organization_id, offer_id, room_type_id, rate_plan_id)
-				select $1, $2, room_type_id, id from rate_plan p where id = $3 and property_id = $4 and not exists (select 1 from long_stay_plan l where l.rate_plan_id = p.id)
-				on conflict do nothing`, a.OrgID, id, plan, a.PropertyID)
-			if err != nil {
-				return err
-			}
-			if tag.RowsAffected() == 0 {
-				return bad("Choose 1 base rate plan of this hotel for each room type.")
-			}
-		}
-		for i, item := range in.Items {
-			tag, err := tx.Exec(ctx, `insert into room_offer_item (organization_id, offer_id, position, extra_id, day, at_time)
+	}
+	for i, item := range in.Items {
+		tag, err := tx.Exec(ctx, `insert into room_offer_item (organization_id, offer_id, position, extra_id, day, at_time)
 				select $1, $2, $3, id, $5, nullif($6, '')::time from extra where id = $4 and property_id = $7 and category <> ''`,
-				a.OrgID, id, i, item.PackageID, item.Day, item.Time, a.PropertyID)
-			if err != nil {
-				return err
-			}
-			if tag.RowsAffected() == 0 {
-				return bad("That package is not in this hotel.")
-			}
+			a.OrgID, id, i, item.PackageID, item.Day, item.Time, a.PropertyID)
+		if err != nil {
+			return err
 		}
-		return audit.Record(ctx, tx, audit.Entry{Action: "room_offer.saved", TargetType: "room_offer", TargetID: id, TargetLabel: in.Name, After: in})
-	}, func() {
-		if adding {
-			httpx.JSON(w, http.StatusCreated, map[string]uuid.UUID{"id": id})
-			return
+		if tag.RowsAffected() == 0 {
+			return bad("That package is not in this hotel.")
 		}
-		w.WriteHeader(http.StatusNoContent)
-	})
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: "room_offer.saved", TargetType: "room_offer", TargetID: id, TargetLabel: in.Name, After: in})
 }

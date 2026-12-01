@@ -2,9 +2,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
-const api = vi.hoisted(() => ({ get: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(async () => {}) }));
 vi.mock('#lib/api.ts', () => ({ api, errorText: (e: unknown) => String(e) }));
-vi.mock('#lib/session.svelte.ts', () => ({ session: { currency: 'USD', today: '2026-11-30' } }));
+vi.mock('#lib/session.svelte.ts', () => ({ session: { currency: 'USD', today: '2026-11-30', timeZone: 'UTC' } }));
 
 const line = (key: string, name: string, more: object) => ({
 	key, name, food: true, grade: 'A', qualityNote: '', unit: 'kg', packSize: 1000, need: 1000, onShelf: 0, buy: 1000, unitCost: 100, cost: 100, uses: [], ...more
@@ -80,4 +80,38 @@ test('dishes with no recipe are named, an empty list says so and a failed load o
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 	expect(await screen.findByText('Add ingredients to these dishes: Pho bo, Chicken rice')).toBeInTheDocument();
 	expect(screen.getByText('Nothing to buy')).toBeInTheDocument();
+});
+
+const waiting = (more: object = {}) => ({
+	status: 'pending', approver: 'owner', decideBy: '2026-12-01T07:10:00Z', reason: '', buyNow: 6900, wait: 4500,
+	lines: [{ key: 'b', now: 250, nowCost: 300, wait: 250, waitCost: 300 }, { key: 'item:flowers', now: 1000, nowCost: 800, wait: 0 }],
+	...more
+});
+
+test('a waiting list is split into Buy now and Held', async () => {
+	answer = { ...list, lines: [...list.lines, line('new', 'Basil', {})], approval: waiting() };
+	render(Page);
+	expect(await screen.findByText('Waiting for the owner, decide by Dec 1, 07:10.')).toBeInTheDocument();
+	expect(screen.getByRole('heading', { name: 'Buy now, $69.00' })).toBeInTheDocument();
+	expect(screen.getByRole('heading', { name: 'Held, $45.00' })).toBeInTheDocument();
+	expect(screen.getByRole('heading', { name: 'Not on the sent list' })).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
+	expect(screen.queryByLabelText('Butter on shelf, kg')).toBeNull();
+});
+
+test('a list past the budget is sent with its shelf stock', async () => {
+	answer = { ...list, needsApproval: 'owner' };
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Send for approval' }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/approvals/buy-list', { from: '2026-11-30', to: '2026-12-03', shelf: {} }));
+});
+
+test('a rejected list says why and can be sent again, and a lapsed order is not cooked', async () => {
+	answer = { ...list, needsApproval: 'owner', approval: waiting({ status: 'rejected', reason: 'Buy for 2 days' }), orders: [{ name: 'Dinner set', portions: 24, date: '2026-12-04', room: '308', status: 'lapsed' }, { name: 'Lunch set', portions: 22, date: '2026-12-05', room: '', status: 'rejected' }] };
+	render(Page);
+	expect(await screen.findByText('The list was rejected: Buy for 2 days')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Change and send again' })).toBeInTheDocument();
+	expect(screen.getByText('24 Dinner set, Dec 4, room 308: lapsed. Do not cook.')).toBeInTheDocument();
+	expect(screen.getByText('22 Lunch set, Dec 5, room not assigned: rejected. Do not cook.')).toBeInTheDocument();
+	expect(screen.getByLabelText('Butter on shelf, kg')).toBeInTheDocument();
 });

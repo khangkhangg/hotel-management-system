@@ -116,10 +116,11 @@ func Check(ctx context.Context, tx pgx.Tx, property uuid.UUID, s Spend) (Need, e
 			for _, m := range s.Meals {
 				from, to := span(p.period, m.Date)
 				var portions, amount int64
-				if err := tx.QueryRow(ctx, `with o as (select portions, folio_line_ids from meal_order where property_id = $1 and reservation_id = $2
+				if err := tx.QueryRow(ctx, `with o as (select portions, folio_line_ids, held_amount from meal_order where property_id = $1 and reservation_id = $2
 						and date between $3 and $4 and status <> 'cancelled' and not included)
 					select coalesce((select sum(portions) from o), 0)::bigint,
-						coalesce((select sum(quantity * unit_price) from folio_line where id in (select unnest(folio_line_ids) from o)), 0)::bigint`,
+						coalesce((select sum(quantity * unit_price) from folio_line where id in (select unnest(folio_line_ids) from o)), 0)::bigint
+						+ coalesce((select sum(held_amount) from o), 0)::bigint`,
 					property, s.Reservation, from, to).Scan(&portions, &amount); err != nil {
 					return Need{}, err
 				}

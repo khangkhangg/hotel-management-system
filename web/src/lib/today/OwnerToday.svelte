@@ -14,6 +14,7 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import ApprovalsWaiting from '#lib/meals/ApprovalsWaiting.svelte';
 	import NeedsYou from './NeedsYou.svelte';
 	import NightBars from './NightBars.svelte';
 	import LateFeeRequests from './LateFeeRequests.svelte';
@@ -40,6 +41,7 @@
 	let message = $state('');
 	let panel = $state<{ s: Suggestion } | null>(null);
 	let refunds = $state(0);
+	let food = $state(0);
 	let refundsLoaded = $state(false);
 	let refundsFailed = $state(false);
 	let busy = $state(false);
@@ -120,7 +122,8 @@
 	{/if}
 	<div class="waiting" data-block={refunds || refundsFailed ? 'needs' : undefined}><RefundsWaiting onchange={load} bind:count={refunds} bind:loaded={refundsLoaded} bind:failed={refundsFailed} /></div>
 	<LateFeeRequests onchange={load} />
-	{#if needs.length || (refundsLoaded && !refunds && !refundsFailed)}<NeedsYou items={needs} onpick={pick} />{/if}
+	<ApprovalsWaiting bind:count={food} onchange={load} />
+	{#if needs.length || (refundsLoaded && !refunds && !refundsFailed && !food)}<NeedsYou items={needs} onpick={pick} />{/if}
 	{#if view.desk.waiting > 0}
 		<p class="line">{t('today.deskLine', { waiting: view.desk.waiting, late: view.desk.pastTarget })} <a href="/team">{t('today.openTeam')}</a></p>
 	{/if}

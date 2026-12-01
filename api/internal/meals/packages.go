@@ -60,6 +60,12 @@ func PackageCost(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID) (int
 
 // packageCost is the cost of `portions` of a package. chosen counts the dishes picked from each "pick 1 of"; nil takes the defaults.
 func packageCost(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID, chosen map[uuid.UUID]int, portions int) (int64, error) {
+	return packageCostBy(ctx, tx, DishCost, property, extra, chosen, portions)
+}
+
+type dishCostOf func(ctx context.Context, tx pgx.Tx, property, dish uuid.UUID) (int64, error)
+
+func packageCostBy(ctx context.Context, tx pgx.Tx, dishCost dishCostOf, property, extra uuid.UUID, chosen map[uuid.UUID]int, portions int) (int64, error) {
 	rows, err := tx.Query(ctx, `select p.dish_id, coalesce(p.item_cost, 0), p.quantity, p.choice, p.is_default from package_part p join extra e on e.id = p.extra_id
 		where p.extra_id = $1 and e.property_id = $2`, extra, property)
 	if err != nil {
@@ -93,7 +99,7 @@ func packageCost(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID, chos
 			continue
 		}
 		if s.Dish != nil {
-			if s.Cost, err = DishCost(ctx, tx, property, *s.Dish); err != nil {
+			if s.Cost, err = dishCost(ctx, tx, property, *s.Dish); err != nil {
 				return 0, err
 			}
 		}
@@ -261,84 +267,119 @@ func (h *handler) savePackage(w http.ResponseWriter, r *http.Request) {
 	}
 	adding := r.Method == http.MethodPost
 	id := ids.New()
-	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
+	waits := false
+	h.in(w, r, func(tx pgx.Tx, a access.Actor) (err error) {
 		ctx := r.Context()
+		if !adding {
+			if id, err = uuid.Parse(r.PathValue("id")); err != nil {
+				return pgx.ErrNoRows
+			}
+		}
 		if err := in.check(); err != nil {
 			return err
 		}
-		if in.StaffOwner != nil {
-			if ok, err := worksTheDesk(ctx, tx, a.PropertyID, *in.StaffOwner); err != nil {
-				return err
-			} else if !ok {
-				return bad("Choose a staff owner from the front desk, a manager or the owner.")
-			}
-		}
-		unit := "each"
-		if in.PriceModel == "person_night" {
-			unit = "per_person_night"
-		}
-		var err error
-		if adding {
-			_, err = tx.Exec(ctx, `insert into extra (id, organization_id, property_id, name, kind, unit, price, category, price_model, created_at)
-				values ($1, $2, $3, $4, 'service', $5, $6, $7, $8, $9)`, id, a.OrgID, a.PropertyID, in.Name, unit, in.Price, in.Category, in.PriceModel, h.Clock())
-		} else if id, err = uuid.Parse(r.PathValue("id")); err != nil {
-			return pgx.ErrNoRows
-		}
-		if err != nil {
-			return err
-		}
-		if err := tx.QueryRow(ctx, `update extra set name = $3, unit = $4, price = $5, category = $6, price_model = $7, active = $8, meal_slot = $9,
-			cutoff_hours = $10, notice_hours = $11, description = $12, staff_owner = $13, setup_note = $14 where id = $1 and property_id = $2 and category <> '' returning id`,
-			id, a.PropertyID, in.Name, unit, in.Price, in.Category, in.PriceModel, in.Active, in.MealSlot, in.CutoffHours, in.NoticeHours, in.Description, in.StaffOwner, strings.TrimSpace(in.SetupNote)).Scan(&id); err != nil {
-			return err
-		}
-		for _, table := range []string{"package_part", "extra_scope"} {
-			if _, err := tx.Exec(ctx, `delete from `+table+` where extra_id = $1`, id); err != nil {
-				return err
-			}
-		}
-		for i, p := range in.Parts {
-			var item *string
-			cost := p.Cost
-			if p.DishID == nil {
-				item = &p.Name
-			} else {
-				cost = nil
-				var one int
-				if err := tx.QueryRow(ctx, `select 1 from dish where id = $1 and property_id = $2`, p.DishID, a.PropertyID).Scan(&one); errors.Is(err, pgx.ErrNoRows) {
-					return bad("That dish is not in this hotel.")
-				} else if err != nil {
-					return err
-				}
-			}
-			if _, err := tx.Exec(ctx, `insert into package_part (organization_id, extra_id, position, dish_id, item_name, item_cost, quantity, day, choice, is_default, price_share, vat_percent)
-				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, a.OrgID, id, i, p.DishID, item, cost, p.Quantity, p.Day, p.Choice, p.IsDefault, p.PriceShare, p.VATPercent); err != nil {
-				return err
-			}
-		}
-		for _, scope := range []struct {
-			column, table string
-			ids           []uuid.UUID
-		}{{"room_type_id", "room_type", in.RoomTypeIDs}, {"room_id", "room", in.RoomIDs}} {
-			for _, chosen := range scope.ids {
-				tag, err := tx.Exec(ctx, `insert into extra_scope (organization_id, extra_id, `+scope.column+`)
-					select $1, $2, id from `+scope.table+` where id = $3 and property_id = $4`, a.OrgID, id, chosen, a.PropertyID)
-				if err != nil {
-					return err
-				}
-				if tag.RowsAffected() == 0 {
-					return bad("That room is not in this hotel.")
-				}
-			}
-		}
-		return audit.Record(ctx, tx, audit.Entry{Action: "package.saved", TargetType: "extra", TargetID: id, TargetLabel: in.Name, After: in})
-	}, func() {
-		if adding {
-			httpx.JSON(w, http.StatusCreated, map[string]uuid.UUID{"id": id})
-			return
-		}
+		waits, err = keepMargin(ctx, tx, a, h.Clock(), gated{target: id, adding: adding, name: in.Name, kind: "package", body: &in,
+			margin: func(tx pgx.Tx) (margin, error) { return packageMargin(ctx, tx, a.PropertyID, id) },
+			write: func(tx pgx.Tx, offSale bool) error {
+				v := in
+				v.Active = v.Active && !offSale
+				return h.writePackage(ctx, tx, a, id, adding, &v)
+			}})
+		return err
+	}, func() { saved(w, id, adding, waits) })
+}
+
+// saved answers a package or room offer save. 202 means the change waits for the owner.
+func saved(w http.ResponseWriter, id uuid.UUID, adding, waits bool) {
+	switch {
+	case waits:
+		httpx.JSON(w, http.StatusAccepted, map[string]any{"id": id, "waiting": true})
+	case adding:
+		httpx.JSON(w, http.StatusCreated, map[string]uuid.UUID{"id": id})
+	default:
 		w.WriteHeader(http.StatusNoContent)
-	})
+	}
+}
+
+func packageMargin(ctx context.Context, tx pgx.Tx, property, extra uuid.UUID) (m margin, err error) {
+	var model string
+	if err = tx.QueryRow(ctx, `select price, active, price_model from extra where id = $1 and property_id = $2`, extra, property).Scan(&m.price, &m.onSale, &model); err != nil {
+		return m, err
+	}
+	m.cost, err = packageCostBy(ctx, tx, marginDishCost, property, extra, nil, 1)
+	if errors.Is(err, ErrNoPrice) {
+		return m, nil
+	}
+	m.checked = model != "included" && m.price > 0
+	return m, err
+}
+
+// writePackage saves a checked package.
+func (h *handler) writePackage(ctx context.Context, tx pgx.Tx, a access.Actor, id uuid.UUID, adding bool, in *packageFields) error {
+	if in.StaffOwner != nil {
+		if ok, err := worksTheDesk(ctx, tx, a.PropertyID, *in.StaffOwner); err != nil {
+			return err
+		} else if !ok {
+			return bad("Choose a staff owner from the front desk, a manager or the owner.")
+		}
+	}
+	unit := "each"
+	if in.PriceModel == "person_night" {
+		unit = "per_person_night"
+	}
+	var err error
+	if adding {
+		_, err = tx.Exec(ctx, `insert into extra (id, organization_id, property_id, name, kind, unit, price, category, price_model, created_at)
+				values ($1, $2, $3, $4, 'service', $5, $6, $7, $8, $9)`, id, a.OrgID, a.PropertyID, in.Name, unit, in.Price, in.Category, in.PriceModel, h.Clock())
+	}
+	if err != nil {
+		return err
+	}
+	if err := tx.QueryRow(ctx, `update extra set name = $3, unit = $4, price = $5, category = $6, price_model = $7, active = $8, meal_slot = $9,
+			cutoff_hours = $10, notice_hours = $11, description = $12, staff_owner = $13, setup_note = $14 where id = $1 and property_id = $2 and category <> '' returning id`,
+		id, a.PropertyID, in.Name, unit, in.Price, in.Category, in.PriceModel, in.Active, in.MealSlot, in.CutoffHours, in.NoticeHours, in.Description, in.StaffOwner, strings.TrimSpace(in.SetupNote)).Scan(&id); err != nil {
+		return err
+	}
+	for _, table := range []string{"package_part", "extra_scope"} {
+		if _, err := tx.Exec(ctx, `delete from `+table+` where extra_id = $1`, id); err != nil {
+			return err
+		}
+	}
+	for i, p := range in.Parts {
+		var item *string
+		cost := p.Cost
+		if p.DishID == nil {
+			item = &p.Name
+		} else {
+			cost = nil
+			var one int
+			if err := tx.QueryRow(ctx, `select 1 from dish where id = $1 and property_id = $2`, p.DishID, a.PropertyID).Scan(&one); errors.Is(err, pgx.ErrNoRows) {
+				return bad("That dish is not in this hotel.")
+			} else if err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `insert into package_part (organization_id, extra_id, position, dish_id, item_name, item_cost, quantity, day, choice, is_default, price_share, vat_percent)
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, a.OrgID, id, i, p.DishID, item, cost, p.Quantity, p.Day, p.Choice, p.IsDefault, p.PriceShare, p.VATPercent); err != nil {
+			return err
+		}
+	}
+	for _, scope := range []struct {
+		column, table string
+		ids           []uuid.UUID
+	}{{"room_type_id", "room_type", in.RoomTypeIDs}, {"room_id", "room", in.RoomIDs}} {
+		for _, chosen := range scope.ids {
+			tag, err := tx.Exec(ctx, `insert into extra_scope (organization_id, extra_id, `+scope.column+`)
+					select $1, $2, id from `+scope.table+` where id = $3 and property_id = $4`, a.OrgID, id, chosen, a.PropertyID)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				return bad("That room is not in this hotel.")
+			}
+		}
+	}
+	return audit.Record(ctx, tx, audit.Entry{Action: "package.saved", TargetType: "extra", TargetID: id, TargetLabel: in.Name, After: in})
 }
 
 type planLink struct {

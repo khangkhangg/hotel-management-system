@@ -82,8 +82,10 @@ func stayChanged(ctx context.Context, tx pgx.Tx, reservation uuid.UUID, now time
 		Slot, Status string
 		Dropped      bool
 		Cutoff       *int
+		Approval     string // of the request a large order waits on, empty for other orders
 	}
-	rows, err := tx.Query(ctx, `select o.id, o.date, o.slot, o.status, o.dropped_by_stay, e.cutoff_hours from meal_order o join extra e on e.id = o.extra_id
+	rows, err := tx.Query(ctx, `select o.id, o.date, o.slot, o.status, o.dropped_by_stay, e.cutoff_hours,
+		coalesce((select status from approval_request q where q.id = o.approval_id), '') from meal_order o join extra e on e.id = o.extra_id
 		where o.reservation_id = $1 order by o.id for update of o`, reservation)
 	if err != nil {
 		return err
@@ -99,11 +101,15 @@ func stayChanged(ctx context.Context, tx pgx.Tx, reservation uuid.UUID, now time
 		}
 		started := !now.Before(closes(o.Date, slot, new(int), zone)) // 0 hours before is the start of the meal
 		drop := (o.Status == "ordered" || o.Status == "waiting") && (gone || leaving && (o.Date.After(today) || o.Date.Equal(today) && !started))
-		restore := !gone && !leaving && o.Dropped && o.Status == "cancelled"
+		restore := !gone && !leaving && o.Dropped && o.Status == "cancelled" &&
+			(o.Approval == "" || o.Approval == "approved" || o.Approval == "pending")
 		if !drop && !restore {
 			continue
 		}
 		next := "ordered"
+		if o.Approval == "pending" {
+			next = "waiting" // it still needs its approval
+		}
 		if drop {
 			next = "cancelled"
 		}

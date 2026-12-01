@@ -43,7 +43,7 @@ var kitchenMay = []string{
 	"POST /api/meals/serve", "POST /api/meals/no-show", "POST /api/meals/undo", "POST /api/meals/close", "GET /api/meals/history",
 	// recording what the cook paid at the market
 	"POST /api/meals/purchases", "POST /api/meals/purchases/{id}/photo",
-	"GET /api/meals/buy",
+	"GET /api/meals/buy", "POST /api/meals/approvals/buy-list",
 	// dishes and ingredients, which carry food and cost only
 	"GET /api/meals/dishes", "POST /api/meals/dishes", "PATCH /api/meals/dishes/{id}", "GET /api/meals/dishes/{id}/photo",
 	"POST /api/meals/dishes/{id}/photo", "GET /api/meals/ingredients", "POST /api/meals/ingredients", "PATCH /api/meals/ingredients/{id}",

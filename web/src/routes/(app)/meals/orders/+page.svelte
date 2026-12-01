@@ -26,7 +26,7 @@
 		included: string[]; ordered: boolean; amount: number; enteredBy: string; enteredAt: string | null; late: boolean;
 	};
 	type Need = {
-		kind: 'allergy' | 'not_asked' | 'occasion' | 'late' | 'outside' | 'no_plan' | 'room'; reservationId: string; room: string; guest: string; date: string; slot: string;
+		kind: 'allergy' | 'not_asked' | 'occasion' | 'late' | 'outside' | 'no_plan' | 'room' | 'rejected' | 'lapsed'; approvalId?: string; reservationId: string; room: string; guest: string; date: string; slot: string;
 		dish?: string; person?: number; allergens?: string[]; unrecorded?: boolean; count?: number; reason?: string;
 	};
 	type List = {
@@ -109,6 +109,15 @@
 		});
 	const needText = (n: Need) => [n.guest, ...(n.date ? [formatDay(n.date)] : []), ...(n.slot ? [slotName(n.slot)] : []), ...(n.reason ? [n.reason] : [])].join(', ');
 
+	async function told(n: Need) {
+		try {
+			await api.post(`/api/meals/approvals/${n.approvalId}/told`);
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
 	let open = $state(false);
 	let row = $state<Row | null>(null);
 	let cancelling = $state<Dish | null>(null);
@@ -188,6 +197,7 @@
 					<li>
 						<span class="what"><b>{needTitle(n)}</b><span class="muted">{needText(n)}</span></span>
 						<Button variant="secondary" href={stayLink(n.reservationId)}>{t('meals.orders.openStayFor', { room: n.room || n.guest })}</Button>
+						{#if n.approvalId}<Button variant="secondary" onclick={() => told(n)}>{t('meals.orders.told')}<span class="visually-hidden">, {n.room || n.guest}</span></Button>{/if}
 					</li>
 				{/each}
 				{#if unasked.length}
