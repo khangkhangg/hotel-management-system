@@ -24,6 +24,7 @@
 	let parting = $state(false);
 	let typed = $state<Record<string, string>>({});
 
+	const toastRoom = (room: string) => (room ? t('meals.serve.room', { room }) : roomName(room));
 	const key = (r: KitchenServing) => ({ date: meal.date, slot: meal.slot, stay: r.stay, room: r.room });
 
 	async function send(path: string, body: object, message?: string, undo?: object) {
@@ -40,7 +41,7 @@
 		}
 	}
 	const serve = (r: KitchenServing, n: number, dishes?: { dishId: string; portions: number }[]) =>
-		send('serve', { ...key(r), ...(dishes && { dishes }) }, count('meals.serve.toast', n).replace('{room}', roomName(r.room)), key(r));
+		send('serve', { ...key(r), ...(dishes && { dishes }) }, count('meals.serve.toast', n).replace('{room}', toastRoom(r.room)), key(r));
 
 	function openPart(r: KitchenServing) {
 		part = r;
@@ -77,7 +78,7 @@
 						<div class="actions">
 							<Button disabled={saving} onclick={() => serve(r, sum([r], 'portions'))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 							{#if sum([r], 'portions') > 1}<Button variant="secondary" disabled={saving} onclick={() => openPart(r)}>{t('meals.serve.part')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
-							<Button variant="quiet" disabled={saving} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: roomName(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
+							<Button variant="quiet" disabled={saving} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 						</div>
 					</li>
 				{/each}

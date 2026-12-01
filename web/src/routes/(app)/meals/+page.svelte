@@ -122,7 +122,7 @@
 		{#if view === 'serve'}<ServeView {meal} onchange={load} />{:else}<CookView {meal} />{/if}
 		<div class="actions">
 			<Button variant="secondary" onclick={load}>{t('meals.kitchen.refresh')}</Button>
-			<Button onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
+			<Button variant="secondary" onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
 			{#if closes && !meal.closed && meal.date <= session.today}<Button onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
 		</div>
 	{/if}
