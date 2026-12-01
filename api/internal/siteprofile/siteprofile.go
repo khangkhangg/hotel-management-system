@@ -34,6 +34,9 @@ var fields = map[string]int{"tagline": 120, "description": 2000, "policies": 200
 // Catalog is the list of amenities a hotel picks from. The guest site names each one in the guest's language.
 var Catalog = []string{"wifi", "pool", "parking", "breakfast", "air_conditioning", "gym", "spa", "restaurant", "bar", "airport_shuttle", "pet_friendly", "front_desk_24h", "laundry", "family_rooms", "accessible"}
 
+// Themes are the looks a hotel can pick for its guest booking page.
+var Themes = []string{"classic", "elegant", "modern", "retreat", "simple", "busy", "tech"}
+
 const (
 	maxPhotoBytes = 2 << 20
 	maxGallery    = 12
@@ -52,6 +55,7 @@ type Photo struct {
 // Public is what the guest site shows.
 type Public struct {
 	Color     string                       `json:"color"`
+	Theme     string                       `json:"theme"`
 	Logo      string                       `json:"logo"`
 	Texts     map[string]map[string]string `json:"texts"`
 	Auto      map[string][]string          `json:"auto"` // the fields a translation service wrote, by language
@@ -61,8 +65,8 @@ type Public struct {
 
 // LoadPublic reads the site profile of a property. Call it inside the organization's transaction.
 func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) {
-	out := Public{Texts: map[string]map[string]string{}, Auto: map[string][]string{}, Amenities: []string{}, Photos: []Photo{}}
-	err := tx.QueryRow(ctx, `select color from property_brand where property_id = $1`, prop).Scan(&out.Color)
+	out := Public{Theme: "classic", Texts: map[string]map[string]string{}, Auto: map[string][]string{}, Amenities: []string{}, Photos: []Photo{}}
+	err := tx.QueryRow(ctx, `select color, theme from property_brand where property_id = $1`, prop).Scan(&out.Color, &out.Theme)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return out, err
 	}
@@ -169,6 +173,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, tr translate.Translator) {
 	}
 	mux.HandleFunc("/api/site", one(http.MethodGet, h.get))
 	mux.HandleFunc("/api/site/brand", one(http.MethodPut, h.putBrand))
+	mux.HandleFunc("/api/site/theme", one(http.MethodPut, h.putTheme))
 	mux.HandleFunc("/api/site/texts/{locale}/{field}", one(http.MethodPut, h.putText))
 	mux.HandleFunc("/api/site/translate", one(http.MethodPost, h.translateTexts))
 	mux.HandleFunc("/api/site/amenities", one(http.MethodPut, h.putAmenities))
@@ -294,6 +299,36 @@ func (h *handler) putBrand(w http.ResponseWriter, r *http.Request) {
 	h.changed(w, r, a, "brand_changed", in, func(tx pgx.Tx) error {
 		_, err := tx.Exec(r.Context(), `insert into property_brand (organization_id, property_id, color) values ($1, $2, $3)
 			on conflict (property_id) do update set color = excluded.color`, a.OrgID, a.PropertyID, strings.ToUpper(in.Color))
+		return err
+	})
+}
+
+func (h *handler) putTheme(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Theme string `json:"theme"`
+	}
+	if !readBody(w, r, 4<<10, &in) {
+		return
+	}
+	if !slices.Contains(Themes, in.Theme) {
+		bad(w, "bad_request", "That theme is not offered.")
+		return
+	}
+	change := map[string]any{"from": "classic", "to": in.Theme}
+	h.changed(w, r, a, "theme_changed", change, func(tx pgx.Tx) error {
+		var from string
+		err := tx.QueryRow(r.Context(), `select theme from property_brand where property_id = $1 for update`, a.PropertyID).Scan(&from)
+		if err == nil {
+			change["from"] = from
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), `insert into property_brand (organization_id, property_id, theme) values ($1, $2, $3)
+			on conflict (property_id) do update set theme = excluded.theme`, a.OrgID, a.PropertyID, in.Theme)
 		return err
 	})
 }

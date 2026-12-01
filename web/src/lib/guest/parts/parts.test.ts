@@ -1,0 +1,93 @@
+import { render, screen, within } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { tick } from 'svelte';
+import { expect, test, vi } from 'vitest';
+import { createBooking } from '../booking.svelte.ts';
+import { full, type Fixture } from '../themes/fixtures.ts';
+import Calendar from './Calendar.svelte';
+import ConfirmBar from './ConfirmBar.svelte';
+import RateList from './RateList.svelte';
+import StatusChip from './StatusChip.svelte';
+import Stepper from './Stepper.svelte';
+
+vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1') } }));
+
+const booking = (f: Fixture = full) => {
+	const b = createBooking(() => f.info, 'a1', { preview: false });
+	[b.from, b.to] = ['2026-12-02', '2026-12-03'];
+	b.quotes = f.quotes;
+	b.searched = true;
+	return b;
+};
+
+test('RateList shows total, "with taxes", cancel rule and direct saving on every rate, and folds offers', () => {
+	const offers = [13600, 14400, 18500].map((total, i) => ({ ...full.quotes.p1.offers![0], id: `o${i}`, name: `Offer ${i}`, total }));
+	const b = booking({ info: full.info, quotes: { ...full.quotes, p1: { ...full.quotes.p1, offers } } });
+	const { container } = render(RateList, { b, card: b.cards[0] });
+	const rate = within(container.querySelector<HTMLElement>('[data-part="rate"]')!);
+	expect(rate.getAllByText('$120.00').length).toBe(1);
+	expect(rate.getAllByText('with taxes').length).toBeGreaterThan(0);
+	expect(container.querySelectorAll('[data-part="rate"] [data-rule]').length).toBeGreaterThanOrEqual(1);
+	expect(rate.getAllByText('5% less than on booking sites').length).toBe(1);
+	const folded = container.querySelector('details[data-part="offers"]')!;
+	expect(folded.hasAttribute('open')).toBe(false);
+	expect(folded.querySelector('summary')!.textContent).toBe('With meals (3), from $136.00');
+	for (const offer of folded.querySelectorAll('li[data-offer]')) expect(offer.textContent).toContain('No charge if you cancel 2 or more days before arrival.');
+});
+
+test('Calendar picks a range by keyboard, with past days off and day names in the guest language', async () => {
+	const b = booking({ info: { ...full.info, today: '2026-12-15' }, quotes: {} });
+	[b.from, b.to] = ['', ''];
+	const { container } = render(Calendar, { b, months: 1 });
+	const day = (iso: string) => container.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`)!;
+	expect(day('2026-12-14')).toBeDisabled();
+	day('2026-12-15').focus();
+	await userEvent.keyboard('{ArrowRight}{Enter}');
+	expect(b.from).toBe('2026-12-16');
+	await userEvent.keyboard('{ArrowDown}{Enter}');
+	expect([b.from, b.to]).toEqual(['2026-12-16', '2026-12-23']);
+	await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+	await tick();
+	expect(document.activeElement).toBe(day('2027-01-06'));
+	b.locale = 'fr';
+	await tick();
+	expect(screen.getByText('lun.')).toBeInTheDocument();
+});
+
+test('Stepper stays between its limits', async () => {
+	const b = booking();
+	render(Stepper, { b, label: 'Adults', value: '1', min: 1, max: 2 });
+	expect(screen.getByRole('button', { name: 'Fewer Adults' })).toBeDisabled();
+	await userEvent.click(screen.getByRole('button', { name: 'More Adults' }));
+	expect(screen.getByRole('button', { name: 'More Adults' })).toBeDisabled();
+});
+
+test('ConfirmBar names what is missing, and hides while a text field has focus', async () => {
+	const b = booking();
+	await b.select('deluxe', 'p1');
+	[b.name, b.email, b.kind] = ['Ana', 'ana@example.com', 'hotel'];
+	b.chosen = { ...b.chosen!, offer: full.quotes.p1.offers![0] };
+	b.answers = { 1: ['eggs'] };
+	const field = document.body.appendChild(document.createElement('input'));
+	const { container } = render(ConfirmBar, { b });
+	expect(screen.getByText('Tick the allergy consent')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+	field.focus();
+	await tick();
+	expect(container.querySelector('[data-part="confirm-bar"]')).toBeNull();
+	field.blur();
+	await tick();
+	expect(container.querySelector('[data-part="confirm-bar"]')).not.toBeNull();
+	field.remove();
+});
+
+test('errors, offline and hold warnings are filled StatusChips with an icon and words', () => {
+	for (const tone of ['error', 'offline', 'warning'] as const) {
+		const { container, unmount } = render(StatusChip, { tone, text: 'Something to know' });
+		const chip = container.querySelector(`[data-part="status"][data-tone="${tone}"]`)!;
+		expect(chip.querySelector('svg')).not.toBeNull();
+		expect(chip.textContent).toContain('Something to know');
+		expect(chip.getAttribute('role')).toBe(tone === 'offline' ? 'status' : 'alert');
+		unmount();
+	}
+});

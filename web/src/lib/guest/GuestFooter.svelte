@@ -37,6 +37,7 @@
 	a {
 		color: var(--color-action-ink);
 		min-block-size: var(--control-height);
+		min-inline-size: var(--control-height);
 		display: inline-flex;
 		align-items: center;
 	}

@@ -1,0 +1,125 @@
+// The browser checks every guest theme passes. Each theme has one journeys-theme-<name>.spec.ts that calls both.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, type Response } from '@playwright/test';
+import type { ThemeName } from '../src/lib/guest/themes/names';
+import ar from '../messages/guest.ar.json' with { type: 'json' };
+import en from '../messages/guest.en.json' with { type: 'json' };
+import hi from '../messages/guest.hi.json' with { type: 'json' };
+
+const words = { en, ar, hi } as unknown as Record<string, Record<string, string>>;
+// Font bytes on the rooms screen, per language, in KB.
+const fontKB: Record<string, number> = { en: 100, ru: 160, ar: 160, hi: 190, bn: 190, ur: 170, 'zh-Hans': 0 };
+
+const clearLimits = async (page: Page) => expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
+
+async function sound(page: Page, where: string) {
+	await page.waitForTimeout(300);
+	const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+	expect(wide, `${where}: sideways scroll`).toBeLessThanOrEqual(0);
+	expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`), `${where}: axe`).toEqual([]);
+	const small = await page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary')]
+			.filter((el) => !el.closest('.skip') && !el.matches('.skip') && el.checkVisibility({ visibilityProperty: true }))
+			.map((el) => {
+				// A checkbox or radio is pressed through its label.
+				const box = (el.matches('input[type=checkbox], input[type=radio]') ? (el.closest('label') ?? el) : el).getBoundingClientRect();
+				return { what: `${el.tagName} ${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}`, w: Math.round(box.width), h: Math.round(box.height) };
+			})
+			.filter((x) => x.w > 0 && (x.w < 44 || x.h < 44))
+	);
+	expect(small, `${where}: targets under 44px`).toEqual([]);
+}
+
+const rooms = (page: Page) => page.locator('[data-part="rate"]').first();
+
+export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
+	const elsewhere: string[] = [];
+	const own = new URL((await page.request.get('/book/main-hotel')).url()).host;
+	page.on('request', (r) => {
+		const url = new URL(r.url());
+		if (url.protocol.startsWith('http') && url.host !== own) elsewhere.push(r.url());
+	});
+	let fonts: Promise<number>[] = [];
+	page.on('response', (r: Response) => {
+		// A redirect or a navigation that left the page has no body to count.
+		if (r.request().resourceType() === 'font' && r.status() === 200) fonts.push(r.body().then((b) => b.length, () => 0));
+	});
+
+	for (const [lang, t] of Object.entries(words)) {
+		for (const width of [320, 390, 744, 1280]) {
+			const at = `${name} ${lang} ${width}px`;
+			await clearLimits(page);
+			await page.setViewportSize({ width, height: 844 });
+			fonts = [];
+			await page.goto(`/book/main-hotel?preview=1&theme=${name}&lang=${lang}`);
+			await page.waitForLoadState('networkidle');
+			await expect(rooms(page), at).toBeVisible();
+			await expect(page.locator('html')).toHaveAttribute('data-theme', name);
+			await page.evaluate(() => document.fonts.ready);
+			const bytes = (await Promise.all(fonts)).reduce((a, b) => a + b, 0);
+			expect(bytes / 1024, `${at}: font KB`).toBeLessThanOrEqual(fontKB[lang]);
+			await sound(page, `${at} rooms`);
+
+			await page.locator('[data-part="rate"]').getByRole('button', { name: t['guest.select'] }).first().click();
+			await expect(page.locator('[data-part="summary"]'), at).toBeVisible();
+			await sound(page, `${at} details`);
+
+			// Preview mode books nothing, so the confirmation is reached with a stand-in booking.
+			await page.route('**/api/public/main-hotel/bookings/PREVIEW', (route) => route.fulfill({ json: { code: 'PREVIEW', status: 'pending', currency: 'USD', total: 12000, bankDetails: 'IBAN: VN00 0000' } }));
+			await page.goto(`/book/main-hotel?preview=1&theme=${name}&lang=${lang}&done=PREVIEW`);
+			await expect(page.locator('[data-part="confirmation"]'), at).toBeVisible();
+			await sound(page, `${at} confirmation`);
+		}
+	}
+	expect(elsewhere, 'requests to another host').toEqual([]);
+
+	// With reduced motion, a book control stays in view while the page scrolls.
+	await clearLimits(page);
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/book/main-hotel?preview=1&theme=${name}&lang=en`);
+	await page.waitForLoadState('networkidle');
+	await expect(rooms(page)).toBeVisible();
+	const control = () =>
+		page.evaluate(
+			(label) => [...document.querySelectorAll('button, a[href]')].some((el) => new RegExp(label).test(el.textContent ?? '') && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight),
+			`${en['guest.select']}|${en['guest.change']}|Reserve|${en['guest.search']}|${en['guest.seeRooms']}`
+		);
+	const height = await page.evaluate(() => document.documentElement.scrollHeight);
+	for (let y = 0; y < height; y += 600) {
+		await page.evaluate((to) => window.scrollTo(0, to), y);
+		expect(await control(), `${name}: no book control in view at ${y}px`).toBe(true);
+	}
+}
+
+const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+/** Books Deluxe by bank transfer in the theme, then puts classic back. */
+export async function bookAs(page: Page, name: ThemeName): Promise<void> {
+	await clearLimits(page);
+	expect((await page.request.get('/api/test/login?email=owner@hotel.com')).status()).toBe(204);
+	const property = (await (await page.request.get('/api/properties')).json())[0].id as string;
+	const csrf = (await (await page.request.get('/api/csrf')).json()).token as string;
+	const set = async (theme: ThemeName) =>
+		expect((await page.request.put('/api/site/theme', { data: { theme }, headers: { 'X-CSRF-Token': csrf, 'X-Property-Id': property } })).status()).toBe(204);
+	await set(name);
+	try {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto('/book/main-hotel');
+		await page.waitForLoadState('networkidle');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', name);
+		await page.getByLabel(en['guest.arrival']).fill(day(50));
+		await page.getByLabel(en['guest.departure']).fill(day(51));
+		await page.getByRole('button', { name: en['guest.search'] }).click();
+		const deluxe = page.locator('[data-part="room"]', { has: page.getByRole('heading', { name: 'Deluxe' }) });
+		await deluxe.getByRole('button', { name: en['guest.select'] }).first().click();
+		await page.getByLabel(en['guest.name']).fill('Theme Guest');
+		await page.getByLabel(en['guest.email']).fill('theme.guest@example.com');
+		await page.getByRole('radio', { name: new RegExp(en['guest.pay.bank_transfer']) }).check();
+		await expect(page.locator('[data-part="summary"] [data-rule]')).toBeVisible();
+		await page.getByRole('button', { name: en['guest.confirm'] }).click();
+		await expect(page.locator('[data-part="confirmation"]')).toContainText(en['guest.done.code']);
+	} finally {
+		await set('classic');
+	}
+}

@@ -5,7 +5,7 @@ const files = import.meta.glob('../../../messages/guest.*.json', { eager: true, 
 const dict = (code: string) => files[`../../../messages/guest.${code}.json`];
 const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
 const forms = /\.(zero|one|two|few|many|other)$/;
-const plurals = ['guest.nights', 'guest.reviewsCount'];
+const plurals = ['guest.nights', 'guest.reviewsCount', 'guest.left'];
 
 describe('draft translations wait for a native reviewer', () => {
 	const en = dict('en');

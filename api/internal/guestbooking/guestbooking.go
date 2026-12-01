@@ -94,6 +94,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		mux.HandleFunc("/api/public/{slug}", public(h.info, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}/photos/{id}", public(h.photo, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}/quote", public(h.quote, http.MethodPost))
+		mux.HandleFunc("/api/public/{slug}/availability", public(h.availability, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings", public(h.create, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}", public(h.status, http.MethodGet))
 		h.mountManage(mux)
@@ -120,6 +121,13 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 		return a, false
 	}
 	return a, true
+}
+
+type roomPhoto struct {
+	ID      uuid.UUID `json:"id"`
+	Caption string    `json:"caption"`
+	Width   int       `json:"width"`
+	Height  int       `json:"height"`
 }
 
 type typeOut struct {
@@ -258,6 +266,10 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		SizeM2     int       `json:"sizeM2"`
 		Beds       string    `json:"beds"`
 		Amenities  []string  `json:"amenities"`
+		// Room content, empty until a hotel can add it.
+		Photos           []roomPhoto       `json:"photos"`
+		Descriptions     map[string]string `json:"descriptions"`
+		AutoDescriptions []string          `json:"autoDescriptions"`
 	}
 	type ratePlan struct {
 		ID         uuid.UUID `json:"id"`
@@ -285,12 +297,19 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		CheckIn       string             `json:"checkIn"`
 		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
 		SellerName    string             `json:"sellerName"`   // the tour agency of the link, empty on the hotel's own page
+		Today         string             `json:"today"`        // the date at the hotel
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
-		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address); err != nil {
+		var zone string
+		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address, time_zone from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address, &zone); err != nil {
 			return err
 		}
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			loc = time.UTC
+		}
+		out.Today = h.Clock().In(loc).Format(time.DateOnly)
 		out.SellerName = sellerName(ctx, tx, prop, r.URL.Query().Get("seller"))
 		// A booking site sells at the base price plus its percent rule, so the website is v/(100+v) under it. The smallest gap is the safe claim.
 		if err := tx.QueryRow(ctx, `select coalesce(min(round(100.0 * price_rule_value / (10000 + price_rule_value)))::int, 0) from sales_channel where property_id = $1 and kind = 'booking_site' and active and price_rule_kind = 'percent' and price_rule_value > 0`, prop).Scan(&out.DirectSaving); err != nil {
@@ -299,7 +318,6 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email, check_in_time from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email, &out.CheckIn); err != nil {
 			return err
 		}
-		var err error
 		if out.Legal.VATPeriods, err = loadVatPeriods(ctx, tx, prop); err != nil {
 			return err
 		}
@@ -317,7 +335,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for rows.Next() {
-			var t roomType
+			t := roomType{Photos: []roomPhoto{}, Descriptions: map[string]string{}, AutoDescriptions: []string{}}
 			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests, &t.SizeM2, &t.Beds, &t.Amenities); err != nil {
 				rows.Close()
 				return err
@@ -552,48 +570,70 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 	if !ok || h.throttled(w, r, "quote", 30, time.Minute) {
 		return
 	}
+	in, ok := readQuote(w, r)
+	if !ok {
+		return
+	}
+	out, err := h.priceQuote(r.Context(), org, prop, in)
+	if err != nil {
+		if !bookingError(w, err) {
+			httpx.InternalError(w, err)
+		}
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+func readQuote(w http.ResponseWriter, r *http.Request) (bookIn, bool) {
 	var in bookIn
 	if !readJSON(w, r, &in) {
-		return
+		return in, false
 	}
 	if !extrasOK(in) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the extras and try again.")
-		return
+		return in, false
 	}
 	if !childAges(&in) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the children's ages and try again.")
-		return
+		return in, false
 	}
 	in.Guest = booking.GuestInput{Name: "Quote"}
-	out := struct {
-		Total    int64              `json:"total"`
-		Currency string             `json:"currency"`
-		SoldOut  bool               `json:"soldOut"`
-		Free     int                `json:"free"`  // rooms of this type free on every night of the stay
-		Rooms    int                `json:"rooms"` // rooms of this type the hotel has
-		Lines    []lineOut          `json:"lines"`
-		Monthly  *monthly           `json:"monthly,omitempty"` // a long stay is billed by the month
-		Offers   []meals.GuestOffer `json:"offers,omitempty"`
-	}{Lines: []lineOut{}}
-	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+	return in, true
+}
+
+type quoteOut struct {
+	Total    int64              `json:"total"`
+	Currency string             `json:"currency"`
+	SoldOut  bool               `json:"soldOut"`
+	Free     int                `json:"free"`  // rooms of this type free on every night of the stay
+	Rooms    int                `json:"rooms"` // rooms of this type the hotel has
+	Lines    []lineOut          `json:"lines"`
+	Monthly  *monthly           `json:"monthly,omitempty"` // a long stay is billed by the month
+	Offers   []meals.GuestOffer `json:"offers,omitempty"`
+}
+
+// priceQuote answers /quote and each plan of /availability, so the two never differ.
+func (h *handler) priceQuote(ctx context.Context, org, prop uuid.UUID, in bookIn) (quoteOut, error) {
+	out := quoteOut{Lines: []lineOut{}}
+	err := db.WithOrg(ctx, h.Pool, org, func(tx pgx.Tx) error {
 		if len(in.Rooms) > 0 && validDay(in.Rooms[0].From) && validDay(in.Rooms[0].To) {
 			rq := in.Rooms[0]
-			if err := tx.QueryRow(r.Context(), `select coalesce(min(greatest(total - sold - blocked, 0)), 0), coalesce(min(total), 0) from inventory where room_type_id = $1 and date >= $2::date and date < $3::date`, rq.RoomTypeID, rq.From, rq.To).Scan(&out.Free, &out.Rooms); err != nil {
+			if err := tx.QueryRow(ctx, `select coalesce(min(greatest(total - sold - blocked, 0)), 0), coalesce(min(total), 0) from inventory where room_type_id = $1 and date >= $2::date and date < $3::date`, rq.RoomTypeID, rq.From, rq.To).Scan(&out.Free, &out.Rooms); err != nil {
 				return err
 			}
 		}
-		res, _, due, lines, err := price(r.Context(), tx, org, prop, in, 60, h.Clock())
+		res, _, due, lines, err := price(ctx, tx, org, prop, in, 60, h.Clock())
 		if err != nil {
 			return err
 		}
 		out.Total, out.Currency, out.Lines = due, res.Currency, lines
-		if out.Monthly, err = monthlyOffer(r.Context(), tx, org, prop, res.ID, h.Clock()); err != nil {
+		if out.Monthly, err = monthlyOffer(ctx, tx, org, prop, res.ID, h.Clock()); err != nil {
 			return err
 		} else if m := out.Monthly; m != nil {
 			out.Total, out.Lines, m.Reference = m.StayCost, []lineOut{}, ""
 		}
-		if len(in.Rooms) == 1 && in.Rooms[0].OfferID == nil && out.Monthly == nil && sellerName(r.Context(), tx, prop, in.Seller) == "" {
-			if out.Offers, err = offersBeside(r.Context(), tx, prop, in.Rooms[0], due, in.Guest.Locale, h.Clock()); err != nil {
+		if len(in.Rooms) == 1 && in.Rooms[0].OfferID == nil && out.Monthly == nil && sellerName(ctx, tx, prop, in.Seller) == "" {
+			if out.Offers, err = offersBeside(ctx, tx, prop, in.Rooms[0], due, in.Guest.Locale, h.Clock()); err != nil {
 				return err
 			}
 		}
@@ -602,13 +642,19 @@ func (h *handler) quote(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, booking.ErrSoldOut) {
 		out.SoldOut = true
 	} else if !errors.Is(err, errRollback) {
-		if !bookingError(w, err) {
-			httpx.InternalError(w, err)
-		}
-		return
+		return out, err
 	}
-	httpx.JSON(w, http.StatusOK, out)
+	return out, nil
 }
+
+// refused reports whether bookingError has an answer for err, as opposed to a server fault.
+func refused(err error) bool { return bookingError(noReply{}, err) }
+
+type noReply struct{}
+
+func (noReply) Header() http.Header         { return http.Header{} }
+func (noReply) Write(b []byte) (int, error) { return len(b), nil }
+func (noReply) WriteHeader(int)             {}
 
 func offersBeside(ctx context.Context, tx pgx.Tx, prop uuid.UUID, rm booking.RoomRequest, due int64, lang string, now time.Time) ([]meals.GuestOffer, error) {
 	from, e1 := time.Parse(time.DateOnly, rm.From)

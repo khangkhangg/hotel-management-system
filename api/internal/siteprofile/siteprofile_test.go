@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/siteprofile"
 	"hotelpms/api/internal/testkit"
 	"hotelpms/api/internal/translate"
@@ -34,6 +36,7 @@ func newHotelWith(t *testing.T, tr translate.Translator) *hotel {
 
 func (h *hotel) get(t *testing.T) (out struct {
 	Slug      string
+	Theme     string
 	Color     string
 	Logo      string
 	Texts     map[string]map[string]string
@@ -237,4 +240,49 @@ func TestPhotoCaptionIsEditableAndOneGalleryPhotoIsTheCover(t *testing.T) {
 	}
 	h.mgr.Do("PUT", "/api/site/photos/"+lobby+"/cover", &h.prop, "").Want(t, 403)
 	h.owner.Do("PUT", "/api/site/photos/"+s.Logo+"/cover", &h.prop, "").Want(t, 404) // the logo cannot be the cover
+}
+
+func TestAHotelWithNoBrandRowReadsAsClassic(t *testing.T) {
+	if s := newHotel(t).get(t); s.Theme != "classic" || s.Color != "" {
+		t.Fatalf("theme %q colour %q", s.Theme, s.Color)
+	}
+}
+
+func TestOnlyTheOwnerChangesTheTheme(t *testing.T) {
+	h := newHotel(t)
+	for _, p := range []*testkit.Person{h.mgr, h.desk} {
+		p.Do("PUT", "/api/site/theme", &h.prop, `{"theme":"retreat"}`).Want(t, 403)
+	}
+	for _, bad := range []string{`"spa"`, `""`} {
+		h.owner.Do("PUT", "/api/site/theme", &h.prop, `{"theme":`+bad+`}`).Want(t, 400)
+	}
+	h.owner.Do("PUT", "/api/site/theme", &h.prop, `{"theme":"retreat"}`).Want(t, 204)
+	if got := h.get(t).Theme; got != "retreat" {
+		t.Fatalf("theme %q", got)
+	}
+	var change string
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select string_agg((after->>'from') || ' ' || (after->>'to'), ',') from audit_log where action = 'site.theme_changed'`).Scan(&change)
+	}))
+	if change != "classic retreat" {
+		t.Fatalf("audit %q", change)
+	}
+}
+
+func TestSavingTheColourKeepsTheTheme(t *testing.T) {
+	h := newHotel(t)
+	h.owner.Do("PUT", "/api/site/theme", &h.prop, `{"theme":"tech"}`).Want(t, 204)
+	h.owner.Do("PUT", "/api/site/brand", &h.prop, `{"color":"#6B3A6B"}`).Want(t, 204)
+	if s := h.get(t); s.Theme != "tech" || s.Color != "#6B3A6B" {
+		t.Fatalf("theme %q colour %q", s.Theme, s.Color)
+	}
+}
+
+func TestSavingTheThemeKeepsTheColour(t *testing.T) {
+	h := newHotel(t)
+	h.owner.Do("PUT", "/api/site/brand", &h.prop, `{"color":"#6B3A6B"}`).Want(t, 204)
+	h.owner.Do("PUT", "/api/site/theme", &h.prop, `{"theme":"busy"}`).Want(t, 204)
+	if s := h.get(t); s.Theme != "busy" || s.Color != "#6B3A6B" {
+		t.Fatalf("theme %q colour %q", s.Theme, s.Color)
+	}
 }

@@ -1,0 +1,97 @@
+<script lang="ts">
+	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import type { Booking } from '../booking.svelte.ts';
+	import MonthlyLedger from '../MonthlyLedger.svelte';
+	import { bankFields } from '../stay.ts';
+	import StatusChip from './StatusChip.svelte';
+
+	let { b }: { b: Booking } = $props();
+	const made = $derived(b.made!);
+	const cancelled = $derived(made.status === 'cancelled');
+</script>
+
+{#if b.made}
+	<section class="card" data-part="confirmation">
+		<h2>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</h2>
+		<p>{b.t('guest.done.code')}: <strong><bdi>{made.code}</bdi></strong></p>
+		<div class="row">
+			<Button variant="secondary" onclick={() => b.copy()}>{b.t('guest.copy')}</Button>
+			<span role="status">{#if b.copied}{b.t('guest.copied')}{/if}</span>
+		</div>
+
+		{#if cancelled}
+			<p>{b.t('guest.done.released')}</p>
+			{#if b.kept}<p>{b.t('guest.done.kept', { from: b.from, to: b.to })} {b.t('guest.nights', { count: b.nights })} · {b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>{/if}
+			<div class="row"><Button onclick={b.bookAgain}>{b.t('guest.done.again')}</Button></div>
+		{/if}
+		{#if made.card === 'pending'}
+			<p role="status">{b.t('guest.done.cardPending')}</p>
+			<div class="row"><Button variant="secondary" onclick={b.checkAgain}>{b.t('guest.done.checkAgain')}</Button></div>
+		{:else if made.card === 'failed'}
+			<StatusChip tone="error" text={b.t('guest.done.cardFailed')}>
+				<div class="row"><Button onclick={b.tryAgain} disabled={b.busy}>{b.t('guest.done.retry')}</Button><Button variant="secondary" onclick={b.bookAgain}>{b.t('guest.done.again')}</Button></div>
+			</StatusChip>
+		{/if}
+		{#if made.monthly}
+			<p><strong>{b.t('monthly.send', { amount: b.money(made.monthly.today), time: new Date(made.monthly.payBy ?? '').toLocaleString(b.locale) })}</strong></p>
+			<MonthlyLedger monthly={made.monthly} locale={b.locale} money={b.money} t={b.t} />
+		{:else if made.total !== undefined}
+			<p><strong><bdi>{b.money(made.total)}</bdi></strong></p>
+		{/if}
+		{#if made.holdUntil && !made.monthly}<p class="muted">{b.t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(b.locale) })}</p>{/if}
+		{#if made.bankDetails}
+			<p>{b.t('guest.done.bank')}</p>
+			<ul class="plain">
+				{#each [...bankFields(made.bankDetails), { label: b.t('guest.done.reference'), value: made.monthly?.reference ?? made.code }] as f (f.label + f.value)}
+					<li class="row">
+						{#if f.label}<span class="muted">{f.label}</span>{/if}
+						<span><bdi>{f.value}</bdi></span>
+						{#if f.label}<Button variant="quiet" onclick={() => b.copy(f.value)}><span aria-hidden="true">{b.t('guest.copy')}</span><span class="visually-hidden">{b.t('guest.copyField', { field: f.label })}</span></Button>{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		{#if !cancelled}
+			<section class="stack" aria-label={b.t('guest.stay.title')}>
+				<h3>{b.t('guest.stay.title')}</h3>
+				<p><strong>{b.typeName}</strong></p>
+				<p><bdi>{b.from}</bdi> → <bdi>{b.to}</bdi></p>
+				<p class="muted">{b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>
+			</section>
+			<section class="stack" aria-label={b.t('guest.checkin.title')}>
+				<h3>{b.t('guest.checkin.title')}</h3>
+				{#if b.info.address}<p>{b.info.address}</p>{/if}
+				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
+				<p class="muted">{b.t('guest.checkin.code')}</p>
+			</section>
+		{/if}
+
+		{#if b.email && !cancelled}
+			<p class="muted">{b.t('guest.done.sent', { email: b.email })}</p>
+			{#if b.sentTo}<p role="status">{b.t('guest.done.emailSent', { email: b.sentTo })}</p>{/if}
+			{#if b.moreEmail}
+				<form class="row" onsubmit={b.sendElsewhere}>
+					<Field label={b.t('guest.done.newEmail')} type="email" bind:value={b.otherEmail} />
+					<Button type="submit" disabled={b.busy || !b.otherEmail.trim()}>{b.t('guest.done.sendEmail')}</Button>
+				</form>
+			{:else}
+				<div><Button variant="quiet" onclick={() => (b.moreEmail = true)}>{b.t('guest.done.changeEmail')}</Button></div>
+			{/if}
+		{/if}
+		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
+		<div class="row"><Button variant="secondary" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button></div>
+	</section>
+{/if}
+
+<style>
+	.visually-hidden {
+		position: absolute;
+		inline-size: var(--size-hidden);
+		block-size: var(--size-hidden);
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

@@ -34,7 +34,9 @@
 		Activity,
 		LogOut,
 		X,
-		Ellipsis
+		Ellipsis,
+		Minus,
+		WifiOff
 	} from '@lucide/svelte';
 
 	const icons = {
@@ -72,7 +74,9 @@
 		left: ChevronLeft,
 		right: ChevronRight,
 		up: ChevronUp,
-		down: ChevronDown
+		down: ChevronDown,
+		minus: Minus,
+		offline: WifiOff
 	} as const;
 
 	export type IconName = keyof typeof icons;

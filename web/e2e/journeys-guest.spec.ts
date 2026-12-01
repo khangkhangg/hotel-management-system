@@ -16,6 +16,7 @@ test('G1, G2 and G4: a guest books direct, then from the emailed link asks for o
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { name: 'Main hotel', level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: /Change$/ }).click(); // on a phone the stay bar opens the fields
 	await page.getByLabel('Arrival').fill(day(40));
 	await page.getByLabel('Departure').fill(day(42));
 	await countActs(page);

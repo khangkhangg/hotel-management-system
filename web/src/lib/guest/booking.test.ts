@@ -1,0 +1,107 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { createBooking } from './booking.svelte.ts';
+import type { Info } from './types.ts';
+
+const post = vi.hoisted(() => vi.fn());
+const capture = vi.hoisted(() => vi.fn(() => ({})));
+vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1') } }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get: vi.fn(), post } }));
+vi.mock('#lib/booking/attribution.ts', () => ({ captureAttribution: capture }));
+
+const plan = { roomTypeId: 't', freeCancelUntilDays: 2, lateCancelPenalty: 'first_night', lateCancelPercent: 0 };
+const info = {
+	name: 'H', currency: 'USD', defaultLocale: 'en', today: '2026-12-01', payments: ['hotel'],
+	roomTypes: [{ id: 't', name: 'Deluxe' }],
+	ratePlans: [{ ...plan, id: 'p', name: 'Flexible' }, { ...plan, id: 'q', name: 'Saver' }]
+} as unknown as Info;
+const quote = { total: 12000, currency: 'USD', soldOut: false, free: 5, rooms: 6, lines: [] };
+const paths = () => post.mock.calls.map((c) => c[0] as string);
+
+beforeEach(() => {
+	post.mockReset();
+	capture.mockClear();
+	post.mockResolvedValue({ plans: { p: quote, q: quote } });
+});
+
+const ready = () => {
+	const b = createBooking(() => info, 'a1', { preview: false });
+	[b.from, b.to] = ['2026-12-02', '2026-12-03'];
+	return b;
+};
+
+test('search posts availability once and builds one card per room type', async () => {
+	const b = ready();
+	await b.search();
+	expect(paths()).toEqual(['/api/public/a1/availability']);
+	expect(b.cards.map((c) => [c.type.id, c.plans.length])).toEqual([['t', 2]]);
+});
+
+test('long stay monthly quotes replace the nightly plans of their type', async () => {
+	post.mockResolvedValue({ plans: { p: quote, q: { ...quote, monthly: { stayCost: 12000 } } } });
+	const b = ready();
+	await b.search();
+	expect(b.cards[0].plans.map((p) => p.plan.id)).toEqual(['q']);
+});
+
+test('plans the reply leaves out are quoted one by one', async () => {
+	post.mockImplementation(async (path: string) => (path.endsWith('/availability') ? { plans: { p: null } } : quote));
+	const b = ready();
+	await b.search();
+	expect(paths()).toEqual(['/api/public/a1/availability', '/api/public/a1/quote']);
+	expect(post.mock.calls[1][1].rooms[0]).toMatchObject({ roomTypeId: 't', ratePlanId: 'q', from: '2026-12-02' });
+	expect(Object.keys(b.quotes)).toEqual(['q']);
+});
+
+test('changing dates, guests or rooms after a search clears quotes and chosen', async () => {
+	for (const change of [{ from: '2026-12-05' }, { to: '2026-12-09' }, { adults: '1' }, { children: '1' }, { rooms: '2' }]) {
+		const b = ready();
+		await b.search();
+		await b.select('t', 'p');
+		expect(b.current).toBeDefined();
+		Object.assign(b, change);
+		expect([b.quotes, b.chosen, b.searched]).toEqual([{}, null, false]);
+	}
+});
+
+test('an answer that arrives after the dates changed is dropped', async () => {
+	let answer = (_: unknown) => {};
+	post.mockReturnValue(new Promise((r) => (answer = r)));
+	const b = ready();
+	const asked = b.search();
+	b.to = '2026-12-09';
+	answer({ plans: { p: quote } });
+	await asked;
+	expect([b.quotes, b.busy]).toEqual([{}, false]);
+});
+
+test('an offer price that arrives after the dates changed is dropped', async () => {
+	const b = ready();
+	let answer = (_: unknown) => {};
+	post.mockReturnValue(new Promise((r) => (answer = r)));
+	const asked = b.select('t', 'p', { id: 'o', meals: [] } as never);
+	b.to = '2026-12-09';
+	answer(quote);
+	await asked;
+	expect([b.chosen, b.requoted, b.step]).toEqual([null, null, 'room']);
+});
+
+test('the first search uses info.today plus 1 day and runs on arrival', async () => {
+	const b = createBooking(() => info, 'a1', { preview: false });
+	b.start()();
+	await vi.waitFor(() => expect(b.searched).toBe(true));
+	expect([b.from, b.to]).toEqual(['2026-12-02', '2026-12-03']);
+	expect(paths()).toEqual(['/api/public/a1/availability']);
+	expect(capture).toHaveBeenCalled();
+});
+
+test('preview mode never posts a booking or a waitlist entry, and skips attribution', async () => {
+	const b = createBooking(() => info, 'a1', { preview: true });
+	b.start()();
+	await vi.waitFor(() => expect(b.searched).toBe(true));
+	await b.select('t', 'p');
+	[b.name, b.email] = ['Ana', 'ana@example.com'];
+	await b.book();
+	await b.joinWaitlist();
+	expect(paths()).toEqual(['/api/public/a1/availability']);
+	expect(capture).not.toHaveBeenCalled();
+});

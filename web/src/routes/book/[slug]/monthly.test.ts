@@ -12,9 +12,10 @@ const plan = { roomTypeId: 't', freeCancelUntilDays: 0, lateCancelPenalty: 'none
 const info = { name: 'H', currency: 'USD', defaultLocale: 'en', address: '', legal: { name: '', taxCode: '', address: '', phone: '', email: '', vatPercent: 0, vatPeriods: [] }, payments: ['hotel', 'bank_transfer'], roomTypes: [{ id: 't', name: 'Studio', baseGuests: 2, maxGuests: 2, sizeM2: 0, beds: '', amenities: [] }], ratePlans: [{ ...plan, id: 'night', name: 'Flexible' }, { ...plan, id: 'long', name: 'Monthly stay', monthly: true }], longStay: { minNights: 28, maxNights: 365 }, extras: [], checkIn: '', directSaving: 0, sellerName: '', site: { color: '', logo: '', texts: {}, auto: {}, amenities: [], photos: [] }, reviews: { count: 0, average: 0, recent: [] } };
 
 test('a long stay shows one monthly card, its bills, and books by bank transfer', async () => {
-	post.mockImplementation(async (path: string, body: { rooms: { ratePlanId: string }[] }) => {
+	post.mockImplementation(async (path: string) => {
 		if (path.endsWith('/bookings')) return { code: 'AB12', status: 'pending', currency: 'USD', total: 426000, bankDetails: 'Account: 123', monthly: { ...monthly, reference: 'LS-7K2M4A', payBy: '2026-12-04T10:00:00Z' } };
-		return body.rooms[0].ratePlanId === 'long' ? { total: 426000, currency: 'USD', soldOut: false, free: 1, rooms: 1, lines: [], monthly } : { total: 630000, currency: 'USD', soldOut: false, free: 1, rooms: 1, lines: [] };
+		const base = { currency: 'USD', soldOut: false, free: 1, rooms: 1, lines: [] };
+		return { plans: { long: { ...base, total: 426000, monthly }, night: { ...base, total: 630000 } } };
 	});
 	render(Page, { data: { info } });
 	const from = await screen.findByLabelText('Arrival');
@@ -29,7 +30,9 @@ test('a long stay shows one monthly card, its bills, and books by bank transfer'
 	expect(screen.getByText('$2,040.00 less than 90 nights at the nightly price of $6,300.00')).toBeInTheDocument();
 	await userEvent.click(screen.getByRole('button', { name: 'Select room' }));
 
-	expect(screen.getAllByText('Today $1,960.00, deposit $500.00 returned later').length).toBeGreaterThan(0);
+	// The amount due today and the deposit are open in the summary.
+	expect(screen.getByText('Today $1,960.00')).toBeInTheDocument();
+	expect(screen.getByRole('row', { name: 'Deposit, returned later $500.00' })).toBeInTheDocument();
 	expect(screen.queryByRole('radio')).toBeNull();
 	await userEvent.type(screen.getByLabelText('Full name'), 'Marta');
 	await userEvent.type(screen.getByLabelText('Email'), 'marta@example.com');

@@ -7,6 +7,9 @@ async function search(page: import('@playwright/test').Page) {
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live before typing
 	await expect(page.getByRole('heading', { name: 'Main hotel', level: 1 })).toBeVisible();
+	// On a phone the stay bar is 1 button that opens the fields.
+	const change = page.getByRole('button', { name: /Change$/ });
+	if (await change.isVisible()) await change.click();
 	await page.getByLabel('Arrival').fill(day(10));
 	await page.getByLabel('Departure').fill(day(12));
 	await page.getByRole('button', { name: 'Show rooms' }).click();

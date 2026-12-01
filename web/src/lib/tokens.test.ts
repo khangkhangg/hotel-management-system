@@ -12,8 +12,17 @@ function walk(dir: string): string[] {
 	});
 }
 
-const styled = walk(src).filter((f) => ['.svelte', '.css'].includes(extname(f)) && f !== tokensFile);
+// Guest themes are the one place with their own colours, sizes and fonts.
+const themed = (f: string) => relative(src, f).replaceAll('\\', '/').startsWith('lib/guest/themes/');
+const styled = walk(src).filter((f) => ['.svelte', '.css'].includes(extname(f)) && f !== tokensFile && !themed(f));
 const tokens = readFileSync(tokensFile, 'utf8');
+
+test('the guest themes are skipped, and the shared parts are not', () => {
+	const names = styled.map((f) => relative(src, f).replaceAll('\\', '/'));
+	expect(names.filter((n) => n.startsWith('lib/guest/themes/'))).toEqual([]);
+	expect(names).toContain('lib/guest/parts/StatusChip.svelte');
+	expect(walk(src).filter(themed).length).toBeGreaterThan(0);
+});
 
 /** The CSS a file contributes: whole file for .css, style blocks and style="" attributes for .svelte. */
 function cssOf(file: string): string {

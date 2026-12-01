@@ -7,6 +7,7 @@ test('the booking page answers with the hotel already in it, ready for search en
 	expect(res.status()).toBe(200);
 	const html = (await res.text()).replace(/<!--.*?-->/g, '');
 	expect(html).toContain('<title>Main hotel</title>');
+	expect(html).toContain('data-theme="classic"');
 	expect(html).toMatch(/<meta name="description" content="[^"]+"/);
 	expect(html).toContain(`<link rel="canonical" href="${baseURL}/book/main-hotel"`);
 	expect(html).toContain('content="index,follow,max-image-preview:large"');

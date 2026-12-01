@@ -1,0 +1,95 @@
+<script lang="ts">
+	import Button from '#lib/ui/Button.svelte';
+	import type { Booking } from '../booking.svelte.ts';
+	import { cancellationTerms } from '../cancellation.ts';
+	import type { RoomCard } from '../cards.ts';
+	import { allergenLine, mealWhen } from '../offers.ts';
+	import type { RatePlan } from '../types.ts';
+
+	let { b, card }: { b: Booking; card: RoomCard } = $props();
+	const rule = (plan: RatePlan) => b.t(cancellationTerms(plan).key, cancellationTerms(plan).params);
+	const cheapest = (offers: { total: number }[]) => Math.min(...offers.map((o) => o.total));
+</script>
+
+<ul class="plain" data-part="rates">
+	{#each card.plans as { plan, quote: q } (plan.id)}
+		{@const m = q.monthly}
+		<li data-part="rate">
+			<div class="rate">
+				<div class="what">
+					<h3>{plan.name}</h3>
+					<p class="muted" data-rule>{m ? b.t(`monthly.cancel.${m.lateCancelCost}`, { count: m.freeCancelDays }) : rule(plan)}</p>
+				</div>
+				<div class="buy">
+					{#if m}
+						<p><strong>{m.model === 'all_in' ? b.t('monthly.forNights', { amount: b.money(m.stayCost), count: b.nights }) : b.t('monthly.fromMonth', { amount: b.money(m.rent + m.extras.reduce((sum, x) => sum + x.price, 0)) })}</strong> <span class="muted">{b.t('guest.withTaxes')}</span></p>
+						{@const nightly = b.nightlyOf(card.type.id)}
+						{#if m.model === 'all_in' && nightly > m.stayCost && nightly < Infinity}<p class="muted">{b.t('monthly.saving', { saving: b.money(nightly - m.stayCost), count: b.nights, amount: b.money(nightly) })}</p>{/if}
+						<p>{b.t('monthly.todayLine', { amount: b.money(m.today), deposit: b.money(m.deposit) })}</p>
+					{:else}
+						<p><strong><bdi>{b.money(q.total)}</bdi></strong> <span class="muted">{b.t('guest.withTaxes')}</span></p>
+						{#if b.info.directSaving > 0}<p class="muted">{b.t('guest.directSaving', { percent: b.info.directSaving })}</p>{/if}
+					{/if}
+					{#if q.soldOut}
+						<p class="muted">{b.t('guest.soldOut')}</p>
+					{:else}
+						<Button variant={m ? 'secondary' : 'primary'} onclick={() => b.select(card.type.id, plan.id)}>{b.t('guest.select')}</Button>
+					{/if}
+				</div>
+			</div>
+			{#if q.offers?.length}
+				<details data-part="offers">
+					<summary>{b.t('guest.withMeals', { count: q.offers.length, amount: b.money(cheapest(q.offers)) })}</summary>
+					<ul class="plain">
+						{#each q.offers as offer (offer.id)}
+							<li class="rate" data-offer>
+								<div class="what">
+									<h4>{offer.name}</h4>
+									{#if offer.description}<p>{offer.description}</p>{/if}
+									<ul class="plain">
+										{#each offer.meals as meal (meal.packageId + meal.date)}
+											<li>
+												{mealWhen(meal, b.locale, b.t)}
+												{#each [...meal.dishes, ...meal.choices.flatMap((c) => c.dishes)] as d (d.id)}<br /><span class="muted">{d.name}: {allergenLine(d, b.locale, b.t)}</span>{/each}
+												{#each meal.items as item (item)}<br /><span class="muted">{item}: {b.t('guest.offer.itemUnrecorded')}</span>{/each}
+											</li>
+										{/each}
+									</ul>
+									<p class="muted" data-rule>{rule(plan)}</p>
+								</div>
+								<div class="buy">
+									<p><strong><bdi>{b.money(offer.total)}</bdi></strong> <span class="muted">{b.t('guest.withTaxes')}</span></p>
+									<Button disabled={b.busy} onclick={() => b.select(card.type.id, plan.id, offer)}>{b.t('guest.offer.select', { name: offer.name })}</Button>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		</li>
+	{/each}
+</ul>
+
+<style>
+	[data-part='rate'] {
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-width) solid var(--color-border);
+	}
+	.rate {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+	.what {
+		flex: 1 1 var(--field-min);
+	}
+	.buy {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: var(--gap-related);
+		margin-inline-start: auto;
+		text-align: end;
+	}
+</style>
