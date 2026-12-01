@@ -310,7 +310,7 @@ type GuestDiet struct {
 }
 
 // SaveGuestDiet keeps the answers a guest gave while booking. The caller has checked their consent.
-func SaveGuestDiet(ctx context.Context, tx pgx.Tx, org, property, reservation uuid.UUID, people []GuestDiet, now time.Time) error {
+func SaveGuestDiet(ctx context.Context, tx pgx.Tx, org, property, reservation uuid.UUID, people []GuestDiet, consentText, consentLang string, now time.Time) error {
 	rules, err := Settings(ctx, tx, property)
 	if err != nil {
 		return err
@@ -330,8 +330,8 @@ func SaveGuestDiet(ctx context.Context, tx pgx.Tx, org, property, reservation uu
 			status, allergens = "allergens", p.Allergens
 		}
 		// confirmed_by stays null: the guest answered, not staff
-		if _, err := tx.Exec(ctx, `insert into reservation_diet (organization_id, reservation_id, person, status, allergens, confirmed_at) values ($1, $2, $3, $4, $5, $6)`,
-			org, reservation, p.Person, status, allergens, now); err != nil {
+		if _, err := tx.Exec(ctx, `insert into reservation_diet (organization_id, reservation_id, person, status, allergens, confirmed_at, consent_at, consent_text, consent_lang) values ($1, $2, $3, $4, $5, $6, $6, $7, $8)`,
+			org, reservation, p.Person, status, allergens, now, consentText, consentLang); err != nil {
 			return err
 		}
 	}

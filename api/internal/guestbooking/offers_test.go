@@ -193,17 +193,23 @@ func TestAGuestCannotSkipTheNoticeWithAReason(t *testing.T) {
 }
 
 func TestAllergyAnswersNeedConsent(t *testing.T) {
+	shown := `,"consentText":"I agree. Staff can read them.","consentLang":"fr"`
 	h := newOfferGuest(t, true)
 	diet := `,"diet":[{"person":1,"allergens":["eggs"]},{"person":2,"allergens":[]}]`
 	if body := h.book("", diet, 400); !strings.Contains(body, "consent_needed") {
 		t.Errorf("reply: %s", body)
 	}
-	h.book("", `,"diet":[{"person":3,"allergens":[]}],"consent":true`, 400)
-	h.book("", `,"diet":[{"person":1,"allergens":["bees"]}],"consent":true`, 400)
+	h.book("", `,"diet":[{"person":3,"allergens":[]}],"consent":true`+shown, 400)
+	h.book("", `,"diet":[{"person":1,"allergens":["bees"]}],"consent":true`+shown, 400)
+	h.book("", diet+`,"consent":true`, 400) // a tick with no record of what was agreed to
 	h.nothingBooked()
-	h.book("", diet+`,"consent":true`, 201)
+	h.book("", diet+`,"consent":true`+shown, 201)
 	got := h.row(t, `select string_agg(person || ' ' || status || ' ' || allergens::text || ' ' || (confirmed_by is null), ', ' order by person) from reservation_diet`)
 	if got != "1 allergens {eggs} true, 2 none {} true" {
 		t.Errorf("diet: %s", got)
+	}
+	record := h.row(t, `select string_agg(distinct consent_lang || ' | ' || consent_text || ' | ' || (consent_at = confirmed_at), ', ') from reservation_diet`)
+	if record != "fr | I agree. Staff can read them. | true" {
+		t.Errorf("consent record: %s", record)
 	}
 }

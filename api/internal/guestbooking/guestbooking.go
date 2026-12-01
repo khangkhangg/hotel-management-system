@@ -398,6 +398,8 @@ type bookIn struct {
 	Seller      string                `json:"seller"` // a tour agency's channel id, from its link
 	Diet        []meals.GuestDiet     `json:"diet"`
 	Consent     bool                  `json:"consent"` // to the use of the allergy answers
+	ConsentText string                `json:"consentText"`
+	ConsentLang string                `json:"consentLang"`
 }
 
 type lineOut struct {
@@ -459,7 +461,7 @@ func price(ctx context.Context, tx pgx.Tx, org, prop uuid.UUID, in bookIn, maxNi
 			return res, uuid.Nil, 0, nil, err
 		}
 		if len(in.Diet) > 0 {
-			if err := meals.SaveGuestDiet(ctx, tx, org, prop, res.ID, in.Diet, now); err != nil {
+			if err := meals.SaveGuestDiet(ctx, tx, org, prop, res.ID, in.Diet, in.ConsentText, in.ConsentLang, now); err != nil {
 				return res, uuid.Nil, 0, nil, err
 			}
 		}
@@ -640,7 +642,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check your name, email and the dates, then try again.")
 		return
 	}
-	if len(in.Diet) > 0 && (!in.Consent || in.Rooms[0].OfferID == nil) {
+	if len(in.Diet) > 0 && (!in.Consent || in.ConsentText == "" || len(in.ConsentText) > 2000 || in.ConsentLang == "" || len(in.ConsentLang) > 20 || in.Rooms[0].OfferID == nil) {
 		httpx.Error(w, http.StatusBadRequest, "consent_needed", "Tick the consent line to send allergy answers.")
 		return
 	}
