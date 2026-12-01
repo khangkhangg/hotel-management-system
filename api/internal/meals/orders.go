@@ -190,7 +190,7 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		return nil, err
 	}
 	var price extras.Priced
-	var cost int64
+	var cost *int64 // nil while an ingredient has no price
 	if model != "included" {
 		var source string
 		if err := tx.QueryRow(ctx, `select source_channel from reservation where id = $1`, in.Reservation).Scan(&source); err != nil {
@@ -199,8 +199,10 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		if price, err = extras.Resolve(ctx, tx, in.Property, in.PackageID, source); err != nil {
 			return nil, err
 		}
-		// shortcut: a dish with an unpriced ingredient records the sale at cost 0, until the food report needs to mark it unknown
-		if cost, err = packageCost(ctx, tx, in.Property, in.PackageID, chosen, in.Portions); err != nil && !errors.Is(err, ErrNoPrice) {
+		switch c, err := packageCost(ctx, tx, in.Property, in.PackageID, chosen, in.Portions); {
+		case err == nil:
+			cost = &c
+		case !errors.Is(err, ErrNoPrice):
 			return nil, err
 		}
 	}
@@ -216,8 +218,8 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 		// A price per stay is charged once, on the first date, and carries the cost of every date.
 		if model != "included" && !(model == "stay" && n > 0) {
 			dayCost := cost
-			if model == "stay" {
-				dayCost = cost * int64(len(dates))
+			if model == "stay" && cost != nil {
+				dayCost = new(*cost * int64(len(dates)))
 			}
 			if billed, err = bill(ctx, tx, in, name+", "+date.Format("Jan 2"), price, dayCost, taxes, hotelRate); err != nil {
 				return nil, err
@@ -280,7 +282,7 @@ func replaceChoices(ctx context.Context, tx pgx.Tx, in OrderInput, dates []time.
 }
 
 // bill adds 1 date's sale to the folio, as 1 line for each tax rate in the package.
-func bill(ctx context.Context, tx pgx.Tx, in OrderInput, text string, price extras.Priced, cost int64, taxes []taxShare, hotelRate int) ([]uuid.UUID, error) {
+func bill(ctx context.Context, tx pgx.Tx, in OrderInput, text string, price extras.Priced, cost *int64, taxes []taxShare, hotelRate int) ([]uuid.UUID, error) {
 	total, weight := price.Price*int64(in.Portions), 0
 	for _, t := range taxes {
 		weight += t.weight
@@ -289,13 +291,21 @@ func bill(ctx context.Context, tx pgx.Tx, in OrderInput, text string, price extr
 		taxes, weight = []taxShare{{hotelRate, 1}}, 1
 	}
 	out := []uuid.UUID{}
-	left, costLeft := total, cost
+	left, spent := total, int64(0)
 	for i, t := range taxes {
-		amount, part := total*int64(t.weight)/int64(weight), cost*int64(t.weight)/int64(weight)
+		amount := total * int64(t.weight) / int64(weight)
 		if i == len(taxes)-1 { // the last line takes what rounding left over
-			amount, part = left, costLeft
+			amount = left
 		}
-		left, costLeft = left-amount, costLeft-part
+		left -= amount
+		var part *int64
+		if cost != nil {
+			part = new(*cost * int64(t.weight) / int64(weight))
+			if i == len(taxes)-1 {
+				*part = *cost - spent
+			}
+			spent += *part
+		}
 		if amount == 0 {
 			continue
 		}

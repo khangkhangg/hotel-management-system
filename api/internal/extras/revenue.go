@@ -18,13 +18,13 @@ import (
 type SourceRevenue struct {
 	Source     string `json:"source"`
 	Revenue    int64  `json:"revenue"`
-	Cost       int64  `json:"cost"`
+	Cost       *int64 `json:"cost"` // nil while any sale's cost is unknown
 	Commission int64  `json:"commission"`
 }
 
 // RevenueBySource sums the sales made in the period by where the stay came from, biggest first.
 func RevenueBySource(ctx context.Context, tx pgx.Tx, prop uuid.UUID, from, to time.Time) ([]SourceRevenue, error) {
-	rows, err := tx.Query(ctx, `select source, sum(amount), sum(cost), sum(commission) from extra_sale
+	rows, err := tx.Query(ctx, `select source, sum(amount), case when count(cost) = count(*) then sum(cost)::bigint end, sum(commission) from extra_sale
 		where property_id = $1 and sold_at >= $2 and sold_at < $3 group by source order by sum(amount) desc, source`, prop, from, to)
 	if err != nil {
 		return nil, err
@@ -53,10 +53,10 @@ type extraSold struct {
 	Name    string    `json:"name"`
 	Sold    int       `json:"sold"`
 	Revenue int64     `json:"revenue"`
-	Cost    int64     `json:"cost"`
-	Kept    int64     `json:"kept"`
+	Cost    *int64    `json:"cost"`
+	Kept    *int64    `json:"kept"`
 	// share of revenue kept after cost, in whole percent
-	MarginPct int64 `json:"marginPct"`
+	MarginPct *int64 `json:"marginPct"`
 }
 
 type suggestion struct {
@@ -73,10 +73,10 @@ type overviewOut struct {
 	From            string       `json:"from"`
 	To              string       `json:"to"`
 	Revenue         int64        `json:"revenue"`
-	Cost            int64        `json:"cost"`
+	Cost            *int64       `json:"cost"`
 	Commission      int64        `json:"commission"`
-	Kept            int64        `json:"kept"`
-	KeptPct         int64        `json:"keptPct"`
+	Kept            *int64       `json:"kept"`
+	KeptPct         *int64       `json:"keptPct"`
 	SharePct        int64        `json:"sharePct"`
 	LastYearRevenue int64        `json:"lastYearRevenue"`
 	Extras          []extraSold  `json:"extras"`
@@ -135,15 +135,22 @@ func (h *handler) overview(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		seen := map[string]bool{}
+		var cost int64
+		known := true
 		for _, s := range bySource {
-			o.Revenue, o.Cost, o.Commission = o.Revenue+s.Revenue, o.Cost+s.Cost, o.Commission+s.Commission
+			o.Revenue, o.Commission = o.Revenue+s.Revenue, o.Commission+s.Commission
+			if s.Cost == nil {
+				known = false
+			} else {
+				cost += *s.Cost
+			}
 			c := stays[s.Source]
 			o.Sources = append(o.Sources, sourceOut{SourceRevenue: s, Stays: c[0], WithExtra: c[1], RatePct: int(pct(int64(c[1]), int64(c[0])))})
 			seen[s.Source] = true
 		}
 		for s, c := range stays {
 			if !seen[s] {
-				o.Sources = append(o.Sources, sourceOut{SourceRevenue: SourceRevenue{Source: s}, Stays: c[0], WithExtra: c[1], RatePct: int(pct(int64(c[1]), int64(c[0])))})
+				o.Sources = append(o.Sources, sourceOut{SourceRevenue: SourceRevenue{Source: s, Cost: new(int64(0))}, Stays: c[0], WithExtra: c[1], RatePct: int(pct(int64(c[1]), int64(c[0])))})
 			}
 		}
 		sort.SliceStable(o.Sources, func(i, j int) bool {
@@ -152,10 +159,12 @@ func (h *handler) overview(w http.ResponseWriter, r *http.Request) {
 			}
 			return o.Sources[i].Source < o.Sources[j].Source
 		})
-		o.Kept = o.Revenue - o.Cost - o.Commission
-		o.KeptPct = pct(o.Kept, o.Revenue)
+		if known {
+			kept := o.Revenue - cost - o.Commission
+			o.Cost, o.Kept, o.KeptPct = &cost, &kept, new(pct(kept, o.Revenue))
+		}
 
-		xs, err := tx.Query(ctx, `select e.id, e.name, sum(s.quantity), sum(s.amount), sum(s.cost), sum(s.commission) from extra_sale s join extra e on e.id = s.extra_id
+		xs, err := tx.Query(ctx, `select e.id, e.name, sum(s.quantity), sum(s.amount), case when count(s.cost) = count(*) then sum(s.cost)::bigint end, sum(s.commission) from extra_sale s join extra e on e.id = s.extra_id
 			where s.property_id = $1 and s.sold_at >= $2 and s.sold_at < $3 group by e.id, e.name order by sum(s.amount) desc, e.name`, a.PropertyID, from, end)
 		if err != nil {
 			return err
@@ -167,8 +176,10 @@ func (h *handler) overview(w http.ResponseWriter, r *http.Request) {
 				xs.Close()
 				return err
 			}
-			x.Kept = x.Revenue - x.Cost - com
-			x.MarginPct = pct(x.Revenue-x.Cost, x.Revenue)
+			if x.Cost != nil {
+				x.Kept = new(x.Revenue - *x.Cost - com)
+				x.MarginPct = new(pct(x.Revenue-*x.Cost, x.Revenue))
+			}
 			o.Extras = append(o.Extras, x)
 		}
 		xs.Close()
@@ -200,9 +211,6 @@ func (h *handler) overview(w http.ResponseWriter, r *http.Request) {
 // shortcut: gain is stays times the rate gap times the average kept per sale; replace with a fitted model when there is a year of data.
 func suggest(o overviewOut) []suggestion {
 	out := []suggestion{}
-	if len(o.Extras) == 0 {
-		return out
-	}
 	var best *sourceOut
 	for i := range o.Sources {
 		s := &o.Sources[i]
@@ -210,13 +218,16 @@ func suggest(o overviewOut) []suggestion {
 			best = s
 		}
 	}
-	top := o.Extras[0]
+	var top *extraSold // only extras with a known cost can be compared
 	for _, x := range o.Extras {
-		if x.Sold > 0 && x.Kept/int64(x.Sold) > top.Kept/int64(max(top.Sold, 1)) {
-			top = x
+		if x.Kept != nil && (top == nil || x.Sold > 0 && *x.Kept/int64(x.Sold) > *top.Kept/int64(max(top.Sold, 1))) {
+			top = &x
 		}
 	}
-	perSale := top.Kept / int64(max(top.Sold, 1))
+	if top == nil {
+		return out
+	}
+	perSale := *top.Kept / int64(max(top.Sold, 1))
 	for _, s := range o.Sources {
 		if best == nil || s.Source == best.Source || s.Stays < 1 || s.RatePct >= best.RatePct {
 			continue

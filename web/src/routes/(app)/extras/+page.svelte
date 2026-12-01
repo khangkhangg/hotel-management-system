@@ -28,7 +28,7 @@
 	type Pkg = { id: string; name: string; channelId: string | null; channelName: string; nights: number; roomPrice: number; guestPrice: number; active: boolean; items: Item[]; effect?: { commission: number; cost: number; kept: number; without: number } };
 	type Source = { source: string; stays: number; staysWithExtras: number; ratePct: number };
 	type Overview = {
-		from: string; to: string; revenue: number; kept: number; keptPct: number; sharePct: number; lastYearRevenue: number;
+		from: string; to: string; revenue: number; kept: number | null; keptPct: number | null; sharePct: number; lastYearRevenue: number;
 		extras: { id: string; sold: number; revenue: number; marginPct: number }[]; sources: Source[];
 		suggestions: { extraName: string; source: string; ratePct: number; bestSource: string; bestRatePct: number }[];
 	};
@@ -99,11 +99,12 @@
 	const summary = $derived.by(() => {
 		if (!ov) return '';
 		const diff = ov.revenue - ov.lastYearRevenue;
-		const base = { from: day(ov.from), to: day(ov.to), revenue: short(ov.revenue), share: ov.sharePct, kept: short(ov.kept), keptPct: ov.keptPct, currency };
-		if (!ov.lastYearRevenue) return t('extras.sumNoLast', base);
+		const base = { from: day(ov.from), to: day(ov.to), revenue: short(ov.revenue), share: ov.sharePct, kept: short(ov.kept ?? 0), keptPct: ov.keptPct ?? 0, currency };
+		const unknown = ov.kept === null ? 'Unknown' : ''; // picks the wording that gives no kept figure
+		if (!ov.lastYearRevenue) return t(`extras.sumNoLast${unknown}`, base);
 		const pct = Math.round((Math.abs(diff) * 100) / ov.lastYearRevenue);
 		const change = diff === 0 ? t('extras.same') : t(diff > 0 ? 'extras.up' : 'extras.down', { amount: short(Math.abs(diff)), pct });
-		return t('extras.sum', { ...base, change });
+		return t(`extras.sum${unknown}`, { ...base, change });
 	});
 	const focus = $derived(ov?.suggestions[0] ?? null);
 
@@ -339,7 +340,7 @@
 	{#if ov}
 		<div class="tiles">
 			<StatTile label={t('extras.col.revenue')} value={short(ov.revenue)} note={ov.lastYearRevenue ? t(ov.revenue >= ov.lastYearRevenue ? 'extras.up' : 'extras.down', { amount: short(Math.abs(ov.revenue - ov.lastYearRevenue)), pct: Math.round((Math.abs(ov.revenue - ov.lastYearRevenue) * 100) / ov.lastYearRevenue) }) : ''} />
-			<StatTile label={t('extras.col.keep')} value={short(ov.kept)} note={`${ov.keptPct}%`} />
+			<StatTile label={t('extras.col.keep')} value={ov.kept === null ? t('extras.unknown') : short(ov.kept)} note={ov.kept === null ? t('extras.unknownWhy') : `${ov.keptPct}%`} />
 		</div>
 	{/if}
 	{#if focus}

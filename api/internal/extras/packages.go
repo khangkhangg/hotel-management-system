@@ -327,7 +327,7 @@ func (h *handler) sellPackage(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, pt := range p.Parts {
 			desc := p.Name + ": " + pt.Name
-			if _, err := post(ctx, tx, a.OrgID, a.PropertyID, res, a.UserID, h.Clock(), sale{extra: pt.ExtraID, pkg: p.ID, source: s.source, bp: bp, quantity: pt.Quantity, amount: pt.Price, cost: pt.Cost, description: desc, singleLineTotal: true}); err != nil {
+			if _, err := post(ctx, tx, a.OrgID, a.PropertyID, res, a.UserID, h.Clock(), sale{extra: pt.ExtraID, pkg: p.ID, source: s.source, bp: bp, quantity: pt.Quantity, amount: pt.Price, cost: new(pt.Cost), description: desc, singleLineTotal: true}); err != nil {
 				return err
 			}
 		}

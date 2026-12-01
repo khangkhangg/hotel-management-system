@@ -108,12 +108,8 @@ func SellOffer(ctx context.Context, tx pgx.Tx, s Sale) error {
 	if perPerson {
 		quantity = (s.Stay.Adults + s.Stay.Children) * int(s.Stay.To.Sub(s.Stay.From).Hours()/24)
 	}
-	var cost int64 // shortcut: an unpriced ingredient records cost 0, until the food report needs to mark it unknown
-	if quote.Cost != nil {
-		cost = *quote.Cost
-	}
 	_, err = bill(ctx, tx, OrderInput{Org: s.Org, Property: s.Property, Reservation: s.Reservation, PackageID: items[0].PackageID, Portions: quantity, By: s.By, Now: s.Now},
-		name, extras.Priced{Price: price}, cost, taxes, hotelRate)
+		name, extras.Priced{Price: price}, quote.Cost, taxes, hotelRate)
 	return err
 }
 
