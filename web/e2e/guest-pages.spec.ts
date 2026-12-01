@@ -506,7 +506,9 @@ test('a room card says how many rooms are free and how much less the website is 
 		await page.getByLabel('Arrival').fill(day(10));
 		await page.getByLabel('Departure').fill(day(12));
 		await page.getByRole('button', { name: 'Show rooms' }).click();
-		await expect(page.getByText(/\d+ of \d+ free/).first()).toBeVisible();
+		// Only 3 or fewer free rooms show a count: the sample hotel has 3 suites.
+		await expect(page.getByText(/^[1-3] left$/).first()).toBeVisible();
+		await expect(page.getByText(/\d+ of \d+ free/)).toHaveCount(0);
 		await expect(page.getByText('5% less than on booking sites').first()).toBeVisible();
 		for (const width of widths) {
 			await page.setViewportSize({ width, height: 900 });

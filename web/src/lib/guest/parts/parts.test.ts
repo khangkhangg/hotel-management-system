@@ -87,7 +87,7 @@ test('errors, offline and hold warnings are filled StatusChips with an icon and 
 		const chip = container.querySelector(`[data-part="status"][data-tone="${tone}"]`)!;
 		expect(chip.querySelector('svg')).not.toBeNull();
 		expect(chip.textContent).toContain('Something to know');
-		expect(chip.getAttribute('role')).toBe(tone === 'error' ? 'alert' : 'status');
+		expect(chip.getAttribute('role')).toBe(tone === 'offline' ? 'status' : 'alert');
 		unmount();
 	}
 });

@@ -7,7 +7,7 @@
 	const icons: Record<Props['tone'], IconName> = { error: 'alert', offline: 'offline', warning: 'clock', info: 'check' };
 </script>
 
-<div class="chip {tone}" data-part="status" data-tone={tone} role={tone === 'error' ? 'alert' : 'status'}>
+<div class="chip {tone}" data-part="status" data-tone={tone} role={tone === 'error' || tone === 'warning' ? 'alert' : 'status'}>
 	<Icon name={icons[tone]} />
 	<div class="words">
 		{#if text}<p>{text}</p>{/if}
