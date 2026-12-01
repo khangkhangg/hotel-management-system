@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, weekday } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
@@ -10,6 +11,10 @@
 	import MealTimesPanel from '#lib/meals/MealTimesPanel.svelte';
 	import PrintSheet from '#lib/meals/PrintSheet.svelte';
 	import { session } from '#lib/session.svelte.ts';
+	import { registerWorker } from '#lib/housekeeping/offline.svelte.ts';
+	import { loadQueue } from '#lib/housekeeping/queue.ts';
+	import { keepMeal, keptMeal, withQueued } from '#lib/meals/offline.ts';
+	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -35,6 +40,14 @@
 	// shortcut: the first look at each meal is kept in memory, keep it in storage if cooks reload the page to see changes.
 	const seen: Record<string, string> = {};
 	let asked = 0;
+	let stale = $state(false);
+	let notKept = $state(false);
+	let refused = $state(0);
+	const offline = $derived(stale || !connection.online);
+	const shown = $derived(meal && withQueued(meal, connection.kept));
+	const user = () => session.current?.user.id ?? '';
+	const kept = (day: string, at: string) => keptMeal(user(), session.activeProperty ?? '', day, at);
+	const keptDay = (at: string) => formatDay(new Intl.DateTimeFormat('en-CA', { timeZone: session.timeZone || undefined }).format(new Date(at)));
 
 	async function load() {
 		const turn = ++asked;
@@ -45,17 +58,52 @@
 			const got = await api.get<KitchenMeal>(`/api/meals/kitchen?${query}`);
 			if (turn !== asked) return;
 			meal = got;
+			stale = false;
+			keepMeal(user(), session.activeProperty ?? '', got);
 			({ date, slot } = got);
 			seen[`${date}|${slot}`] ??= got.asOf;
 		} catch (e) {
-			if (turn === asked) message = errorText(e);
+			if (turn !== asked) return;
+			// the kept copy stands in for a lost connection or a server fault, never for a refusal
+			const status = (e as { status?: number }).status;
+			const copy = status && status < 500 ? null : kept(date, slot);
+			if (!copy) {
+				message = errorText(e);
+				return;
+			}
+			meal = copy;
+			({ date, slot } = copy);
+			stale = true;
 		}
 	}
 	$effect(() => {
 		load();
 	});
 
+	// shortcut: waiting ticks are retried from this screen only (or "Send now"), move to the layout if cooks leave it offline.
+	onMount(() => {
+		const sync = async () => {
+			if (!navigator.onLine) return;
+			const waiting = loadQueue(user()).some((c) => c.kind === 'meal');
+			if (waiting) await connection.send();
+			if (waiting || stale) await load();
+		};
+		const timer = setInterval(sync, 10_000);
+		window.addEventListener('online', sync);
+		void sync();
+		void registerWorker();
+		return () => {
+			clearInterval(timer);
+			window.removeEventListener('online', sync);
+		};
+	});
+
 	function go(day: string, to: string) {
+		notKept = offline && !kept(day, to);
+		if (notKept) {
+			refused++; // draws the meal time buttons again, on the meal still shown
+			return;
+		}
 		date = day;
 		slot = to;
 		meal = null;
@@ -89,8 +137,8 @@
 
 <svelte:head><title>{t('meals.today.title')} · {t('app.name')}</title></svelte:head>
 
-{#if printing && meal}
-	<PrintSheet {meal} onback={() => (printing = false)} />
+{#if printing && shown}
+	<PrintSheet meal={shown} onback={() => (printing = false)} />
 {:else}
 	<PageHeader title={t('meals.today.title')}>
 		{#snippet secondary()}
@@ -99,6 +147,13 @@
 			{#if setup}<Button variant="secondary" icon="clock" onclick={() => (times = true)}>{t('meals.times.title')}</Button>{/if}
 		{/snippet}
 	</PageHeader>
+	{#if meal && offline}
+		<div class="offline" role="status">
+			<b>{t('meals.offline.banner', { date: keptDay(meal.asOf), time: clock(meal.asOf, session.timeZone) })}</b>
+			<span>{t('meals.offline.stale')}</span>
+		</div>
+	{/if}
+	{#if notKept}<p role="alert">{t('meals.offline.notKept')}</p>{/if}
 	{#if meal}
 		<div class="pick">
 			<div class="date">
@@ -106,7 +161,7 @@
 				<b>{weekday(meal.date)}, {formatDay(meal.date)}</b>
 				<Button variant="secondary" icon="right" iconOnly onclick={() => go(addDays(meal!.date, 1), slot)}>{t('meals.kitchen.nextDay')}</Button>
 			</div>
-			<Segmented options={slots} value={meal.slot} onchange={(id) => go(meal!.date, id)} />
+			{#key refused}<Segmented options={slots} value={meal.slot} onchange={(id) => go(meal!.date, id)} />{/key}
 		</div>
 	{/if}
 	{#if meal}
@@ -119,16 +174,17 @@
 			<p>{t('meals.kitchen.hours', { from: meal.from, to: meal.to, included: meal.included, ordered: meal.ordered })}</p>
 		</div>
 		{#if meal.closed}<p>{t(`meals.close.done.${meal.closed.kind}`, { name: meal.closed.by, time: clock(meal.closed.at, session.timeZone) })}</p>{/if}
-		{#if view === 'serve'}<ServeView {meal} onchange={load} />{:else}<CookView {meal} />{/if}
+		{#if view === 'serve'}<ServeView meal={shown!} {offline} onchange={load} />{:else}<CookView {meal} />{/if}
+		{#if offline && closes && !meal.closed}<p>{t('meals.offline.noClose')}</p>{/if}
 		<div class="actions">
 			<Button variant="secondary" onclick={load}>{t('meals.kitchen.refresh')}</Button>
 			<Button variant="secondary" onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
-			{#if closes && !meal.closed && meal.date <= session.today}<Button onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
+			{#if closes && !meal.closed && meal.date <= session.today}<Button disabled={offline} onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
 		</div>
 	{/if}
 {/if}
 
-{#if meal}<CloseMealPanel {meal} bind:open={closing} onclosed={load} />{/if}
+{#if shown}<CloseMealPanel meal={shown} bind:open={closing} onclosed={load} />{/if}
 
 <SidePanel title={t('meals.history.title')} bind:open={past}>
 	{#if past}<History />{/if}
@@ -180,6 +236,15 @@
 	}
 	.actions {
 		justify-content: flex-end;
+	}
+	.offline {
+		display: flex;
+		flex-direction: column;
+		padding: var(--space-2) var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--color-status-warning-bg);
+		color: var(--color-status-warning-fg);
+		font: var(--font-body);
 	}
 	.row {
 		display: flex;

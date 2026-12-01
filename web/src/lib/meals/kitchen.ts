@@ -7,7 +7,7 @@ export type KitchenAllergy = {
 	conflicts: { dish: string; allergens: string[] }[]; unrecorded: string[]; changed: boolean;
 };
 export type KitchenServing = {
-	stay: string; room: string; status: 'waiting' | 'served' | 'no_show'; by: string; notAsked: number;
+	stay: string; room: string; status: 'waiting' | 'served' | 'no_show'; by: string; notAsked: number; queued?: boolean;
 	dishes: { id: string; name: string; portions: number; served: number }[]; allergies: KitchenAllergy[];
 };
 export type KitchenMeal = {

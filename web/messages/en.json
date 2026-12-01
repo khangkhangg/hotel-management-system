@@ -4320,5 +4320,10 @@
 	"meals.orders.need.rejected": "{room}, {dish} was rejected. Tell the guest.",
 	"meals.orders.need.lapsed": "{room}, {dish} lapsed with no answer. Tell the guest.",
 	"meals.orders.told": "Guest told",
-	"meals.order.waits": "Waits for approval. Not cooked or charged yet."
+	"meals.order.waits": "Waits for approval. Not cooked or charged yet.",
+	"meals.offline.banner": "Offline. Counts and allergies as of {date}, {time}.",
+	"meals.offline.stale": "Newer orders and allergies are not shown.",
+	"meals.offline.noClose": "Saving is off without a connection, so you cannot close the meal. Reconnect first.",
+	"meals.offline.notKept": "That meal is not saved on this device. Reconnect to see it.",
+	"meals.offline.kept": "{room}, kept on this device"
 }

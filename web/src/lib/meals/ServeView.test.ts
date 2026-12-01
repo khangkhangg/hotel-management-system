@@ -38,7 +38,7 @@ test('a waiting room is ticked in 1 tap and served rooms are folded', async () =
 	expect(screen.queryByText('Pho bo 1')).toBeNull();
 	await fireEvent.click(screen.getByRole('button', { name: 'Served 2 205' }));
 	await waitFor(() => expect(onchange).toHaveBeenCalled());
-	expect(api.post).toHaveBeenCalledWith('/api/meals/serve', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205' });
+	expect(api.post).toHaveBeenCalledWith('/api/meals/serve', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205' }, expect.any(String));
 	expect(toasts.items[0].message).toBe('Room 205, 2 portions served');
 	toasts.items[0].undo!.run();
 	expect(api.post).toHaveBeenLastCalledWith('/api/meals/undo', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205' });
@@ -49,7 +49,7 @@ test('part served, no-show and undo send what was chosen', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Part served 205' }));
 	await fireEvent.input(screen.getByLabelText('Eggs and bread'), { target: { value: '1' } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Save served' }));
-	expect(api.post).toHaveBeenLastCalledWith('/api/meals/serve', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205', dishes: [{ dishId: 'eggs', portions: 1 }] });
+	expect(api.post).toHaveBeenLastCalledWith('/api/meals/serve', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205', dishes: [{ dishId: 'eggs', portions: 1 }] }, expect.any(String));
 	await fireEvent.click(screen.getByRole('button', { name: 'No-show 205' }));
 	await waitFor(() => expect(api.post).toHaveBeenLastCalledWith('/api/meals/no-show', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205' }));
 	await fireEvent.click(screen.getByRole('button', { name: 'Served 1 room, 1 portion' }));
