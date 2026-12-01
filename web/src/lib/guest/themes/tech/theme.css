@@ -1,0 +1,403 @@
+@import '@fontsource/geologica/300.css';
+@import '@fontsource/geologica/500.css';
+@import '@fontsource/fira-sans-condensed/800.css';
+
+/* Colours are those of tech-desktop.dc.html. The manage, terms and privacy pages read the same tokens. */
+:root[data-theme='tech'] {
+	color-scheme: dark;
+	--palette-page: #070a12;
+	--palette-surface: #171f31;
+	--palette-surface-muted: #222c43;
+	--palette-surface-sunken: #222c43;
+	--tech-band: #0e1321;
+	--tech-capsule: rgb(14 19 33 / 0.9);
+	--palette-text: #f4f6fb;
+	--palette-text-subtle: #cdd4e6;
+	--palette-text-muted: #a3aeca;
+	--palette-text-inverse: #ffffff;
+	--palette-ink: #04060c;
+	--palette-border: #303b57;
+	--palette-divider: #303b57;
+	--palette-border-strong: #7482a6;
+	--palette-border-soft: #7482a6;
+	--palette-success-bg: #10291f;
+	--palette-success-fg: #a8e6c6;
+	--palette-success-dot: #3fbf8a;
+	--palette-success-border: #1f4b39;
+	--palette-warning-bg: #2c2210;
+	--palette-warning-fg: #ffd89a;
+	--palette-warning-dot: #e0a540;
+	--palette-warning-border: #574320;
+	--palette-danger-bg: #33171a;
+	--palette-danger-fg: #ffb4ab;
+	--palette-danger-dot: #f0766a;
+	--palette-danger-border: #66302f;
+	--palette-info-bg: #14233f;
+	--palette-info-fg: #b6cdfb;
+	--palette-info-dot: #6f9df0;
+	--palette-info-border: #2b4472;
+	--color-action: #ffc46b;
+	--color-action-hover: #ffd18c;
+	--color-action-text: #17100a;
+	--color-action-ink: #ffc46b;
+	--color-action-wash: #3a2f1c;
+	--color-action-tint: #5a451f;
+	--color-row-marked: #3a2f1c;
+	--color-focus: #ffc46b;
+	--color-button-secondary-bg: #171f31;
+	--color-button-secondary-bg-hover: #222c43;
+	--color-button-quiet-bg-hover: #222c43;
+	--color-disabled-bg: #222c43;
+	--color-disabled-text: #a3aeca;
+	--shadow-float: 0 32px 64px -24px rgb(0 0 0 / 0.8);
+	--radius-control: 12px;
+	--radius-md: 12px;
+	--radius-card: 20px;
+	--radius-panel: 20px;
+	--tech-sans: 'Geologica', sans-serif;
+	--tech-digits: 'Fira Sans Condensed', 'Geologica', sans-serif;
+	--font-family: var(--tech-sans);
+	--font-weight-semibold: 500;
+	--font-body: 300 16px / 26px var(--tech-sans);
+	--font-body-strong: 500 16px / 24px var(--tech-sans);
+	--font-control: 500 16px / 24px var(--tech-sans);
+	--font-label: 300 14px / 20px var(--tech-sans);
+	--font-caption: 300 14px / 20px var(--tech-sans);
+	--font-input: 300 16px / 24px var(--tech-sans);
+	--font-title: 500 16px / 24px var(--tech-sans);
+	--font-heading: 300 26px / 32px var(--tech-sans);
+}
+:root[data-theme='tech']:lang(ar) {
+	--tech-sans: 'Geologica', 'Noto Sans Arabic', sans-serif;
+}
+:root[data-theme='tech']:lang(ur) {
+	--tech-sans: 'Noto Nastaliq Urdu', 'Geologica', sans-serif;
+}
+:root[data-theme='tech']:lang(hi) {
+	--tech-sans: 'Geologica', 'Noto Sans Devanagari', sans-serif;
+}
+:root[data-theme='tech']:lang(bn) {
+	--tech-sans: 'Geologica', 'Noto Sans Bengali', sans-serif;
+}
+:root[data-theme='tech']:lang(zh-Hans) {
+	--tech-sans: system-ui, sans-serif;
+}
+/* These scripts use 400 only: their 700 file would pass the font budget with the English first paint. */
+:root[data-theme='tech']:is(:lang(ar), :lang(hi), :lang(bn)) [data-guest] * {
+	font-weight: 400 !important;
+}
+
+:root[data-theme='tech'] body {
+	background: var(--color-page);
+	color: var(--color-text);
+	font: var(--font-body);
+}
+:root[data-theme='tech'] :is(strong, b) {
+	font-weight: 500;
+}
+:root[data-theme='tech'] [data-guest] .page {
+	font: var(--font-body);
+}
+:root[data-theme='tech'] [data-guest] .card {
+	border: 0;
+	border-radius: 20px;
+	padding: 20px;
+}
+:root[data-theme='tech'] .legal a {
+	min-inline-size: var(--control-height);
+}
+
+:root[data-theme='tech'] [data-guest] .legal {
+	padding-inline: max(16px, (100% - 1200px) / 2);
+}
+
+/* Header: a floating capsule. */
+:root[data-theme='tech'] [data-part='header'] {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	gap: 12px;
+	margin: 12px auto 0;
+	inline-size: min(1200px, 100% - 24px);
+	box-sizing: border-box;
+	padding: 9px 10px 9px 16px;
+	border: 1px solid var(--palette-border);
+	border-radius: 20px;
+	background: var(--tech-capsule);
+}
+:root[data-theme='tech'] [data-part='header'] .actions {
+	flex-wrap: nowrap;
+}
+:root[data-theme='tech'] [data-part='header'] .actions > a {
+	order: 2;
+	border-color: var(--palette-border-strong);
+	font: var(--font-label);
+}
+:root[data-theme='tech'] [data-part='header'] select {
+	max-inline-size: 104px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+:root[data-theme='tech'] [data-part='header'] option {
+	background: var(--palette-surface);
+}
+@media (width < 1024px) {
+	:root[data-theme='tech'] [data-part='header'] .actions > a {
+		display: none;
+	}
+}
+
+/* Rates are raised panels with the price at the end. */
+:root[data-theme='tech'] [data-part='rate'] {
+	padding: 0;
+	border: 0;
+}
+:root[data-theme='tech'] [data-part='rates'] {
+	gap: 12px;
+}
+:root[data-theme='tech'] [data-part='rate'] > .rate {
+	padding: 20px;
+	border-radius: 12px;
+	background: var(--palette-surface-muted);
+}
+:root[data-theme='tech'] [data-part='rates'] .rate {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 12px;
+	align-items: start;
+}
+:root[data-theme='tech'] [data-part='rates'] :is([data-part='rate'] > .rate > .what, .buy) {
+	display: contents;
+}
+:root[data-theme='tech'] [data-part='rates'] h3 {
+	grid-column: 1;
+	font: var(--font-body-strong);
+}
+:root[data-theme='tech'] [data-part='rates'] [data-offer] > .what {
+	grid-column: 1;
+	grid-row: 1 / span 3;
+	min-inline-size: 0;
+}
+:root[data-theme='tech'] [data-part='rates'] [data-rule] {
+	grid-column: 1 / -1;
+	order: 2;
+	margin-block-start: 14px;
+	color: var(--palette-text-subtle);
+	font: var(--font-label);
+}
+:root[data-theme='tech'] [data-part='rates'] .buy > p {
+	grid-column: 2;
+	margin: 0;
+	text-align: end;
+	font: var(--font-label);
+}
+:root[data-theme='tech'] [data-part='rates'] .buy strong {
+	display: block;
+	font: 800 32px / 34px var(--tech-digits);
+}
+:root[data-theme='tech'] [data-part='rates'] .buy .button {
+	grid-column: 1 / -1;
+	order: 3;
+	min-block-size: 48px;
+	margin-block-start: 14px;
+	white-space: normal;
+}
+:root[data-theme='tech'] [data-part='offers'] > summary {
+	justify-content: space-between;
+	min-block-size: 56px;
+	margin-block-start: 12px;
+	padding-inline: 20px;
+	border: 1px solid var(--palette-border-strong);
+	border-radius: 12px;
+	color: var(--color-text);
+}
+:root[data-theme='tech'] [data-part='offers'] > ul {
+	gap: 12px;
+	margin-block-start: 12px;
+}
+:root[data-theme='tech'] [data-part='offers'] [data-offer] {
+	padding: 20px;
+	border-radius: 12px;
+	background: var(--palette-surface-muted);
+}
+
+/* Sheets */
+:root[data-theme='tech'] dialog {
+	padding: 20px 16px;
+	border: 1px solid var(--palette-border);
+}
+:root[data-theme='tech'] dialog::backdrop {
+	opacity: 0.8;
+}
+:root[data-theme='tech'] dialog > header .button {
+	inline-size: auto;
+	min-block-size: 48px;
+	padding-inline: 20px;
+	border-color: var(--palette-border-strong);
+}
+:root[data-theme='tech'] dialog > header .button svg {
+	display: none;
+}
+:root[data-theme='tech'] dialog > header .button span {
+	position: static;
+	inline-size: auto;
+	block-size: auto;
+	clip-path: none;
+}
+:root[data-theme='tech'] dialog:has([data-sheet='stay']) {
+	inline-size: min(760px, 100% - 32px);
+	background: var(--color-page);
+	overflow-y: auto;
+}
+:root[data-theme='tech'] dialog.full:has([data-sheet='stay']) {
+	inline-size: 100%;
+	border: 0;
+	border-radius: 0;
+}
+:root[data-theme='tech'] dialog:has([data-sheet='room']) {
+	inline-size: min(720px, 100% - 32px);
+}
+@media (width < 640px) {
+	:root[data-theme='tech'] dialog:has([data-sheet='room']) {
+		margin: auto 0 0;
+		inline-size: 100%;
+		max-inline-size: 100%;
+		max-block-size: 92dvh;
+		border-radius: 20px 20px 0 0;
+		padding-inline: 12px;
+	}
+}
+:root[data-theme='tech'] [data-part='calendar'] .name {
+	text-align: start;
+	font: 300 20px / 28px var(--tech-sans);
+}
+:root[data-theme='tech'] [data-part='calendar'] .grid button {
+	font: 800 28px / 1 var(--tech-digits);
+}
+:root[data-theme='tech'] [data-part='calendar'] .grid button[data-in-range] {
+	border-radius: 0;
+}
+:root[data-theme='tech'] [data-part='calendar'] .grid button[aria-pressed='true'] {
+	border-radius: 999px;
+}
+:root[data-theme='tech'] [data-part='stepper'] .button {
+	border: 0;
+	background: var(--palette-surface-muted);
+}
+:root[data-theme='tech'] [data-part='stepper'] output {
+	font: 800 32px / 40px var(--tech-digits);
+}
+
+/* Details */
+:root[data-theme='tech'] [data-part='summary'] {
+	margin: 0;
+}
+:root[data-theme='tech'] [data-part='summary'] .total strong {
+	font: 800 56px / 1 var(--tech-digits);
+}
+:root[data-theme='tech'] [data-part='summary'] .total {
+	align-items: flex-end;
+}
+:root[data-theme='tech'] [data-part='form'] :is(input:not([type='checkbox'], [type='radio']), select) {
+	block-size: 52px;
+	background: var(--palette-surface-muted);
+}
+:root[data-theme='tech'] [data-part='form'] .field label {
+	color: var(--color-text);
+}
+:root[data-theme='tech'] [data-part='form'] :is(.choice, .list label) {
+	min-block-size: 48px;
+	padding-inline: 14px;
+	border: 1px solid var(--palette-border-strong);
+	border-radius: 12px;
+	background: var(--palette-surface-muted);
+}
+:root[data-theme='tech'] [data-part='form'] :is(.choice, .list label):has(input:checked) {
+	border: 2px solid var(--color-action);
+}
+:root[data-theme='tech'] [data-part='form'] .list {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+:root[data-theme='tech'] [data-part='form'] input:is([type='checkbox'], [type='radio']) {
+	flex: none;
+	inline-size: 20px;
+	block-size: 20px;
+	accent-color: var(--color-action);
+}
+:root[data-theme='tech'] [data-part='form'] legend {
+	padding: 0;
+}
+:root[data-theme='tech'] [data-part='form'] fieldset:has(input[name='kind']) > legend {
+	margin-block: 16px 8px;
+	font: var(--font-heading);
+}
+:root[data-theme='tech'] [data-part='form'] > .button {
+	inline-size: 100%;
+	min-block-size: 52px;
+}
+@media (width >= 1024px) {
+	:root[data-theme='tech'] [data-part='form'] {
+		display: block;
+		columns: 2;
+		column-gap: 80px;
+	}
+	:root[data-theme='tech'] [data-part='form'] > * {
+		margin-block: 0 16px;
+		break-inside: avoid;
+	}
+}
+:root[data-theme='tech'] [data-part='confirm-bar'] {
+	margin: 12px;
+	padding: 12px 16px;
+	border: 1px solid var(--palette-border);
+	border-radius: 20px;
+}
+
+/* Confirmation */
+:root[data-theme='tech'] [data-part='confirmation'] h3 {
+	font: var(--font-heading);
+}
+:root[data-theme='tech'] [data-part='confirmation'].card {
+	padding: 0;
+	background: transparent;
+}
+:root[data-theme='tech'] [data-part='confirmation'] > :is(h2, h2 + p, h2 + p + .row) {
+	justify-content: center;
+	margin: 0;
+	text-align: center;
+}
+:root[data-theme='tech'] [data-part='confirmation'] > h2 {
+	font: 300 28px / 35px var(--tech-sans);
+}
+:root[data-theme='tech'] [data-part='confirmation'] > h2 + p {
+	color: var(--color-text-muted);
+}
+:root[data-theme='tech'] [data-part='confirmation'] > h2 + p strong {
+	display: block;
+	color: var(--color-text);
+	font: 800 56px / 64px var(--tech-digits);
+	letter-spacing: 0.04em;
+}
+:root[data-theme='tech'] [data-part='confirmation'] > ul {
+	padding: 12px 20px;
+	border-radius: 20px;
+	background: var(--palette-surface);
+}
+:root[data-theme='tech'] [data-part='confirmation'] > ul > li {
+	justify-content: space-between;
+	padding-block: 8px;
+}
+:root[data-theme='tech'] [data-part='confirmation'] > section {
+	padding: 20px;
+	border-radius: 20px;
+	background: var(--palette-surface);
+}
+:root[data-theme='tech'] [data-part='confirmation'] > .row:last-child .button {
+	flex: 1;
+	min-block-size: 52px;
+	border-color: var(--color-action);
+	background: var(--color-action);
+	color: var(--color-action-text);
+}
