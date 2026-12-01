@@ -34,7 +34,8 @@ test('the owner sets legal details, footer contact and the cover photo in panels
 	await page.getByRole('button', { name: 'Choose cover photo' }).click();
 	const cover = page.getByRole('dialog', { name: 'Cover photo' });
 	await cover.getByRole('button', { name: /Lobby/ }).click();
-	await expect(page.getByText('Lobby', { exact: true })).toBeVisible();
+	await expect(cover).toBeHidden(); // the panel's own list also says Lobby until it closes
+	await expect(page.locator('section').getByText('Lobby', { exact: true })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	const info = await (await page.request.get('/api/public/main-hotel')).json();
