@@ -13,6 +13,7 @@ import (
 	"net/http"
 	netmail "net/mail"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -121,13 +122,6 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 		return a, false
 	}
 	return a, true
-}
-
-type roomPhoto struct {
-	ID      uuid.UUID `json:"id"`
-	Caption string    `json:"caption"`
-	Width   int       `json:"width"`
-	Height  int       `json:"height"`
 }
 
 type typeOut struct {
@@ -259,17 +253,16 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type roomType struct {
-		ID         uuid.UUID `json:"id"`
-		Name       string    `json:"name"`
-		BaseGuests int       `json:"baseGuests"`
-		MaxGuests  int       `json:"maxGuests"`
-		SizeM2     int       `json:"sizeM2"`
-		Beds       string    `json:"beds"`
-		Amenities  []string  `json:"amenities"`
-		// Room content, empty until a hotel can add it.
-		Photos           []roomPhoto       `json:"photos"`
-		Descriptions     map[string]string `json:"descriptions"`
-		AutoDescriptions []string          `json:"autoDescriptions"`
+		ID               uuid.UUID               `json:"id"`
+		Name             string                  `json:"name"`
+		BaseGuests       int                     `json:"baseGuests"`
+		MaxGuests        int                     `json:"maxGuests"`
+		SizeM2           int                     `json:"sizeM2"`
+		Beds             string                  `json:"beds"`
+		Amenities        []string                `json:"amenities"`
+		Photos           []siteprofile.RoomPhoto `json:"photos"`
+		Descriptions     map[string]string       `json:"descriptions"`
+		AutoDescriptions []string                `json:"autoDescriptions"`
 	}
 	type ratePlan struct {
 		ID         uuid.UUID `json:"id"`
@@ -330,15 +323,22 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if out.Payments, err = h.offered(ctx, tx, org, prop); err != nil {
 			return err
 		}
+		content, err := siteprofile.LoadRooms(ctx, tx, prop)
+		if err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `select id, name, base_guests, max_guests, size_m2, beds, amenities from room_type where property_id = $1 order by name`, prop)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
-			t := roomType{Photos: []roomPhoto{}, Descriptions: map[string]string{}, AutoDescriptions: []string{}}
+			var t roomType
 			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests, &t.SizeM2, &t.Beds, &t.Amenities); err != nil {
 				rows.Close()
 				return err
+			}
+			if c := content[t.ID]; c != nil {
+				t.Photos, t.Descriptions, t.AutoDescriptions = c.Photos, c.Descriptions, c.Auto
 			}
 			out.RoomTypes = append(out.RoomTypes, t)
 		}
@@ -1148,13 +1148,8 @@ func (h *handler) photo(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 		return
 	}
-	var ctype string
-	var data []byte
-	err = db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
-		var e error
-		ctype, data, e = siteprofile.PhotoData(r.Context(), tx, prop, id)
-		return e
-	})
+	width, _ := strconv.Atoi(r.URL.Query().Get("w"))
+	ctype, data, err := siteprofile.PhotoData(r.Context(), h.Pool, org, prop, id, width)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 		return
