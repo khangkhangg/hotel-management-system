@@ -7,6 +7,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import RefundPanel from './RefundPanel.svelte';
@@ -14,7 +15,8 @@
 	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string };
 
 	// The refunds that wait for a decision, decided in one click where the manager or owner already is.
-	let { onchange, loaded = $bindable(false), count = $bindable(0) }: { onchange?: () => void; loaded?: boolean; count?: number } = $props();
+	let { onchange, loaded = $bindable(false), count = $bindable(0), failed = $bindable(false) }: { onchange?: () => void; loaded?: boolean; count?: number; failed?: boolean } = $props();
+	let loadError = $state('');
 	let opened = $state<Waiting | null>(null);
 	let waiting = $state<Waiting[]>([]);
 	let message = $state('');
@@ -22,9 +24,11 @@
 	async function load() {
 		try {
 			waiting = (await api.get<{ pendingRefunds: Waiting[] }>(`/api/payments?from=${session.today}&to=${addDays(session.today, 1)}`)).pendingRefunds;
-		} catch {
-			waiting = []; // the Payments screen shows the error; here the block stays out of the way
+			loadError = '';
+		} catch (e) {
+			loadError = errorText(e); // rows from the last good load stay on screen
 		}
+		failed = loadError !== '';
 		count = waiting.length;
 		loaded = true;
 	}
@@ -55,6 +59,10 @@
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 </script>
+
+{#if loadError}
+	<LoadState loaded={false} message={loadError} what={t('payments.waiting')} onretry={load} />
+{/if}
 
 {#if waiting.length}
 	<Section title={`${t('payments.waiting')} (${waiting.length})`}>

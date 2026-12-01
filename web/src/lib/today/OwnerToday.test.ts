@@ -31,6 +31,26 @@ test('today so far shows money taken, last night, arrivals done, the month and l
 	expect(screen.getByText('Last year 1')).toBeInTheDocument();
 });
 
+test('when the refund list does not load, refunds stay in Needs you beside the error', async () => {
+	const item = { kind: 'refund', id: 'r1', subject: 'Pham Linh', detail: 'Left early', role: 'owner', waitingMinutes: 3, pastTarget: false, money: 1000, owner: null, suggested: null };
+	let items = [item];
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/team/now') return { groups: [{ role: 'owner', items }], today: [] };
+		if (path.startsWith('/api/payments')) throw new Error('offline');
+		if (path.startsWith('/api/calendar')) return { rooms, stays: [] };
+		if (path.startsWith('/api/reports')) return null;
+		return [];
+	});
+	const first = render(OwnerToday, { today: '2026-11-27' });
+	expect(await screen.findByRole('button', { name: /Open refund/ })).toBeInTheDocument();
+	expect(screen.getByRole('alert')).toHaveTextContent(/refunds/i);
+	first.unmount();
+	items = [];
+	render(OwnerToday, { today: '2026-11-27' });
+	expect(await screen.findByRole('alert')).toBeInTheDocument();
+	expect(screen.queryByText(/Nothing needs you/)).toBeNull();
+});
+
 test('a refund waiting for any role is listed with a one click approve, and only once', async () => {
 	const item = { kind: 'refund', id: 'r1', subject: 'Pham Linh', detail: 'Left early', role: 'owner', waitingMinutes: 3, pastTarget: false, money: 1000, owner: null, suggested: null };
 	get.mockImplementation(async (path: string) => {
