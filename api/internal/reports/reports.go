@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,25 +31,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	}
 }
 
-// safe stops a spreadsheet from running a guest's text as a formula: a cell that starts with one of these
-// characters gets a leading quote, which spreadsheets show as plain text.
-func safe(s string) string {
-	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
-		return "'" + s
-	}
-	return s
-}
-
-func amount(minor int64, currency string) string {
-	sign, n := "", minor
-	if n < 0 {
-		sign, n = "-", -n
-	}
-	if money.NoMinorUnit(currency) {
-		return fmt.Sprintf("%s%d", sign, n)
-	}
-	return fmt.Sprintf("%s%d.%02d", sign, n/100, n%100)
-}
+var amount = money.Plain
 
 func period(r *http.Request) (from, to time.Time, ok bool) {
 	from, e1 := time.Parse("2006-01-02", r.URL.Query().Get("from"))
@@ -86,7 +67,7 @@ func (h *handler) reservations(w http.ResponseWriter, r *http.Request) {
 			if err := rows.Scan(&code, &status, &guest, &in, &outDay, &rooms, &total, &cur, &paid); err != nil {
 				return err
 			}
-			out = append(out, []string{safe(code), status, safe(guest), in.Format("2006-01-02"), outDay.Format("2006-01-02"), fmt.Sprint(rooms), amount(total, cur), amount(paid, cur), cur})
+			out = append(out, []string{httpx.CSVCell(code), status, httpx.CSVCell(guest), in.Format("2006-01-02"), outDay.Format("2006-01-02"), fmt.Sprint(rooms), amount(total, cur), amount(paid, cur), cur})
 		}
 		return rows.Err()
 	})

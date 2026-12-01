@@ -16,6 +16,18 @@ var symbols = map[string]string{"USD": "$", "EUR": "€", "GBP": "£", "JPY": "�
 // NoMinorUnit says whether the smallest unit of the currency is the whole unit.
 func NoMinorUnit(currency string) bool { return noMinorUnit[currency] }
 
+// Plain writes an amount for a file a spreadsheet reads: no symbol and no thousands separator.
+func Plain(minor int64, currency string) string {
+	sign := ""
+	if minor < 0 {
+		sign, minor = "-", -minor
+	}
+	if noMinorUnit[currency] {
+		return fmt.Sprintf("%s%d", sign, minor)
+	}
+	return fmt.Sprintf("%s%d.%02d", sign, minor/100, minor%100)
+}
+
 // Format writes an amount held in the currency's smallest unit.
 func Format(minor int64, currency string) string {
 	sign := ""
