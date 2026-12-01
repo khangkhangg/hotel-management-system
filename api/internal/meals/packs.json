@@ -11,6 +11,17 @@
     "childrenBreakfast": true,
     "deskAcceptsRequests": false,
     "kitchenSeesCost": true,
-    "allergens": ["eggs", "gluten", "milk", "peanuts", "fish", "shellfish", "soy", "tree_nuts", "sesame"]
+    "allergens": ["eggs", "gluten", "milk", "peanuts", "fish", "shellfish", "soy", "tree_nuts", "sesame"],
+    "approvals": {
+      "period": "month", "amount": null, "answerHours": 24,
+      "rules": [
+        { "kind": "over_budget", "approver": "owner" },
+        { "kind": "within_budget", "approver": "manager" },
+        { "kind": "large_order", "approver": "manager", "weekPortions": 20, "monthPortions": 40 },
+        { "kind": "discount", "approver": "manager" },
+        { "kind": "dish_cost", "approver": "owner", "percent": 10 },
+        { "kind": "margin", "approver": "owner", "percent": 40 }
+      ]
+    }
   }
 }

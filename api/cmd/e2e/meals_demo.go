@@ -56,6 +56,18 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 			on conflict (property_id) do nothing`, property, org); err != nil {
 			return err
 		}
+		// the budget and limits of facts.md, where the owner and the manager stand in for each other
+		if _, err := tx.Exec(ctx, `insert into food_budget (property_id, organization_id, period, amount, answer_hours, owner_stand_in, manager_stand_in)
+			values ($1, $2, 'month', 100000, 24, (select user_id from membership where organization_id = $2 and role = 'manager' limit 1),
+				(select user_id from membership where organization_id = $2 and role = 'owner' limit 1)) on conflict (property_id) do nothing`,
+			property, org); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `insert into approval_rule (organization_id, property_id, kind, approver, week_limit, month_limit, week_portions, month_portions)
+			values ($1, $2, 'within_budget', 'manager', 25000, null, null, null), ($1, $2, 'large_order', 'manager', 30000, 60000, 20, 40),
+				($1, $2, 'discount', 'manager', 2000, 6000, null, null) on conflict (property_id, kind) do nothing`, org, property); err != nil {
+			return err
+		}
 		byName := map[string]uuid.UUID{}
 		for _, i := range ingredients {
 			byName[i.name] = ids.New()

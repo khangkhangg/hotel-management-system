@@ -121,6 +121,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 		tab('activity', 'Activity', '/setup/activity', om),
 		tab('checkout-rules', 'Check-out rules', '/setup/checkout-rules', om),
 		tab('cash-float', 'Cash float', '/setup/cash-float', om),
+		tab('food', 'Food budget and approvals', '/setup/food', om),
 		tab('long-stay', 'Long stay', '/setup/long-stay', om),
 		tab('booking-site', 'Booking site', '/setup/booking-site', ['owner']),
 		tab('guest-details', 'Guest page details', '/setup/guest-details', ['owner']),
