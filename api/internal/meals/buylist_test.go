@@ -61,10 +61,13 @@ func (h *mealHotel) atNov30(t *testing.T) *testkit.Person {
 	return h.w.Member(h.w.OrgA, &h.w.A1, "kitchen")
 }
 
-func TestBuyListForNov30MatchesFacts(t *testing.T) {
-	h := newMealHotel(t)
+// factsHotel books the sample week of facts.md. It returns the ids of the ingredients and of the lunch set.
+func factsHotel(t *testing.T) (h *mealHotel, stock map[string]string, lunch string) {
+	t.Helper()
+	h = newMealHotel(t)
+	h.owner.Do("PUT", "/api/meals/budget", &h.w.A1, `{"rules":[{"kind":"large_order","approver":"manager"}]}`).Want(t, 204) // the week orders more than 20 portions for 1 stay
 	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"marketDays":[1,4]}`).Want(t, 204)
-	stock := map[string]string{}
+	stock = map[string]string{}
 	add := func(name, unit string, pack, cost int) {
 		stock[name] = ingredient(t, h.owner, h.w.A1, name, unit, pack, cost)
 	}
@@ -94,7 +97,7 @@ func TestBuyListForNov30MatchesFacts(t *testing.T) {
 	}
 	bass := dish("Grilled sea bass", recipe("Sea bass fillet", 200, "Vegetables", 200, "Butter", 30))
 	rice := dish("Chicken rice", recipe("Chicken thigh", 200, "Jasmine rice", 100, "Vegetables", 100))
-	lunch := h.add(t, fmt.Sprintf(`{"name":"Lunch set","category":"lunch","priceModel":"order","price":1200,"active":true,"mealSlot":"lunch","parts":[{"dishId":%q,"quantity":1,"day":"chosen","priceShare":100}]}`, rice))
+	lunch = h.add(t, fmt.Sprintf(`{"name":"Lunch set","category":"lunch","priceModel":"order","price":1200,"active":true,"mealSlot":"lunch","parts":[{"dishId":%q,"quantity":1,"day":"chosen","priceShare":100}]}`, rice))
 	night := decode[made](t, h.owner.Do("POST", "/api/meals/offers", &h.w.A1, fmt.Sprintf(
 		`{"name":"Anniversary night","ratePlanIds":[%q],"addedPrice":6500,"priceModel":"stay","minNights":1,"onSale":true,"items":[{"packageId":%q,"day":"arrival","time":"19:00"}]}`,
 		h.flexible, h.add(t, anniversary(bass)))).Want(t, 201)).ID
@@ -107,7 +110,11 @@ func TestBuyListForNov30MatchesFacts(t *testing.T) {
 	h.choose(stay, "2026-12-03", false, 5, 6, 2).Want(t, 201)
 	h.desk.Do("POST", "/api/reservations/"+stay+"/meals", &h.w.A1, fmt.Sprintf(
 		`{"packageId":%q,"slot":"lunch","dates":["2026-12-02"],"portions":6}`, lunch)).Want(t, 201)
+	return h, stock, lunch
+}
 
+func TestBuyListForNov30MatchesFacts(t *testing.T) {
+	h, stock, _ := factsHotel(t)
 	got, _ := buy(t, h.atNov30(t), h, "shelf="+stock["Eggs"]+":10000&shelf="+stock["Jasmine rice"]+":5000")
 	if got.From != "2026-11-30" || got.To != "2026-12-03" || !got.UntilMarketDay {
 		t.Errorf("range: %s to %s, %v", got.From, got.To, got.UntilMarketDay)

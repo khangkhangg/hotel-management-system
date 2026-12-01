@@ -53,18 +53,19 @@ type listRow struct {
 }
 
 type need struct {
-	Kind          string    `json:"kind"`
-	ReservationID uuid.UUID `json:"reservationId"`
-	Room          string    `json:"room"`
-	Guest         string    `json:"guest"`
-	Date          string    `json:"date"`
-	Slot          string    `json:"slot"`
-	Dish          string    `json:"dish,omitempty"`
-	Person        int       `json:"person,omitempty"`
-	Allergens     []string  `json:"allergens,omitempty"`
-	Unrecorded    bool      `json:"unrecorded,omitempty"`
-	Count         int       `json:"count,omitempty"`
-	Reason        string    `json:"reason,omitempty"`
+	Kind          string     `json:"kind"`
+	ReservationID uuid.UUID  `json:"reservationId"`
+	Room          string     `json:"room"`
+	Guest         string     `json:"guest"`
+	Date          string     `json:"date"`
+	Slot          string     `json:"slot"`
+	Dish          string     `json:"dish,omitempty"`
+	Person        int        `json:"person,omitempty"`
+	Allergens     []string   `json:"allergens,omitempty"`
+	Unrecorded    bool       `json:"unrecorded,omitempty"`
+	Count         int        `json:"count,omitempty"`
+	Reason        string     `json:"reason,omitempty"`
+	ApprovalID    *uuid.UUID `json:"approvalId,omitempty"`
 }
 
 type total struct {
@@ -246,7 +247,7 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 	}
 	dishOf := func(o orderRow, name string, n int) listDish {
 		id := o.ID
-		d := listDish{Name: name, Portions: n, OrderID: &id, CanCancel: o.Status == "ordered" && o.Source != "offer"}
+		d := listDish{Name: name, Portions: n, OrderID: &id, CanCancel: (o.Status == "ordered" || o.Status == "waiting") && o.Source != "offer"}
 		if o.Status == "ordered" && o.Dish != nil {
 			d.Choices = swaps(parts, o.Extra, *o.Dish, billed(len(o.Lines), o.Source))
 		}
@@ -401,7 +402,12 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 		return cmp.Or(strings.Compare(a.Date, b.Date), slices.Index(slotOrder, a.Slot)-slices.Index(slotOrder, b.Slot),
 			strings.Compare(a.Room, b.Room), strings.Compare(a.Guest, b.Guest))
 	})
-	kinds := []string{"allergy", "not_asked", "occasion", "late", "outside", "room", "no_plan"}
+	ended, err := endedOrders(ctx, tx, property)
+	if err != nil {
+		return nil, nil, err
+	}
+	needs = append(needs, ended...)
+	kinds := []string{"rejected", "lapsed", "allergy", "not_asked", "occasion", "late", "outside", "room", "no_plan"}
 	slices.SortStableFunc(needs, func(a, b need) int {
 		return cmp.Or(slices.Index(kinds, a.Kind)-slices.Index(kinds, b.Kind), strings.Compare(a.Date, b.Date), strings.Compare(a.Room, b.Room))
 	})
@@ -500,6 +506,7 @@ type held struct {
 	source             string
 	lines              []uuid.UUID
 	name               string
+	waits              bool
 }
 
 // hold locks the order, so of 2 people acting on it the second is told what already happened.
@@ -516,7 +523,7 @@ func hold(ctx context.Context, tx pgx.Tx, r *http.Request, property uuid.UUID) (
 		where o.id = $1 and o.property_id = $2 for update of o`, id, property).Scan(&o.reservation, &o.extra, &o.dish, &o.source, &o.lines, &status, &o.name); err != nil {
 		return id, o, err
 	}
-	if status != "ordered" {
+	if o.waits = status == "waiting"; status != "ordered" && !o.waits {
 		return id, o, refusal{http.StatusConflict, "changed", "This order was already " + status + ". Load the list again."}
 	}
 	return id, o, nil
@@ -537,6 +544,19 @@ func (h *handler) cancelOrder(w http.ResponseWriter, r *http.Request) {
 		id, o, err := hold(ctx, tx, r, a.PropertyID)
 		if err != nil {
 			return err
+		}
+		if o.waits { // the whole request goes, so an approval cannot charge a part of it
+			var request uuid.UUID
+			if err := tx.QueryRow(ctx, `select approval_id from meal_order where id = $1`, id).Scan(&request); err != nil {
+				return err
+			}
+			if err := withdraw(ctx, tx, a.OrgID, a.PropertyID, LargeOrderSpend, request.String()); err != nil {
+				return err
+			}
+			if err := endLargeOrder(ctx, tx, request); err != nil {
+				return err
+			}
+			return audit.Record(ctx, tx, audit.Entry{Action: "meal.cancelled", TargetType: "reservation", TargetID: o.reservation, TargetLabel: o.name, Reason: in.Reason})
 		}
 		if o.source == "offer" {
 			return refusal{http.StatusConflict, "offer", "This is part of a room offer, so it cannot be cancelled on its own."}
@@ -570,7 +590,7 @@ func (h *handler) replaceDish(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if o.dish == nil || !slices.ContainsFunc(swaps(parts, o.extra, *o.dish, billed(len(o.lines), o.source)), func(c choiceOut) bool { return c.ID == in.DishID }) {
+		if o.waits || o.dish == nil || !slices.ContainsFunc(swaps(parts, o.extra, *o.dish, billed(len(o.lines), o.source)), func(c choiceOut) bool { return c.ID == in.DishID }) {
 			return bad("That dish cannot replace this one.")
 		}
 		// shortcut: the sale keeps the cost of the first dish, until the food report needs the cost of the dish served
@@ -580,4 +600,21 @@ func (h *handler) replaceDish(w http.ResponseWriter, r *http.Request) {
 		return audit.Record(ctx, tx, audit.Entry{Action: "meal.dish_replaced", TargetType: "reservation", TargetID: o.reservation, TargetLabel: o.name,
 			Before: map[string]any{"dishId": o.dish}, After: map[string]any{"dishId": in.DishID}})
 	}, func() { w.WriteHeader(http.StatusNoContent) })
+}
+
+// endedOrders are the rejected and lapsed large orders the front desk has not told the guest about yet.
+func endedOrders(ctx context.Context, tx pgx.Tx, property uuid.UUID) ([]need, error) {
+	rows, err := tx.Query(ctx, `select q.id, q.status, q.reason, r.id, g.name,
+		coalesce((select min(x.number) from reservation_room rr join room x on x.id = rr.room_id where rr.reservation_id = r.id and rr.active), ''),
+		min(o.date)::text, min(o.slot), min(e.name)
+		from approval_request q join meal_order o on o.approval_id = q.id join reservation r on r.id = o.reservation_id
+		join guest g on g.id = r.guest_id join extra e on e.id = o.extra_id
+		where q.property_id = $1 and q.status in ('rejected', 'lapsed') and q.told_at is null group by q.id, r.id, g.name order by min(o.date)`, property)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (n need, err error) {
+		err = row.Scan(&n.ApprovalID, &n.Kind, &n.Reason, &n.ReservationID, &n.Guest, &n.Room, &n.Date, &n.Slot, &n.Dish)
+		return n, err
+	})
 }

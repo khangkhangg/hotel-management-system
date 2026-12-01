@@ -24,6 +24,7 @@
 	import HousekeepingToday from '#lib/today/HousekeepingToday.svelte';
 	import OwnerToday from '#lib/today/OwnerToday.svelte';
 	import MealsToday from '#lib/meals/MealsToday.svelte';
+	import ApprovalsWaiting from '#lib/meals/ApprovalsWaiting.svelte';
 	import ManagerShift from '#lib/today/ManagerShift.svelte';
 	import GuestReplyPanel from '#lib/today/GuestReplyPanel.svelte';
 	import RevenueToday from '#lib/today/RevenueToday.svelte';
@@ -154,6 +155,7 @@
 	<div class="block" data-block="needs">
 	<RefundsWaiting bind:loaded={refundsReady} />
 			<LateFeeRequests />
+				<ApprovalsWaiting />
 	<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
 	</div>
 {/if}

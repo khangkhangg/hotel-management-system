@@ -69,6 +69,11 @@ type item struct {
 // BuyList is what the booked meals from one date to another take, less the shelf stock, rounded up to packs.
 // Meals that are over or closed at now are left out. onShelf is keyed as Line.Key.
 func BuyList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to, now time.Time, onShelf map[string]int64) (*Buying, error) {
+	return buyList(ctx, tx, property, from, to, now, onShelf, time.Time{})
+}
+
+// buyList also leaves out meals that start at or after before, unless it is zero.
+func buyList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to, now time.Time, onShelf map[string]int64, before time.Time) (*Buying, error) {
 	rules, err := Settings(ctx, tx, property)
 	if err != nil {
 		return nil, err
@@ -85,7 +90,18 @@ func BuyList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to, now t
 	if err != nil {
 		return nil, err
 	}
+	var zoneName string
+	if err := tx.QueryRow(ctx, `select time_zone from property where id = $1`, property).Scan(&zoneName); err != nil {
+		return nil, err
+	}
+	zone, err := time.LoadLocation(zoneName)
+	if err != nil {
+		zone = time.UTC
+	}
 	toCook := func(date time.Time, slot string) bool {
+		if i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == slot }); !before.IsZero() && i >= 0 && !closes(date, rules.Slots[i], new(int), zone).Before(before) {
+			return false
+		}
 		d, first := date.Format(time.DateOnly), today.Format(time.DateOnly)
 		return (d > first || d == first && slices.Index(slotOrder, slot) >= slices.Index(slotOrder, next)) && !slices.Contains(closed, d+slot)
 	}
@@ -252,6 +268,26 @@ func packageItems(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to t
 	return append(out, ordered...), err
 }
 
+// buyApproval is what the kitchen reads about a list that was sent. It never carries the budget.
+type buyApproval struct {
+	Status   string     `json:"status"`
+	Approver string     `json:"approver"`
+	DecideBy time.Time  `json:"decideBy"`
+	Reason   string     `json:"reason"`
+	BuyNow   *int64     `json:"buyNow,omitempty"`
+	Wait     *int64     `json:"wait,omitempty"`
+	Lines    []heldLine `json:"lines"`
+}
+
+// endedOrder is a large order that must not be cooked.
+type endedOrder struct {
+	Name     string `json:"name"`
+	Portions int    `json:"portions"`
+	Date     string `json:"date"`
+	Room     string `json:"room"`
+	Status   string `json:"status"`
+}
+
 // The kitchen's own response: food and ingredient cost only, never a selling price, a budget or anything about a guest.
 type buyOut struct {
 	From           string   `json:"from"`
@@ -262,6 +298,9 @@ type buyOut struct {
 	MissingCost    int      `json:"missingCost"`
 	Names          []string `json:"names"` // who can be picked as the buyer
 	*Buying
+	NeedsApproval string       `json:"needsApproval,omitempty"` // who must approve this list before it is all bought
+	Approval      *buyApproval `json:"approval,omitempty"`
+	Orders        []endedOrder `json:"orders"`
 }
 
 func (h *handler) mountBuy(mux *http.ServeMux) {
@@ -334,6 +373,52 @@ func (h *handler) getBuy(w http.ResponseWriter, r *http.Request) {
 		if res.CostShown {
 			res.Total = &total
 		}
+		return waits(ctx, tx, a, &res, total, h.Clock())
 		return nil
 	}, func() { httpx.JSON(w, http.StatusOK, res) })
+}
+
+// waits adds what the list is waiting for, and the large orders that ended without being approved.
+func waits(ctx context.Context, tx pgx.Tx, a access.Actor, res *buyOut, total int64, now time.Time) error {
+	today, err := hotelToday(ctx, tx, a.PropertyID, now)
+	if err != nil {
+		return err
+	}
+	r, err := latestList(ctx, tx, a.PropertyID, today)
+	if err != nil {
+		return err
+	}
+	if r != nil {
+		out := &buyApproval{Status: r.Status, Approver: r.Approver, DecideBy: r.DecideBy.UTC(), Reason: r.Reason, Lines: []heldLine{}}
+		if r.Status != "approved" {
+			if out.Lines, err = buySplit(ctx, tx, a.PropertyID, r.Change, r.Created, r.DecideBy); err != nil {
+				return err
+			}
+			if res.CostShown {
+				buyNow, wait := sums(out.Lines)
+				out.BuyNow, out.Wait = &buyNow, &wait
+			} else {
+				for i := range out.Lines {
+					out.Lines[i].NowCost, out.Lines[i].WaitCost = nil, nil
+				}
+			}
+		}
+		res.Approval = out
+	}
+	if a.Role != access.Owner && (r == nil || r.Status == "approved" && total > r.Total || r.Status == "rejected") {
+		need, err := Check(ctx, tx, a.PropertyID, Spend{Kind: PurchaseSpend, Date: today, Amount: total})
+		if err != nil {
+			return err
+		}
+		res.NeedsApproval = need.Approver
+	}
+	rows, err := tx.Query(ctx, `select e.name, sum(o.portions)::int, o.date::text,
+		coalesce((select min(x.number) from reservation_room rr join room x on x.id = rr.room_id where rr.reservation_id = o.reservation_id and rr.active), ''), q.status
+		from approval_request q join meal_order o on o.approval_id = q.id join extra e on e.id = o.extra_id
+		where q.property_id = $1 and q.status in ('rejected', 'lapsed') and o.date >= $2 group by q.id, e.name, o.date, o.reservation_id, q.status order by o.date, e.name`, a.PropertyID, today)
+	if err != nil {
+		return err
+	}
+	res.Orders, err = pgx.CollectRows(rows, pgx.RowToStructByPos[endedOrder])
+	return err
 }

@@ -4,6 +4,8 @@ import RecordPurchase from './RecordPurchase.svelte';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('#lib/api.ts', () => ({ api, errorText: (e: Error) => e.message }));
+const shrinkPhoto = vi.hoisted(() => vi.fn(async (file: Blob) => file));
+vi.mock('#lib/photo.ts', () => ({ shrinkPhoto }));
 vi.mock('#lib/session.svelte.ts', () => ({ session: { currency: 'USD' } }));
 
 const line = (key: string, name: string, more: object) => ({ key, name, unit: 'kg', buy: 1000, unitCost: 1100, cost: 1100, ...more });
@@ -87,3 +89,34 @@ test('with no kitchen names it says who adds them', () => {
 	open({ names: [] });
 	expect(screen.getByText('A manager adds the kitchen names under Meal times before a purchase can be recorded.')).toBeInTheDocument();
 });
+
+test('buying an amount that waits asks why', async () => {
+	open({ lines: [line('brisket', 'Beef brisket', { buy: 2000 })], waits: { brisket: 1000 } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Hoa' }));
+	await fireEvent.input(screen.getByLabelText('Beef brisket bought, g'), { target: { value: '1000' } });
+	expect(screen.queryByLabelText('Why buy before approval?')).toBeNull();
+	await fireEvent.input(screen.getByLabelText('Beef brisket bought, g'), { target: { value: '2000' } });
+	expect(save().disabled).toBe(true);
+	await fireEvent.input(screen.getByLabelText('Why buy before approval?'), { target: { value: 'Guests early' } });
+	await fireEvent.click(save());
+	await waitFor(() => expect(onsaved).toHaveBeenCalled());
+	expect(api.post.mock.calls[0][1]).toMatchObject({ reason: 'Guests early' });
+});
+
+test('a waiting list opens with the Buy now amounts, and held items unticked', () => {
+	open({ lines: [line('brisket', 'Beef brisket', { buy: 2000, cost: 2200 }), line('butter', 'Butter', {})], waits: { brisket: 1000, butter: 0 } });
+	expect((screen.getByLabelText('Beef brisket bought, g') as HTMLInputElement).value).toBe('1000');
+	expect((screen.getByLabelText('Paid for Beef brisket') as HTMLInputElement).value).toBe('11.00');
+	expect((screen.getByLabelText('Butter') as HTMLInputElement).checked).toBe(false);
+});
+
+test('the receipt photo is shrunk before it is sent', async () => {
+	const small = new Blob(['small'], { type: 'image/jpeg' });
+	shrinkPhoto.mockResolvedValueOnce(small);
+	open();
+	await fireEvent.click(screen.getByRole('button', { name: 'Hoa' }));
+	await fireEvent.change(screen.getByLabelText('Receipt photo'), { target: { files: [new File(['big'], 'r.jpg', { type: 'image/jpeg' })] } });
+	await fireEvent.click(save());
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/purchases/p1/photo', small));
+});
+

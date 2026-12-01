@@ -116,6 +116,11 @@ var matrix = []route{
 	{"PUT", "/api/meals/budget", []access.Permission{access.BudgetEdit}},
 	{"POST", "/api/meals/purchases", []access.Permission{access.BuyingUse}},
 	{"POST", "/api/meals/purchases/" + nobody + "/photo", []access.Permission{access.BuyingUse}},
+	{"GET", "/api/meals/approvals", []access.Permission{access.FoodApprove}},
+	{"POST", "/api/meals/approvals/buy-list", []access.Permission{access.BuyingUse}},
+	{"POST", "/api/meals/approvals/" + nobody + "/approve", []access.Permission{access.FoodApprove}},
+	{"POST", "/api/meals/approvals/" + nobody + "/reject", []access.Permission{access.FoodApprove}},
+	{"POST", "/api/meals/approvals/" + nobody + "/told", []access.Permission{access.OrdersEdit}},
 	// channels
 	{"GET", "/api/channel", []access.Permission{access.ChannelsManage}},
 	{"POST", "/api/channel/sync", []access.Permission{access.ChannelsManage}},

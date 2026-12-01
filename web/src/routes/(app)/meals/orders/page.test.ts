@@ -141,3 +141,11 @@ test('a package that no longer fits the room is in Needs you', async () => {
 	render(Page);
 	expect(await screen.findByText('102, Deluxe breakfast is not sold for this room')).toBeInTheDocument();
 });
+
+test('a rejected large order stays until the desk records that the guest was told', async () => {
+	list.needsYou = [need({ kind: 'rejected', room: '308', guest: 'Selin Arda', dish: 'Dinner set', reason: 'Too many', approvalId: 'q1' })];
+	render(Page);
+	expect(await screen.findByText('308, Dinner set was rejected. Tell the guest.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Guest told, 308' }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/approvals/q1/told'));
+});

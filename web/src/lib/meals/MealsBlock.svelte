@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { allergenLabel, allergenText, type Dish, type Package, type Part } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DietFields from '#lib/meals/DietFields.svelte';
@@ -163,9 +164,10 @@
 		message = '';
 		saving = true;
 		try {
-			await api.post(`/api/reservations/${id}/meals`, {
+			const sent = await api.post<{ waiting?: boolean } | undefined>(`/api/reservations/${id}/meals`, {
 				packageId, slot, dates: [date], portions, dishes: choices.map((p) => ({ dishId: p.dishId, portions: Number(counts[p.dishId]) || 0 })), lateReason, key, ...(asIncluded ? { included: true } : {})
 			});
+			if (sent?.waiting) toasts.show(t('meals.order.waits'));
 			adding = false;
 			await load();
 			onchange?.();

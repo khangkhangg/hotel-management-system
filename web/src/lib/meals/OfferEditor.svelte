@@ -12,6 +12,7 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Props = { offer: Offer | null; plans: OfferPlan[]; packages: Package[]; onclose: () => void; onsaved: () => void };
 	let { offer, plans, packages, onclose, onsaved }: Props = $props();
@@ -64,6 +65,16 @@
 		return t('meals.offer.cancel', { plan: p.name, days: p.freeCancelDays ?? 0, charge: t(`meals.offer.charge.${p.penalty}`) });
 	});
 
+	// a manager's price under the floor waits for the owner. The server decides; this only says so before Save
+	let floor = $state<number | null>(null);
+	if (session.effectiveRole === 'manager') {
+		api.get<{ rules: { kind: string; percent: number | null }[] }>('/api/meals/budget').then(
+			(b) => (floor = b.rules.find((r) => r.kind === 'margin')?.percent ?? null),
+			() => {}
+		);
+	}
+	const below = $derived(floor !== null && cost !== null && added > 0 && onSale && (added - cost) * 100 < floor * added);
+
 	let message = $state('');
 	let photo = $state<File | null>(null);
 	let photoUrl = $state('');
@@ -92,8 +103,10 @@
 		};
 		saving = true;
 		try {
-			if (id) await api.put(`/api/meals/offers/${id}`, body);
-			else id = (await api.post<{ id: string }>('/api/meals/offers', body)).id;
+			let sent: { id?: string; waiting?: boolean } | undefined;
+			if (id) sent = await api.put(`/api/meals/offers/${id}`, body);
+			else id = (sent = await api.post<{ id: string; waiting?: boolean }>('/api/meals/offers', body)).id!;
+			if (sent?.waiting) toasts.show(t('meals.package.sentToOwner'));
 			if (photo) await api.post(`/api/meals/offers/${id}/photo`, photo);
 			onsaved();
 		} catch (e) {
@@ -170,6 +183,7 @@
 	{/if}
 </form>
 
+{#if below}<p class="error" role="status">{t('meals.offer.underFloor', { floor: floor! })}</p>{/if}
 {#if message}<p class="error" role="alert">{message}</p>{/if}
 <footer>
 	<span class="sums">
@@ -177,7 +191,7 @@
 		{:else if added}<span>{t('meals.offer.margin', { amount: money(added - cost), pct: Math.floor(((added - cost) * 100) / added) })}</span>{/if}
 	</span>
 	<Button variant="quiet" onclick={onclose}>{t('common.cancel')}</Button>
-	<Button type="submit" form="offer" disabled={saving || !name.trim() || !items.length || !chosen.length}>{t('meals.offer.save')}</Button>
+	<Button type="submit" form="offer" disabled={saving || !name.trim() || !items.length || !chosen.length}>{t(below ? 'meals.offer.sendOwner' : 'meals.offer.save')}</Button>
 </footer>
 
 <style>

@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
+	import { when } from '#lib/meals/approvals.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -11,13 +12,17 @@
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Section from '#lib/ui/Section.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Use = { date: string; slot: string; dish: string; portions: number; quantity: number };
 	type Line = { key: string; name: string; food: boolean; grade: string; qualityNote: string; unit: string; packSize: number; need: number; onShelf: number; buy: number; unitCost?: number; cost?: number; uses: Use[] };
-	type List = { from: string; to: string; untilMarketDay: boolean; costShown: boolean; total?: number; missingCost: number; portions: number; covered: number; needsRecipe: string[]; names: string[]; lines: Line[] };
+	type List = { from: string; to: string; untilMarketDay: boolean; costShown: boolean; total?: number; missingCost: number; portions: number; covered: number; needsRecipe: string[]; names: string[]; lines: Line[]; needsApproval?: 'owner' | 'manager'; approval?: Approval; orders?: Ended[] };
+	type Held = { key: string; now: number; wait: number; nowCost?: number; waitCost?: number };
+	type Approval = { status: 'pending' | 'approved' | 'rejected'; approver: 'owner' | 'manager'; decideBy: string; reason: string; buyNow?: number; wait?: number; lines: Held[] };
+	type Ended = { name: string; portions: number; date: string; room: string; status: 'rejected' | 'lapsed' };
 
 	let list = $state<List | null>(null);
 	let message = $state('');
@@ -66,6 +71,34 @@
 		if (n > 0) shelf[line.key] = n;
 		else delete shelf[line.key];
 		load();
+	}
+
+	// while a sent list waits or is rejected, it is shown as what may be bought now and what is held
+	const parts = $derived.by(() => {
+		const a = list?.approval;
+		if (!list || !a || a.status === 'approved') return null;
+		const of = (key: string) => a.lines.find((h) => h.key === key);
+		const now = list.lines.flatMap((l) => (of(l.key)?.now ? [{ ...l, buy: of(l.key)!.now, cost: of(l.key)!.nowCost }] : []));
+		const held = list.lines.flatMap((l) => (of(l.key)?.wait ? [{ ...l, buy: of(l.key)!.wait, cost: of(l.key)!.waitCost }] : []));
+		return [
+			{ title: a.buyNow === undefined ? t('meals.buy.nowGroup') : t('meals.buy.nowGroupSum', { total: money(a.buyNow) }), lines: now, edit: false },
+			{ title: a.wait === undefined ? t('meals.buy.heldGroup') : t('meals.buy.heldGroupSum', { total: money(a.wait) }), lines: held, edit: a.status === 'rejected' },
+			{ title: t('meals.buy.otherGroup'), lines: list.lines.filter((l) => !of(l.key)), edit: true }
+		].filter((p) => p.lines.length);
+	});
+	const waits = $derived(Object.fromEntries(list?.approval?.status === 'approved' ? [] : (list?.approval?.lines ?? []).filter((h) => h.wait > 0).map((h) => [h.key, h.now])));
+	let sending = $state(false);
+
+	async function send() {
+		sending = true;
+		try {
+			await api.post('/api/meals/approvals/buy-list', { from: list!.from, to: list!.to, shelf: { ...shelf } });
+			await load();
+		} catch (e) {
+			toasts.show(errorText(e));
+		} finally {
+			sending = false;
+		}
 	}
 
 	const money = (n: number) => formatMoney(n, session.currency);
@@ -136,17 +169,33 @@
 		{#if list.total !== undefined && list.lines.length}<p class="total">{t('meals.buy.total', { total: money(list.total) })}</p>{/if}
 		{#if list.costShown && list.missingCost}<p>{t('meals.buy.missingCost', { n: list.missingCost })}</p>{/if}
 	</div>
+	{#if list.approval}
+		<p class="notice" class:warning={list.approval.status !== 'approved'} role="status">
+			{#if list.approval.status === 'pending'}{t(`meals.buy.waiting.${list.approval.approver}`, { when: when(list.approval.decideBy) })}
+			{:else if list.approval.status === 'rejected'}{t('meals.buy.rejected', { reason: list.approval.reason })}
+			{:else}{t('meals.buy.approved')}{/if}
+		</p>
+	{/if}
+	{#if list.needsApproval && list.approval?.status !== 'pending' && list.lines.some((l) => l.buy > 0)}
+		<div class="ask">
+			<p>{t(`meals.buy.needs.${list.needsApproval}`)}</p>
+			<Button disabled={sending} onclick={send}>{t(list.approval?.status === 'rejected' ? 'meals.buy.sendAgain' : 'meals.buy.send')}</Button>
+		</div>
+	{/if}
+	{#each list.orders ?? [] as o (o.date + o.room + o.name)}
+		<p class="notice warning">{t(`meals.buy.ended.${o.status}`, { portions: o.portions, name: o.name, date: formatDay(o.date), room: o.room || t('meals.buy.noRoom') })}</p>
+	{/each}
 	{#if list.needsRecipe.length}
 		<p class="notice warning" role="status">
 			<span>{t('meals.buy.needsRecipe', { dishes: list.needsRecipe.join(', ') })}</span>
 			<a href="/meals/dishes">{t('meals.buy.openDishes')}</a>
 		</p>
 	{/if}
-	<div class="list">
+	{#snippet table(label: string, rows: Line[], shown = columns)}
 		<DataTable
-			label={t('meals.buy.title')}
-			rows={list.lines}
-			{columns}
+			{label}
+			{rows}
+			columns={shown}
 			rowKey={(l) => l.key}
 			onopen={(l) => {
 				opened = l;
@@ -168,6 +217,16 @@
 			{/snippet}
 			{#snippet empty()}<EmptyState title={t('meals.buy.empty')} text={t('meals.buy.emptyText')} />{/snippet}
 		</DataTable>
+	{/snippet}
+	<div class="list">
+		{#if parts}
+			<!-- a sent list keeps its shelf stock. Only the held part of a rejected one is changed and sent again -->
+			{#each parts as part (part.title)}
+				<Section title={part.title}>{@render table(part.title, part.lines, part.edit ? columns : columns.filter((c) => c.id !== 'shelf'))}</Section>
+			{/each}
+		{:else}
+			{@render table(t('meals.buy.title'), list.lines)}
+		{/if}
 	</div>
 {/if}
 
@@ -194,6 +253,7 @@
 	<RecordPurchase
 		lines={list.lines}
 		names={list.names}
+		{waits}
 		costShown={list.costShown}
 		bind:open={recording}
 		onsaved={() => {
@@ -228,6 +288,12 @@
 	}
 	.total {
 		font: var(--font-title);
+	}
+	.ask {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-group);
 	}
 	.notice a {
 		display: inline-flex;

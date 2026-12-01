@@ -85,6 +85,10 @@ func (h *handler) postPurchase(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		res = purchaseOut{ID: ids.New(), PaidOn: tomorrow.AddDate(0, 0, -1).Format(time.DateOnly), Buyer: in.Buyer, Total: total}
+		need, err := Check(ctx, tx, a.PropertyID, Spend{Kind: PurchaseSpend, Date: tomorrow.AddDate(0, 0, -1), Amount: total}) // before the insert, or it counts twice
+		if err != nil {
+			return err
+		}
 		// the insert waits for another one with this key, so 2 taps make 1 purchase
 		tag, err := tx.Exec(ctx, `insert into purchase (id, organization_id, property_id, paid_on, buyer, reason, total, idempotency_key, recorded_by, created_at)
 			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (property_id, idempotency_key) do nothing`,
@@ -96,8 +100,11 @@ func (h *handler) postPurchase(w http.ResponseWriter, r *http.Request) {
 			return tx.QueryRow(ctx, `select id, paid_on::text, buyer, total from purchase where property_id = $1 and idempotency_key = $2`,
 				a.PropertyID, in.Key).Scan(&res.ID, &res.PaidOn, &res.Buyer, &res.Total)
 		}
+		if err := checkBought(ctx, tx, a, res.ID, tomorrow.AddDate(0, 0, -1), need, in.Buyer, strings.TrimSpace(in.Reason), total, in.Lines, h.Clock()); err != nil {
+			return err
+		}
 		for position, l := range in.Lines {
-			if err := recordLine(r, tx, a, res.ID, position, l, show); err != nil {
+			if err := recordLine(r, tx, a, res.ID, position, l, show, h.Clock()); err != nil {
 				return err
 			}
 		}
@@ -106,7 +113,7 @@ func (h *handler) postPurchase(w http.ResponseWriter, r *http.Request) {
 }
 
 // recordLine keeps the price expected today beside what was paid, so later price changes leave it alone.
-func recordLine(r *http.Request, tx pgx.Tx, a access.Actor, purchase uuid.UUID, position int, l purchaseLine, show bool) error {
+func recordLine(r *http.Request, tx pgx.Tx, a access.Actor, purchase uuid.UUID, position int, l purchaseLine, show bool, now time.Time) error {
 	ctx := r.Context()
 	var ingredient *uuid.UUID
 	var name, unit string
@@ -146,11 +153,21 @@ func recordLine(r *http.Request, tx pgx.Tx, a access.Actor, purchase uuid.UUID, 
 		if price > 1_000_000_000 {
 			return bad("That price is too large to use.")
 		}
-		// Task 17: ask for approval here when this moves a dish cost past the limit. The price applies at once.
+		dishes, err := dishesUsing(ctx, tx, *ingredient)
+		if err != nil {
+			return err
+		}
+		costs, err := dishCosts(ctx, tx, a.PropertyID, dishes)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `update ingredient set unit_cost = $2 where id = $1`, ingredient, price); err != nil {
 			return err
 		}
 		before = cost
+		if err := askDishCosts(ctx, tx, a, costs, now); err != nil {
+			return err
+		}
 		if err := audit.Record(ctx, tx, audit.Entry{Action: "ingredient.saved", TargetType: "ingredient", TargetID: *ingredient,
 			After: map[string]any{"unitCost": price}}); err != nil {
 			return err

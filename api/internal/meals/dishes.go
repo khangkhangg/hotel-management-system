@@ -230,6 +230,7 @@ func (h *handler) saveDish(w http.ResponseWriter, r *http.Request) {
 			return bad("Choose allergens from the list.")
 		}
 		var err error
+		var before map[uuid.UUID]int64
 		if adding {
 			_, err = tx.Exec(ctx, `insert into dish (id, organization_id, property_id, name) values ($1, $2, $3, $4)`, id, a.OrgID, a.PropertyID, *in.Name)
 		} else if id, err = uuid.Parse(r.PathValue("id")); err != nil {
@@ -247,6 +248,11 @@ func (h *handler) saveDish(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if in.Lines != nil {
+			if !adding {
+				if before, err = dishCosts(ctx, tx, a.PropertyID, []uuid.UUID{id}); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.Exec(ctx, `delete from recipe_line where dish_id = $1`, id); err != nil {
 				return err
 			}
@@ -265,6 +271,9 @@ func (h *handler) saveDish(w http.ResponseWriter, r *http.Request) {
 					return bad("That ingredient is not in this hotel.")
 				}
 			}
+		}
+		if err := askDishCosts(ctx, tx, a, before, h.Clock()); err != nil {
+			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "dish.saved", TargetType: "dish", TargetID: id, After: in})
 	}, func() {
@@ -346,6 +355,7 @@ func (h *handler) saveIngredient(w http.ResponseWriter, r *http.Request) {
 			in.QualityNote != nil && len(*in.QualityNote) > 500:
 			return bad("One of the values cannot be used.")
 		}
+		var before map[uuid.UUID]int64
 		if adding {
 			_, err = tx.Exec(ctx, `insert into ingredient (id, organization_id, property_id, name, kind, unit, pack_size, unit_cost, grade, quality_note)
 				values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9, ''), coalesce($10, ''))`,
@@ -354,12 +364,24 @@ func (h *handler) saveIngredient(w http.ResponseWriter, r *http.Request) {
 			if id, err = uuid.Parse(r.PathValue("id")); err != nil {
 				return pgx.ErrNoRows
 			}
+			if in.UnitCost != nil {
+				dishes, err := dishesUsing(ctx, tx, id)
+				if err != nil {
+					return err
+				}
+				if before, err = dishCosts(ctx, tx, a.PropertyID, dishes); err != nil {
+					return err
+				}
+			}
 			err = tx.QueryRow(ctx, `update ingredient set name = coalesce($3, name), kind = coalesce($4, kind), pack_size = coalesce($5, pack_size),
 					unit_cost = coalesce($6, unit_cost), grade = coalesce($7, grade), quality_note = coalesce($8, quality_note)
 				where id = $1 and property_id = $2 returning id`,
 				id, a.PropertyID, in.Name, in.Kind, in.PackSize, in.UnitCost, in.Grade, in.QualityNote).Scan(&id)
 		}
 		if err != nil {
+			return err
+		}
+		if err := askDishCosts(ctx, tx, a, before, h.Clock()); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "ingredient.saved", TargetType: "ingredient", TargetID: id, After: in})

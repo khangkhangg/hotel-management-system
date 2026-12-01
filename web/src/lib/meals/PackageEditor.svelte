@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n.ts';
 	import type { Dish, Package } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -161,8 +162,10 @@
 		};
 		saving = true;
 		try {
-			if (id) await api.put(`/api/meals/packages/${id}`, body);
-			else id = (await api.post<{ id: string }>('/api/meals/packages', body)).id;
+			let sent: { id?: string; waiting?: boolean } | undefined;
+			if (id) sent = await api.put(`/api/meals/packages/${id}`, body);
+			else id = (sent = await api.post<{ id: string; waiting?: boolean }>('/api/meals/packages', body)).id!;
+			if (sent?.waiting) toasts.show(t('meals.package.sentToOwner'));
 			if (photo) await api.post(`/api/meals/packages/${id}/photo`, photo);
 			onsaved();
 		} catch (e) {
