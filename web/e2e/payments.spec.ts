@@ -71,6 +71,9 @@ test('on a tablet the From and To days sit side by side and nothing scrolls side
 	await page.setViewportSize({ width: 768, height: 1000 });
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/payments');
+	// The screen slides in, so two boxes measured one after the other differ until it has stopped.
+	await page.waitForLoadState('networkidle');
+	await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 	const from = await page.getByLabel('From').boundingBox();
 	const to = await page.getByLabel('To', { exact: true }).boundingBox();
 	expect(Math.abs(from!.y - to!.y)).toBeLessThan(2);
