@@ -30,6 +30,7 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 		{"Seasonal fruit", "kg", 350, 1000, "B", "Ripe, not bruised"}, {"Peanut granola", "kg", 800, 500, "B", "Contains peanuts"},
 		{"Sea bass fillet", "kg", 1800, 500, "A", "Skin on, on ice"}, {"Vegetables", "kg", 250, 1000, "B", "Seasonal"},
 		{"Chicken thigh", "kg", 500, 1000, "A", "Boneless"}, {"Jasmine rice", "kg", 160, 5000, "A", ""},
+		{"Small cake", "each", 900, 1000, "A", "Order from the bakery"},
 	}
 	type part struct {
 		ingredient string

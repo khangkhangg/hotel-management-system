@@ -41,6 +41,7 @@ var kitchenMay = []string{
 	"GET /api/meals/kitchen",
 	// ticking, closing and past meals, with the same rooms and dishes
 	"POST /api/meals/serve", "POST /api/meals/no-show", "POST /api/meals/undo", "POST /api/meals/close", "GET /api/meals/history",
+	"GET /api/meals/buy",
 	// dishes and ingredients, which carry food and cost only
 	"GET /api/meals/dishes", "POST /api/meals/dishes", "PATCH /api/meals/dishes/{id}", "GET /api/meals/dishes/{id}/photo",
 	"POST /api/meals/dishes/{id}/photo", "GET /api/meals/ingredients", "POST /api/meals/ingredients", "PATCH /api/meals/ingredients/{id}",
@@ -124,7 +125,7 @@ func TestKitchenNotificationsAndMeCarryNoGuestData(t *testing.T) {
 		t.Errorf("a cook can be picked for a tag: %s", got)
 	}
 
-	for _, path := range []string{"/api/me", "/api/properties", "/api/organizations", "/api/notifications", "/api/duty/me", "/api/duty/week", "/api/duty/kiosk", "/api/schedule/mine?start=2026-11-23", "/api/meals/dishes", "/api/meals/ingredients", "/api/meals/kitchen"} {
+	for _, path := range []string{"/api/me", "/api/properties", "/api/organizations", "/api/notifications", "/api/duty/me", "/api/duty/week", "/api/duty/kiosk", "/api/schedule/mine?start=2026-11-23", "/api/meals/dishes", "/api/meals/ingredients", "/api/meals/kitchen", "/api/meals/buy"} {
 		got := cook.Do("GET", path, &w.A1, "").Want(t, 200).Body
 		for _, secret := range []string{"Zelda", "Quorn", "example.com", "765 4321", "123456"} {
 			if strings.Contains(got, secret) {
