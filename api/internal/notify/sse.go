@@ -146,6 +146,7 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) {
 	}
 	events, unsubscribe := h.hub.subscribe(s.UserID)
 	defer unsubscribe()
+	h.hub.poke(s.UserID) // sends what arrived before this subscription, also after a reconnect
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Accel-Buffering", "no")

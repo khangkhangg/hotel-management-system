@@ -117,8 +117,10 @@ test('bell count rises without reload', async ({ page }) => {
 	const bell = page.getByRole('button', { name: /^Notifications/ });
 	await expect(bell).toBeVisible();
 	const count = async () => Number(/(\d+) unread/.exec((await bell.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
-	const before = await count();
-	await page.request.get('/api/test/notify?email=mai@hotel.com');
+	// Earlier specs leave unread notifications, so wait until the bell shows them before counting.
+	const { unread: before } = await (await page.request.get('/api/notifications')).json();
+	await expect.poll(count).toBe(before);
+	expect((await page.request.get('/api/test/notify?email=mai@hotel.com')).status()).toBe(204);
 	await expect.poll(count, { timeout: 4000 }).toBe(before + 1);
 	await bell.click();
 	await expect(page.getByText('Refund needs approval')).toBeVisible();

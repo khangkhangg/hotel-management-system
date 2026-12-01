@@ -16,14 +16,12 @@ const people: Record<Role, string> = {
 const lists = new Set([
 	'/calendar', '/inbox', '/guests', '/issues', '/lost-and-found', '/extras', '/reviews', '/risk', '/rooms', '/money/payments', '/money/payouts',
 	'/prices/rates','/prices/plans', '/prices/suggestions', '/prices/yield', '/prices/promo-codes', '/setup/staff', '/setup/activity',
-	'/setup/sync-log', '/setup/chain-plans', '/meals/orders'
+	'/setup/sync-log', '/setup/chain-plans', '/meals/orders', '/meals/buy'
 ]);
 
 // Roles that cannot add what the empty screen asks for, so there is no next step to offer them.
-const readOnly = new Set(['manager /setup/chain-plans', 'revenue /setup/chain-plans', 'front_desk /extras', 'front_desk /rooms', 'front_desk /issues', 'front_desk /lost-and-found', 'housekeeping /rooms']);
-
-// Not built yet (room packages Task 14), so there is nothing to load or retry. Remove a line when its screen is built.
-const unbuilt: Record<string, string> = { '/meals/buy': 'The buy list is not ready yet' };
+const readOnly = new Set(['manager /setup/chain-plans', 'revenue /setup/chain-plans', 'front_desk /extras', 'front_desk /rooms', 'front_desk /issues', 'front_desk /lost-and-found', 'housekeeping /rooms',
+	'owner /meals/buy', 'manager /meals/buy']); // the buy list comes from booked meals, so an empty one has nothing to add
 
 const screensOf = (role: Role) => {
 	const hrefs = [...itemsFor(role), ...moreFor(role)].flatMap((i) => {
@@ -67,18 +65,6 @@ const noViolations = async (page: Page) => {
 
 for (const role of Object.keys(people) as Role[]) {
 	for (const path of screensOf(role)) {
-		if (unbuilt[path]) {
-			test(`${role} ${path}: a screen that is not built yet says so`, async ({ page }) => {
-				await page.emulateMedia({ reducedMotion: 'reduce' }); // a screen still fading in fails the contrast check
-				await loginAs(page, people[role]);
-				await page.goto(path);
-				await expect(page.locator('main .empty h2')).toHaveText(unbuilt[path], { timeout: 10_000 }); // a cold dev server compiles the page first
-				await expect(page.locator('main [role="alert"]')).toHaveCount(0);
-				await noViolations(page);
-			});
-			continue;
-		}
-
 		test(`${role} ${path}: loading shows a skeleton, an error says what failed and retries`, async ({ page }) => {
 			await loginAs(page, people[role]);
 			const held = await intercept(page, (route) =>
