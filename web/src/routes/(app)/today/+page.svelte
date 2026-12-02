@@ -7,7 +7,7 @@
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
-	import { t } from '#lib/i18n.ts';
+	import { status, t } from '#lib/i18n.ts';
 	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { buildToday, formatWait, leavingRows, leavingToday as leavingCount, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
@@ -125,7 +125,6 @@
 		{ id: 'balance', label: t('arrivals.balance'), value: owedText, priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
-	const cap = (v: string) => v.charAt(0).toLocaleUpperCase('en') + v.slice(1).replace('_', ' ');
 	const leavingToday = (s: Stay) => s.to === today;
 </script>
 
@@ -240,7 +239,7 @@
 	<Section title={t('today.notReadyTitle', { count: view.notReady.length })}>
 		<ul class="plain">
 			{#each view.notReady as x (x.stay.id)}
-				<li><span>{t('today.roomFor', { room: x.room.number, guest: x.stay.guestName })}</span><StatusBadge tone="warning">{cap(x.room.status)}</StatusBadge></li>
+				<li><span>{t('today.roomFor', { room: x.room.number, guest: x.stay.guestName })}</span><StatusBadge tone="warning">{status(x.room.status)}</StatusBadge></li>
 			{/each}
 		</ul>
 	</Section>

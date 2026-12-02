@@ -51,6 +51,11 @@ try {
 	applyLocale(null);
 }
 
+/** The language saved on the account wins over this browser: switch to it once after sign-in. */
+export function adoptLocale(code: string | null | undefined) {
+	if (code && offered().some((l) => l.code === code) && code !== locale) setLocale(code);
+}
+
 /** True when the key has a message. */
 export const has = (key: string) => key in messages;
 

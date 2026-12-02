@@ -20,6 +20,7 @@ type User struct {
 	Email        string
 	Name         string
 	Status       string
+	Locale       string // staff language, empty until chosen
 	PasswordHash string // empty when the person has not set a password (for example, Google sign-in only)
 }
 
@@ -44,8 +45,8 @@ func ByEmail(ctx context.Context, tx pgx.Tx, email string) (User, error) {
 
 func ByID(ctx context.Context, tx pgx.Tx, id uuid.UUID) (User, error) {
 	var u User
-	err := tx.QueryRow(ctx, `select id, email, name, status, coalesce(password_hash, '') from app_user where id = $1`, id).
-		Scan(&u.ID, &u.Email, &u.Name, &u.Status, &u.PasswordHash)
+	err := tx.QueryRow(ctx, `select id, email, name, status, coalesce(password_hash, ''), coalesce(locale, '') from app_user where id = $1`, id).
+		Scan(&u.ID, &u.Email, &u.Name, &u.Status, &u.PasswordHash, &u.Locale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}

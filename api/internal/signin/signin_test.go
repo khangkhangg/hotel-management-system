@@ -664,3 +664,28 @@ func TestLockSendsRetryAfter(t *testing.T) {
 		t.Fatalf("Retry-After %q, want 600", got)
 	}
 }
+
+func TestStaffLanguageBelongsToTheAccount(t *testing.T) {
+	a := newApp(t)
+	a.seedUser("mai@hotel.com", goodPassword, a.site(), "front_desk")
+	locale := func(c *client) string {
+		var me struct{ User struct{ Locale string } }
+		must(t, json.Unmarshal([]byte(c.get("/api/me").want(200).body), &me))
+		return me.User.Locale
+	}
+	in := func() *client {
+		c := a.client()
+		c.signIn("mai@hotel.com", goodPassword).want(200, `"next":"code"`)
+		c.enterCode(a.lastCode(), false).want(200, `"next":"done"`)
+		return c
+	}
+	c := in()
+	if got := locale(c); got != "" {
+		t.Fatalf("a new account has no language yet, got %q", got)
+	}
+	c.send("PUT", "/api/me/locale", `{"locale":"klingon"}`).want(400)
+	c.send("PUT", "/api/me/locale", `{"locale":"vi"}`).want(204)
+	if got := locale(in()); got != "vi" {
+		t.Fatalf("a second browser gets the saved language, got %q", got)
+	}
+}
