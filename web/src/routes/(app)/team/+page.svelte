@@ -133,7 +133,7 @@
 	const summary = $derived(data ? t('team.summary', { onShift: data.onShift, scheduled: data.scheduled, waiting: data.waiting, past: data.pastTarget }) : '');
 </script>
 
-<svelte:head><title>{t('team.title')} - {t('app.name')}</title></svelte:head>
+<svelte:head><title>{t('team.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('team.title')} note={summary}>
 	{#snippet secondary()}
