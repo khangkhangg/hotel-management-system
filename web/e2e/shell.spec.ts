@@ -283,7 +283,7 @@ test('housekeeping sees four items and no group labels: Rooms, Issues, My shift,
 	await page.goto('/rooms');
 	const more = page.getByRole('navigation', { name: 'More' });
 	await expect(more.getByRole('heading')).toHaveCount(0); // one group, so no label
-	await expect(mainNav(page).getByRole('link')).toHaveText(['Today', 'Issues', 'Lost and found']);
+	await expect(mainNav(page).getByRole('link')).toHaveText(['Rooms', 'Issues', 'Lost and found']);
 	await expect(more.getByRole('link')).toHaveText(['Today', 'My shift']);
 });
 
