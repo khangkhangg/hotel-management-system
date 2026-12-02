@@ -26,7 +26,7 @@ test('an owner reads revenue by source, changes the period and opens a source', 
 	await sell(page, 'Source Booking', 'booking_com');
 	await page.goto('/prices/sources');
 	await expect(page.getByRole('heading', { name: 'Revenue sources', level: 1 })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Revenue sources', pressed: true })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Revenue sources' })).toHaveAttribute('aria-selected', 'true');
 
 	const table = page.getByRole('table', { name: /^Sources/ });
 	await expect(table.getByRole('row', { name: /Own website/ })).toBeVisible();

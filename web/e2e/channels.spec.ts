@@ -8,7 +8,7 @@ test('the setup recommends Channex first and a manager connects through the step
 	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/channels');
 	await expect(page.getByRole('heading', { name: 'Channels', level: 1 })).toBeVisible();
-	await expect(page.getByRole('radio').first()).toBeChecked();
+	await expect(page.getByRole('radio', { name: /^Channex/ })).toBeChecked();
 	await expect(page.getByText('Recommended')).toBeVisible();
 	await page.getByRole('list', { name: 'Connection steps' }).getByRole('button', { name: /Step 2/ }).click();
 	await page.getByLabel('Your hotel code on their side').fill('PROP-1');
@@ -64,15 +64,14 @@ test('picking a country brings that market\u2019s channel managers forward, and 
 	await page.goto('/channels');
 	await expect(page.getByRole('radio', { name: /^Beds24/ })).toBeVisible();
 	await page.getByLabel('Where is your hotel?').selectOption('JP');
-	await page.getByText('Needs the vendor’s approval first').click();
-	await expect(page.getByText('TL-Lincoln', { exact: true })).toBeVisible();
-	await expect(page.getByText('Neppan', { exact: true })).toBeVisible();
-	await expect(page.getByText('STAAH', { exact: true })).toHaveCount(0);
+	await expect(page.locator('summary', { hasText: 'TL-Lincoln' })).toBeVisible();
+	await expect(page.locator('summary', { hasText: 'Neppan' })).toBeVisible();
+	await expect(page.locator('summary', { hasText: 'STAAH' })).toBeHidden();
 	await expect(page.getByRole('radio', { name: /^Channex/ })).toBeVisible();
-	await page.getByText('TL-Lincoln', { exact: true }).click();
+	await page.locator('summary', { hasText: 'TL-Lincoln' }).click();
 	await expect(page.getByText(/applies\. Until TL-Lincoln approves/)).toBeVisible();
 	await page.getByLabel('Where is your hotel?').selectOption('VN');
-	await expect(page.getByText('STAAH', { exact: true })).toBeVisible();
+	await expect(page.locator('summary', { hasText: 'STAAH' })).toBeVisible();
 });
 
 test('steps 2 to 4 open in their own panels, and close when saved', async ({ page }) => {

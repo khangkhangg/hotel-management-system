@@ -13,7 +13,7 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	// Other specs add rate plans, so the Deluxe plan the seed made is chosen, not whichever comes first.
 	await page.getByLabel('Rate plan').selectOption({ label: 'Deluxe · Flexible' });
 	await expect(page.getByRole('heading', { name: 'Channels and sales', level: 1 })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Channels and sales', pressed: true })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Channels and sales' })).toHaveAttribute('aria-selected', 'true');
 
 	// The ladder starts with the own website: the Deluxe plan sells at ₫12,000 a night.
 	const ladder = page.getByRole('table', { name: 'Price for one night' });
