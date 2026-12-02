@@ -15,6 +15,7 @@ import (
 	"hotelpms/api/internal/translate"
 )
 
+const logo64 = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAJ0lEQVR4nO3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAIDODUBAAAENBzWNAAAAAElFTkSuQmCC"
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
 type hotel struct {
@@ -128,8 +129,8 @@ func TestPhotosMustBeSmallRealImagesAndTheLogoIsOne(t *testing.T) {
 	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("banner", "x", png)).Want(t, 400)
 	big := "iVBORw0KGgo" + strings.Repeat("A", 3*1024*1024)
 	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("gallery", "x", big)).Want(t, 413)
-	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", png)).Want(t, 201)
-	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", png)).Want(t, 201)
+	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", logo64)).Want(t, 201)
+	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", logo64)).Want(t, 201)
 	s := h.get(t)
 	if len(s.Photos) != 1 || s.Photos[0].Caption != "Pool" || s.Logo == "" {
 		t.Fatalf("%+v", s)
@@ -218,7 +219,7 @@ func TestPhotoCaptionIsEditableAndOneGalleryPhotoIsTheCover(t *testing.T) {
 	h := newHotel(t)
 	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("gallery", "Pool", png)).Want(t, 201)
 	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("gallery", "Lobby", png)).Want(t, 201)
-	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", png)).Want(t, 201)
+	h.owner.Do("POST", "/api/site/photos", &h.prop, upload("logo", "", logo64)).Want(t, 201)
 	s := h.get(t)
 	pool, lobby := s.Photos[0].ID, s.Photos[1].ID
 

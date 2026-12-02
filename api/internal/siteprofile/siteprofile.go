@@ -545,7 +545,10 @@ func (h *handler) postPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.Kind == "logo" { // a logo is kept small, with its aspect ratio and transparency
-		if raw, width, height, err = ShrinkLogo(raw); err != nil {
+		if raw, width, height, err = ShrinkLogo(raw); errors.Is(err, ErrLogoTooSmall) {
+			bad(w, "logo_too_small", "That logo is too small. Use a picture at least 64 pixels on its longer side.")
+			return
+		} else if err != nil {
 			bad(w, "not_an_image", "Use a JPEG, PNG or WebP picture.")
 			return
 		}

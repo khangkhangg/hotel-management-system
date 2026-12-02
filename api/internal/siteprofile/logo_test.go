@@ -2,6 +2,7 @@ package siteprofile
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -22,6 +23,7 @@ func TestShrinkLogoKeepsAspectAndTransparency(t *testing.T) {
 		{400, 1600, 128, 512}, // tall
 		{1024, 1024, 512, 512},
 		{200, 100, 200, 100}, // already small: untouched
+		{64, 64, 64, 64},
 	} {
 		out, w, h, err := ShrinkLogo(pngOf(c.w, c.h))
 		if err != nil || w != c.wantW || h != c.wantH {
@@ -34,6 +36,15 @@ func TestShrinkLogoKeepsAspectAndTransparency(t *testing.T) {
 		if _, _, _, a := m.At(w-1, h-1).RGBA(); a != 0 {
 			t.Fatalf("%dx%d: transparency lost", c.w, c.h)
 		}
+	}
+}
+
+func TestShrinkLogoRefusesAPictureUnder64Pixels(t *testing.T) {
+	if _, _, _, err := ShrinkLogo(pngOf(63, 40)); !errors.Is(err, ErrLogoTooSmall) {
+		t.Fatalf("63x40: %v", err)
+	}
+	if _, _, _, err := ShrinkLogo(pngOf(64, 10)); err != nil { // the longer side counts
+		t.Fatalf("64x10: %v", err)
 	}
 }
 

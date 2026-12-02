@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { Booking } from '../../booking.svelte.ts';
+	import { shapeOf } from '../../logoShape.ts';
 	import { photoSrc } from '../../photos.ts';
 
 	// The only place the hotel colour appears on this theme.
 	let { b }: { b: Booking } = $props();
+	let tall = $state(false);
 </script>
 
 <span class="mark" aria-hidden="true">
-	{#if b.info.site.logo}<img src={photoSrc(b.slug, b.info.site.logo)} alt="" />{:else}{Array.from(b.info.name)[0]}{/if}
+	{#if b.info.site.logo}<img class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget) === 'tall')} />{:else}{Array.from(b.info.name)[0]}{/if}
 </span>
 
 <style>
@@ -33,5 +35,9 @@
 		padding: 4px;
 		box-sizing: border-box;
 		object-fit: contain;
+	}
+	.tall {
+		min-inline-size: 36px;
+		background: var(--logo-chip);
 	}
 </style>
