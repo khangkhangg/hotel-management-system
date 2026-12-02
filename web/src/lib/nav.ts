@@ -20,12 +20,12 @@ const item = (id: string, label: string, icon: IconName, href: string): NavItem 
 const all = {
 	reports: item('reports', 'Reports', 'chart', '/money/reports'),
 	channels: item('channels', 'Channels', 'link', '/setup/channels'),
-	// Housekeeping's Today is the rooms screen. It is their home, so they have no separate Rooms item.
-	roomsToday: item('rooms-today', 'Today', 'door', '/rooms'),
+	// Housekeeping lands on the rooms screen. It is their home, so they have no separate Rooms item.
+	roomsToday: item('rooms-today', 'Rooms', 'door', '/rooms'),
 	overview: item('overview', 'Overview', 'dashboard', '/'),
 	group: item('group', 'All properties', 'building', '/group'),
 	today: item('today', 'Today', 'today', '/today'),
-	yourRooms: item('your-rooms', 'Your rooms', 'key', '/today'),
+	yourRooms: item('your-rooms', 'Today', 'key', '/today'),
 	calendar: item('calendar', 'Calendar', 'calendar', '/calendar'),
 	inbox: item('inbox', 'Inbox', 'inbox', '/inbox'),
 	guests: item('guests', 'Guests', 'guests', '/guests'),

@@ -11,7 +11,7 @@ describe('menus', () => {
 		expect(labels('manager')).toEqual(['Today', 'Inbox', 'Rooms', 'Team']);
 		expect(labels('front_desk')).toEqual(['Today', 'Inbox', 'Calendar', 'Guests']);
 		expect(labels('revenue')).toEqual(['Prices', 'Channels', 'Reports']);
-		expect(labels('housekeeping')).toEqual(['Today', 'Issues', 'Lost and found']);
+		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found']);
 		expect(labels('kitchen')).toEqual(['Meals today', 'Dishes', 'Buy']);
 	});
 
@@ -42,7 +42,7 @@ describe('more', () => {
 	test('front desk, revenue and housekeeping keep a short More', () => {
 		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Meals', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
 		expect(more('revenue')).toEqual(['Today', 'Setup', 'My shift']);
-		expect(more('housekeeping')).toEqual(['Your rooms', 'My shift']);
+		expect(more('housekeeping')).toEqual(['Today', 'My shift']);
 		expect(more('kitchen')).toEqual(['My shift']);
 	});
 
