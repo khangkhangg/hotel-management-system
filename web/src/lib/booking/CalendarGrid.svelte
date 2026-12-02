@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n.ts';
+	import { status, t } from '#lib/i18n.ts';
 	import { formatDay, overlapColumns, weekday, type Placement } from './dates.ts';
 	import { cellsToSpan, resizeEdge, shift, type Span } from './drag.ts';
 	import { formatMoney } from './money.ts';
@@ -179,7 +179,7 @@
 			</div>
 			{#each g.rooms as room (room.id)}
 				<div class="row" role="group" aria-label="Room {room.number}" data-room={room.id}>
-					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty">{room.status.replace('_', ' ')}</small>{/if}</div>
+					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty">{status(room.status)}</small>{/if}</div>
 					{#each days as d, i (d)}
 						<!-- svelte-ignore a11y_no_static_element_interactions -- booking by pointer is a shortcut; the day buttons and New booking do the same by keyboard -->
 						<div class="cell" class:today={d === today} style="grid-column: {i + 2}" onpointerdown={(e) => startCreate(e, room.id, i)}></div>

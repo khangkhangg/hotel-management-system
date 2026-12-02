@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { t } from '#lib/i18n.ts';
+	import { status, t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -69,7 +69,7 @@
 					{#each rooms as r (r.id)}
 						<li>
 							<strong class="room">{r.roomNumber}</strong>
-							<StatusBadge tone={r.arrives ? 'warning' : 'neutral'}>{r.roomStatus}</StatusBadge>
+							<StatusBadge tone={r.arrives ? 'warning' : 'neutral'}>{status(r.roomStatus ?? 'dirty')}</StatusBadge>
 							<span class="why">{why(r)}</span>
 							<Button variant="secondary" onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>
 						</li>

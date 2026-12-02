@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'vitest';
-import { t, has, status, translate, dictionaries, locales, offered, pickLocale, applyLocale } from './i18n.ts';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { t, has, status, translate, dictionaries, locales, offered, pickLocale, applyLocale, adoptLocale } from './i18n.ts';
 
 test('t returns the English text for a key', () => {
 	expect(t('signIn.title')).toBe('Sign in');
@@ -67,5 +67,22 @@ describe('staff languages', () => {
 		applyLocale('xx');
 		locales.pop();
 		expect(document.documentElement.lang).toBe('xx');
+	});
+
+	test('the language saved on the account wins over this browser and reloads once', () => {
+		const reload = vi.fn();
+		vi.stubGlobal('location', { reload });
+		dictionaries.xx = {};
+		locales.push({ code: 'xx', name: 'XX', reviewed: false });
+		adoptLocale('xx');
+		expect(localStorage.getItem('staffLocale')).toBe('xx');
+		expect(reload).toHaveBeenCalledTimes(1);
+		reload.mockClear();
+		adoptLocale('xx');
+		adoptLocale('');
+		adoptLocale('zz');
+		expect(reload).not.toHaveBeenCalled();
+		locales.pop();
+		vi.unstubAllGlobals();
 	});
 });

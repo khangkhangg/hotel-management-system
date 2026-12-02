@@ -34,5 +34,5 @@ test('a bar cut by the window says that the stay continues, and a bar inside it 
 test('a clean room shows no status word, a dirty room does', () => {
 	render(CalendarGrid, props([room('a', '101', 'clean'), room('b', '102', 'dirty')]));
 	expect(screen.queryByText('clean')).toBeNull();
-	expect(screen.getByText('dirty')).toBeTruthy();
+	expect(screen.getByText('Dirty')).toBeTruthy();
 });

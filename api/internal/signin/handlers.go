@@ -45,6 +45,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/organizations", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(d.RequireSession(http.HandlerFunc(h.listOrganizations)))}))
 	mux.HandleFunc("/api/sign-out", post(http.HandlerFunc(h.signOut)))
 	mux.HandleFunc("/api/sign-out/everywhere", post(d.RequireSession(http.HandlerFunc(h.signOutEverywhere))))
+	mux.HandleFunc("/api/me/locale", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: httpx.Wrap(d.RequireSession(http.HandlerFunc(h.setLocale)))}))
 	mux.HandleFunc("/api/me", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(d.RequireSession(http.HandlerFunc(h.me)))}))
 }
 
@@ -390,11 +391,39 @@ func (h *handler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
-		"user":         map[string]any{"id": user.ID, "name": user.Name, "email": user.Email},
+		"user":         map[string]any{"id": user.ID, "name": user.Name, "email": user.Email, "locale": user.Locale},
 		"organization": org,
 		"memberships":  memberships,
 		"viewAs":       s.ViewAs,
 	})
+}
+
+// staffLocales are the codes the migration allows; an empty code clears the choice.
+var staffLocales = map[string]bool{"": true, "en": true, "vi": true, "zh-Hans": true, "hi": true, "es": true, "fr": true, "ar": true, "bn": true, "pt": true, "ru": true, "ur": true}
+
+func (h *handler) setLocale(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Locale string }
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if !staffLocales[in.Locale] {
+		httpx.Error(w, http.StatusBadRequest, "invalid_locale", "That language is not available.")
+		return
+	}
+	s := httpx.SessionFrom(r.Context())
+	if s.OrgID == nil {
+		httpx.Error(w, http.StatusUnauthorized, "organization_required", "Choose an organization to continue.")
+		return
+	}
+	err := db.WithOrgUser(r.Context(), h.Pool, *s.OrgID, s.UserID, func(tx pgx.Tx) error {
+		_, e := tx.Exec(r.Context(), `update app_user set locale = nullif($2, '') where id = $1`, s.UserID, in.Locale)
+		return e
+	})
+	if err != nil {
+		httpx.InternalError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func noAccess(w http.ResponseWriter) {

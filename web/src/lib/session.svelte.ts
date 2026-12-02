@@ -1,9 +1,10 @@
 import { api, resetApi, setProperty } from './api.ts';
+import { adoptLocale } from './i18n.ts';
 import type { Role } from './nav.ts';
 import { forgetMeals } from './meals/offline.ts';
 
 export type Me = {
-	user: { id: string; name: string; email: string };
+	user: { id: string; name: string; email: string; locale?: string };
 	organization: { id: string; name: string };
 	memberships: { propertyId: string; propertyName: string; role: Role }[];
 	viewAs: string;
@@ -71,6 +72,7 @@ class SessionStore {
 
 	async load() {
 		const me = await api.get<Me>('/api/me');
+		adoptLocale(me.user.locale);
 		const properties = await api.get<Property[]>('/api/properties');
 		const saved = remembered(`property:${me.user.id}`);
 		this.current = me;
