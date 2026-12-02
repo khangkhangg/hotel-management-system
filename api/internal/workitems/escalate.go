@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/notify"
 )
 
@@ -96,6 +97,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("workitems")
 			if err := Escalate(ctx, pool, time.Now()); err != nil {
 				log.Printf("team escalation: %v", err)
 			}

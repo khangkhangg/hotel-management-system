@@ -28,6 +28,7 @@ import (
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/cancelrisk"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/mail"
@@ -243,6 +244,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, bas
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("guest care")
 			_, _ = RunReconfirm(ctx, pool, sender, baseURL, time.Now())
 			_, _ = NotifyWaitlist(ctx, pool, sender, baseURL, time.Now())
 			_, _ = RunMessages(ctx, pool, sender, baseURL, time.Now())

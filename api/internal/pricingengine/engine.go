@@ -11,6 +11,7 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/pricing"
 	"hotelpms/api/internal/suggest"
 )
@@ -262,6 +263,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("pricing engine")
 			if err := RunAll(ctx, pool, time.Now()); err != nil {
 				log.Printf("pricing engine: %v", err)
 			}

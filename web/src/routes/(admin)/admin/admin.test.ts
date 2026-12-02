@@ -101,7 +101,7 @@ test('the user list searches on the server', async () => {
 });
 
 test('system shows version and migrations, and a reseed asks first', async () => {
-	api.get.mockResolvedValue({ version: 'abc1234', migrations: { applied: 80, latest: 620 }, sweepers: [{ name: 'alerts', every: '1m0s', since: '2026-12-02T01:00:00Z' }] });
+	api.get.mockResolvedValue({ version: 'abc1234', migrations: { applied: 80, latest: 620 }, sweepers: [{ name: 'alerts', every: '1m0s', since: '2026-12-02T01:00:00Z', lastRun: '2026-12-02T01:05:00Z' }, { name: 'meals', every: '1m0s', since: '2026-12-02T01:00:00Z', lastRun: null }] });
 	api.post.mockResolvedValue({ requested: true });
 	render(System);
 	expect(await screen.findByText('abc1234')).toBeInTheDocument();
@@ -110,5 +110,7 @@ test('system shows version and migrations, and a reseed asks first', async () =>
 	expect(api.post).not.toHaveBeenCalled();
 	await fireEvent.click(screen.getByRole('button', { name: 'Reseed now' }));
 	expect(api.post).toHaveBeenCalledWith('/api/admin/demo/reseed');
-	expect(await screen.findByText('Reseed requested.')).toBeInTheDocument();
+	expect(await screen.findByText('Demo hotel reset.')).toBeInTheDocument();
+	expect(screen.getByText('2026-12-02 01:05')).toBeInTheDocument();
+	expect(screen.getByText('Not since start')).toBeInTheDocument();
 });

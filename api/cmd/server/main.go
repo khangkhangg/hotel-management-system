@@ -26,6 +26,7 @@ import (
 	"hotelpms/api/internal/demo"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/guestcare"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
@@ -175,6 +176,7 @@ func purgeSessions(ctx context.Context, pool *pgxpool.Pool) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("session purge")
 			err := db.WithoutOrg(ctx, pool, func(tx pgx.Tx) error {
 				_, err := session.Purge(ctx, tx, time.Now())
 				return err

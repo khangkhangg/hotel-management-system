@@ -19,6 +19,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/messaging"
 )
@@ -183,6 +184,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("automation")
 			if err := Run(ctx, pool, time.Now()); err != nil {
 				log.Printf("automation: %v", err)
 			}

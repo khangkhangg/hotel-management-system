@@ -62,6 +62,7 @@ const (
 	BudgetView   Permission = "budget.view"
 	BudgetEdit   Permission = "budget.edit"
 	FoodApprove  Permission = "food.approve"
+	RoomsEdit    Permission = "rooms.edit"
 )
 
 // matrix lists, for each permission, the roles that have it. It is spec 01's table.
@@ -107,6 +108,7 @@ var matrix = map[Permission][]Role{
 	BudgetView:   {Owner, Manager},
 	BudgetEdit:   {Owner},
 	FoodApprove:  {Owner, Manager},
+	RoomsEdit:    {Owner, Manager},
 }
 
 var AllPermissions = func() []Permission {

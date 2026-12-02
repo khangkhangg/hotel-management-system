@@ -64,6 +64,7 @@ func load(d httpx.Deps, w http.ResponseWriter, r *http.Request) (Actor, bool) {
 		return tx.QueryRow(ctx,
 			`select role from membership
 			 where user_id = $1 and organization_id = $2 and status = 'active' and (property_id is null or property_id = $3::uuid)
+			 and exists (select 1 from organization where id = $2 and active)
 			 order by property_id nulls first limit 1`, a.UserID, a.OrgID, property).Scan(&role)
 	})
 	if err != nil && err != pgx.ErrNoRows {

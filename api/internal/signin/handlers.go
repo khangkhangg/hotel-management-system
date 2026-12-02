@@ -268,7 +268,7 @@ func (h *handler) organizations(r *http.Request, userID uuid.UUID) (orgs []orgRe
 	ctx := r.Context()
 	err = db.WithUser(ctx, h.Pool, userID, func(tx pgx.Tx) error {
 		rows, e := tx.Query(ctx, `select o.id, o.name, coalesce((select m.role from membership m where m.organization_id = o.id and m.user_id = $1 and m.status = 'active'
-			 order by m.property_id is not null, m.role limit 1), '') from organization o order by o.name`, userID)
+			 order by m.property_id is not null, m.role limit 1), '') from organization o where o.active order by o.name`, userID)
 		if e != nil {
 			return e
 		}
@@ -367,7 +367,7 @@ func (h *handler) me(w http.ResponseWriter, r *http.Request) {
 		rows, e := tx.Query(ctx,
 			`select coalesce(m.property_id::text, ''), coalesce(nullif(p.display_name, ''), p.name, ''), m.role
 			 from membership m left join property p on p.id = m.property_id
-			 where m.user_id = $1 and m.organization_id = $2 and m.status = 'active' order by p.name nulls first`, s.UserID, org.ID)
+			 where m.user_id = $1 and m.organization_id = $2 and m.status = 'active' and exists (select 1 from organization where id = $2 and active) order by p.name nulls first`, s.UserID, org.ID)
 		if e != nil {
 			return e
 		}

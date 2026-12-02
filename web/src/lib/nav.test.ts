@@ -41,7 +41,7 @@ describe('more', () => {
 
 	test('front desk, revenue and housekeeping keep a short More', () => {
 		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Meals', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
-		expect(more('revenue')).toEqual(['Today', 'Setup', 'My shift']);
+		expect(more('revenue')).toEqual(['Today', 'My shift']);
 		expect(more('housekeeping')).toEqual(['Today', 'My shift']);
 		expect(more('kitchen')).toEqual(['My shift']);
 	});
@@ -141,7 +141,7 @@ describe('tabs', () => {
 
 	test('Setup tabs follow what each role could open before', () => {
 		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Services', 'Room QR codes', 'Arrival information', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
-		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Room QR codes', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Room QR codes', 'Arrival information', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
 	});
@@ -293,5 +293,12 @@ describe('setup groups', () => {
 	});
 	test('other screens keep one row of tabs', () => {
 		expect(groupsFor('owner', '/prices/rates')).toEqual([]);
+	});
+});
+
+describe('arrival setup', () => {
+	test('owner and manager open it; the other roles do not', () => {
+		for (const role of ['owner', 'manager'] as Role[]) expect(allowed(role, '/setup/arrival'), role).toBe(true);
+		for (const role of ['front_desk', 'revenue', 'housekeeping'] as Role[]) expect(allowed(role, '/setup/arrival'), role).toBe(false);
 	});
 });

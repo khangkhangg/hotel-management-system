@@ -27,6 +27,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/extras"
 	"hotelpms/api/internal/folio"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
@@ -1104,6 +1105,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("guest bookings")
 			_, _ = ExpireHolds(ctx, pool, time.Now())
 			_, _ = ReleaseGroupHolds(ctx, pool, time.Now())
 			if err := DropVisits(ctx, pool, time.Now()); err != nil {

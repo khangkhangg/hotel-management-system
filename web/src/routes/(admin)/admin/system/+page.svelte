@@ -8,7 +8,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 
-	type Sweeper = { name: string; every: string; since: string };
+	type Sweeper = { name: string; every: string; since: string; lastRun: string | null };
 	type Health = { version: string; migrations: { applied: number; latest: number }; sweepers: Sweeper[] };
 	let health = $state<Health | null>(null);
 	let error = $state('');
@@ -17,7 +17,8 @@
 	const columns = [
 		{ id: 'name', label: t('admin.name'), value: (s: Sweeper) => s.name, priority: 'main' as const },
 		{ id: 'every', label: t('admin.every'), value: (s: Sweeper) => s.every },
-		{ id: 'since', label: t('admin.since'), value: (s: Sweeper) => s.since.slice(0, 16).replace('T', ' ') }
+		{ id: 'since', label: t('admin.since'), value: (s: Sweeper) => s.since.slice(0, 16).replace('T', ' ') },
+		{ id: 'lastRun', label: t('admin.lastRun'), value: (s: Sweeper) => (s.lastRun ? s.lastRun.slice(0, 16).replace('T', ' ') : t('admin.notYet')) },
 	];
 	onMount(async () => {
 		try {

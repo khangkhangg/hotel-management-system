@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/housekeeping"
 )
 
@@ -76,6 +77,7 @@ func RunStayoverSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Dura
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("long stay stayovers")
 			if err := RunStayovers(ctx, pool, time.Now()); err != nil {
 				log.Printf("stayover cleans: %v", err)
 			}

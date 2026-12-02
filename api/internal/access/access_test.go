@@ -73,6 +73,7 @@ func TestMatrixMatchesSpec(t *testing.T) {
 		"budget.view":   {O, M},
 		"budget.edit":   {O},
 		"food.approve":  {O, M},
+		"rooms.edit":    {O, M},
 	}
 	for p, roles := range yes {
 		for _, r := range access.AllRoles {

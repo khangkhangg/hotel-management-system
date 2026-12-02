@@ -12,6 +12,7 @@ import (
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/mail"
 )
 
@@ -191,6 +192,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, eve
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("notify")
 			if err := Sweep(ctx, pool, sender, time.Now()); err != nil {
 				log.Printf("notification sweep: %v", err)
 			}

@@ -20,6 +20,8 @@ import (
 	"hotelpms/api/internal/account"
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/demo"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 )
@@ -27,15 +29,16 @@ import (
 const role = "platform admin"
 
 type Sweeper struct {
-	Name  string    `json:"name"`
-	Every string    `json:"every"`
-	Since time.Time `json:"since"`
+	Name    string     `json:"name"`
+	Every   string     `json:"every"`
+	Since   time.Time  `json:"since"`
+	LastRun *time.Time `json:"lastRun"` // nil until the job has run since the server started
 }
 
 var sweepers []Sweeper
 
 // SetSweepers records the background jobs the server started and how often each runs.
-// shortcut: it knows when they started, not when each last ran, so add a heartbeat to each job to show that.
+// Each job calls heartbeat.Beat with its name, and health shows that as its last run.
 func SetSweepers(every map[string]time.Duration, now time.Time) {
 	sweepers = nil
 	for name, d := range every {
@@ -397,6 +400,16 @@ func (h *handler) users(w http.ResponseWriter, r *http.Request, uid uuid.UUID) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
+func withLastRun(in []Sweeper) []Sweeper {
+	out := append([]Sweeper{}, in...)
+	for i := range out {
+		if t, ok := heartbeat.Last(out[i].Name); ok {
+			out[i].LastRun = &t
+		}
+	}
+	return out
+}
+
 func (h *handler) health(w http.ResponseWriter, r *http.Request, uid uuid.UUID) {
 	version := "dev"
 	if info, ok := debug.ReadBuildInfo(); ok {
@@ -418,20 +431,27 @@ func (h *handler) health(w http.ResponseWriter, r *http.Request, uid uuid.UUID) 
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"version":    version,
 		"migrations": map[string]any{"applied": applied, "latest": latest},
-		"sweepers":   append([]Sweeper{}, sweepers...),
+		"sweepers":   withLastRun(sweepers),
 	})
 }
 
-// reseed asks for the demo hotel to be set up again. It only records the request and who made it;
-// the demo job that carries it out reads platform_request.
+// reseed sets the demo hotel up again: it records who asked, then clears the demo organization and
+// seeds it as it was first built. Only a server that runs the public demo has a demo hotel to reset.
 func (h *handler) reseed(w http.ResponseWriter, r *http.Request, uid uuid.UUID) {
+	if !h.d.Demo {
+		httpx.Error(w, http.StatusConflict, "no_demo", "This server has no demo hotel to reset.")
+		return
+	}
 	err := db.WithPlatform(r.Context(), h.d.Pool, uid, uuid.Nil, func(tx pgx.Tx) error {
 		_, err := tx.Exec(r.Context(), `insert into platform_request (id, kind, requested_by) values ($1, 'demo_reseed', $2)`, ids.New(), uid)
 		return err
 	})
+	if err == nil {
+		err = demo.Reset(r.Context(), h.d.Pool, h.d.Now())
+	}
 	if err != nil {
 		httpx.InternalError(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusAccepted, map[string]bool{"requested": true})
+	httpx.JSON(w, http.StatusOK, map[string]bool{"done": true})
 }
