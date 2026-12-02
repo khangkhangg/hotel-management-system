@@ -7,6 +7,7 @@ import { cancellationTerms } from './cancellation.ts';
 import { roomCards } from './cards.ts';
 import { direction, pickLocale, translate } from './locale.ts';
 import { picksOf, type Offer } from './offers.ts';
+import { policyItems } from './policies.ts';
 import { keepStay, keptStay, splitGuests } from './stay.ts';
 import type { Info, Made, Quote } from './types.ts';
 
@@ -60,6 +61,7 @@ export class Booking {
 	dishPicks = $state<Record<string, string>>({});
 	answers = $state<Record<number, string[]>>({});
 	consent = $state(false);
+	policiesRead = $state(false);
 	name = $state('');
 	email = $state('');
 	phone = $state('');
@@ -183,7 +185,7 @@ export class Booking {
 	needsConsent = $derived(!!this.chosen?.offer && Object.keys(this.answers).length > 0 && !this.consent);
 	/** Why confirm is disabled, in the guest's words, or ''. */
 	missing = $derived.by(() => {
-		const key = !this.name.trim() ? 'name' : !this.email.trim() ? 'email' : this.needsConsent ? 'consent' : !this.kind && !this.current?.monthly ? 'payment' : '';
+		const key = !this.name.trim() ? 'name' : !this.email.trim() ? 'email' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
 		return key ? this.t(`guest.missing.${key}`) : '';
 	});
 	// A long stay is billed by the month.
@@ -198,6 +200,9 @@ export class Booking {
 		return [this.locale, this.info.defaultLocale, 'en', ...Object.keys(x)].find((l) => x[l]?.[field]) ?? '';
 	};
 	siteText = (field: string): string => this.info.site.texts[this.siteLocale(field)]?.[field] ?? '';
+	/** The hotel's policy texts that have words, in reading order. 'policies' is the old free text, shown as Other. */
+	policyItems = $derived(policyItems(this.info.site.texts, this.locale, this.info.defaultLocale));
+
 	// A text a translation service wrote says so, since nobody has read it.
 	machine = (field: string): boolean => !!this.info.site.auto?.[this.siteLocale(field)]?.includes(field);
 

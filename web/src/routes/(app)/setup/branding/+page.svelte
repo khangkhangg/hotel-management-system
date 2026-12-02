@@ -13,13 +13,15 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 
-	type Site = ComponentProps<typeof ThemePicker>['site'] & { color: string; logo: string };
+	type Site = ComponentProps<typeof ThemePicker>['site'] & { color: string; logo: string; name: string; displayName: string };
 
 	let site = $state<Site>();
 	let slug = $state('');
 	let saved = $state('');
 	let color = $state<string>(brandPresets[0].color);
 	let logo = $state('');
+	let name = $state('');
+	let displayName = $state('');
 	let message = $state('');
 	let ok = $state('');
 	let busy = $state(false);
@@ -40,6 +42,8 @@
 			saved = s.color;
 			if (s.color) color = s.color;
 			logo = s.logo;
+			name = s.name;
+			displayName = s.displayName;
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -70,6 +74,13 @@
 			saved = color;
 			colourOpen = false;
 		}, t('branding.saved'));
+	};
+
+	const saveNames = (event: SubmitEvent) => {
+		event.preventDefault();
+		return run(async () => {
+			await api.put('/api/site/name', { name, displayName });
+		}, t('branding.namesSaved'));
 	};
 
 	const upload = (event: Event) => {
@@ -108,6 +119,15 @@
 <p class="muted">{t('branding.logoNote')}</p>
 <div class="row"><Button variant="secondary" onclick={() => (logoOpen = true)}>{t('branding.changeLogo')}</Button></div>
 </Section>
+
+		<Section title={t('branding.names')}>
+			<form class="stack" onsubmit={saveNames}>
+				<Field label={t('branding.hotelName')} bind:value={name} />
+				<Field label={t('branding.displayName')} bind:value={displayName} />
+				<p class="muted">{t('branding.namesNote')}</p>
+				<div class="row"><Button type="submit" disabled={busy || !name.trim()}>{t('branding.saveNames')}</Button></div>
+			</form>
+		</Section>
 
 <SidePanel title={t('branding.changeColour')} bind:open={colourOpen}>
 <form id="colour-form" class="stack" onsubmit={save}>
@@ -148,6 +168,12 @@
 		gap: var(--space-1);
 		font: var(--font-label);
 	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+
 	.muted {
 		color: var(--color-text-muted);
 	}

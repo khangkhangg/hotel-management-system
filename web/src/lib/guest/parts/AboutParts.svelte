@@ -13,7 +13,7 @@
 	import type { Booking } from '../booking.svelte.ts';
 
 	let { b }: { b: Booking } = $props();
-	const any = $derived(!!(b.siteText('tagline') || b.siteText('description') || b.siteText('policies') || b.info.site.amenities.length || b.info.site.photos.length || b.info.reviews.count));
+	const any = $derived(!!(b.siteText('tagline') || b.siteText('description') || b.policyItems.length || b.info.site.amenities.length || b.info.site.photos.length || b.info.reviews.count));
 </script>
 
 {#if any}

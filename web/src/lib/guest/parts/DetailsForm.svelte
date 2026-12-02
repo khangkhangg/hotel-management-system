@@ -40,6 +40,10 @@
 			{/each}
 		</fieldset>
 	{/if}
+	{#if b.info.site.policyAck}
+		<a href={`/book/${b.slug}/terms?lang=${b.locale}`} target="_blank" rel="noopener">{b.t('guest.policyLink')}</a>
+		<label class="choice"><input type="checkbox" bind:checked={b.policiesRead} /><span>{b.t('guest.policyAck')}</span></label>
+	{/if}
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 	{#if !narrow.current}
 		<Button type="submit" disabled={b.busy || !!b.missing || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>

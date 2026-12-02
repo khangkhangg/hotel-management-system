@@ -6,7 +6,7 @@ const get = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', () => ({ api: { get, put }, errorText: (e: unknown) => String(e) }));
 
-const site = { slug: 'inn', color: '#1F5F4F', logo: '', theme: 'classic', texts: {}, photos: [] };
+const site = { slug: 'inn', name: 'Inn', displayName: '', color: '#1F5F4F', logo: '', theme: 'classic', texts: {}, photos: [] };
 
 test('the theme section is first, and a saved colour reloads its preview', async () => {
 	get.mockImplementation(async (path: string) => (path === '/api/site/rooms' ? [] : site));
@@ -39,4 +39,14 @@ test('the logo form opens in a side panel', async () => {
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Change logo' }));
 	expect(within(await screen.findByRole('dialog', { name: 'Change logo' })).getByText('Choose a logo')).toBeInTheDocument();
+});
+
+test('the hotel name and the guest site name are saved together', async () => {
+	get.mockResolvedValue({ ...site, name: 'Inn Group', displayName: '' });
+	put.mockResolvedValue({});
+	render(Page);
+	await fireEvent.input(await screen.findByLabelText('Hotel name'), { target: { value: 'Inn Hotels' } });
+	await fireEvent.input(screen.getByLabelText('Name on the guest site'), { target: { value: 'The Inn' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save names' }));
+	expect(put).toHaveBeenCalledWith('/api/site/name', { name: 'Inn Hotels', displayName: 'The Inn' });
 });

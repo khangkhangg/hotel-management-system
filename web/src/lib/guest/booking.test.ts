@@ -105,3 +105,16 @@ test('preview mode never posts a booking or a waitlist entry, and skips attribut
 	expect(paths()).toEqual(['/api/public/a1/availability']);
 	expect(capture).not.toHaveBeenCalled();
 });
+
+test('hotel policies list the structured fields in order and must be ticked when the hotel asks', () => {
+	const site = { texts: { en: { policies: 'Quiet after 22:00', pets: 'No pets', checkOut: 'By 11:00' } }, policyAck: true };
+	const b = createBooking(() => ({ ...info, site }) as unknown as Info, 'a1', { preview: false });
+	expect(b.policyItems).toEqual([['checkOut', 'By 11:00'], ['pets', 'No pets'], ['policies', 'Quiet after 22:00']]);
+	[b.name, b.email, b.kind] = ['Ana', 'ana@example.com', 'hotel'];
+	expect(b.missing).toBe('Tick that you read the hotel policies');
+	b.policiesRead = true;
+	expect(b.missing).toBe('');
+	const off = createBooking(() => ({ ...info, site: { ...site, policyAck: false } }) as unknown as Info, 'a1', { preview: false });
+	[off.name, off.email, off.kind] = ['Ana', 'ana@example.com', 'hotel'];
+	expect(off.missing).toBe('');
+});

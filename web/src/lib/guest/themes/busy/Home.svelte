@@ -38,7 +38,7 @@
 			['guest.cancelling', rules.join(' ')],
 			['guest.taxes', info.legal.vatPercent > 0 ? b.t('guest.vatIncluded', { rate: info.legal.vatPercent }) : ''],
 			['guest.paying', payments],
-			['guest.goodToKnow', b.siteText('policies')]
+			...b.policyItems.map(([field, text]) => [`guest.policy.${field}`, text])
 		].filter(([, text]) => text)
 	);
 	const contents = $derived(
@@ -183,7 +183,7 @@
 					<dl class="ruled">
 						{#each policies as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd dir="auto">{text}</dd></div>{/each}
 					</dl>
-					{#if b.machine('policies')}<p class="muted">{b.t('guest.machine')}</p>{/if}
+					{#if b.policyItems.some(([field]) => b.machine(field))}<p class="muted">{b.t('guest.machine')}</p>{/if}
 				</div>
 			{/if}
 		</section>

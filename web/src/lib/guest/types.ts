@@ -46,6 +46,7 @@ export type Info = {
 		color: string;
 		theme?: string;
 		logo: string;
+		policyAck?: boolean;
 		texts: Record<string, Record<string, string>>;
 		auto: Record<string, string[]>;
 		amenities: string[];

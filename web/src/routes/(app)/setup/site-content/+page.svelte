@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -21,9 +22,11 @@
 		amenities: string[];
 		photos: Photo[];
 		auto: Record<string, string[]>;
+		policyAck: boolean;
 	};
 
-	const fieldNames = ['tagline', 'description', 'policies'] as const;
+	const policyNames = ['checkIn', 'checkOut', 'children', 'pets', 'smoking', 'houseRules', 'paymentDeposit', 'policies'] as const;
+	const fieldNames = ['tagline', 'description', ...policyNames] as const;
 
 	let slug = $state('');
 	let catalog = $state<string[]>([]);
@@ -32,7 +35,8 @@
 	let auto = $state<Record<string, string[]>>({});
 	let photos = $state<Photo[]>([]);
 	let locale = $state('en');
-	let draft = $state<Record<string, string>>({ tagline: '', description: '', policies: '' });
+	let draft = $state<Record<string, string>>(Object.fromEntries(fieldNames.map((f) => [f, ''])));
+	let policyAck = $state(true);
 	let caption = $state('');
 	let message = $state('');
 	let ok = $state('');
@@ -62,6 +66,7 @@
 			catalog = s.catalog;
 			texts = s.texts;
 			auto = s.auto ?? {};
+			policyAck = s.policyAck;
 			picked = Object.fromEntries(s.catalog.map((c) => [c, s.amenities.includes(c)]));
 			photos = s.photos;
 			loaded = true;
@@ -96,6 +101,12 @@
 		textOpen = true;
 	}
 
+	const savePolicyAck = (required: boolean) =>
+		run(async () => {
+			await api.put('/api/site/policy-ack', { required });
+			policyAck = required;
+		}, t('siteContent.policyAckSaved'));
+
 	async function translateAll() {
 		let created = 0;
 		await run(async () => {
@@ -110,7 +121,7 @@
 	const saveTexts = async (event: SubmitEvent) => {
 		event.preventDefault();
 		const done = await run(async () => {
-			for (const f of fieldNames) await api.put(`/api/site/texts/${locale}/${f}`, { body: draft[f].trim() });
+			for (const f of fieldNames) if (draft[f].trim() !== (texts[locale]?.[f] ?? '')) await api.put(`/api/site/texts/${locale}/${f}`, { body: draft[f].trim() });
 			texts[locale] = Object.fromEntries(fieldNames.filter((f) => draft[f].trim()).map((f) => [f, draft[f].trim()]));
 			auto[locale] = [];
 		}, t('siteContent.textsSaved', { language: language(locale)?.name ?? locale }));
@@ -186,6 +197,12 @@
 		<p class="muted">{t('siteContent.translateNote', { language: language(source ?? 'en')?.name ?? '' })}</p>
 	</section>
 
+		<section class="card">
+			<h2>{t('siteContent.policyAck')}</h2>
+			<p class="muted">{t('siteContent.policyAckNote')}</p>
+			<div class="row"><Switch label={t('siteContent.policyAckLabel')} checked={policyAck} on={t('siteContent.on')} off={t('siteContent.off')} disabled={busy} onchange={savePolicyAck} /></div>
+		</section>
+
 	<section class="card">
 		<h2>{t('siteContent.amenities')}</h2>
 		{#if chosen.length}
@@ -232,10 +249,12 @@
 				<span>{t('siteContent.description')}</span>
 				<textarea rows="6" bind:value={draft.description} dir={language(locale)?.dir}></textarea>
 			</label>
-			<label class="area">
-				<span>{t('siteContent.policies')}</span>
-				<textarea rows="4" bind:value={draft.policies} dir={language(locale)?.dir}></textarea>
-			</label>
+			{#each policyNames as f (f)}
+				<label class="area">
+					<span>{t(`siteContent.policy.${f}`)}</span>
+					<textarea rows="3" bind:value={draft[f]} dir={language(locale)?.dir}></textarea>
+				</label>
+			{/each}
 		</form>
 		{#snippet actions()}<Button type="submit" form="text-form" disabled={busy}>{t('common.save')}</Button>{/snippet}
 	</SidePanel>

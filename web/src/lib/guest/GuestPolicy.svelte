@@ -7,10 +7,14 @@
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
+	import { policyItems } from '#lib/guest/policies.ts';
 
 	let { kind }: { kind: 'terms' | 'privacy' } = $props();
 	type Info = {
 		name: string;
+		defaultLocale: string;
+		checkIn: string;
+		site: { texts: Record<string, Record<string, string>>; auto: Record<string, string[]> };
 		legal: { name: string; taxCode: string; address: string; phone: string; email: string };
 		roomTypes: { id: string; name: string }[];
 		ratePlans: ({ id: string; roomTypeId: string; name: string } & Terms)[];
@@ -28,6 +32,7 @@
 	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
 	let info = $state<Info | null>(null);
 	let missing = $state(false);
+	const policies = $derived(info ? policyItems(info.site.texts, locale, info.defaultLocale) : []);
 
 	onMount(() => {
 		document.documentElement.lang = locale;
@@ -50,6 +55,17 @@
 		<p><a href={`/book/${slug}?lang=${locale}`}>{info.name}</a></p>
 		{#if kind === 'terms'}
 			<p>{t('guest.terms.intro', { name: info.legal.name || info.name })}</p>
+			{#if info.checkIn || policies.length}
+				<h2>{t('guest.policies')}</h2>
+				{#if info.checkIn}<p>{t('guest.checkin.time', { time: info.checkIn })}</p>{/if}
+				<dl>
+					{#each policies as [field, text] (field)}
+						<dt>{t(`guest.policy.${field}`)}</dt>
+						<dd dir="auto">{text}</dd>
+					{/each}
+				</dl>
+				{#if policies.some(([field]) => info?.site.auto[locale]?.includes(field))}<p>{t('guest.machine')}</p>{/if}
+			{/if}
 			<h2>{t('guest.terms.cancelTitle')}</h2>
 			<ul>
 				{#each info.ratePlans as p (p.id)}
@@ -101,5 +117,11 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		font: var(--font-body);
+	}
+	dt {
+		font-weight: 600;
+	}
+	dd {
+		margin: 0 0 var(--space-2);
 	}
 </style>

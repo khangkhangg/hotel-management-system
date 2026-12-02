@@ -70,3 +70,18 @@ test('keeping the photo leaves it in place', async () => {
 	await fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep photo' }));
 	expect(del).not.toHaveBeenCalled();
 });
+
+test('a policy is edited in the panel and the acceptance setting is saved', async () => {
+	get.mockResolvedValue({ ...site, policyAck: true });
+	put.mockReset();
+	put.mockResolvedValue({});
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Edit English' }));
+	const panel = await screen.findByRole('dialog', { name: 'Text in English' });
+	await fireEvent.input(within(panel).getByLabelText('Pets'), { target: { value: 'No pets' } });
+	await fireEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+	expect(put).toHaveBeenCalledWith('/api/site/texts/en/pets', { body: 'No pets' });
+	expect(put).toHaveBeenCalledTimes(1);
+	await fireEvent.click(await screen.findByRole('switch', { name: 'Guests must tick that they read the hotel policies' }));
+	expect(put).toHaveBeenCalledWith('/api/site/policy-ack', { required: false });
+});

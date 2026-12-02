@@ -108,7 +108,7 @@
 			<div><h3>{b.t(label)}</h3><p>{value}</p></div>
 		{/each}
 	</section>
-	{#if b.siteText('policies')}<section class="policies"><Policies {b} /></section>{/if}
+	{#if b.policyItems.length}<section class="policies"><Policies {b} /></section>{/if}
 </main>
 
 <section class="foot" data-part="foot" aria-label={b.t('guest.findUs')}>

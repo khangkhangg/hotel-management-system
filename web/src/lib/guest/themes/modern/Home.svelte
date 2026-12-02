@@ -100,7 +100,7 @@
 		</ul>
 	</section>
 
-	{#if description || b.siteText('policies')}
+	{#if description || b.policyItems.length}
 		<section class="halves">
 			{#if second}<img src={photoSrc(b.slug, second.id, 800)} srcset={photoSet(b.slug, second.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={second.caption} loading="lazy" />{/if}
 			<div class="navy words" class:wide={!second}>

@@ -187,8 +187,8 @@
 			<div>
 				{#each rules as rule (rule)}<p>{rule}</p>{/each}
 				{#if info.legal.vatPercent > 0}<p>{b.t('guest.vatIncluded', { rate: info.legal.vatPercent })}</p>{/if}
-				{#if b.siteText('policies')}<p class="own" dir="auto">{b.siteText('policies')}</p>{/if}
-				{#if b.machine('policies')}<p class="quiet">{b.t('guest.machine')}</p>{/if}
+				{#each b.policyItems as [field, text] (field)}<p class="own" dir="auto"><strong>{b.t(`guest.policy.${field}`)}</strong> {text}</p>{/each}
+				{#if b.policyItems.some(([field]) => b.machine(field))}<p class="quiet">{b.t('guest.machine')}</p>{/if}
 			</div>
 		</div>
 	</section>
