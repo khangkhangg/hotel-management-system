@@ -53,6 +53,7 @@ func (h *handler) mountManage(mux *http.ServeMux) {
 	h.mountChat(mux)
 	h.mountInbox(mux)
 	h.mountRegistration(mux)
+	h.mountKiosk(mux)
 	h.mountGuestProfile(mux)
 	h.mountGroups(mux)
 }
