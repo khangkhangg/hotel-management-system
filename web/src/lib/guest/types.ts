@@ -33,7 +33,7 @@ export type Info = {
 	defaultLocale: string;
 	address: string;
 	today?: string; timeZone?: string;
-	visit?: { mapUrl: string; whatsapp: string; checkOut: string };
+	visit?: { mapUrl: string; whatsapp: string; checkOut: string; deskHours?: string; distances?: { label: string; amount: number; unit: "km" | "min" }[] };
 	legal: { name: string; taxCode: string; address: string; phone: string; email: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
 	payments: string[];
 	roomTypes: RoomType[];

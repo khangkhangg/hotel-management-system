@@ -84,7 +84,8 @@ test('a chosen photo uploads at once, with progress', async () => {
 	let done!: (v: { id: string }) => void;
 	post.mockReturnValue(new Promise((r) => (done = r)));
 	const panel = await open();
-	await fireEvent.change(panel.getByLabelText('Add a photo'), { target: { files: [png] } });
+	expect(panel.getByRole('button', { name: 'Add a photo' })).toBeInTheDocument(); // the app's own file button
+	await fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [png] } });
 	await panel.findByText('Uploading');
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/site/photos', { kind: 'room', roomTypeId: 'r1', caption: '', data: 'eA==' }));
 	done({ id: 'new' });
@@ -95,7 +96,7 @@ test('a chosen photo uploads at once, with progress', async () => {
 test('a refused photo states the limit and keeps the others', async () => {
 	post.mockRejectedValue(new ApiError(413, 'too_large', 'That file is too large.'));
 	const panel = await open();
-	await fireEvent.change(panel.getByLabelText('Add a photo'), { target: { files: [png] } });
+	await fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [png] } });
 	expect(await panel.findByRole('alert')).toHaveTextContent('view.png was not added. Use a JPEG, PNG or WebP picture of up to 2 MB.');
 	expect(panel.getByRole('heading', { name: 'Photos (2 of 6)' })).toBeInTheDocument();
 });

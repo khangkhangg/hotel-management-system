@@ -635,5 +635,9 @@
 	"manage.minutesLeft": "{m} phút",
 	"guest.missing.emailBad": "Nhập email hợp lệ",
 	"guest.notTranslated": "Khách sạn chưa dịch nội dung này. Nội dung hiển thị bằng ngôn ngữ của khách sạn.",
-	"guest.loadingBooking": "Đang tải đặt phòng của bạn"
+	"guest.loadingBooking": "Đang tải đặt phòng của bạn",
+	"guest.nearby": "Khoảng cách",
+	"guest.deskHours": "Giờ lễ tân",
+	"guest.distKm": "{n} km",
+	"guest.distMin": "{n} phút"
 }

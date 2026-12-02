@@ -41,7 +41,7 @@
 	let message = $state('');
 	let busy = $state(false);
 	let view = $state<'grid' | 'list'>('grid');
-	let listType = $state('');
+	let listType = $state(new URLSearchParams(location.search).get('type') ?? ''); // "Set prices" on a room type arrives with it
 	let narrow = $state(false); // tablet: 7 nights
 	let phone = $state(false); // phone: list only
 

@@ -635,5 +635,9 @@
 	"manage.minutesLeft": "{m} منٹ",
 	"guest.missing.emailBad": "درست ای میل درج کریں",
 	"guest.notTranslated": "ہوٹل نے یہ متن ابھی ترجمہ نہیں کیا۔ یہ ہوٹل کی زبان میں دکھایا گیا ہے۔",
-	"guest.loadingBooking": "آپ کی بکنگ لوڈ ہو رہی ہے"
+	"guest.loadingBooking": "آپ کی بکنگ لوڈ ہو رہی ہے",
+	"guest.nearby": "فاصلے",
+	"guest.deskHours": "استقبالیہ کے اوقات",
+	"guest.distKm": "{n} کلومیٹر",
+	"guest.distMin": "{n} منٹ"
 }

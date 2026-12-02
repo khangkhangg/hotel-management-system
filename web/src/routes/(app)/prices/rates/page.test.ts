@@ -94,3 +94,14 @@ test('after the owner sets a price the suggestion for that night is not offered 
 	await waitFor(() => expect(put).toHaveBeenCalled());
 	await waitFor(() => expect(screen.queryByRole('link', { name: 'Review 1 suggestion' })).not.toBeInTheDocument());
 });
+
+test('arriving from a room type opens the prices with that type selected', async () => {
+	const row = (id: string, name: string) => ({ ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: id, roomType: name, floor: null, ceiling: null, days: [{ date: '2026-12-10', price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }] });
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [row('t', 'Deluxe'), row('s', 'Suite')] : []));
+	localStorage.setItem('rates.view', 'list');
+	history.pushState({}, '', '/prices/rates?type=Suite');
+	render(Page);
+	await waitFor(() => expect(screen.getByRole('button', { name: 'Suite' })).toHaveAttribute('aria-pressed', 'true'));
+	history.pushState({}, '', '/');
+	localStorage.removeItem('rates.view');
+});

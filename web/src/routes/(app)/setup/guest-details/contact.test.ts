@@ -25,6 +25,6 @@ test('the hotel contact and location are read, edited and saved together', async
 	await userEvent.type(out, '11:00');
 	await userEvent.click(screen.getByRole('button', { name: 'Save contact' }));
 	await waitFor(() =>
-		expect(put).toHaveBeenCalledWith('/api/public-contact', { address: '1 Beach Rd', mapLink: 'https://maps.example/inn', phone: '+84 1', email: 'a@inn.test', whatsapp: '+84 2', checkIn: '14:00', checkOut: '11:00' }),
+		expect(put).toHaveBeenCalledWith('/api/public-contact', { address: '1 Beach Rd', mapLink: 'https://maps.example/inn', phone: '+84 1', email: 'a@inn.test', whatsapp: '+84 2', checkIn: '14:00', checkOut: '11:00', deskHours: '', distances: [] }),
 	);
 });

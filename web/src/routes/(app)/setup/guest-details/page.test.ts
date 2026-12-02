@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 import Page from './+page.svelte';
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
@@ -45,6 +46,27 @@ test('saves the contact and check-in time', async () => {
 	await userEvent.type(time, '15:00');
 	await userEvent.click(screen.getByRole('button', { name: 'Save contact' }));
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/public-contact', expect.objectContaining({ phone: '+84 28 1234 5678', email: 'hello@inn.example', checkIn: '15:00' })));
+});
+
+test('the owner sets the desk hours and the distances guests see in Find us', async () => {
+	setup();
+	await screen.findByLabelText('Check-in from');
+	await userEvent.type(screen.getByLabelText('Front desk hours'), 'Open 24 hours');
+	await userEvent.click(screen.getByRole('button', { name: 'Add a distance' }));
+	await userEvent.type(screen.getByLabelText('Place'), 'Airport');
+	await userEvent.type(screen.getByLabelText('Distance'), '12.5');
+	await userEvent.click(screen.getByRole('button', { name: 'Save contact' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/public-contact', expect.objectContaining({ deskHours: 'Open 24 hours', distances: [{ label: 'Airport', amount: 12.5, unit: 'km' }] })));
+});
+
+test('each save says so in a toast', async () => {
+	setup();
+	await screen.findByLabelText('Check-in from');
+	await userEvent.click(screen.getByRole('button', { name: 'Save contact' }));
+	await waitFor(() => expect(toasts.items.map((x) => x.message)).toContain('Contact saved.'));
+	await userEvent.click(screen.getByRole('button', { name: 'Save VAT periods' }));
+	await waitFor(() => expect(toasts.items.map((x) => x.message)).toContain('VAT periods saved.'));
+	toasts.clear();
 });
 
 test('adds and removes VAT periods, then saves them', async () => {

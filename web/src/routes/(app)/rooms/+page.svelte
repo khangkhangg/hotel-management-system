@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import type { Room, RoomType } from '#lib/booking/types.ts';
-	import { t, status } from '#lib/i18n.ts';
+	import { t, status, has } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
@@ -281,6 +281,11 @@
 	const setTask = (task: Task, status: string) => change(taskChange(task, status));
 
 	// What a guest reads about a room type before choosing it. A type's own extras stay listed even when they are not in this list.
+	// Saved under the English name guests read today; staff see it in their own language.
+	const amenityLabel = (a: string) => {
+		const k = `rooms.amenity.${a.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+		return has(k) ? t(k) : a;
+	};
 	const amenityChoices = ['Wi-Fi', 'Air conditioning', 'TV', 'Balcony', 'Sea view', 'Kitchenette', 'Bathtub', 'Minibar'];
 	let typeId = $state<string | null>(null);
 	let beds = $state('');
@@ -511,7 +516,7 @@
 					<span><strong>{x.name}</strong> <span class="muted">{factsLine(x)}</span></span>
 					<span class="typeactions">
 						<Button variant="quiet" onclick={() => openType(x)}>{t('rooms.edit')} <span class="visually-hidden">{x.name}</span></Button>
-						<Button variant="quiet" href="/prices/rates">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
+						<Button variant="quiet" href="/prices/rates?type={encodeURIComponent(x.name)}">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
 					</span>
 				</li>
 			{/each}
@@ -528,7 +533,7 @@
 		<Field label={t('rooms.maxGuests')} inputmode="numeric" bind:value={max} />
 		<fieldset class="amenities">
 			<legend>{t('rooms.amenities')}</legend>
-			{#each amenityList as a (a)}<Checkbox label={a} bind:checked={amenityOn[a]} />{/each}
+			{#each amenityList as a (a)}<Checkbox label={amenityLabel(a)} bind:checked={amenityOn[a]} />{/each}
 		</fieldset>
 	</form>
 	{#snippet actions()}

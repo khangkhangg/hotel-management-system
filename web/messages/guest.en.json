@@ -635,5 +635,9 @@
 	"manage.timeLeft": "{h} h {m} min",
 	"manage.minutesLeft": "{m} min",
 	"guest.notTranslated": "The hotel has not translated this text yet. It is shown in the hotel's language.",
-	"guest.loadingBooking": "Loading your booking"
+	"guest.loadingBooking": "Loading your booking",
+	"guest.nearby": "Getting here",
+	"guest.deskHours": "Front desk",
+	"guest.distKm": "{n} km",
+	"guest.distMin": "{n} min"
 }

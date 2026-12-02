@@ -65,11 +65,37 @@ type contact struct {
 	Whatsapp string `json:"whatsapp"`
 	CheckIn  string `json:"checkIn"`
 	CheckOut string `json:"checkOut"`
+	// DeskHours is free text such as "Open 24 hours"; Distances lists places such as the airport.
+	DeskHours string     `json:"deskHours"`
+	Distances []distance `json:"distances"`
+}
+
+// distance is how far a place is, in kilometres or in minutes of travel.
+type distance struct {
+	Label  string  `json:"label"`
+	Amount float64 `json:"amount"`
+	Unit   string  `json:"unit"`
+}
+
+func distancesOK(ds []distance) bool {
+	if len(ds) > 6 {
+		return false
+	}
+	for _, d := range ds {
+		if l := len([]rune(strings.TrimSpace(d.Label))); l == 0 || l > 60 || d.Amount < 0 || d.Amount > 9999 || (d.Unit != "km" && d.Unit != "min") {
+			return false
+		}
+	}
+	return true
 }
 
 func loadContact(ctx context.Context, tx pgx.Tx, prop uuid.UUID, c *contact) error {
-	return tx.QueryRow(ctx, `select address, map_link, contact_phone, contact_email, contact_whatsapp, check_in_time, check_out_time from property where id = $1`, prop).
-		Scan(&c.Address, &c.MapLink, &c.Phone, &c.Email, &c.Whatsapp, &c.CheckIn, &c.CheckOut)
+	err := tx.QueryRow(ctx, `select address, map_link, contact_phone, contact_email, contact_whatsapp, check_in_time, check_out_time, desk_hours, distances from property where id = $1`, prop).
+		Scan(&c.Address, &c.MapLink, &c.Phone, &c.Email, &c.Whatsapp, &c.CheckIn, &c.CheckOut, &c.DeskHours, &c.Distances)
+	if c.Distances == nil {
+		c.Distances = []distance{}
+	}
+	return err
 }
 
 // whatsappOK allows an empty number or digits with the usual + ( ) - and spaces.
