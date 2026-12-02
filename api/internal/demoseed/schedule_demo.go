@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -14,23 +14,23 @@ import (
 	"hotelpms/api/internal/tenant"
 )
 
-// populateSchedule drafts next week's staff schedule as the design facts have it: Thursday waits on
+// PopulateSchedule drafts next week's staff schedule as the design facts have it: Thursday waits on
 // Tuan Le's leave, Tuesday has 4 hours to spare and Saturday is short from 11:00 to 15:00.
-func populateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID, today time.Time) error {
+func PopulateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID, today time.Time) error {
 	type person struct {
 		email, name, role, team, kind, label string
 		maxHours                             int
 		freeDays                             []int16
 	}
 	people := []person{
-		{"tuan@hotel.com", "Tuan Le", "housekeeping", "housekeeping", "full", "", 52, nil},
-		{"hoa@hotel.com", "Hoa Dang", "housekeeping", "housekeeping", "full", "", 52, nil},
-		{"bao@hotel.com", "Bao Tran", "housekeeping", "housekeeping", "part", "Part time", 40, nil},
-		{"nhi@hotel.com", "Nhi Vu", "housekeeping", "housekeeping", "casual", "Casual", 24, []int16{6}},
-		{"lan@hotel.com", "Lan Vo", "front_desk", "front_desk", "full", "", 48, nil},
-		{"daniel@hotel.com", "Daniel Tran", "front_desk", "front_desk", "full", "", 48, nil},
-		{"minh@hotel.com", "Minh Hoang", "front_desk", "front_desk", "part", "Part time", 32, nil},
-		{"mai@hotel.com", "Mai Pham", "manager", "front_desk", "full", "Manager", 48, nil},
+		{staffMail("tuan"), "Tuan Le", "housekeeping", "housekeeping", "full", "", 52, nil},
+		{staffMail("hoa"), "Hoa Dang", "housekeeping", "housekeeping", "full", "", 52, nil},
+		{staffMail("bao"), "Bao Tran", "housekeeping", "housekeeping", "part", "Part time", 40, nil},
+		{staffMail("nhi"), "Nhi Vu", "housekeeping", "housekeeping", "casual", "Casual", 24, []int16{6}},
+		{staffMail("lan"), "Lan Vo", "front_desk", "front_desk", "full", "", 48, nil},
+		{staffMail("daniel"), "Daniel Tran", "front_desk", "front_desk", "full", "", 48, nil},
+		{staffMail("minh"), "Minh Hoang", "front_desk", "front_desk", "part", "Part time", 32, nil},
+		{staffMail("mai"), "Mai Pham", "manager", "front_desk", "full", "Manager", 48, nil},
 	}
 	id := map[string]uuid.UUID{}
 	for _, p := range people {
@@ -70,7 +70,7 @@ func populateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uui
 			}
 		}
 		if _, err := tx.Exec(ctx, `insert into schedule_setting (property_id, organization_id, budget_minutes, night_user_id) values ($1, $2, $3, $4)`,
-			property, org, 295*60, id["mai@hotel.com"]); err != nil {
+			property, org, 295*60, id[staffMail("mai")]); err != nil {
 			return err
 		}
 		// Housekeeping need per day in people: everyone 07 to 15; Tuesday's second person until 11, Saturday's 4th for the 11 to 15 peak.
@@ -89,16 +89,16 @@ func populateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uui
 			from, to int
 			team     string
 		}{
-			{"tuan@hotel.com", []int{0, 1, 2, 3, 4, 5, 6}, 7, 15, "housekeeping"},
-			{"hoa@hotel.com", []int{0, 1, 2, 3, 4, 5}, 7, 15, "housekeeping"},
-			{"bao@hotel.com", []int{4, 5, 6}, 7, 15, "housekeeping"},
-			{"lan@hotel.com", []int{0, 1, 3, 4}, 6, 14, "front_desk"},
-			{"lan@hotel.com", []int{5}, 14, 22, "front_desk"},
-			{"daniel@hotel.com", []int{0, 1, 2, 4}, 14, 22, "front_desk"},
-			{"daniel@hotel.com", []int{5, 6}, 6, 14, "front_desk"},
-			{"minh@hotel.com", []int{2}, 6, 14, "front_desk"},
-			{"minh@hotel.com", []int{3, 6}, 14, 22, "front_desk"},
-			{"mai@hotel.com", []int{0, 1, 2, 3, 4}, 8, 17, "front_desk"},
+			{staffMail("tuan"), []int{0, 1, 2, 3, 4, 5, 6}, 7, 15, "housekeeping"},
+			{staffMail("hoa"), []int{0, 1, 2, 3, 4, 5}, 7, 15, "housekeeping"},
+			{staffMail("bao"), []int{4, 5, 6}, 7, 15, "housekeeping"},
+			{staffMail("lan"), []int{0, 1, 3, 4}, 6, 14, "front_desk"},
+			{staffMail("lan"), []int{5}, 14, 22, "front_desk"},
+			{staffMail("daniel"), []int{0, 1, 2, 4}, 14, 22, "front_desk"},
+			{staffMail("daniel"), []int{5, 6}, 6, 14, "front_desk"},
+			{staffMail("minh"), []int{2}, 6, 14, "front_desk"},
+			{staffMail("minh"), []int{3, 6}, 14, 22, "front_desk"},
+			{staffMail("mai"), []int{0, 1, 2, 3, 4}, 8, 17, "front_desk"},
 		}
 		for _, p := range plan {
 			for _, n := range p.days {
@@ -109,7 +109,7 @@ func populateSchedule(ctx context.Context, pool *pgxpool.Pool, org, property uui
 			}
 		}
 		_, err := tx.Exec(ctx, `insert into schedule_leave (id, organization_id, property_id, user_id, first_day, last_day, note)
-			values ($1, $2, $3, $4, $5, $5, 'Family wedding')`, ids.New(), org, property, id["tuan@hotel.com"], d(3))
+			values ($1, $2, $3, $4, $5, $5, 'Family wedding')`, ids.New(), org, property, id[staffMail("tuan")], d(3))
 		return err
 	})
 }

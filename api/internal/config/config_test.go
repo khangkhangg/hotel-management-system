@@ -72,3 +72,14 @@ func TestTrustedProxiesAreReadAsAddressRanges(t *testing.T) {
 		t.Fatal("a bad TRUSTED_PROXIES was accepted")
 	}
 }
+
+func TestDemoModeIsOffUnlessSetToOne(t *testing.T) {
+	for v, want := range map[string]bool{"": false, "0": false, "1": true, "true": true} {
+		set(t, map[string]string{"DATABASE_URL": "postgres://x"})
+		t.Setenv("DEMO_MODE", v)
+		c, err := config.Load()
+		if err != nil || c.DemoMode != want {
+			t.Errorf("DEMO_MODE=%q: got %v, %v; want %v", v, c.DemoMode, err, want)
+		}
+	}
+}

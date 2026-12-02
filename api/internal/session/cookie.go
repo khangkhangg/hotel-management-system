@@ -1,6 +1,9 @@
 package session
 
-import "net/http"
+import (
+	"net/http"
+	"time"
+)
 
 const (
 	cookieName       = "sid"
@@ -8,8 +11,11 @@ const (
 )
 
 // SetCookie sends the session id. It is a browser-session cookie: the server enforces the real limits.
-func SetCookie(w http.ResponseWriter, id string, secure bool) {
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: id, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
+func SetCookie(w http.ResponseWriter, id string, secure bool) { SetCookieFor(w, id, secure, 0) }
+
+// SetCookieFor is SetCookie with a lifetime: the browser drops the cookie after maxAge (0 keeps it until the browser closes).
+func SetCookieFor(w http.ResponseWriter, id string, secure bool, maxAge time.Duration) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: id, Path: "/", MaxAge: int(maxAge.Seconds()), HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
 }
 
 // ReadCookie returns the session id, or "" when there is none.

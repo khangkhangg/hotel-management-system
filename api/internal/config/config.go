@@ -14,6 +14,7 @@ type Config struct {
 	DatabaseURL        string
 	BaseURL            string
 	MigrateURL         string         // an owner-role connection, used only to run migrations
+	SuperAdminEmails   []string       // SUPERADMIN_EMAILS, comma separated: the people who may use /api/admin
 	TrustedProxies     []netip.Prefix // proxies whose X-Forwarded-For is believed (TRUSTED_PROXIES, comma separated)
 	SMTPFrom           string
 	SMTPURL            string
@@ -33,6 +34,7 @@ type Config struct {
 	TranslateKey       string
 	PaymentOrgID       string // the organization whose VNPay or MoMo account the keys belong to
 	CookieSecure       bool
+	DemoMode           bool // DEMO_MODE=1 opens the public demo hotel: anyone may pick a role and look around
 }
 
 // Load reads the environment. Only DATABASE_URL is required. Cookies are Secure unless COOKIE_SECURE says otherwise.
@@ -66,6 +68,11 @@ func Load() (Config, error) {
 	if c.SMTPFrom == "" {
 		c.SMTPFrom = "Hotel PMS <no-reply@localhost>"
 	}
+	for _, e := range strings.Split(os.Getenv("SUPERADMIN_EMAILS"), ",") {
+		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+			c.SuperAdminEmails = append(c.SuperAdminEmails, e)
+		}
+	}
 	for _, part := range strings.Split(os.Getenv("TRUSTED_PROXIES"), ",") {
 		if part = strings.TrimSpace(part); part == "" {
 			continue
@@ -87,5 +94,6 @@ func Load() (Config, error) {
 		}
 		c.CookieSecure = b
 	}
+	c.DemoMode = os.Getenv("DEMO_MODE") == "1" || os.Getenv("DEMO_MODE") == "true"
 	return c, nil
 }

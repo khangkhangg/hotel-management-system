@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -17,9 +17,9 @@ import (
 	"hotelpms/api/internal/rooms"
 )
 
-// seedLongStay adds two long stay plans and three guests in the house: paid up, late, and one billed by meter.
+// SeedLongStay adds two long stay plans and three guests in the house: paid up, late, and one billed by meter.
 // Amounts are whole VND. Running it twice changes nothing, and it removes nothing.
-func seedLongStay(ctx context.Context, pool *pgxpool.Pool, org, property, desk uuid.UUID, today time.Time) error {
+func SeedLongStay(ctx context.Context, pool *pgxpool.Pool, org, property, desk uuid.UUID, today time.Time) error {
 	who := audit.WithWho(ctx, audit.Who{UserID: desk, OrgID: org, PropertyID: property, Role: "front_desk"})
 	// Noon at the hotel (UTC+7) on the day n days from today.
 	at := func(n int) time.Time { return today.AddDate(0, 0, n).Add(5 * time.Hour) }

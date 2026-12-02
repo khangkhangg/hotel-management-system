@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -11,13 +11,13 @@ import (
 	"hotelpms/api/internal/ids"
 )
 
-type namedID struct {
+type NamedID struct {
 	ID   uuid.UUID
 	Name string
 }
 
-// seedMeals adds the ingredients and dishes of docs/research/room-packages/facts.md. Running it twice changes nothing.
-func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID) error {
+// SeedMeals adds the ingredients and dishes of docs/research/room-packages/facts.md. Running it twice changes nothing.
+func SeedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID) error {
 	ingredients := []struct {
 		name, unit  string
 		cost, pack  int64

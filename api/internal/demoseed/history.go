@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -16,11 +16,11 @@ import (
 // Dec 820 of the report boards. Months before those are 7% lower than the same month a year later.
 var monthsAgo = []int64{910, 880, 960, 1120, 1090, 1010, 940, 880, 700, 760, 820}
 
-// seedHistory gives the hotel 24 months of stays that ended, so the reports and the
+// SeedHistory gives the hotel 24 months of stays that ended, so the reports and the
 // forecast have something to read. Every day has the same number of rooms sold (about 74%
 // of the rooms), each at the price that makes the month earn its amount. The month so
 // far earns 861m in 27 days; the same days a year ago earned 805m. Running it twice changes nothing.
-func seedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today time.Time) error {
+func SeedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today time.Time) error {
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
 	who := audit.WithWho(ctx, audit.Who{UserID: owner, OrgID: org, PropertyID: property, Role: "owner"})
 	return db.WithOrg(who, pool, org, func(tx pgx.Tx) error {
@@ -28,7 +28,7 @@ func seedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 		if err := tx.QueryRow(who, `select exists (select 1 from reservation where code like 'HIST%' and property_id = $1)`, property).Scan(&done); err != nil {
 			return err
 		}
-		if done { // put back after clearHistory
+		if done { // put back after ClearHistory
 			_, err := tx.Exec(who, `update reservation set status = 'checked_out' where code like 'HIST%' and property_id = $1`, property)
 			return err
 		}
@@ -108,9 +108,9 @@ func seedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 	})
 }
 
-// clearHistory takes the history out of the reports again, so the browser tests that follow
+// ClearHistory takes the history out of the reports again, so the browser tests that follow
 // find the quiet hotel. The app may not delete stays, so they are cancelled, which reports skip.
-func clearHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today time.Time) error {
+func ClearHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today time.Time) error {
 	who := audit.WithWho(ctx, audit.Who{UserID: owner, OrgID: org, PropertyID: property, Role: "owner"})
 	return db.WithOrg(who, pool, org, func(tx pgx.Tx) error {
 		_, err := tx.Exec(who, `update reservation set status = 'cancelled' where code like 'HIST%' and property_id = $1`, property)
@@ -118,8 +118,8 @@ func clearHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner 
 	})
 }
 
-// hotelNow is now where the sample hotel is (Ho Chi Minh City), because that is its today.
-func hotelNow() time.Time {
+// HotelNow is now where the sample hotel is (Ho Chi Minh City), because that is its today.
+func HotelNow() time.Time {
 	loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
 	if err != nil {
 		return time.Now()

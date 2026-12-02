@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/demoseed"
 	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/testkit"
 )
@@ -41,7 +42,7 @@ func TestDemoDishesCostWhatTheFactsSay(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		dishes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[namedID])
+		dishes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[demoseed.NamedID])
 		if err != nil {
 			return err
 		}
@@ -68,7 +69,7 @@ func TestDemoDishesCostWhatTheFactsSay(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[namedID])
+		all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[demoseed.NamedID])
 		if err != nil {
 			return err
 		}

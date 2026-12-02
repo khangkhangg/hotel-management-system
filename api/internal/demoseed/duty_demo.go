@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -13,9 +13,9 @@ import (
 	"hotelpms/api/internal/password"
 )
 
-// seedDuty gives the sample hotel a team that is working: phones, languages, a desk PIN of 4821 for everyone,
+// SeedDuty gives the sample hotel a team that is working: phones, languages, a desk PIN of 4821 for everyone,
 // four people on a shift and one who forgot to clock out. Hoa Dang has no shift so the clock-in can be tried.
-func seedDuty(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID, now time.Time) error {
+func SeedDuty(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID, now time.Time) error {
 	pin, err := password.Hash("4821")
 	if err != nil {
 		return err
@@ -25,13 +25,13 @@ func seedDuty(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID, 
 		langs, skills []string
 		hoursAgo      float64 // 0 means no shift
 	}{
-		{"lan@hotel.com", "+84 90 100 0001", []string{"vi", "en"}, []string{"checkin"}, 6},
-		{"mai@hotel.com", "+84 90 100 0002", []string{"vi", "en"}, []string{"checkin"}, 4},
-		{"daniel@hotel.com", "+84 90 100 0003", []string{"en", "fr"}, []string{"checkin"}, 0},
-		{"minh@hotel.com", "+84 90 100 0004", []string{"vi", "en"}, []string{"checkin"}, 0},
-		{"tuan@hotel.com", "+84 90 100 0005", []string{"vi"}, []string{"laundry"}, 5},
-		{"hoa@hotel.com", "+84 90 100 0006", []string{"vi"}, []string{"laundry"}, 0},
-		{"bao@hotel.com", "+84 90 100 0007", []string{"vi"}, []string{"laundry"}, 8.2}, // forgot to clock out
+		{staffMail("lan"), "+84 90 100 0001", []string{"vi", "en"}, []string{"checkin"}, 6},
+		{staffMail("mai"), "+84 90 100 0002", []string{"vi", "en"}, []string{"checkin"}, 4},
+		{staffMail("daniel"), "+84 90 100 0003", []string{"en", "fr"}, []string{"checkin"}, 0},
+		{staffMail("minh"), "+84 90 100 0004", []string{"vi", "en"}, []string{"checkin"}, 0},
+		{staffMail("tuan"), "+84 90 100 0005", []string{"vi"}, []string{"laundry"}, 5},
+		{staffMail("hoa"), "+84 90 100 0006", []string{"vi"}, []string{"laundry"}, 0},
+		{staffMail("bao"), "+84 90 100 0007", []string{"vi"}, []string{"laundry"}, 8.2}, // forgot to clock out
 	}
 	return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
 		for _, s := range staff {

@@ -1,0 +1,213 @@
+package demo_test
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/demo"
+	"hotelpms/api/internal/demoseed"
+	"hotelpms/api/internal/httpx"
+	"hotelpms/api/internal/signin"
+	"hotelpms/api/internal/staff"
+	"hotelpms/api/internal/testkit"
+)
+
+var ctx = context.Background()
+
+// server runs the demo routes (when on) and the sign-in and staff routes over a fresh database that holds the demo organization and a real one.
+func server(t *testing.T, on bool) (w *testkit.World, srv *httptest.Server, demoOrg uuid.UUID) {
+	t.Helper()
+	w = testkit.New(t)
+	var err error
+	demoOrg, _, err = demoseed.Accounts(ctx, w.Pool)
+	testkit.Must(t, err)
+	d := httpx.Deps{Pool: w.Pool, Mail: w.Mail, Demo: on, Now: func() time.Time { return w.Now }}
+	if on {
+		d.Guard = demo.Guard(w.Pool)
+	}
+	srv = httptest.NewServer(httpx.NewRouter(d, demo.Mount, signin.Mount, staff.Mount))
+	t.Cleanup(srv.Close)
+	return
+}
+
+// realHotel is organization A of the world with a room type in it, so the checks have rows to hide.
+func realHotel(t *testing.T, w *testkit.World) (uuid.UUID, uuid.UUID) {
+	t.Helper()
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `insert into room_type (id, organization_id, property_id, name, base_guests, max_guests, extra_adult_price, extra_child_price, created_at)
+			values (gen_random_uuid(), $1, $2, 'Real room', 1, 1, 0, 0, now())`, w.OrgA, w.A1)
+		return err
+	}))
+	return w.OrgA, w.A1
+}
+
+func call(srv *httptest.Server, method, path, body, ip string, cookies ...*http.Cookie) (*http.Response, string) {
+	req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if method != http.MethodGet {
+		req.Header.Set("X-CSRF-Token", "t")
+		req.AddCookie(&http.Cookie{Name: "csrf", Value: "t"})
+	}
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res, string(b)
+}
+
+func sid(res *http.Response) *http.Cookie {
+	for _, c := range res.Cookies() {
+		if c.Name == "sid" {
+			return c
+		}
+	}
+	return nil
+}
+
+func TestRoutesAreNotThereUnlessDemoModeIsOn(t *testing.T) {
+	_, srv, _ := server(t, false)
+	if res, _ := call(srv, "GET", "/api/demo/roles", "", ""); res.StatusCode != 404 {
+		t.Errorf("roles with the flag off: %d, want 404", res.StatusCode)
+	}
+	if res, _ := call(srv, "POST", "/api/demo/login", `{"role":"owner"}`, ""); res.StatusCode != 404 || sid(res) != nil {
+		t.Errorf("login with the flag off: %d, want 404 and no cookie", res.StatusCode)
+	}
+}
+
+func TestRolesListTheSixRoles(t *testing.T) {
+	_, srv, _ := server(t, true)
+	res, body := call(srv, "GET", "/api/demo/roles", "", "")
+	if res.StatusCode != 200 {
+		t.Fatalf("status %d: %s", res.StatusCode, body)
+	}
+	for _, want := range []string{`"role":"owner"`, `"role":"manager"`, `"role":"front_desk"`, `"role":"revenue"`, `"role":"housekeeping"`, `"role":"kitchen"`, `"label":`, `"description":`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("roles body lacks %s: %s", want, body)
+		}
+	}
+	if strings.Contains(body, "invalid") || strings.Contains(body, "@") {
+		t.Errorf("roles show a sign-in address: %s", body)
+	}
+}
+
+func TestLoginGivesAShortSessionInTheDemoOrganizationOnly(t *testing.T) {
+	w, srv, demoOrg := server(t, true)
+	res, body := call(srv, "POST", "/api/demo/login", `{"role":"front_desk"}`, "")
+	c := sid(res)
+	if res.StatusCode != 200 || c == nil {
+		t.Fatalf("login: %d %s", res.StatusCode, body)
+	}
+	if c.MaxAge != int((4*time.Hour).Seconds()) || !c.HttpOnly {
+		t.Errorf("cookie lifetime %d, http only %v; want 14400 and true", c.MaxAge, c.HttpOnly)
+	}
+	var org uuid.UUID
+	var stage string
+	testkit.Must(t, db.WithoutOrg(ctx, w.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select org_id, stage from session where user_id = (select id from app_user where email = 'lan@riverside.invalid') order by created_at desc limit 1`).Scan(&org, &stage)
+	}))
+	if org != demoOrg || stage != "full" {
+		t.Errorf("session org %v stage %s, want the demo org %v and full", org, stage, demoOrg)
+	}
+	if res, body := call(srv, "GET", "/api/me", "", "", c); res.StatusCode != 200 || !strings.Contains(body, "front_desk") {
+		t.Errorf("me: %d %s", res.StatusCode, body)
+	}
+}
+
+func TestLoginRefusesUnknownRolesAndLimitsEachAddress(t *testing.T) {
+	_, srv, _ := server(t, true)
+	if res, _ := call(srv, "POST", "/api/demo/login", `{"role":"admin"}`, ""); res.StatusCode != 400 {
+		t.Errorf("unknown role: %d, want 400", res.StatusCode)
+	}
+	var last int
+	for i := 0; i < 40; i++ {
+		res, _ := call(srv, "POST", "/api/demo/login", `{"role":"kitchen"}`, "")
+		if last = res.StatusCode; last == 429 {
+			return
+		}
+	}
+	t.Errorf("40 logins from one address were never limited; last status %d", last)
+}
+
+func TestDemoLoginCannotUseTheNormalSignIn(t *testing.T) {
+	_, srv, _ := server(t, true)
+	res, _ := call(srv, "POST", "/api/sign-in", `{"email":"owner@riverside.invalid","password":"anything at all 1"}`, "")
+	if res.StatusCode != 401 {
+		t.Errorf("password sign-in as a demo user: %d, want 401", res.StatusCode)
+	}
+}
+
+// A demo session sees nothing of another organization, on every table that has an organization_id column.
+func TestDemoSessionSeesZeroRowsOfAnotherOrganization(t *testing.T) {
+	w, _, demoOrg := server(t, true)
+	other, _ := realHotel(t, w)
+	var tables []string
+	testkit.Must(t, db.WithoutOrg(ctx, w.Pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `select table_name from information_schema.columns where table_schema = 'public' and column_name = 'organization_id' order by 1`)
+		if err != nil {
+			return err
+		}
+		tables, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	}))
+	if len(tables) < 50 {
+		t.Fatalf("only %d tables have an organization_id; the check is not looking at the schema", len(tables))
+	}
+	seen := 0
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, demoOrg, func(tx pgx.Tx) error {
+		for _, tb := range tables {
+			var n int
+			if err := tx.QueryRow(ctx, `select count(*) from `+pgx.Identifier{tb}.Sanitize()+` where organization_id = $1`, other).Scan(&n); err != nil {
+				return err
+			}
+			if n != 0 {
+				t.Errorf("table %s: the demo session sees %d rows of another organization", tb, n)
+			}
+			seen++
+		}
+		var n int
+		if err := tx.QueryRow(ctx, `select count(*) from organization where id = $1`, other).Scan(&n); err != nil || n != 0 {
+			t.Errorf("the demo session sees the other organization itself (%d, %v)", n, err)
+		}
+		return nil
+	}))
+	if seen != len(tables) {
+		t.Errorf("checked %d of %d tables", seen, len(tables))
+	}
+}
+
+func TestDemoSessionCannotWriteAnotherOrganization(t *testing.T) {
+	w, _, demoOrg := server(t, true)
+	other, prop := realHotel(t, w)
+	err := db.WithOrg(ctx, w.Pool, demoOrg, func(tx pgx.Tx) error {
+		_, e := tx.Exec(ctx, `insert into room_type (id, organization_id, property_id, name, base_guests, max_guests, extra_adult_price, extra_child_price, created_at)
+			values (gen_random_uuid(), $1, $2, 'Planted', 1, 1, 0, 0, now())`, other, prop)
+		return e
+	})
+	if err == nil {
+		t.Error("a demo session wrote a row into another organization")
+	}
+}
+
+func TestStaffListShowsOnlyTheDemoTeam(t *testing.T) {
+	w, srv, _ := server(t, true)
+	real := w.Member(w.OrgA, nil, "owner")
+	res, _ := call(srv, "POST", "/api/demo/login", `{"role":"owner"}`, "")
+	_, body := call(srv, "GET", "/api/staff", "", "", sid(res))
+	if strings.Contains(body, real.Email) || !strings.Contains(body, "riverside.invalid") {
+		t.Errorf("the demo owner's team list is wrong: %s", body)
+	}
+}

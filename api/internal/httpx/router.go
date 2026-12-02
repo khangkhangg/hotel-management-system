@@ -19,10 +19,13 @@ type Deps struct {
 	Mail           mail.Sender
 	Now            func() time.Time // injected so tests control time
 	CookieSecure   bool
-	BaseURL        string                 // the address people use, for links in emails
-	Passwords      password.BreachChecker // checks new passwords against breach lists; nil skips the check
-	TrustedProxies []netip.Prefix         // peers whose X-Forwarded-For is believed; none by default
-	Background     func(func())           // runs work after the response is decided; nil starts a goroutine, tests run it at once
+	BaseURL        string                          // the address people use, for links in emails
+	Passwords      password.BreachChecker          // checks new passwords against breach lists; nil skips the check
+	Demo           bool                            // the public demo hotel is open (DEMO_MODE=1)
+	Guard          func(http.Handler) http.Handler // wraps every route; the demo uses it to block what could harm others
+	SuperAdminEmails []string // people allowed into /api/admin (SUPERADMIN_EMAILS); empty means nobody
+	TrustedProxies []netip.Prefix                  // peers whose X-Forwarded-For is believed; none by default
+	Background     func(func())                    // runs work after the response is decided; nil starts a goroutine, tests run it at once
 }
 
 // Clock returns the current time from Now, or the real time when Now is not set.
@@ -59,7 +62,11 @@ func NewRouter(d Deps, mounts ...Mount) http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	})
-	return RealIP(d.TrustedProxies)(Trace(d.csrf(mux)))
+	var h http.Handler = mux
+	if d.Guard != nil {
+		h = d.Guard(h)
+	}
+	return RealIP(d.TrustedProxies)(Trace(d.csrf(h)))
 }
 
 func JSON(w http.ResponseWriter, status int, body any) {

@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -13,9 +13,9 @@ import (
 	"hotelpms/api/internal/db"
 )
 
-// seedSources gives the sales screens three months of bookings from six sources, in the numbers of the design
+// SeedSources gives the sales screens three months of bookings from six sources, in the numbers of the design
 // (revenue in millions of dong by month, nights over the period, cancelled bookings). Running it twice changes nothing.
-func seedSources(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today time.Time) error {
+func SeedSources(ctx context.Context, pool *pgxpool.Pool, org, property, owner uuid.UUID, today time.Time) error {
 	who := audit.WithWho(ctx, audit.Who{UserID: owner, OrgID: org, PropertyID: property, Role: "owner"})
 	return db.WithOrg(who, pool, org, func(tx pgx.Tx) error {
 		var done bool

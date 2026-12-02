@@ -1,4 +1,4 @@
-package main
+package demoseed
 
 import (
 	"context"
@@ -18,10 +18,10 @@ import (
 	"hotelpms/api/internal/rooms"
 )
 
-// populateDemo gives a hotel that has room types, rooms and prices a working day to look at: arrivals with and
+// PopulateDemo gives a hotel that has room types, rooms and prices a working day to look at: arrivals with and
 // without a room, guests in the house, balances owing, a waiting refund, guest messages, dirty rooms, tickets,
 // a lost item and reviews. Every screen can then be judged with data in it. Running it twice changes nothing.
-func populateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner, desk uuid.UUID, today, now time.Time) error {
+func PopulateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner, desk uuid.UUID, today, now time.Time) error {
 	who := audit.WithWho(ctx, audit.Who{UserID: owner, OrgID: org, PropertyID: property, Role: "owner"})
 	deskWho := audit.WithWho(ctx, audit.Who{UserID: desk, OrgID: org, PropertyID: property, Role: "front_desk"})
 	var done bool

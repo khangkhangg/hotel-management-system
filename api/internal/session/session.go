@@ -198,3 +198,12 @@ func ForgetDevices(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
 	_, err := tx.Exec(ctx, `delete from trusted_device where user_id = $1`, userID)
 	return err
 }
+
+// OrgOf answers which organization the session's person is working in. It reads and changes nothing else.
+func OrgOf(ctx context.Context, tx pgx.Tx, id string) (uuid.UUID, bool) {
+	var org *uuid.UUID
+	if err := tx.QueryRow(ctx, `select org_id from session where id_hash = $1`, hashOf(id)).Scan(&org); err != nil || org == nil {
+		return uuid.Nil, false
+	}
+	return *org, true
+}
