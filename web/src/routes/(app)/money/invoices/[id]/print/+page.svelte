@@ -85,7 +85,7 @@
 		}
 	}
 
-	const money = (n: number) => formatMoney(n, inv?.currency ?? 'USD');
+	const money = (n: number) => formatMoney(n, inv?.currency ?? session.currency);
 </script>
 
 <svelte:head><title>{t('invoices.printTitle')} · {t('app.name')}</title></svelte:head>

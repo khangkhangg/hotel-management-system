@@ -57,10 +57,10 @@
 	const countedAmount = $derived.by(() => {
 		const text = counted.trim();
 		if (!text) return null;
-		return /^0+([.,]0+)?$/.test(text) ? 0 : parseMoney(text, data?.currency ?? 'USD');
+		return /^0+([.,]0+)?$/.test(text) ? 0 : parseMoney(text, data?.currency ?? session.currency);
 	});
 	const difference = $derived(data && countedAmount !== null ? countedAmount - data.expectedCash : null);
-	const money = (n: number) => formatMoney(n, data?.currency ?? 'USD');
+	const money = (n: number) => formatMoney(n, data?.currency ?? session.currency);
 	// Why the Close day button is off, in words, so it is never disabled for an unstated reason.
 	const closeWhy = $derived(
 		day > session.today ? t('endOfDay.whyDayOpen') : countedAmount === null ? t('endOfDay.whyCounted') : difference !== 0 && !note.trim() ? t('endOfDay.whyNote') : ''

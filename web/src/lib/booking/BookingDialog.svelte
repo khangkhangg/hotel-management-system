@@ -235,7 +235,7 @@
 				{/if}
 			{/each}
 			{#if lines.length > 1 && allAvailable}
-				<p class="quote">{t('booking.total', { amount: formatMoney(lines.reduce((a, l) => a + lineTotal(l), 0), lines[0].quote?.currency ?? 'USD') })}</p>
+				<p class="quote">{t('booking.total', { amount: formatMoney(lines.reduce((a, l) => a + lineTotal(l), 0), lines[0].quote?.currency ?? session.currency) })}</p>
 			{/if}
 		</PanelSection>
 		{#if late && selling}<Field label={t('meals.order.lateReason')} bind:value={lateReason} />{/if}

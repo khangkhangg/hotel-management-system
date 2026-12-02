@@ -59,3 +59,13 @@ test('monthly bills are left out of Still to collect and linked', async () => {
 	expect(await screen.findByRole('link', { name: 'plus $1,632.90 in monthly bills, see Statements' })).toHaveAttribute('href', '/money/statements');
 	expect(screen.getByText('$5.00')).toBeInTheDocument();
 });
+
+test('with no payments yet, the totals use the property currency, not dollars', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' };
+	session.properties = [{ id: 'p', name: 'P', currency: 'VND', today: '2026-11-25', timeZone: 'UTC' }];
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/payments') ? { payments: [], pendingRefunds: [], totals: {} } : path === '/api/expected-transfers' ? [] : { stays: [] }));
+	render(Page);
+	await screen.findAllByText('₫0');
+	expect(screen.queryByText('$0.00')).toBeNull();
+});

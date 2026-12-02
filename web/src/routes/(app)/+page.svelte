@@ -56,7 +56,7 @@
 			.catch(() => (moneyFailed = true));
 	});
 	const moneyRole = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
-	const currency = $derived(money?.now.payments[0]?.currency ?? money?.before.payments[0]?.currency ?? 'USD');
+	const currency = $derived(money?.now.payments[0]?.currency ?? money?.before.payments[0]?.currency ?? session.currency);
 	const change = $derived.by(() => {
 		if (!money) return '';
 		const a = sum(money.now),

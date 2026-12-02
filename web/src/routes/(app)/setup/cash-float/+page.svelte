@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { session } from '#lib/session.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
@@ -9,7 +10,7 @@
 	import Section from '#lib/ui/Section.svelte';
 
 	let amount = $state('');
-	let currency = $state('USD');
+	let currency = $state(session.currency);
 	let message = $state('');
 	let ok = $state(false);
 	let busy = $state(false);

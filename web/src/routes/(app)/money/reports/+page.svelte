@@ -58,7 +58,7 @@
 		void load();
 	});
 
-	const cur = $derived(summary?.currency ?? 'USD');
+	const cur = $derived(summary?.currency ?? session.currency);
 	const money = (v: number) => compact(v, cur);
 	const fmt = $derived({ revenue: money, adr: money, occupancy: (v: number) => `${v}%` }[metric]);
 	const empty = $derived(loaded && !message && summary && trend && summary.now.revenue === 0 && trend.points.every((p) => p.revenue === 0));

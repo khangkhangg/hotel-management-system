@@ -102,7 +102,7 @@
 		{ id: 'amount', label: t('payouts.amount'), value: (b: Bill) => formatMoney(b.amount, b.currency), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'state', label: t('payouts.state'), value: (b: Bill) => (b.paidOn ? t('payouts.paidOn', { date: b.paidOn }) : b.late ? t('payouts.late') : t('payouts.notDue')), priority: 'status' as const, align: 'end' as const }
 	];
-	const currency = $derived(rows[0]?.currency ?? 'USD');
+	const currency = $derived(rows[0]?.currency ?? session.currency);
 </script>
 
 <svelte:head><title>{t('payouts.title')} · {t('app.name')}</title></svelte:head>

@@ -268,7 +268,7 @@
 	async function takePayment(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
-		const cents = parseMoney(amount, res?.currency ?? 'USD');
+		const cents = parseMoney(amount, res?.currency ?? session.currency);
 		if (cents === null) {
 			message = t('panel.badAmount');
 			return;
@@ -318,7 +318,7 @@
 		const w = v.replace('_', ' ');
 		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
 	};
-	const money = (n: number) => formatMoney(n, res?.currency ?? 'USD');
+	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);
 	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
 	// A long stay month shows its total, and below it what is in there besides the room.
 	const monthNote = (periodId: string, dueOn: string) => {

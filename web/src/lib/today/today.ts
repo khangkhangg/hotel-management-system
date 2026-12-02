@@ -1,3 +1,4 @@
+import { session } from '#lib/session.svelte.ts';
 import type { CalendarData, Room, Stay } from '#lib/booking/types.ts';
 
 // What the front desk works from today (docs/target-model.md 4.1): one row per guest who needs the desk now,
@@ -73,7 +74,7 @@ export function buildToday(data: CalendarData, waiting: Waiting[], today: string
 	});
 
 	const owing = [...arrivals, ...inHouse].filter((s) => (s.balance ?? 0) > 0);
-	const collect = { amount: owing.reduce((sum, s) => sum + (s.balance ?? 0), 0), guests: owing.length, currency: owing[0]?.currency ?? 'USD' };
+	const collect = { amount: owing.reduce((sum, s) => sum + (s.balance ?? 0), 0), guests: owing.length, currency: owing[0]?.currency ?? session.currency };
 	return { needs, arriving, inHouse, notReady, collect };
 }
 

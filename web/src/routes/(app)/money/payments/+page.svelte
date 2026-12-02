@@ -109,7 +109,7 @@
 
 	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
 	const methodChoices = Object.entries(methodWords).map(([id, label]) => ({ id, label }));
-	const currency = $derived(data.payments[0]?.currency ?? 'USD');
+	const currency = $derived(data.payments[0]?.currency ?? session.currency);
 	const count = $derived(t(data.payments.length === 1 ? 'payments.countOne' : 'payments.count', { n: data.payments.length }));
 	const total = $derived(Object.values(data.totals).reduce((a, b) => a + b, 0));
 	const canApprove = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');

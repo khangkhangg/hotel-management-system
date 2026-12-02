@@ -24,7 +24,7 @@
 	type Bill = { id: string; reservationId: string; folioId: string; guest: string; room: string; seq: number; from: string; dueOn: string; status: 'draft' | 'open' | 'late' | 'paid'; daysLate: number; total: number; owed: number; metersMissing: boolean; lateFee?: number; waiver?: string; reference: string; guestSentOn?: string; guestSentNote?: string; cancelled?: boolean; lines: { description: string; amount: number }[] };
 	type Data = { currency: string; rows: Bill[]; billed: { amount: number; count: number }; late: number; deposits: number | null; canWaive?: boolean };
 
-	let data = $state<Data>({ currency: 'USD', rows: [], billed: { amount: 0, count: 0 }, late: 0, deposits: null });
+	let data = $state<Data>({ currency: session.currency, rows: [], billed: { amount: 0, count: 0 }, late: 0, deposits: null });
 	let loaded = $state(false);
 	let message = $state('');
 	let filter = $state('all');
