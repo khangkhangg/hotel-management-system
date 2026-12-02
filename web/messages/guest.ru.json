@@ -616,5 +616,6 @@
 	"guest.backToHotel": "Назад к отелю",
 	"manage.holdLeft": "Осталось {time} на оплату",
 	"manage.timeLeft": "{h} ч {m} мин",
-	"manage.minutesLeft": "{m} мин"
+	"manage.minutesLeft": "{m} мин",
+	"guest.missing.emailBad": "Введите корректный email"
 }

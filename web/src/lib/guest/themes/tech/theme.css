@@ -268,7 +268,6 @@
 	}
 }
 :root[data-theme='tech'] [data-part='calendar'] .name {
-	text-align: start;
 	font: 300 20px / 28px var(--tech-sans);
 }
 :root[data-theme='tech'] [data-part='calendar'] .grid button {

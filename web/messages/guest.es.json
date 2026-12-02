@@ -611,5 +611,6 @@
 	"guest.backToHotel": "Volver al hotel",
 	"manage.holdLeft": "Quedan {time} para pagar",
 	"manage.timeLeft": "{h} h {m} min",
-	"manage.minutesLeft": "{m} min"
+	"manage.minutesLeft": "{m} min",
+	"guest.missing.emailBad": "Introduce un correo válido"
 }

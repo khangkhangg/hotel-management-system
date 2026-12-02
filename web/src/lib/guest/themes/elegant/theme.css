@@ -389,11 +389,6 @@
 :root[data-theme='elegant'] [data-part='calendar'] {
 	position: relative;
 }
-:root[data-theme='elegant'] [data-part='calendar'] .turn {
-	position: absolute;
-	inset-inline: 0;
-	inset-block-start: 0;
-}
 :root[data-theme='elegant'] [data-part='calendar'] .name {
 	min-block-size: 44px;
 }

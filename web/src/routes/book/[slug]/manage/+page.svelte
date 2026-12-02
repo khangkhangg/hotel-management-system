@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { pickLocale } from '#lib/guest/locale.ts';
 	import { createBooking } from '#lib/guest/booking.svelte.ts';
-	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
+	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
 	import { guestDay } from '#lib/guest/monthly.ts';
 	import { timeLeft } from '#lib/guest/countdown.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
@@ -176,8 +175,7 @@
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 
-<a class="skip" href="#main">{t('guest.skip')}</a>
-<GuestHeader {b} noManage />
+<ManageShell {b}>
 <main id="main" class="page">
 	<p><Button variant="quiet" icon="left" href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
 	<h2 class="title">{t('guest.manage')}</h2>
@@ -284,7 +282,7 @@
 		{/if}
 	{/if}
 </main>
-<GuestFooter {legal} {slug} {t} />
+</ManageShell>
 
 <style>
 	h1,

@@ -611,5 +611,6 @@
 	"guest.backToHotel": "होटल पर वापस जाएँ",
 	"manage.holdLeft": "भुगतान के लिए {time} बचे हैं",
 	"manage.timeLeft": "{h} घंटे {m} मिनट",
-	"manage.minutesLeft": "{m} मिनट"
+	"manage.minutesLeft": "{m} मिनट",
+	"guest.missing.emailBad": "सही ईमेल दर्ज करें"
 }

@@ -9,11 +9,20 @@
 	let { b }: { b: Booking } = $props();
 	const narrow = below(1024); // below this width ConfirmBar carries the button
 	const monthly = $derived(b.current?.monthly);
+	// A field says what is wrong once the guest has left it, not while they are still typing.
+	let left = $state({ name: false, email: false });
+	const emailBad = $derived(b.email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(b.email.trim()));
+	const nameError = $derived(left.name && !b.name.trim() ? b.t('guest.missing.name') : undefined);
+	const emailError = $derived(left.email ? (!b.email.trim() ? b.t('guest.missing.email') : emailBad ? b.t('guest.missing.emailBad') : undefined) : undefined);
+	const leave = (e: FocusEvent) => {
+		const k = (e.target as HTMLInputElement).autocomplete;
+		if (k === 'name' || k === 'email') left[k] = true;
+	};
 </script>
 
-<form id="guest-form" class="stack" data-part="form" onsubmit={b.book}>
-	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} />
-	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} />
+<form id="guest-form" class="stack" data-part="form" onsubmit={b.book} onfocusout={leave}>
+	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} />
+	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={emailError} />
 	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} />
 	{#if b.chosen?.offer}
 		<OfferChoices offer={b.chosen.offer} persons={(b.split?.[0]?.adults ?? 1) + (b.split?.[0]?.children ?? 0)} locale={b.locale} t={b.t} bind:picked={b.dishPicks} bind:answers={b.answers} bind:consent={b.consent} />

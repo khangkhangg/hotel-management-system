@@ -611,5 +611,6 @@
 	"guest.backToHotel": "হোটেলে ফিরে যান",
 	"manage.holdLeft": "পরিশোধের জন্য {time} বাকি",
 	"manage.timeLeft": "{h} ঘণ্টা {m} মিনিট",
-	"manage.minutesLeft": "{m} মিনিট"
+	"manage.minutesLeft": "{m} মিনিট",
+	"guest.missing.emailBad": "সঠিক ইমেল দিন"
 }

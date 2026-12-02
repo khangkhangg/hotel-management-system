@@ -609,6 +609,7 @@
 	"guest.error.policy_changed": "The hotel policies changed. Reload the page, read them again and tick to confirm.",
 	"guest.error.policy_ack_needed": "Tick that you read the hotel policies.",
 	"guest.backToHotel": "Back to the hotel",
+	"guest.missing.emailBad": "Enter a valid email",
 	"manage.holdLeft": "{time} left to pay",
 	"manage.timeLeft": "{h} h {m} min",
 	"manage.minutesLeft": "{m} min"

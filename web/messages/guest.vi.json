@@ -611,5 +611,6 @@
 	"guest.backToHotel": "Quay lại khách sạn",
 	"manage.holdLeft": "Còn {time} để thanh toán",
 	"manage.timeLeft": "{h} giờ {m} phút",
-	"manage.minutesLeft": "{m} phút"
+	"manage.minutesLeft": "{m} phút",
+	"guest.missing.emailBad": "Nhập email hợp lệ"
 }

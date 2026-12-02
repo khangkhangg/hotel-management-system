@@ -611,5 +611,6 @@
 	"guest.backToHotel": "ہوٹل پر واپس جائیں",
 	"manage.holdLeft": "ادائیگی کے لیے {time} باقی",
 	"manage.timeLeft": "{h} گھنٹے {m} منٹ",
-	"manage.minutesLeft": "{m} منٹ"
+	"manage.minutesLeft": "{m} منٹ",
+	"guest.missing.emailBad": "درست ای میل درج کریں"
 }
