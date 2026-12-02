@@ -1,5 +1,6 @@
 // The state and actions of the booking page. Themes draw it and never change it.
 import { page } from '$app/state';
+import { goto } from '$app/navigation';
 import { api, ApiError } from '#lib/api.ts';
 import { captureAttribution } from '#lib/booking/attribution.ts';
 import { formatMoney } from '#lib/booking/money.ts';
@@ -48,7 +49,7 @@ export class Booking {
 
 	gone = $state(false); // a payment return for a booking that is not there
 	locale = $state('en');
-	#step = $state<'room' | 'details' | 'done'>('room');
+	#step = $state<'room' | 'details' | 'done'>(page.params.code ? 'done' : 'room');
 	#from = $state('');
 	#to = $state('');
 	#adults = $state('2');
@@ -66,6 +67,14 @@ export class Booking {
 	email = $state('');
 	phone = $state('');
 	kind = $state('');
+	/** What the guest wants us to know, and when they expect to arrive. Both are optional. */
+	requests = $state('');
+	arrival = $state('');
+	/** The promo code was not accepted: the rooms shown are at the normal price. */
+	promoError = $state(false);
+	#noPromo = false;
+	/** Looked ahead for free dates and found none. */
+	noNextDates = $state(false);
 	searched = $state(false);
 	wlName = $state('');
 	wlEmail = $state('');
@@ -115,6 +124,8 @@ export class Booking {
 	set adults(v) {
 		if (v !== this.#adults) this.#reset();
 		this.#adults = v;
+		// a room needs an adult, so fewer adults than rooms lowers the rooms
+		if (+v >= 1 && +this.#roomsAsked > +v) this.#roomsAsked = String(Math.floor(+v));
 	}
 	get children() {
 		return this.#children;
@@ -131,6 +142,8 @@ export class Booking {
 	set rooms(v) {
 		if (v !== this.#roomsAsked) this.#reset();
 		this.#roomsAsked = v;
+		// and more rooms than adults raises the adults
+		if (+v > +this.#adults) this.#adults = String(Math.min(4, Math.floor(+v)));
 	}
 	get ages() {
 		return this.#ages;
@@ -158,6 +171,9 @@ export class Booking {
 		this.picked = [];
 		this.requoted = null;
 		this.error = '';
+		this.promoError = false;
+		this.#noPromo = false;
+		this.noNextDates = false;
 		this.offline = false;
 		this.lastRoomGone = false;
 		this.busy = false;
@@ -185,7 +201,7 @@ export class Booking {
 	needsConsent = $derived(!!this.chosen?.offer && Object.keys(this.answers).length > 0 && !this.consent);
 	/** Why confirm is disabled, in the guest's words, or ''. */
 	missing = $derived.by(() => {
-		const key = !this.name.trim() ? 'name' : !this.email.trim() ? 'email' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
+		const key = !this.name.trim() ? 'name' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) ? 'email' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
 		return key ? this.t(`guest.missing.${key}`) : '';
 	});
 	// A long stay is billed by the month.
@@ -219,7 +235,7 @@ export class Booking {
 	start = (): (() => void) => {
 		const info = this.info;
 		this.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved: saved(), browser: navigator.languages, fallback: info.defaultLocale });
-		this.kind = info.payments[0] ?? '';
+		this.kind = info.payments.length === 1 ? info.payments[0] : ''; // with a choice, the guest makes it
 		if (!this.preview) captureAttribution();
 		// A stay for tomorrow night is the usual first try, so the guest sees rooms without typing dates first.
 		if (!this.from && !this.to) {
@@ -228,7 +244,7 @@ export class Booking {
 			this.to = addDays(today, 2);
 		}
 		// Back from the payment page: the webhook may take a few seconds to confirm, so ask a few times.
-		const code = page.url.searchParams.get('done');
+		const code = page.params.code ?? page.url.searchParams.get('done');
 		let tries = 0;
 		let timer: ReturnType<typeof setTimeout>;
 		const look = async () => {
@@ -254,11 +270,11 @@ export class Booking {
 		};
 	};
 
-	#stay = () => ({
+	#stay = (dates?: [string, string]) => ({
 		seller: this.seller,
-		promo: this.seller ? '' : this.promo.trim(),
+		promo: this.seller || this.#noPromo ? '' : this.promo.trim(),
 		extras: this.picked.map((id) => ({ id, quantity: 1 })),
-		rooms: (this.split ?? []).map((g, i) => ({ from: this.from, to: this.to, ...g, childAges: this.roomAges[i] }))
+		rooms: (this.split ?? []).map((g, i) => ({ from: dates?.[0] ?? this.from, to: dates?.[1] ?? this.to, ...g, childAges: this.roomAges[i] }))
 	});
 	#body = (planId: string, typeId: string, offer?: Offer) => {
 		const stay = this.#stay();
@@ -319,7 +335,7 @@ export class Booking {
 		}
 		this.busy = true;
 		try {
-			const reply = await api.post<{ plans: Record<string, Quote | null> }>(`/api/public/${this.slug}/availability`, { ...this.#stay(), paymentKind: 'hotel' });
+			const reply = await this.#availability();
 			// The reply stops at 20 plans, so the others are quoted one by one. A plan with no price is left out.
 			const rest = await Promise.all(
 				this.info.ratePlans
@@ -366,7 +382,7 @@ export class Booking {
 		const { planId, typeId, offer } = this.chosen;
 		try {
 			const made = await api.post<Made>(`/api/public/${this.slug}/bookings`, {
-				guest: { name: this.name, email: this.email, phone: this.phone, locale: this.locale },
+				guest: { name: this.name, email: this.email, phone: this.phone, locale: this.locale, requests: this.requests.trim() || undefined, arrivalTime: this.arrival || undefined },
 				paymentKind: this.current?.monthly ? 'bank_transfer' : this.kind,
 				key: this.#key,
 				policyVersion: this.info.site.policyAck ? this.info.site.policyVersion : undefined,
@@ -389,6 +405,8 @@ export class Booking {
 				return;
 			}
 			this.step = 'done';
+			// its own address, so a refresh or Back finds the booking
+			goto(`/book/${this.slug}/booking/${made.code}`, { reset: false });
 		} catch (e) {
 			if (e instanceof TypeError) {
 				this.offline = true;
@@ -418,11 +436,45 @@ export class Booking {
 	};
 	retry = () => (this.step === 'details' ? this.book() : this.search());
 
-	nextDates = () => {
-		const [from, to] = [addDays(this.from, 1), addDays(this.to, 1)];
-		this.from = from;
-		this.to = to;
+	/** The availability answer. A promo code the hotel does not know is flagged, and the rooms are shown without it. */
+	#availability = async () => {
+		const ask = () => api.post<{ plans: Record<string, Quote | null> }>(`/api/public/${this.slug}/availability`, { ...this.#stay(), paymentKind: 'hotel' });
+		try {
+			return await ask();
+		} catch (e) {
+			if (!(e instanceof ApiError) || e.code !== 'promo_invalid' || !this.promo.trim()) throw e;
+			this.promoError = true;
+			this.#noPromo = true;
+			return ask();
+		}
+	};
+
+	removePromo = () => {
+		this.promo = '';
 		return this.search();
+	};
+
+	/** Looks ahead, a day at a time, for the first dates with a free room for the same number of nights. */
+	nextDates = async () => {
+		this.busy = true;
+		this.noNextDates = false;
+		const seq = this.#seq;
+		try {
+			for (let i = 1; i <= 30; i++) {
+				const [from, to] = [addDays(this.from, i), addDays(this.to, i)];
+				const reply = await api.post<{ plans: Record<string, Quote | null> }>(`/api/public/${this.slug}/availability`, { ...this.#stay([from, to]), paymentKind: 'hotel' });
+				if (seq !== this.#seq) return;
+				if (Object.values(reply.plans).some((q) => q && !q.soldOut)) {
+					this.from = from;
+					this.to = to;
+					return this.search();
+				}
+			}
+			this.noNextDates = true;
+		} catch (e) {
+			this.error = this.#oops(e);
+		}
+		this.busy = false;
 	};
 
 	copy = async (text: string = this.made?.code ?? '') => {

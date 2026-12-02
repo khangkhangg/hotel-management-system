@@ -37,6 +37,8 @@
 		penalty: number;
 		hotel: string;
 		room: string;
+		requests?: string;
+		arrivalTime?: string;
 		email: string;
 		source: string; long?: boolean; holdEnded?: boolean;
 		address: string;
@@ -202,6 +204,8 @@
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
 			<p>{view.from} → {view.to}</p>
 			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
+			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
+			{#if view.requests}<p>{t('guest.manage.requests')}: {view.requests}</p>{/if}
 			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
 			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>

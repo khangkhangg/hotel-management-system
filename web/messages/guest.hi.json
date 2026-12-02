@@ -607,5 +607,16 @@
 	"guest.service.error.bad_request": "तारीख़, समय और लोगों की संख्या जाँचें।",
 	"guest.mystay.title": "मेरा प्रवास",
 	"guest.error.policy_changed": "होटल की नीतियाँ बदल गई हैं। पेज को फिर से लोड करें, उन्हें दोबारा पढ़ें और पुष्टि के लिए टिक करें।",
-	"guest.error.policy_ack_needed": "टिक करें कि आपने होटल की नीतियाँ पढ़ ली हैं।"
+	"guest.error.policy_ack_needed": "टिक करें कि आपने होटल की नीतियाँ पढ़ ली हैं।",
+	"guest.requests": "विशेष अनुरोध (वैकल्पिक)",
+	"guest.arrival": "अनुमानित आगमन समय (वैकल्पिक)",
+	"guest.error.name": "अपना पूरा नाम लिखें।",
+	"guest.error.email": "name@example.com जैसा ईमेल लिखें।",
+	"guest.promo.invalid": "यह कोड मान्य नहीं है।",
+	"guest.promo.remove": "कोड हटाएं",
+	"guest.done.calendar": "कैलेंडर में जोड़ें",
+	"guest.done.totalLabel": "कुल",
+	"guest.nextDates.none": "अगले 30 दिनों में कोई खाली तारीख नहीं है। दूसरा महीना आज़माएं।",
+	"guest.manage.requests": "आपके अनुरोध",
+	"guest.manage.arrival": "आगमन का समय"
 }

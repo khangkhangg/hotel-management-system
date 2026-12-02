@@ -9,12 +9,18 @@
 	let { b }: { b: Booking } = $props();
 	const narrow = below(1024); // below this width ConfirmBar carries the button
 	const monthly = $derived(b.current?.monthly);
+	// A field shows its problem once the guest has left it, in the page language instead of the browser's bubble.
+	let left = $state<Record<string, boolean>>({});
+	const leave = (e: FocusEvent) => (left[(e.target as HTMLInputElement).autocomplete] = true);
+	const emailOk = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()));
 </script>
 
-<form id="guest-form" class="stack" data-part="form" onsubmit={b.book}>
-	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} />
-	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} />
+<form id="guest-form" class="stack" data-part="form" onsubmit={b.book} novalidate onfocusout={leave}>
+	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={left.name && !b.name.trim() ? b.t('guest.error.name') : undefined} />
+	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={left.email && !emailOk ? b.t('guest.error.email') : undefined} />
 	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} />
+	<Field label={b.t('guest.arrival')} type="time" bind:value={b.arrival} />
+	<label class="notes"><span>{b.t('guest.requests')}</span><textarea rows="3" maxlength="1000" bind:value={b.requests}></textarea></label>
 	{#if b.chosen?.offer}
 		<OfferChoices offer={b.chosen.offer} persons={(b.split?.[0]?.adults ?? 1) + (b.split?.[0]?.children ?? 0)} locale={b.locale} t={b.t} bind:picked={b.dishPicks} bind:answers={b.answers} bind:consent={b.consent} />
 	{/if}
@@ -55,6 +61,7 @@
 	{/if}
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 	{#if !narrow.current}
+		{#if b.missing}<p class="muted" role="status" data-part="why">{b.missing}</p>{/if}
 		<Button type="submit" disabled={b.busy || !!b.missing || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>
 	{/if}
 </form>
@@ -81,5 +88,23 @@
 		display: inline-flex;
 		align-items: center;
 		min-block-size: var(--control-height);
+	}
+.notes {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-tight);
+		font: var(--font-label);
+		color: var(--color-text-subtle);
+	}
+	textarea {
+		box-sizing: border-box;
+		inline-size: 100%;
+		padding: var(--space-3);
+		border: var(--border-width) solid var(--color-border-input);
+		border-radius: var(--radius-control);
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: var(--font-input);
+		resize: vertical;
 	}
 </style>

@@ -100,6 +100,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		mux.HandleFunc("/api/public/{slug}/availability", public(h.availability, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings", public(h.create, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}", public(h.status, http.MethodGet))
+		mux.HandleFunc("/api/public/{slug}/bookings/{code}/calendar.ics", public(h.calendarFile, http.MethodGet))
 		h.mountManage(mux)
 		h.mountStay(mux)
 		h.mountRequests(mux)
@@ -299,6 +300,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
 		SellerName    string             `json:"sellerName"`   // the tour agency of the link, empty on the hotel's own page
 		Today         string             `json:"today"`        // the date at the hotel
+		TimeZone      string             `json:"timeZone"`     // the hotel's, so times on the page are told in it
 	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}, Services: []extras.Extra{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
@@ -311,6 +313,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			loc = time.UTC
 		}
 		out.Today = h.Clock().In(loc).Format(time.DateOnly)
+		out.TimeZone = loc.String()
 		out.SellerName = sellerName(ctx, tx, prop, r.URL.Query().Get("seller"))
 		// A booking site sells at the base price plus its percent rule, so the website is v/(100+v) under it. The smallest gap is the safe claim.
 		if err := tx.QueryRow(ctx, `select coalesce(min(round(100.0 * price_rule_value / (10000 + price_rule_value)))::int, 0) from sales_channel where property_id = $1 and kind = 'booking_site' and active and price_rule_kind = 'percent' and price_rule_value > 0`, prop).Scan(&out.DirectSaving); err != nil {
@@ -806,7 +809,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		if hold != nil {
 			out.HoldUntil = *hold
 		}
-		_, err = tx.Exec(ctx, `update reservation set status = $2, payment_kind = $3, hold_until = $4 where id = $1`, res.ID, out.Status, in.PaymentKind, hold)
+		_, err = tx.Exec(ctx, `update reservation set status = $2, payment_kind = $3, hold_until = $4, guest_requests = $5, arrival_time = $6 where id = $1`, res.ID, out.Status, in.PaymentKind, hold, strings.TrimSpace(in.Guest.Requests), in.Guest.ArrivalTime)
 		return err
 	})
 	if bookingError(w, err) {
@@ -840,9 +843,18 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 // sane refuses bookings no real guest would send: a bad email, oversized text, or a stay no hotel takes online.
+// arrivalOK accepts no time, or a time of day as HH:MM.
+func arrivalOK(s string) bool {
+	if s == "" {
+		return true
+	}
+	_, err := time.Parse("15:04", s)
+	return err == nil && len(s) == 5
+}
+
 func sane(in bookIn) bool {
 	a, err := netmail.ParseAddress(in.Guest.Email)
-	if err != nil || a.Address != in.Guest.Email || len(in.Guest.Email) > 200 || len(in.Guest.Phone) > 50 || len(in.Guest.Name) > 200 || len(in.Guest.Country) > 100 {
+	if err != nil || a.Address != in.Guest.Email || len(in.Guest.Email) > 200 || len(in.Guest.Phone) > 50 || len(in.Guest.Name) > 200 || len(in.Guest.Country) > 100 || len([]rune(in.Guest.Requests)) > 1000 || !arrivalOK(in.Guest.ArrivalTime) {
 		return false
 	}
 	if len(in.Key) > 64 || len(in.Promo) > 20 || !extrasOK(in) {
@@ -970,10 +982,12 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		Currency  string    `json:"currency"`
 		HoldUntil time.Time `json:"holdUntil,omitzero"`
 		Card      string    `json:"card"`
+		Total     int64     `json:"total"`
+		BankDetails string  `json:"bankDetails,omitempty"`
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time
-		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card)
+		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end, r.total, case when r.payment_kind = 'bank_transfer' then coalesce((select bank_details from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer'), '') else '' end from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card, &out.Total, &out.BankDetails)
 		if hold != nil {
 			out.HoldUntil = *hold
 		}
@@ -988,6 +1002,39 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// calendarFile is the stay as a one-event calendar file, for the guest to add to their own calendar. The code is the only key, as on the status page.
+func (h *handler) calendarFile(w http.ResponseWriter, r *http.Request) {
+	org, _, ok := h.resolve(w, r)
+	if !ok || h.throttled(w, r, "status", 60, time.Minute) {
+		return
+	}
+	var code, hotel, address, from, to string
+	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `select r.code, coalesce(nullif(p.display_name, ''), p.name), p.address,
+			to_char((select min(lower(stay)) from reservation_room where reservation_id = r.id), 'YYYYMMDD'),
+			to_char((select max(upper(stay)) from reservation_room where reservation_id = r.id), 'YYYYMMDD')
+			from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2 and r.status <> 'cancelled'`,
+			r.PathValue("code"), r.PathValue("slug")).Scan(&code, &hotel, &address, &from, &to)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusNotFound, "not_found", "There is no booking with that code.")
+		return
+	}
+	if err != nil {
+		httpx.InternalError(w, err)
+		return
+	}
+	esc := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\n", `\n`)
+	lines := []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hotel PMS//Booking//EN", "BEGIN:VEVENT",
+		"UID:" + code + "@hotelpms", "DTSTAMP:" + h.Clock().UTC().Format("20060102T150405Z"),
+		"DTSTART;VALUE=DATE:" + from, "DTEND;VALUE=DATE:" + to,
+		"SUMMARY:" + esc.Replace("Stay at "+hotel), "LOCATION:" + esc.Replace(address), "DESCRIPTION:" + esc.Replace("Booking code "+code),
+		"END:VEVENT", "END:VCALENDAR"}
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="stay-`+code+`.ics"`)
+	_, _ = w.Write([]byte(strings.Join(lines, "\r\n") + "\r\n"))
 }
 
 var errNotPending = errors.New("guestbooking: nothing is waiting for a transfer")

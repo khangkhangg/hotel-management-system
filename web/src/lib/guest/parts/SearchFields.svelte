@@ -22,7 +22,7 @@
 		<Field label={b.t('guest.children')} inputmode="numeric" bind:value={b.children} />
 		{#each b.ages as age, i (i)}<Field label={b.t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={() => age, (v) => b.setAge(i, v)} />{/each}
 		<Field label={b.t('guest.rooms')} inputmode="numeric" bind:value={b.rooms} />
-		{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} />{/if}
+		{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} error={b.promoError ? b.t('guest.promo.invalid') : undefined} />{#if b.promoError}<Button variant="quiet" onclick={b.removePromo}>{b.t('guest.promo.remove')}</Button>{/if}{/if}
 		<Button type="submit" disabled={b.busy || b.nights < 1}>{b.t('guest.search')}</Button>
 	</form>
 {/snippet}

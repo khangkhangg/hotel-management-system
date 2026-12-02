@@ -49,8 +49,19 @@ export type Bills = {
 };
 
 /** A day as guests read it, such as "Dec 1, 2026". */
-export const guestDay = (iso: string, locale: string): string =>
-	new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+/** One day format for every guest screen: "Thu, Dec 17", with the year only when it is not this year. */
+export const guestDay = (iso: string, locale: string): string => {
+	const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+	const year = d.getUTCFullYear() === new Date().getUTCFullYear() ? {} : { year: 'numeric' as const };
+	return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', ...year, timeZone: 'UTC' }).format(d);
+};
+
+/** A moment in the hotel's time zone, in the guest's language, with the zone named. */
+export const guestTime = (iso: string, locale: string, zone: string): string =>
+	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: zone || 'UTC' }).format(new Date(iso));
+
+/** Machine dates inside a server line ("night of 2026-12-04") read like every other day on the page. */
+export const plainDates = (text: string, locale: string): string => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => guestDay(d, locale));
 
 /** The day before an ISO day. */
 export const dayBefore = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);

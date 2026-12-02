@@ -35,7 +35,7 @@
 	{#if info}
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<meta name="robots" content={preview ? 'noindex,nofollow' : 'index,follow,max-image-preview:large'} />
+		<meta name="robots" content={preview || page.params.code ? 'noindex,nofollow' : 'index,follow,max-image-preview:large'} />
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={info.name} />
 		<meta property="og:description" content={description} />

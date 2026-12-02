@@ -32,7 +32,7 @@ export type Info = {
 	currency: string;
 	defaultLocale: string;
 	address: string;
-	today?: string;
+	today?: string; timeZone?: string;
 	legal: { name: string; taxCode: string; address: string; phone: string; email: string; vatPercent: number; vatPeriods: { from: string; to: string; percent: number }[] };
 	payments: string[];
 	roomTypes: RoomType[];

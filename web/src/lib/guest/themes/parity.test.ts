@@ -40,6 +40,18 @@ describe.each(Object.values(themes))('$name', (theme) => {
 		expect(container.querySelector('img[src$="/photos/lg1"]')).not.toBeNull();
 	});
 
+	test('the header shows the hotel logo once on the landing, details and confirmation pages', async () => {
+		const withLogo = { ...full, info: { ...full.info, site: { ...full.info.site, logo: 'lg1' } } };
+		const logos = (c: Element) => c.querySelectorAll('header img[src$="/photos/lg1"]').length;
+		expect(logos(render(theme.Home, { b: booking(withLogo) }).container)).toBe(1);
+		const b = booking(withLogo);
+		await b.select('deluxe', 'p1');
+		expect(logos(render(theme.Details, { b }).container)).toBe(1);
+		b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed' };
+		b.step = 'done';
+		expect(logos(render(theme.Done, { b }).container)).toBe(1);
+	});
+
 	test('sparse content leaves no dead button or empty frame', () => {
 		const { container } = render(theme.Home, { b: booking(sparse) });
 		expect(container.querySelector('a[href^="tel:"]')).toBeNull();
@@ -56,7 +68,7 @@ describe.each(Object.values(themes))('$name', (theme) => {
 		expect(text(container)).toContain(b.money(f.quotes.p1.total));
 		expect(text(container)).toContain(rule);
 		expect(text(container)).toContain('Includes VAT 8%:');
-		expect(labels(container).map((l) => l.split(/(?<=[a-z])(?=[A-Z])/)[0])).toEqual(['Full name', 'Email', 'Phone', 'How would you like to pay?', 'Bank transfer', 'Pay at the hotel']);
+		expect(labels(container).map((l) => l.split(/(?<=[a-z])(?=[A-Z])/)[0])).toEqual(['Full name', 'Email', 'Phone', 'Expected arrival time (optional)', 'Special requests (optional)', 'How would you like to pay?', 'Bank transfer', 'Pay at the hotel']);
 		expect(emptyImages(container)).toEqual([]);
 	});
 

@@ -48,6 +48,9 @@ type GuestInput struct {
 	Phone   string `json:"phone"`
 	Country string `json:"country"`
 	Locale  string `json:"locale"`
+	// Requests and ArrivalTime are optional notes from the public booking form.
+	Requests    string `json:"requests"`
+	ArrivalTime string `json:"arrivalTime"`
 }
 
 type RoomRequest struct {
