@@ -62,6 +62,8 @@ func Mount(factory Factory) httpx.Mount {
 		mux.HandleFunc("/api/channel/status", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.status)}))
 		mux.HandleFunc("/api/channel/log", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.log)}))
 		mux.HandleFunc("/api/channel/log/again", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.again)}))
+		mux.HandleFunc("/api/channel/ical", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(h.icalList), http.MethodPost: wrap(h.icalMake)}))
+		mux.HandleFunc("/api/ical/{token}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.icalFeed}))
 	}
 }
 

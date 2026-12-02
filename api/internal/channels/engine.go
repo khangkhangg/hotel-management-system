@@ -27,6 +27,9 @@ type Profile struct {
 	Access      string   `json:"access"`      // self_serve when an owner can connect today, partner when the vendor must approve this system first
 	Connectable bool     `json:"connectable"` // whether this system can save a connection to it now
 	Markets     []string `json:"markets"`     // where hotels use it: ALL, EU or a country code
+	Kind        string   `json:"kind"`        // ota, channel_manager, metasearch or calendar
+	Connect     string   `json:"connect"`     // api: connects now. via_manager: through a channel manager. ical: calendar link. ask: not yet
+	Commission  string   `json:"commission"`  // a typical range from vendor pages, not a quote
 }
 
 // baseProfiles are the providers this system has an adapter for, or the plain JSON connection.
@@ -60,15 +63,33 @@ func Profiles() []Profile {
 	out := []Profile{base[0], beds24Profile()}
 	out = append(out, base[1:len(base)-1]...)
 	out = append(out, partnerProfiles()...)
+	out = append(out, listings()...)
 	out = append(out, base[len(base)-1])
 	for i := range out {
 		p := &out[i]
 		for _, id := range modes[p.Mode] {
 			p.Connectable = p.Connectable || id == p.ID
 		}
-		p.Access = "partner"
+		if p.Access == "" {
+			p.Access = "partner"
+		}
 		if p.Connectable {
 			p.Access = "self_serve"
+		}
+		if p.Kind == "" {
+			p.Kind = "ota"
+			if p.Mode == "channel_manager" {
+				p.Kind = "channel_manager"
+			}
+			if p.ID == "google" {
+				p.Kind = "metasearch"
+			}
+		}
+		if p.Connect == "" {
+			p.Connect = "ask"
+			if p.Connectable {
+				p.Connect = "api"
+			}
 		}
 		p.Markets = markets[p.ID]
 	}
@@ -76,7 +97,57 @@ func Profiles() []Profile {
 }
 
 // markets says where hotels use each provider. Notes come from the vendors' own pages and from review sites.
+// listing is a booking site this system cannot connect to by itself. The steps say how a hotel reaches it today.
+func listing(id, name, kind, connect, commission string) Profile {
+	p := Profile{ID: id, Mode: "direct", Name: name, Kind: kind, Connect: connect, Commission: commission, Access: "none", Bookings: true, Fields: []string{}, Reaches: []string{}}
+	if connect == "via_manager" {
+		p.Steps = []string{"List your hotel on " + name + ".", "Ask a channel manager that serves your country to connect " + name + " to your hotel.", "Connect this system to that channel manager."}
+	} else {
+		p.Steps = []string{"This system cannot connect to " + name + " yet.", "Ask " + name + " whether it works with a channel manager, then connect through that channel manager.", "Until then, change rooms and prices in their own extranet."}
+	}
+	return p
+}
+
+// listings are the booking sites and the calendar link. Commissions are typical ranges, so check them with each vendor.
+func listings() []Profile {
+	trav := listing("traveloka", "Traveloka", "ota", "via_manager", "about 15% to 20%")
+	trav.Steps = append(trav.Steps, "A direct connection to Traveloka is planned.")
+	air := listing("airbnb", "Airbnb", "ota", "via_manager", "about 3% to 15%")
+	air.Steps = append(air.Steps, "Airbnb also reads a calendar link, which shares nights only, no rates.")
+	ical := Profile{ID: "ical", Mode: "direct", Name: "Calendar link (iCal)", Kind: "calendar", Connect: "ical", Access: "none", Fields: []string{}, Reaches: []string{},
+		Steps: []string{"Make a calendar link for each room type.", "Paste the link into the booking site's calendar import.", "The link shares sold out nights only, no rates. Bookings made there do not come back by calendar yet, so block those nights by hand."}}
+	return []Profile{trav, air, ical,
+		listing("trip_com", "Trip.com", "ota", "via_manager", "about 15% to 18%"),
+		listing("mytour", "Mytour", "ota", "ask", "about 15% to 20%"),
+		listing("ivivu", "iVIVU", "ota", "ask", "about 15% to 20%"),
+		listing("tiket", "Tiket.com", "ota", "ask", "about 10% to 15%"),
+		listing("grab", "Grab", "ota", "ask", "about 15% to 20%"),
+		listing("klook", "Klook", "ota", "ask", "about 15% to 20%"),
+		listing("makemytrip", "MakeMyTrip-Goibibo", "ota", "via_manager", "about 15% to 20%"),
+		listing("cleartrip", "Cleartrip", "ota", "via_manager", "about 15% to 20%"),
+		listing("yatra", "Yatra", "ota", "via_manager", "about 15% to 20%"),
+		listing("despegar", "Despegar-Decolar", "ota", "via_manager", "about 15% to 20%"),
+		listing("rakuten", "Rakuten Travel", "ota", "via_manager", "about 8% to 12%"),
+		listing("jalan", "Jalan", "ota", "via_manager", "about 8% to 10%"),
+		listing("yanolja", "Yanolja", "ota", "ask", "about 10% to 15%"),
+		listing("goodchoice", "Goodchoice", "ota", "ask", "about 10% to 15%"),
+		listing("fliggy", "Fliggy", "ota", "ask", "about 10% to 15%"),
+		listing("meituan", "Meituan", "ota", "ask", "about 8% to 12%"),
+		listing("tripadvisor", "Tripadvisor", "metasearch", "ask", "pay per click or about 12% to 15%"),
+		listing("trivago", "Trivago", "metasearch", "ask", "pay per click"),
+		listing("hostelworld", "Hostelworld", "ota", "ask", "about 15% to 20%"),
+		listing("hrs", "HRS", "ota", "ask", "about 12% to 15%"),
+		listing("vrbo", "Vrbo", "ota", "via_manager", "about 8% plus a payment fee"),
+	}
+}
+
 var markets = map[string][]string{
+	"traveloka": {"VN", "TH", "SG", "ID"}, "airbnb": {"ALL"}, "ical": {"ALL"}, "trip_com": {"ALL"}, "mytour": {"VN"}, "ivivu": {"VN"},
+	"tiket": {"ID"}, "grab": {"SG", "TH", "VN", "ID"}, "klook": {"ALL"}, "makemytrip": {"IN"}, "cleartrip": {"IN"}, "yatra": {"IN"},
+	"despegar": {"MX", "BR"}, "rakuten": {"JP"}, "jalan": {"JP"}, "yanolja": {"KR", "VN"}, "goodchoice": {"KR"}, "fliggy": {"CN"}, "meituan": {"CN"},
+	"tripadvisor": {"ALL"}, "trivago": {"ALL"}, "hostelworld": {"ALL"}, "hrs": {"EU"}, "vrbo": {"US", "EU", "MX"},
+	"rentalsunited": {"ALL"}, "sabeeapp": {"ALL"}, "hostaway": {"ALL"}, "guesty": {"ALL"}, "aiosell": {"IN"}, "roomraccoon": {"EU"},
+	"littlehotelier": {"ALL"}, "ratetiger": {"ALL"}, "yanoljacloud": {"KR", "VN"},
 	"channex": {"ALL"}, "beds24": {"ALL"}, "cm_generic": {"ALL"}, "booking_com": {"ALL"}, "expedia": {"ALL"}, "google": {"ALL"},
 	"agoda":      {"VN", "TH", "SG", "JP", "TW"},
 	"siteminder": {"VN", "SG", "TH", "TW", "JP", "MX", "US", "EU"},
@@ -129,6 +200,15 @@ func partnerProfiles() []Profile {
 		one("mirai", "Mirai"),
 		one("roiback", "Roiback"),
 		one("wubook", "WuBook"),
+		one("rentalsunited", "Rentals United", "Airbnb", "Booking.com", "Vrbo"),
+		one("sabeeapp", "SabeeApp", "Booking.com", "Expedia", "Trip.com"),
+		one("hostaway", "Hostaway", "Airbnb", "Booking.com", "Vrbo"),
+		one("guesty", "Guesty", "Airbnb", "Booking.com", "Vrbo"),
+		one("aiosell", "Aiosell", "MakeMyTrip", "Booking.com", "Agoda"),
+		one("roomraccoon", "RoomRaccoon", "Booking.com", "Expedia", "Airbnb"),
+		one("littlehotelier", "Little Hotelier", "Booking.com", "Expedia", "Airbnb"),
+		one("ratetiger", "RateTiger", "Booking.com", "Expedia", "Agoda"),
+		one("yanoljacloud", "Yanolja Cloud", "Booking.com", "Agoda", "Yanolja"),
 	}
 }
 
