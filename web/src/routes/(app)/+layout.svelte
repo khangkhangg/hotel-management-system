@@ -24,6 +24,8 @@
 	let { children }: { children: Snippet } = $props();
 
 	let ready = $state(false);
+	// the public demo hotel says so on every screen; the address is missing when demo mode is off
+	let demo = $state(false);
 	let loadError = $state('');
 	let counts = $state<Record<string, Count>>({});
 	// read again on each screen, so a count drops once the work is done
@@ -59,6 +61,7 @@
 			.load()
 			.then(() => {
 				collapsed = readSidebar() === 'collapsed';
+			api.get<{ demo: boolean }>('/api/demo/status').then((r) => (demo = r.demo), () => {});
 			stopConnection = connection.start(session.current!.user.id);
 				ready = true;
 			})
@@ -144,6 +147,9 @@
 		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
 		<div class="main">
 			<TopBar onsignout={requestSignOut} />
+			{#if demo}
+				<div class="banner" role="status"><span>{t('shell.demoBanner')}</span></div>
+			{/if}
 			{#if session.viewingAs}
 				<div class="banner" role="status">
 					<span>{t('viewAs.banner', { role: roleLabels[session.viewingAs] })}</span>

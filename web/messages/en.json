@@ -3364,6 +3364,7 @@
 	"shell.help": "Help and shortcuts",
 	"shell.viewAs": "View as",
 	"shell.signOut": "Sign out",
+	"shell.demoBanner": "Demo hotel: data resets every night",
 	"shell.errorTitle": "The app did not load",
 	"shell.errorHelp": "Something went wrong while loading your menu. Check your connection and try again. Your changes are kept.",
 	"access.cannotOpen": "You cannot open {screen}",
