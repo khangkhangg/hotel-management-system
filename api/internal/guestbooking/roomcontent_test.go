@@ -110,7 +110,10 @@ func TestAPhotoStoredBeforeSizesGetsItsSizeOnFirstUse(t *testing.T) {
 
 func TestLogosAndUnreadablePhotosAreServedAsTheyAre(t *testing.T) {
 	h := newHotel(t, 1)
-	raw := widePicture(t)
+	// A logo within the stored size (64 to 512 px) is served as uploaded; a bigger one is shrunk to PNG.
+	var small bytes.Buffer
+	testkit.Must(t, jpeg.Encode(&small, image.NewGray(image.Rect(0, 0, 400, 300)), nil))
+	raw := small.Bytes()
 	broken := raw[:len(raw)/2]
 	for _, c := range []struct {
 		id   string
