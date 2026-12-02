@@ -618,5 +618,12 @@
 	"guest.done.totalLabel": "Total",
 	"guest.nextDates.none": "No free dates in the next 30 days. Try a different month.",
 	"guest.manage.requests": "Your requests",
-	"guest.manage.arrival": "Arrival time"
+	"guest.manage.arrival": "Arrival time",
+	"guest.backToHotel": "Back to the hotel",
+	"guest.missing.emailBad": "Enter a valid email",
+	"manage.holdLeft": "{time} left to pay",
+	"manage.timeLeft": "{h} h {m} min",
+	"manage.minutesLeft": "{m} min",
+	"guest.notTranslated": "The hotel has not translated this text yet. It is shown in the hotel's language.",
+	"guest.loadingBooking": "Loading your booking"
 }

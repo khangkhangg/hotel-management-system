@@ -618,5 +618,12 @@
 	"guest.done.totalLabel": "Importe total",
 	"guest.nextDates.none": "No hay fechas libres en los próximos 30 días. Prueba con otro mes.",
 	"guest.manage.requests": "Tus peticiones",
-	"guest.manage.arrival": "Hora de llegada"
+	"guest.manage.arrival": "Hora de llegada",
+	"guest.backToHotel": "Volver al hotel",
+	"manage.holdLeft": "Quedan {time} para pagar",
+	"manage.timeLeft": "{h} h {m} min",
+	"manage.minutesLeft": "{m} min",
+	"guest.missing.emailBad": "Introduce un correo válido",
+	"guest.notTranslated": "El hotel aún no ha traducido este texto. Se muestra en el idioma del hotel.",
+	"guest.loadingBooking": "Cargando su reserva"
 }

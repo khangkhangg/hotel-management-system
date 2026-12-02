@@ -627,5 +627,12 @@
 	"guest.done.totalLabel": "الإجمالي",
 	"guest.nextDates.none": "لا توجد تواريخ شاغرة خلال الثلاثين يومًا القادمة. جرّب شهرًا آخر.",
 	"guest.manage.requests": "طلباتك",
-	"guest.manage.arrival": "وقت الوصول"
+	"guest.manage.arrival": "وقت الوصول",
+	"guest.backToHotel": "العودة إلى الفندق",
+	"manage.holdLeft": "متبقٍ {time} للدفع",
+	"manage.timeLeft": "{h} س {m} د",
+	"manage.minutesLeft": "{m} د",
+	"guest.missing.emailBad": "أدخل بريدًا إلكترونيًا صحيحًا",
+	"guest.notTranslated": "لم يترجم الفندق هذا النص بعد. يظهر بلغة الفندق.",
+	"guest.loadingBooking": "جارٍ تحميل حجزك"
 }

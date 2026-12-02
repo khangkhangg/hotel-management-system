@@ -618,5 +618,12 @@
 	"guest.done.totalLabel": "Tổng cộng",
 	"guest.nextDates.none": "Không có ngày trống trong 30 ngày tới. Hãy thử tháng khác.",
 	"guest.manage.requests": "Yêu cầu của bạn",
-	"guest.manage.arrival": "Giờ đến dự kiến"
+	"guest.manage.arrival": "Giờ đến dự kiến",
+	"guest.backToHotel": "Quay lại khách sạn",
+	"manage.holdLeft": "Còn {time} để thanh toán",
+	"manage.timeLeft": "{h} giờ {m} phút",
+	"manage.minutesLeft": "{m} phút",
+	"guest.missing.emailBad": "Nhập email hợp lệ",
+	"guest.notTranslated": "Khách sạn chưa dịch nội dung này. Nội dung hiển thị bằng ngôn ngữ của khách sạn.",
+	"guest.loadingBooking": "Đang tải đặt phòng của bạn"
 }

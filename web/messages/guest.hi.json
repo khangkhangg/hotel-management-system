@@ -618,5 +618,12 @@
 	"guest.done.totalLabel": "कुल",
 	"guest.nextDates.none": "अगले 30 दिनों में कोई खाली तारीख नहीं है। दूसरा महीना आज़माएं।",
 	"guest.manage.requests": "आपके अनुरोध",
-	"guest.manage.arrival": "आगमन का समय"
+	"guest.manage.arrival": "आगमन का समय",
+	"guest.backToHotel": "होटल पर वापस जाएँ",
+	"manage.holdLeft": "भुगतान के लिए {time} बचे हैं",
+	"manage.timeLeft": "{h} घंटे {m} मिनट",
+	"manage.minutesLeft": "{m} मिनट",
+	"guest.missing.emailBad": "सही ईमेल दर्ज करें",
+	"guest.notTranslated": "होटल ने यह पाठ अभी अनुवादित नहीं किया है। यह होटल की भाषा में दिखाया गया है।",
+	"guest.loadingBooking": "आपकी बुकिंग लोड हो रही है"
 }

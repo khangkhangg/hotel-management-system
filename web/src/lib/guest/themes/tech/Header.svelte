@@ -26,7 +26,7 @@
 			<a class="jump" href="#arrive">{b.t('guest.arrive')}</a>
 		{/if}
 		<details class="menu">
-			<summary aria-label={b.t('guest.menu')}><Icon name="list" /></summary>
+			<summary><Icon name="list" />&nbsp;{b.t('guest.menu')}</summary>
 			<div>
 				{#if home}
 					<a href="#rooms">{b.t('guest.rooms')}</a>
@@ -81,7 +81,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		inline-size: var(--control-height);
+		min-inline-size: var(--control-height);
+		padding-inline: 12px;
 		block-size: var(--control-height);
 		border-radius: 12px;
 		background: var(--palette-surface-muted);

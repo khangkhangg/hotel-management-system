@@ -26,6 +26,12 @@ describe('direction', () => {
 });
 
 describe('translate', () => {
+	it('writes numbers with the digits of the language', () => {
+		expect(translate('bn', 'manage.minutesLeft', { m: 12 })).toContain('১২');
+		expect(translate('ar', 'manage.minutesLeft', { m: 12 })).toContain(new Intl.NumberFormat('ar').format(12));
+		expect(translate('en', 'manage.minutesLeft', { m: 12 })).toBe('12 min');
+	});
+
 	it('fills placeholders and falls back to English, then to the key', () => {
 		expect(translate('en', 'guest.nights', { count: 2 })).toBe('2 nights');
 		expect(translate('en', 'guest.nights', { count: 1 })).toBe('1 night');

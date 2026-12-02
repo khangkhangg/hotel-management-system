@@ -11,6 +11,7 @@ import { picksOf, type Offer } from './offers.ts';
 import { policyItems } from './policies.ts';
 import { keepStay, keptStay, splitGuests } from './stay.ts';
 import type { Info, Made, Quote } from './types.ts';
+import { stayFromUrl } from './urlStay.ts';
 
 const saved = (): string | undefined => {
 	try {
@@ -38,7 +39,11 @@ export class Booking {
 		this.preview = opts.preview;
 		// Set here, not on arrival, so the server draws the same dates as the browser and nothing jumps.
 		const today = info().today;
-		if (today) [this.#from, this.#to] = [addDays(today, 1), addDays(today, 2)];
+		if (today) {
+			const asked = stayFromUrl(page.url.searchParams, today); // a shared link (?checkin=&checkout=&guests=) wins over the default
+			[this.#from, this.#to] = [asked?.from ?? addDays(today, 1), asked?.to ?? addDays(today, 2)];
+			if (asked?.adults) this.#adults = String(asked.adults);
+		}
 	}
 
 	arrived = $state(false); // the first search has started
@@ -216,6 +221,8 @@ export class Booking {
 		return [this.locale, this.info.defaultLocale, 'en', ...Object.keys(x)].find((l) => x[l]?.[field]) ?? '';
 	};
 	siteText = (field: string): string => this.info.site.texts[this.siteLocale(field)]?.[field] ?? '';
+	/** An owner text that exists but only in another language than the guest's, with no machine translation. */
+	untranslated = (field: string): boolean => !!this.siteText(field) && this.siteLocale(field) !== this.locale && !this.machine(field);
 	/** The hotel's policy texts that have words, in reading order. 'policies' is the old free text, shown as Other. */
 	policyItems = $derived(policyItems(this.info.site.texts, this.locale, this.info.defaultLocale));
 

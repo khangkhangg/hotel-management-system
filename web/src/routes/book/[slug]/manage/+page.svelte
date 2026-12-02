@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
-	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
+	import { pickLocale } from '#lib/guest/locale.ts';
+	import { createBooking } from '#lib/guest/booking.svelte.ts';
+	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
+	import { guestDay } from '#lib/guest/monthly.ts';
+	import { timeLeft } from '#lib/guest/countdown.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import Bills from '#lib/guest/Bills.svelte';
@@ -54,8 +57,12 @@
 			return undefined;
 		}
 	})();
-	const locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: 'en' });
-	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
+	let { data } = $props();
+	const b = createBooking(() => data.info, slug ?? '',{ preview: true });
+	b.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: data.info.defaultLocale ?? 'en' });
+	const locale = $derived(b.locale);
+	const t = b.t;
+	let now = $state(Date.now());
 
 	let view = $state<View | null>(null);
 	let bills = $state<LongBills | null>(null);
@@ -94,14 +101,19 @@
 				else invalid = true;
 			});
 
+	$effect(() => {
+		document.documentElement.lang = b.locale;
+		document.documentElement.dir = b.dir;
+	});
+
 	onMount(() => {
-		document.documentElement.lang = locale;
-		document.documentElement.dir = direction(locale);
+		const tick = setInterval(() => (now = Date.now()), 30_000);
 		api
 			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras; services: Service[] }>(`/api/public/${slug}`)
 			.then((i) => { legal = i.legal;
 				services = i.services ?? []; extras = i.extras; })
 			.catch(() => undefined);
+		return () => clearInterval(tick);
 	});
 	$effect(() => {
 		if (token) {
@@ -165,9 +177,10 @@
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 
-<a class="skip" href="#main">{t('guest.skip')}</a>
+<ManageShell {b}>
 <main id="main" class="page">
-	<h1>{t('guest.manage')}</h1>
+	<p><Button variant="quiet" icon="left" href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
+	<h2 class="title">{t('guest.manage')}</h2>
 	{#if offline}
 		<StatusChip tone="offline" text={t('guest.offline')}>
 			<Button
@@ -196,13 +209,16 @@
 	{:else if invalid}
 		<StatusChip tone="error" text={t('manage.invalid')} />
 		<Button href={`/book/${slug}/manage`}>{t('manage.newLink')}</Button>
+	{:else if !view}
+		<!-- Holds the booking's place while it loads, so the page does not flash empty. -->
+		<div class="card loading" role="status" aria-busy="true"><span class="visually-hidden">{t('guest.loadingBooking')}</span></div>
 	{:else if view}
 		{#if view.arrival}<ArrivalCard arrival={view.arrival} {t} />{/if}
 		<section class="card stack">
 			<h2>{view.hotel}</h2>
 			<p class="muted">{view.address}</p>
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
-			<p>{view.from} → {view.to}</p>
+			<p><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi></p>
 			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
 			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
 			{#if view.requests}<p>{t('guest.manage.requests')}: {view.requests}</p>{/if}
@@ -215,7 +231,8 @@
 				<div><Button variant="secondary" href={`/book/${slug}`}>{t('monthly.bookAgain')}</Button></div>
 			{/if}
 			{#if bills}<Bills token={token!} {locale} {t} data={bills} onchange={load} />{/if}
-			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
+			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>
+				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
 				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
 				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
@@ -272,26 +289,15 @@
 		{/if}
 	{/if}
 </main>
-<GuestFooter {legal} {slug} {t} />
+</ManageShell>
 
 <style>
-	h1,
 	h2 {
 		margin: 0;
 		font: var(--font-heading);
 	}
 	p {
 		margin: 0;
-	}
-	.skip {
-		position: absolute;
-		inset-inline-start: var(--space-2);
-		inset-block-start: -100px;
-		padding: var(--space-2) var(--space-4);
-		background: var(--color-surface);
-	}
-	.skip:focus {
-		inset-block-start: var(--space-2);
 	}
 	.page {
 		max-inline-size: var(--page-width);
@@ -301,6 +307,10 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		font: var(--font-body);
+	}
+	.loading {
+		min-block-size: 50vh;
+		background: var(--color-surface-muted);
 	}
 	.stack {
 		display: flex;

@@ -57,14 +57,15 @@
 </script>
 
 <div class="calendar" data-part="calendar" bind:this={root}>
-	<div class="turn">
-		<Button variant="quiet" icon={b.dir === 'rtl' ? 'right' : 'left'} iconOnly disabled={first <= monthOf(today)} onclick={() => turn(-1)}>{b.t('guest.month.previous')}</Button>
-		<Button variant="quiet" icon={b.dir === 'rtl' ? 'left' : 'right'} iconOnly onclick={() => turn(1)}>{b.t('guest.month.next')}</Button>
-	</div>
 	<div class="months">
-		{#each shown as month (month)}
+		{#each shown as month, i (month)}
 			<div class="month" role="group" aria-label={format(`${month}-01`, { month: 'long', year: 'numeric' })}>
-				<p class="name">{format(`${month}-01`, { month: 'long', year: 'numeric' })}</p>
+				<!-- The heading sits between the arrows, so it is centred over the grid and nothing overlaps it. -->
+				<div class="head">
+					{#if i === 0}<Button variant="quiet" icon={b.dir === 'rtl' ? 'right' : 'left'} iconOnly disabled={first <= monthOf(today)} onclick={() => turn(-1)}>{b.t('guest.month.previous')}</Button>{:else}<span class="slot"></span>{/if}
+					<p class="name">{format(`${month}-01`, { month: 'long', year: 'numeric' })}</p>
+					{#if i === shown.length - 1}<Button variant="quiet" icon={b.dir === 'rtl' ? 'left' : 'right'} iconOnly onclick={() => turn(1)}>{b.t('guest.month.next')}</Button>{:else}<span class="slot"></span>{/if}
+				</div>
 				<div class="grid" aria-hidden="true">{#each weekdays as w (w)}<span>{w}</span>{/each}</div>
 				<!-- The days are buttons, so the grid only moves the focus among them. -->
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -88,9 +89,20 @@
 </div>
 
 <style>
-	.turn {
-		display: flex;
-		justify-content: space-between;
+	.head {
+		display: grid;
+		grid-template-columns: var(--control-height) 1fr var(--control-height);
+		align-items: center;
+	}
+	/* The arrows take the theme's text colour with no box of their own. */
+	.head :global(.button.quiet),
+	.head :global(.button.quiet:disabled) {
+		background: transparent;
+		border-color: transparent;
+		color: var(--color-text);
+	}
+	.head :global(.button.quiet:disabled) {
+		color: var(--color-disabled-text);
 	}
 	.months {
 		display: flex;
@@ -103,6 +115,7 @@
 	.name {
 		margin: 0;
 		text-align: center;
+		color: var(--color-text);
 		font: var(--font-body-strong);
 	}
 	.grid {

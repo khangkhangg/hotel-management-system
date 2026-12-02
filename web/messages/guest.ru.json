@@ -623,5 +623,12 @@
 	"guest.done.totalLabel": "Итого",
 	"guest.nextDates.none": "В ближайшие 30 дней свободных дат нет. Попробуйте другой месяц.",
 	"guest.manage.requests": "Ваши пожелания",
-	"guest.manage.arrival": "Время прибытия"
+	"guest.manage.arrival": "Время прибытия",
+	"guest.backToHotel": "Назад к отелю",
+	"manage.holdLeft": "Осталось {time} на оплату",
+	"manage.timeLeft": "{h} ч {m} мин",
+	"manage.minutesLeft": "{m} мин",
+	"guest.missing.emailBad": "Введите корректный email",
+	"guest.notTranslated": "Отель ещё не перевёл этот текст. Он показан на языке отеля.",
+	"guest.loadingBooking": "Загрузка вашего бронирования"
 }

@@ -2,6 +2,7 @@
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import { cancellationTerms } from '#lib/guest/cancellation.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import { roomsSeen } from '#lib/guest/roomsSeen.ts';
 	import Gallery from '#lib/guest/parts/about/Gallery.svelte';
 	import Policies from '#lib/guest/parts/about/Policies.svelte';
 	import Logo from '#lib/guest/parts/Logo.svelte';
@@ -13,6 +14,11 @@
 	import StayForm from './StayForm.svelte';
 
 	let { b }: { b: Booking } = $props();
+	let roomsOn = $state(false);
+	$effect(() => {
+		void b.cards.length; // the list appears once rooms arrive
+		return roomsSeen((v) => (roomsOn = v));
+	});
 
 	const photos = $derived(b.info.site.photos);
 	const cover = $derived(photos.find((p) => p.cover) ?? photos[0]);
@@ -131,7 +137,7 @@
 	<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
 </section>
 
-<nav class="dock" aria-label={b.t('guest.menu')}>
+<nav class="dock" class:away={roomsOn} aria-label={b.t('guest.menu')}>
 	{#if phone}<span class="call"><Button variant="secondary" block href={tel}>{b.t('guest.call')}</Button></span>{/if}
 	<span class="reserve">
 		<Button block href="#rooms">{Number.isFinite(from) ? b.t('guest.reserveFrom', { amount: b.money(from) }) : b.t('guest.seeRooms')}</Button>
@@ -346,6 +352,9 @@
 	.end :global(footer a),
 	.end :global(footer p) {
 		color: var(--palette-surface);
+	}
+	.dock.away {
+		display: none;
 	}
 	.dock {
 		position: sticky;

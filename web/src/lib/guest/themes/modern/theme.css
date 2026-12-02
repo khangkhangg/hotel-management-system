@@ -208,7 +208,6 @@
 }
 :root[data-theme='modern'] [data-part='calendar'] .name {
 	font: 600 24px / 30px var(--modern-serif);
-	text-align: start;
 	padding-block: 8px;
 }
 :root[data-theme='modern'] [data-part='stepper'] {

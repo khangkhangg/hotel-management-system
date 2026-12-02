@@ -618,5 +618,12 @@
 	"guest.done.totalLabel": "总计",
 	"guest.nextDates.none": "未来 30 天内没有空房日期。请试试其他月份。",
 	"guest.manage.requests": "您的要求",
-	"guest.manage.arrival": "预计到达时间"
+	"guest.manage.arrival": "预计到达时间",
+	"guest.backToHotel": "返回酒店",
+	"manage.holdLeft": "还剩 {time} 付款",
+	"manage.timeLeft": "{h} 小时 {m} 分钟",
+	"manage.minutesLeft": "{m} 分钟",
+	"guest.missing.emailBad": "请输入有效的邮箱",
+	"guest.notTranslated": "酒店尚未翻译此内容，以酒店使用的语言显示。",
+	"guest.loadingBooking": "正在加载您的预订"
 }

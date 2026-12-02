@@ -94,4 +94,8 @@
 		margin-inline-start: auto;
 		text-align: end;
 	}
+	/* "with taxes" stays on the price's line. */
+	.buy > p:has(> strong) {
+		white-space: nowrap;
+	}
 </style>

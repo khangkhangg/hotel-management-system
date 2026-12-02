@@ -48,7 +48,7 @@
 {#snippet links()}
 	{#if narrow.current}
 		<details class="menu">
-			<summary><Icon name="list" /><span class="hidden">{b.t('guest.menu')}</span></summary>
+			<summary><Icon name="list" />&nbsp;{b.t('guest.menu')}</summary>
 			<nav aria-label={b.t('guest.menu')}>
 				{@render anchors()}
 				<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>

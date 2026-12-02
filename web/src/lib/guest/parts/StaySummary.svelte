@@ -20,6 +20,20 @@
 
 {#if q}
 	<aside class="card" data-part="summary" aria-label={b.t('guest.yourStay')}>
+		{#if narrow.current && !q.monthly}
+			<!-- On a phone the form comes first: the stay shrinks to one line the guest can open. -->
+			<details data-part="fold">
+				<summary><strong>{b.typeName}</strong> · <bdi>{guestDay(b.from, b.locale)} → {guestDay(b.to, b.locale)}</bdi> · <bdi>{b.money(q.total)}</bdi></summary>
+				{@render body()}
+			</details>
+		{:else}
+			{@render body()}
+		{/if}
+	</aside>
+{/if}
+
+{#snippet body()}
+	{#if q}
 		<h2>{b.t('guest.yourStay')}</h2>
 		<p>{b.nRooms > 1 ? `${b.nRooms} × ` : ''}{b.typeName}</p>
 		<p><bdi>{guestDay(b.from, b.locale)}</bdi> → <bdi>{guestDay(b.to, b.locale)}</bdi> · {b.t('guest.nights', { count: b.nights })}</p>
@@ -38,5 +52,5 @@
 		{/if}
 		{#if b.info.checkIn}<p class="muted">{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
 		{#if b.info.legal.phone}<p class="muted"><bdi>{b.info.legal.phone}</bdi></p>{/if}
-	</aside>
-{/if}
+	{/if}
+{/snippet}
