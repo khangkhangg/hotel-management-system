@@ -607,5 +607,9 @@
 	"guest.service.error.bad_request": "Confira a data, a hora e o número de pessoas.",
 	"guest.mystay.title": "Minha estadia",
 	"guest.error.policy_changed": "As políticas do hotel mudaram. Recarregue a página, leia-as de novo e marque a caixa para confirmar.",
-	"guest.error.policy_ack_needed": "Marque a caixa para indicar que leu as políticas do hotel."
+	"guest.error.policy_ack_needed": "Marque a caixa para indicar que leu as políticas do hotel.",
+	"guest.backToHotel": "Voltar ao hotel",
+	"manage.holdLeft": "Faltam {time} para pagar",
+	"manage.timeLeft": "{h} h {m} min",
+	"manage.minutesLeft": "{m} min"
 }

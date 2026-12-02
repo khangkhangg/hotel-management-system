@@ -58,5 +58,7 @@ export function translate(code: string, key: string, params: Record<string, stri
 	}
 	text ??= lookup(key);
 	if (text === undefined) return key;
-	return text.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? String(params[name]) : whole));
+	// Numbers follow the language's own digits (Arabic-Indic in Arabic, Bengali in Bengali); money and dates arrive as ready text.
+	const word = (v: string | number) => (typeof v === 'number' ? new Intl.NumberFormat(code).format(v) : v);
+	return text.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? word(params[name]) : whole));
 }

@@ -607,5 +607,9 @@
 	"guest.service.error.bad_request": "تاریخ، وقت اور افراد کی تعداد دیکھیں۔",
 	"guest.mystay.title": "میرا قیام",
 	"guest.error.policy_changed": "ہوٹل کی پالیسیاں بدل گئی ہیں۔ صفحہ دوبارہ لوڈ کریں، انہیں پھر پڑھیں اور تصدیق کے لیے نشان لگائیں۔",
-	"guest.error.policy_ack_needed": "نشان لگائیں کہ آپ نے ہوٹل کی پالیسیاں پڑھ لی ہیں۔"
+	"guest.error.policy_ack_needed": "نشان لگائیں کہ آپ نے ہوٹل کی پالیسیاں پڑھ لی ہیں۔",
+	"guest.backToHotel": "ہوٹل پر واپس جائیں",
+	"manage.holdLeft": "ادائیگی کے لیے {time} باقی",
+	"manage.timeLeft": "{h} گھنٹے {m} منٹ",
+	"manage.minutesLeft": "{m} منٹ"
 }

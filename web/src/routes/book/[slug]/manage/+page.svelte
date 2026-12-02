@@ -4,7 +4,11 @@
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
-	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
+	import { pickLocale } from '#lib/guest/locale.ts';
+	import { createBooking } from '#lib/guest/booking.svelte.ts';
+	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
+	import { guestDay } from '#lib/guest/monthly.ts';
+	import { timeLeft } from '#lib/guest/countdown.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import Bills from '#lib/guest/Bills.svelte';
@@ -52,8 +56,12 @@
 			return undefined;
 		}
 	})();
-	const locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: 'en' });
-	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
+	let { data } = $props();
+	const b = createBooking(() => data.info, slug, { preview: true });
+	b.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: data.info.defaultLocale });
+	const locale = $derived(b.locale);
+	const t = b.t;
+	let now = $state(Date.now());
 
 	let view = $state<View | null>(null);
 	let bills = $state<LongBills | null>(null);
@@ -92,14 +100,19 @@
 				else invalid = true;
 			});
 
+	$effect(() => {
+		document.documentElement.lang = b.locale;
+		document.documentElement.dir = b.dir;
+	});
+
 	onMount(() => {
-		document.documentElement.lang = locale;
-		document.documentElement.dir = direction(locale);
+		const tick = setInterval(() => (now = Date.now()), 30_000);
 		api
 			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras; services: Service[] }>(`/api/public/${slug}`)
 			.then((i) => { legal = i.legal;
 				services = i.services ?? []; extras = i.extras; })
 			.catch(() => undefined);
+		return () => clearInterval(tick);
 	});
 	$effect(() => {
 		if (token) {
@@ -164,8 +177,10 @@
 </svelte:head>
 
 <a class="skip" href="#main">{t('guest.skip')}</a>
+<GuestHeader {b} noManage />
 <main id="main" class="page">
-	<h1>{t('guest.manage')}</h1>
+	<p><Button variant="quiet" icon="left" href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
+	<h2 class="title">{t('guest.manage')}</h2>
 	{#if offline}
 		<StatusChip tone="offline" text={t('guest.offline')}>
 			<Button
@@ -200,7 +215,7 @@
 			<h2>{view.hotel}</h2>
 			<p class="muted">{view.address}</p>
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
-			<p>{view.from} → {view.to}</p>
+			<p><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi></p>
 			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
 			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
 			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
@@ -211,7 +226,8 @@
 				<div><Button variant="secondary" href={`/book/${slug}`}>{t('monthly.bookAgain')}</Button></div>
 			{/if}
 			{#if bills}<Bills token={token!} {locale} {t} data={bills} onchange={load} />{/if}
-			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>{/if}
+			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>
+				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
 				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
 				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}

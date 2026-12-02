@@ -612,5 +612,9 @@
 	"guest.service.error.bad_request": "Проверьте дату, время и количество человек.",
 	"guest.mystay.title": "Моё проживание",
 	"guest.error.policy_changed": "Правила отеля изменились. Обновите страницу, прочитайте их ещё раз и отметьте галочку.",
-	"guest.error.policy_ack_needed": "Отметьте, что вы прочитали правила отеля."
+	"guest.error.policy_ack_needed": "Отметьте, что вы прочитали правила отеля.",
+	"guest.backToHotel": "Назад к отелю",
+	"manage.holdLeft": "Осталось {time} на оплату",
+	"manage.timeLeft": "{h} ч {m} мин",
+	"manage.minutesLeft": "{m} мин"
 }

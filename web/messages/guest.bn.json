@@ -607,5 +607,9 @@
 	"guest.service.error.bad_request": "তারিখ, সময় ও মানুষের সংখ্যা দেখে নিন।",
 	"guest.mystay.title": "আমার থাকা",
 	"guest.error.policy_changed": "হোটেলের নীতি বদলেছে। পাতাটি আবার লোড করুন, নীতিগুলো আবার পড়ুন এবং নিশ্চিত করতে টিক দিন।",
-	"guest.error.policy_ack_needed": "আপনি হোটেলের নীতি পড়েছেন, তা বোঝাতে টিক দিন।"
+	"guest.error.policy_ack_needed": "আপনি হোটেলের নীতি পড়েছেন, তা বোঝাতে টিক দিন।",
+	"guest.backToHotel": "হোটেলে ফিরে যান",
+	"manage.holdLeft": "পরিশোধের জন্য {time} বাকি",
+	"manage.timeLeft": "{h} ঘণ্টা {m} মিনিট",
+	"manage.minutesLeft": "{m} মিনিট"
 }

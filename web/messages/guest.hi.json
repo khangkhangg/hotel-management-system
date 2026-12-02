@@ -607,5 +607,9 @@
 	"guest.service.error.bad_request": "तारीख़, समय और लोगों की संख्या जाँचें।",
 	"guest.mystay.title": "मेरा प्रवास",
 	"guest.error.policy_changed": "होटल की नीतियाँ बदल गई हैं। पेज को फिर से लोड करें, उन्हें दोबारा पढ़ें और पुष्टि के लिए टिक करें।",
-	"guest.error.policy_ack_needed": "टिक करें कि आपने होटल की नीतियाँ पढ़ ली हैं।"
+	"guest.error.policy_ack_needed": "टिक करें कि आपने होटल की नीतियाँ पढ़ ली हैं।",
+	"guest.backToHotel": "होटल पर वापस जाएँ",
+	"manage.holdLeft": "भुगतान के लिए {time} बचे हैं",
+	"manage.timeLeft": "{h} घंटे {m} मिनट",
+	"manage.minutesLeft": "{m} मिनट"
 }

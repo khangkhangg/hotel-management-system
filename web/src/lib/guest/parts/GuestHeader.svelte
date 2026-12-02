@@ -5,7 +5,7 @@
 	import { offered } from '../locale.ts';
 	import Logo from './Logo.svelte';
 
-	let { b, brand, links, actions }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet } = $props();
+	let { b, brand, links, actions, noManage = false }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet; noManage?: boolean } = $props();
 </script>
 
 <header data-part="header">
@@ -19,7 +19,7 @@
 		{#if actions}
 			{@render actions()}
 		{:else}
-			<Button variant="quiet" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
+			{#if !noManage}<Button variant="quiet" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>{/if}
 			{#if offered().length > 1}
 				<label>
 					<span class="visually-hidden">{b.t('guest.language')}</span>

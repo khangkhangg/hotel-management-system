@@ -616,5 +616,9 @@
 	"guest.service.error.bad_request": "تحقق من التاريخ والوقت وعدد الأشخاص.",
 	"guest.mystay.title": "إقامتي",
 	"guest.error.policy_changed": "تغيّرت سياسات الفندق. أعد تحميل الصفحة واقرأها مجددًا ثم ضع علامة للتأكيد.",
-	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق."
+	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق.",
+	"guest.backToHotel": "العودة إلى الفندق",
+	"manage.holdLeft": "متبقٍ {time} للدفع",
+	"manage.timeLeft": "{h} س {m} د",
+	"manage.minutesLeft": "{m} د"
 }
