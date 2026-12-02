@@ -33,6 +33,7 @@ import (
 	"hotelpms/api/internal/notify"
 	"hotelpms/api/internal/password"
 	"hotelpms/api/internal/payments"
+	"hotelpms/api/internal/platform"
 	"hotelpms/api/internal/pricingengine"
 	"hotelpms/api/internal/session"
 	"hotelpms/api/internal/translate"
@@ -126,7 +127,12 @@ func main() {
 		google = app.GoogleFor(cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.BaseURL)
 	}
 	deps := httpx.Deps{Pool: pool, Mail: sender, Now: time.Now, CookieSecure: cfg.CookieSecure, BaseURL: cfg.BaseURL,
-		Demo: cfg.DemoMode, Guard: demoGuard, TrustedProxies: cfg.TrustedProxies, Passwords: password.NewRangeChecker(&http.Client{Timeout: 5 * time.Second})}
+		SuperAdminEmails: cfg.SuperAdminEmails, Demo: cfg.DemoMode, Guard: demoGuard, TrustedProxies: cfg.TrustedProxies, Passwords: password.NewRangeChecker(&http.Client{Timeout: 5 * time.Second})}
+
+	platform.SetSweepers(map[string]time.Duration{"notify": 30 * time.Second, "alerts": time.Minute, "workitems": time.Minute, "automation": time.Minute,
+		"longstay bills": time.Hour, "guest bookings": time.Minute, "guest care": 15 * time.Minute, "pricing engine": time.Hour,
+		"long stay stayovers": time.Hour, "channels": 15 * time.Minute, "meals": time.Minute, "activity nightly": 24 * time.Hour,
+		"session purge": time.Hour}, time.Now())
 
 	go notify.RunSweeper(ctx, pool, sender, 30*time.Second)
 	go alerts.RunSweeper(ctx, pool, time.Minute)

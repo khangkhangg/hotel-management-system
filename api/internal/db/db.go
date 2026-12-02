@@ -40,6 +40,23 @@ func WithUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, fn func
 	return run(ctx, pool, nil, &userID, nil, fn)
 }
 
+// WithPlatform runs fn as a platform administrator: the platform's row-level policies let it
+// see and change organizations, properties and memberships across all of them. orgID names the
+// organization the work is about, so the activity trail can record it; uuid.Nil names none.
+// Only the platform package calls this, after it has checked the person is allowed.
+func WithPlatform(ctx context.Context, pool *pgxpool.Pool, userID, orgID uuid.UUID, fn func(pgx.Tx) error) error {
+	var org *uuid.UUID
+	if orgID != uuid.Nil {
+		org = &orgID
+	}
+	return run(ctx, pool, org, &userID, nil, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `select set_config('app.platform_admin', 'on', true)`); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
 // WithOrgUser is WithOrg plus the person's cross-organization read access.
 func WithOrgUser(ctx context.Context, pool *pgxpool.Pool, orgID, userID uuid.UUID, fn func(pgx.Tx) error) error {
 	return run(ctx, pool, &orgID, &userID, nil, fn)

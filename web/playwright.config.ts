@@ -30,7 +30,7 @@ export default defineConfig({
 			timeout: 180_000,
 			reuseExistingServer: reuse,
 			// A key for the channel journey: the setting exists, the booking site it is sent to does not (a .invalid address).
-			env: { E2E_CHANNEL_KEY: 'e2e-not-a-real-key' }
+			env: { E2E_CHANNEL_KEY: 'e2e-not-a-real-key', SUPERADMIN_EMAILS: 'nobody@hotel.com' }
 		},
 		{
 			command: `npm run dev -- --host 127.0.0.1 --port ${web} --strictPort`,

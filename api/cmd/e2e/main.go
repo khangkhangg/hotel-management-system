@@ -96,7 +96,7 @@ func main() {
 		log.Fatal(err)
 	}
 	defer hub.Close()
-	deps := httpx.Deps{Pool: pool, Mail: sender, Now: time.Now, BaseURL: baseURL}
+	deps := httpx.Deps{Pool: pool, Mail: sender, Now: time.Now, BaseURL: baseURL, SuperAdminEmails: strings.Split(os.Getenv("SUPERADMIN_EMAILS"), ",")}
 
 	go guestbooking.RunSweeper(ctx, pool, 2*time.Second)
 	go automation.RunSweeper(ctx, pool, 2*time.Second)
