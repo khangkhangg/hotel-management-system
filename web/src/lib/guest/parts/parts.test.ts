@@ -7,6 +7,8 @@ import { full, type Fixture } from '../themes/fixtures.ts';
 import Calendar from './Calendar.svelte';
 import ConfirmBar from './ConfirmBar.svelte';
 import RateList from './RateList.svelte';
+import StaySummary from './StaySummary.svelte';
+import Confirmation from './Confirmation.svelte';
 import StatusChip from './StatusChip.svelte';
 import Stepper from './Stepper.svelte';
 
@@ -90,4 +92,22 @@ test('errors, offline and hold warnings are filled StatusChips with an icon and 
 		expect(chip.getAttribute('role')).toBe(tone === 'offline' ? 'status' : 'alert');
 		unmount();
 	}
+});
+
+test('RateList names the VAT inside each rate', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	const { container } = render(RateList, { b, card: b.cards[0] });
+	expect(within(container.querySelector<HTMLElement>('[data-part="rate"]')!).getByText(/^Includes VAT 8%: \$/)).toBeInTheDocument();
+});
+
+test('StaySummary and Confirmation read the stay dates as guests do, never as ISO', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	b.chosen = { typeId: 'deluxe', planId: 'p1' };
+	const summary = render(StaySummary, { b }).container;
+	expect(summary.textContent).toContain('Dec 2, 2026');
+	expect(summary.textContent).not.toContain('2026-12-02');
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed' };
+	const done = render(Confirmation, { b }).container;
+	expect(done.textContent).toContain('Dec 3, 2026');
+	expect(done.textContent).not.toMatch(/2026-12-0\d/);
 });
