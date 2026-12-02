@@ -108,7 +108,8 @@
 		padding: 20px;
 	}
 	.go :global(.button) {
-		font-size: 20px;
+		font-size: 28px;
+		font-weight: 900;
 	}
 	summary {
 		padding-inline: var(--simple-pad);

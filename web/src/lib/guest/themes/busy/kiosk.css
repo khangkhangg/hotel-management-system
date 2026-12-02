@@ -1,0 +1,9 @@
+/* Busy on the check-in tablet: lagoon blue, Spectral headings, arched panels and a clear bar of steps. */
+:root[data-theme='busy'] [data-part='kiosk'] { background: var(--palette-page); }
+:root[data-theme='busy'] [data-part='kiosk'] [data-part='header'] { background: var(--palette-surface); border-block-end: 1px solid var(--palette-border-strong); }
+:root[data-theme='busy'] [data-part='kiosk'] [data-part='mark'] { border-radius: 50%; background: var(--busy-lagoon); color: var(--palette-text-inverse); border: 0; }
+:root[data-theme='busy'] [data-part='kiosk'] h1, :root[data-theme='busy'] [data-part='kiosk'] [data-part='idle'] h2 { font: 300 40px/48px var(--busy-serif); }
+:root[data-theme='busy'] [data-part='kiosk'] [data-part='steps'] li { border-block-start-color: var(--palette-border); }
+:root[data-theme='busy'] [data-part='kiosk'] [data-part='steps'] li[aria-current='step'] { border-color: var(--busy-lagoon); }
+:root[data-theme='busy'] [data-part='kiosk'] main > section { background: var(--palette-surface); border-radius: 40px 40px 4px 4px; padding: var(--space-6); border: 1px solid var(--palette-border); }
+:root[data-theme='busy'] [data-part='kiosk'] [data-part='languages'] button[aria-pressed='true'] { background: var(--busy-lagoon); color: var(--palette-text-inverse); border-color: var(--busy-lagoon); }

@@ -70,3 +70,7 @@ test('a room with no photo gets a water arch with its name, and no cover leaves 
 	expect(container.querySelector('[data-part="room"] .arch')!.textContent).toContain('Deluxe');
 	expect(container.querySelector('img')).toBeNull();
 });
+
+test('a two word headline stays on one line, so the stagger leaves no gap', () => {
+	expect(headline(tagline('Main hotel')).querySelectorAll('span')).toHaveLength(1);
+});

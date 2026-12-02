@@ -1,6 +1,7 @@
 /** The words in at most 3 lines, with the longest line as short as it can be. */
 export function threeLines(text: string): string[] {
 	const words = text.split(/\s+/).filter(Boolean);
+	if (words.length <= 2) return [words.join(' ')]; // two lines would leave a wide gap at the indent
 	if (words.length <= 3) return words;
 	let best: string[] = [];
 	let score = Infinity;

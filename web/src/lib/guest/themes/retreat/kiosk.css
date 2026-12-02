@@ -1,0 +1,11 @@
+/* Retreat on the check-in tablet: moss and water, soft pill shapes, an unhurried serif. */
+:root[data-theme='retreat'] [data-part='kiosk'] { background: var(--palette-page); }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='header'] { background: transparent; border: 0; }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='mark'] { border-radius: 999px; border-color: var(--palette-ink); }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='brand'], :root[data-theme='retreat'] [data-part='kiosk'] h1, :root[data-theme='retreat'] [data-part='kiosk'] [data-part='idle'] h2 { font-family: var(--retreat-display); font-weight: 600; }
+:root[data-theme='retreat'] [data-part='kiosk'] h1 { font-size: 44px; line-height: 52px; }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='steps'] li { border-radius: 999px; border: 1px solid var(--palette-border); padding: var(--space-2) var(--space-4); text-align: center; }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='steps'] li[aria-current='step'] { background: var(--retreat-water); border-color: var(--palette-ink); }
+:root[data-theme='retreat'] [data-part='kiosk'] main > section { background: var(--palette-surface); border-radius: 32px; padding: var(--space-6); }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='languages'] button, :root[data-theme='retreat'] [data-part='kiosk'] [data-part='guest-list'] li { border-radius: 999px; }
+:root[data-theme='retreat'] [data-part='kiosk'] [data-part='rules'], :root[data-theme='retreat'] [data-part='kiosk'] [data-part='pad'] { border-radius: 16px; }

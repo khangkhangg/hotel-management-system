@@ -1,0 +1,12 @@
+/* Tech on the check-in tablet: a dark screen, amber action, rounded capsules. The signature pad is dark too, with amber ink. */
+:root[data-theme='tech'] [data-part='kiosk'] { background: var(--palette-page); color: var(--palette-text); }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='header'] { background: var(--palette-surface); border: 1px solid var(--palette-border); border-radius: 20px; margin: 12px 16px 0; }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='mark'] { border-radius: 12px; background: var(--color-action); color: var(--color-action-text); border: 0; }
+:root[data-theme='tech'] [data-part='kiosk'] h1, :root[data-theme='tech'] [data-part='kiosk'] [data-part='idle'] h2 { font: 600 36px/44px var(--font-family); }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='steps'] li[aria-current='step'] { border-color: var(--color-action); color: var(--palette-text); }
+:root[data-theme='tech'] [data-part='kiosk'] main > section { background: var(--palette-surface); border: 1px solid var(--palette-border); border-radius: 20px; padding: var(--space-6); }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='languages'] button, :root[data-theme='tech'] [data-part='kiosk'] [data-part='guest-list'] li { border-radius: 12px; background: var(--palette-surface-sunken); color: var(--palette-text); border-color: var(--palette-border-strong); }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='languages'] button[aria-pressed='true'] { border-color: var(--color-action); }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='pad'] { background: var(--tech-band); color: var(--color-action); border-radius: 12px; border-color: var(--palette-border-strong); }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='rules'] { border-radius: 12px; }
+:root[data-theme='tech'] [data-part='kiosk'] [data-part='idle'] { background: var(--palette-surface); }

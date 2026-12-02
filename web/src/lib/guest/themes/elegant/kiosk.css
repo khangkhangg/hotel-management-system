@@ -1,0 +1,18 @@
+/* Elegant on the check-in tablet: porcelain, hairlines, square corners, one serif for headings. Layout and look only. */
+:root[data-theme='elegant'] [data-part='kiosk'] { background: var(--palette-page); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='header'] { background: var(--palette-surface); border-block-end: 1px solid var(--palette-border); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='brand'] { font: 400 28px/32px var(--elegant-display); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='mark'] { border-radius: 0; font: 400 22px/1 var(--elegant-display); }
+:root[data-theme='elegant'] [data-part='kiosk'] h1, :root[data-theme='elegant'] [data-part='kiosk'] [data-part='idle'] h2 { font: 400 40px/48px var(--elegant-display); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='steps'] li { border-block-start-width: 4px; border-color: var(--palette-border); font: 400 16px/22px var(--font-family); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='steps'] li[aria-current='step'] { border-color: var(--palette-ink); font-weight: 700; }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='languages'] button, :root[data-theme='elegant'] [data-part='kiosk'] [data-part='guest-list'] li, :root[data-theme='elegant'] [data-part='kiosk'] [data-part='rules'], :root[data-theme='elegant'] [data-part='kiosk'] [data-part='pad'] { border-radius: 0; border-color: var(--palette-border); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='welcome'] { align-items: center; text-align: center; }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='hotel'] { font: 400 22px/28px var(--elegant-display); color: var(--palette-text-muted); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='footer'] { background: var(--palette-surface); }
+/* Welcome is split: the hotel's photo on one side, the welcome on the other, as on the board. */
+:root[data-theme='elegant'] [data-part='kiosk'][data-screen='welcome']:has([data-part='cover']) main { padding: 0; align-items: stretch; }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='welcome']:has(> [data-part='cover']) { inline-size: 100%; display: grid; grid-template-columns: 1fr 1fr; align-content: center; column-gap: var(--space-8); text-align: start; align-items: start; }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='welcome']:has(> [data-part='cover']) > * { grid-column: 2; padding-inline-end: var(--space-8); }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='welcome']:has(> [data-part='cover']) > [data-part='cover'] { grid-column: 1; grid-row: 1 / span 6; block-size: 100%; min-block-size: 480px; border-radius: 0; padding: 0; }
+:root[data-theme='elegant'] [data-part='kiosk'] [data-part='welcome']:has(> [data-part='cover']) > h1 { text-align: start; font-size: 64px; line-height: 72px; }

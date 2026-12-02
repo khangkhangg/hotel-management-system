@@ -1,0 +1,9 @@
+/* Simple on the check-in tablet: black rules, a yellow band, square corners, plain big type. */
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='header'] { background: var(--simple-sun); border-block-end: var(--simple-rule); min-block-size: 96px; }
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='mark'] { border-radius: 0; border: var(--simple-line); background: var(--palette-surface); }
+:root[data-theme='simple'] [data-part='kiosk'] h1, :root[data-theme='simple'] [data-part='kiosk'] [data-part='idle'] h2 { font: 900 40px/44px var(--font-family); }
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='steps'] li { border-block-start: var(--simple-line); color: var(--palette-text); }
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='steps'] li[aria-current='step'] { background: var(--palette-text); color: var(--palette-surface); }
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='languages'] button, :root[data-theme='simple'] [data-part='kiosk'] [data-part='guest-list'] li, :root[data-theme='simple'] [data-part='kiosk'] [data-part='rules'], :root[data-theme='simple'] [data-part='kiosk'] [data-part='pad'] { border: var(--simple-line); border-radius: 0; }
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='languages'] button[aria-pressed='true'] { background: var(--simple-sun); }
+:root[data-theme='simple'] [data-part='kiosk'] [data-part='footer'] { border-block-start: var(--simple-rule); }

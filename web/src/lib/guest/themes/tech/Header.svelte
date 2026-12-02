@@ -69,7 +69,8 @@
 		min-inline-size: var(--control-height);
 		min-block-size: var(--control-height);
 		color: var(--color-text);
-		font: var(--font-label);
+		font: 500 14px / 20px var(--tech-sans);
+		padding-inline: 12px;
 		text-decoration: none;
 	}
 	.menu {

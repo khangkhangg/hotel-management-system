@@ -1,0 +1,18 @@
+/* Modern on the check-in tablet: navy and apricot, 8px corners, a serif for headings, a big left-aligned welcome. */
+:root[data-theme='modern'] [data-part='kiosk'] { background: var(--palette-page); }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='header'] { background: var(--modern-navy); color: var(--modern-on-navy); border: 0; }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='header'] button { border-color: var(--modern-on-navy); color: var(--modern-on-navy); background: transparent; }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='steps'] li { color: var(--modern-on-navy); border-color: var(--palette-border); }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='steps'] li[aria-current='step'] { border-color: var(--modern-apricot); }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='mark'] { border-radius: 8px; background: var(--modern-apricot); color: var(--modern-navy); border: 0; }
+:root[data-theme='modern'] [data-part='kiosk'] h1, :root[data-theme='modern'] [data-part='kiosk'] [data-part='idle'] h2 { font: 600 44px/52px var(--modern-serif); }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='welcome'] h1 { font-size: 56px; line-height: 60px; }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='languages'] button, :root[data-theme='modern'] [data-part='kiosk'] [data-part='guest-list'] li, :root[data-theme='modern'] [data-part='kiosk'] [data-part='rules'], :root[data-theme='modern'] [data-part='kiosk'] [data-part='pad'] { border-radius: 8px; }
+:root[data-theme='modern'] [data-part='kiosk'] [data-part='languages'] button[aria-pressed='true'] { background: var(--modern-apricot); border-color: var(--modern-apricot); }
+/* Welcome is navy on the board, with white type and a white button. */
+:root[data-theme='modern'] [data-part='kiosk'][data-screen='welcome'] { background: var(--modern-navy); color: var(--modern-on-navy); --color-text: var(--modern-on-navy); --color-text-muted: var(--modern-on-navy); --color-action: var(--modern-on-navy); --color-action-text: var(--modern-navy); --color-border: var(--palette-border); }
+:root[data-theme='modern'] [data-part='kiosk'][data-screen='welcome'] [data-part='header'] { background: transparent; }
+:root[data-theme='modern'] [data-part='kiosk'][data-screen='welcome'] [data-part='languages'] button { background: transparent; color: var(--modern-on-navy); border-color: var(--palette-border); }
+:root[data-theme='modern'] [data-part='kiosk'][data-screen='welcome'] [data-part='languages'] button[aria-pressed='true'] { background: transparent; border: 3px solid var(--modern-on-navy); }
+:root[data-theme='modern'] [data-part='kiosk'][data-screen='welcome'] [data-part='welcome'] { align-self: flex-start; inline-size: min(100%, 560px); margin-inline-start: var(--space-8); }
+:root[data-theme='modern'] [data-part='kiosk'][data-screen='welcome'] [data-part='header'] button { color: var(--modern-on-navy); }

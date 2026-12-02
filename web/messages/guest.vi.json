@@ -557,5 +557,13 @@
 	"guest.kiosk.error": "Đã xảy ra lỗi. Hãy thử lại sau giây lát.",
 	"guest.kiosk.sessionOver": "Phiên của bạn đã kết thúc. Hãy bắt đầu lại.",
 	"guest.kiosk.loading": "Xin chờ một chút",
-	"guest.kiosk.guests.missingField": "Vui lòng điền: {field}"
+	"guest.kiosk.guests.missingField": "Vui lòng điền: {field}",
+	"manage.arrival.title": "Phòng của bạn",
+	"manage.arrival.doorCode": "Mã cửa",
+	"manage.arrival.wifiName": "Mạng wifi",
+	"manage.arrival.wifiPassword": "Mật khẩu wifi",
+	"manage.arrival.copy": "Sao chép",
+	"manage.arrival.copied": "Đã sao chép",
+	"manage.arrival.scan": "Quét bằng camera để kết nối wifi",
+	"manage.arrival.room": "Phòng"
 }
