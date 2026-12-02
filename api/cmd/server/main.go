@@ -131,7 +131,7 @@ func main() {
 
 	platform.SetSweepers(map[string]time.Duration{"notify": 30 * time.Second, "alerts": time.Minute, "workitems": time.Minute, "automation": time.Minute,
 		"longstay bills": time.Hour, "guest bookings": time.Minute, "guest care": 15 * time.Minute, "pricing engine": time.Hour,
-		"long stay stayovers": time.Hour, "channels": 15 * time.Minute, "meals": time.Minute, "activity nightly": 24 * time.Hour,
+		"long stay stayovers": time.Hour, "channels": 15 * time.Minute, "calendar imports": 15 * time.Minute, "meals": time.Minute, "activity nightly": 24 * time.Hour,
 		"session purge": time.Hour}, time.Now())
 
 	go notify.RunSweeper(ctx, pool, sender, 30*time.Second)
@@ -144,6 +144,7 @@ func main() {
 	go pricingengine.RunSweeper(ctx, pool, time.Hour)
 	go longstay.RunStayoverSweeper(ctx, pool, time.Hour)
 	go channels.RunSweeper(ctx, pool, channels.Real(os.Getenv), 15*time.Minute)
+	go channels.RunImportSweeper(ctx, pool, channels.SafeFetch, 15*time.Minute)
 	go meals.RunSweeper(ctx, pool, time.Minute)
 	go activity.RunNightly(ctx, pool)
 	go purgeSessions(ctx, pool)
