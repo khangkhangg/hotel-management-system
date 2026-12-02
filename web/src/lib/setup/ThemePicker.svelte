@@ -154,7 +154,7 @@
 					<div role="group" aria-label={t('theme.previewSize')}>
 						<Segmented options={[{ id: 'phone', label: t('theme.phone') }, { id: 'desktop', label: t('theme.desktop') }]} bind:value={device} />
 					</div>
-					<Select label={t('theme.previewLanguage')} hideLabel options={locales.filter((l) => l.reviewed).map((l) => ({ id: l.code, label: l.name }))} bind:value={lang} />
+					<Select label={t('theme.previewLanguage')} hideLabel options={locales.map((l) => ({ id: l.code, label: l.name }))} bind:value={lang} />
 					<a href={src} target="_blank" rel="noopener">{t('theme.openTab')}</a>
 				</div>
 				{@render preview(

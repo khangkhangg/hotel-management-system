@@ -87,7 +87,7 @@ func TestTheBrandColourMustBeAHexValueThatCarriesWhiteText(t *testing.T) {
 func TestTextIsKeptPerLanguageAndFieldAndAnEmptyTextRemovesIt(t *testing.T) {
 	h := newHotel(t)
 	h.owner.Do("PUT", "/api/site/texts/en/description", &h.prop, `{"body":"A quiet hotel by the sea."}`).Want(t, 204)
-	h.owner.Do("PUT", "/api/site/texts/vi/description", &h.prop, `{"body":"x"}`).Want(t, 400) // not one of the ten
+	h.owner.Do("PUT", "/api/site/texts/de/description", &h.prop, `{"body":"x"}`).Want(t, 400) // not one of the eleven
 	h.owner.Do("PUT", "/api/site/texts/zh-Hans/tagline", &h.prop, `{"body":"海边的安静酒店"}`).Want(t, 204)
 	h.owner.Do("PUT", "/api/site/texts/en/menu", &h.prop, `{"body":"x"}`).Want(t, 400)
 	h.owner.Do("PUT", "/api/site/texts/en/policies", &h.prop, `{"body":"`+strings.Repeat("a", 2001)+`"}`).Want(t, 400)
@@ -166,9 +166,9 @@ func TestTheOwnerFillsTheOtherLanguagesFromOneAndEveryTranslationIsADraftThatEdi
 	h.owner.Do("PUT", "/api/site/texts/en/tagline", &h.prop, `{"body":"Rest by the sea"}`).Want(t, 204)
 	h.owner.Do("PUT", "/api/site/texts/fr/description", &h.prop, `{"body":"Notre texte à nous"}`).Want(t, 204) // written by hand, so never replaced
 	h.mgr.Do("POST", "/api/site/translate", &h.prop, `{"from":"en"}`).Want(t, 403)
-	h.owner.Do("POST", "/api/site/translate", &h.prop, `{"from":"en"}`).Want(t, 200, `"created":17`) // nine languages and two texts, less the one already written
+	h.owner.Do("POST", "/api/site/translate", &h.prop, `{"from":"en"}`).Want(t, 200, `"created":19`) // ten languages and two texts, less the one already written
 	s := h.get(t)
-	if s.Texts["es"]["description"] != "[es] A quiet hotel by the sea." || s.Texts["zh-Hans"]["tagline"] != "[zh-Hans] Rest by the sea" {
+	if s.Texts["vi"]["description"] != "[vi] A quiet hotel by the sea." || s.Texts["es"]["description"] != "[es] A quiet hotel by the sea." || s.Texts["zh-Hans"]["tagline"] != "[zh-Hans] Rest by the sea" {
 		t.Fatalf("%+v", s.Texts)
 	}
 	if s.Texts["fr"]["description"] != "Notre texte à nous" || s.Texts["fr"]["tagline"] != "[fr] Rest by the sea" {

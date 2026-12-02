@@ -33,5 +33,6 @@ test('the page language comes from the address, then the browser, then the hotel
 	const withDefault = api({ theme: 'classic' });
 	expect(await look('/book/a1?lang=ar', withDefault)).toMatchObject({ lang: 'ar', dir: 'rtl' });
 	expect(await guestLook(new URL('http://x/book/a1'), withDefault, 'fr-CA,fr;q=0.9,en;q=0.8')).toMatchObject({ lang: 'fr', dir: 'ltr' });
+	expect(await guestLook(new URL('http://x/book/a1'), withDefault, 'vi-VN,vi;q=0.9')).toMatchObject({ lang: 'vi', dir: 'ltr' });
 	expect(await guestLook(new URL('http://x/book/a1'), withDefault, 'xx')).toMatchObject({ lang: 'en' });
 });

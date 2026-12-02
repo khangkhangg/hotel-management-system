@@ -224,7 +224,7 @@ func TestARoomDescriptionIsKeptPerLanguage(t *testing.T) {
 	put(deluxe, "en", "  A quiet room.  ", 204)
 	put(deluxe, "zh-Hans", strings.Repeat("静", 300), 204)
 	put(deluxe, "en", strings.Repeat("a", 301), 400, "too_long")
-	put(deluxe, "vi", "x", 400)
+	put(deluxe, "de", "x", 400)
 	put(theirs, "en", "x", 404)
 	put("not-an-id", "en", "x", 404)
 	h.mgr.Do("PUT", "/api/site/rooms/"+deluxe+"/texts/en", &h.prop, `{"body":"x"}`).Want(t, 403)
@@ -256,11 +256,11 @@ func TestTranslatingARoomFillsOnlyTheEmptyLanguages(t *testing.T) {
 	put("en", "A quiet room.")
 	put("fr", "Notre chambre")
 	h.mgr.Do("POST", to, &h.prop, `{"from":"en"}`).Want(t, 403)
-	h.owner.Do("POST", to, &h.prop, `{"from":"vi"}`).Want(t, 400)
+	h.owner.Do("POST", to, &h.prop, `{"from":"de"}`).Want(t, 400)
 	h.owner.Do("POST", "/api/site/rooms/"+theirs+"/translate", &h.prop, `{"from":"en"}`).Want(t, 404)
-	h.owner.Do("POST", to, &h.prop, `{"from":"en"}`).Want(t, 200, `"created":8`)
+	h.owner.Do("POST", to, &h.prop, `{"from":"en"}`).Want(t, 200, `"created":9`)
 	got := h.rooms(t)[0]
-	if got.Descriptions["es"] != "[es] A quiet room." || got.Descriptions["fr"] != "Notre chambre" || len(got.Auto) != 8 {
+	if got.Descriptions["es"] != "[es] A quiet room." || got.Descriptions["fr"] != "Notre chambre" || len(got.Auto) != 9 {
 		t.Fatalf("%+v", got)
 	}
 	calls := fake.Calls
@@ -269,7 +269,7 @@ func TestTranslatingARoomFillsOnlyTheEmptyLanguages(t *testing.T) {
 		t.Fatal("the service was asked again for texts that are already there")
 	}
 	put("es", "Una habitación tranquila.")
-	if got := h.rooms(t)[0]; len(got.Auto) != 7 {
+	if got := h.rooms(t)[0]; len(got.Auto) != 8 {
 		t.Fatalf("an edited draft is still marked: %v", got.Auto)
 	}
 }

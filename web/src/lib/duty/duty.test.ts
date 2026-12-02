@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { clockTime, earlyMinutes, hoursText, isVietnamese, kioskStale, textFor } from './duty.ts';
+import enAll from '../../../messages/en.json';
 
 describe('duty helpers', () => {
 	test('a time is shown in the hotel time zone, on 24 hours', () => {
@@ -37,5 +38,12 @@ describe('duty helpers', () => {
 		expect(kioskStale({ clocked: true, overdue: true })).toBe(true);
 		expect(kioskStale({ clocked: true, overdue: false })).toBe(false);
 		expect(kioskStale({ clocked: false, overdue: true })).toBe(false);
+	});
+});
+
+describe('Vietnamese duty words', () => {
+	test('has every duty key of the staff English file', () => {
+		const en = Object.keys(enAll).filter((k) => k.startsWith('duty.'));
+		for (const k of en) expect(textFor('vi')(k), k).not.toBe(enAll[k as keyof typeof enAll]);
 	});
 });

@@ -23,3 +23,8 @@
 :root[data-theme]:lang(zh-Hans) body * {
 	font-family: system-ui, sans-serif !important;
 }
+
+/* Vietnamese stacks marks above and below a letter, so tight heading line heights clip them. */
+:root[data-theme]:lang(vi) :is(h1, h2, h3, h4, h5, h6, [class*='title'], [class*='heading'], [class*='display']) {
+	line-height: 1.4 !important;
+}

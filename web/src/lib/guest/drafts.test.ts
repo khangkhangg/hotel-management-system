@@ -30,6 +30,8 @@ describe('draft translations wait for a native reviewer', () => {
 		expect(translate('ar', 'guest.nights', { count: 2 })).toBe('ليلتان');
 		expect(translate('ar', 'guest.nights', { count: 11 })).toBe('11 ليلة');
 		expect(translate('zh-Hans', 'guest.nights', { count: 3 })).toBe('3 晚');
+		expect(translate('vi', 'guest.nights', { count: 1 })).toBe('1 đêm');
+		expect(translate('vi', 'guest.next', { step: 'Phòng' })).toBe('Tiếp theo: Phòng');
 		expect(translate('fr', 'guest.next', { step: 'Détails' })).toBe('Suivant : Détails');
 	});
 
@@ -38,6 +40,10 @@ describe('draft translations wait for a native reviewer', () => {
 		const kiosk = Object.keys(en).filter((k) => k.startsWith('guest.kiosk.'));
 		expect(kiosk.length).toBeGreaterThan(60);
 		for (const k of ['guest.kiosk.welcome.start', 'guest.kiosk.find.noMatch', 'guest.kiosk.pair.code', 'guest.kiosk.done.roomWait', 'guest.kiosk.idle.more']) expect(en[k], k).toBeTruthy();
+	});
+
+	it('marks machine drafts as not reviewed, so the flag tells the truth', () => {
+		expect(locales.filter((l) => l.reviewed).map((l) => l.code)).toEqual(['en']);
 	});
 
 	it('offers all of them, as decided on 2026-11-27', () => {

@@ -1,5 +1,6 @@
-// The guest site's languages (spec 05). A language is offered only once a native speaker has reviewed its text.
+// The guest site's languages (spec 05). `reviewed` is true only once a native speaker has checked the text.
 import en from '../../../messages/guest.en.json';
+import vi from '../../../messages/guest.vi.json';
 import zhHans from '../../../messages/guest.zh-Hans.json';
 import hi from '../../../messages/guest.hi.json';
 import es from '../../../messages/guest.es.json';
@@ -14,21 +15,22 @@ export type Locale = { code: string; name: string; dir: 'ltr' | 'rtl'; reviewed:
 
 export const locales: Locale[] = [
 	{ code: 'en', name: 'English', dir: 'ltr', reviewed: true },
-	{ code: 'zh-Hans', name: '简体中文', dir: 'ltr', reviewed: true },
-	{ code: 'hi', name: 'हिन्दी', dir: 'ltr', reviewed: true },
-	{ code: 'es', name: 'Español', dir: 'ltr', reviewed: true },
-	{ code: 'fr', name: 'Français', dir: 'ltr', reviewed: true },
-	{ code: 'ar', name: 'العربية', dir: 'rtl', reviewed: true },
-	{ code: 'bn', name: 'বাংলা', dir: 'ltr', reviewed: true },
-	{ code: 'pt', name: 'Português', dir: 'ltr', reviewed: true },
-	{ code: 'ru', name: 'Русский', dir: 'ltr', reviewed: true },
-	{ code: 'ur', name: 'اردو', dir: 'rtl', reviewed: true }
+	{ code: 'vi', name: 'Tiếng Việt', dir: 'ltr', reviewed: false },
+	{ code: 'zh-Hans', name: '简体中文', dir: 'ltr', reviewed: false },
+	{ code: 'hi', name: 'हिन्दी', dir: 'ltr', reviewed: false },
+	{ code: 'es', name: 'Español', dir: 'ltr', reviewed: false },
+	{ code: 'fr', name: 'Français', dir: 'ltr', reviewed: false },
+	{ code: 'ar', name: 'العربية', dir: 'rtl', reviewed: false },
+	{ code: 'bn', name: 'বাংলা', dir: 'ltr', reviewed: false },
+	{ code: 'pt', name: 'Português', dir: 'ltr', reviewed: false },
+	{ code: 'ru', name: 'Русский', dir: 'ltr', reviewed: false },
+	{ code: 'ur', name: 'اردو', dir: 'rtl', reviewed: false }
 ];
 
-// The other nine are machine drafts. The owner decided on 2026-11-27 that the guest pages ship in all ten, so all are offered; set `reviewed` to false above to hold one back.
-const dictionaries: Record<string, Record<string, string>> = { en, 'zh-Hans': zhHans, hi, es, fr, ar, bn, pt, ru, ur };
+// Every language except English is a machine draft that still needs a native reviewer. The owner decided on 2026-11-27 that the guest pages ship in all of them, so all are offered.
+const dictionaries: Record<string, Record<string, string>> = { en, vi, 'zh-Hans': zhHans, hi, es, fr, ar, bn, pt, ru, ur };
 
-export const offered = (): Locale[] => locales.filter((l) => l.reviewed);
+export const offered = (): Locale[] => locales;
 
 export const direction = (code: string): 'ltr' | 'rtl' => locales.find((l) => l.code === code)?.dir ?? 'ltr';
 

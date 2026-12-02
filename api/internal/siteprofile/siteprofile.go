@@ -27,8 +27,8 @@ import (
 	"hotelpms/api/internal/translate"
 )
 
-// Locales are the ten languages of the guest site.
-var Locales = []string{"en", "zh-Hans", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur"}
+// Locales are the eleven languages of the guest site.
+var Locales = []string{"en", "vi", "zh-Hans", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur"}
 
 // fields are the texts a hotel writes, with the most characters each may have.
 var fields = map[string]int{"tagline": 120, "description": 2000, "policies": 2000}

@@ -44,5 +44,8 @@
   "duty.leaveSent": "Đã gửi yêu cầu.",
   "duty.leaveList": "Yêu cầu của bạn",
   "duty.minutes": "{n} phút",
-  "duty.hours": "{n} giờ"
+  "duty.hours": "{n} giờ",
+  "duty.leaveBadDay": "Hãy chọn một ngày từ hôm nay đến tối đa một năm tới.",
+  "duty.noteHelp": "Người trực ca sau sẽ đọc ghi chú này.",
+  "duty.weekLoading": "lịch tuần của bạn"
 }

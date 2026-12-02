@@ -9,7 +9,8 @@ describe('pickLocale', () => {
 		expect(pickLocale({ url: undefined, saved: undefined, browser: ['de'], fallback: 'en' })).toBe('en');
 	});
 	it('offers all ten languages, and falls back to English for any other', () => {
-		expect(offered().map((l) => l.code)).toEqual(['en', 'zh-Hans', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur']);
+		expect(offered().map((l) => l.code)).toEqual(['en', 'vi', 'zh-Hans', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur']);
+		expect(pickLocale({ url: undefined, saved: undefined, browser: ['vi-VN', 'en'], fallback: 'en' })).toBe('vi');
 		expect(pickLocale({ url: 'es', saved: 'ar', browser: ['fr'], fallback: 'en' })).toBe('es');
 		expect(pickLocale({ url: 'de', saved: undefined, browser: ['de'], fallback: 'en' })).toBe('en');
 	});
