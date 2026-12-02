@@ -43,7 +43,7 @@
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
 	const tabset = $derived(role ? tabsFor(role, path, session.longStay) : []);
 	const groups = $derived(role ? groupsFor(role, path) : []);
-	const denied = $derived(ready && role !== null && !allowed(role, path) && path !== '/');
+	const denied = $derived(ready && role !== null && !allowed(role, path) && path !== '/' && page.route.id !== '/(app)/[...rest]');
 
 	let loadCode = $state('');
 	let stopConnection = () => {};
