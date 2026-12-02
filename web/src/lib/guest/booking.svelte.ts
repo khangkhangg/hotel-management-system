@@ -8,6 +8,7 @@ import { roomCards } from './cards.ts';
 import { direction, pickLocale, translate } from './locale.ts';
 import { picksOf, type Offer } from './offers.ts';
 import { policyItems } from './policies.ts';
+import { splitMap } from './visit.ts';
 import { keepStay, keptStay, splitGuests } from './stay.ts';
 import type { Info, Made, Quote } from './types.ts';
 
@@ -199,7 +200,19 @@ export class Booking {
 		const x = this.info.site.texts;
 		return [this.locale, this.info.defaultLocale, 'en', ...Object.keys(x)].find((l) => x[l]?.[field]) ?? '';
 	};
-	siteText = (field: string): string => this.info.site.texts[this.siteLocale(field)]?.[field] ?? '';
+	// The description loses its "Map: https://..." line: that is the map point, which the Find us block shows.
+	siteText = (field: string): string => {
+		const s = this.info.site.texts[this.siteLocale(field)]?.[field] ?? '';
+		return field === 'description' ? splitMap(s).text : s;
+	};
+	mapUrl = $derived(this.info.visit?.mapUrl || splitMap(this.info.site.texts[this.siteLocale('description')]?.description ?? '').mapUrl);
+	/** What a guest should know about a hotel text: it is machine translated, or it is only in a language they did not choose. */
+	note = (field: string): string => {
+		const l = this.siteLocale(field);
+		if (!l) return '';
+		if (this.machine(field)) return this.t('guest.machine');
+		return l === this.locale ? '' : this.t('guest.onlyIn', { language: new Intl.DisplayNames([this.locale], { type: 'language' }).of(l) ?? l });
+	};
 	/** The hotel's policy texts that have words, in reading order. 'policies' is the old free text, shown as Other. */
 	policyItems = $derived(policyItems(this.info.site.texts, this.locale, this.info.defaultLocale));
 

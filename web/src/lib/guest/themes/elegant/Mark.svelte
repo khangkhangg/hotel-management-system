@@ -8,7 +8,7 @@
 </script>
 
 {#if b.info.site.logo}
-	<img class="mark" class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />
+	<img class="mark" class:tall src={photoSrc(b.slug, b.info.site.logo)} alt={b.t('guest.logoAlt', { name: b.info.name })} onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />
 {:else}
 	<span class="mark" aria-hidden="true">{[...b.info.name][0]}</span>
 {/if}

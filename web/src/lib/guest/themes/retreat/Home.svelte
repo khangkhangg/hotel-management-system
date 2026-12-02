@@ -2,7 +2,7 @@
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
 	import GuestFooter from '../../GuestFooter.svelte';
-	import { Amenities, Gallery, Policies } from '../../parts/AboutParts.svelte';
+	import { Amenities, Gallery, Policies, Visit } from '../../parts/AboutParts.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import { photoSet, photoSrc } from '../../photos.ts';
 	import { threeLines } from './lines.ts';
@@ -63,7 +63,7 @@
 	<p class="headline" data-part="headline" data-size={length <= 40 ? '104' : length <= 75 ? '76' : '56'} dir="auto">
 		{#each threeLines(tagline) as line, i (i)}<span>{line + ' '}</span>{/each}
 	</p>
-	{#if b.machine('tagline')}<p class="muted machine">{b.t('guest.machine')}</p>{/if}
+	{#if b.note('tagline')}<p class="muted machine">{b.note('tagline')}</p>{/if}
 	<div class="ledge" class:notched={b.info.checkIn || b.info.address}>
 		{#if b.info.checkIn}<div><strong>{b.t('guest.checkinLabel')}</strong><p>{b.info.checkIn}</p></div>{/if}
 		{#if b.info.address}<div class="find"><strong>{b.t('guest.findUs')}</strong><p dir="auto">{b.info.address}</p></div>{/if}
@@ -91,7 +91,7 @@
 			<div class="words">
 				<h2>{b.t('guest.theHotel')}<em>{b.info.name}</em></h2>
 				{#each description.split(/\n+/).filter(Boolean) as paragraph, i (i)}<p dir="auto">{paragraph}</p>{/each}
-				{#if b.machine('description')}<p>{b.t('guest.machine')}</p>{/if}
+				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
 			</div>
 			{#if pair.length}
 				<div class="pair">
@@ -120,6 +120,7 @@
 	{#if site.photos.length}<div class="gallery"><Gallery {b} /></div>{/if}
 	{#if site.amenities.length}<section class="amenities"><Amenities {b} /></section>{/if}
 	{#if b.info.reviews.count}<Reviews {b} />{/if}
+	<section class="find"><Visit {b} /></section>
 </main>
 
 <section class="foot" data-part="foot" aria-label={b.t('guest.theHotel')}>
@@ -511,5 +512,10 @@
 			font-size: 120px;
 			line-height: 128px;
 		}
+	}
+	.find {
+		max-inline-size: 72rem;
+		margin-inline: auto;
+		padding: var(--space-8) var(--space-4);
 	}
 </style>

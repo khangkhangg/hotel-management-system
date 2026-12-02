@@ -6,12 +6,12 @@
 
 {#if b.siteText('tagline')}
 	<p class="lead" dir="auto">{b.siteText('tagline')}</p>
-	{#if b.machine('tagline')}<p class="muted">{b.t('guest.machine')}</p>{/if}
+	{#if b.note('tagline')}<p class="muted">{b.note('tagline')}</p>{/if}
 {/if}
 {#if b.siteText('description')}
 	<h2>{b.t('guest.about')}</h2>
 	<p class="text" dir="auto">{b.siteText('description')}</p>
-	{#if b.machine('description')}<p class="muted">{b.t('guest.machine')}</p>{/if}
+	{#if b.note('description')}<p class="muted">{b.note('description')}</p>{/if}
 {/if}
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Visit from '#lib/guest/parts/about/Visit.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
 	import PhotoViewer from '../../PhotoViewer.svelte';
@@ -84,7 +85,7 @@
 			<h1>{info.name}</h1>
 			{#if b.siteText('tagline')}
 				<p class="tagline" dir="auto">{b.siteText('tagline')}</p>
-				{#if b.machine('tagline')}<p class="meta">{b.t('guest.machine')}</p>{/if}
+				{#if b.note('tagline')}<p class="meta">{b.note('tagline')}</p>{/if}
 			{/if}
 			<p class="meta">
 				{#if rating}<a href="#reviews">{rating}</a>{/if}
@@ -187,6 +188,7 @@
 				</div>
 			{/if}
 		</section>
+		<section class="find"><Visit {b} /></section>
 	</main>
 
 	<div class="end">
@@ -691,5 +693,10 @@
 		.amenities :global(ul) {
 			grid-template-columns: repeat(3, 1fr);
 		}
+	}
+	.find {
+		max-inline-size: 72rem;
+		margin-inline: auto;
+		padding: var(--space-8) var(--space-4);
 	}
 </style>

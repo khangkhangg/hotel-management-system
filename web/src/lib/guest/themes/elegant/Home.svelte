@@ -3,7 +3,7 @@
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
 	import GuestFooter from '../../GuestFooter.svelte';
-	import { Amenities, Gallery, Policies, Reviews } from '../../parts/AboutParts.svelte';
+	import { Amenities, Gallery, Policies, Reviews, Times, Visit } from '../../parts/AboutParts.svelte';
 	import GuestHeader from '../../parts/GuestHeader.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import { photoSet, photoSrc } from '../../photos.ts';
@@ -67,7 +67,7 @@
 	<div class="title">
 		<h1 class:long={b.info.name.length > 18}>{b.info.name}</h1>
 		{#if b.siteText('tagline')}<p dir="auto">{b.siteText('tagline')}</p>{/if}
-		{#if b.machine('tagline')}<p class="machine">{b.t('guest.machine')}</p>{/if}
+		{#if b.note('tagline')}<p class="machine">{b.note('tagline')}</p>{/if}
 	</div>
 </section>
 
@@ -81,6 +81,7 @@
 			<div class="go"><button type="button" class="primary" disabled={b.busy || b.nights < 1} onclick={() => b.search()}>{b.t('guest.search')}</button></div>
 		</div>
 	</section>
+	<Times {b} />
 
 	<div class="notices">
 		<Notices {b} />
@@ -97,7 +98,7 @@
 		<section id="hotel" class="hotel">
 			<h2>{b.t('guest.theHotel')}</h2>
 			{#each description.split(/\n+/).filter(Boolean) as paragraph, i (i)}<p dir="auto">{paragraph}</p>{/each}
-			{#if b.machine('description')}<p class="muted">{b.t('guest.machine')}</p>{/if}
+			{#if b.note('description')}<p class="muted">{b.note('description')}</p>{/if}
 		</section>
 		{#if site.photos.length}<div class="gallery"><Gallery {b} /></div>{/if}
 	{/if}
@@ -109,12 +110,14 @@
 		{/each}
 	</section>
 	{#if b.policyItems.length}<section class="policies"><Policies {b} /></section>{/if}
+	<section class="find"><Visit {b} /></section>
 </main>
 
 <section class="foot" data-part="foot" aria-label={b.t('guest.findUs')}>
 	<Mark {b} />
 	<p class="name">{b.info.name}</p>
 	<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
+	{#if site.photos.length}<p class="credit">{b.t('guest.photoCredit')}</p>{/if}
 	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
 </section>
 
@@ -346,6 +349,7 @@
 		list-style: none;
 	}
 	.hotel,
+	.find,
 	.reviews,
 	.amenities {
 		max-inline-size: 800px;
@@ -360,6 +364,7 @@
 		margin-block-end: 24px;
 	}
 	.hotel h2,
+	.find :global(h2),
 	.reviews :global(h3) {
 		font: 400 28px/36px var(--elegant-display);
 	}
@@ -402,6 +407,11 @@
 		margin-block-start: 20px;
 		font: 400 32px/40px var(--elegant-display);
 		overflow-wrap: anywhere;
+	}
+	.credit {
+		margin: 24px 0 0;
+		color: var(--color-text-muted);
+		font: var(--font-body);
 	}
 	.foot > a {
 		font: var(--font-control);
@@ -466,8 +476,8 @@
 			block-size: 360px;
 		}
 		.rooms {
-			gap: 144px;
-			margin-block-start: 144px;
+			gap: 72px;
+			margin-block-start: 96px;
 		}
 		.hotel,
 		.reviews,
@@ -544,6 +554,7 @@
 			padding: 112px 120px 56px;
 		}
 		.reserve {
+			display: none;
 			inset: 0 0 auto auto;
 			inset-block: 0 auto;
 			inset-inline: auto 0;

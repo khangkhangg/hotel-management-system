@@ -135,3 +135,20 @@ test('a booking carries the policy version the guest ticked, and none when the h
 	expect((await sent(true)).policyVersion).toBe('v1');
 	expect((await sent(false)).policyVersion).toBeUndefined();
 });
+
+test('the Map line is kept out of the description and becomes the map point', () => {
+	const site = { texts: { en: { description: 'A quiet house.\nMap: https://maps.example/x' } }, auto: {} };
+	const b = createBooking(() => ({ ...info, site, visit: { mapUrl: '', whatsapp: '', checkOut: '12:00' } }) as unknown as Info, 'a1', { preview: false });
+	expect(b.siteText('description')).toBe('A quiet house.');
+	expect(b.mapUrl).toBe('https://maps.example/x');
+});
+
+test('a hotel text in another language than the guest chose gets a note', () => {
+	const site = { texts: { en: { description: 'Quiet.' } }, auto: {} };
+	const b = createBooking(() => ({ ...info, site }) as unknown as Info, 'a1', { preview: false });
+	b.locale = 'en';
+	expect(b.note('description')).toBe('');
+	b.locale = 'de';
+	expect(b.note('description')).toMatch(/only in/i);
+	expect(b.note('nothing')).toBe('');
+});

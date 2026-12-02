@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 
 	let { b }: { b: Booking } = $props();
@@ -10,10 +11,31 @@
 	<ul class="plain">
 		{#each b.info.reviews.recent as r (r.createdAt + r.name)}
 			<li>
-				<strong>{r.name}</strong> <span class="muted">{b.t('guest.reviewRating', { rating: r.rating })}</span>
-				{#if r.comment}<p class="text">{r.comment}</p>{/if}
-				{#if r.reply}<p class="text muted">{r.reply}</p>{/if}
+				<strong>{r.name}</strong>
+				<span class="stars" role="img" aria-label={b.t('guest.reviewRating', { rating: r.rating })}>
+					{#each [1, 2, 3, 4, 5] as n (n)}<span class:on={n <= r.rating}><Icon name="star" /></span>{/each}
+				</span>
+				{#if r.comment}<p class="text" dir="auto">{r.comment}</p>{/if}
+				{#if r.reply}<p class="text muted" dir="auto"><em>{b.t('guest.hotelReply')}.</em> {r.reply}</p>{/if}
 			</li>
 		{/each}
 	</ul>
 {/if}
+
+<style>
+	.stars {
+		display: inline-flex;
+		gap: var(--space-1);
+		color: var(--color-text);
+	}
+	.stars span {
+		display: inline-flex;
+		opacity: 0.35;
+	}
+	.stars .on {
+		opacity: 1;
+	}
+	.stars .on :global(svg) {
+		fill: currentColor;
+	}
+</style>
