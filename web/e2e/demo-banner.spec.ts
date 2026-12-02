@@ -18,7 +18,7 @@ test('a real session shows no banner', async ({ page }) => {
 	await expect(page.getByText(banner)).toHaveCount(0);
 });
 
-test('without demo mode the status address is missing and no banner shows', async ({ page }) => {
+test('without demo mode the status address says no and no banner shows', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	await page.goto('/');
 	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();

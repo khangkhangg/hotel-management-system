@@ -29,6 +29,7 @@ import (
 	"hotelpms/api/internal/channels"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/db/testdb"
+	"hotelpms/api/internal/demo"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/longstay"
@@ -103,7 +104,7 @@ func main() {
 	go longstay.RunSweeper(ctx, pool, 2*time.Second)
 	go alerts.RunSweeper(ctx, pool, 2*time.Second) // the browser tests do not wait a minute for an alert
 	mux := http.NewServeMux()
-	mux.Handle("/", ownBookingAddress(app.NewHandler(deps, hub, nil, payments.NewFake(), uuid.Nil, translate.NewFake())))
+	mux.Handle("/", ownBookingAddress(httpx.NewRouter(deps, append(app.Mounts(hub, nil, payments.NewFake(), uuid.Nil, translate.NewFake()), demo.Mount)...)))
 	mux.HandleFunc("/api/test/last-code", lastMatch(sender, codeRE, 0))
 	mux.HandleFunc("/api/test/last-link", lastMatch(sender, linkRE, 1))
 	// An OTA hands over one booking: the real import code runs, with this in-memory channel as the other side.

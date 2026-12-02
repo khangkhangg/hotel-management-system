@@ -42,15 +42,16 @@ var roles = []roleInfo{
 
 type handler struct{ httpx.Deps }
 
-// Mount adds the demo routes when the demo is on. Without DEMO_MODE the addresses do not exist.
+// Mount adds the demo routes when the demo is on. Without DEMO_MODE the roles and login addresses do not exist.
+// The status address always answers, because the staff app asks on every page and a 404 is a console error.
 func Mount(mux *http.ServeMux, d httpx.Deps) {
+	h := &handler{d}
+	mux.HandleFunc("/api/demo/status", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.status}))
 	if !d.Demo {
 		return
 	}
-	h := &handler{d}
 	mux.HandleFunc("/api/demo/roles", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.roles}))
 	mux.HandleFunc("/api/demo/login", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.login}))
-	mux.HandleFunc("/api/demo/status", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.status}))
 }
 
 func (h *handler) roles(w http.ResponseWriter, _ *http.Request) { httpx.JSON(w, http.StatusOK, roles) }

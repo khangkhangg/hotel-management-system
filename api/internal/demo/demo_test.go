@@ -88,6 +88,14 @@ func TestRoutesAreNotThereUnlessDemoModeIsOn(t *testing.T) {
 	}
 }
 
+// The staff app asks on every page, so a hotel without the demo must answer "no", not 404 (a 404 is a console error).
+func TestStatusAnswersNoWhenDemoModeIsOff(t *testing.T) {
+	_, srv, _ := server(t, false)
+	if res, body := call(srv, "GET", "/api/demo/status", "", ""); res.StatusCode != 200 || !strings.Contains(body, `"demo":false`) {
+		t.Errorf("status with the flag off: %d %s, want 200 and demo false", res.StatusCode, body)
+	}
+}
+
 func TestRolesListTheSixRoles(t *testing.T) {
 	_, srv, _ := server(t, true)
 	res, body := call(srv, "GET", "/api/demo/roles", "", "")
