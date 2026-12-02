@@ -76,6 +76,12 @@
 	cursor: pointer;
 	color: var(--color-action-ink);
 }
+/* The folded stay line is running text: as a block it wraps at its spaces. */
+[data-guest] summary.folded {
+	display: block;
+	padding-block: var(--space-2);
+}
+
 [data-guest] .skip {
 	position: absolute;
 	inset-inline-start: var(--space-2);

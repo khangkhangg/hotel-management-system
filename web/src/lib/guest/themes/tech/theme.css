@@ -400,3 +400,8 @@
 	background: var(--color-action);
 	color: var(--color-action-text);
 }
+
+/* Language names are in each language, so they would pull the Cyrillic and Vietnamese faces on every page. */
+:root[data-theme='tech'] [data-guest] option {
+	font-family: system-ui, sans-serif;
+}

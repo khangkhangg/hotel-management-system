@@ -23,7 +23,7 @@
 		{#if narrow.current && !q.monthly}
 			<!-- On a phone the form comes first: the stay shrinks to one line the guest can open. -->
 			<details data-part="fold">
-				<summary><strong>{b.typeName}</strong> · <bdi>{guestDay(b.from, b.locale)} → {guestDay(b.to, b.locale)}</bdi> · <bdi>{b.money(q.total)}</bdi></summary>
+				<summary class="folded"><strong>{b.typeName}</strong> · <bdi>{guestDay(b.from, b.locale)} → {guestDay(b.to, b.locale)}</bdi> · <bdi>{b.money(q.total)}</bdi></summary>
 				{@render body()}
 			</details>
 		{:else}

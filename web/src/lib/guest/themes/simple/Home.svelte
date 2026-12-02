@@ -9,6 +9,7 @@
 	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
+	import Times from '#lib/guest/parts/about/Times.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import RoomRow from './RoomRow.svelte';
@@ -64,7 +65,7 @@
 			<h2 id="rooms-title">{b.t('guest.rooms')}</h2>
 			<p><bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi>, {b.t('guest.nights', { count: b.nights })}, {b.t('guest.adults')} {+b.adults || 1}{b.nChildren ? `, ${b.t('guest.children')} ${b.nChildren}` : ''}</p>
 		</div>
-		<div class="notices"><Notices {b} /></div>
+		<div class="notices"><Times {b} /><Notices {b} /></div>
 		{#if b.busy && !b.searched}
 			<div aria-busy="true">
 				<span class="hidden">{b.t('guest.loadingRooms')}</span>
@@ -136,7 +137,7 @@
 	<p class="name">{b.info.name}</p>
 	{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}
 	<p><a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a></p>
-	<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
+	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 </section>
 
 <nav class="dock" class:away={roomsOn} aria-label={b.t('guest.menu')}>

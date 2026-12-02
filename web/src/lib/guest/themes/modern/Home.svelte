@@ -8,6 +8,7 @@
 	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
+	import Times from '#lib/guest/parts/about/Times.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import RoomBand from './RoomBand.svelte';
@@ -88,7 +89,7 @@
 		</div>
 		<div class="pad">
 			{#if b.seller}<p><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> {b.t('guest.sellerNote')}</p>{/if}
-			<Notices {b} />
+			<Times {b} /><Notices {b} />
 		</div>
 		{#if b.busy && !b.searched}
 			<div aria-busy="true">
@@ -157,7 +158,7 @@
 			{@render anchors()}
 			<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
 		</nav>
-		<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
+		<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 	</div>
 </section>
 

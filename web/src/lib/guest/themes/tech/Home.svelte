@@ -8,6 +8,7 @@
 	import Gallery from '../../parts/about/Gallery.svelte';
 	import Reviews from '../../parts/about/Reviews.svelte';
 	import Notices from '../../parts/Notices.svelte';
+	import Times from '../../parts/about/Times.svelte';
 	import Stepper from '../../parts/Stepper.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
@@ -109,7 +110,7 @@
 		{#if b.seller}
 			<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="quiet">{b.t('guest.sellerNote')}</span></p>
 		{/if}
-		<Notices {b} />
+		<Times {b} /><Notices {b} />
 		{#if b.busy && !b.searched}<p role="status">{b.t('guest.loadingRooms')}</p>{/if}
 		{#if b.cards.length}
 			<div class="stage-grid">
@@ -194,7 +195,7 @@
 			</div>
 		</div>
 	</section>
-	<GuestFooter legal={info.legal} slug={b.slug} t={b.t} />
+	<GuestFooter legal={info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 </div>
 
 {#if !consoleSeen}

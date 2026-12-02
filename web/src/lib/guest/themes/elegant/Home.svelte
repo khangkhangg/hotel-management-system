@@ -122,8 +122,7 @@
 <section class="foot" data-part="foot" aria-label={b.t('guest.findUs')}>
 	<Mark {b} />
 	<p class="name">{b.info.name}</p>
-	<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
-	{#if site.photos.length}<p class="credit">{b.t('guest.photoCredit')}</p>{/if}
+	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
 </section>
 
@@ -414,11 +413,6 @@
 		font: 400 32px/40px var(--elegant-display);
 		overflow-wrap: anywhere;
 	}
-	.credit {
-		margin: 24px 0 0;
-		color: var(--color-text-muted);
-		font: var(--font-body);
-	}
 	.foot > a {
 		font: var(--font-control);
 	}
@@ -432,8 +426,8 @@
 		inset-inline: 0;
 		inset-block-end: 0;
 		z-index: 4;
-		background: var(--elegant-powder);
-		color: var(--color-text);
+		background: var(--color-action);
+		color: var(--color-action-text);
 	}
 	.reserve > * {
 		display: flex;
