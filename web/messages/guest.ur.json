@@ -612,5 +612,7 @@
 	"manage.holdLeft": "ادائیگی کے لیے {time} باقی",
 	"manage.timeLeft": "{h} گھنٹے {m} منٹ",
 	"manage.minutesLeft": "{m} منٹ",
-	"guest.missing.emailBad": "درست ای میل درج کریں"
+	"guest.missing.emailBad": "درست ای میل درج کریں",
+	"guest.notTranslated": "ہوٹل نے یہ متن ابھی ترجمہ نہیں کیا۔ یہ ہوٹل کی زبان میں دکھایا گیا ہے۔",
+	"guest.loadingBooking": "آپ کی بکنگ لوڈ ہو رہی ہے"
 }

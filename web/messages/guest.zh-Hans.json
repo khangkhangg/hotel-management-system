@@ -612,5 +612,7 @@
 	"manage.holdLeft": "还剩 {time} 付款",
 	"manage.timeLeft": "{h} 小时 {m} 分钟",
 	"manage.minutesLeft": "{m} 分钟",
-	"guest.missing.emailBad": "请输入有效的邮箱"
+	"guest.missing.emailBad": "请输入有效的邮箱",
+	"guest.notTranslated": "酒店尚未翻译此内容，以酒店使用的语言显示。",
+	"guest.loadingBooking": "正在加载您的预订"
 }

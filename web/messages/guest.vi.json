@@ -612,5 +612,7 @@
 	"manage.holdLeft": "Còn {time} để thanh toán",
 	"manage.timeLeft": "{h} giờ {m} phút",
 	"manage.minutesLeft": "{m} phút",
-	"guest.missing.emailBad": "Nhập email hợp lệ"
+	"guest.missing.emailBad": "Nhập email hợp lệ",
+	"guest.notTranslated": "Khách sạn chưa dịch nội dung này. Nội dung hiển thị bằng ngôn ngữ của khách sạn.",
+	"guest.loadingBooking": "Đang tải đặt phòng của bạn"
 }

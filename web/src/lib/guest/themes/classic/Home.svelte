@@ -8,7 +8,7 @@
 	import RoomDetails from '#lib/guest/parts/RoomDetails.svelte';
 	import SearchFields from '#lib/guest/parts/SearchFields.svelte';
 	import Steps from '#lib/guest/parts/Steps.svelte';
-	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
+	import RoomPhotos from '#lib/guest/parts/RoomPhotos.svelte';
 
 	let { b }: { b: Booking } = $props();
 	const rating = $derived(b.info.reviews.count > 0 ? `${b.t('guest.reviewRating', { rating: b.info.reviews.average })}, ${b.t('guest.reviewsCount', { count: b.info.reviews.count })}` : '');
@@ -29,9 +29,8 @@
 	{/if}
 	<ul class="plain" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
-			{@const photo = card.type.photos?.[0]}
 			<li class="card" data-part="room">
-				{#if photo}<img src={photoSrc(b.slug, photo.id, 800)} srcset={photoSet(b.slug, photo.id)} sizes="(min-width: 640px) 60rem, 100vw" alt={photo.caption} loading="lazy" />{/if}
+				<RoomPhotos {b} photos={card.type.photos ?? []} />
 				<h2>{card.type.name}</h2>
 				<p class="muted">{b.t('guest.upTo', { count: card.type.maxGuests })} · {b.t('guest.nights', { count: b.nights })}</p>
 				<p class="muted">{[card.type.sizeM2 > 0 ? b.t('guest.size', { count: card.type.sizeM2 }) : '', card.type.beds, ...card.type.amenities].filter(Boolean).join(' · ')}</p>

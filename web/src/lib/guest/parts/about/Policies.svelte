@@ -12,6 +12,7 @@
 		{/each}
 	</dl>
 	{#if b.policyItems.some(([field]) => b.machine(field))}<p class="muted">{b.t('guest.machine')}</p>{/if}
+	{#if b.policyItems.some(([field]) => b.untranslated(field))}<p class="muted">{b.t('guest.notTranslated')}</p>{/if}
 {/if}
 
 <style>

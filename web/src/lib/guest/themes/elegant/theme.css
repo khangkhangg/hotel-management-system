@@ -253,11 +253,11 @@
 	text-align: start;
 }
 
-/* Fields keep only a bottom edge. */
+/* Fields have a visible box, so a guest sees where to type. */
 :root[data-theme='elegant'] [data-part='form'] .field input {
-	border-width: 0 0 1px;
+	border-width: 1px;
 	border-color: var(--color-border);
-	padding-inline: 0;
+	padding-inline: 12px;
 	background: transparent;
 }
 :root[data-theme='elegant'] [data-part='form'] .field label {
@@ -269,7 +269,7 @@
 :root[data-theme='elegant'] [data-part='form'] .choice {
 	border-width: 0 0 1px;
 	padding-inline: 0;
-	align-items: center;
+	align-items: flex-start;
 }
 :root[data-theme='elegant'] [data-part='form'] .list {
 	display: grid;

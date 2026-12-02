@@ -612,5 +612,7 @@
 	"manage.holdLeft": "পরিশোধের জন্য {time} বাকি",
 	"manage.timeLeft": "{h} ঘণ্টা {m} মিনিট",
 	"manage.minutesLeft": "{m} মিনিট",
-	"guest.missing.emailBad": "সঠিক ইমেল দিন"
+	"guest.missing.emailBad": "সঠিক ইমেল দিন",
+	"guest.notTranslated": "হোটেল এখনও এই লেখাটি অনুবাদ করেনি। এটি হোটেলের ভাষায় দেখানো হচ্ছে।",
+	"guest.loadingBooking": "আপনার বুকিং লোড হচ্ছে"
 }

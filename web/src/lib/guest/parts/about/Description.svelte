@@ -11,7 +11,7 @@
 {#if b.siteText('description')}
 	<h2>{b.t('guest.about')}</h2>
 	<p class="text" dir="auto">{b.siteText('description')}</p>
-	{#if b.machine('description')}<p class="muted">{b.t('guest.machine')}</p>{/if}
+	{#if b.machine('description')}<p class="muted">{b.t('guest.machine')}</p>{:else if b.untranslated('description')}<p class="muted">{b.t('guest.notTranslated')}</p>{/if}
 {/if}
 
 <style>

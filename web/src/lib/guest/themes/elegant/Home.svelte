@@ -3,6 +3,7 @@
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
 	import GuestFooter from '../../GuestFooter.svelte';
+	import { roomsSeen } from '../../roomsSeen.ts';
 	import { Amenities, Gallery, Policies, Reviews } from '../../parts/AboutParts.svelte';
 	import GuestHeader from '../../parts/GuestHeader.svelte';
 	import Notices from '../../parts/Notices.svelte';
@@ -37,6 +38,11 @@
 		].filter(([, value]) => value)
 	);
 	let sheet = $state(false);
+	let roomsOn = $state(false);
+	$effect(() => {
+		void b.cards.length; // the list appears once rooms arrive
+		return roomsSeen((v) => (roomsOn = v));
+	});
 </script>
 
 {#snippet links()}
@@ -54,7 +60,7 @@
 		<GuestHeader {b} {links}>
 			{#snippet brand()}
 				<details class="menu">
-					<summary aria-label={b.t('guest.menu')}><Icon name="list" /></summary>
+					<summary><Icon name="list" />&nbsp;{b.t('guest.menu')}</summary>
 					<div>
 						{@render links()}
 						<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
@@ -118,7 +124,7 @@
 	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
 </section>
 
-<section class="reserve" data-part="reserve" aria-label={b.t('guest.step.book')}>
+<section class="reserve" class:away={roomsOn} data-part="reserve" aria-label={b.t('guest.step.book')}>
 	{#if Number.isFinite(from)}
 		<a href="#rooms"><strong>{b.t('guest.reserveFrom', { amount: b.money(from) })}</strong><span><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></span></a>
 	{:else}
@@ -408,6 +414,9 @@
 	}
 
 	/* The book control stays on screen. */
+	.reserve.away {
+		display: none;
+	}
 	.reserve {
 		position: fixed;
 		inset-inline: 0;

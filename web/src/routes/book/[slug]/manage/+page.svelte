@@ -56,8 +56,8 @@
 		}
 	})();
 	let { data } = $props();
-	const b = createBooking(() => data.info, slug, { preview: true });
-	b.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: data.info.defaultLocale });
+	const b = createBooking(() => data.info, slug ?? '',{ preview: true });
+	b.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved, browser: navigator.languages, fallback: data.info.defaultLocale ?? 'en' });
 	const locale = $derived(b.locale);
 	const t = b.t;
 	let now = $state(Date.now());
@@ -207,6 +207,9 @@
 	{:else if invalid}
 		<StatusChip tone="error" text={t('manage.invalid')} />
 		<Button href={`/book/${slug}/manage`}>{t('manage.newLink')}</Button>
+	{:else if !view}
+		<!-- Holds the booking's place while it loads, so the page does not flash empty. -->
+		<div class="card loading" role="status" aria-busy="true"><span class="visually-hidden">{t('guest.loadingBooking')}</span></div>
 	{:else if view}
 		{#if view.arrival}<ArrivalCard arrival={view.arrival} {t} />{/if}
 		<section class="card stack">
@@ -285,23 +288,12 @@
 </ManageShell>
 
 <style>
-	h1,
 	h2 {
 		margin: 0;
 		font: var(--font-heading);
 	}
 	p {
 		margin: 0;
-	}
-	.skip {
-		position: absolute;
-		inset-inline-start: var(--space-2);
-		inset-block-start: -100px;
-		padding: var(--space-2) var(--space-4);
-		background: var(--color-surface);
-	}
-	.skip:focus {
-		inset-block-start: var(--space-2);
 	}
 	.page {
 		max-inline-size: var(--page-width);
@@ -311,6 +303,10 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		font: var(--font-body);
+	}
+	.loading {
+		min-block-size: 50vh;
+		background: var(--color-surface-muted);
 	}
 	.stack {
 		display: flex;

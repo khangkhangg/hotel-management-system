@@ -612,5 +612,7 @@
 	"guest.missing.emailBad": "Enter a valid email",
 	"manage.holdLeft": "{time} left to pay",
 	"manage.timeLeft": "{h} h {m} min",
-	"manage.minutesLeft": "{m} min"
+	"manage.minutesLeft": "{m} min",
+	"guest.notTranslated": "The hotel has not translated this text yet. It is shown in the hotel's language.",
+	"guest.loadingBooking": "Loading your booking"
 }

@@ -617,5 +617,7 @@
 	"manage.holdLeft": "Осталось {time} на оплату",
 	"manage.timeLeft": "{h} ч {m} мин",
 	"manage.minutesLeft": "{m} мин",
-	"guest.missing.emailBad": "Введите корректный email"
+	"guest.missing.emailBad": "Введите корректный email",
+	"guest.notTranslated": "Отель ещё не перевёл этот текст. Он показан на языке отеля.",
+	"guest.loadingBooking": "Загрузка вашего бронирования"
 }

@@ -612,5 +612,7 @@
 	"manage.holdLeft": "Il reste {time} pour payer",
 	"manage.timeLeft": "{h} h {m} min",
 	"manage.minutesLeft": "{m} min",
-	"guest.missing.emailBad": "Saisissez un e-mail valide"
+	"guest.missing.emailBad": "Saisissez un e-mail valide",
+	"guest.notTranslated": "Le texte de l’hôtel n’est pas encore traduit. Il s’affiche dans la langue de l’hôtel.",
+	"guest.loadingBooking": "Chargement de votre réservation"
 }
