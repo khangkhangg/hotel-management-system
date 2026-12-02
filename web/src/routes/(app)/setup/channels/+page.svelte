@@ -11,9 +11,11 @@
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import { session } from '#lib/session.svelte.ts';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	type Profile = { id: string; mode: string; name: string; recommended: boolean; fields: string[]; steps: string[]; reaches: string[]; verified: boolean; secretHint: string; bookings: boolean; access: string; connectable: boolean; markets: string[] };
+	type Profile = { id: string; mode: string; name: string; recommended: boolean; fields: string[]; steps: string[]; reaches: string[]; verified: boolean; secretHint: string; bookings: boolean; access: string; connectable: boolean; markets: string[]; kind: string; connect: string; commission: string };
+	type Link = { roomTypeId: string; name: string; token: string };
 	type Connection = { mode: string; provider: string; externalHotelId: string; baseUrl: string; hasSecret: boolean; enabled: boolean };
 	type Map = { ratePlanId: string; externalRoomId: string; externalRateId: string };
 	type Plan = { id: string; name: string; roomTypeId: string };
@@ -43,14 +45,23 @@
 	let busy = $state(false);
 
 	const profile = $derived(profiles.find((p) => p.id === provider));
-	let market = $state('');
-	const countries = ['VN', 'SG', 'TH', 'JP', 'TW', 'MX', 'US', 'EU'];
+	let picked = $state<string | null>(null);
+	let links = $state<Link[]>([]);
+	// The hotel has no country field, so its country comes from its time zone. Unknown zones show everything.
+	const zones: Record<string, string> = { 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Saigon': 'VN', 'Asia/Singapore': 'SG', 'Asia/Bangkok': 'TH', 'Asia/Tokyo': 'JP', 'Asia/Taipei': 'TW', 'America/Mexico_City': 'MX', 'Asia/Jakarta': 'ID', 'Asia/Kolkata': 'IN', 'Asia/Seoul': 'KR', 'Asia/Shanghai': 'CN', 'America/Sao_Paulo': 'BR' };
+	const zoneCountry = (z: string) => zones[z] ?? (z.startsWith('Europe/') ? 'EU' : /^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix)$/.test(z) ? 'US' : '');
+	const market = $derived(picked ?? zoneCountry(session.timeZone));
+	const countries = ['VN', 'SG', 'TH', 'ID', 'JP', 'KR', 'CN', 'TW', 'IN', 'MX', 'BR', 'US', 'EU'];
 	const here = (p: Profile) => market !== '' && p.markets.includes(market);
 	const inMarket = (p: Profile) => market === '' || here(p) || p.markets.includes('ALL');
 	const shown = $derived(profiles.filter((p) => p.connectable && inMarket(p)).sort((a, b) => Number(here(b)) - Number(here(a))));
 	// Steps 1 and 2 are done once a connection is saved, step 3 once any plan is matched, step 4 once it is on.
 	const stepsDone = $derived(saved ? 2 + (Object.values(codes).some((c) => c.room) ? 1 : 0) + (enabled && Object.values(codes).some((c) => c.room) ? 1 : 0) : 0);
-	const partners = $derived(profiles.filter((p) => !p.connectable && inMarket(p)));
+	const offered = (p: Profile) => !p.connectable && p.kind !== 'calendar';
+	const sites = $derived(profiles.filter((p) => offered(p) && p.kind !== 'channel_manager' && inMarket(p)));
+	const partners = $derived(profiles.filter((p) => offered(p) && p.kind === 'channel_manager' && inMarket(p)));
+	const others = $derived(profiles.filter((p) => offered(p) && !inMarket(p)));
+	const connectLabel = (p: Profile) => t(`channels.connect.${p.kind === 'channel_manager' && p.connect === 'ask' ? 'join' : p.connect}`);
 	const pairs = $derived(remote.map((r) => ({ id: `${r.RoomID}|${r.RateID}`, label: `${r.RoomName} · ${r.RateName}` })));
 
 	async function load() {
@@ -60,7 +71,8 @@
 			provider = profiles[0]?.id ?? '';
 			const c = await api.get<{ connection: Connection | null; maps: Map[] }>('/api/channel');
 			// Long stay plans are not sold on booking sites.
-			plans = (await api.get<(Plan & { monthlyRent?: number })[]>('/api/rate-plans')).filter((p) => !p.monthlyRent);
+			links = await api.get<Link[]>('/api/channel/ical');
+		plans = (await api.get<(Plan & { monthlyRent?: number })[]>('/api/rate-plans')).filter((p) => !p.monthlyRent);
 			codes = Object.fromEntries(plans.map((p) => [p.id, { room: '', rate: '' }]));
 			for (const m of c.maps) codes[m.ratePlanId] = { room: m.externalRoomId, rate: m.externalRateId };
 			if (c.connection) {
@@ -141,6 +153,19 @@
 		busy = false;
 	}
 
+	async function makeLink(id: string) {
+		message = ok = '';
+		busy = true;
+		try {
+			await api.post('/api/channel/ical', { roomTypeId: id });
+			links = await api.get<Link[]>('/api/channel/ical');
+			ok = t('channels.linkMade');
+		} catch (e) {
+			message = errorText(e);
+		}
+		busy = false;
+	}
+
 	async function syncNow() {
 		message = ok = '';
 		busy = true;
@@ -153,6 +178,17 @@
 		busy = false;
 	}
 </script>
+
+{#snippet site(p: Profile)}
+	<details class="partner">
+		<summary>
+			{p.name}
+			<StatusBadge tone={p.connect === 'ask' ? 'neutral' : 'info'}>{connectLabel(p)}</StatusBadge>
+			{#if p.commission}<span class="muted">{t('channels.commission', { c: p.commission })}</span>{/if}
+		</summary>
+		<ol class="steps">{#each p.steps as s}<li>{s}</li>{/each}</ol>
+	</details>
+{/snippet}
 
 {#snippet feedback()}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -168,8 +204,9 @@
 {#key ok}<ChannelRow />{/key}
 
 <Section title={t('channels.step1')}>
-		<Select label={t('channels.market')} options={[{ id: '', label: t('channels.market.all') }, ...countries.map((c) => ({ id: c, label: t(`channels.market.${c}`) }))]} value={market} onchange={(id) => (market = id)} />
-	<div class="choices" role="radiogroup" aria-label={t('channels.step1')}>
+		<Select label={t('channels.market')} options={[{ id: '', label: t('channels.market.all') }, ...countries.map((c) => ({ id: c, label: t(`channels.market.${c}`) }))]} value={market} onchange={(id) => (picked = id)} />
+	<h3 class="sub">{t('channels.startHere')}</h3>
+		<div class="choices" role="radiogroup" aria-label={t('channels.step1')}>
 		{#each shown as p (p.id)}
 			<label class="choice" class:on={provider === p.id}>
 				<input type="radio" name="provider" value={p.id} bind:group={provider} />
@@ -182,19 +219,36 @@
 			</label>
 		{/each}
 		</div>
+		{#if sites.length}
+			<h3 class="sub">{t('channels.sitesHere')}</h3>
+			<p class="muted">{t('channels.sitesNote')}</p>
+			{#each sites as p (p.id)}{@render site(p)}{/each}
+		{/if}
 		{#if partners.length}
-			<details class="partners">
-			<summary>{t('channels.partnerTitle')}</summary>
+			<h3 class="sub">{t('channels.managersHere')}</h3>
 			<p class="muted">{t('channels.partnerNote')}</p>
-			{#each partners as p (p.id)}
-				<details class="partner">
-					<summary>{p.name}</summary>
-					<ol class="steps">{#each p.steps as s}<li>{s}</li>{/each}</ol>
-				</details>
-			{/each}
-		</details>
+			{#each partners as p (p.id)}{@render site(p)}{/each}
+		{/if}
+		{#if others.length}
+			<details class="partners">
+				<summary>{t('channels.otherMarkets')}</summary>
+				{#each others as p (p.id)}{@render site(p)}{/each}
+			</details>
 		{/if}
 	</Section>
+
+{#if loaded}
+	<Section title={t('channels.calendarTitle')}>
+		<p class="muted">{t('channels.calendarNote')}</p>
+		{#each links as l (l.roomTypeId)}
+			<div class="map">
+				<strong>{l.name}</strong>
+				{#if l.token}<code class="link">{`${location.origin}/api/ical/${l.token}.ics`}</code>{/if}
+				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink(l.roomTypeId)}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
+			</div>
+		{/each}
+	</Section>
+{/if}
 
 {#if profile}
 	<ol class="stepList" aria-label={t('channels.stepsLabel')}>
@@ -331,6 +385,16 @@
 		font: var(--font-heading);
 		cursor: pointer;
 	}
+	.sub {
+		font: var(--font-heading);
+		margin: 0;
+	}
+
+	.link {
+		user-select: all;
+		overflow-wrap: anywhere;
+	}
+
 	.stack {
 		display: flex;
 		flex-direction: column;
