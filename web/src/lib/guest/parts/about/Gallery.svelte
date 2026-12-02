@@ -39,6 +39,7 @@
 	}
 	button {
 		all: unset;
+		display: block;
 		cursor: pointer;
 		border-radius: var(--radius-md);
 	}
@@ -49,6 +50,7 @@
 	img {
 		display: block;
 		inline-size: 100%;
+		block-size: auto;
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
 		border-radius: var(--radius-md);
