@@ -38,6 +38,7 @@ func (h *hotel) get(t *testing.T) (out struct {
 	Slug      string
 	Theme     string
 	Color     string
+	PolicyAck bool
 	Logo      string
 	Texts     map[string]map[string]string
 	Auto      map[string][]string
@@ -284,5 +285,35 @@ func TestSavingTheThemeKeepsTheColour(t *testing.T) {
 	h.owner.Do("PUT", "/api/site/theme", &h.prop, `{"theme":"busy"}`).Want(t, 204)
 	if s := h.get(t); s.Theme != "busy" || s.Color != "#6B3A6B" {
 		t.Fatalf("theme %q colour %q", s.Theme, s.Color)
+	}
+}
+
+func TestOnlyTheOwnerRenamesTheHotelAndSetsTheGuestSiteName(t *testing.T) {
+	h := newHotel(t)
+	for _, p := range []*testkit.Person{h.mgr, h.desk} {
+		p.Do("PUT", "/api/site/name", &h.prop, `{"name":"X","displayName":""}`).Want(t, 403)
+	}
+	h.owner.Do("PUT", "/api/site/name", &h.prop, `{"name":"  ","displayName":""}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/site/name", &h.prop, `{"name":"`+strings.Repeat("a", 101)+`","displayName":""}`).Want(t, 400)
+	h.owner.Do("PUT", "/api/site/name", &h.prop, `{"name":"Riverside Group","displayName":"The Riverside"}`).Want(t, 204)
+	var out struct{ Name, DisplayName string }
+	testkit.Must(t, json.Unmarshal([]byte(h.owner.Do("GET", "/api/site", &h.prop, "").Want(t, 200).Body), &out))
+	if out.Name != "Riverside Group" || out.DisplayName != "The Riverside" {
+		t.Fatalf("%+v", out)
+	}
+}
+
+func TestPolicyFieldsAndTheAcceptanceSettingAreSaved(t *testing.T) {
+	h := newHotel(t)
+	if !h.get(t).PolicyAck {
+		t.Fatal("acceptance is on by default")
+	}
+	for _, f := range []string{"checkIn", "checkOut", "children", "pets", "smoking", "houseRules", "paymentDeposit"} {
+		h.owner.Do("PUT", "/api/site/texts/en/"+f, &h.prop, `{"body":"x"}`).Want(t, 204)
+	}
+	h.mgr.Do("PUT", "/api/site/policy-ack", &h.prop, `{"required":false}`).Want(t, 403)
+	h.owner.Do("PUT", "/api/site/policy-ack", &h.prop, `{"required":false}`).Want(t, 204)
+	if h.get(t).PolicyAck {
+		t.Fatal("owner turned acceptance off")
 	}
 }

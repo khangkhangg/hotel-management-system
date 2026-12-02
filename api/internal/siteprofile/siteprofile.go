@@ -31,7 +31,8 @@ import (
 var Locales = []string{"en", "vi", "zh-Hans", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur"}
 
 // fields are the texts a hotel writes, with the most characters each may have.
-var fields = map[string]int{"tagline": 120, "description": 2000, "policies": 2000}
+var fields = map[string]int{"tagline": 120, "description": 2000, "policies": 2000,
+	"checkIn": 2000, "checkOut": 2000, "children": 2000, "pets": 2000, "smoking": 2000, "houseRules": 2000, "paymentDeposit": 2000}
 
 // Catalog is the list of amenities a hotel picks from. The guest site names each one in the guest's language.
 var Catalog = []string{"wifi", "pool", "parking", "breakfast", "air_conditioning", "gym", "spa", "restaurant", "bar", "airport_shuttle", "pet_friendly", "front_desk_24h", "laundry", "family_rooms", "accessible"}
@@ -61,6 +62,7 @@ type Public struct {
 	Color     string                       `json:"color"`
 	Theme     string                       `json:"theme"`
 	Logo      string                       `json:"logo"`
+	PolicyAck bool                         `json:"policyAck"` // a guest must tick that they read the hotel policies
 	Texts     map[string]map[string]string `json:"texts"`
 	Auto      map[string][]string          `json:"auto"` // the fields a translation service wrote, by language
 	Amenities []string                     `json:"amenities"`
@@ -69,8 +71,8 @@ type Public struct {
 
 // LoadPublic reads the site profile of a property. Call it inside the organization's transaction.
 func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) {
-	out := Public{Theme: "classic", Texts: map[string]map[string]string{}, Auto: map[string][]string{}, Amenities: []string{}, Photos: []Photo{}}
-	err := tx.QueryRow(ctx, `select color, theme from property_brand where property_id = $1`, prop).Scan(&out.Color, &out.Theme)
+	out := Public{PolicyAck: true, Theme: "classic", Texts: map[string]map[string]string{}, Auto: map[string][]string{}, Amenities: []string{}, Photos: []Photo{}}
+	err := tx.QueryRow(ctx, `select color, theme, require_policy_ack from property_brand where property_id = $1`, prop).Scan(&out.Color, &out.Theme, &out.PolicyAck)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return out, err
 	}
@@ -225,6 +227,8 @@ func mount(mux *http.ServeMux, d httpx.Deps, tr translate.Translator) {
 	mux.HandleFunc("/api/site", one(http.MethodGet, h.get))
 	mux.HandleFunc("/api/site/brand", one(http.MethodPut, h.putBrand))
 	mux.HandleFunc("/api/site/theme", one(http.MethodPut, h.putTheme))
+	mux.HandleFunc("/api/site/name", one(http.MethodPut, h.putName))
+	mux.HandleFunc("/api/site/policy-ack", one(http.MethodPut, h.putPolicyAck))
 	mux.HandleFunc("/api/site/texts/{locale}/{field}", one(http.MethodPut, h.putText))
 	mux.HandleFunc("/api/site/translate", one(http.MethodPost, h.translateTexts))
 	mux.HandleFunc("/api/site/amenities", one(http.MethodPut, h.putAmenities))
@@ -283,14 +287,16 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := struct {
-		Slug    string              `json:"slug"`
-		Catalog []string            `json:"catalog"`
-		Locales []string            `json:"locales"`
-		Auto    map[string][]string `json:"auto"` // the texts a translation service wrote, by language
+		Slug        string              `json:"slug"`
+		Name        string              `json:"name"`        // the hotel name, kept on the organization
+		DisplayName string              `json:"displayName"` // what the guest site shows, empty for the property name
+		Catalog     []string            `json:"catalog"`
+		Locales     []string            `json:"locales"`
+		Auto        map[string][]string `json:"auto"` // the texts a translation service wrote, by language
 		Public
 	}{Catalog: Catalog, Locales: Locales, Auto: map[string][]string{}}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `select slug from property where id = $1`, a.PropertyID).Scan(&out.Slug); err != nil {
+		if err := tx.QueryRow(r.Context(), `select p.slug, o.name, p.display_name from property p join organization o on o.id = p.organization_id where p.id = $1`, a.PropertyID).Scan(&out.Slug, &out.Name, &out.DisplayName); err != nil {
 			return err
 		}
 		var err error
@@ -353,6 +359,45 @@ func (h *handler) putBrand(w http.ResponseWriter, r *http.Request) {
 	h.changed(w, r, a, "brand_changed", in, func(tx pgx.Tx) error {
 		_, err := tx.Exec(r.Context(), `insert into property_brand (organization_id, property_id, color) values ($1, $2, $3)
 			on conflict (property_id) do update set color = excluded.color`, a.OrgID, a.PropertyID, strings.ToUpper(in.Color))
+		return err
+	})
+}
+
+func (h *handler) putName(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ Name, DisplayName string }
+	if !readBody(w, r, 4<<10, &in) {
+		return
+	}
+	in.Name, in.DisplayName = strings.TrimSpace(in.Name), strings.TrimSpace(in.DisplayName)
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 100 || utf8.RuneCountInString(in.DisplayName) > 100 {
+		bad(w, "bad_request", "Give the hotel a name of up to 100 characters.")
+		return
+	}
+	h.changed(w, r, a, "name_changed", in, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `update organization set name = $2 where id = $1`, a.OrgID, in.Name); err != nil {
+			return err
+		}
+		_, err := tx.Exec(r.Context(), `update property set display_name = $2 where id = $1`, a.PropertyID, in.DisplayName)
+		return err
+	})
+}
+
+func (h *handler) putPolicyAck(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ Required bool }
+	if !readBody(w, r, 1<<10, &in) {
+		return
+	}
+	h.changed(w, r, a, "policy_ack_changed", in, func(tx pgx.Tx) error {
+		_, err := tx.Exec(r.Context(), `insert into property_brand (organization_id, property_id, require_policy_ack) values ($1, $2, $3)
+			on conflict (property_id) do update set require_policy_ack = excluded.require_policy_ack`, a.OrgID, a.PropertyID, in.Required)
 		return err
 	})
 }
