@@ -53,7 +53,7 @@
 		gap: var(--space-6);
 		text-align: start;
 	}
-	@media (min-width: 744px) {
+	@media (min-width: 640px) {
 		.visit:has(.map) {
 			grid-template-columns: 1fr 1fr;
 		}
@@ -94,7 +94,7 @@
 	.map {
 		inline-size: 100%;
 		block-size: 100%;
-		min-block-size: 16rem;
+		min-block-size: var(--card-min);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-md);
 	}
