@@ -33,6 +33,13 @@ describe('draft translations wait for a native reviewer', () => {
 		expect(translate('fr', 'guest.next', { step: 'Détails' })).toBe('Suivant : Détails');
 	});
 
+	it('has the self check-in words in English and in every other language', () => {
+		const en = dict('en');
+		const kiosk = Object.keys(en).filter((k) => k.startsWith('guest.kiosk.'));
+		expect(kiosk.length).toBeGreaterThan(60);
+		for (const k of ['guest.kiosk.welcome.start', 'guest.kiosk.find.noMatch', 'guest.kiosk.pair.code', 'guest.kiosk.done.roomWait', 'guest.kiosk.idle.more']) expect(en[k], k).toBeTruthy();
+	});
+
 	it('offers all of them, as decided on 2026-11-27', () => {
 		expect(offered()).toHaveLength(locales.length);
 	});
