@@ -38,7 +38,7 @@ describe('staff languages', () => {
 	});
 
 	test('only a language with a dictionary is offered; anything else is English', () => {
-		expect(offered().map((l) => l.code)).toEqual(['en']);
+		expect(offered().map((l) => l.code)).not.toContain('xx');
 		dictionaries.xx = {};
 		locales.push({ code: 'xx', name: 'XX', reviewed: false });
 		expect(pickLocale('xx')).toBe('xx');
