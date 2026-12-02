@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/ids"
 )
 
@@ -218,6 +219,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("longstay bills")
 			if err := Sweep(ctx, pool, time.Now()); err != nil {
 				log.Printf("longstay: %v", err)
 			}

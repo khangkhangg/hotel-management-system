@@ -158,3 +158,22 @@ func TestSendNowMailsOnlyALinkAndOnlyOnceTheRuleIsMet(t *testing.T) {
 		t.Fatalf("the email must hold a link and no code: %q", mail.Text)
 	}
 }
+
+func TestArrivalSetupIsForOwnerAndManagerOnly(t *testing.T) {
+	h := arrivalHotel(t, "arrival_day_after_id")
+	room := h.row(t, `select id::text from room where property_id = $1 and number = '101'`, h.prop)
+	for role, want := range map[string]int{"owner": 204, "manager": 204, "front_desk": 403, "revenue": 403, "housekeeping": 403} {
+		who := h.owner
+		if role != "owner" {
+			who = h.w.Member(h.w.OrgA, h.prop, role)
+		}
+		who.Do("PUT", "/api/arrival/settings", h.prop, `{"releaseRule":"arrival_day_after_id","keyText":"Lift","wifiName":"W","wifiPassword":"p"}`).Want(t, want)
+		who.Do("PUT", "/api/arrival/rooms/"+room, h.prop, `{"pin":"4821","wifiName":"","wifiPassword":"","note":""}`).Want(t, want)
+		read := 200
+		if want == 403 {
+			read = 403
+		}
+		who.Do("GET", "/api/arrival/settings", h.prop, "").Want(t, read)
+		who.Do("GET", "/api/arrival/rooms", h.prop, "").Want(t, read)
+	}
+}

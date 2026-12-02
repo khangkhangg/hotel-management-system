@@ -16,6 +16,7 @@ import (
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/notify"
 )
@@ -168,6 +169,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("meals")
 			if err := Sweep(ctx, pool, time.Now()); err != nil {
 				log.Printf("meal reminders and approvals: %v", err)
 			}

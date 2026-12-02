@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
@@ -723,6 +724,7 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, factory Factory, every 
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			heartbeat.Beat("channels")
 			_, _ = RunAll(ctx, pool, factory, time.Now())
 		case <-quick.C:
 			_, _ = RunDirty(ctx, pool, factory, time.Now())

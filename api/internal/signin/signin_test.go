@@ -606,6 +606,36 @@ func TestDeactivatedMembershipGivesNoAccessAndHidesTheOrganization(t *testing.T)
 	c2.get("/api/me").want(403, "no_access")
 }
 
+func TestSwitchedOffOrganizationGivesNoAccessAndIsNotOffered(t *testing.T) {
+	a := newApp(t)
+	first, second := a.newSite("First Hotel"), a.newSite("Second Hotel")
+	id := a.seedUser("mai@hotel.com", goodPassword, first, "owner")
+	a.addMembership(id, second, "owner")
+	c := a.client()
+	c.fullSignIn("mai@hotel.com", goodPassword, false).want(200, `"next":"choose_organization"`)
+	c.post("/api/sign-in/organization", fmt.Sprintf(`{"organizationId":%q}`, first.org)).want(204)
+	a.switchOff(first.org)
+	c.get("/api/me").want(403, "no_access")
+	c2 := a.client()
+	r := c2.fullSignIn("mai@hotel.com", goodPassword, false).want(200, `"next":"done"`)
+	if strings.Contains(r.body, "First Hotel") {
+		t.Fatalf("a switched-off organization is offered: %s", r.body)
+	}
+	c2.get("/api/me").want(200, "Second Hotel")
+	a.switchOff(second.org)
+	c3 := a.client()
+	c3.fullSignIn("mai@hotel.com", goodPassword, false).want(200, `"next":"done"`)
+	c3.get("/api/me").want(403, "no_access")
+}
+
+func (a *app) switchOff(org uuid.UUID) {
+	a.t.Helper()
+	must(a.t, db.WithOrg(ctx, a.pool, org, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update organization set active = false where id = $1`, org)
+		return err
+	}))
+}
+
 // deactivateMemberships deactivates every membership inside each organization. Row-level security means
 // the update only reaches rows when it runs with that organization's context.
 func (a *app) deactivateMemberships(orgs ...uuid.UUID) {

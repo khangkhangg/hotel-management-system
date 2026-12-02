@@ -157,9 +157,9 @@ func (h *handler) mountArrival(mux *http.ServeMux) {
 		return httpx.Wrap(access.Require(h.Deps, p)(f))
 	}
 	mux.HandleFunc("/api/arrival/settings", httpx.Methods(map[string]http.HandlerFunc{
-		http.MethodGet: guard(access.BrandingConfigure, h.getArrival), http.MethodPut: guard(access.BrandingConfigure, h.putArrival)}))
-	mux.HandleFunc("/api/arrival/rooms", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: guard(access.BrandingConfigure, h.listAccess)}))
-	mux.HandleFunc("/api/arrival/rooms/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: guard(access.BrandingConfigure, h.putAccess)}))
+		http.MethodGet: guard(access.RoomsEdit, h.getArrival), http.MethodPut: guard(access.RoomsEdit, h.putArrival)}))
+	mux.HandleFunc("/api/arrival/rooms", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: guard(access.RoomsEdit, h.listAccess)}))
+	mux.HandleFunc("/api/arrival/rooms/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: guard(access.RoomsEdit, h.putAccess)}))
 	mux.HandleFunc("/api/reservations/{id}/arrival", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: guard(access.CheckIn, h.deskArrival)}))
 	mux.HandleFunc("/api/reservations/{id}/arrival/send", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: guard(access.CheckIn, h.sendArrival)}))
 }

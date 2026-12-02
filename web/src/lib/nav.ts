@@ -59,7 +59,7 @@ const more: Record<Role, NavItem[]> = {
 	owner: [all.overview, all.group, all.inbox, all.rooms, all.guests, all.issues, all.extras, all.meals, all.lost, all.team, all.reviews, all.reviewQueue, all.money, all.channels, all.setup, all.shift, all.kiosk],
 	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.meals, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
 	front_desk: [all.money, all.rooms, all.issues, all.meals, all.lost, all.extras, all.team, all.shift, all.kiosk],
-	revenue: [all.today, all.setup, all.shift],
+	revenue: [all.today, all.shift],
 	housekeeping: [all.yourRooms, all.shift],
 	kitchen: [all.shift]
 };
@@ -130,7 +130,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 		tab('kiosk', 'Self check-in', '/setup/kiosk', ['owner']),
 		tab('services', 'Services', '/setup/services', ['owner']),
 		tab('room-qr', 'Room QR codes', '/setup/room-qr', om),
-		tab('arrival', 'Arrival information', '/setup/arrival', ['owner']),
+		tab('arrival', 'Arrival information', '/setup/arrival', om),
 		tab('channels', 'Channels', '/setup/channels', omr),
 		tab('sync-log', 'Sync log', '/setup/sync-log', omr),
 		tab('invoicing', 'E-invoicing', '/setup/invoicing', ['owner']),
@@ -186,7 +186,7 @@ export const tabAt = (path: string): Tab | undefined => {
 export const allowed = (role: Role, path: string): boolean => {
 	// New booking is part of the calendar: the same roles open it.
 	if (matches('/bookings', path)) return allowed(role, '/calendar');
-	if (![...menus[role], ...more[role]].some((i) => matches(i.href, path) || matches(i.href, homeOf(path))))
+	if (![...menus[role], ...more[role]].some((i) => matches(i.href, path) || matches(i.href, homeOf(path)) || (i.href === '/setup/channels' && screenOf(path) === '/setup')))
 		return false;
 	// shortcut: a bare screen address (/prices) is open to every role with the menu item; its page sends a role without the first tab to its own.
 	const screen = screenOf(path);

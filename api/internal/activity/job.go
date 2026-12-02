@@ -13,6 +13,7 @@ import (
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/notify"
 )
 
@@ -76,6 +77,7 @@ func RunNightly(ctx context.Context, pool *pgxpool.Pool) {
 		case <-ctx.Done():
 			return
 		case <-time.After(time.Until(NextRun(time.Now()))):
+			heartbeat.Beat("activity nightly")
 			if err := VerifyAll(ctx, pool, time.Now()); err != nil {
 				log.Printf("nightly activity trail check: %v", err)
 			}

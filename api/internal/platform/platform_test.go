@@ -17,6 +17,8 @@ import (
 	"hotelpms/api/internal/account"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/db/testdb"
+	"hotelpms/api/internal/demoseed"
+	"hotelpms/api/internal/heartbeat"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/platform"
 	"hotelpms/api/internal/session"
@@ -339,10 +341,29 @@ func TestHealthReportsVersionAndMigrations(t *testing.T) {
 	}
 }
 
-func TestReseedIsRequestedAndRecordedWithWhoAsked(t *testing.T) {
+func TestReseedNeedsADemoHotel(t *testing.T) {
 	w := newWorld(t, adminEmail)
 	admin := w.signedIn(t, adminEmail, nil, "")
-	if got := admin.do(w, "POST", "/api/admin/demo/reseed", ""); got.status != 202 {
+	if got := admin.do(w, "POST", "/api/admin/demo/reseed", ""); got.status != 409 || !strings.Contains(got.body, "no_demo") {
+		t.Fatalf("%d %s", got.status, got.body)
+	}
+	var n int
+	must(t, db.WithoutOrg(ctx, w.pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(*) from platform_request`).Scan(&n)
+	}))
+	if n != 0 {
+		t.Fatalf("%d requests recorded with no demo hotel", n)
+	}
+}
+
+func TestReseedBuildsTheDemoHotelAndRecordsWhoAsked(t *testing.T) {
+	w := newWorld(t, adminEmail)
+	w.srv.Close()
+	d := httpx.Deps{Pool: w.pool, Now: time.Now, SuperAdminEmails: []string{adminEmail}, Demo: true}
+	w.srv = httptest.NewServer(httpx.NewRouter(d, platform.Mount))
+	t.Cleanup(w.srv.Close)
+	admin := w.signedIn(t, adminEmail, nil, "")
+	if got := admin.do(w, "POST", "/api/admin/demo/reseed", ""); got.status != 200 {
 		t.Fatalf("%d %s", got.status, got.body)
 	}
 	var who uuid.UUID
@@ -352,5 +373,35 @@ func TestReseedIsRequestedAndRecordedWithWhoAsked(t *testing.T) {
 	}))
 	if kind != "demo_reseed" || who != admin.id {
 		t.Fatalf("recorded %q by %v", kind, who)
+	}
+	org, property, err := demoseed.Riverside(ctx, w.pool, time.Now())
+	must(t, err)
+	var rooms int
+	must(t, db.WithOrg(ctx, w.pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(*) from room where property_id = $1`, property).Scan(&rooms)
+	}))
+	if rooms == 0 {
+		t.Fatal("the demo hotel has no rooms after a reseed")
+	}
+}
+
+func TestHealthShowsWhenEachJobLastRan(t *testing.T) {
+	platform.SetSweepers(map[string]time.Duration{"ran job": time.Minute, "idle job": time.Minute}, time.Now())
+	heartbeat.Beat("ran job")
+	w := newWorld(t, adminEmail)
+	admin := w.signedIn(t, adminEmail, nil, "")
+	got := admin.do(w, "GET", "/api/admin/health", "")
+	h := decode[struct {
+		Sweepers []struct {
+			Name    string     `json:"name"`
+			LastRun *time.Time `json:"lastRun"`
+		} `json:"sweepers"`
+	}](t, got)
+	seen := map[string]bool{}
+	for _, s := range h.Sweepers {
+		seen[s.Name] = s.LastRun != nil
+	}
+	if !seen["ran job"] || seen["idle job"] {
+		t.Fatalf("last runs %+v", seen)
 	}
 }
