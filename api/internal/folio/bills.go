@@ -122,7 +122,12 @@ func (h *handler) billMail(ctx context.Context, tx pgx.Tx, orgID, reservationID,
 		}
 		text += "See your bills: " + strings.TrimRight(h.BaseURL, "/") + "/book/" + slug + "/manage?token=" + orgID.String() + "." + secret + "\n"
 	}
-	return &mail.Message{To: to, Subject: "Your bill from " + hotel, Text: text}, nil
+	var logo uuid.UUID
+	var logoURL string
+	if err := tx.QueryRow(ctx, `select ph.id from property_photo ph join reservation r on r.property_id = ph.property_id where r.id = $1 and ph.kind = 'logo'`, reservationID).Scan(&logo); err == nil && slug != "" {
+		logoURL = strings.TrimRight(h.BaseURL, "/") + "/api/public/" + slug + "/photos/" + logo.String()
+	}
+	return &mail.Message{To: to, Subject: "Your bill from " + hotel, Text: text, HTML: mail.HTMLBody(logoURL, hotel, text)}, nil
 }
 
 type billLine struct {

@@ -4,6 +4,7 @@
 	import { below } from '#lib/guest/narrow.ts';
 	import Gallery from '#lib/guest/parts/about/Gallery.svelte';
 	import Policies from '#lib/guest/parts/about/Policies.svelte';
+	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
@@ -36,7 +37,7 @@
 </script>
 
 {#snippet brand()}
-	<a class="brand" href={`/book/${b.slug}`}>{#if b.info.site.logo}<img src={photoSrc(b.slug, b.info.site.logo)} alt="" />{/if}<span>{b.info.name}</span></a>
+	<a class="brand" href={`/book/${b.slug}`}><Logo {b} /><span>{b.info.name}</span></a>
 {/snippet}
 
 {#snippet anchors()}
@@ -196,9 +197,6 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
-	}
-	.brand img {
-		block-size: 32px;
 	}
 	.top {
 		display: flex;

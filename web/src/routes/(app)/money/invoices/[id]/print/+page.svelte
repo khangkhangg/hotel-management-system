@@ -11,6 +11,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import HotelLogo from '#lib/shell/HotelLogo.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Invoice = {
@@ -101,6 +102,7 @@
 		{#if message && !fixing}<p class="notice danger" role="alert">{message}</p>{/if}
 		<article class="sheet">
 			<header>
+				<HotelLogo />
 				<h1>{t('invoices.printTitle')} {String(inv.number).padStart(6, '0')}</h1>
 				{#if inv.status === 'voided'}<StatusBadge tone="danger">{t('invoices.status.voided')}</StatusBadge>{/if}
 				{#if inv.status === 'fixed'}<StatusBadge tone="neutral">{t('invoices.status.fixed')}</StatusBadge>{/if}

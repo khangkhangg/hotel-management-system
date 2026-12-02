@@ -17,7 +17,9 @@
 		align-items: center;
 		justify-content: center;
 		box-sizing: border-box;
-		inline-size: 48px;
+		inline-size: auto;
+		min-inline-size: 48px;
+		max-inline-size: min(var(--logo-max-w), 30vw);
 		block-size: 48px;
 		object-fit: contain;
 		border: 1px solid currentColor;

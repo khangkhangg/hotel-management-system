@@ -34,5 +34,6 @@
 	img {
 		max-inline-size: 80%;
 		max-block-size: 80%;
+		object-fit: contain;
 	}
 </style>

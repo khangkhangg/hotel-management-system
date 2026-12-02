@@ -65,7 +65,7 @@ func (h *handler) confirmation(ctx context.Context, org uuid.UUID, to string, m 
 	}
 	page.WriteString(`<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a;max-width:560px">`)
 	if logo != "" {
-		page.WriteString(`<img src="` + html.EscapeString(logo) + `" alt="` + html.EscapeString(hotel) + `" style="display:block;max-width:200px;height:auto;margin:0 0 16px">`)
+		page.WriteString(`<img src="` + html.EscapeString(logo) + `" alt="` + html.EscapeString(hotel) + `" style="display:block;width:auto;height:auto;max-width:200px;max-height:64px;margin:0 0 16px">`)
 	}
 	page.WriteString(`<h1 style="font-size:20px;margin:0 0 12px">` + html.EscapeString(hotel) + `</h1><p>` + strings.ReplaceAll(html.EscapeString(intro), "\n", "<br>") + `</p><table style="border-collapse:collapse">`)
 	for _, r := range rows {

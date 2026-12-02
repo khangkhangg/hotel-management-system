@@ -544,6 +544,13 @@ func (h *handler) postPhoto(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusRequestEntityTooLarge, "too_large", "That picture has too many pixels. Use one under 40 megapixels.")
 		return
 	}
+	if in.Kind == "logo" { // a logo is kept small, with its aspect ratio and transparency
+		if raw, width, height, err = ShrinkLogo(raw); err != nil {
+			bad(w, "not_an_image", "Use a JPEG, PNG or WebP picture.")
+			return
+		}
+		ctype = http.DetectContentType(raw)
+	}
 	id := ids.New()
 	var roomType *uuid.UUID
 	added := map[string]any{"photoId": id, "kind": in.Kind}
