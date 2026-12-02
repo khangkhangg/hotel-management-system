@@ -10,8 +10,11 @@
 		error?: string;
 	/** A password field with a Show and Hide button. */
 	reveal?: boolean;
+	/** A short word after the text, such as a currency code. */
+	unit?: string;
+	onblur?: () => void;
 	};
-	let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false }: Props = $props();
+	let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur }: Props = $props();
 	let shown = $state(false);
 	const id = $props.id();
 </script>
@@ -29,7 +32,9 @@
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={error ? `${id}-error` : undefined}
 		oninput={(event) => (value = event.currentTarget.value)}
+		{onblur}
 	/>
+	{#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
 		{#if reveal}<button type="button" class="reveal" onclick={() => (shown = !shown)}>{shown ? t('signIn.hide') : t('signIn.show')}</button>{/if}
 	</div>
 	{#if error}<p id="{id}-error" class="error">{error}</p>{/if}
@@ -71,6 +76,19 @@
 	.control {
 		position: relative;
 		display: flex;
+	}
+	.unit {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: var(--space-3);
+		display: flex;
+		align-items: center;
+		color: var(--color-text-subtle);
+		font: var(--font-caption);
+		pointer-events: none;
+	}
+	input:has(+ .unit) {
+		padding-inline-end: calc(var(--space-3) * 2 + 3ch);
 	}
 	input:has(+ .reveal) {
 		padding-inline-end: calc(var(--control-height) + var(--space-3));

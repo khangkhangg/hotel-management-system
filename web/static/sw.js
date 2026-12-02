@@ -37,12 +37,22 @@ async function networkFirst(req, cacheName, fallback) {
 	return (await net) || Response.error();
 }
 
+async function forgetLists() {
+	const cache = await caches.open(DATA);
+	for (const req of await cache.keys()) {
+		const path = new URL(req.url).pathname;
+		if (LISTS.includes(path) && path !== '/api/me' && path !== '/api/properties') await cache.delete(req);
+	}
+}
+
 self.addEventListener('fetch', (e) => {
 	const req = e.request;
 	const url = new URL(req.url);
 	if (url.origin !== self.location.origin) return;
 	if (req.method !== 'GET') {
 		if (url.pathname === '/api/sign-out') e.waitUntil(caches.delete(DATA));
+		// After a save the stored lists are out of date: on a slow connection the copy would be shown in place of the list with the change.
+		else if (url.pathname.startsWith('/api/')) e.waitUntil(forgetLists());
 		return;
 	}
 	if (!wanted(url)) return;

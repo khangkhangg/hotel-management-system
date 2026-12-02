@@ -530,6 +530,17 @@ describe('Loading', () => {
 		expect(container.querySelectorAll('.bar')).toHaveLength(3);
 		expect(screen.getAllByText('Loading')).toHaveLength(1);
 	});
+
+	test('a skeleton can take the shape of a table, a form or a set of cards, and says Loading once', () => {
+		const table = render(SkeletonRows, { rows: 4, shape: 'table' }).container;
+		expect(table.querySelector('[data-shape="table"]')).not.toBeNull();
+		expect(table.querySelectorAll('.cell').length).toBeGreaterThan(8); // a header and the rows, each of several cells
+		const form = render(SkeletonRows, { rows: 3, shape: 'form' }).container;
+		expect(form.querySelectorAll('[data-shape="form"] .field')).toHaveLength(3);
+		const cards = render(SkeletonRows, { rows: 3, shape: 'cards' }).container;
+		expect(cards.querySelectorAll('[data-shape="cards"] .card')).toHaveLength(3);
+		expect(screen.getAllByText('Loading')).toHaveLength(3);
+	});
 });
 
 describe('OccupancyBars', () => {

@@ -6,6 +6,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -67,8 +68,10 @@
 		try {
 			await api.post('/api/rate-plans', { roomTypeId: roomType, name, freeCancelUntilDays: freeDays === '' ? null : +freeDays, lateCancelPenalty: penalty, mealPlan: meal.trim() });
 			open = false;
+			const made = name.trim();
 			name = '';
 			await load();
+			toasts.show(t('rate-plans.created', { name: made }));
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -78,7 +81,7 @@
 <svelte:head><title>{t('rate-plans.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('rate-plans.title')} note={t('rate-plans.note')}>
-	{#snippet primary()}{#if plans.length}<Button icon="plus" disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if plans.length}<Button icon="plus" onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/if}{/snippet}
 </PageHeader>
 <LoadState {loaded} {message} what={t('rate-plans.title')} onretry={load} />
 
@@ -103,7 +106,7 @@
 		{/snippet}
 		{#snippet empty()}
 			<EmptyState title={t('rate-plans.emptyTitle')} text={t('rate-plans.empty')}>
-				{#snippet action()}<Button disabled={types.length === 0} onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{/snippet}
+				{#snippet action()}{#if types.length}<Button onclick={() => (open = true)}>{t('rate-plans.new')}</Button>{:else}<Button href="/rooms">{t('rate-plans.needType')}</Button>{/if}{/snippet}
 			</EmptyState>
 		{/snippet}
 	</DataTable>

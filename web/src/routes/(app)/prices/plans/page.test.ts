@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
@@ -41,4 +42,26 @@ test('a new nightly plan carries its meal plan', async () => {
 	await fireEvent.input(screen.getByRole('textbox', { name: 'Meal plan' }), { target: { value: 'Breakfast included' } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Create plan' }));
 	expect(post).toHaveBeenCalledWith('/api/rate-plans', expect.objectContaining({ mealPlan: 'Breakfast included' }));
+});
+
+test('a created plan is in the list at once and a toast says so, with a way to set its rates', async () => {
+	let plans: unknown[] = [];
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Studio' }] : plans));
+	post.mockImplementation(async () => {
+		plans = [{ id: 'n', roomTypeId: 't', name: 'Half board', lateCancelPenalty: 'none', mealPlan: 'Breakfast' }];
+		return { id: 'n' };
+	});
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'New rate plan' }));
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Half board' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Create plan' }));
+	expect(await screen.findByText('Half board')).toBeInTheDocument();
+	expect(toasts.items.map((x) => x.message)).toContain('Rate plan Half board created.');
+});
+
+test('New rate plan is not greyed out when there is no room type yet: it points to adding one', async () => {
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [] : []));
+	render(Page);
+	const empty = await screen.findByRole('link', { name: 'Add a room type first' });
+	expect(empty).toHaveAttribute('href', '/rooms');
 });

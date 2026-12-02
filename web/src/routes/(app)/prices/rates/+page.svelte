@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
-	import { parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { groupedAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
@@ -33,6 +33,9 @@
 
 	let rows = $state<Row[]>([]);
 	let sugs = $state<Suggestion[]>([]);
+	// Nights whose price the owner set by hand: a suggestion for them is not offered again.
+	let own = $state(new Set<string>());
+	const liveSugs = $derived(sugs.filter((s) => !own.has(cellKey(s.ratePlanId, s.date))));
 	let from = $state(session.today);
 	let loaded = $state(false);
 	let message = $state('');
@@ -63,7 +66,7 @@
 	const listMode = $derived(phone || view === 'list');
 	const step = $derived(listMode ? WINDOW : shown);
 	const roomTypes = $derived([...new Set(rows.map((r) => r.roomType))]);
-	const sugByKey = $derived(new Map(sugs.map((s) => [cellKey(s.ratePlanId, s.date), s])));
+	const sugByKey = $derived(new Map(liveSugs.map((s) => [cellKey(s.ratePlanId, s.date), s])));
 
 	async function load() {
 		try {
@@ -150,7 +153,19 @@
 	const badNightMin = $derived(minOf(nightMin) === null || !validMin(minOf(nightMin)));
 	const anySet = $derived(anyPrice || setClosed || minOf(setMin) !== null);
 
+	// A longer stretch than the grid shows: both dates, one year at most (the server's limit per save is 400 changes, sent in parts).
+	let rangeFrom = $state('');
+	let rangeTo = $state('');
+	const rangeNights = $derived(rangeFrom && rangeTo ? daysBetween(rangeFrom, rangeTo) + 1 : 0);
+	const badRange = $derived((rangeFrom !== '' || rangeTo !== '') && (rangeNights < 1 || rangeNights > 366));
+	const tidy = (x: string) => {
+		const cents = parseMoney(typePrice[x] ?? '', currency);
+		if (cents !== null) typePrice[x] = groupedAmount(cents, currency);
+	};
+
 	function openSet() {
+		rangeFrom = '';
+		rangeTo = '';
 		if (selected.size === 0) selected = new Set(rows.flatMap((r) => r.days.slice(0, shown).map((d) => cellKey(r.ratePlanId, d.date))));
 		typePrice = Object.fromEntries(roomTypes.map((x) => [x, '']));
 		message = '';
@@ -183,20 +198,25 @@
 
 	async function saveSet(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || badPrice || badMin || outside || !anySet) return;
+		if (busy || badPrice || badMin || badRange || outside || !anySet) return;
 		busy = true;
 		message = '';
 		try {
 			const min = minOf(setMin);
 			// a night keeps its own price unless a new one is typed for its room type
-			const list = changes(selected, 0).flatMap((c) => {
+			const cells = rangeNights
+				? rows.filter((r) => selTypes.includes(r.roomType)).flatMap((r) => rangeDays(rangeFrom, rangeNights).map((date) => ({ ratePlanId: r.ratePlanId, date, price: 0 })))
+				: changes(selected, 0);
+			const list = cells.flatMap((c) => {
 				const row = rows.find((r) => r.ratePlanId === c.ratePlanId)!;
-				const day = row.days.find((d) => d.date === c.date)!;
-				const price = typeCents[row.roomType] ?? day.price;
-				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}), expected: seen(day) }];
+				const day = row.days.find((d) => d.date === c.date); // a night past the loaded ones has none: nothing to compare with
+				const price = typeCents[row.roomType] ?? day?.price ?? null;
+				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}), ...(day ? { expected: seen(day) } : {}) }];
 			});
-			await api.put('/api/price-grid', { changes: list });
-			toasts.show(t('ratesScr.saved', { nights: t(selDates.length === 1 ? 'ratesScr.nights.one' : 'ratesScr.nights.many', { n: selDates.length }) }));
+			for (let i = 0; i < list.length; i += 400) await api.put('/api/price-grid', { changes: list.slice(i, i + 400) });
+			own = new Set([...own, ...list.map((c) => cellKey(c.ratePlanId, c.date))]);
+			const n = rangeNights || selDates.length;
+			toasts.show(t('ratesScr.saved', { nights: t(n === 1 ? 'ratesScr.nights.one' : 'ratesScr.nights.many', { n }) }));
 			setOpen = false;
 			selected = new Set();
 			await load();
@@ -243,6 +263,7 @@
 		message = '';
 		try {
 			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed, minStay: Number(nightMin), expected: seen(nDay) }] });
+			own = new Set([...own, cellKey(nRow!.ratePlanId, nDay.date)]);
 			toasts.show(t('ratesScr.nightSaved', { day: dayLabel(nDay.date) }));
 			nightOpen = false;
 			await load();
@@ -273,8 +294,8 @@
 
 <PageHeader title={t('ratesScr.title')} note={t('ratesScr.note')}>
 	{#snippet secondary()}
-		{#if sugs.length}
-			<Button variant="secondary" href="/prices/suggestions">{t(sugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: sugs.length })}</Button>
+		{#if liveSugs.length}
+			<Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button>
 		{/if}
 	{/snippet}
 	{#snippet primary()}
@@ -283,7 +304,7 @@
 </PageHeader>
 
 <div class="stack">
-	{#if !loaded || message}<LoadState {loaded} {message} what={t('ratesScr.title')} onretry={load} />{/if}
+	{#if !loaded || message}<LoadState {loaded} {message} what={t('ratesScr.title')} onretry={load} rows={5} shape="table" />{/if}
 	<ChannelRow problemsOnly />
 
 	{#if loaded && !message && rows.length === 0}
@@ -402,11 +423,15 @@
 			{:else}
 				<p>{t('ratesScr.rangeLine', { n: selDates.length, from: dayLabel(selDates[0]), to: dayLabel(selDates[selDates.length - 1]) })}</p>
 			{/if}
+			<p class="muted">{t('ratesScr.rangeHint')}</p>
+			<Field label={t('ratesScr.rangeFrom')} type="date" bind:value={rangeFrom} />
+			<Field label={t('ratesScr.rangeTo')} type="date" bind:value={rangeTo} />
+			{#if badRange}<p class="notice danger" role="alert">{t('ratesScr.badRange')}</p>{/if}
 		</PanelSection>
 		<PanelSection title={t('ratesScr.sectionPrice')}>
 			<div class="types">
 				{#each selTypes as x (x)}
-					<Field label={x} inputmode="decimal" placeholder={t('ratesScr.now', { price: nowPrice(x) })} bind:value={typePrice[x]} />
+					<Field label={x} inputmode="decimal" placeholder={t('ratesScr.now', { price: nowPrice(x) })} bind:value={typePrice[x]} unit={currency} onblur={() => tidy(x)} />
 				{/each}
 			</div>
 			<p class="muted">{t('ratesScr.keepHint')}</p>
@@ -466,7 +491,7 @@
 				{/if}
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
-				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" bind:value={nightPrice} />
+				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currency} bind:value={nightPrice} />
 				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
 				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />

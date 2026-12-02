@@ -45,7 +45,7 @@ test('rows without photos come first and show the languages written', async () =
 	expect(rows[1]).toHaveTextContent('Description in 3 of 10 languages');
 	expect(rows[1]).toHaveTextContent('1 king bed');
 	expect(rows[1].querySelector('img')).toHaveAttribute('src', '/api/public/inn/photos/p1?w=400');
-	expect(screen.getByRole('link', { name: 'Hotel rules' })).toHaveAttribute('href', '/setup/rules');
+	expect(screen.getByRole('link', { name: 'Rooms' })).toHaveAttribute('href', '/rooms'); // where beds, size and amenities are set
 	expect(screen.queryByRole('searchbox')).toBeNull();
 });
 
