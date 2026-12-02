@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/svelte';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -18,7 +19,7 @@ test('the theme section is first, and a saved colour reloads its preview', async
 	const panel = await screen.findByRole('dialog', { name: 'Change colour' });
 	await fireEvent.click(within(panel).getByRole('button', { name: 'Ocean' }));
 	await fireEvent.click(within(panel).getByRole('button', { name: 'Save' }));
-	await screen.findByText('The colour is saved.');
+	await waitFor(() => expect(toasts.items.map((x) => x.message)).toContain('The colour is saved.'));
 	expect(screen.getByTitle('Preview of Classic')).not.toBe(first);
 });
 
@@ -30,7 +31,7 @@ test('the colour form opens in a side panel and saving closes it', async () => {
 	const panel = await screen.findByRole('dialog', { name: 'Change colour' });
 	await fireEvent.click(within(panel).getByRole('button', { name: 'Save' }));
 	expect(put).toHaveBeenCalledWith('/api/site/brand', { color: '#1F5F4F' });
-	expect(await screen.findByText('The colour is saved.')).toBeInTheDocument();
+	await waitFor(() => expect(toasts.items.map((x) => x.message)).toContain('The colour is saved.'));
 	expect(screen.queryByRole('dialog', { name: 'Change colour' })).toBeNull();
 });
 

@@ -44,7 +44,7 @@ test('saves the contact and check-in time', async () => {
 	await userEvent.clear(time);
 	await userEvent.type(time, '15:00');
 	await userEvent.click(screen.getByRole('button', { name: 'Save contact' }));
-	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/public-contact', { phone: '+84 28 1234 5678', email: 'hello@inn.example', checkIn: '15:00' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/public-contact', expect.objectContaining({ phone: '+84 28 1234 5678', email: 'hello@inn.example', checkIn: '15:00' })));
 });
 
 test('adds and removes VAT periods, then saves them', async () => {

@@ -9,6 +9,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 
+	type Contact = { address: string; mapLink: string; phone: string; email: string; whatsapp: string; checkIn: string; checkOut: string };
 	type Period = { from: string; to: string; percent: string };
 
 	let loaded = $state(false);
@@ -16,6 +17,10 @@
 	let phone = $state('');
 	let email = $state('');
 	let checkIn = $state('');
+	let checkOut = $state('');
+	let address = $state('');
+	let mapLink = $state('');
+	let whatsapp = $state('');
 	let periods = $state<Period[]>([]);
 	let baseVat = $state(0);
 	let sellers = $state<{ name: string; link: string }[]>([]);
@@ -26,7 +31,7 @@
 		try {
 			message = '';
 			const [c, v, s, ch, site] = await Promise.all([
-				api.get<{ phone: string; email: string; checkIn: string }>('/api/public-contact'),
+				api.get<Contact>('/api/public-contact'),
 				api.get<{ periods: { from: string; to: string; percent: number }[] }>('/api/vat-periods'),
 				api.get<{ vatPercent: number }>('/api/invoice-settings'),
 				api.get<{ id: string; name: string; kind: string; active: boolean }[]>('/api/sales-channels'),
@@ -34,6 +39,7 @@
 			]);
 			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ name: x.name, link: `${location.origin}/book/${site.slug}?seller=${x.id}` }));
 			({ phone, email, checkIn } = c);
+			[checkOut, address, mapLink, whatsapp] = [c.checkOut ?? '', c.address ?? '', c.mapLink ?? '', c.whatsapp ?? ''];
 			periods = v.periods.map((p) => ({ ...p, percent: String(p.percent) }));
 			baseVat = s.vatPercent;
 			loaded = true;
@@ -47,7 +53,7 @@
 		saved = '';
 		error = {};
 		try {
-			if (what === 'contact') await api.put('/api/public-contact', { phone, email, checkIn });
+			if (what === 'contact') await api.put('/api/public-contact', { address, mapLink, phone, email, whatsapp, checkIn, checkOut });
 			else await api.put('/api/vat-periods', { periods: periods.map((p) => ({ from: p.from, to: p.to, percent: Number(p.percent) })) });
 			saved = what;
 		} catch (e) {
@@ -67,10 +73,15 @@
 	<div class="stack">
 		<Section title={t('guestDetails.contact')} note={t('guestDetails.contactNote')}>
 			<form class="stack" onsubmit={(e) => (e.preventDefault(), save('contact'))}>
+				<Field label={t('guestDetails.address')} bind:value={address} rows={2} />
+				<Field label={t('guestDetails.mapLink')} bind:value={mapLink} placeholder="https://maps.google.com/..." />
+				<p class="muted">{t('guestDetails.mapLinkNote')}</p>
 				<FormGrid>
 					<Field label={t('guestDetails.phone')} type="tel" autocomplete="off" bind:value={phone} />
 					<Field label={t('guestDetails.email')} type="email" autocomplete="off" bind:value={email} />
 					<Field label={t('guestDetails.checkIn')} type="time" bind:value={checkIn} />
+					<Field label={t('guestDetails.checkout')} type="time" bind:value={checkOut} />
+					<Field label={t('guestDetails.whatsapp')} type="tel" autocomplete="off" bind:value={whatsapp} />
 				</FormGrid>
 				{#if error.contact}<p class="error" role="alert">{error.contact}</p>{/if}
 				<div class="row">

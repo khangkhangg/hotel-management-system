@@ -13,8 +13,10 @@
 	/** A short word after the text, such as a currency code. */
 	unit?: string;
 	onblur?: () => void;
-	};
-	let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur }: Props = $props();
+	/** Shows a multi-line box of this many rows instead of one line. */
+	rows?: number;
+};
+let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows }: Props = $props();
 	let shown = $state(false);
 	const id = $props.id();
 </script>
@@ -22,6 +24,9 @@
 <div class="field">
 	<label for={id}>{label}</label>
 	<div class="control">
+	{#if rows}
+		<textarea {id} {rows} {value} {placeholder} oninput={(event) => (value = event.currentTarget.value)}></textarea>
+	{:else}
 	<input
 		{id}
 		type={reveal && shown ? 'text' : type}
@@ -34,6 +39,7 @@
 		oninput={(event) => (value = event.currentTarget.value)}
 		{onblur}
 	/>
+	{/if}
 	{#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
 		{#if reveal}<button type="button" class="reveal" onclick={() => (shown = !shown)}>{shown ? t('signIn.hide') : t('signIn.show')}</button>{/if}
 	</div>
@@ -49,6 +55,21 @@
 	label {
 		font: var(--font-label);
 		color: var(--color-text-subtle);
+	}
+	textarea {
+		box-sizing: border-box;
+		inline-size: 100%;
+		padding: var(--space-2) var(--space-3);
+		border: var(--border-width) solid var(--color-border-input);
+		border-radius: var(--radius-control);
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: var(--font-input);
+		resize: vertical;
+	}
+	textarea:focus-visible {
+		outline: var(--border-width-strong) solid var(--color-focus);
+		outline-offset: var(--border-width-strong);
 	}
 	input {
 		box-sizing: border-box;

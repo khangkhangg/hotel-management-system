@@ -72,7 +72,8 @@
 	const options = $derived([
 		...(country === '' ? [{ id: '', label: t('rules.choose') }] : []),
 		...packs
-			.map((p) => ({ id: p.country, label: p.verified ? name(p.country) : t('rules.unchecked', { name: name(p.country) }) }))
+			.filter((p, i, all) => all.findIndex((q) => name(q.country) === name(p.country)) === i)
+				.map((p) => ({ id: p.country, label: name(p.country) }))
 			.sort((a, b) => a.label.localeCompare(b.label, 'en'))
 	]);
 
