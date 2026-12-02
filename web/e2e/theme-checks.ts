@@ -83,7 +83,7 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 	const control = () =>
 		page.evaluate(
 			(label) => [...document.querySelectorAll('button, a[href]')].some((el) => new RegExp(label).test(el.textContent ?? '') && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight),
-			`${en['guest.select']}|${en['guest.change']}|Reserve|${en['guest.search']}|${en['guest.seeRooms']}`
+			['guest.select', 'guest.change', 'guest.search', 'guest.seeRooms'].map((k) => en[k].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
 		);
 	const height = await page.evaluate(() => document.documentElement.scrollHeight);
 	for (let y = 0; y < height; y += 600) {
@@ -93,6 +93,24 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 }
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+/** Themes take dates in inline fields (Classic, Busy, Tech, Simple), in a calendar under the search bar (Modern) or in a sheet (Retreat, Elegant). */
+async function pickDates(page: Page, days: string[]): Promise<void> {
+	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})`) }).first();
+	if (!(await opener.count())) {
+		await page.getByLabel(en['guest.arrival']).fill(days[0]);
+		await page.getByLabel(en['guest.departure']).fill(days[1]);
+		await page.getByRole('button', { name: en['guest.search'] }).click();
+		return;
+	}
+	await opener.click();
+	for (const iso of days) {
+		const cell = page.locator(`[data-day="${iso}"]`).first();
+		while (!(await cell.count())) await page.getByRole('button', { name: en['guest.month.next'] }).first().click();
+		await cell.click();
+	}
+	await page.getByRole('button', { name: new RegExp(`^(${en['guest.search']}|${en['guest.seeRooms']}|${en['guest.search.short']})$`) }).first().click();
+}
 
 /** Books Deluxe by bank transfer in the theme, then puts classic back. */
 export async function bookAs(page: Page, name: ThemeName): Promise<void> {
@@ -108,9 +126,7 @@ export async function bookAs(page: Page, name: ThemeName): Promise<void> {
 		await page.goto('/book/main-hotel');
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', name);
-		await page.getByLabel(en['guest.arrival']).fill(day(50));
-		await page.getByLabel(en['guest.departure']).fill(day(51));
-		await page.getByRole('button', { name: en['guest.search'] }).click();
+		await pickDates(page, [day(50), day(51)]);
 		const deluxe = page.locator('[data-part="room"]', { has: page.getByRole('heading', { name: 'Deluxe' }) });
 		await deluxe.getByRole('button', { name: en['guest.select'] }).first().click();
 		await page.getByLabel(en['guest.name']).fill('Theme Guest');
