@@ -112,7 +112,7 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		min-inline-size: 10rem;
+		min-inline-size: calc(var(--space-8) * 5);
 	}
 	.muted {
 		color: var(--color-text-muted);
@@ -153,7 +153,7 @@
 			text-align: center;
 			break-after: page;
 			color: CanvasText;
-			background: #fff;
+			background: Canvas;
 		}
 		.card h1 {
 			font-size: 18pt;

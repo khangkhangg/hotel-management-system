@@ -136,7 +136,7 @@
 		}
 		.photo {
 			inline-size: 100%;
-			block-size: 9rem;
+			block-size: calc(var(--space-8) * 4.5);
 		}
 	}
 </style>

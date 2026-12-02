@@ -213,7 +213,7 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		min-inline-size: 12rem;
+		min-inline-size: calc(var(--space-8) * 6);
 	}
 	.row {
 		display: flex;
