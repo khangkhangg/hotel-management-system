@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { t, has, translate, dictionaries, locales, offered, pickLocale, applyLocale } from './i18n.ts';
+import { t, has, status, translate, dictionaries, locales, offered, pickLocale, applyLocale } from './i18n.ts';
 
 test('t returns the English text for a key', () => {
 	expect(t('signIn.title')).toBe('Sign in');
@@ -17,6 +17,19 @@ test('an unknown key shows the key, so a gap is visible', () => {
 
 test('a placeholder with no value is left as written', () => {
 	expect(t('code.help')).toContain('{email}');
+});
+
+test('a status word is translated, and an unlisted one is capitalised', () => {
+	expect(status('out_of_order')).toBe('Out of order');
+	expect(status('brand_new')).toBe('Brand new');
+	dictionaries.xx = { 'status.dirty': 'Xdirty' };
+	locales.push({ code: 'xx', name: 'XX', reviewed: false });
+	applyLocale('xx');
+	expect(status('dirty')).toBe('Xdirty');
+	expect(status('clean')).toBe('Clean');
+	locales.pop();
+	delete dictionaries.xx;
+	applyLocale('en');
 });
 
 describe('staff languages', () => {

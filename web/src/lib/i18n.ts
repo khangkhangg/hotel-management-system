@@ -55,5 +55,12 @@ export function translate(code: string, key: string, params: Record<string, stri
 	return text.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? String(params[name]) : whole));
 }
 
+/** A status word from the API ("out_of_order") in the chosen language. A word with no `status.` key shows capitalised. */
+export function status(word: string): string {
+	if (has(`status.${word}`)) return t(`status.${word}`);
+	const w = word.replace('_', ' ');
+	return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
+}
+
 /** The text for a key in the chosen language. */
 export const t = (key: string, params: Record<string, string | number> = {}): string => translate(locale, key, params);

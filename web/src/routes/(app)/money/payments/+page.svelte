@@ -8,7 +8,7 @@
 	import Choice from '#lib/ui/Choice.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
-	import { t } from '#lib/i18n.ts';
+	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -155,7 +155,7 @@
 			message = errorText(e);
 		}
 	}
-	const word = (v: string) => { const w = v.replace('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
+	const word = status;
 	const refundColumns = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (r: Waiting) => `${r.guestName} (${r.code})`, priority: 'main' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (r: Waiting) => formatMoney(r.amount, r.currency), priority: 'status' as const, align: 'end' as const },

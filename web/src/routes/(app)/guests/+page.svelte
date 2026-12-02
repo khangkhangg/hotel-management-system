@@ -9,7 +9,7 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import type { Guest } from '#lib/booking/types.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { page } from '$app/state';
 	import Button from '#lib/ui/Button.svelte';
@@ -236,10 +236,7 @@
 		}
 	}
 
-	const word = (v: string) => {
-		const w = v.replace('_', ' ');
-		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
-	};
+	const word = status;
 
 	// Revenue sees names only, so the API sends no contact details and the columns stay out.
 	const canManage = $derived(['manager', 'owner'].includes(session.effectiveRole ?? ''));
