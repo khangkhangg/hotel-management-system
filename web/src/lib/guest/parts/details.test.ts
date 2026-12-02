@@ -13,7 +13,8 @@ test('name and email say what is wrong beside the field once the guest leaves it
 	b.chosen = { typeId: 'deluxe', planId: 'p1' };
 	render(DetailsForm, { b });
 	const user = userEvent.setup();
-	expect(screen.queryByText('Enter your name')).toBeNull();
+	// The hint under Confirm may already say why it is disabled; the field itself says nothing until it was left.
+	expect(screen.getByLabelText('Full name')).not.toHaveAccessibleDescription('Enter your name');
 	await user.click(screen.getByLabelText('Full name'));
 	await user.tab();
 	expect(screen.getByLabelText('Full name')).toHaveAccessibleDescription('Enter your name');
