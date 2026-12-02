@@ -147,8 +147,8 @@
 	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-related); }
 	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
 	.area { display: flex; flex-direction: column; gap: var(--gap-tight); font: var(--font-label); }
-	.area textarea { font: var(--font-body); padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); max-inline-size: var(--form-width); }
+	.area textarea { font: var(--font-body); padding: var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); max-inline-size: var(--form-width); }
 	.area small { color: var(--color-text-muted); font: var(--font-caption); }
-	.code { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-	.digits { margin: 0; font: var(--font-heading); letter-spacing: 0.2em; }
+	.code { padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); }
+	.digits { margin: 0; font: var(--font-heading); letter-spacing: var(--space-1); }
 </style>

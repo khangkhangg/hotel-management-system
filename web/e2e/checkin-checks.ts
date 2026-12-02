@@ -23,7 +23,7 @@ export async function stayForTablet(owner: Page, tag: string) {
 	const today = await hotelToday(owner);
 	const id = await book(owner, `Journey Kiosk${tag}`, today, addDays(today, 1));
 	const stay = await api<{ code: string }>(owner, 'GET', `/api/reservations/${id}`);
-	return { code: stay.body.code, lastName: `Kiosk${tag}`, first: 'Journey' };
+	return { id, code: stay.body.code, lastName: `Kiosk${tag}`, first: 'Journey' };
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -88,9 +88,11 @@ async function flow(browser: Browser, baseURL: string, owner: Page, themeName: s
 		if (u.protocol.startsWith('http') && u.host !== new URL(baseURL).host) elsewhere.push(r.url());
 	});
 	const where = (s: string) => `${themeName} ${lang} ${size.width}x${size.height} ${s}`;
+	let booked = '';
 	try {
 		await pairTablet(owner, page);
 		const stay = await stayForTablet(owner, tag);
+		booked = stay.id;
 		await page.goto(`/book/${slug}`);
 		await page.goto(`/book/${slug}/kiosk?preview=1&theme=${themeName}`);
 		await expect(page.locator('html')).toHaveAttribute('data-theme', themeName);
@@ -147,6 +149,7 @@ async function flow(browser: Browser, baseURL: string, owner: Page, themeName: s
 		const body = await page.locator('body').innerText();
 		for (const secret of ['Anna', 'Ben', stay.first, stay.lastName, 'C01X00T47', 'sample-2026']) expect(body, where(`after Done and Back, shows ${secret}`)).not.toContain(secret);
 	} finally {
+		if (booked) await api(owner, 'POST', `/api/reservations/${booked}/cancel`, {}); // frees the room for the next run
 		await ctx.close();
 	}
 }

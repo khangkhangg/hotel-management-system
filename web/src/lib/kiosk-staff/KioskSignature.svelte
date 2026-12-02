@@ -23,7 +23,7 @@
 {/if}
 
 <style>
-	img { max-inline-size: 100%; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+	img { max-inline-size: 100%; background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); }
 	.muted { margin: 0; color: var(--color-text-muted); font: var(--font-caption); }
 	.rules { margin: 0; white-space: pre-wrap; }
 </style>
