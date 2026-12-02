@@ -6,6 +6,6 @@
 
 {#if b.siteText('policies')}
 	<h3>{b.t('guest.policies')}</h3>
-	<p class="text">{b.siteText('policies')}</p>
+	<p class="text" dir="auto">{b.siteText('policies')}</p>
 	{#if b.machine('policies')}<p class="muted">{b.t('guest.machine')}</p>{/if}
 {/if}

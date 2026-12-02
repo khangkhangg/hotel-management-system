@@ -187,7 +187,7 @@
 			<div>
 				{#each rules as rule (rule)}<p>{rule}</p>{/each}
 				{#if info.legal.vatPercent > 0}<p>{b.t('guest.vatIncluded', { rate: info.legal.vatPercent })}</p>{/if}
-				{#if b.siteText('policies')}<p class="own">{b.siteText('policies')}</p>{/if}
+				{#if b.siteText('policies')}<p class="own" dir="auto">{b.siteText('policies')}</p>{/if}
 				{#if b.machine('policies')}<p class="quiet">{b.t('guest.machine')}</p>{/if}
 			</div>
 		</div>
