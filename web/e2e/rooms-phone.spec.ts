@@ -31,7 +31,7 @@ async function facts(page: Page) {
 			// an icon button keeps its name in a hidden span, which is not drawn but widens scrollWidth
 			cut: buttons.filter((b) => b.scrollWidth > b.clientWidth && !b.querySelector('.visually-hidden')).map((b) => b.textContent?.trim()),
 			filled: [...document.querySelectorAll<HTMLElement>('main tbody button.primary, main .cards button.primary')].filter((b) => b.offsetParent).length, // a row keeps a desk and a phone copy of its button, and 390 shows cards
-			firstHeading: document.querySelector('main h2')?.textContent?.trim(),
+			firstHeading: [...document.querySelectorAll<HTMLElement>('main h2')].find((h) => h.offsetParent)?.textContent?.trim(),
 			firstRow: (rows[0]?.closest('section') ?? rows[0])?.textContent ?? '',
 			// per row: do the buttons start at one left edge, each on its own line?
 			stacks: rows.map((r) => {
@@ -39,7 +39,7 @@ async function facts(page: Page) {
 				return xs.length < 2 || (new Set(xs.map((b) => Math.round(b.left))).size === 1 && new Set(xs.map((b) => Math.round(b.top))).size === xs.length);
 			}),
 			edges: (() => {
-				const h = document.querySelector('main h2')?.getBoundingClientRect().left ?? 0;
+				const h = [...document.querySelectorAll<HTMLElement>('main h2')].find((h) => h.offsetParent)?.getBoundingClientRect().left ?? 0;
 				const c = rows[0]?.getBoundingClientRect().left ?? 0;
 				return [Math.round(h), Math.round(c)];
 			})()

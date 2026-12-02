@@ -90,7 +90,8 @@ test('inspection: the front desk reads the inspections of a room and cannot chan
 	const room = await sentBackRoom(mai.page);
 	await lan.page.goto('/rooms');
 	await expect(lan.page.getByRole('button', { name: /^(Start|Mark clean|Inspect room)/ })).toHaveCount(0);
-	await lan.page.getByRole('row').filter({ hasText: new RegExp(`\\b${room.number}\\b`) }).getByRole('button', { name: /Details/ }).click();
+	// The button names its room. A room with two cleaning tasks has two rows, and either opens the room.
+	await lan.page.getByRole('button', { name: new RegExp(`^Details ${room.number}$`) }).first().click();
 	await expect(lan.page.getByRole('heading', { name: 'Inspections today' })).toBeVisible();
 	await expect(lan.page.getByText(/Mai Pham, \d\d:\d\d: sent back, Bathroom/)).toBeVisible();
 	await mai.ctx.close();
