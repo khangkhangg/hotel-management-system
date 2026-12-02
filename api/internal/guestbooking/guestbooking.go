@@ -98,6 +98,8 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		mux.HandleFunc("/api/public/{slug}/bookings", public(h.create, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}", public(h.status, http.MethodGet))
 		h.mountManage(mux)
+		h.mountStay(mux)
+		h.mountRequests(mux)
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}/retry-card", public(h.retryCard, http.MethodPost))
 		mux.HandleFunc("/api/reservations/{id}/confirm-payment", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: httpx.Wrap(access.Require(d, access.PaymentsTake)(http.HandlerFunc(h.confirmPayment)))}))
 		mux.HandleFunc("/api/webhooks/{provider}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.webhook, http.MethodGet: h.webhook}))
@@ -282,6 +284,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		RoomTypes     []roomType         `json:"roomTypes"`
 		RatePlans     []ratePlan         `json:"ratePlans"`
 		Extras        []extraOut         `json:"extras"`
+		Services      []extras.Extra     `json:"services"`
 		LongStay      *longLimits        `json:"longStay,omitempty"` // only when long stays are sold here
 		Site          siteprofile.Public `json:"site"`
 		Reviews       reviewsOut         `json:"reviews"`
@@ -290,7 +293,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
 		SellerName    string             `json:"sellerName"`   // the tour agency of the link, empty on the hotel's own page
 		Today         string             `json:"today"`        // the date at the hotel
-	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}}
+	}{RoomTypes: []roomType{}, RatePlans: []ratePlan{}, Extras: []extraOut{}, Services: []extras.Extra{}}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		var zone string
@@ -368,6 +371,10 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		list, err := extras.ListFor(ctx, tx, prop, "website", false, false)
 		for _, x := range list {
 			if x.Unit == "per_month" { // the desk starts these on a long stay
+				continue
+			}
+			if x.ByRequest { // asked for after booking, never put on the bill by the booking
+				out.Services = append(out.Services, x)
 				continue
 			}
 			out.Extras = append(out.Extras, extraOut{ID: x.ID, Name: x.Name, Kind: x.Kind, Unit: x.Unit, Price: x.Price})

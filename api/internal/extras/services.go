@@ -1,6 +1,7 @@
 package extras
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"hotelpms/api/internal/access"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 )
 
@@ -136,4 +138,27 @@ func (h *handler) publicPhoto(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=300")
 		_, _ = w.Write(data)
 	}
+}
+
+// PostService puts an accepted service on the stay's bill. A free service posts nothing. A per-guest price is charged for the people who asked, not for the whole stay.
+// A closed or missing stay is folio.ErrBad, and a service that is gone is pgx.ErrNoRows.
+func PostService(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID, people int, by uuid.UUID, now time.Time) error {
+	s, err := loadStay(ctx, tx, prop, reservation)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return folio.ErrBad
+		}
+		return err
+	}
+	p, err := Resolve(ctx, tx, prop, extra, s.source)
+	if err != nil || p.Price == 0 {
+		return err
+	}
+	qty := 1
+	if p.Unit == "per_person" {
+		qty = people
+	}
+	cost := p.Cost * int64(qty)
+	_, err = post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: qty, unit: p.Price, amount: p.Price * int64(qty), cost: &cost})
+	return err
 }
