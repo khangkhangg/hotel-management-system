@@ -80,7 +80,7 @@
 	<div class="stack">
 		<Section title={t('selfcheckin.title')} note={t('selfcheckin.intro')}>
 			<form class="stack" onsubmit={(e) => { e.preventDefault(); save(); }}>
-				<Switch label={t('selfcheckin.enabled')} checked={s.enabled} onchange={(v) => (s.enabled = v)} />
+				<Switch label={t('selfcheckin.enabled')} on={t('selfcheckin.on')} off={t('selfcheckin.off')} checked={s.enabled} onchange={(v) => (s.enabled = v)} />
 				<p class="muted">{t('selfcheckin.enabledHint')}</p>
 				<label class="area">
 					<span>{t('selfcheckin.rules')}</span>

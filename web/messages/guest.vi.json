@@ -556,5 +556,6 @@
 	"guest.kiosk.lost": "Kết nối đã bị mất. Các câu trả lời của bạn vẫn còn ở đây.",
 	"guest.kiosk.error": "Đã xảy ra lỗi. Hãy thử lại sau giây lát.",
 	"guest.kiosk.sessionOver": "Phiên của bạn đã kết thúc. Hãy bắt đầu lại.",
-	"guest.kiosk.loading": "Xin chờ một chút"
+	"guest.kiosk.loading": "Xin chờ một chút",
+	"guest.kiosk.guests.missingField": "Vui lòng điền: {field}"
 }

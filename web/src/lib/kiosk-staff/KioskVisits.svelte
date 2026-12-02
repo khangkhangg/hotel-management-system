@@ -33,7 +33,7 @@
 		<ul class="plain">
 			{#each sorted as v (v.id)}
 				<li>
-					<StatusBadge tone={v.state === 'help' ? 'danger' : v.state === 'waiting' ? 'warning' : 'neutral'}>{v.state === 'help' ? t('selfcheckin.help') : t('selfcheckin.waiting')}</StatusBadge>
+					<StatusBadge tone={v.state === 'help' ? 'danger' : v.state === 'waiting' ? 'warning' : 'neutral'}>{v.state === 'help' ? t('selfcheckin.help') : v.state === 'waiting' ? t('selfcheckin.waiting') : t('selfcheckin.filling')}</StatusBadge>
 					{#if v.reservationId}
 						<Button variant="quiet" onclick={() => onopen(v.reservationId!)}>{v.guest} <bdi>{v.code}</bdi></Button>
 					{:else}
