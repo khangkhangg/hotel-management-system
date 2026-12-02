@@ -293,6 +293,9 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Reviews       reviewsOut         `json:"reviews"`
 		Legal         legalOut           `json:"legal"`
 		CheckIn       string             `json:"checkIn"`
+		CheckOut      string             `json:"checkOut"`
+		Whatsapp      string             `json:"whatsapp"`
+		MapLink       string             `json:"mapLink"`
 		DirectSaving  int                `json:"directSaving"` // percent the website price is under the booking sites' price, 0 when unknown
 		SellerName    string             `json:"sellerName"`   // the tour agency of the link, empty on the hotel's own page
 		Today         string             `json:"today"`        // the date at the hotel
@@ -313,7 +316,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `select coalesce(min(round(100.0 * price_rule_value / (10000 + price_rule_value)))::int, 0) from sales_channel where property_id = $1 and kind = 'booking_site' and active and price_rule_kind = 'percent' and price_rule_value > 0`, prop).Scan(&out.DirectSaving); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email, check_in_time from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email, &out.CheckIn); err != nil {
+		if err := tx.QueryRow(ctx, `select seller_legal_name, seller_tax_code, seller_address, vat_percent, contact_phone, contact_email, check_in_time, check_out_time, contact_whatsapp, map_link from property where id = $1`, prop).Scan(&out.Legal.Name, &out.Legal.TaxCode, &out.Legal.Address, &out.Legal.VATPercent, &out.Legal.Phone, &out.Legal.Email, &out.CheckIn, &out.CheckOut, &out.Whatsapp, &out.MapLink); err != nil {
 			return err
 		}
 		if out.Legal.VATPeriods, err = loadVatPeriods(ctx, tx, prop); err != nil {

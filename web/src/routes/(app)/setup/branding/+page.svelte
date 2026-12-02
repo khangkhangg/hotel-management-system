@@ -11,6 +11,8 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Segmented from '#lib/ui/Segmented.svelte';
 
 	type Site = ComponentProps<typeof ThemePicker>['site'] & { color: string; logo: string; name: string; displayName: string };
@@ -23,7 +25,6 @@
 	let name = $state('');
 	let displayName = $state('');
 	let message = $state('');
-	let ok = $state('');
 	let busy = $state(false);
 	let colourOpen = $state(false);
 	let logoOpen = $state(false);
@@ -55,11 +56,11 @@
 	});
 
 	async function run(f: () => Promise<void>, done: string) {
-		message = ok = '';
+		message = '';
 		busy = true;
 		try {
 			await f();
-			ok = done;
+			toasts.show(done);
 		} catch (e) {
 			message = errorText(e);
 		} finally {
@@ -83,16 +84,11 @@
 		}, t('branding.namesSaved'));
 	};
 
-	const upload = (event: Event) => {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
-		return run(async () => {
+	const upload = (file: File) =>
+		run(async () => {
 			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'logo', caption: '', data: await readBase64(file) });
 			logo = made.id;
-			input.value = '';
 		}, t('branding.logoSaved'));
-	};
 
 	const remove = () =>
 		run(async () => {
@@ -105,7 +101,6 @@
 
 <PageHeader title={t('branding.title')} note={t('branding.note')} />
 <LoadState {loaded} {message} what={t('branding.title')} onretry={load} />
-{#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded && site}
 <ThemePicker {site} version={`${saved}|${logo}`} />
@@ -140,10 +135,7 @@
 
 <SidePanel title={t('branding.changeLogo')} bind:open={logoOpen}>
 <p class="muted">{t('branding.logoNote')}</p>
-<label class="file">
-<span>{t('branding.chooseLogo')}</span>
-<input type="file" accept="image/png,image/jpeg,image/webp" onchange={upload} disabled={busy} />
-</label>
+<div class="row"><FileButton label={t('branding.chooseLogo')} accept="image/png,image/jpeg,image/webp" onfile={upload} disabled={busy} /></div>
 {#if logo}<div class="row"><Button variant="secondary" disabled={busy} onclick={remove}>{t('branding.removeLogo')}</Button></div>{/if}
 </SidePanel>
 {/if}
@@ -161,12 +153,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
-	}
-	.file {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		font: var(--font-label);
 	}
 	.stack {
 		display: flex;

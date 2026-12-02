@@ -114,9 +114,8 @@
 <Button variant="secondary" href="/setup/branding">{t('theme.change')}</Button>
 </li>
 <li>
-<div><strong>{t('site.cover')}</strong><span class="muted">{cover ? cover.caption || t('site.coverChosen') : t('site.coverNone')}</span></div>
-<Button variant="secondary" disabled={!site.photos.length} onclick={() => show('cover')}>{t('site.coverEdit')}</Button>
-</li>
+<div><strong>{t('site.cover')}</strong><span class="muted">{cover ? cover.caption || t('site.coverChosen') : t(site.photos.length ? 'site.coverNone' : 'site.coverNeedsPhoto')}</span></div>
+<Button variant="secondary" disabled={!site.photos.length} onclick={() => show('cover')}>{t('site.coverEdit')}</Button></li>
 <li>
 <div><strong>{t('site.legal')}</strong><span class="muted">{legal.name ? `${legal.name} · ${legal.taxCode}` : t('site.legalNone')}</span></div>
 <Button variant="secondary" onclick={() => show('legal')}>{t('site.legalEdit')}</Button>
@@ -140,7 +139,7 @@
 			<Checkbox label={t('site.offer')} bind:checked={k.enabled} />
 			{#if k.kind === 'bank_transfer'}
 				<Field label={t('site.holdHours')} inputmode="numeric" bind:value={k.holdHours} />
-				<Field label={t('site.bankDetails')} bind:value={k.bankDetails} />
+				<Field label={t('site.bankDetails')} bind:value={k.bankDetails} rows={4} />
 			{/if}
 			<div class="row">
 				<Button onclick={() => save(k)}>{t('common.save')}</Button>

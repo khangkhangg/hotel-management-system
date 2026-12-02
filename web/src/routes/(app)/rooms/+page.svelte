@@ -329,7 +329,7 @@
 <OfflineBanner />
 <MeterReads />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
-{#if plan}<PlanBlock {plan} onchange={load} />{/if}
+{#if plan && rooms.length}<PlanBlock {plan} onchange={load} />{/if}
 {#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
 {#if canSetUp && housekeepers.length}
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />

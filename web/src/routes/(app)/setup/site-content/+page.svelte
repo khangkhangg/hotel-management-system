@@ -12,6 +12,8 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import RoomContent from '#lib/setup/RoomContent.svelte';
 
 	type Photo = { id: string; caption: string; cover?: boolean };
@@ -39,7 +41,6 @@
 	let policyAck = $state(true);
 	let caption = $state('');
 	let message = $state('');
-	let ok = $state('');
 	let busy = $state(false);
 	let loaded = $state(false);
 	let textOpen = $state(false);
@@ -81,11 +82,10 @@
 
 	async function run(f: () => Promise<void>, done: string) {
 		message = '';
-		ok = '';
 		busy = true;
 		try {
 			await f();
-			ok = done;
+			if (done) toasts.show(done);
 			return true;
 		} catch (e) {
 			message = errorText(e);
@@ -113,7 +113,7 @@
 			created = (await api.post<{ created: number }>('/api/site/translate', { from: source })).created;
 			await load();
 		}, '');
-		if (!message) ok = t(created ? 'siteContent.translated' : 'siteContent.translatedNone', { count: created });
+		if (!message) toasts.show(t(created ? 'siteContent.translated' : 'siteContent.translatedNone', { count: created }));
 	}
 
 	const isDraft = $derived((auto[locale] ?? []).length > 0);
@@ -133,17 +133,12 @@
 		if (done) amenOpen = false;
 	};
 
-	const addPhoto = (event: Event) => {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
-		return run(async () => {
+	const addPhoto = (file: File) =>
+		run(async () => {
 			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'gallery', caption, data: await readBase64(file) });
 			photos = [...photos, { id: made.id, caption: caption.trim() }];
 			caption = '';
-			input.value = '';
 		}, t('siteContent.photoAdded'));
-	};
 
 	function editCaption(p: Photo) {
 		editing = p;
@@ -176,7 +171,6 @@
 
 <LoadState {loaded} {message} what={t('siteContent.title')} onretry={load} />
 
-{#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}
 	<section class="card">
@@ -185,7 +179,7 @@
 		<ul class="langs">
 			{#each locales as l (l.code)}
 				<li>
-					<span class="lang" lang={l.code} dir={l.dir}>{l.name}</span>
+					<span class="lang"><bdi lang={l.code} dir={l.dir}>{l.name}</bdi></span>
 					<StatusBadge tone={tone[stateOf(l.code)]}>{t(`siteContent.state.${stateOf(l.code)}`)}</StatusBadge>
 					<Button variant="secondary" onclick={() => editText(l.code)}>{t('siteContent.editLanguage', { language: l.name })}</Button>
 				</li>
@@ -233,10 +227,8 @@
 			</ul>
 		{/if}
 		<Field label={t('siteContent.caption')} bind:value={caption} />
-		<label class="file">
-			<span>{t('siteContent.choosePhoto')}</span>
-			<input type="file" accept="image/png,image/jpeg,image/webp" onchange={addPhoto} disabled={busy} />
-		</label>
+		<p class="muted">{t('siteContent.captionFirst')}</p>
+		<div class="row"><FileButton label={t('siteContent.choosePhoto')} accept="image/png,image/jpeg,image/webp" onfile={addPhoto} disabled={busy} /></div>
 	</section>
 
 	<RoomContent {slug} />
@@ -314,12 +306,6 @@
 		gap: var(--gap-related);
 	}
 	.area,
-	.file {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-		font: var(--font-label);
-	}
 	textarea {
 		padding: var(--space-2) var(--space-3);
 		border: var(--border-width) solid var(--color-border-input);
@@ -369,7 +355,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
 		gap: var(--gap-related);
 	}
 	.gallery li {

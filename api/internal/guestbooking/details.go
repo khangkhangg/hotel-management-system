@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"hotelpms/api/internal/db"
@@ -55,19 +56,42 @@ func (h *handler) getVat(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, out)
 }
 
+// contact is where the guests find the hotel and when they can come and go. Empty means not shown.
+type contact struct {
+	Address  string `json:"address"`
+	MapLink  string `json:"mapLink"`
+	Phone    string `json:"phone"`
+	Email    string `json:"email"`
+	Whatsapp string `json:"whatsapp"`
+	CheckIn  string `json:"checkIn"`
+	CheckOut string `json:"checkOut"`
+}
+
+func loadContact(ctx context.Context, tx pgx.Tx, prop uuid.UUID, c *contact) error {
+	return tx.QueryRow(ctx, `select address, map_link, contact_phone, contact_email, contact_whatsapp, check_in_time, check_out_time from property where id = $1`, prop).
+		Scan(&c.Address, &c.MapLink, &c.Phone, &c.Email, &c.Whatsapp, &c.CheckIn, &c.CheckOut)
+}
+
+// whatsappOK allows an empty number or digits with the usual + ( ) - and spaces.
+var whatsappOK = regexp.MustCompile(`^(\+?[0-9][0-9 ()-]{3,28})?$`)
+
+// pointOK is a map point as latitude and longitude.
+var pointOK = regexp.MustCompile(`^-?[0-9]{1,2}(\.[0-9]+)?, ?-?[0-9]{1,3}(\.[0-9]+)?$`)
+
+// mapLinkOK allows an empty value, an https link or a latitude and longitude.
+func mapLinkOK(s string) bool {
+	return s == "" || len(s) <= 500 && (strings.HasPrefix(s, "https://") || pointOK.MatchString(s))
+}
+
 // getContact gives the owner's Setup screen the phone, email and check-in time the public page shows.
 func (h *handler) getContact(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
 		return
 	}
-	var out struct {
-		Phone   string `json:"phone"`
-		Email   string `json:"email"`
-		CheckIn string `json:"checkIn"`
-	}
+	var out contact
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select contact_phone, contact_email, check_in_time from property where id = $1`, a.PropertyID).Scan(&out.Phone, &out.Email, &out.CheckIn)
+		return loadContact(r.Context(), tx, a.PropertyID, &out)
 	})
 	if err != nil {
 		httpx.InternalError(w, err)
