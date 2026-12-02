@@ -1,0 +1,95 @@
+package demoseed_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/demoseed"
+	"hotelpms/api/internal/testkit"
+)
+
+var ctx = context.Background()
+
+func count(t *testing.T, w *testkit.World, org uuid.UUID, q string) int {
+	t.Helper()
+	var n int
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error { return tx.QueryRow(ctx, q).Scan(&n) }))
+	return n
+}
+
+func TestRiversideHotelHasEverythingAVisitorShouldSee(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	c := func(q string) int { return count(t, w, org, q) }
+	for q, min := range map[string]int{
+		`select count(*) from room_type`: 3,
+		`select count(*) from room`:      24,
+		`select count(*) from rate_plan where name not like 'Monthly%' and name <> 'Flexible'`:                                               3,
+		`select count(*) from extra where active`:                                                                                            5,
+		`select count(*) from reservation where code not like 'HIST%'`:                                                                       40,
+		`select count(*) from reservation where status = 'checked_in'`:                                                                       4,
+		`select count(*) from reservation where status = 'confirmed'`:                                                                        8,
+		`select count(*) from reservation where status = 'checked_out'`:                                                                      5,
+		`select count(*) from reservation_room rr join rate_plan p on p.id = rr.rate_plan_id join long_stay_plan l on l.rate_plan_id = p.id`: 3,
+		`select count(*) from review`:                                                                                                        3,
+		`select count(*) from maintenance_ticket`:                                                                                            1,
+		`select count(*) from lost_item`:                                                                                                     1,
+		`select count(*) from dish`:                                                                                                          5,
+		`select count(*) from property_photo where kind = 'room'`:                                                                            3,
+		`select count(*) from property_photo where kind = 'gallery'`:                                                                         3,
+		`select count(*) from property_text where field = 'policies'`:                                                                        1,
+		`select count(*) from channel_connection where enabled and provider = 'fake'`:                                                        1,
+		`select count(*) from kiosk_settings where wifi_name <> '' and key_text <> ''`:                                                       1,
+		`select count(*) from property_brand where theme = 'elegant'`:                                                                        1,
+		`select count(distinct role) from membership`:                                                                                        6,
+		`select count(*) from property where currency = 'VND' and time_zone = 'Asia/Ho_Chi_Minh' and slug = 'hotel-riverside-da-nang'`:       1,
+	} {
+		if n := c(q); n < min {
+			t.Errorf("%s: %d, want at least %d", q, n, min)
+		}
+	}
+	_ = property
+	// Guests are made up and cannot be reached.
+	if n := c(`select count(*) from guest where email <> '' and email !~ '(example\.(com|test)|invalid)$'`); n != 0 {
+		t.Errorf("%d demo guests have an address that could be real", n)
+	}
+	if n := c(`select count(*) from room_type where name in ('Deluxe', 'Suite', 'Standard')`); n != 0 {
+		t.Errorf("room types still carry the test names")
+	}
+}
+
+func TestRiversideRunsTwiceWithoutChangingAnything(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	q := `select (select count(*) from reservation) + (select count(*) from room) + (select count(*) from extra) + (select count(*) from guest)`
+	before := count(t, w, org, q)
+	_, _, err = demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if after := count(t, w, org, q); after != before {
+		t.Errorf("second run changed the row count from %d to %d", before, after)
+	}
+}
+
+func TestRiversideLeavesOtherOrganizationsAlone(t *testing.T) {
+	w := testkit.New(t)
+	q := `select (select count(*) from property) + (select count(*) from membership) + (select count(*) from room_type)`
+	before := count(t, w, w.OrgA, q)
+	_, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if after := count(t, w, w.OrgA, q); after != before {
+		t.Errorf("another organization changed: %d to %d", before, after)
+	}
+	var n int
+	testkit.Must(t, db.WithoutOrg(ctx, w.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(*) from app_user where email not like '%@riverside.invalid' and email like '%hotel.com'`).Scan(&n)
+	}))
+	if n != 0 {
+		t.Errorf("%d users with the e2e domain were made", n)
+	}
+}
