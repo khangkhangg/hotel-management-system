@@ -249,7 +249,7 @@
 	<Section title={t('channels.calendarTitle')}>
 		<p class="muted">{t('channels.calendarNote')}</p>
 		{#each links as l (l.roomTypeId)}
-			<div class="map">
+			<div class="feed">
 				<strong>{l.name}</strong>
 				{#if l.token}<code class="link" id="ical-{l.roomTypeId}">{`${location.origin}/api/ical/${l.token}.ics`}</code>{/if}
 				{#if l.token}<div><Button variant="secondary" onclick={() => copyLink(l)}>{t('channels.copy')}<span class="visually-hidden"> {t('channels.copyFor', { name: l.name })}</span></Button></div>{/if}
@@ -382,6 +382,20 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(var(--card-min), 100%), 1fr));
 		gap: var(--gap-related);
 		align-items: end;
+	}
+	.feed {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap-related);
+		padding-block: var(--space-2);
+	}
+	.feed strong {
+		min-inline-size: var(--label-width);
+	}
+	.feed code {
+		flex: 1 1 var(--card-min);
+		overflow-wrap: anywhere;
 	}
 	.row {
 		display: flex;
