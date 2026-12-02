@@ -140,7 +140,7 @@ describe('tabs', () => {
 	});
 
 	test('Setup tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Arrival information', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
@@ -281,7 +281,7 @@ describe('setup groups', () => {
 		expect(grouped('owner')).toEqual([
 			['hotel', ['Checklist', 'Hotel rules', 'Staff', 'Activity']],
 			['daily', ['Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay']],
-			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in']],
+			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Arrival information']],
 			['connections', ['Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']]
 		]);
 		for (const role of roles) expect(groupsFor(role, '/setup').flatMap((g) => g.tabs).length, role).toBe(tabsFor(role, '/setup').length);

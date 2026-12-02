@@ -128,6 +128,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 		tab('site-content', 'Site content', '/setup/site-content', ['owner']),
 		tab('branding', 'Branding', '/setup/branding', ['owner']),
 		tab('kiosk', 'Self check-in', '/setup/kiosk', ['owner']),
+		tab('arrival', 'Arrival information', '/setup/arrival', ['owner']),
 		tab('channels', 'Channels', '/setup/channels', omr),
 		tab('sync-log', 'Sync log', '/setup/sync-log', omr),
 		tab('invoicing', 'E-invoicing', '/setup/invoicing', ['owner']),
@@ -140,7 +141,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 const setupGroups = {
 	hotel: ['checklist', 'rules', 'staff', 'activity'],
 	daily: ['checkout-rules', 'cash-float', 'food', 'long-stay'],
-	website: ['booking-site', 'guest-details', 'site-content', 'branding', 'kiosk'],
+	website: ['booking-site', 'guest-details', 'site-content', 'branding', 'kiosk', 'arrival'],
 	connections: ['channels', 'sync-log', 'invoicing', 'automations', 'chain-plans']
 };
 

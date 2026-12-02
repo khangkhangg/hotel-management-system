@@ -57,6 +57,7 @@
 		"@fontsource/spectral": "^5.3.0",
 		"@inlang/paraglide-js": "^3.2.2",
 		"@lucide/svelte": "^1.77.0",
-		"bits-ui": "^2.22.0"
+		"bits-ui": "^2.22.0",
+		"qrcode-generator": "2.0.4"
 	}
 }

@@ -15,6 +15,8 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import GuestMeals, { type Meals } from '#lib/guest/GuestMeals.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import ArrivalCard from '#lib/guest/ArrivalCard.svelte';
+	import type { Arrival } from '#lib/guest/arrival.ts';
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 
 	type View = {
@@ -36,6 +38,7 @@
 		email: string;
 		source: string; long?: boolean; holdEnded?: boolean;
 		address: string;
+		arrival: Arrival | null;
 	};
 
 	const slug = page.params.slug;
@@ -188,6 +191,7 @@
 		<StatusChip tone="error" text={t('manage.invalid')} />
 		<Button href={`/book/${slug}/manage`}>{t('manage.newLink')}</Button>
 	{:else if view}
+		{#if view.arrival}<ArrivalCard arrival={view.arrival} {t} />{/if}
 		<section class="card stack">
 			<h2>{view.hotel}</h2>
 			<p class="muted">{view.address}</p>
