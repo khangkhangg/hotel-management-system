@@ -49,7 +49,7 @@ export const full: Fixture = {
 			texts: { en: { tagline: '62 quiet rooms, five minutes from the river', description: 'Main hotel is a small city hotel on a quiet street near the river.', policies: 'No smoking in the rooms.' } },
 			auto: {},
 			amenities: ['wifi', 'breakfast', 'laundry'],
-			photos: [{ id: 'g1', caption: 'Garden court', cover: true }, { id: 'g2', caption: 'River walk' }]
+			photos: [{ ...photo('g1', 'Garden court'), cover: true }, photo('g2', 'River walk')]
 		},
 		reviews: {
 			count: 3,

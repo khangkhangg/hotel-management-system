@@ -9,6 +9,7 @@ import ConfirmBar from './ConfirmBar.svelte';
 import RateList from './RateList.svelte';
 import StaySummary from './StaySummary.svelte';
 import Confirmation from './Confirmation.svelte';
+import Gallery from './about/Gallery.svelte';
 import StatusChip from './StatusChip.svelte';
 import Stepper from './Stepper.svelte';
 
@@ -110,4 +111,13 @@ test('StaySummary and Confirmation read the stay dates as guests do, never as IS
 	const done = render(Confirmation, { b }).container;
 	expect(done.textContent).toContain('Dec 3, 2026');
 	expect(done.textContent).not.toMatch(/2026-12-0\d/);
+});
+
+test('Gallery gives each photo sizes to choose from, and its own shape so the page does not jump', () => {
+	const b = booking({ info: { ...full.info, site: { ...full.info.site, photos: [{ id: 'g1', caption: 'Court', width: 1600, height: 1066 }] } }, quotes: {} });
+	const img = render(Gallery, { b }).container.querySelector('img')!;
+	expect(img.getAttribute('srcset')).toContain('?w=1600 1600w');
+	expect(img.getAttribute('src')).not.toContain('w=400');
+	expect(img.getAttribute('sizes')).toBeTruthy();
+	expect([img.getAttribute('width'), img.getAttribute('height')]).toEqual(['1600', '1066']);
 });
