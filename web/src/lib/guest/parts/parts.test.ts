@@ -121,3 +121,11 @@ test('Gallery gives each photo sizes to choose from, and its own shape so the pa
 	expect(img.getAttribute('sizes')).toBeTruthy();
 	expect([img.getAttribute('width'), img.getAttribute('height')]).toEqual(['1600', '1066']);
 });
+
+test('Confirmation adds no landmark regions, and its stay and check-in blocks are groups named by their headings', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed' };
+	render(Confirmation, { b });
+	expect(screen.queryAllByRole('region')).toHaveLength(0);
+	for (const name of ['Your stay', 'At check-in']) expect(screen.getByRole('group', { name })).toBeInTheDocument();
+});

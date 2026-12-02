@@ -389,7 +389,7 @@
 	justify-content: space-between;
 	padding-block: 8px;
 }
-:root[data-theme='tech'] [data-part='confirmation'] > section {
+:root[data-theme='tech'] [data-part='confirmation'] > .stack {
 	padding: 20px;
 	border-radius: 20px;
 	background: var(--palette-surface);
