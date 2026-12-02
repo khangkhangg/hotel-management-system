@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
@@ -176,7 +177,7 @@
 		{ id: 'time', label: t('payments.time'), value: (p: Pay) => time(p.createdAt), priority: 'extra' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (p: Pay) => word(p.status), priority: 'extra' as const }
 	];
-	const time = (iso: string) => new Intl.DateTimeFormat('en', isToday ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+	const time = (iso: string) => dateFormat(isToday ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 </script>
 
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>

@@ -1,3 +1,4 @@
+import { locale } from '#lib/i18n.ts';
 export type Rule = {
 	kind: string;
 	enabled: boolean;
@@ -40,7 +41,7 @@ export const insertField = (body: string, field: string, at: number) => {
 	return { body: body.slice(0, at) + tag + body.slice(at), caret: at + tag.length };
 };
 
-const names = new Intl.DisplayNames(['en'], { type: 'language' });
+const names = new Intl.DisplayNames([locale], { type: 'language' });
 
 export const languageName = (code: string, country = '') => (code === 'pt' && country === 'BR' ? 'Portuguese (Brazil)' : (names.of(code) ?? code));
 

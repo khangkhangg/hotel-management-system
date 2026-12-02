@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { describeEntry, type Entry } from '#lib/activity.ts';
@@ -80,7 +81,7 @@
 	const roomNights = (nights: { booked: number; total: number }[]) => t('overview.roomNights', { booked: nights.reduce((a, n) => a + n.booked, 0), total: nights.reduce((a, n) => a + n.total, 0) });
 
 	// The date reads as a person would say it, in the hotel's own day.
-	const heading = $derived(new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${today}T00:00:00Z`)));
+	const heading = $derived(dateFormat({ weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${today}T00:00:00Z`)));
 
 	const stateText = (s: Stay) => (s.status === 'pending' ? t('overview.waiting') : s.status === 'checked_in' ? t('overview.checkedIn') : t('overview.confirmed'));
 	const tone = (s: Stay) => (s.status === 'pending' ? 'warning' : s.status === 'checked_in' ? 'success' : 'neutral');

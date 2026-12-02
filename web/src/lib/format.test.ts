@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { formatClock, formatWhen } from './format.ts';
+import { formatClock, formatWhen, dateFormat, numberFormat } from './format.ts';
+import { dictionaries, locales, applyLocale } from './i18n.ts';
 
 test('a missing time reads as Never', () => {
 	expect(formatWhen(null)).toBe('Never');
@@ -17,4 +18,16 @@ test('the bar clock reads in the hotel time zone, not the browser one', () => {
 	const at = new Date('2026-11-22T20:30:00Z');
 	expect(formatClock(at, 'Asia/Ho_Chi_Minh')).toBe('Mon 3:30 AM');
 	expect(formatClock(at, 'America/New_York')).toBe('Sun 3:30 PM');
+});
+
+test('dates and numbers follow the chosen staff language', () => {
+	dictionaries.de = {};
+	locales.push({ code: 'de', name: 'Deutsch', reviewed: false });
+	expect(numberFormat().format(1234.5)).toBe('1,234.5');
+	applyLocale('de');
+	expect(numberFormat().format(1234.5)).toBe('1.234,5');
+	expect(dateFormat({ month: 'long', timeZone: 'UTC' }).format(new Date('2026-03-05T00:00:00Z'))).toBe('März');
+	applyLocale('en');
+	locales.pop();
+	delete dictionaries.de;
 });

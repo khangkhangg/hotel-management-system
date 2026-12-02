@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { clockTime, initials, kioskStale, type KioskPerson, type Me } from '#lib/duty/duty.ts';
@@ -130,7 +131,7 @@
 	}
 
 	const whenText = (iso: string) =>
-		new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz }).format(new Date(iso)) + ' ' + time(iso);
+		dateFormat({ weekday: 'short', day: 'numeric', month: 'short', timeZone: tz }).format(new Date(iso)) + ' ' + time(iso);
 
 	onMount(load);
 	onDestroy(() => clearInterval(timer));

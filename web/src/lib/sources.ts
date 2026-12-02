@@ -1,3 +1,4 @@
+import { locale } from '#lib/i18n.ts';
 // Revenue by source: the shape the API sends and the small calculations the Revenue sources and Channels screens share.
 import { addDays } from './booking/dates.ts';
 
@@ -36,13 +37,13 @@ export function millions(v: number): string {
 	const m = v / 1_000_000;
 	if (m === 0) return '0m';
 	const digits = Math.abs(m) >= 10 ? 0 : 2;
-	return `${m.toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits })}m`;
+	return `${m.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })}m`;
 }
 
 /** "Sep" for a month key, "2 Nov" for a week that starts on that Monday. */
 export function periodLabel(key: string): string {
 	const d = new Date(key.length === 7 ? `${key}-01T00:00:00Z` : `${key}T00:00:00Z`);
-	return d.toLocaleDateString('en', key.length === 7 ? { month: 'short', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' });
+	return d.toLocaleDateString(locale, key.length === 7 ? { month: 'short', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /** A share in basis points as a whole percent. */

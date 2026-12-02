@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { numberFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
@@ -44,7 +45,7 @@
 
 	const kinds = ['direct', 'booking_site', 'tour_agency', 'corporate', 'other'];
 	const currency = $derived(session.currency);
-	const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 });
+	const percent = numberFormat({ style: 'percent', maximumFractionDigits: 2 });
 
 	let types = $state<RoomType[]>([]);
 	let plans = $state<RatePlan[]>([]);

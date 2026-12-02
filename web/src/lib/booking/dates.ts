@@ -1,3 +1,4 @@
+import { dateFormat } from '#lib/format.ts';
 // Calendar dates as "YYYY-MM-DD" strings. All the maths runs in UTC, so a time zone never moves a day.
 const DAY = 86_400_000;
 const at = (iso: string) => Date.parse(iso + 'T00:00:00Z');
@@ -7,7 +8,7 @@ export const addDays = (date: string, n: number) => iso(at(date) + n * DAY);
 export const daysBetween = (from: string, to: string) => Math.round((at(to) - at(from)) / DAY);
 export const rangeDays = (from: string, n: number) => Array.from({ length: n }, (_, i) => addDays(from, i));
 
-const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en', { ...opts, timeZone: 'UTC' });
+const fmt = (opts: Intl.DateTimeFormatOptions) => dateFormat({ ...opts, timeZone: 'UTC' });
 const dayFormat = fmt({ month: 'short', day: 'numeric' });
 const weekdayFormat = fmt({ weekday: 'short' });
 export const formatDay = (date: string) => dayFormat.format(at(date));

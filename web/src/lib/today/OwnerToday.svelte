@@ -5,7 +5,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { nightlyOccupancy } from '#lib/booking/occupancy.ts';
 	import type { CalendarData } from '#lib/booking/types.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, locale } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import type { Suggestion } from '#lib/prices/grid.ts';
 	import type { Item, Now } from '#lib/team/team.ts';
@@ -84,7 +84,7 @@
 	const arriving = $derived(calendar.stays.filter((s) => s.from === today && ['confirmed', 'pending', 'checked_in'].includes(s.status)));
 	const arrived = $derived(arriving.filter((s) => s.status === 'checked_in').length);
 	const toCollect = $derived(buildToday(calendar, [], today, new Date()).collect.amount);
-	const monthName = $derived(new Date(`${today}T00:00:00Z`).toLocaleDateString('en', { month: 'long', timeZone: 'UTC' }));
+	const monthName = $derived(new Date(`${today}T00:00:00Z`).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' }));
 	const change = $derived(month?.before?.revenue ? Math.round((month.now.revenue / month.before.revenue - 1) * 100) : null);
 
 	function pick(i: Item) {

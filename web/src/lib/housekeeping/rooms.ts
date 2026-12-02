@@ -1,3 +1,4 @@
+import { dateFormat } from '#lib/format.ts';
 import type { Room } from '#lib/booking/types.ts';
 
 // Which rooms the Rooms screen lists under To clean and which under Other rooms. A room that is already on today's
@@ -13,4 +14,4 @@ export const allDone = (mine: { status: string }[]) => mine.length > 0 && mine.e
 
 /** The hotel's own clock time, such as 11:19, for a moment stored in UTC. */
 export const hotelClock = (iso: string, timeZone: string) =>
-	new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso));
+	dateFormat({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso));

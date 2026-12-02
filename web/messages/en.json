@@ -3367,6 +3367,7 @@
 	"shell.account": "Account menu",
 	"shell.language": "Language",
 	"shell.languageName": "English",
+	"shell.machineDraft": "Machine draft, not reviewed",
 	"shell.help": "Help and shortcuts",
 	"shell.viewAs": "View as",
 	"shell.signOut": "Sign out",

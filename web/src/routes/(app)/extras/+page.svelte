@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, locale } from '#lib/i18n.ts';
 	import type { Dish, Offer, OfferPlan, Package } from '#lib/meals/dishes.ts';
 	import OfferEditor from '#lib/meals/OfferEditor.svelte';
 	import PackageEditor from '#lib/meals/PackageEditor.svelte';
@@ -94,7 +94,7 @@
 		if (abs >= 1e3) return `${+(n / 1e3).toFixed(1)}k`;
 		return String(n);
 	}
-	const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+	const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 	const summary = $derived.by(() => {
 		if (!ov) return '';

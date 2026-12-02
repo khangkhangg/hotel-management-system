@@ -1,3 +1,4 @@
+import { numberFormat } from '#lib/format.ts';
 import { formatMoney } from '#lib/booking/money.ts';
 
 export type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
@@ -13,7 +14,7 @@ export type Change = { title: string; kind: string; effect: number; href: string
 export type Outlook = { currency: string; enough: boolean; months: Month[]; accuracy: { within: number; of: number; error: number }; holidays: Holiday[]; changes: Change[] };
 
 const places = (currency: string) => (['VND', 'JPY', 'KRW', 'CLP', 'IDR'].includes(currency) ? 0 : 2);
-const grouped = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
+const grouped = numberFormat({ maximumFractionDigits: 0 });
 
 /** An amount in millions of the currency: 861m, 1.67m, 1,060m. Under a million it is written in full. */
 export function compact(minor: number, currency: string): string {

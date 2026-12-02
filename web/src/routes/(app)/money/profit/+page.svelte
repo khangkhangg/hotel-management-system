@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { numberFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
@@ -40,7 +41,7 @@
 	const currency = $derived(session.currency);
 	const money = (n: number) => formatMoney(n, currency);
 	const kinds: Kind[] = ['day', 'week', 'month', 'quarter', 'year'];
-	const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+	const percent = numberFormat({ style: 'percent', maximumFractionDigits: 1 });
 	const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));
 
 	let kind = $state<Kind>('month');

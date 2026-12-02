@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { roleLabels, roles, type Role } from '#lib/nav.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, offered } from '#lib/i18n.ts';
+	import LanguagePicker from './LanguagePicker.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -57,7 +58,7 @@
 				<strong>{name}</strong>
 				<StatusBadge tone="info">{roleLabels[session.role as Role]}</StatusBadge>
 			</div>
-			<p class="row" role="none"><span>{t('shell.language')}</span><span>{t('shell.languageName')}</span></p>
+			{#if offered().length > 1}<LanguagePicker />{:else}<p class="row" role="none"><span>{t('shell.language')}</span><span>{t('shell.languageName')}</span></p>{/if}
 			<button type="button" role="menuitem" onclick={() => choose(() => (shortcutState.help = true))}>{t('shell.help')}</button>
 			{#if session.role === 'owner'}
 				<div role="group" aria-label={t('shell.viewAs')}>

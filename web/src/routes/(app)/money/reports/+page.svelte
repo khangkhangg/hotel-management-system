@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
@@ -87,7 +88,7 @@
 		].filter(Boolean);
 		return parts.length ? `${head} ${parts.join(` ${t('forecast.and')} `)}.` : head;
 	});
-	const monthName = (iso: string) => new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+	const monthName = (iso: string) => dateFormat({ month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 	const trackText = $derived.by(() => {
 		const o = outlook;
 		if (!o?.enough || !o.months.length) return t('forecast.noForecast');
@@ -121,7 +122,7 @@
 	// ---- chart
 	const pointLabel = (from: string) => {
 		const step = trend?.step;
-		if (step === 'month') return new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(new Date(`${from}T00:00:00Z`));
+		if (step === 'month') return dateFormat({ month: 'short', timeZone: 'UTC' }).format(new Date(`${from}T00:00:00Z`));
 		return step === 'day' ? String(Number(from.slice(8))) : formatDay(from);
 	};
 	const value = (n: Numbers) => (metric === 'revenue' ? n.revenue : metric === 'occupancy' ? n.occupancy : n.adr);
@@ -166,7 +167,7 @@
 	const range = (m: { low: number; high: number }) => `${compact(m.low, cur).replace(/m$/, '')} ${t('forecast.to')} ${money(m.high)}`;
 	const holidayNote = $derived.by(() => {
 		const h = outlook?.holidays.find((x) => nextRows.some((m) => x.from.slice(0, 7) <= m.month.slice(0, 7) && x.to.slice(0, 7) >= m.month.slice(0, 7)));
-		return h ? t('forecast.holiday', { name: h.name, year: h.from.slice(0, 4), date: `${new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${h.from}T00:00:00Z`))} ${formatDay(h.from)}` }) : '';
+		return h ? t('forecast.holiday', { name: h.name, year: h.from.slice(0, 4), date: `${dateFormat({ weekday: 'short', timeZone: 'UTC' }).format(new Date(`${h.from}T00:00:00Z`))} ${formatDay(h.from)}` }) : '';
 	});
 
 	// ---- exports (the old record downloads stay)
