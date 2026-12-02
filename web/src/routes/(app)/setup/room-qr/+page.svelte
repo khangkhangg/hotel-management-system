@@ -105,8 +105,8 @@
 		border-block-end: var(--border-width) solid var(--color-border);
 	}
 	.qr {
-		inline-size: 4rem;
-		block-size: 4rem;
+		inline-size: calc(var(--space-8) * 2);
+		block-size: calc(var(--space-8) * 2);
 	}
 	.body {
 		display: flex;
@@ -152,7 +152,7 @@
 			gap: 5mm;
 			text-align: center;
 			break-after: page;
-			color: #000;
+			color: CanvasText;
 			background: #fff;
 		}
 		.card h1 {

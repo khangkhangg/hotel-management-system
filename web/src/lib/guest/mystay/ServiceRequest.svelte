@@ -103,8 +103,8 @@
 		background: var(--color-surface);
 	}
 	.photo {
-		inline-size: 6rem;
-		block-size: 6rem;
+		inline-size: calc(var(--space-8) * 3);
+		block-size: calc(var(--space-8) * 3);
 		object-fit: cover;
 		border-radius: var(--radius-control);
 		flex: none;

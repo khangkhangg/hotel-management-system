@@ -154,7 +154,7 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		min-inline-size: 14rem;
+		min-inline-size: calc(var(--space-8) * 7);
 	}
 	.row {
 		display: flex;

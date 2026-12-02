@@ -204,8 +204,8 @@
 		border-block-end: var(--border-width) solid var(--color-border);
 	}
 	.thumb {
-		inline-size: 3rem;
-		block-size: 3rem;
+		inline-size: calc(var(--space-6) * 2);
+		block-size: calc(var(--space-6) * 2);
 		object-fit: cover;
 		border-radius: var(--radius-control);
 	}
