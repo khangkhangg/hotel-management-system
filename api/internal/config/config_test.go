@@ -74,7 +74,7 @@ func TestTrustedProxiesAreReadAsAddressRanges(t *testing.T) {
 }
 
 func TestDemoModeIsOffUnlessSetToOne(t *testing.T) {
-	for v, want := range map[string]bool{"": false, "0": false, "1": true, "true": true} {
+	for v, want := range map[string]bool{"": false, "0": false, "1": true, "true": false} {
 		set(t, map[string]string{"DATABASE_URL": "postgres://x"})
 		t.Setenv("DEMO_MODE", v)
 		c, err := config.Load()

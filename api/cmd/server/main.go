@@ -23,6 +23,7 @@ import (
 	"hotelpms/api/internal/channels"
 	"hotelpms/api/internal/config"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/demo"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/guestcare"
 	"hotelpms/api/internal/httpx"
@@ -78,6 +79,16 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	// The public demo hotel: no mail to its people, its own seed and nightly reset, and blocks on what could harm others.
+	var demoGuard func(http.Handler) http.Handler
+	if cfg.DemoMode {
+		sender = demo.GuardMail(sender, pool)
+		demoGuard = demo.Guard(pool)
+		if err := demo.Seed(ctx, pool, time.Now()); err != nil {
+			log.Printf("demo: seed: %v", err)
+		}
+		go demo.Run(ctx, pool, time.Now)
+	}
 	hub, err := notify.NewHub(pool)
 	if err != nil {
 		log.Fatal(err)
@@ -115,7 +126,7 @@ func main() {
 		google = app.GoogleFor(cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.BaseURL)
 	}
 	deps := httpx.Deps{Pool: pool, Mail: sender, Now: time.Now, CookieSecure: cfg.CookieSecure, BaseURL: cfg.BaseURL,
-		TrustedProxies: cfg.TrustedProxies, Passwords: password.NewRangeChecker(&http.Client{Timeout: 5 * time.Second})}
+		Demo: cfg.DemoMode, Guard: demoGuard, TrustedProxies: cfg.TrustedProxies, Passwords: password.NewRangeChecker(&http.Client{Timeout: 5 * time.Second})}
 
 	go notify.RunSweeper(ctx, pool, sender, 30*time.Second)
 	go alerts.RunSweeper(ctx, pool, time.Minute)
@@ -136,7 +147,7 @@ func main() {
 		addr = "127.0.0.1:8080"
 	}
 	// No WriteTimeout: the notification stream is a response that stays open.
-	srv := &http.Server{Addr: addr, Handler: app.NewHandler(deps, hub, google, card, cardOrg, tr), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: httpx.NewRouter(deps, append(app.Mounts(hub, google, card, cardOrg, tr), demo.Mount)...), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)

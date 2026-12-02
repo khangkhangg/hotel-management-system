@@ -94,6 +94,6 @@ func Load() (Config, error) {
 		}
 		c.CookieSecure = b
 	}
-	c.DemoMode = os.Getenv("DEMO_MODE") == "1" || os.Getenv("DEMO_MODE") == "true"
+	c.DemoMode = os.Getenv("DEMO_MODE") == "1"
 	return c, nil
 }

@@ -48,6 +48,10 @@ func GuardedClient() *http.Client {
 // Real makes the adapters that talk over the internet. getenv turns the name of a server setting into its value.
 func Real(getenv func(string) string) Factory {
 	return func(c Connection) (Adapter, error) {
+		// The demo hotel's channels are connected to nothing: they only look connected.
+		if c.Provider == "fake" && getenv("DEMO_MODE") == "1" {
+			return NewFake(), nil
+		}
 		known := map[string]bool{"cm_generic": true, "channex": true, "beds24": true, "agoda": true, "booking_com": true, "expedia": true, "google": true}
 		if !known[c.Provider] {
 			return nil, ErrUnavailable

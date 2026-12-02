@@ -211,3 +211,20 @@ func TestStaffListShowsOnlyTheDemoTeam(t *testing.T) {
 		t.Errorf("the demo owner's team list is wrong: %s", body)
 	}
 }
+
+func newCookie(id string) *http.Cookie { return &http.Cookie{Name: "sid", Value: id} }
+
+func callAs(srv *httptest.Server, method, path, body, ctype string, c *http.Cookie) (*http.Response, string) {
+	req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", ctype)
+	req.Header.Set("X-CSRF-Token", "t")
+	req.AddCookie(&http.Cookie{Name: "csrf", Value: "t"})
+	req.AddCookie(c)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res, string(b)
+}
