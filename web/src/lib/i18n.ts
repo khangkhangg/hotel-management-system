@@ -1,10 +1,16 @@
-import en from '../../messages/en.json';
+import en from '../../messages/en.json' with { type: 'json' };
 
 type Words = Record<string, string>;
 const messages: Words = en;
 
 // A language is offered only once its draft file messages/staff.<code>.json exists.
-const files = import.meta.glob<Words>('../../messages/staff.*.json', { eager: true, import: 'default' });
+// Plain Node (the Playwright specs read nav.ts) has no import.meta.glob: there only English is offered.
+let files: Record<string, Words> = {};
+try {
+	files = import.meta.glob<Words>('../../messages/staff.*.json', { eager: true, import: 'default' });
+} catch {
+	/* no glob */
+}
 export const dictionaries: Record<string, Words> = { en };
 for (const [path, words] of Object.entries(files)) dictionaries[path.match(/staff\.([\w-]+)\.json$/)![1]] = words;
 
