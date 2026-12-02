@@ -3,7 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from './money.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
@@ -315,11 +315,8 @@
 	// booking sites cancel their own bookings and keep any fee
 	const siteNames: Record<string, string> = { booking_com: 'Booking.com', agoda: 'Agoda', expedia: 'Expedia', google: 'Google' };
 	const site = $derived(siteNames[(res?.source ?? '').toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, '_')]);
-	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${r.status})` }));
-	const word = (v: string) => {
-		const w = v.replace('_', ' ');
-		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
-	};
+	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${status(r.status)})` }));
+	const word = status;
 	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);
 	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
 	// A long stay month shows its total, and below it what is in there besides the room.

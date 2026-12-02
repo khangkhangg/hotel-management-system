@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
@@ -134,7 +135,7 @@
 		{ id: 'count', label: t('endOfDay.count'), value: (p: Person) => (p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'amount', label: t('endOfDay.amount'), value: (p: Person) => money(p.amount), priority: 'status' as const, align: 'end' as const }
 	];
-	const time = (iso: string) => new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(new Date(iso));
+	const time = (iso: string) => dateFormat({ timeStyle: 'short' }).format(new Date(iso));
 </script>
 
 <svelte:head><title>{t('endOfDay.title')} · {t('app.name')}</title></svelte:head>

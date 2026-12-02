@@ -1,9 +1,22 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, type Role } from './nav.ts';
+import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 const more = (role: Role) => moreFor(role).map((i) => i.label);
 const tabLabels = (role: Role, path: string) => tabsFor(role, path).map((t) => t.label);
+
+describe('labels come from message keys', () => {
+	test('no menu item, more group, tab, area or role shows a missing key', () => {
+		const labels = [
+			...Object.values(roleLabels),
+			...roles.flatMap((r) => [...itemsFor(r), ...moreFor(r), ...moreGrouped(r).flatMap((g) => [g.label, ...g.items.map((i) => i.label)]), moreLabel(r)].map((x) => (typeof x === 'string' ? x : x.label))),
+			...Object.values(tabs).flat().map((x) => x.label)
+		];
+		expect(labels.filter((l) => /^(nav|role)\./.test(l))).toEqual([]);
+		expect(labels).toContain('Front desk');
+		expect(labels).toContain('Hotel rules');
+	});
+});
 
 describe('menus', () => {
 	test('each role gets the main menu its work needs', () => {

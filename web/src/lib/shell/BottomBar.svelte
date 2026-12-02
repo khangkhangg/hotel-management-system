@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { currentHref, type NavItem } from '#lib/nav.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, offered } from '#lib/i18n.ts';
+	import LanguagePicker from './LanguagePicker.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { roleLabels, roles, type Role } from '#lib/nav.ts';
@@ -61,7 +62,7 @@
 			<div class="account">
 				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
 				{#if session.role === 'owner'}<Select label={t('shell.viewAs')} options={views} value={session.viewingAs ?? ''} onchange={(id) => void session.setViewAs(id as Role | '')} />{/if}
-				<p class="who"><span>{t('shell.language')}</span> <span>{t('shell.languageName')}</span></p>
+				{#if offered().length > 1}<LanguagePicker />{:else}<p class="who"><span>{t('shell.language')}</span> <span>{t('shell.languageName')}</span></p>{/if}
 				<Button variant="quiet" block onclick={() => ((open = false), (shortcutState.help = true))}>{t('shell.help')}</Button>
 				<Button variant="quiet" block onclick={onsignout}>{t('shell.signOut')}</Button>
 			</div>

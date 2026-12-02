@@ -22,6 +22,28 @@ const keysIn = (fileList: string[], call: string) =>
 const staffKeys = keysIn(files.filter((f) => /import[^;]*\bi18n\.ts/.test(f)), 't\\(');
 const guestKeys = keysIn(files.filter((f) => !/import[^;]*\bi18n\.ts/.test(f)), "(?:t\\(|translate\\(\\s*'[\\w-]+',)");
 
+// Staff drafts: a missing key is reported, because English shows instead. A broken {placeholder} fails, because a screen would show raw braces or lose a value.
+const staffDrafts = readdirSync('messages').filter((f) => /^staff\.[\w-]+\.json$/.test(f));
+const staffGaps = (base: Record<string, string>, d: Record<string, string>) => ({
+	missing: Object.keys(base).filter((k) => !(k in d)),
+	broken: Object.keys(base).filter((k) => k in d && placeholders(base[k]) !== placeholders(d[k])),
+	unknown: Object.keys(d).filter((k) => !(k in base))
+});
+
+describe('staff language drafts', () => {
+	it('tell a missing key, a broken placeholder and a stray key apart', () => {
+		const gaps = staffGaps({ a: 'Hi {name}', b: 'Bye', c: 'Yes' }, { a: 'Hola', b: 'Adios', z: 'x' });
+		expect(gaps).toEqual({ missing: ['c'], broken: ['a'], unknown: ['z'] });
+	});
+
+	it.each(staffDrafts)('%s keeps every {placeholder} and uses no key English lacks', (f) => {
+		const gaps = staffGaps(en, read(f));
+		console.info(`${f}: ${gaps.missing.length} of ${Object.keys(en).length} keys missing, English shows for them.`);
+		expect(gaps.broken).toEqual([]);
+		expect(gaps.unknown).toEqual([]);
+	});
+});
+
 describe('message files', () => {
 	it('has every key that the staff screens ask for', () => {
 		expect(staffKeys.length).toBeGreaterThan(100);

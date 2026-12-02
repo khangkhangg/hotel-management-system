@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import type { Room, RoomType } from '#lib/booking/types.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
@@ -190,14 +190,15 @@
 	}
 	const statusWord = (v: string) => {
 		const w = v.replaceAll('_', ' '); return w.charAt(0).toLocaleUpperCase('en') + w.slice(1); };
+	const shown = (w: string) => status(w.toLowerCase().replaceAll(' ', '_'));
 	const count = (v: string) => rooms.filter((r) => r.status === v).length;
 	const setStatus = (r: Room, status: string) => {
 		const before = r.status;
-		const said = t('rooms.statusSet', { room: r.number, status: statusWord(status) });
+		const said = t('rooms.statusSet', { room: r.number, status: shown(statusWord(status)) });
 		return run(
 			() => api.patch(`/api/rooms/${r.id}/status`, { status, expected: r.status.toLowerCase().replaceAll(' ', '_') }),
 			said,
-			() => run(() => api.patch(`/api/rooms/${r.id}/status`, { status: before }), t('rooms.statusSet', { room: r.number, status: statusWord(before) }))
+			() => run(() => api.patch(`/api/rooms/${r.id}/status`, { status: before }), t('rooms.statusSet', { room: r.number, status: shown(statusWord(before)) }))
 		);
 	};
 	let housekeepers = $state<{ id: string; label: string }[]>([]);
@@ -236,7 +237,7 @@
 	const columns = (assignable: boolean) => [
 		{ id: 'room', label: t('rooms.number'), value: (r: Line) => r.number, priority: 'main' as const },
 		{ id: 'type', label: t('booking.roomType'), value: (r: Line) => `${r.type}, ${t('rooms.floor', { floor: r.floor })}`, priority: 'detail' as const },
-		{ id: 'status', label: t('arrivals.status'), value: (r: Line) => r.status, priority: 'status' as const },
+		{ id: 'status', label: t('arrivals.status'), value: (r: Line) => shown(r.status), priority: 'status' as const },
 		...(assignable && canSetUp && housekeepers.length ? [{ id: 'assign', label: t(byPerson ? 'rooms.moveTo' : 'rooms.assignTo'), value: () => '', priority: 'detail' as const }] : []),
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
@@ -354,7 +355,7 @@
 			{#each list as r (r.id)}
 				<li class="card">
 					<button type="button" class="peek" onclick={() => open(r)}>
-						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge></span>
+						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge></span>
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
 						{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
@@ -372,7 +373,7 @@
 				<li>
 					<button type="button" class="rowbtn" onclick={() => open(r)}>
 						<span class="main"><strong>{r.number}</strong><span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}{#if holdOf(r.roomId)} · {holdWord(holdOf(r.roomId))}{/if}</span>{@render setupLines(r.number)}</span>
-						<StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge>
+						<StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge>
 					</button>
 				</li>
 			{/each}
@@ -393,7 +394,7 @@
 			{:else if column.id === 'type'}
 				<span class="nowrap">{column.value(r)}</span>
 			{:else if column.id === 'status'}
-				<StatusBadge tone={r.tone as 'neutral'}>{r.status === 'Inspect' ? t('inspect.status') : r.status}</StatusBadge>
+				<StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge>
 			{:else if column.id === 'assign' && r.task}
 				<span class="assignee">{#if byPerson}<Select label={t('rooms.moveRoom', { room: r.number })} hideLabel options={[{ id: '', label: t('rooms.moveTo') }, ...housekeepers.filter((h) => h.id !== r.task!.assignedTo)]} value="" onchange={(id) => assign(r.task!, id)} />{:else}<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} />{/if}</span>
 			{:else if column.id === 'actions'}
@@ -461,7 +462,7 @@
 {/if}
 
 <SidePanel title={t('rooms.roomN', { n: picked?.number ?? '' })} bind:open={panelOpen} onclose={() => (pickedId = null)}>
-	{#snippet meta()}{#if picked}<StatusBadge tone={picked.tone as 'neutral'}>{picked.status === 'Inspect' ? t('inspect.status') : picked.status}</StatusBadge>{/if}{/snippet}
+	{#snippet meta()}{#if picked}<StatusBadge tone={picked.tone as 'neutral'}>{shown(picked.status)}</StatusBadge>{/if}{/snippet}
 	{#if picked}
 		<p class="muted">{columns(true).find((c) => c.id === 'type')!.value(picked)}{#if picked.task?.kind === 'stayover'} · {t('rooms.stayover')}{/if}{#if picked.arrival} · {t('rooms.arrivalToday')}{/if}</p>
 		{#if session.effectiveRole !== 'housekeeping' && inspections.length}

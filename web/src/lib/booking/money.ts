@@ -1,3 +1,4 @@
+import { numberFormat } from '#lib/format.ts';
 const zeroDecimal = new Set(['VND', 'JPY', 'KRW', 'CLP', 'IDR']);
 
 /** An amount in the currency's smallest unit, written for people: 20000 USD is $200.00. */
@@ -5,7 +6,7 @@ export function formatMoney(amount: number, currency: string): string {
 	const digits = zeroDecimal.has(currency) ? 0 : 2;
 	const value = digits === 0 ? amount : amount / 100;
 	try {
-		return new Intl.NumberFormat('en', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+		return numberFormat({ style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 	} catch {
 		return `${value.toFixed(digits)} ${currency}`;
 	}
@@ -31,7 +32,7 @@ export function plainAmount(amount: number, currency: string): string {
 /** The price of one meter unit. It is stored in thousandths of the smallest unit: 15000 USD is $0.15. */
 export function formatUnitPrice(milli: number, currency: string): string {
 	const digits = zeroDecimal.has(currency) ? 0 : 2;
-	return new Intl.NumberFormat('en', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits + 3 }).format(milli / (1000 * 10 ** digits));
+	return numberFormat({ style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits + 3 }).format(milli / (1000 * 10 ** digits));
 }
 
 /** Typed text as a unit price, or null. A currency without decimals takes whole numbers, and "1,500" is refused. */

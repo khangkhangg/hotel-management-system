@@ -1,4 +1,4 @@
-import { has, t } from '#lib/i18n.ts';
+import { has, t, locale } from '#lib/i18n.ts';
 
 export type Person = { id: string; name: string };
 export type Suggestion = { id: string; name: string; reasons: string[] };
@@ -39,7 +39,7 @@ export function reasonLine(reasons: string[]): string {
 				const tag = code.slice(7);
 				let language = tag;
 				try {
-					language = new Intl.DisplayNames(['en'], { type: 'language' }).of(tag) ?? tag;
+					language = new Intl.DisplayNames([locale], { type: 'language' }).of(tag) ?? tag;
 				} catch {
 					// a tag the browser rejects stays as written
 				}

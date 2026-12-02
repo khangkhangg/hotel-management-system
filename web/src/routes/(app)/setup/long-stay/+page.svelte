@@ -2,7 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, locale } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -75,7 +75,7 @@
 		}
 	}
 
-	const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code) : code);
+	const country = (code: string) => (/^[A-Z]{2}$/.test(code) ? (new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code) : code);
 	const roles = (list: string[]) => {
 		const words = list.map((r) => t(`longStay.role.${r}`)).join(', ');
 		return words.charAt(0).toLocaleUpperCase('en') + words.slice(1);

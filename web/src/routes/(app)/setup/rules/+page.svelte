@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, locale } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -66,7 +66,7 @@
 	let message = $state('');
 	let busy = $state(false);
 
-	const name = (c: string) => new Intl.DisplayNames(['en'], { type: 'region' }).of(c) ?? c;
+	const name = (c: string) => new Intl.DisplayNames([locale], { type: 'region' }).of(c) ?? c;
 	const verified = $derived(packs.find((p) => p.country === country)?.verified ?? false);
 	const vatNumber = $derived(/^\d{1,3}$/.test(vat.trim()) && Number(vat) <= 100 ? Number(vat) : null);
 	const options = $derived([

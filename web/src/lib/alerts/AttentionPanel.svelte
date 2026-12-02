@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
@@ -65,7 +66,7 @@
 			confirmOpen = true;
 		}
 	}
-	const time = (iso: string) => new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(new Date(iso));
+	const time = (iso: string) => dateFormat({ timeStyle: 'short' }).format(new Date(iso));
 </script>
 
 <section class="panel" aria-label={t('attention.title')}>

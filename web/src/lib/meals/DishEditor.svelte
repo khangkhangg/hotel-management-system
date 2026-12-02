@@ -2,7 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, locale } from '#lib/i18n.ts';
 	import { shrinkPhoto } from '#lib/photo.ts';
 	import { allergenLabel, amountUnit, toAmount, toQuantity, type Dish, type Ingredient } from '#lib/meals/dishes.ts';
 	import IngredientFields, { type Draft } from '#lib/meals/IngredientFields.svelte';
@@ -26,7 +26,7 @@
 	let known = $state(untrack(() => [...ingredients]));
 	let name = $state(start?.name ?? '');
 	let names = $state<Record<string, string>>({ ...start?.names });
-	const language = new Intl.DisplayNames('en', { type: 'language' });
+	const language = new Intl.DisplayNames(locale, { type: 'language' });
 	let inUse = $state(start?.inUse ?? true);
 	let lines = $state((start?.lines ?? []).map((l) => ({ ingredientId: l.ingredientId, amount: toAmount(l.quantity, l.unit) })));
 	let picked = $state<string[]>([...(start?.allergens ?? [])]);

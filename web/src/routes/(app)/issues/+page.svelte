@@ -3,7 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import type { Reservation, Room } from '#lib/booking/types.ts';
-	import { t } from '#lib/i18n.ts';
+	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -74,10 +74,7 @@
 		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
-	const word = (v: string) => {
-		const w = v.replace('_', ' ');
-		return w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
-	};
+	const word = status;
 
 	async function load() {
 		try {
