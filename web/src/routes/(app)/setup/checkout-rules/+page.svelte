@@ -16,7 +16,8 @@
 	let busy = $state(false);
 	let loaded = $state(false);
 
-	const feeMinor = $derived(parseMoney(fee, currency));
+	// parseMoney refuses 0 because prices must be positive, but 0 is a valid late fee (no fee).
+	const feeMinor = $derived(parseMoney(fee, currency) ?? (fee.trim() !== '' && Number(fee.replace(',', '.')) === 0 ? 0 : null));
 
 	async function load() {
 		try {
