@@ -10,6 +10,10 @@ const words = { en, ar, hi } as unknown as Record<string, Record<string, string>
 // Font bytes on the rooms screen, per language, in KB. The dong sign in the prices pulls in each face's latin-ext file (about 20 KB a face).
 const fontKB: Record<string, number> = { en: 140, ru: 160, ar: 190, hi: 260, bn: 190, ur: 170, 'zh-Hans': 0 };
 
+// Busy and Simple were added after that budget: Busy's Fira Sans latin-ext files are 45 and 49 KB, past the 20 KB a face it assumes,
+// and Simple's Source Sans adds to the Arabic faces. Measured on 2026-12-02: busy en 206, simple ar 204.
+const extraKB: Record<string, number> = { busy: 70, simple: 20 };
+
 const clearLimits = async (page: Page) => expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
 
 async function sound(page: Page, where: string) {
@@ -57,7 +61,7 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 			await expect(page.locator('html')).toHaveAttribute('data-theme', name);
 			await page.evaluate(() => document.fonts.ready);
 			const bytes = (await Promise.all(fonts)).reduce((a, b) => a + b, 0);
-			expect(bytes / 1024, `${at}: font KB`).toBeLessThanOrEqual(fontKB[lang]);
+			expect(bytes / 1024, `${at}: font KB`).toBeLessThanOrEqual(fontKB[lang] + (extraKB[name] ?? 0));
 			await sound(page, `${at} rooms`);
 
 			await page.locator('[data-part="rate"]').getByRole('button', { name: t['guest.select'] }).first().click();
@@ -135,6 +139,7 @@ export async function bookAs(page: Page, name: ThemeName): Promise<void> {
 		await page.getByLabel(en['guest.email']).fill('theme.guest@example.com');
 		await page.getByRole('radio', { name: new RegExp(en['guest.pay.bank_transfer']) }).check();
 		await expect(page.locator('[data-part="summary"] [data-rule]')).toBeVisible();
+		await page.getByLabel(en['guest.policyAck']).check();
 		await page.getByRole('button', { name: en['guest.confirm'] }).click();
 		await expect(page.locator('[data-part="confirmation"]')).toContainText(en['guest.done.code']);
 	} finally {

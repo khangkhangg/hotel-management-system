@@ -50,7 +50,7 @@
 		</fieldset>
 	{/if}
 	{#if b.info.site.policyAck}
-		<a href={`/book/${b.slug}/terms?lang=${b.locale}`} target="_blank" rel="noopener">{b.t('guest.policyLink')}</a>
+		<a class="policy" href={`/book/${b.slug}/terms?lang=${b.locale}`} target="_blank" rel="noopener">{b.t('guest.policyLink')}</a>
 		<label class="choice"><input type="checkbox" bind:checked={b.policiesRead} /><span>{b.t('guest.policyAck')}</span></label>
 	{/if}
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
@@ -76,5 +76,10 @@
 		padding: var(--space-3);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-md);
+	}
+	.policy {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 	}
 </style>

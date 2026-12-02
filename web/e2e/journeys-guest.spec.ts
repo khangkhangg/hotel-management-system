@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { personPage } from './auto-helpers';
+import { personPage, tickPolicies } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen } from './journey-checks';
 
@@ -28,6 +28,7 @@ test('G1, G2 and G4: a guest books direct, then from the emailed link asks for o
 	await page.getByLabel('Full name').fill(name);
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
 	await expectWithin(page, 6, 'G1');

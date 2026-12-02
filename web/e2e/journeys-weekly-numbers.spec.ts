@@ -14,7 +14,7 @@ for (const who of [
 			await countActs(page);
 			await page.goto('/today');
 			await page.getByRole('link', { name: 'Money', exact: true }).click();
-			await page.getByRole('button', { name: 'Reports', exact: true }).click();
+			await page.getByRole('tab', { name: 'Reports', exact: true }).click();
 
 			const week = page.getByRole('region', { name: 'Weekly numbers' });
 			for (const name of ['Occupancy', 'ADR', 'RevPAR', 'Pickup']) {
