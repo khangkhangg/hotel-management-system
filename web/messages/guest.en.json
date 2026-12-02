@@ -605,5 +605,7 @@
 	"guest.service.error.full": "That day is full. Choose another day.",
 	"guest.service.error.cannot_ask": "This booking can no longer ask for services.",
 	"guest.service.error.bad_request": "Check the date, the time and the number of people.",
-	"guest.mystay.title": "My stay"
+	"guest.mystay.title": "My stay",
+	"guest.error.policy_changed": "The hotel policies changed. Reload the page, read them again and tick to confirm.",
+	"guest.error.policy_ack_needed": "Tick that you read the hotel policies."
 }

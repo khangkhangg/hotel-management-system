@@ -118,3 +118,20 @@ test('hotel policies list the structured fields in order and must be ticked when
 	[off.name, off.email, off.kind] = ['Ana', 'ana@example.com', 'hotel'];
 	expect(off.missing).toBe('');
 });
+
+test('a booking carries the policy version the guest ticked, and none when the hotel does not ask', async () => {
+	post.mockResolvedValue({ plans: { p: quote, q: quote }, code: 'X', total: 1, currency: 'USD', status: 'confirmed' });
+	const sent = async (policyAck: boolean) => {
+		post.mockClear();
+		const b = createBooking(() => ({ ...info, site: { texts: {}, policyAck, policyVersion: 'v1' } }) as unknown as Info, 'a1', { preview: false });
+		[b.from, b.to] = ['2026-12-02', '2026-12-03'];
+		await b.search();
+		b.select('t', 'p');
+		[b.name, b.email, b.kind] = ['Ana', 'ana@example.com', 'hotel'];
+		b.policiesRead = true;
+		await b.book();
+		return post.mock.calls.find((c) => c[0] === '/api/public/a1/bookings')?.[1] as { policyVersion?: string };
+	};
+	expect((await sent(true)).policyVersion).toBe('v1');
+	expect((await sent(false)).policyVersion).toBeUndefined();
+});

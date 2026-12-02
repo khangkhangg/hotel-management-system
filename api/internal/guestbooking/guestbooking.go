@@ -45,9 +45,11 @@ const CardHold = 30 * time.Minute // Stripe will not expire a payment page soone
 var kinds = []string{"hotel", "bank_transfer", "card"}
 
 var (
-	errTypeOff  = errors.New("guestbooking: that payment type is not offered")
-	errNeedOne  = errors.New("guestbooking: at least one payment type must stay on")
-	errRollback = errors.New("guestbooking: roll back")
+	errTypeOff       = errors.New("guestbooking: that payment type is not offered")
+	errPolicyNeeded  = errors.New("guestbooking: the hotel policies were not acknowledged")
+	errPolicyChanged = errors.New("guestbooking: the hotel policies changed since the guest read them")
+	errNeedOne       = errors.New("guestbooking: at least one payment type must stay on")
+	errRollback      = errors.New("guestbooking: roll back")
 )
 
 type handler struct {
@@ -413,18 +415,19 @@ type extraOut struct {
 }
 
 type bookIn struct {
-	Guest       booking.GuestInput    `json:"guest"`
-	Rooms       []booking.RoomRequest `json:"rooms"`
-	PaymentKind string                `json:"paymentKind"`
-	Key         string                `json:"key"`
-	Extras      []extraReq            `json:"extras"`
-	Attribution attribution           `json:"attribution"`
-	Promo       string                `json:"promo"`
-	Seller      string                `json:"seller"` // a tour agency's channel id, from its link
-	Diet        []meals.GuestDiet     `json:"diet"`
-	Consent     bool                  `json:"consent"` // to the use of the allergy answers
-	ConsentText string                `json:"consentText"`
-	ConsentLang string                `json:"consentLang"`
+	Guest         booking.GuestInput    `json:"guest"`
+	Rooms         []booking.RoomRequest `json:"rooms"`
+	PaymentKind   string                `json:"paymentKind"`
+	Key           string                `json:"key"`
+	Extras        []extraReq            `json:"extras"`
+	Attribution   attribution           `json:"attribution"`
+	Promo         string                `json:"promo"`
+	Seller        string                `json:"seller"` // a tour agency's channel id, from its link
+	Diet          []meals.GuestDiet     `json:"diet"`
+	PolicyVersion string                `json:"policyVersion"` // the policy words the guest ticked: the version the public page gave
+	Consent       bool                  `json:"consent"`       // to the use of the allergy answers
+	ConsentText   string                `json:"consentText"`
+	ConsentLang   string                `json:"consentLang"`
 }
 
 type lineOut struct {
@@ -563,6 +566,10 @@ func bookingError(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "promo_invalid", "That promo code does not work for these dates.")
 	case errors.Is(err, errTypeOff):
 		httpx.Error(w, http.StatusConflict, "payment_type_off", "The hotel no longer offers that way to pay. Choose another.")
+	case errors.Is(err, errPolicyNeeded):
+		httpx.Error(w, http.StatusBadRequest, "policy_ack_needed", "Tick that you read the hotel policies.")
+	case errors.Is(err, errPolicyChanged):
+		httpx.Error(w, http.StatusConflict, "policy_changed", "The hotel policies changed. Read them again and tick to confirm.")
 	default:
 		return false
 	}
@@ -713,6 +720,13 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		}
 		if !slices.Contains(on, in.PaymentKind) {
 			return errTypeOff
+		}
+		if required, version, err := siteprofile.PolicyVersion(ctx, tx, prop); err != nil {
+			return err
+		} else if required && in.PolicyVersion == "" {
+			return errPolicyNeeded
+		} else if required && in.PolicyVersion != version {
+			return errPolicyChanged
 		}
 		if in.Key != "" {
 			// The lock makes a double click wait for the first request, so it finds that booking below.

@@ -614,5 +614,7 @@
 	"guest.service.error.full": "هذا اليوم ممتلئ. اختر يومًا آخر.",
 	"guest.service.error.cannot_ask": "لا يمكن لهذا الحجز طلب خدمات بعد الآن.",
 	"guest.service.error.bad_request": "تحقق من التاريخ والوقت وعدد الأشخاص.",
-	"guest.mystay.title": "إقامتي"
+	"guest.mystay.title": "إقامتي",
+	"guest.error.policy_changed": "تغيّرت سياسات الفندق. أعد تحميل الصفحة واقرأها مجددًا ثم ضع علامة للتأكيد.",
+	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق."
 }

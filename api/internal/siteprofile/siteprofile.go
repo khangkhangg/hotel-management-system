@@ -59,14 +59,25 @@ type Photo struct {
 
 // Public is what the guest site shows.
 type Public struct {
-	Color     string                       `json:"color"`
-	Theme     string                       `json:"theme"`
-	Logo      string                       `json:"logo"`
-	PolicyAck bool                         `json:"policyAck"` // a guest must tick that they read the hotel policies
-	Texts     map[string]map[string]string `json:"texts"`
-	Auto      map[string][]string          `json:"auto"` // the fields a translation service wrote, by language
-	Amenities []string                     `json:"amenities"`
-	Photos    []Photo                      `json:"photos"`
+	Color     string `json:"color"`
+	Theme     string `json:"theme"`
+	Logo      string `json:"logo"`
+	PolicyAck bool   `json:"policyAck"` // a guest must tick that they read the hotel policies
+	// PolicyVersion names the policy words now; the booking carries it back as the guest's tick.
+	PolicyVersion string                       `json:"policyVersion"`
+	Texts         map[string]map[string]string `json:"texts"`
+	Auto          map[string][]string          `json:"auto"` // the fields a translation service wrote, by language
+	Amenities     []string                     `json:"amenities"`
+	Photos        []Photo                      `json:"photos"`
+}
+
+// PolicyVersion says whether a guest must tick the hotel policies, and names the policy words as they are now:
+// the name changes when any policy text in any language changes, so a guest's tick counts only for the words they saw.
+func PolicyVersion(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (required bool, version string, err error) {
+	err = tx.QueryRow(ctx, `select coalesce((select require_policy_ack from property_brand where property_id = $1), true),
+		coalesce((select left(encode(sha256(convert_to(string_agg(locale || '/' || field || '/' || body, E'\n' order by locale, field), 'UTF8')), 'hex'), 16)
+			from property_text where property_id = $1 and field in ('policies', 'checkIn', 'checkOut', 'children', 'pets', 'smoking', 'houseRules', 'paymentDeposit')), '')`, prop).Scan(&required, &version)
+	return
 }
 
 // LoadPublic reads the site profile of a property. Call it inside the organization's transaction.
@@ -80,6 +91,9 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 	if err := tx.QueryRow(ctx, `select id from property_photo where property_id = $1 and kind = 'logo'`, prop).Scan(&logo); err == nil {
 		out.Logo = logo.String()
 	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return out, err
+	}
+	if _, out.PolicyVersion, err = PolicyVersion(ctx, tx, prop); err != nil {
 		return out, err
 	}
 	rows, err := tx.Query(ctx, `select locale, field, body, auto from property_text where property_id = $1 order by locale, field`, prop)

@@ -369,6 +369,7 @@ export class Booking {
 				guest: { name: this.name, email: this.email, phone: this.phone, locale: this.locale },
 				paymentKind: this.current?.monthly ? 'bank_transfer' : this.kind,
 				key: this.#key,
+				policyVersion: this.info.site.policyAck ? this.info.site.policyVersion : undefined,
 				attribution: captureAttribution(),
 				...this.#body(planId, typeId, offer),
 				...(offer && Object.keys(this.answers).length
@@ -396,6 +397,7 @@ export class Booking {
 			}
 			const code = e instanceof ApiError && e.code ? e.code : 'generic';
 			this.error = this.t(`guest.error.${code}`) === `guest.error.${code}` ? this.t('guest.error.generic') : this.t(`guest.error.${code}`);
+			if (code === 'policy_changed') this.policiesRead = false;
 			if (code === 'sold_out' || code === 'offer_gone' || code === 'dish_sold_out') {
 				const message = this.error;
 				this.step = 'room';

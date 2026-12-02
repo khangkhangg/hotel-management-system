@@ -12,11 +12,12 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/messaging"
+	"hotelpms/api/internal/money"
 	"hotelpms/api/internal/siteprofile"
 )
 
 // confirmation builds the mail a guest gets after booking: plain text, and HTML with the hotel logo.
-// The opening words come from the messaging package in the guest's language; the detail labels are English.
+// The opening words come from the messaging package in the guest's language; the detail labels come from messaging.WordsFor, and the total is written by the money package like every other amount.
 func (h *handler) confirmation(ctx context.Context, org uuid.UUID, to string, m madeOut, bank string) (mail.Message, error) {
 	var hotel, slug, locale, name, from, until, rooms, logo, subject, intro, manage string
 	err := db.WithOrg(ctx, h.Pool, org, func(tx pgx.Tx) error {
@@ -47,23 +48,28 @@ func (h *handler) confirmation(ctx context.Context, org uuid.UUID, to string, m 
 	}
 	policies := h.BaseURL + "/book/" + slug + "/terms?lang=" + locale
 	manage += "&lang=" + locale
-	rows := [][2]string{{"Hotel", hotel}, {"Room", rooms}, {"Check-in", from}, {"Check-out", until}, {"Booking code", m.Code}, {"Status", m.Status},
-		{"Total", fmt.Sprintf("%d %s (minor units)", m.Total, m.Currency)}}
+	w := messaging.WordsFor(locale)
+	rows := [][2]string{{w.Hotel, hotel}, {w.Room, rooms}, {w.CheckIn, from}, {w.CheckOut, until}, {w.BookingCode, m.Code}, {w.Status, w.StatusWord(m.Status)},
+		{w.Total, money.Format(m.Total, m.Currency)}}
 	extra := []string{}
 	if bank != "" {
-		extra = append(extra, "Send the transfer to:\n"+bank)
+		extra = append(extra, w.SendTransfer+"\n"+bank)
 	}
 	if !m.HoldUntil.IsZero() {
-		extra = append(extra, "We hold your room until "+m.HoldUntil.UTC().Format("2006-01-02 15:04 MST")+".")
+		extra = append(extra, fmt.Sprintf(w.HoldUntil, m.HoldUntil.UTC().Format("2006-01-02 15:04 MST")))
 	}
-	links := [][2]string{{"Manage your booking", manage}, {"Hotel policies", policies}}
+	links := [][2]string{{w.Manage, manage}, {w.Policies, policies}}
 
 	var text, page strings.Builder
 	text.WriteString(intro + "\n\n")
 	for _, r := range rows {
 		text.WriteString(r[0] + ": " + r[1] + "\n")
 	}
-	page.WriteString(`<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a;max-width:560px">`)
+	dir := "ltr"
+	if messaging.RightToLeft(locale) {
+		dir = "rtl"
+	}
+	page.WriteString(`<div lang="` + html.EscapeString(locale) + `" dir="` + dir + `" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a;max-width:560px">`)
 	if logo != "" {
 		page.WriteString(`<img src="` + html.EscapeString(logo) + `" alt="` + html.EscapeString(hotel) + `" style="display:block;max-width:200px;height:auto;margin:0 0 16px">`)
 	}
@@ -76,7 +82,7 @@ func (h *handler) confirmation(ctx context.Context, org uuid.UUID, to string, m 
 		text.WriteString("\n" + e + "\n")
 		page.WriteString(`<p>` + strings.ReplaceAll(html.EscapeString(e), "\n", "<br>") + `</p>`)
 	}
-	text.WriteString("\nThe manage link works for 1 hour. After that, ask for a new one on the manage page.\n")
+	text.WriteString("\n" + w.LinkLife + "\n")
 	page.WriteString(`<p>`)
 	for i, l := range links {
 		text.WriteString(l[0] + ": " + l[1] + "\n")
@@ -85,7 +91,7 @@ func (h *handler) confirmation(ctx context.Context, org uuid.UUID, to string, m 
 		}
 		page.WriteString(`<a href="` + html.EscapeString(l[1]) + `">` + l[0] + `</a>`)
 	}
-	page.WriteString(`</p><p style="color:#555;font-size:13px">The manage link works for 1 hour. After that, ask for a new one on the manage page.</p></div>`)
+	page.WriteString(`</p><p style="color:#555;font-size:13px">` + html.EscapeString(w.LinkLife) + `</p></div>`)
 	return mail.Message{To: to, Subject: subject, Text: text.String(), HTML: page.String()}, nil
 }
 

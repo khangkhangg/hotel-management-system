@@ -50,6 +50,7 @@ func newDongHotel(t *testing.T, card payments.Provider) *hotel {
 	h.rp = idOf(t, h.mgr.Do("POST", "/api/rate-plans", h.prop, fmt.Sprintf(`{"roomTypeId":%q,"name":"Flexible"}`, h.rt)).Want(t, 201))
 	h.mgr.Do("PUT", "/api/rates", h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-23","to":"2027-01-01","price":1500000}`, h.rp)).Want(t, 200)
 	h.owner.Do("PUT", "/api/payment-types/card", h.prop, `{"enabled":true,"holdHours":24,"bankDetails":""}`).Want(t, 204)
+	h.owner.Do("PUT", "/api/site/policy-ack", h.prop, `{"required":false}`).Want(t, 204)
 	return h
 }
 

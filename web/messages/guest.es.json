@@ -605,5 +605,7 @@
 	"guest.service.error.full": "Ese día está completo. Elija otro día.",
 	"guest.service.error.cannot_ask": "Esta reserva ya no puede solicitar servicios.",
 	"guest.service.error.bad_request": "Revise la fecha, la hora y el número de personas.",
-	"guest.mystay.title": "Mi estancia"
+	"guest.mystay.title": "Mi estancia",
+	"guest.error.policy_changed": "Las políticas del hotel han cambiado. Recarga la página, léelas de nuevo y marca la casilla para confirmar.",
+	"guest.error.policy_ack_needed": "Marca la casilla para indicar que has leído las políticas del hotel."
 }

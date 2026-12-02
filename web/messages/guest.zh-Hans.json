@@ -605,5 +605,7 @@
 	"guest.service.error.full": "当天已满，请选择其他日期。",
 	"guest.service.error.cannot_ask": "此预订已无法申请服务。",
 	"guest.service.error.bad_request": "请检查日期、时间和人数。",
-	"guest.mystay.title": "我的住宿"
+	"guest.mystay.title": "我的住宿",
+	"guest.error.policy_changed": "酒店政策已更改。请刷新页面，重新阅读并勾选确认。",
+	"guest.error.policy_ack_needed": "请勾选，表示您已阅读酒店政策。"
 }

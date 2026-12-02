@@ -8,9 +8,10 @@
 	import StatusChip from '../parts/StatusChip.svelte';
 	import { statusTone, type Request, type Service } from './mystay.ts';
 	import RoomCardSlot from './RoomCardSlot.svelte';
+	import type { Arrival } from '#lib/guest/arrival.ts';
 	import ServiceRequest from './ServiceRequest.svelte';
 
-	type Stay = { hotel: string; address: string; currency: string; room: string; checkOut: string; from: string; to: string; breakfast: { from: string; to: string } | null; services: Service[]; requests: Request[] };
+	type Stay = { hotel: string; address: string; currency: string; room: string; checkOut: string; from: string; to: string; breakfast: { from: string; to: string } | null; services: Service[]; requests: Request[]; arrival: Arrival | null };
 	type Props = { token: string; slug: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string; oninvalid: () => void };
 	let { token, slug, locale, t, oninvalid }: Props = $props();
 
@@ -48,7 +49,7 @@
 		{#if stay.address}<p class="muted" dir="auto">{stay.hotel}, {stay.address}</p>{/if}
 	</section>
 
-	<RoomCardSlot {token} {t} />
+	<RoomCardSlot arrival={stay.arrival} {t} />
 
 	<div class="row">
 		{#if meals?.on}<Button variant="secondary" onclick={() => (panel = 'meals')}>{t('guest.mystay.order')}</Button>{/if}

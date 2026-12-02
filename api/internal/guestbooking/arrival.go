@@ -142,7 +142,7 @@ func ArrivalLetter(ctx context.Context, tx pgx.Tx, baseURL string, org, prop, re
 	}
 	subject, text, err = messaging.Compose(ctx, tx, prop, "arrival_info", locale, map[string]string{
 		"guest name": name, "booking code": code, "arrival date": arrival, "hotel": hotel,
-		"door code": "(on your booking page)", "wifi name": wifi, "wifi password": pass, "room": strings.Join(rooms, ", "), "instructions": a.Text,
+		"door code": messaging.OnPage(locale), "wifi name": wifi, "wifi password": pass, "room": strings.Join(rooms, ", "), "instructions": a.Text,
 	})
 	if err != nil {
 		return

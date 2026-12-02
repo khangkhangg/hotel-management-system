@@ -23,6 +23,9 @@ type stayView struct {
 	CheckOut string
 	Services []struct{ ID, Name string }
 	Requests []asked
+	Arrival  *struct {
+		Rooms []struct{ Number, DoorCode string }
+	}
 }
 
 // guestStay opens the stay page as the guest of the first room, with one spa service on offer.
