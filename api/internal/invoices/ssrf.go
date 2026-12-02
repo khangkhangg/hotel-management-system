@@ -16,6 +16,9 @@ func privateIP(s string) bool {
 	return ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || cgnat.Contains(ip)
 }
 
+// PublicClient is publicClient for other packages that fetch an address a hotel typed in.
+func PublicClient() *http.Client { return publicClient() }
+
 // publicClient only connects to public addresses. It checks the address actually dialled, so a name that points inside is refused too.
 func publicClient() *http.Client {
 	d := &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {

@@ -8,6 +8,7 @@
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import IcalImport from './IcalImport.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
@@ -255,6 +256,7 @@
 				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink(l.roomTypeId)}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
 			</div>
 		{/each}
+		<IcalImport rooms={links} />
 	</Section>
 {/if}
 

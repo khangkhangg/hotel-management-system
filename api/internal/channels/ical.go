@@ -115,7 +115,7 @@ func (h *handler) icalFeed(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := tx.Query(r.Context(), `select to_char(min(d), 'YYYYMMDD'), to_char(max(d) + 1, 'YYYYMMDD') from (
 			select i.date d, i.date - (row_number() over (order by i.date))::int g from inventory i
-			where i.room_type_id = $1 and i.date >= $2::date and i.date < $2::date + $3::int and i.total - i.sold - i.blocked <= 0) x
+			where i.room_type_id = $1 and i.date >= $2::date and i.date < $2::date + $3::int and i.total - i.sold - (i.blocked - (select count(*) from ical_import_block b where b.room_type_id = i.room_type_id and b.date = i.date and b.applied)) <= 0) x
 			group by g order by min(d)`, rt, today, Horizon)
 		if err != nil {
 			return err
