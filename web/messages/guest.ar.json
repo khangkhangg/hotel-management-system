@@ -616,5 +616,16 @@
 	"guest.service.error.bad_request": "تحقق من التاريخ والوقت وعدد الأشخاص.",
 	"guest.mystay.title": "إقامتي",
 	"guest.error.policy_changed": "تغيّرت سياسات الفندق. أعد تحميل الصفحة واقرأها مجددًا ثم ضع علامة للتأكيد.",
-	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق."
+	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق.",
+	"guest.requests": "طلبات خاصة (اختياري)",
+	"guest.arrival": "وقت الوصول المتوقع (اختياري)",
+	"guest.error.name": "أدخل اسمك الكامل.",
+	"guest.error.email": "أدخل بريدًا إلكترونيًا مثل name@example.com.",
+	"guest.promo.invalid": "هذا الرمز غير صالح.",
+	"guest.promo.remove": "إزالة الرمز",
+	"guest.done.calendar": "إضافة إلى التقويم",
+	"guest.done.totalLabel": "الإجمالي",
+	"guest.nextDates.none": "لا توجد تواريخ شاغرة خلال الثلاثين يومًا القادمة. جرّب شهرًا آخر.",
+	"guest.manage.requests": "طلباتك",
+	"guest.manage.arrival": "وقت الوصول"
 }

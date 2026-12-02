@@ -105,11 +105,11 @@ test('StaySummary and Confirmation read the stay dates as guests do, never as IS
 	const b = booking({ info: full.info, quotes: full.quotes });
 	b.chosen = { typeId: 'deluxe', planId: 'p1' };
 	const summary = render(StaySummary, { b }).container;
-	expect(summary.textContent).toContain('Dec 2, 2026');
+	expect(summary.textContent).toContain('Wed, Dec 2');
 	expect(summary.textContent).not.toContain('2026-12-02');
 	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed' };
 	const done = render(Confirmation, { b }).container;
-	expect(done.textContent).toContain('Dec 3, 2026');
+	expect(done.textContent).toContain('Thu, Dec 3');
 	expect(done.textContent).not.toMatch(/2026-12-0\d/);
 });
 

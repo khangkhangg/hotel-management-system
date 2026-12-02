@@ -607,5 +607,16 @@
 	"guest.service.error.bad_request": "Check the date, the time and the number of people.",
 	"guest.mystay.title": "My stay",
 	"guest.error.policy_changed": "The hotel policies changed. Reload the page, read them again and tick to confirm.",
-	"guest.error.policy_ack_needed": "Tick that you read the hotel policies."
+	"guest.error.policy_ack_needed": "Tick that you read the hotel policies.",
+	"guest.requests": "Special requests (optional)",
+	"guest.arrival": "Expected arrival time (optional)",
+	"guest.error.name": "Enter your full name.",
+	"guest.error.email": "Enter an email like name@example.com.",
+	"guest.promo.invalid": "That code is not valid.",
+	"guest.promo.remove": "Remove code",
+	"guest.done.calendar": "Add to calendar",
+	"guest.done.totalLabel": "Total",
+	"guest.nextDates.none": "No free dates in the next 30 days. Try a different month.",
+	"guest.manage.requests": "Your requests",
+	"guest.manage.arrival": "Arrival time"
 }

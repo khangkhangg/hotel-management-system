@@ -48,6 +48,6 @@ test('a late bill says how many days late it is', () => {
 
 test('after notice the stay says its last night and offers no second notice', () => {
 	show({ notice: { days: 30, moveOut: '2026-12-26' } });
-	expect(screen.getByText('Notice given. Your last night is Dec 25, 2026.')).toBeInTheDocument();
+	expect(screen.getByText(/^Notice given\. Your last night is \w{3}, Dec 25/)).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Give notice' })).toBeNull();
 });

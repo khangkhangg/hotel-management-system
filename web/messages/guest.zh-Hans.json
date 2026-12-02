@@ -607,5 +607,16 @@
 	"guest.service.error.bad_request": "请检查日期、时间和人数。",
 	"guest.mystay.title": "我的住宿",
 	"guest.error.policy_changed": "酒店政策已更改。请刷新页面，重新阅读并勾选确认。",
-	"guest.error.policy_ack_needed": "请勾选，表示您已阅读酒店政策。"
+	"guest.error.policy_ack_needed": "请勾选，表示您已阅读酒店政策。",
+	"guest.requests": "特殊要求（可选）",
+	"guest.arrival": "预计到达时间（可选）",
+	"guest.error.name": "请输入您的全名。",
+	"guest.error.email": "请输入类似 name@example.com 的邮箱。",
+	"guest.promo.invalid": "该优惠码无效。",
+	"guest.promo.remove": "移除优惠码",
+	"guest.done.calendar": "添加到日历",
+	"guest.done.totalLabel": "总计",
+	"guest.nextDates.none": "未来 30 天内没有空房日期。请试试其他月份。",
+	"guest.manage.requests": "您的要求",
+	"guest.manage.arrival": "预计到达时间"
 }

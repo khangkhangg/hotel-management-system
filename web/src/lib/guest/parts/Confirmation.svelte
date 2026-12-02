@@ -5,7 +5,7 @@
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { bankFields } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
-	import { guestDay } from '../monthly.ts';
+	import { guestDay, guestTime } from '../monthly.ts';
 
 	let { b }: { b: Booking } = $props();
 	const made = $derived(b.made!);
@@ -15,8 +15,8 @@
 {#if b.made}
 	<section class="card" data-part="confirmation">
 		<h2>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</h2>
-		<p>{b.t('guest.done.code')}: <strong><bdi>{made.code}</bdi></strong></p>
 		<div class="row">
+		<p>{b.t('guest.done.code')}: <strong><bdi>{made.code}</bdi></strong></p>
 			<Button variant="secondary" onclick={() => b.copy()}>{b.t('guest.copy')}</Button>
 			<span role="status">{#if b.copied}{b.t('guest.copied')}{/if}</span>
 		</div>
@@ -35,12 +35,12 @@
 			</StatusChip>
 		{/if}
 		{#if made.monthly}
-			<p><strong>{b.t('monthly.send', { amount: b.money(made.monthly.today), time: new Date(made.monthly.payBy ?? '').toLocaleString(b.locale) })}</strong></p>
+			<p><strong>{b.t('monthly.send', { amount: b.money(made.monthly.today), time: guestDay(made.monthly.payBy ?? '', b.locale) })}</strong></p>
 			<MonthlyLedger monthly={made.monthly} locale={b.locale} money={b.money} t={b.t} />
 		{:else if made.total !== undefined}
-			<p><strong><bdi>{b.money(made.total)}</bdi></strong></p>
+			<p><span class="muted">{b.t('guest.done.totalLabel')}</span> <strong><bdi>{b.money(made.total)}</bdi></strong></p>
 		{/if}
-		{#if made.holdUntil && !made.monthly}<p class="muted">{b.t('guest.done.holdUntil', { time: new Date(made.holdUntil).toLocaleString(b.locale) })}</p>{/if}
+		{#if made.holdUntil && !made.monthly}<p class="muted">{b.t('guest.done.holdUntil', { time: guestTime(made.holdUntil, b.locale, b.info.timeZone ?? '') })}</p>{/if}
 		{#if made.bankDetails}
 			<p>{b.t('guest.done.bank')}</p>
 			<ul class="plain">
@@ -78,11 +78,12 @@
 					<Button type="submit" disabled={b.busy || !b.otherEmail.trim()}>{b.t('guest.done.sendEmail')}</Button>
 				</form>
 			{:else}
-				<div><Button variant="quiet" onclick={() => (b.moreEmail = true)}>{b.t('guest.done.changeEmail')}</Button></div>
+				<div><Button variant="secondary" onclick={() => (b.moreEmail = true)}>{b.t('guest.done.changeEmail')}</Button></div>
 			{/if}
 		{/if}
 		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
-		<div class="row"><Button variant="secondary" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button></div>
+		<div class="row"><Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button>
+		<Button variant="secondary" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button></div>
 	</section>
 {/if}
 

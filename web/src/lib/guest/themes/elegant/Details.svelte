@@ -16,6 +16,7 @@
 </script>
 
 <GuestHeader {b}>
+	{#snippet brand()}<h1>{b.info.name}</h1>{/snippet}
 	{#snippet links()}<span class="mark-centre"><Mark {b} /></span>{/snippet}
 </GuestHeader>
 <main id="main" class="screen">

@@ -607,5 +607,16 @@
 	"guest.service.error.bad_request": "তারিখ, সময় ও মানুষের সংখ্যা দেখে নিন।",
 	"guest.mystay.title": "আমার থাকা",
 	"guest.error.policy_changed": "হোটেলের নীতি বদলেছে। পাতাটি আবার লোড করুন, নীতিগুলো আবার পড়ুন এবং নিশ্চিত করতে টিক দিন।",
-	"guest.error.policy_ack_needed": "আপনি হোটেলের নীতি পড়েছেন, তা বোঝাতে টিক দিন।"
+	"guest.error.policy_ack_needed": "আপনি হোটেলের নীতি পড়েছেন, তা বোঝাতে টিক দিন।",
+	"guest.requests": "বিশেষ অনুরোধ (ঐচ্ছিক)",
+	"guest.arrival": "আনুমানিক পৌঁছানোর সময় (ঐচ্ছিক)",
+	"guest.error.name": "আপনার পুরো নাম লিখুন।",
+	"guest.error.email": "name@example.com এর মতো ইমেল লিখুন।",
+	"guest.promo.invalid": "এই কোডটি বৈধ নয়।",
+	"guest.promo.remove": "কোড সরান",
+	"guest.done.calendar": "ক্যালেন্ডারে যোগ করুন",
+	"guest.done.totalLabel": "মোট",
+	"guest.nextDates.none": "আগামী ৩০ দিনে কোনো ফাঁকা তারিখ নেই। অন্য মাস চেষ্টা করুন।",
+	"guest.manage.requests": "আপনার অনুরোধ",
+	"guest.manage.arrival": "পৌঁছানোর সময়"
 }

@@ -607,5 +607,16 @@
 	"guest.service.error.bad_request": "Vérifiez la date, l'heure et le nombre de personnes.",
 	"guest.mystay.title": "Mon séjour",
 	"guest.error.policy_changed": "Les politiques de l'hôtel ont changé. Rechargez la page, relisez-les et cochez pour confirmer.",
-	"guest.error.policy_ack_needed": "Cochez pour indiquer que vous avez lu les politiques de l'hôtel."
+	"guest.error.policy_ack_needed": "Cochez pour indiquer que vous avez lu les politiques de l'hôtel.",
+	"guest.requests": "Demandes particulières (facultatif)",
+	"guest.arrival": "Heure d'arrivée prévue (facultatif)",
+	"guest.error.name": "Saisissez votre nom complet.",
+	"guest.error.email": "Saisissez une adresse comme nom@example.com.",
+	"guest.promo.invalid": "Ce code n'est pas valide.",
+	"guest.promo.remove": "Retirer le code",
+	"guest.done.calendar": "Ajouter au calendrier",
+	"guest.done.totalLabel": "Montant total",
+	"guest.nextDates.none": "Aucune date libre dans les 30 prochains jours. Essayez un autre mois.",
+	"guest.manage.requests": "Vos demandes",
+	"guest.manage.arrival": "Heure d'arrivée"
 }

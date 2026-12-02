@@ -612,5 +612,16 @@
 	"guest.service.error.bad_request": "Проверьте дату, время и количество человек.",
 	"guest.mystay.title": "Моё проживание",
 	"guest.error.policy_changed": "Правила отеля изменились. Обновите страницу, прочитайте их ещё раз и отметьте галочку.",
-	"guest.error.policy_ack_needed": "Отметьте, что вы прочитали правила отеля."
+	"guest.error.policy_ack_needed": "Отметьте, что вы прочитали правила отеля.",
+	"guest.requests": "Особые пожелания (необязательно)",
+	"guest.arrival": "Ожидаемое время прибытия (необязательно)",
+	"guest.error.name": "Введите полное имя.",
+	"guest.error.email": "Введите адрес вида name@example.com.",
+	"guest.promo.invalid": "Этот код недействителен.",
+	"guest.promo.remove": "Убрать код",
+	"guest.done.calendar": "Добавить в календарь",
+	"guest.done.totalLabel": "Итого",
+	"guest.nextDates.none": "В ближайшие 30 дней свободных дат нет. Попробуйте другой месяц.",
+	"guest.manage.requests": "Ваши пожелания",
+	"guest.manage.arrival": "Время прибытия"
 }

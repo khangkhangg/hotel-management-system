@@ -2,7 +2,7 @@
 	import type { Booking } from '../booking.svelte.ts';
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { below } from '../narrow.ts';
-	import { guestDay } from '../monthly.ts';
+	import { guestDay, plainDates } from '../monthly.ts';
 	import { vatLine } from '../stay.ts';
 
 	let { b }: { b: Booking } = $props();
@@ -14,7 +14,7 @@
 
 {#snippet lines()}
 	<ul class="plain">
-		{#each q?.lines ?? [] as l, i (i)}<li class="line"><span>{l.description}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
+		{#each q?.lines ?? [] as l, i (i)}<li class="line"><span>{plainDates(l.description, b.locale)}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
 	</ul>
 {/snippet}
 
