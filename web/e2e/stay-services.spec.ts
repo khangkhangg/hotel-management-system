@@ -92,16 +92,21 @@ for (const theme of themes) {
 	test(`the stay page reads well in the ${theme} theme at 390 and 1440`, async ({ browser, baseURL, page }) => {
 		await loginAs(page, 'owner@hotel.com');
 		expect((await api(page, 'PUT', '/api/site/theme', { theme })).status).toBe(204);
-		for (const width of [390, 1440]) {
-			const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
-			await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [`guest-stay-token-${room}`, token]);
-			const guest = await context.newPage();
-			await guest.goto(`/stay/${room}`);
-			await expect(guest.getByRole('heading', { name: 'Today' })).toBeVisible();
-			await expect(guest.locator('html')).toHaveAttribute('data-theme', theme);
-			await sideways(guest, `${theme} at ${width}`);
-			await guest.screenshot({ path: `test-results/stay-${theme}-${width}.png`, fullPage: true });
-			await guest.context().close();
+		try {
+			for (const width of [390, 1440]) {
+				const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } });
+				await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [`guest-stay-token-${room}`, token]);
+				const guest = await context.newPage();
+				await guest.goto(`/stay/${room}`);
+				await expect(guest.getByRole('heading', { name: 'Today' })).toBeVisible();
+				await expect(guest.locator('html')).toHaveAttribute('data-theme', theme);
+				await sideways(guest, `${theme} at ${width}`);
+				await guest.screenshot({ path: `test-results/stay-${theme}-${width}.png`, fullPage: true });
+				await guest.context().close();
+			}
+		} finally {
+			// Later specs, such as the theme picker, expect the hotel on Classic.
+			await api(page, 'PUT', '/api/site/theme', { theme: 'classic' });
 		}
 	});
 }

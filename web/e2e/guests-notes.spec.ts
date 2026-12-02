@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tickPolicies } from './auto-helpers.ts';
+import { addDays, api, book, hotelToday, tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -76,6 +76,10 @@ test('the guest list filters to the guests arriving soon', async ({ page }) => {
 
 test('a full guest list offers more guests, and the merge picker searches the server', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
+	// A fresh hotel has only a few guests, so add stays until the list is past one page.
+	const today = await hotelToday(page);
+	const have = (await api<unknown[]>(page, 'GET', '/api/guests?limit=200')).body.length;
+	for (let i = have; i < 52; i++) await book(page, `Page Filler ${i}`, addDays(today, 100 + i), addDays(today, 101 + i));
 	await page.goto('/guests');
 	const rows = page.locator('tbody tr');
 	await expect(rows).toHaveCount(50);
