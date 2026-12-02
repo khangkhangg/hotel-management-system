@@ -49,7 +49,7 @@ export type Info = {
 		texts: Record<string, Record<string, string>>;
 		auto: Record<string, string[]>;
 		amenities: string[];
-		photos: { id: string; caption: string; cover?: boolean }[];
+		photos: { id: string; caption: string; width: number; height: number; cover?: boolean }[];
 	};
 	reviews: { count: number; average: number; recent: { rating: number; comment: string; name: string; reply: string; createdAt: string }[] };
 };

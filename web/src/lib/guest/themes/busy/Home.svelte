@@ -181,7 +181,7 @@
 				<div id="policies">
 					<h2>{b.t('guest.policies')}</h2>
 					<dl class="ruled">
-						{#each policies as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd>{text}</dd></div>{/each}
+						{#each policies as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd dir="auto">{text}</dd></div>{/each}
 					</dl>
 					{#if b.machine('policies')}<p class="muted">{b.t('guest.machine')}</p>{/if}
 				</div>

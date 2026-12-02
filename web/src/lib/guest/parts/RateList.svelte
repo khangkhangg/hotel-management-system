@@ -4,6 +4,7 @@
 	import { cancellationTerms } from '../cancellation.ts';
 	import type { RoomCard } from '../cards.ts';
 	import { allergenLine, mealWhen } from '../offers.ts';
+	import { vatLine } from '../stay.ts';
 	import type { RatePlan } from '../types.ts';
 
 	let { b, card }: { b: Booking; card: RoomCard } = $props();
@@ -28,6 +29,7 @@
 						<p>{b.t('monthly.todayLine', { amount: b.money(m.today), deposit: b.money(m.deposit) })}</p>
 					{:else}
 						<p><strong><bdi>{b.money(q.total)}</bdi></strong> <span class="muted">{b.t('guest.withTaxes')}</span></p>
+						{#if vatLine(b, q.total)}<p class="muted">{vatLine(b, q.total)}</p>{/if}
 						{#if b.info.directSaving > 0}<p class="muted">{b.t('guest.directSaving', { percent: b.info.directSaving })}</p>{/if}
 					{/if}
 					{#if q.soldOut}

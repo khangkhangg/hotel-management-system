@@ -382,7 +382,7 @@
 	min-block-size: 48px;
 	border: var(--simple-line);
 }
-:root[data-theme='simple'] [data-part='confirmation'] > section {
+:root[data-theme='simple'] [data-part='confirmation'] > .stack {
 	padding-block-start: 24px;
 	border-block-start: var(--simple-rule);
 	gap: 4px;

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Booking } from '../../booking.svelte.ts';
 	import PhotoViewer from '../../PhotoViewer.svelte';
-	import { photoSrc } from '../../photos.ts';
+	import { photoSet, photoSrc } from '../../photos.ts';
 
 	let { b }: { b: Booking } = $props();
 	let viewing = $state<number | null>(null);
@@ -13,7 +13,7 @@
 		{#each photos as ph, n (ph.id)}
 			<li>
 				<figure>
-					<button type="button" aria-label={b.t('guest.openPhoto', { n: n + 1 })} onclick={() => (viewing = n)}><img src={photoSrc(b.slug, ph.id, 400)} alt="" loading="lazy" /></button>
+					<button type="button" aria-label={b.t('guest.openPhoto', { n: n + 1 })} onclick={() => (viewing = n)}><img src={photoSrc(b.slug, ph.id, 800)} srcset={photoSet(b.slug, ph.id)} sizes="(min-width: 640px) 18rem, 100vw" width={ph.width || undefined} height={ph.height || undefined} alt="" loading="lazy" /></button>
 					{#if ph.caption}<figcaption class="muted">{ph.caption}</figcaption>{/if}
 				</figure>
 			</li>

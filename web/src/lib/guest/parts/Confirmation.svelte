@@ -5,6 +5,7 @@
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { bankFields } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
+	import { guestDay } from '../monthly.ts';
 
 	let { b }: { b: Booking } = $props();
 	const made = $derived(b.made!);
@@ -22,7 +23,7 @@
 
 		{#if cancelled}
 			<p>{b.t('guest.done.released')}</p>
-			{#if b.kept}<p>{b.t('guest.done.kept', { from: b.from, to: b.to })} {b.t('guest.nights', { count: b.nights })} · {b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>{/if}
+			{#if b.kept}<p>{b.t('guest.done.kept', { from: guestDay(b.from, b.locale), to: guestDay(b.to, b.locale) })} {b.t('guest.nights', { count: b.nights })} · {b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>{/if}
 			<div class="row"><Button onclick={b.bookAgain}>{b.t('guest.done.again')}</Button></div>
 		{/if}
 		{#if made.card === 'pending'}
@@ -54,18 +55,18 @@
 		{/if}
 
 		{#if !cancelled}
-			<section class="stack" aria-label={b.t('guest.stay.title')}>
+			<div class="stack" role="group" aria-label={b.t('guest.stay.title')}>
 				<h3>{b.t('guest.stay.title')}</h3>
 				<p><strong>{b.typeName}</strong></p>
-				<p><bdi>{b.from}</bdi> → <bdi>{b.to}</bdi></p>
+				<p><bdi>{guestDay(b.from, b.locale)}</bdi> → <bdi>{guestDay(b.to, b.locale)}</bdi></p>
 				<p class="muted">{b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>
-			</section>
-			<section class="stack" aria-label={b.t('guest.checkin.title')}>
+			</div>
+			<div class="stack" role="group" aria-label={b.t('guest.checkin.title')}>
 				<h3>{b.t('guest.checkin.title')}</h3>
 				{#if b.info.address}<p>{b.info.address}</p>{/if}
 				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
 				<p class="muted">{b.t('guest.checkin.code')}</p>
-			</section>
+			</div>
 		{/if}
 
 		{#if b.email && !cancelled}

@@ -7,6 +7,9 @@ import { full, type Fixture } from '../themes/fixtures.ts';
 import Calendar from './Calendar.svelte';
 import ConfirmBar from './ConfirmBar.svelte';
 import RateList from './RateList.svelte';
+import StaySummary from './StaySummary.svelte';
+import Confirmation from './Confirmation.svelte';
+import Gallery from './about/Gallery.svelte';
 import StatusChip from './StatusChip.svelte';
 import Stepper from './Stepper.svelte';
 
@@ -90,4 +93,39 @@ test('errors, offline and hold warnings are filled StatusChips with an icon and 
 		expect(chip.getAttribute('role')).toBe(tone === 'offline' ? 'status' : 'alert');
 		unmount();
 	}
+});
+
+test('RateList names the VAT inside each rate', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	const { container } = render(RateList, { b, card: b.cards[0] });
+	expect(within(container.querySelector<HTMLElement>('[data-part="rate"]')!).getByText(/^Includes VAT 8%: \$/)).toBeInTheDocument();
+});
+
+test('StaySummary and Confirmation read the stay dates as guests do, never as ISO', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	b.chosen = { typeId: 'deluxe', planId: 'p1' };
+	const summary = render(StaySummary, { b }).container;
+	expect(summary.textContent).toContain('Dec 2, 2026');
+	expect(summary.textContent).not.toContain('2026-12-02');
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed' };
+	const done = render(Confirmation, { b }).container;
+	expect(done.textContent).toContain('Dec 3, 2026');
+	expect(done.textContent).not.toMatch(/2026-12-0\d/);
+});
+
+test('Gallery gives each photo sizes to choose from, and its own shape so the page does not jump', () => {
+	const b = booking({ info: { ...full.info, site: { ...full.info.site, photos: [{ id: 'g1', caption: 'Court', width: 1600, height: 1066 }] } }, quotes: {} });
+	const img = render(Gallery, { b }).container.querySelector('img')!;
+	expect(img.getAttribute('srcset')).toContain('?w=1600 1600w');
+	expect(img.getAttribute('src')).not.toContain('w=400');
+	expect(img.getAttribute('sizes')).toBeTruthy();
+	expect([img.getAttribute('width'), img.getAttribute('height')]).toEqual(['1600', '1066']);
+});
+
+test('Confirmation adds no landmark regions, and its stay and check-in blocks are groups named by their headings', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed' };
+	render(Confirmation, { b });
+	expect(screen.queryAllByRole('region')).toHaveLength(0);
+	for (const name of ['Your stay', 'At check-in']) expect(screen.getByRole('group', { name })).toBeInTheDocument();
 });

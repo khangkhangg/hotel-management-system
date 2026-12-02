@@ -2,13 +2,14 @@
 	import type { Booking } from '../booking.svelte.ts';
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { below } from '../narrow.ts';
-	import { vatForStay } from '../stay.ts';
+	import { guestDay } from '../monthly.ts';
+	import { vatLine } from '../stay.ts';
 
 	let { b }: { b: Booking } = $props();
 	const narrow = below(640);
 	const q = $derived(b.current);
 	// An offer carries food at its own rate, so the room's VAT line would be wrong for it.
-	const vat = $derived(q && b.info.legal.vatPercent && !b.chosen?.offer && !q.monthly ? vatForStay(q.total, b.from, b.to, b.info.legal.vatPercent, b.info.legal.vatPeriods) : null);
+	const vat = $derived(q && !b.chosen?.offer && !q.monthly ? vatLine(b, q.total) : '');
 </script>
 
 {#snippet lines()}
@@ -21,7 +22,7 @@
 	<aside class="card" data-part="summary" aria-label={b.t('guest.yourStay')}>
 		<h2>{b.t('guest.yourStay')}</h2>
 		<p>{b.nRooms > 1 ? `${b.nRooms} × ` : ''}{b.typeName}</p>
-		<p><bdi>{b.from}</bdi> → <bdi>{b.to}</bdi> · {b.t('guest.nights', { count: b.nights })}</p>
+		<p><bdi>{guestDay(b.from, b.locale)}</bdi> → <bdi>{guestDay(b.to, b.locale)}</bdi> · {b.t('guest.nights', { count: b.nights })}</p>
 		<p>{b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>
 		{#if q.monthly}
 			<MonthlyLedger monthly={q.monthly} locale={b.locale} money={b.money} t={b.t} />
@@ -32,7 +33,7 @@
 				{@render lines()}
 			{/if}
 			<p class="line total"><span>{b.t('guest.total')} <span class="muted">{b.t('guest.withTaxes')}</span></span><strong><bdi>{b.money(q.total)}</bdi></strong></p>
-			{#if vat}<p class="muted">{vat.rates.length === 1 ? b.t('guest.vat', { rate: vat.rates[0], amount: b.money(vat.amount) }) : b.t('guest.vatMixed', { rates: vat.rates.map((r) => r + '%').join(' / '), amount: b.money(vat.amount) })}</p>{/if}
+			{#if vat}<p class="muted">{vat}</p>{/if}
 			{#if b.terms}<p class="muted" data-rule>{b.t(b.terms.key, b.terms.params)}</p>{/if}
 		{/if}
 		{#if b.info.checkIn}<p class="muted">{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}

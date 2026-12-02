@@ -1,3 +1,5 @@
+import type { Booking } from './booking.svelte.ts';
+
 /** The adults and children of each room: every room gets an adult, the rest are shared in order. */
 export function splitGuests(rooms: number, adults: number, children: number): { adults: number; children: number }[] | null {
 	if (adults < rooms) return null;
@@ -48,4 +50,12 @@ export function keptStay(code: string): KeptStay | null {
 	} catch {
 		return null;
 	}
+}
+
+/** The VAT inside a total, worded for the guest. Empty when the hotel charges none. */
+export function vatLine(b: Booking, total: number): string {
+	const { vatPercent, vatPeriods } = b.info.legal;
+	const v = vatPercent ? vatForStay(total, b.from, b.to, vatPercent, vatPeriods) : null;
+	if (!v?.rates.length) return '';
+	return v.rates.length === 1 ? b.t('guest.vat', { rate: v.rates[0], amount: b.money(v.amount) }) : b.t('guest.vatMixed', { rates: v.rates.map((r) => r + '%').join(' / '), amount: b.money(v.amount) });
 }
