@@ -35,6 +35,11 @@ describe.each(Object.values(themes))('$name', (theme) => {
 		if (f.info.legal.name) expect(text(container.querySelector('footer')!)).toContain(f.info.legal.name);
 	});
 
+	test('the home screen shows the hotel logo', () => {
+		const { container } = render(theme.Home, { b: booking({ ...full, info: { ...full.info, site: { ...full.info.site, logo: 'lg1' } } }) });
+		expect(container.querySelector('img[src$="/photos/lg1"]')).not.toBeNull();
+	});
+
 	test('sparse content leaves no dead button or empty frame', () => {
 		const { container } = render(theme.Home, { b: booking(sparse) });
 		expect(container.querySelector('a[href^="tel:"]')).toBeNull();

@@ -4,6 +4,7 @@
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import Gallery from '#lib/guest/parts/about/Gallery.svelte';
 	import Policies from '#lib/guest/parts/about/Policies.svelte';
+	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
@@ -28,6 +29,7 @@
 </script>
 
 {#snippet brand()}
+	<a class="brand" href={`/book/${b.slug}`} aria-label={b.info.name}><Logo {b} /></a>
 	{#if phone}<a class="phone" href={tel}><bdi>{phone}</bdi></a>{/if}
 {/snippet}
 
@@ -150,6 +152,9 @@
 	}
 	h2 {
 		font: 900 30px / 34px var(--font-family);
+	}
+	.brand {
+		margin-inline-end: auto;
 	}
 	.phone,
 	.rating a,

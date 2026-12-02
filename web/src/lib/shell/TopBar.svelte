@@ -4,6 +4,7 @@
 	import { formatClock } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import NotificationBell from './NotificationBell.svelte';
+	import HotelLogo from './HotelLogo.svelte';
 	import GuestSiteLink from './GuestSiteLink.svelte';
 	import GlobalSearch from './GlobalSearch.svelte';
 	import OfflineChip from './OfflineChip.svelte';
@@ -39,7 +40,7 @@
 </script>
 
 <header class="topbar">
-	<div class="where"><span class="name">{session.propertyName}</span></div>
+	<div class="where">{#if canSite}<HotelLogo />{/if}<span class="name">{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end" class:own-row={shifts}>
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
@@ -68,10 +69,14 @@
 	}
 	/* the hotel name is in the menu head from 640 px up, so the bar shows it on a phone only */
 	.where {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
 		flex: 1 1 0;
 		min-inline-size: 0;
 	}
 	.name {
+		min-inline-size: 0;
 		display: block;
 		overflow: hidden;
 		text-overflow: ellipsis;

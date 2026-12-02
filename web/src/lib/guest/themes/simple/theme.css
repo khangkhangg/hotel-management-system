@@ -108,6 +108,11 @@
 }
 
 @media (max-width: 639px) {
+	/* A logo and the links may not fit on one row. */
+	:root[data-theme='simple'] [data-part='header'] {
+		flex-wrap: wrap;
+		padding-block: 8px;
+	}
 	:root[data-theme='simple'] [data-part='header'] h1 ~ .actions .button {
 		display: none;
 	}

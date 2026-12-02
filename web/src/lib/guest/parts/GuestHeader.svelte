@@ -3,7 +3,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import type { Booking } from '../booking.svelte.ts';
 	import { offered } from '../locale.ts';
-	import { photoSrc } from '../photos.ts';
+	import Logo from './Logo.svelte';
 
 	let { b, brand, links, actions }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet } = $props();
 </script>
@@ -12,7 +12,7 @@
 	{#if brand}
 		{@render brand()}
 	{:else}
-		<h1>{#if b.info.site.logo}<img src={photoSrc(b.slug, b.info.site.logo)} alt="" />{/if}{b.info.name}</h1>
+		<h1><Logo {b} />{b.info.name}</h1>
 	{/if}
 	{@render links?.()}
 	<div class="actions">
@@ -50,11 +50,10 @@
 		align-items: center;
 		gap: var(--gap-related);
 	}
-	img {
-		block-size: var(--space-8);
-		inline-size: auto;
-		vertical-align: middle;
-		margin-inline-end: var(--space-2);
+	h1 {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
 	}
 	select {
 		min-block-size: var(--control-height);

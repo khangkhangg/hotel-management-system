@@ -493,7 +493,7 @@ func TestThePublicPageShowsTheHotelsTextAmenitiesBrandAndPhotos(t *testing.T) {
 	h.owner.Do("PUT", "/api/site/texts/fr/description", h.prop, `{"body":"Un hôtel calme."}`).Want(t, 204)
 	h.owner.Do("PUT", "/api/site/amenities", h.prop, `{"codes":["pool","wifi"]}`).Want(t, 204)
 	pid := idOf(t, h.owner.Do("POST", "/api/site/photos", h.prop, `{"kind":"gallery","caption":"Pool","data":"`+tinyPNG+`"}`).Want(t, 201))
-	lid := idOf(t, h.owner.Do("POST", "/api/site/photos", h.prop, `{"kind":"logo","caption":"","data":"`+tinyPNG+`"}`).Want(t, 201))
+	lid := idOf(t, h.owner.Do("POST", "/api/site/photos", h.prop, `{"kind":"logo","caption":"","data":"`+logoPNG+`"}`).Want(t, 201))
 	got := h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"color":"#1F5F4F"`, `"Un hôtel calme."`, `"pool"`, `"wifi"`, `"Pool"`, pid, lid).Body
 	if strings.Contains(got, "base64") || strings.Contains(got, "iVBOR") {
 		t.Fatal("the picture bytes are in the page data")

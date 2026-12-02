@@ -116,6 +116,10 @@
 	--card-min: 18rem;
 	--attention-min: 16rem;
 	--page-width: 60rem;
+	--logo-max-h: 40px;
+	--logo-max-w: 160px;
+	--logo-tall-h: 56px;
+	--logo-chip: #ffffff;
 	--dot-size: 8px;
 	--bar-height: 4px;
 	--meter-height: 8px;

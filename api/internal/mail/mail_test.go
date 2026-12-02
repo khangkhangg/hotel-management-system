@@ -165,3 +165,15 @@ func TestSMTPSendsTextAndHTMLAsAlternatives(t *testing.T) {
 		}
 	}
 }
+
+func TestHTMLBodyPutsTheLogoInASafeBox(t *testing.T) {
+	got := mail.HTMLBody("https://h.test/p/1?a=1&b=2", "Mai <Hotel>", "Line one\nLine two")
+	for _, want := range []string{`src="https://h.test/p/1?a=1&amp;b=2"`, `alt="Mai &lt;Hotel&gt;"`, "max-height:64px", "max-width:200px", "Line one<br>Line two"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %s", want, got)
+		}
+	}
+	if strings.Contains(mail.HTMLBody("", "H", "x"), "<img") {
+		t.Fatal("a hotel with no logo gets no picture")
+	}
+}
