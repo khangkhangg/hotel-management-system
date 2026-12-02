@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
@@ -45,7 +46,7 @@
 	});
 
 	const money = (n: number) => formatMoney(n, data.currency);
-	const month = (day: string) => new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(day));
+	const month = (day: string) => dateFormat({ month: 'long', timeZone: 'UTC' }).format(new Date(day));
 	const rows = $derived(data.rows.filter((b) => (filter === 'all' || b.status === filter) && `${b.guest} ${b.room} ${b.reference}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
 	const status = (b: Bill) => (b.status === 'late' ? t(b.daysLate === 1 ? 'statements.lateOne' : 'statements.lateDays', { n: b.daysLate }) : t(`statements.${b.status}`));
 	const billName = (b: Bill) => (b.cancelled ? t('statements.cancelledOf', { guest: b.guest }) : t('statements.billOf', { guest: b.guest, month: month(b.from) }));
