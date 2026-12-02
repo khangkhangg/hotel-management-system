@@ -280,13 +280,31 @@
 	const moveAll = (from: string, person: string) => give(tasks.filter((x) => x.assignedTo === from && x.status !== 'done'), person, t('rooms.movedAll', { name: personName(person) }));
 	const setTask = (task: Task, status: string) => change(taskChange(task, status));
 
+	// What a guest reads about a room type before choosing it. A type's own extras stay listed even when they are not in this list.
+	const amenityChoices = ['Wi-Fi', 'Air conditioning', 'TV', 'Balcony', 'Sea view', 'Kitchenette', 'Bathtub', 'Minibar'];
+	let typeId = $state<string | null>(null);
+	let beds = $state('');
+	let size = $state('');
+	let amenityOn = $state<Record<string, boolean>>(Object.fromEntries(amenityChoices.map((a) => [a, false])));
+	const amenityList = $derived([...amenityChoices, ...Object.keys(amenityOn).filter((a) => !amenityChoices.includes(a))]);
+	const factsLine = (x: RoomType) => [x.beds, x.sizeM2 ? `${x.sizeM2} m²` : '', t('rooms.upTo', { n: x.maxGuests })].filter(Boolean).join(', ');
+	function openType(x?: RoomType) {
+		typeId = x?.id ?? null;
+		typeName = x?.name ?? '';
+		base = String(x?.baseGuests ?? 2);
+		max = String(x?.maxGuests ?? 3);
+		beds = x?.beds ?? '';
+		size = x?.sizeM2 ? String(x.sizeM2) : '';
+		amenityOn = Object.fromEntries([...amenityChoices, ...(x?.amenities ?? [])].map((a) => [a, !!x?.amenities?.includes(a)]));
+		typeOpen = true;
+	}
 	async function addType(event: SubmitEvent) {
 		event.preventDefault();
+		const body = { name: typeName.trim(), baseGuests: +base, maxGuests: +max, beds: beds.trim(), sizeM2: +size || 0, amenities: amenityList.filter((a) => amenityOn[a]) };
 		await run(async () => {
-			await api.post('/api/room-types', { name: typeName, baseGuests: +base, maxGuests: +max });
+			await (typeId ? api.patch(`/api/room-types/${typeId}`, body) : api.post('/api/room-types', body));
 			typeOpen = false;
-			typeName = '';
-		});
+		}, t(typeId ? 'rooms.typeSaved' : 'rooms.typeAdded', { name: body.name }));
 	}
 	async function markSick(event: SubmitEvent) {
 		event.preventDefault();
@@ -312,23 +330,24 @@
 
 	async function addRoom(event: SubmitEvent) {
 		event.preventDefault();
+		const added = number.trim();
 		await run(async () => {
 			await api.post('/api/rooms', { roomTypeId: roomType, number, floor: +floor || 0 });
 			roomOpen = false;
 			number = '';
-		});
+		}, t('rooms.roomAdded', { number: added }));
 	}
 </script>
 
 <svelte:head><title>{t('rooms.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('rooms.title')} note={t('rooms.note')}>
-	{#snippet secondary()}{#if canSetUp}<Button variant="secondary" onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
-	{#snippet primary()}{#if !canSetUp}<Button variant="secondary" icon="box" onclick={() => (foundOpen = true)}>{t('rooms.found')}</Button>{/if}{#if canSetUp}<Button icon="plus" disabled={types.length === 0} onclick={() => (roomOpen = true)}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
+	{#snippet secondary()}{#if canSetUp}<Button variant="secondary" onclick={() => openType()}>{t('rooms.addType')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if !canSetUp}<Button variant="secondary" icon="box" onclick={() => (foundOpen = true)}>{t('rooms.found')}</Button>{/if}{#if canSetUp}<Button icon="plus" onclick={() => (types.length ? (roomOpen = true) : openType())}>{t('rooms.addRoom')}</Button>{/if}{/snippet}
 </PageHeader>
 <OfflineBanner />
 <MeterReads />
-<LoadState {loaded} {message} what={t('rooms.title')} onretry={load} />
+<LoadState {loaded} {message} what={t('rooms.title')} onretry={load} rows={5} shape="table" />
 {#if plan}<PlanBlock {plan} onchange={load} />{/if}
 {#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
 {#if canSetUp && housekeepers.length}
@@ -414,7 +433,7 @@
 
 {#if loaded && rooms.length === 0}
 	<EmptyState title={t('rooms.emptyTitle')} text={t(canSetUp ? 'rooms.empty' : 'rooms.emptyReadOnly')}>
-		{#snippet action()}{#if canSetUp}<Button onclick={() => (typeOpen = true)}>{t('rooms.addType')}</Button>{/if}{/snippet}
+		{#snippet action()}{#if canSetUp}<Button onclick={() => openType()}>{t('rooms.addType')}</Button>{/if}{/snippet}
 	</EmptyState>
 {:else if loaded && byPerson}
 	{#each people as p (p.id)}
@@ -483,15 +502,38 @@
 	{#snippet actions()}{#if picked}<div class="panelmain" role="presentation" onclick={() => (panelOpen = false)}>{@render mainAction(picked, true)}</div>{/if}{/snippet}
 </SidePanel>
 
-<SidePanel title={t('rooms.addType')} bind:open={typeOpen}>
+{#if loaded && canSetUp && types.length}
+	<section class="stack-tight" aria-label={t('rooms.typesTitle')}>
+		<h2>{t('rooms.typesCount', { n: types.length })}</h2>
+		<ul class="rows plain">
+			{#each types as x (x.id)}
+				<li class="typerow">
+					<span><strong>{x.name}</strong> <span class="muted">{factsLine(x)}</span></span>
+					<span class="typeactions">
+						<Button variant="quiet" onclick={() => openType(x)}>{t('rooms.edit')} <span class="visually-hidden">{x.name}</span></Button>
+						<Button variant="quiet" href="/prices/rates">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+<SidePanel title={typeId ? t('rooms.editTypeTitle', { name: typeName }) : t('rooms.addType')} bind:open={typeOpen}>
 	<form id="type-form" class="stack" onsubmit={addType}>
 		<Field label={t('rooms.typeName')} bind:value={typeName} />
+		<Field label={t('rooms.bedType')} placeholder={t('rooms.bedTypeHint')} bind:value={beds} />
+		<Field label={t('rooms.sizeM2')} inputmode="numeric" unit="m²" bind:value={size} />
 		<Field label={t('rooms.baseGuests')} inputmode="numeric" bind:value={base} />
 		<Field label={t('rooms.maxGuests')} inputmode="numeric" bind:value={max} />
+		<fieldset class="amenities">
+			<legend>{t('rooms.amenities')}</legend>
+			{#each amenityList as a (a)}<Checkbox label={a} bind:checked={amenityOn[a]} />{/each}
+		</fieldset>
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (typeOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="type-form" disabled={typeName.trim() === ''}>{t('rooms.createType')}</Button>
+		<Button type="submit" form="type-form" disabled={typeName.trim() === ''}>{t(typeId ? 'rooms.saveType' : 'rooms.createType')}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -564,6 +606,37 @@
 	h2 {
 		margin: 0;
 		font: var(--font-heading);
+	}
+	.typerow {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-1);
+		padding: var(--space-3) var(--space-4);
+	}
+	.typeactions {
+		display: flex;
+		gap: var(--gap-related);
+	}
+	@media (min-width: 640px) {
+		.typerow {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+		}
+	}
+	.amenities {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.amenities legend {
+		padding: 0;
+		margin-block-end: var(--space-2);
+		font: var(--font-label);
 	}
 	.yours h2 {
 		color: var(--color-action-ink);

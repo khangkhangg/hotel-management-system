@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
+	import { addDays } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
 	import { allowed, tabsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -13,7 +14,10 @@
 
 	type Row = { id: string; href: string; done: boolean; set: string };
 	// Ruling: the first booking needs rooms, prices and staff; the booking site needs payments and content; automations are optional.
-	const steps = [{ id: 'first', rows: ['rooms', 'prices', 'staff'] }, { id: 'online', rows: ['payments', 'site'] }, { id: 'optional', rows: ['automations'] }];
+	// What a guest reads before booking is in the second step: the rules and the policies they accept, the look of the site, and each room's words and photos.
+	const steps = [{ id: 'first', rows: ['rules', 'rooms', 'prices', 'staff'] }, { id: 'online', rows: ['payments', 'site', 'policies', 'branding', 'content'] }, { id: 'optional', rows: ['automations'] }];
+	const policyFields = ['checkIn', 'checkOut', 'children', 'pets', 'smoking', 'houseRules', 'paymentDeposit', 'policies'];
+	type SiteLite = { photos: unknown[]; amenities: unknown[]; texts?: Record<string, Record<string, string>>; logo?: string };
 	let shown = $state<Row | null>(null);
 	let panelOpen = $state(false);
 
@@ -33,20 +37,31 @@
 	async function load() {
 		message = '';
 		misses = 0;
-		const [rooms, types, plans, staff, payments, automations, site] = await Promise.all([
+		const siteNow = api.get<SiteLite>('/api/site'); // read once for the booking site, the policies and the branding
+		const [rooms, types, plans, staff, payments, automations, site, rules, policies, branding, content, priced] = await Promise.all([
 			ask(count('/api/rooms').then((n) => ((roomCount = n), n > 0))),
 			ask(count('/api/room-types').then((n) => n > 0)),
 			ask(count('/api/rate-plans').then((n) => n > 0)),
 			ask(count('/api/staff').then((n) => n > 1)),
 			ask(anyOn('/api/payment-types')),
 			ask(anyOn('/api/automations')),
-			ask(api.get<{ photos: unknown[]; amenities: unknown[] }>('/api/site').then((s) => s.photos.length + s.amenities.length > 0))
+			ask(siteNow.then((s) => s.photos.length + s.amenities.length > 0)),
+			ask(api.get<{ country: string }>('/api/rules').then((r) => !!r.country)),
+			ask(siteNow.then((s) => Object.values(s.texts ?? {}).some((l) => policyFields.some((f) => l[f]?.trim())))),
+			ask(siteNow.then((s) => !!s.logo)),
+			ask(api.get<{ photos: unknown[]; descriptions: Record<string, string> }[]>('/api/site/rooms').then((l) => l.length > 0 && l.every((r) => r.photos.length > 0 && Object.values(r.descriptions ?? {}).some((d) => d.trim())))),
+			// a plan with no price on any of the next 30 nights is not ready to sell
+			ask(api.get<{ days: { price: number | null }[] }[]>(`/api/price-grid?from=${session.today}&to=${addDays(session.today, 30)}`).then((g) => g.length > 0 && g.every((r) => r.days.some((d) => d.price !== null))))
 		]);
-		if (misses === 7) return void (message = errorText(lastError)); // every check failed, so "not done" would mislead
+		if (misses === 12) return void (message = errorText(lastError)); // every check failed, so "not done" would mislead
 		const what = (done: boolean, text = t('setup.set.yes')) => (done ? text : t('setup.set.none'));
 		checked = [
 			{ id: 'rooms', href: '/rooms', done: rooms, set: what(rooms, t('setup.set.rooms', { n: roomCount })) },
-			{ id: 'prices', href: '/prices/plans', done: types && plans, set: what(types && plans) },
+			{ id: 'prices', href: '/prices/plans', done: types && plans && priced, set: what(types && plans && priced) },
+			{ id: 'rules', href: '/setup/rules', done: rules, set: what(rules) },
+			{ id: 'policies', href: '/setup/site-content', done: policies, set: what(policies) },
+			{ id: 'branding', href: '/setup/branding', done: branding, set: what(branding) },
+			{ id: 'content', href: '/setup/site-content', done: content, set: what(content) },
 			{ id: 'staff', href: '/setup/staff', done: staff, set: what(staff) },
 			{ id: 'payments', href: '/setup/booking-site', done: payments, set: what(payments) },
 			{ id: 'automations', href: '/setup/automations', done: automations, set: what(automations) },

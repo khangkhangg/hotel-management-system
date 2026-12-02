@@ -81,16 +81,19 @@ func finish(w http.ResponseWriter, err error, ok func()) {
 }
 
 type roomTypeIn struct {
-	Name            string `json:"name"`
-	BaseGuests      int    `json:"baseGuests"`
-	MaxGuests       int    `json:"maxGuests"`
-	ExtraAdultPrice int64  `json:"extraAdultPrice"`
-	ExtraChildPrice int64  `json:"extraChildPrice"`
+	Name            string   `json:"name"`
+	BaseGuests      int      `json:"baseGuests"`
+	MaxGuests       int      `json:"maxGuests"`
+	ExtraAdultPrice int64    `json:"extraAdultPrice"`
+	ExtraChildPrice int64    `json:"extraChildPrice"`
+	Beds            string   `json:"beds"` // what a guest reads before choosing: "1 king bed"
+	SizeM2          int      `json:"sizeM2"`
+	Amenities       []string `json:"amenities"`
 }
 
 func (in *roomTypeIn) valid() bool {
 	in.Name = strings.TrimSpace(in.Name)
-	return in.Name != "" && len(in.Name) <= 100 && in.BaseGuests >= 1 && in.MaxGuests >= in.BaseGuests && in.MaxGuests <= 20 && in.ExtraAdultPrice >= 0 && in.ExtraChildPrice >= 0
+	return in.Name != "" && len(in.Name) <= 100 && in.BaseGuests >= 1 && in.MaxGuests >= in.BaseGuests && in.MaxGuests <= 20 && in.ExtraAdultPrice >= 0 && in.ExtraChildPrice >= 0 && len(in.Beds) <= 100 && in.SizeM2 >= 0 && in.SizeM2 <= 1000 && len(in.Amenities) <= 40
 }
 
 type roomTypeOut struct {
@@ -101,6 +104,9 @@ type roomTypeOut struct {
 	ExtraAdultPrice *int64    `json:"extraAdultPrice,omitempty"` // left out for roles that must not see prices
 	ExtraChildPrice *int64    `json:"extraChildPrice,omitempty"`
 	Rooms           int       `json:"rooms"`
+	Beds            string    `json:"beds"`
+	SizeM2          int       `json:"sizeM2"`
+	Amenities       []string  `json:"amenities"`
 }
 
 func (h *handler) listRoomTypes(w http.ResponseWriter, r *http.Request) {
@@ -111,7 +117,7 @@ func (h *handler) listRoomTypes(w http.ResponseWriter, r *http.Request) {
 	out := []roomTypeOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
-			`select t.id, t.name, t.base_guests, t.max_guests, t.extra_adult_price, t.extra_child_price, (select count(*) from room where room_type_id = t.id)
+			`select t.id, t.name, t.base_guests, t.max_guests, t.extra_adult_price, t.extra_child_price, (select count(*) from room where room_type_id = t.id), t.beds, t.size_m2, t.amenities
 			 from room_type t where t.property_id = $1 order by t.name`, a.PropertyID)
 		if err != nil {
 			return err
@@ -120,7 +126,7 @@ func (h *handler) listRoomTypes(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var t roomTypeOut
 			var adult, child int64
-			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests, &adult, &child, &t.Rooms); err != nil {
+			if err := rows.Scan(&t.ID, &t.Name, &t.BaseGuests, &t.MaxGuests, &adult, &child, &t.Rooms, &t.Beds, &t.SizeM2, &t.Amenities); err != nil {
 				return err
 			}
 			if access.Can(a.Role, access.ReservationsView) || access.Can(a.Role, access.RatesEdit) {
@@ -142,6 +148,9 @@ func (h *handler) createRoomType(w http.ResponseWriter, r *http.Request) {
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
+	if in.Amenities == nil {
+		in.Amenities = []string{} // the column is not null
+	}
 	if !in.valid() {
 		bad(w, "Give a name, a base number of guests, and a maximum that is not lower.")
 		return
@@ -150,8 +159,8 @@ func (h *handler) createRoomType(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx,
-			`insert into room_type (id, organization_id, property_id, name, base_guests, max_guests, extra_adult_price, extra_child_price, created_at)
-			 values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, a.OrgID, a.PropertyID, in.Name, in.BaseGuests, in.MaxGuests, in.ExtraAdultPrice, in.ExtraChildPrice, h.Clock()); err != nil {
+			`insert into room_type (id, organization_id, property_id, name, base_guests, max_guests, extra_adult_price, extra_child_price, created_at, beds, size_m2, amenities)
+			 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, id, a.OrgID, a.PropertyID, in.Name, in.BaseGuests, in.MaxGuests, in.ExtraAdultPrice, in.ExtraChildPrice, h.Clock(), strings.TrimSpace(in.Beds), in.SizeM2, in.Amenities); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "room_type.created", TargetType: "room_type", TargetID: id, TargetLabel: in.Name, After: in})
@@ -176,8 +185,8 @@ func (h *handler) patchRoomType(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	err = db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var before roomTypeIn
-		if err := tx.QueryRow(ctx, `select name, base_guests, max_guests, extra_adult_price, extra_child_price from room_type where id = $1 and property_id = $2`, id, a.PropertyID).
-			Scan(&before.Name, &before.BaseGuests, &before.MaxGuests, &before.ExtraAdultPrice, &before.ExtraChildPrice); err != nil {
+		if err := tx.QueryRow(ctx, `select name, base_guests, max_guests, extra_adult_price, extra_child_price, beds, size_m2, amenities from room_type where id = $1 and property_id = $2`, id, a.PropertyID).
+			Scan(&before.Name, &before.BaseGuests, &before.MaxGuests, &before.ExtraAdultPrice, &before.ExtraChildPrice, &before.Beds, &before.SizeM2, &before.Amenities); err != nil {
 			return errNotFound
 		}
 		// A field left out keeps its value.
@@ -195,11 +204,23 @@ func (h *handler) patchRoomType(w http.ResponseWriter, r *http.Request) {
 				_ = json.Unmarshal(v, dst)
 			}
 		}
+		if v, ok := raw["beds"]; ok {
+			_ = json.Unmarshal(v, &merged.Beds)
+		}
+		if v, ok := raw["sizeM2"]; ok {
+			_ = json.Unmarshal(v, &merged.SizeM2)
+		}
+		if v, ok := raw["amenities"]; ok {
+			_ = json.Unmarshal(v, &merged.Amenities)
+			if merged.Amenities == nil {
+				merged.Amenities = []string{}
+			}
+		}
 		if !merged.valid() {
 			return errBad
 		}
-		if _, err := tx.Exec(ctx, `update room_type set name = $2, base_guests = $3, max_guests = $4, extra_adult_price = $5, extra_child_price = $6 where id = $1`,
-			id, merged.Name, merged.BaseGuests, merged.MaxGuests, merged.ExtraAdultPrice, merged.ExtraChildPrice); err != nil {
+		if _, err := tx.Exec(ctx, `update room_type set name = $2, base_guests = $3, max_guests = $4, extra_adult_price = $5, extra_child_price = $6, beds = $7, size_m2 = $8, amenities = $9 where id = $1`,
+			id, merged.Name, merged.BaseGuests, merged.MaxGuests, merged.ExtraAdultPrice, merged.ExtraChildPrice, strings.TrimSpace(merged.Beds), merged.SizeM2, merged.Amenities); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "room_type.changed", TargetType: "room_type", TargetID: id, TargetLabel: merged.Name, Before: before, After: merged})

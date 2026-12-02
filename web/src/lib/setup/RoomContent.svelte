@@ -57,7 +57,7 @@
 
 <div class="wide">
 <Section title={t('roomContent.title')}>
-	<p class="muted">{t('roomContent.intro')} <a href="/setup/rules">{t('roomContent.rulesLink')}</a></p>
+	<p class="muted">{t('roomContent.intro')} <a href="/rooms">{t('roomContent.rulesLink')}</a></p>
 	<LoadState {loaded} {message} what={t('roomContent.title')} onretry={load} />
 	{#if loaded && !rooms.length}
 		<EmptyState title={t('roomContent.noTypes')}>

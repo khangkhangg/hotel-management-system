@@ -40,6 +40,40 @@ func roomType(t *testing.T, w *testkit.World, mgr *testkit.Person, name string) 
 	return id(t, mgr.Do("POST", "/api/room-types", &w.A1, fmt.Sprintf(`{"name":%q,"baseGuests":2,"maxGuests":4,"extraAdultPrice":2000,"extraChildPrice":1000}`, name)).Want(t, 201))
 }
 
+func TestARoomTypeKeepsItsBedsSizeAndAmenitiesAndAPatchChangesOnlyWhatItSends(t *testing.T) {
+	w, mgr, _ := setup(t)
+	rt := id(t, mgr.Do("POST", "/api/room-types", &w.A1, `{"name":"Suite","baseGuests":2,"maxGuests":4,"beds":"1 king bed","sizeM2":32,"amenities":["Wi-Fi","Balcony"]}`).Want(t, 201))
+	read := func() (out struct {
+		Beds      string   `json:"beds"`
+		SizeM2    int      `json:"sizeM2"`
+		Amenities []string `json:"amenities"`
+		MaxGuests int      `json:"maxGuests"`
+	}) {
+		var all []struct {
+			ID        string   `json:"id"`
+			Beds      string   `json:"beds"`
+			SizeM2    int      `json:"sizeM2"`
+			Amenities []string `json:"amenities"`
+			MaxGuests int      `json:"maxGuests"`
+		}
+		must(t, json.Unmarshal([]byte(mgr.Do("GET", "/api/room-types", &w.A1, "").Want(t, 200).Body), &all))
+		for _, r := range all {
+			if r.ID == rt {
+				out.Beds, out.SizeM2, out.Amenities, out.MaxGuests = r.Beds, r.SizeM2, r.Amenities, r.MaxGuests
+			}
+		}
+		return out
+	}
+	if r := read(); r.Beds != "1 king bed" || r.SizeM2 != 32 || len(r.Amenities) != 2 {
+		t.Fatalf("created: %+v", r)
+	}
+	mgr.Do("PATCH", "/api/room-types/"+rt, &w.A1, `{"sizeM2":40,"maxGuests":3}`).Want(t, 204)
+	if r := read(); r.Beds != "1 king bed" || r.SizeM2 != 40 || len(r.Amenities) != 2 || r.MaxGuests != 3 {
+		t.Fatalf("patched: %+v", r)
+	}
+	mgr.Do("POST", "/api/room-types", &w.A1, `{"name":"Bad","baseGuests":2,"maxGuests":2,"sizeM2":-1}`).Want(t, 400)
+}
+
 func TestRoomsRaiseInventoryForTheNextYear(t *testing.T) {
 	w, mgr, _ := setup(t)
 	rt := roomType(t, w, mgr, "Deluxe")

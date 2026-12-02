@@ -8,8 +8,9 @@ vi.mock('#lib/api.ts', () => ({ api: { get }, errorText: (e: unknown) => String(
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 // Rooms and room types are set, nothing else is.
-function mock() {
+function mock(more: Record<string, unknown> = {}) {
 	get.mockImplementation(async (path: string) => {
+		for (const [start, answer] of Object.entries(more)) if (path.startsWith(start)) return answer;
 		if (path === '/api/rooms') return [{}, {}, {}];
 		if (path === '/api/room-types') return [{}];
 		if (path === '/api/rate-plans') return [{}];
@@ -26,7 +27,7 @@ test('rows are grouped into steps and each step counts its own progress', async 
 	expect(await screen.findByRole('heading', { name: 'Before your first booking' })).toBeInTheDocument();
 	expect(screen.getByRole('heading', { name: 'To sell online' })).toBeInTheDocument();
 	expect(screen.getByRole('heading', { name: 'Optional' })).toBeInTheDocument();
-	expect(screen.getByText('2 of 3 done')).toBeInTheDocument();
+	expect(screen.getByText('1 of 4 done')).toBeInTheDocument();
 	expect(screen.getByText('3 rooms')).toBeInTheDocument();
 });
 
@@ -37,4 +38,30 @@ test('a row opens a step panel with its note and a link to the screen', async ()
 	const panel = await screen.findByRole('dialog');
 	expect(within(panel).getByRole('link', { name: 'Set up' })).toHaveAttribute('href', '/setup/booking-site');
 	expect(within(panel).getByText('Choose how guests can pay on the booking site.')).toBeInTheDocument();
+});
+
+const rowOf = async (name: string) => (await screen.findByRole('button', { name })).closest('li')!;
+
+test('the checklist asks for what guests read: hotel rules, policies, branding, room descriptions and photos', async () => {
+	mock();
+	render(Page);
+	for (const name of ['Hotel rules: country and VAT', 'Policies', 'Branding', 'Room descriptions and photos']) expect(await rowOf(name)).toHaveTextContent('Not done');
+});
+
+test('room types and prices is not done until a plan has a price, and the guest steps tick as they are filled in', async () => {
+	mock();
+	render(Page);
+	expect(await rowOf('Room types and prices')).toHaveTextContent('Not done');
+});
+
+test('every guest step is done once it is filled in', async () => {
+	const night = { days: [{ price: 10000 }] };
+	mock({
+		'/api/price-grid': [night],
+		'/api/rules': { country: 'VN' },
+		'/api/site/rooms': [{ photos: [{}], descriptions: { en: 'A bright room' } }],
+		'/api/site': { photos: [], amenities: [], texts: { en: { pets: 'No pets' } }, logo: 'l1' }
+	});
+	render(Page);
+	for (const name of ['Room types and prices', 'Hotel rules: country and VAT', 'Policies', 'Branding', 'Room descriptions and photos']) expect(await rowOf(name)).toHaveTextContent('Done');
 });

@@ -102,7 +102,7 @@
 <PageHeader title={t('site.title')} note={t('site.note')}>
 {#snippet primary()}{#if slug}<Button variant="secondary" href={`/book/${slug}`}>{t('siteContent.preview')}</Button>{/if}{/snippet}
 </PageHeader>
-<LoadState {loaded} {message} what={t('site.title')} onretry={load} />
+<LoadState {loaded} {message} what={t('site.title')} onretry={load} rows={3} shape="cards" />
 
 {#if loaded}
 <section class="card">

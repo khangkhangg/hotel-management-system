@@ -139,3 +139,23 @@ func TestEditingTheGridSetsMinimumStayForOneNightAndARange(t *testing.T) {
 	}
 	put(fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":10000,"minStay":0}]}`, h.rp)).Want(t, 400)
 }
+
+func TestAPriceTheOwnerSetsByHandIsNotSuggestedAgain(t *testing.T) {
+	h := newHotel(t)
+	h.book(t, 4, "2026-12-10", "2026-12-11")
+	has := func() bool {
+		for _, s := range h.suggestions(t) {
+			if s.Date == "2026-12-10" {
+				return true
+			}
+		}
+		return false
+	}
+	if !has() {
+		t.Fatal("a full night should get a suggestion before the owner sets a price")
+	}
+	h.mgr.Do("PUT", "/api/price-grid", &h.prop, fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":10000}]}`, h.rp)).Want(t, 204)
+	if has() {
+		t.Fatal("a night the owner just priced by hand was suggested again")
+	}
+}

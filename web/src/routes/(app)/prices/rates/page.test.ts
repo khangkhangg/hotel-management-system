@@ -49,3 +49,48 @@ test('a refused bulk save keeps the typed price', async () => {
 	expect(screen.getByRole('textbox', { name: 'Deluxe' })).toHaveValue('120');
 	expect(put.mock.calls[0][1].changes[0].expected).toEqual({ price: 10000, closed: false, minStay: 1 });
 });
+
+const grid = (days = [{ date: '2026-12-10', price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }]) => [{ ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', floor: null, ceiling: null, days }];
+
+async function openSetRates() {
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /Deluxe/ }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Set rates' }));
+}
+
+test('a price field says its currency and shows thousands separators once typed', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : []));
+	await openSetRates();
+	const field = screen.getByRole('textbox', { name: 'Deluxe' });
+	expect(document.getElementById('set-form')).toHaveTextContent('USD');
+	await fireEvent.input(field, { target: { value: '1234.5' } });
+	await fireEvent.blur(field);
+	expect(field).toHaveValue('1,234.50');
+});
+
+test('a range longer than 14 nights sets every night in it, past the nights shown', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : []));
+	put.mockReset();
+	await openSetRates();
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Deluxe' }), { target: { value: '100' } });
+	await fireEvent.input(screen.getByLabelText('From night'), { target: { value: '2026-12-01' } });
+	await fireEvent.input(screen.getByLabelText('To night'), { target: { value: '2027-01-04' } });
+	await fireEvent.submit(document.getElementById('set-form')!);
+	await waitFor(() => expect(put).toHaveBeenCalled());
+	const changes = put.mock.calls.flatMap((c) => c[1].changes);
+	expect(changes).toHaveLength(35);
+	expect(changes[0]).toMatchObject({ ratePlanId: 'p', date: '2026-12-01', price: 10000 });
+	expect(changes.at(-1)).toMatchObject({ date: '2027-01-04', price: 10000 });
+});
+
+test('after the owner sets a price the suggestion for that night is not offered again', async () => {
+	const suggestion = { date: '2026-12-10', ratePlanId: 'p', ratePlanName: 'Flexible', roomType: 'Deluxe', current: 10000, price: 11000, occupancy: 0.75, competitor: null, reasons: [], held: '', confidence: 'low', sold: 3, total: 4, floor: null, ceiling: null };
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : path.startsWith('/api/price-suggestions') ? [suggestion] : []));
+	put.mockReset();
+	await openSetRates();
+	expect(await screen.findByRole('link', { name: 'Review 1 suggestion' })).toBeInTheDocument();
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Deluxe' }), { target: { value: '120' } });
+	await fireEvent.submit(document.getElementById('set-form')!);
+	await waitFor(() => expect(put).toHaveBeenCalled());
+	await waitFor(() => expect(screen.queryByRole('link', { name: 'Review 1 suggestion' })).not.toBeInTheDocument());
+});

@@ -104,7 +104,7 @@
 <svelte:head><title>{t('branding.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('branding.title')} note={t('branding.note')} />
-<LoadState {loaded} {message} what={t('branding.title')} onretry={load} />
+<LoadState {loaded} {message} what={t('branding.title')} onretry={load} rows={3} shape="form" />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded && site}

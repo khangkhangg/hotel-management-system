@@ -175,6 +175,11 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed), min_nights = coalesce($6, rate.min_nights)`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed, c.MinStay); err != nil {
 				return err
 			}
+			// A price typed by hand is a decision: the night is not suggested again.
+			if _, err := tx.Exec(r.Context(), `insert into price_review (organization_id, rate_plan_id, date, reviewed_at) values ($1, $2, $3, $4)
+				on conflict (rate_plan_id, date) do update set reviewed_at = excluded.reviewed_at`, a.OrgID, c.RatePlanID, c.Date, h.Clock()); err != nil {
+				return err
+			}
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "price_grid.changed", TargetType: "property", TargetID: a.PropertyID, After: in.Changes})
 	})

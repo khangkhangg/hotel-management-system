@@ -15,7 +15,7 @@ test('an unknown currency code still shows the amount and the code', () => {
 	expect(formatMoney(1234, 'XXX')).toContain('12.34');
 });
 
-import { parseMoney } from './money.ts';
+import { groupedAmount, parseMoney } from './money.ts';
 
 test('typed amounts become minor units, by the currency', () => {
 	expect(parseMoney('12.50', 'USD')).toBe(1250);
@@ -35,4 +35,19 @@ test('plainAmount writes an amount the way a person types it, so it can be read 
 	expect(plainAmount(24000, 'USD')).toBe('240.00');
 	expect(plainAmount(150000, 'VND')).toBe('150000');
 	expect(parseMoney(plainAmount(24050, 'USD'), 'USD')).toBe(24050);
+});
+
+test('thousands separators are read where they cannot be mistaken for decimals', () => {
+	expect(parseMoney('1,500,000', 'VND')).toBe(1500000);
+	expect(parseMoney('1.500.000', 'VND')).toBe(1500000);
+	expect(parseMoney('1,500.50', 'USD')).toBe(150050);
+	expect(parseMoney('1,500', 'USD')).toBeNull();
+	expect(parseMoney('1,50,000', 'VND')).toBeNull();
+});
+
+test('groupedAmount shows an amount with thousands separators and no symbol, and reads back', () => {
+	expect(groupedAmount(1500000, 'VND')).toBe('1,500,000');
+	expect(groupedAmount(1500000, 'USD')).toBe('15,000.00');
+	expect(parseMoney(groupedAmount(1500000, 'USD'), 'USD')).toBe(1500000);
+	expect(parseMoney(groupedAmount(2500000, 'VND'), 'VND')).toBe(2500000);
 });
