@@ -325,3 +325,18 @@ func TestGuestSearchFindsAPhoneNumberOnlyForThoseWhoSeeContacts(t *testing.T) {
 		t.Fatalf("a search that matches nothing returned the guest: %s", got.Body)
 	}
 }
+
+func TestGuestListPagesAndSearchFindsALateSortingGuest(t *testing.T) {
+	h := newHotel(t, 1)
+	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at)
+			select gen_random_uuid(), $1, n, now() from (select 'Guest ' || lpad(i::text, 3, '0') n from generate_series(1, 60) i union all select 'Zed Late') s`, h.w.OrgA)
+		return err
+	}))
+	first := h.desk.Do("GET", "/api/guests", &h.property, "").Want(t, 200)
+	if n := strings.Count(first.Body, `"name"`); n != 50 || strings.Contains(first.Body, "Zed Late") {
+		t.Fatalf("the first page holds %d guests: %s", n, first.Body)
+	}
+	h.desk.Do("GET", "/api/guests?limit=50&offset=50", &h.property, "").Want(t, 200, "Zed Late")
+	h.desk.Do("GET", "/api/guests?q=zed", &h.property, "").Want(t, 200, "Zed Late")
+}

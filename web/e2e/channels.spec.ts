@@ -94,3 +94,13 @@ test('steps 2 to 4 open in their own panels, and close when saved', async ({ pag
 	await page.getByRole('dialog', { name: /Step 3/ }).getByRole('button', { name: 'Find matches' }).click();
 	await expect(page.getByRole('alert')).toBeVisible();
 });
+
+test('each calendar link has a Copy button that confirms and puts the link on the clipboard', async ({ page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.request.get('/api/test/login?email=mai@hotel.com');
+	await page.goto('/channels');
+	await page.getByRole('button', { name: /^(Make link|Make a new link)$/ }).first().click();
+	await page.getByRole('button', { name: /^Copy the calendar link for / }).first().click();
+	await expect(page.getByText(/Copied the calendar link for /)).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/api\/ical\/.+\.ics$/);
+});

@@ -73,3 +73,17 @@ test('the guest list filters to the guests arriving soon', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Arriving in 30 days' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('button', { name: 'Ben Carter' })).toBeVisible();
 });
+
+test('a full guest list offers more guests, and the merge picker searches the server', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/guests');
+	const rows = page.locator('tbody tr');
+	await expect(rows).toHaveCount(50);
+	await page.getByRole('button', { name: 'Load more guests' }).click();
+	await expect(async () => expect(await rows.count()).toBeGreaterThan(50)).toPass();
+	const panel = await openGuest(page, 'Nora Notes');
+	await panel.getByRole('button', { name: 'Merge' }).first().click();
+	const ask = page.getByRole('dialog', { name: /Merge a duplicate into/ });
+	await ask.getByRole('searchbox', { name: 'Find the duplicate by name, email or phone' }).fill('Dora Dup');
+	await expect(ask.getByLabel('Duplicate guest')).toContainText('Dora Dup');
+});

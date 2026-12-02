@@ -396,6 +396,12 @@ func (h *handler) listGuests(w http.ResponseWriter, r *http.Request) {
 	contact := access.Can(a.Role, access.GuestContactView)
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	search := "%" + strings.ReplaceAll(strings.ReplaceAll(q, `\`, `\\`), "%", `\%`) + "%"
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if limit < 1 || limit > 200 {
+		limit = 50
+	}
+	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	offset = max(offset, 0)
 	out := []guestOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
@@ -410,7 +416,7 @@ func (h *handler) listGuests(w http.ResponseWriter, r *http.Request) {
 			        or ($5 = 'next30' and exists (select 1 from reservation r join reservation_room x on x.reservation_id = r.id
 			             where r.guest_id = g.id and r.property_id = $3 and r.status in ('pending', 'confirmed') and x.active
 			               and lower(x.stay) between t.d and t.d + 30)))
-			 order by g.name limit 50`, search, contact, a.PropertyID, q, r.URL.Query().Get("filter"))
+			 order by g.name, g.id limit $6 offset $7`, search, contact, a.PropertyID, q, r.URL.Query().Get("filter"), limit, offset)
 		if err != nil {
 			return err
 		}

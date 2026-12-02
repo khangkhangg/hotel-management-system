@@ -50,11 +50,11 @@
 	let mergeFrom = $state('');
 	let others = $state<Guest[]>([]);
 
-	async function startMerge(from = '') {
+	async function startMerge(from = '', name = '') {
 		merging = true;
 		mergeFrom = from;
 		try {
-			others = await api.get<Guest[]>('/api/guests?q=');
+			others = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(name)}`);
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -89,12 +89,36 @@
 		if (id) untrack(() => show(id));
 	});
 
+	// The API pages by 50, so a full batch means there may be more.
+	const PAGE = 50;
+	let hasMore = $state(false);
+	async function loadMore() {
+		try {
+			const more = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(searched)}&filter=${filter}&offset=${guests.length}`);
+			guests = [...guests, ...more];
+			hasMore = more.length === PAGE;
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
+	// The merge picker asks the server too, so a guest past the first 50 can still be found.
+	async function searchOthers(term: string) {
+		try {
+			others = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(term)}`);
+			if (!others.some((g) => g.id === mergeFrom)) mergeFrom = '';
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
 	async function search(term: string) {
 		message = '';
 		try {
 			searched = term;
 			guests = await api.get<Guest[]>(`/api/guests?q=${encodeURIComponent(term)}&filter=${filter}`);
 			loaded = true;
+			hasMore = guests.length === PAGE;
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -269,6 +293,7 @@
 			{/if}
 		{/snippet}
 	</DataTable>
+		{#if hasMore}<p><Button variant="secondary" onclick={loadMore}>{t('guests.loadMore')}</Button></p>{/if}
 {/if}
 
 <SidePanel title={profile?.guest.name ?? t('guests.title')} bind:open>
@@ -295,7 +320,7 @@
 			<PanelSection title={t('guests.possibleSame')}>
 				<ul class="sub">
 					{#each profile.possibleSame as g (g.id)}
-						<li>{g.name} <Button variant="secondary" onclick={() => startMerge(g.id)}>{t('guests.merge')}</Button></li>
+						<li>{g.name} <Button variant="secondary" onclick={() => startMerge(g.id, g.name)}>{t('guests.merge')}</Button></li>
 					{/each}
 				</ul>
 			</PanelSection>
@@ -370,6 +395,7 @@
 </Dialog>
 
 <Dialog title={t('guests.mergeTitle', { name: profile?.guest.name ?? '' })} bind:open={merging}>
+	<SearchBox label={t('guests.mergeSearch')} onsearch={searchOthers} />
 	<Select label={t('guests.mergeFrom')} options={others.filter((g) => g.id !== profile?.guest.id).map((g) => ({ id: g.id, label: g.name }))} bind:value={mergeFrom} />
 	<p class="muted">{t('guests.mergeNote', { name: profile?.guest.name ?? '' })}</p>
 	{#snippet actions()}

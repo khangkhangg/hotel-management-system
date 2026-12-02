@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { copyText } from '#lib/clipboard.ts';
 	import { t } from '#lib/i18n.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import ChannelRow from '#lib/prices/ChannelRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -63,6 +65,11 @@
 	const others = $derived(profiles.filter((p) => offered(p) && !inMarket(p)));
 	const connectLabel = (p: Profile) => t(`channels.connect.${p.kind === 'channel_manager' && p.connect === 'ask' ? 'join' : p.connect}`);
 	const pairs = $derived(remote.map((r) => ({ id: `${r.RoomID}|${r.RateID}`, label: `${r.RoomName} · ${r.RateName}` })));
+
+	async function copyLink(l: Link) {
+		const ok = await copyText(`${location.origin}/api/ical/${l.token}.ics`, document.getElementById(`ical-${l.roomTypeId}`));
+		toasts.show(t(ok ? 'channels.copied' : 'channels.copyFailed', { name: l.name }));
+	}
 
 	async function load() {
 		try {
@@ -243,7 +250,8 @@
 		{#each links as l (l.roomTypeId)}
 			<div class="map">
 				<strong>{l.name}</strong>
-				{#if l.token}<code class="link">{`${location.origin}/api/ical/${l.token}.ics`}</code>{/if}
+				{#if l.token}<code class="link" id="ical-{l.roomTypeId}">{`${location.origin}/api/ical/${l.token}.ics`}</code>{/if}
+				{#if l.token}<div><Button variant="secondary" onclick={() => copyLink(l)}>{t('channels.copy')}<span class="visually-hidden"> {t('channels.copyFor', { name: l.name })}</span></Button></div>{/if}
 				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink(l.roomTypeId)}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
 			</div>
 		{/each}
