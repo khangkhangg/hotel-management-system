@@ -29,6 +29,15 @@
 			{/each}
 		</fieldset>
 	{/if}
+	{#if b.info.services?.length && !monthly}
+		<fieldset>
+			<legend>{b.t('guest.mystay.services')}</legend>
+			<p class="muted">{b.t('guest.service.afterBooking')}</p>
+			{#each b.info.services as x (x.id)}
+				<p><strong>{x.name}</strong>{x.description ? ' · ' + x.description : ''} <span class="muted">{x.price === 0 ? b.t('guest.service.free') : b.money(x.price)}</span></p>
+			{/each}
+		</fieldset>
+	{/if}
 	{#if !monthly}
 		<fieldset>
 			<legend>{b.t('guest.payHow')}</legend>

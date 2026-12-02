@@ -571,7 +571,6 @@
 	"manage.arrival.copied": "Скопировано",
 	"manage.arrival.scan": "Наведите камеру, чтобы подключиться к wifi",
 	"manage.arrival.room": "Номер",
-	"guest.stay.title": "Моё проживание",
 	"guest.mystay.room": "Номер {room}",
 	"guest.mystay.today": "Сегодня",
 	"guest.mystay.until": "Ваше проживание: с {from} по {to}",
@@ -590,7 +589,6 @@
 	"guest.mystay.proof.wrong": "Не нашли проживание с такими данными в этом номере.",
 	"guest.service.ask": "Заказать",
 	"guest.service.free": "Бесплатно",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "{price} с человека",
 	"guest.service.hours": "Доступно с {from} до {to}",
 	"guest.service.lead": "Заказывайте не позднее чем за {hours} ч",
@@ -611,5 +609,6 @@
 	"guest.service.error.bad_slot": "Это время недоступно. Проверьте часы работы, срок заказа заранее и свои даты.",
 	"guest.service.error.full": "На этот день всё занято. Выберите другой день.",
 	"guest.service.error.cannot_ask": "По этой брони больше нельзя заказывать услуги.",
-	"guest.service.error.bad_request": "Проверьте дату, время и количество человек."
+	"guest.service.error.bad_request": "Проверьте дату, время и количество человек.",
+	"guest.mystay.title": "Моё проживание"
 }

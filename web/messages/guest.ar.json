@@ -575,7 +575,6 @@
 	"manage.arrival.copied": "تم النسخ",
 	"manage.arrival.scan": "امسح بالكاميرا للاتصال بالواي فاي",
 	"manage.arrival.room": "الغرفة",
-	"guest.stay.title": "إقامتي",
 	"guest.mystay.room": "الغرفة {room}",
 	"guest.mystay.today": "اليوم",
 	"guest.mystay.until": "إقامتك: من {from} إلى {to}",
@@ -594,7 +593,6 @@
 	"guest.mystay.proof.wrong": "لم نعثر على إقامة بهذه البيانات في هذه الغرفة.",
 	"guest.service.ask": "اطلب هذه الخدمة",
 	"guest.service.free": "مجاني",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "{price} للشخص",
 	"guest.service.hours": "متاح من {from} إلى {to}",
 	"guest.service.lead": "اطلبها قبل {hours} ساعات على الأقل",
@@ -615,5 +613,6 @@
 	"guest.service.error.bad_slot": "هذا الوقت غير متاح. تحقق من ساعات العمل والمهلة المطلوبة وتواريخك.",
 	"guest.service.error.full": "هذا اليوم ممتلئ. اختر يومًا آخر.",
 	"guest.service.error.cannot_ask": "لا يمكن لهذا الحجز طلب خدمات بعد الآن.",
-	"guest.service.error.bad_request": "تحقق من التاريخ والوقت وعدد الأشخاص."
+	"guest.service.error.bad_request": "تحقق من التاريخ والوقت وعدد الأشخاص.",
+	"guest.mystay.title": "إقامتي"
 }

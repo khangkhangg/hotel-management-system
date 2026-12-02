@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "已复制",
 	"manage.arrival.scan": "用相机扫描即可连接无线网络",
 	"manage.arrival.room": "房间",
-	"guest.stay.title": "我的住宿",
 	"guest.mystay.room": "房间 {room}",
 	"guest.mystay.today": "今天",
 	"guest.mystay.until": "您的住宿：{from} 至 {to}",
@@ -585,7 +584,6 @@
 	"guest.mystay.proof.wrong": "在这个房间里找不到与这些信息相符的住宿。",
 	"guest.service.ask": "申请此服务",
 	"guest.service.free": "免费",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "每人 {price}",
 	"guest.service.hours": "可用时间：{from} 至 {to}",
 	"guest.service.lead": "请至少提前 {hours} 小时申请",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "该时间无法安排。请检查营业时间、所需提前时间和您的日期。",
 	"guest.service.error.full": "当天已满，请选择其他日期。",
 	"guest.service.error.cannot_ask": "此预订已无法申请服务。",
-	"guest.service.error.bad_request": "请检查日期、时间和人数。"
+	"guest.service.error.bad_request": "请检查日期、时间和人数。",
+	"guest.mystay.title": "我的住宿"
 }

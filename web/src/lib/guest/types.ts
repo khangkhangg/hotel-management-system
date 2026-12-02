@@ -39,6 +39,7 @@ export type Info = {
 	ratePlans: RatePlan[];
 	longStay?: { minNights: number; maxNights: number };
 	extras: { id: string; name: string; unit: string; price: number }[];
+	services?: { id: string; name: string; description: string; unit: string; price: number }[]; // asked for after booking
 	checkIn: string;
 	directSaving: number;
 	sellerName: string;

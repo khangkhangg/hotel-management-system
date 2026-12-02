@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "Copiado",
 	"manage.arrival.scan": "Escanea con la cámara para conectarte al wifi",
 	"manage.arrival.room": "Habitación",
-	"guest.stay.title": "Mi estancia",
 	"guest.mystay.room": "Habitación {room}",
 	"guest.mystay.today": "Hoy",
 	"guest.mystay.until": "Su estancia: del {from} al {to}",
@@ -585,7 +584,6 @@
 	"guest.mystay.proof.wrong": "No encontramos una estancia con esos datos en esta habitación.",
 	"guest.service.ask": "Solicitar",
 	"guest.service.free": "Gratis",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "{price} por persona",
 	"guest.service.hours": "Disponible de {from} a {to}",
 	"guest.service.lead": "Solicítelo con al menos {hours} horas de antelación",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "Esa hora no está disponible. Revise el horario, la antelación necesaria y sus fechas.",
 	"guest.service.error.full": "Ese día está completo. Elija otro día.",
 	"guest.service.error.cannot_ask": "Esta reserva ya no puede solicitar servicios.",
-	"guest.service.error.bad_request": "Revise la fecha, la hora y el número de personas."
+	"guest.service.error.bad_request": "Revise la fecha, la hora y el número de personas.",
+	"guest.mystay.title": "Mi estancia"
 }

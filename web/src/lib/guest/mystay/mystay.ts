@@ -1,0 +1,33 @@
+export type Service = {
+	id: string;
+	name: string;
+	description: string;
+	unit: string;
+	price: number;
+	needsSlot: boolean;
+	leadHours: number;
+	openFrom: string;
+	openTo: string;
+	hasPhoto: boolean;
+};
+
+export type Request = { id: string; service: string; date: string; time: string; people: number; note: string; status: 'pending' | 'confirmed' | 'declined' | 'done'; reason: string; price: number; unit: string };
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** The times a guest can pick: every half hour inside the opening hours, ends included. The whole day when the hotel set no hours. */
+export function slotTimes(from: string, to: string): string[] {
+	const first = Math.ceil((from ? minutes(from) : 0) / 30) * 30;
+	const last = to ? minutes(to) : 23 * 60 + 30;
+	const out: string[] = [];
+	for (let m = first; m <= last; m += 30) out.push(clock(m));
+	return out;
+}
+
+/** What a request will cost: a per-person service is charged for each person who asked. */
+export const askTotal = (price: number, unit: string, people: number) => (unit === 'per_person' ? price * people : price);
+
+export const statusTone = (status: Request['status']): 'info' | 'warning' => (status === 'declined' ? 'warning' : 'info');
+
+export const stayTokenKey = (code: string) => `guest-stay-token-${code}`;

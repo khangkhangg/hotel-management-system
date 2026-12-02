@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "کاپی ہو گیا",
 	"manage.arrival.scan": "وائی فائی سے جڑنے کے لیے کیمرے سے اسکین کریں",
 	"manage.arrival.room": "کمرہ",
-	"guest.stay.title": "میرا قیام",
 	"guest.mystay.room": "کمرہ {room}",
 	"guest.mystay.today": "آج",
 	"guest.mystay.until": "آپ کا قیام: {from} سے {to} تک",
@@ -585,7 +584,6 @@
 	"guest.mystay.proof.wrong": "اس کمرے میں ان تفصیلات کے ساتھ کوئی قیام نہیں ملا۔",
 	"guest.service.ask": "یہ مانگیں",
 	"guest.service.free": "مفت",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "فی کس {price}",
 	"guest.service.hours": "دستیاب: {from} سے {to} تک",
 	"guest.service.lead": "کم از کم {hours} گھنٹے پہلے مانگیں",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "وہ وقت دستیاب نہیں ہے۔ کھلنے کے اوقات، پیشگی اطلاع کی ضرورت اور اپنی تاریخیں دیکھیں۔",
 	"guest.service.error.full": "وہ دن بھرا ہوا ہے۔ کوئی اور دن چنیں۔",
 	"guest.service.error.cannot_ask": "یہ بکنگ اب خدمات نہیں مانگ سکتی۔",
-	"guest.service.error.bad_request": "تاریخ، وقت اور افراد کی تعداد دیکھیں۔"
+	"guest.service.error.bad_request": "تاریخ، وقت اور افراد کی تعداد دیکھیں۔",
+	"guest.mystay.title": "میرا قیام"
 }

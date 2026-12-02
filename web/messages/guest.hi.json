@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "कॉपी हो गया",
 	"manage.arrival.scan": "वाईफ़ाई से जुड़ने के लिए कैमरे से स्कैन करें",
 	"manage.arrival.room": "कमरा",
-	"guest.stay.title": "मेरा प्रवास",
 	"guest.mystay.room": "कमरा {room}",
 	"guest.mystay.today": "आज",
 	"guest.mystay.until": "आपका प्रवास: {from} से {to}",
@@ -585,7 +584,6 @@
 	"guest.mystay.proof.wrong": "इस कमरे में इन जानकारियों से कोई प्रवास नहीं मिला।",
 	"guest.service.ask": "यह माँगें",
 	"guest.service.free": "मुफ़्त",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "प्रति व्यक्ति {price}",
 	"guest.service.hours": "उपलब्ध: {from} से {to}",
 	"guest.service.lead": "कम से कम {hours} घंटे पहले माँगें",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "वह समय उपलब्ध नहीं है। खुलने का समय, ज़रूरी पूर्व सूचना और अपनी तारीख़ें जाँचें।",
 	"guest.service.error.full": "वह दिन भरा हुआ है। कोई और दिन चुनें।",
 	"guest.service.error.cannot_ask": "यह बुकिंग अब सेवाएँ नहीं माँग सकती।",
-	"guest.service.error.bad_request": "तारीख़, समय और लोगों की संख्या जाँचें।"
+	"guest.service.error.bad_request": "तारीख़, समय और लोगों की संख्या जाँचें।",
+	"guest.mystay.title": "मेरा प्रवास"
 }

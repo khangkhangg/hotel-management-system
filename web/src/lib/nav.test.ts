@@ -140,8 +140,8 @@ describe('tabs', () => {
 	});
 
 	test('Setup tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Arrival information', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
-		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Services', 'Room QR codes', 'Arrival information', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Room QR codes', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
 	});
@@ -259,9 +259,9 @@ describe('new booking page', () => {
 describe('messages tab', () => {
 	test('Messages is a tab beside Inbox for the roles that open Inbox, and for nobody else', () => {
 		for (const r of ['owner', 'manager', 'front_desk'] as const) {
-			expect(tabsFor(r, '/messages').map((t) => t.label)).toEqual(['Inbox', 'Messages']);
+			expect(tabsFor(r, '/messages').map((t) => t.label)).toEqual(['Inbox', 'Messages', 'Service requests']);
 			expect(allowed(r, '/messages')).toBe(true);
-			expect(tabsFor(r, '/inbox').map((t) => t.label)).toEqual(['Inbox', 'Messages']);
+			expect(tabsFor(r, '/inbox').map((t) => t.label)).toEqual(['Inbox', 'Messages', 'Service requests']);
 		}
 		for (const r of ['housekeeping', 'revenue'] as const) expect(allowed(r, '/messages')).toBe(false);
 		expect(isBuilt('/messages')).toBe(true);
@@ -281,13 +281,13 @@ describe('setup groups', () => {
 		expect(grouped('owner')).toEqual([
 			['hotel', ['Checklist', 'Hotel rules', 'Staff', 'Activity']],
 			['daily', ['Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay']],
-			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Arrival information']],
+			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Services', 'Room QR codes', 'Arrival information']],
 			['connections', ['Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']]
 		]);
 		for (const role of roles) expect(groupsFor(role, '/setup').flatMap((g) => g.tabs).length, role).toBe(tabsFor(role, '/setup').length);
 	});
 	test('a role sees only the groups that have a screen it may open', () => {
-		expect(grouped('manager').map(([id]) => id)).toEqual(['hotel', 'daily', 'connections']);
+		expect(grouped('manager').map(([id]) => id)).toEqual(['hotel', 'daily', 'website', 'connections']);
 		expect(grouped('revenue')).toEqual([['connections', ['Channels', 'Sync log', 'Chain plans']]]);
 		expect(grouped('front_desk')).toEqual([]);
 	});

@@ -15,6 +15,8 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import GuestMeals, { type Meals } from '#lib/guest/GuestMeals.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import ServiceRequest from '#lib/guest/mystay/ServiceRequest.svelte';
+	import type { Service } from '#lib/guest/mystay/mystay.ts';
 	import ArrivalCard from '#lib/guest/ArrivalCard.svelte';
 	import type { Arrival } from '#lib/guest/arrival.ts';
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
@@ -67,6 +69,7 @@
 	// A star tapped in the review email is sent by the chat panel, so that link opens it.
 	let panel = $state<'' | 'dates' | 'chat' | 'extras' | 'meals'>(page.url.searchParams.get('stars') ? 'chat' : '');
 	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
+	let services = $state<Service[]>([]);
 	let busy = $state(false);
 	let meals = $state<Meals | null>(null);
 	const loadMeals = () =>
@@ -93,8 +96,9 @@
 		document.documentElement.lang = locale;
 		document.documentElement.dir = direction(locale);
 		api
-			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras }>(`/api/public/${slug}`)
-			.then((i) => { legal = i.legal; extras = i.extras; })
+			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras; services: Service[] }>(`/api/public/${slug}`)
+			.then((i) => { legal = i.legal;
+				services = i.services ?? []; extras = i.extras; })
 			.catch(() => undefined);
 	});
 	$effect(() => {
@@ -223,7 +227,7 @@
 			{/if}
 			{#if view.cancellable}
 				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
-			{#if extras.length && !view.long}
+			{#if (extras.length || services.length) && !view.long}
 				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
 				{#if panel === 'extras'}
 					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
@@ -232,6 +236,7 @@
 								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
 							{/each}
 						</ul>
+						{#if services.length}<ServiceRequest token={token!} slug={slug!} {services} currency={view.currency} {t} onsent={() => { panel = ''; message = t('guest.service.sent'); }} />{/if}
 					</SidePanel>
 				{/if}
 			{/if}

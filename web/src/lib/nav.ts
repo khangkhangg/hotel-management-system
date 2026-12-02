@@ -94,7 +94,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 		tab('dishes', 'Dishes', '/meals/dishes', ['owner', 'manager', 'front_desk', 'kitchen']),
 		tab('buy', 'Buy', '/meals/buy', ['owner', 'manager', 'kitchen'])
 	],
-	'/inbox': [tab('inbox', 'Inbox', '/inbox', ['owner', 'manager', 'front_desk']), tab('messages', 'Messages', '/messages', ['owner', 'manager', 'front_desk'])],
+	'/inbox': [tab('inbox', 'Inbox', '/inbox', ['owner', 'manager', 'front_desk']), tab('messages', 'Messages', '/messages', ['owner', 'manager', 'front_desk']), tab('services', 'Service requests', '/inbox/services', ['owner', 'manager', 'front_desk'])],
 	'/team': [tab('now', 'Now', '/team', ['owner', 'manager', 'front_desk']), tab('schedule', 'Schedule', '/team/schedule', om), tab('time-off', 'Time off', '/team/time-off', om)],
 	'/prices': [
 		tab('rates', 'Rates', '/prices/rates', omr),
@@ -128,6 +128,8 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 		tab('site-content', 'Site content', '/setup/site-content', ['owner']),
 		tab('branding', 'Branding', '/setup/branding', ['owner']),
 		tab('kiosk', 'Self check-in', '/setup/kiosk', ['owner']),
+		tab('services', 'Services', '/setup/services', ['owner']),
+		tab('room-qr', 'Room QR codes', '/setup/room-qr', om),
 		tab('arrival', 'Arrival information', '/setup/arrival', ['owner']),
 		tab('channels', 'Channels', '/setup/channels', omr),
 		tab('sync-log', 'Sync log', '/setup/sync-log', omr),
@@ -141,7 +143,7 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 const setupGroups = {
 	hotel: ['checklist', 'rules', 'staff', 'activity'],
 	daily: ['checkout-rules', 'cash-float', 'food', 'long-stay'],
-	website: ['booking-site', 'guest-details', 'site-content', 'branding', 'kiosk', 'arrival'],
+	website: ['booking-site', 'guest-details', 'site-content', 'branding', 'kiosk', 'arrival', 'services', 'room-qr'],
 	connections: ['channels', 'sync-log', 'invoicing', 'automations', 'chain-plans']
 };
 

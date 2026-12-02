@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "Copié",
 	"manage.arrival.scan": "Scannez avec l'appareil photo pour vous connecter au wifi",
 	"manage.arrival.room": "Chambre",
-	"guest.stay.title": "Mon séjour",
 	"guest.mystay.room": "Chambre {room}",
 	"guest.mystay.today": "Aujourd'hui",
 	"guest.mystay.until": "Votre séjour : du {from} au {to}",
@@ -576,7 +575,7 @@
 	"guest.mystay.chat": "Discuter avec la réception",
 	"guest.mystay.change": "Modifier ou prolonger mon séjour",
 	"guest.mystay.policies": "Politiques et conditions",
-	"guest.mystay.services": "Services",
+	"guest.mystay.services": "Services de l'hôtel",
 	"guest.mystay.requests": "Vos demandes",
 	"guest.mystay.noRequests": "Vous n'avez encore rien demandé.",
 	"guest.mystay.proof.intro": "Pour ouvrir votre séjour, saisissez votre code de réservation et votre nom.",
@@ -585,11 +584,10 @@
 	"guest.mystay.proof.wrong": "Nous n'avons trouvé aucun séjour correspondant à ces informations dans cette chambre.",
 	"guest.service.ask": "Demander",
 	"guest.service.free": "Gratuit",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "{price} par personne",
 	"guest.service.hours": "Disponible de {from} à {to}",
 	"guest.service.lead": "À demander au moins {hours} heures à l'avance",
-	"guest.service.date": "Date",
+	"guest.service.date": "Jour souhaité",
 	"guest.service.time": "Heure",
 	"guest.service.people": "Nombre de personnes",
 	"guest.service.note": "Note (facultatif)",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "Cet horaire n'est pas disponible. Vérifiez les horaires d'ouverture, le délai nécessaire et vos dates.",
 	"guest.service.error.full": "Ce jour est complet. Choisissez un autre jour.",
 	"guest.service.error.cannot_ask": "Cette réservation ne peut plus demander de services.",
-	"guest.service.error.bad_request": "Vérifiez la date, l'heure et le nombre de personnes."
+	"guest.service.error.bad_request": "Vérifiez la date, l'heure et le nombre de personnes.",
+	"guest.mystay.title": "Mon séjour"
 }

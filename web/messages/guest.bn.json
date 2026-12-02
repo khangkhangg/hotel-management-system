@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "কপি হয়েছে",
 	"manage.arrival.scan": "ওয়াইফাইয়ে যুক্ত হতে ক্যামেরায় স্ক্যান করুন",
 	"manage.arrival.room": "কক্ষ",
-	"guest.stay.title": "আমার থাকা",
 	"guest.mystay.room": "রুম {room}",
 	"guest.mystay.today": "আজ",
 	"guest.mystay.until": "আপনার থাকা: {from} থেকে {to}",
@@ -585,7 +584,6 @@
 	"guest.mystay.proof.wrong": "এই রুমে এই তথ্যের কোনো থাকা খুঁজে পাইনি।",
 	"guest.service.ask": "এটি চান",
 	"guest.service.free": "বিনামূল্যে",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "জনপ্রতি {price}",
 	"guest.service.hours": "পাওয়া যাবে {from} থেকে {to}",
 	"guest.service.lead": "কমপক্ষে {hours} ঘণ্টা আগে চান",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "ওই সময় পাওয়া যাবে না। খোলার সময়, আগে জানানোর সময় এবং আপনার তারিখ দেখুন।",
 	"guest.service.error.full": "ওই দিন পূর্ণ। অন্য দিন বেছে নিন।",
 	"guest.service.error.cannot_ask": "এই বুকিং আর সেবা চাইতে পারবে না।",
-	"guest.service.error.bad_request": "তারিখ, সময় ও মানুষের সংখ্যা দেখে নিন।"
+	"guest.service.error.bad_request": "তারিখ, সময় ও মানুষের সংখ্যা দেখে নিন।",
+	"guest.mystay.title": "আমার থাকা"
 }

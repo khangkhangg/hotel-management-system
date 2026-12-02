@@ -566,7 +566,6 @@
 	"manage.arrival.copied": "Copied",
 	"manage.arrival.scan": "Scan with your camera to join the wifi",
 	"manage.arrival.room": "Room",
-	"guest.stay.title": "My stay",
 	"guest.mystay.room": "Room {room}",
 	"guest.mystay.today": "Today",
 	"guest.mystay.until": "Your stay: {from} to {to}",
@@ -585,7 +584,6 @@
 	"guest.mystay.proof.wrong": "We could not find a stay with those details in this room.",
 	"guest.service.ask": "Ask for this",
 	"guest.service.free": "Free",
-	"guest.service.price.each": "{price}",
 	"guest.service.price.person": "{price} per person",
 	"guest.service.hours": "Available {from} to {to}",
 	"guest.service.lead": "Ask at least {hours} hours ahead",
@@ -606,5 +604,6 @@
 	"guest.service.error.bad_slot": "That time is not available. Check the opening hours, the notice needed and your dates.",
 	"guest.service.error.full": "That day is full. Choose another day.",
 	"guest.service.error.cannot_ask": "This booking can no longer ask for services.",
-	"guest.service.error.bad_request": "Check the date, the time and the number of people."
+	"guest.service.error.bad_request": "Check the date, the time and the number of people.",
+	"guest.mystay.title": "My stay"
 }
