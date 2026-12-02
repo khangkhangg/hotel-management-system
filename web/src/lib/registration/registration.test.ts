@@ -9,6 +9,13 @@ describe('stay registration', () => {
 		expect(missingField({ ...full, nationality: '  ' })).toBe('nationality');
 	});
 
+	it('a Vietnamese ID card needs no entry date, a passport still does', () => {
+		const vn = { ...genericForm, country: 'VN', required: [...genericForm.required, 'entryDate', 'portOfEntry'] };
+		const card = { ...emptyRegistration('Anna Meyer'), dateOfBirth: '1990-04-02', sex: 'female', nationality: 'DE', documentNumber: 'C1', documentType: 'id_card' } as const;
+		expect(missingField(card, vn)).toBe('');
+		expect(missingField({ ...card, documentType: 'passport' }, vn)).toBe('entryDate');
+	});
+
 	it('sends only the fields the server knows, so the room and status it returned are not sent back', () => {
 		const body = registrationBody({ ...emptyRegistration('Anna'), room: '101', status: 'verified' } as never);
 		expect(Object.keys(body)).toEqual(Object.keys(emptyRegistration()));

@@ -30,7 +30,6 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
-	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/payments"
 	"hotelpms/api/internal/promo"
@@ -295,7 +294,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		ctx := r.Context()
 		var zone string
-		if err := tx.QueryRow(ctx, `select name, currency, default_locale, address, time_zone from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address, &zone); err != nil {
+		if err := tx.QueryRow(ctx, `select coalesce(nullif(display_name, ''), name), currency, default_locale, address, time_zone from property where id = $1`, prop).Scan(&out.Name, &out.Currency, &out.DefaultLocale, &out.Address, &zone); err != nil {
 			return err
 		}
 		loc, err := time.LoadLocation(zone)
@@ -809,7 +808,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		if out.Monthly != nil {
 			h.mailLongStay(in.Guest.Email, out, link)
 		} else {
-			h.mailGuest(in.Guest.Email, out, out.BankDetails)
+			h.mailGuest(org, in.Guest.Email, out, out.BankDetails)
 		}
 	}
 	httpx.JSON(w, http.StatusCreated, out)
@@ -835,22 +834,6 @@ func sane(in bookIn) bool {
 		}
 	}
 	return true
-}
-
-// mailGuest sends the confirmation after the booking is saved. A failed send never undoes a booking.
-func (h *handler) mailGuest(to string, m madeOut, bank string) {
-	text := fmt.Sprintf("Your booking code is %s.\nStatus: %s.\nTotal: %d %s (minor units).\n", m.Code, m.Status, m.Total, m.Currency)
-	if bank != "" {
-		text += "Send the transfer to:\n" + bank + "\n"
-	}
-	if !m.HoldUntil.IsZero() {
-		text += "We hold your room until " + m.HoldUntil.UTC().Format("2006-01-02 15:04 MST") + ".\n"
-	}
-	if h.Mail != nil {
-		h.Spawn(func() {
-			_ = h.Mail.Send(context.Background(), mail.Message{To: to, Subject: "Your booking " + m.Code, Text: text})
-		})
-	}
 }
 
 // webhook records a payment the provider reports. The signature is the only proof, so nothing is read before it is checked.
@@ -945,7 +928,7 @@ func (h *handler) webhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if confirmed != nil && guestEmail != "" {
-		h.mailGuest(guestEmail, *confirmed, "")
+		h.mailGuest(org, guestEmail, *confirmed, "")
 	}
 	h.ack(w)
 }
@@ -1116,6 +1099,9 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 		case <-t.C:
 			_, _ = ExpireHolds(ctx, pool, time.Now())
 			_, _ = ReleaseGroupHolds(ctx, pool, time.Now())
+			if err := DropVisits(ctx, pool, time.Now()); err != nil {
+				log.Printf("drop kiosk visits: %v", err)
+			}
 			if err := DropPhotos(ctx, pool, time.Now()); err != nil {
 				log.Printf("drop ID photos: %v", err)
 			}

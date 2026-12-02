@@ -1,9 +1,17 @@
 package guestbooking
 
 import (
+	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"hotelpms/api/internal/access"
+	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/notify"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -17,7 +25,6 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
-	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/ratelimit"
@@ -79,6 +86,10 @@ func (h *handler) mountKioskGuest(mux *http.ServeMux) {
 	mux.HandleFunc("/api/public/{slug}/kiosk/find", post(h.withDevice(h.kioskFind)))
 	mux.HandleFunc("/api/public/{slug}/kiosk/visit", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: h.withVisit(h.kioskVisit)}))
 	mux.HandleFunc("/api/public/{slug}/kiosk/end", post(h.withDevice(h.kioskEnd)))
+	mux.HandleFunc("/api/public/{slug}/kiosk/people", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: h.withVisit(h.kioskPeople)}))
+	mux.HandleFunc("/api/public/{slug}/kiosk/sign", post(h.withVisit(h.kioskSign)))
+	mux.HandleFunc("/api/public/{slug}/kiosk/finish", post(h.withVisit(h.kioskFinish)))
+	mux.HandleFunc("/api/public/{slug}/kiosk/help", post(h.withDevice(h.kioskHelp)))
 }
 
 // sess is the guest session a request holds: the visit, and the one booking it may touch.
@@ -175,16 +186,18 @@ func (h *handler) visitOf(r *http.Request, tx pgx.Tx, t tablet, res uuid.UUID) (
 	if err := tx.QueryRow(ctx, `select exists (select 1 from stay_signature where reservation_id = $1)`, res).Scan(&b.Signed); err != nil {
 		return visit{}, err
 	}
-	if bal, cur, err := folio.Balance(ctx, tx, t.org, t.prop, res, now); err != nil {
+	// the same figures the guest sees on the manage page: what the stay costs less what was paid
+	var total, paid int64
+	if err := tx.QueryRow(ctx, `select coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1), 0),
+		coalesce((select sum(amount) from payment where purpose = 'stay' and folio_id in (select id from folio where reservation_id = $1)), 0)
+		- coalesce((select sum(f.amount) from refund f join payment py on py.id = f.payment_id join folio fo on fo.id = py.folio_id where fo.reservation_id = $1 and f.status = 'done'), 0)`, res).Scan(&total, &paid); err != nil {
 		return visit{}, err
-	} else if bal < 0 {
-		if cur == "" {
-			cur = currency
-		}
+	}
+	if total > paid {
 		b.Due = &struct {
 			Amount   int64  `json:"amount"`
 			Currency string `json:"currency"`
-		}{-bal, cur}
+		}{total - paid, currency}
 	}
 	return visit{State: "ok", visitBody: b}, nil
 }
@@ -261,4 +274,219 @@ func (h *handler) kioskEnd(w http.ResponseWriter, r *http.Request, t tablet) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+var (
+	errNotOK         = errors.New("guestbooking: the booking is not open to the tablet")
+	errGuestsMissing = errors.New("guestbooking: not every adult is registered")
+	errUnsigned      = errors.New("guestbooking: not signed")
+)
+
+// kioskTx runs f on a visit whose booking the tablet may still take, and answers the errors the same way
+// for people, sign and finish.
+func (h *handler) kioskTx(w http.ResponseWriter, r *http.Request, t tablet, f func(tx pgx.Tx) error) bool {
+	err := db.WithOrg(r.Context(), h.Pool, t.org, f)
+	var miss errMissing
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, errNotOK):
+		httpx.Error(w, http.StatusConflict, "state", "This booking cannot be checked in on the tablet. Ask the desk.")
+	case errors.Is(err, errGuestsMissing):
+		httpx.Error(w, http.StatusConflict, "guests_missing", "Every adult must be registered first.")
+	case errors.Is(err, errUnsigned), errors.As(err, &miss):
+		httpx.Error(w, http.StatusBadRequest, "missing_field", "Fill in the fields marked required.")
+	case errors.Is(err, errVerified):
+		httpx.Error(w, http.StatusConflict, "already_verified", "The desk has already checked this registration. Tell the front desk if something changed.")
+	case errors.Is(err, errTooMany):
+		httpx.Error(w, http.StatusConflict, "too_many", "This booking has the most people it can add. Tell the front desk.")
+	case errors.Is(err, errDuplicate):
+		httpx.Error(w, http.StatusConflict, "duplicate", "Another person on this booking has this document number.")
+	default:
+		httpx.InternalError(w, err)
+	}
+	return false
+}
+
+// open checks that the stay is still ok for the tablet.
+func (h *handler) open(r *http.Request, tx pgx.Tx, t tablet, s sess) (visit, error) {
+	v, err := h.visitOf(r, tx, t, s.res)
+	if err == nil && v.State != "ok" {
+		err = errNotOK
+	}
+	return v, err
+}
+
+func (h *handler) kioskPeople(w http.ResponseWriter, r *http.Request, t tablet, s sess) {
+	in, photo, kind, ok := readRegistration(w, r)
+	if !ok {
+		return
+	}
+	if in.ID != "" {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "The request could not be read.")
+		return
+	}
+	var out visit
+	if !h.kioskTx(w, r, t, func(tx pgx.Tx) error {
+		if _, err := h.open(r, tx, t, s); err != nil {
+			return err
+		}
+		if err := save(r.Context(), tx, t.org, t.prop, s.res, in, photo, kind, "received", nil, h.Clock()); err != nil {
+			return err
+		}
+		if err := audit.RecordSystem(r.Context(), tx, t.org, "kiosk", audit.Entry{Action: "registration.received", TargetType: "reservation", TargetID: s.res, TargetLabel: "tablet"}); err != nil {
+			return err
+		}
+		var err error
+		out, err = h.visitOf(r, tx, t, s.res)
+		return err
+	}) {
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// everyAdult is nil when at least as many people are registered as there are adults.
+func everyAdult(r *http.Request, tx pgx.Tx, res uuid.UUID) error {
+	var short bool
+	if err := tx.QueryRow(r.Context(), `select (select count(*) from stay_registration where reservation_id = $1) < coalesce((select sum(adults) from reservation_room where reservation_id = $1 and active), 0)`, res).Scan(&short); err != nil {
+		return err
+	}
+	if short {
+		return errGuestsMissing
+	}
+	return nil
+}
+
+func (h *handler) kioskSign(w http.ResponseWriter, r *http.Request, t tablet, s sess) {
+	var in struct{ Signature, Locale string }
+	if json.NewDecoder(io.LimitReader(r.Body, 512<<10)).Decode(&in) != nil {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "The signature could not be read.")
+		return
+	}
+	head, body, found := strings.Cut(in.Signature, ";base64,")
+	img, err := base64.StdEncoding.DecodeString(body)
+	if !found || head != "data:image/png" || err != nil || len(img) == 0 || len(img) > 200<<10 || !bytes.HasPrefix(img, []byte(photoTypes["image/png"])) {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "The signature could not be read. Sign again.")
+		return
+	}
+	if in.Locale == "" || len(in.Locale) > 20 {
+		in.Locale = "en"
+	}
+	if !h.kioskTx(w, r, t, func(tx pgx.Tx) error {
+		if _, err := h.open(r, tx, t, s); err != nil {
+			return err
+		}
+		if err := everyAdult(r, tx, s.res); err != nil {
+			return err
+		}
+		k, err := readKiosk(tx, r, t.prop)
+		if err != nil {
+			return err
+		}
+		// the rules text as the guest saw it, because the hotel may change it later
+		_, err = tx.Exec(r.Context(), `insert into stay_signature (reservation_id, organization_id, property_id, signature, rules, locale, signed_at) values ($1, $2, $3, $4, $5, $6, $7)
+			on conflict (reservation_id) do update set signature = excluded.signature, rules = excluded.rules, locale = excluded.locale, signed_at = excluded.signed_at`,
+			s.res, t.org, t.prop, img, k.Rules, in.Locale, h.Clock())
+		return err
+	}) {
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *handler) kioskFinish(w http.ResponseWriter, r *http.Request, t tablet, s sess) {
+	var in struct{ Paper bool }
+	if !readJSON(w, r, &in) {
+		return
+	}
+	var out struct {
+		FirstName    string  `json:"firstName"`
+		Room         *string `json:"room"`
+		KeyText      string  `json:"keyText"`
+		WifiName     string  `json:"wifiName"`
+		WifiPassword string  `json:"wifiPassword"`
+		Breakfast    string  `json:"breakfast"`
+	}
+	if !h.kioskTx(w, r, t, func(tx pgx.Tx) error {
+		v, err := h.open(r, tx, t, s)
+		if err != nil {
+			return err
+		}
+		if err := everyAdult(r, tx, s.res); err != nil {
+			return err
+		}
+		if !in.Paper && !v.Signed {
+			return errUnsigned
+		}
+		k, err := readKiosk(tx, r, t.prop)
+		if err != nil {
+			return err
+		}
+		out.FirstName, out.KeyText, out.WifiName, out.WifiPassword, out.Breakfast = v.FirstName, k.KeyText, k.WifiName, k.WifiPassword, k.Breakfast
+		// the room number is shown only when every room is assigned and clean
+		var code string
+		if err := tx.QueryRow(r.Context(), `select r.code, (select case when count(*) > 0 and bool_and(rm.id is not null and rm.status = 'clean') then string_agg(rm.number, ', ' order by rm.number) end
+			from reservation_room rr left join room rm on rm.id = rr.room_id and rm.organization_id = rr.organization_id where rr.reservation_id = r.id and rr.active)
+			from reservation r where r.id = $1`, s.res).Scan(&code, &out.Room); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(r.Context(), `update kiosk_visit set state = 'waiting' where id = $1`, s.visit); err != nil {
+			return err
+		}
+		if err := audit.RecordSystem(r.Context(), tx, t.org, "kiosk", audit.Entry{Action: "kiosk.finished", TargetType: "reservation", TargetID: s.res, TargetLabel: code, After: map[string]any{"paper": in.Paper}}); err != nil {
+			return err
+		}
+		return notify.Send(r.Context(), tx, notify.Input{OrgID: t.org, PropertyID: t.prop, ToRole: access.FrontDesk, Level: notify.ActionNeeded, Key: "kiosk-visit:" + s.visit.String(),
+			Title: "A guest finished self check-in on the tablet", Body: "Booking " + code + ". Check the passport and finish the check-in.", ActionURL: "/today", Now: h.Clock()})
+	}) {
+		return
+	}
+	httpx.JSON(w, http.StatusOK, out)
+}
+
+// kioskHelp tells the desk that a guest at this tablet needs a person. It needs no session, so it works
+// on every screen. The desk is told at most 3 times in 10 minutes per tablet.
+func (h *handler) kioskHelp(w http.ResponseWriter, r *http.Request, t tablet) {
+	now := h.Clock()
+	tell := ratelimit.Allow(r.Context(), h.Pool, "kiosk-help:"+t.device.String(), now, 3, 10*time.Minute)
+	err := db.WithOrg(r.Context(), h.Pool, t.org, func(tx pgx.Tx) error {
+		var id uuid.UUID
+		err := tx.QueryRow(r.Context(), `update kiosk_visit set state = 'help' where id = (select id from kiosk_visit where device_id = $1 and state <> 'closed' and expires_at > $2 order by created_at desc limit 1) returning id`, t.device, now).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			id = ids.New()
+			_, err = tx.Exec(r.Context(), `insert into kiosk_visit (id, organization_id, property_id, device_id, token_hash, state, expires_at, created_at) values ($1, $2, $3, $4, $5, 'help', $6, $6)`,
+				id, t.org, t.prop, t.device, hashOf(id.String()), now.Add(sessionLife))
+		}
+		if err != nil || !tell {
+			return err
+		}
+		return notify.Send(r.Context(), tx, notify.Input{OrgID: t.org, PropertyID: t.prop, ToRole: access.FrontDesk, Level: notify.ActionNeeded, Key: "kiosk-help:" + t.device.String(),
+			Title: "A guest needs help at the check-in tablet", ActionURL: "/today", Now: now})
+	})
+	if err != nil {
+		httpx.InternalError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// DropVisits deletes the tablet visits that are a day old.
+func DropVisits(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	rows, err := pool.Query(ctx, `select distinct organization_id from all_properties()`)
+	if err != nil {
+		return err
+	}
+	orgs, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	var failed []error
+	for _, org := range orgs {
+		failed = append(failed, db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `delete from kiosk_visit where created_at < $1`, now.Add(-24*time.Hour))
+			return err
+		}))
+	}
+	return errors.Join(failed...)
 }

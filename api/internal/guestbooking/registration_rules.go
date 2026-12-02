@@ -78,6 +78,10 @@ func missingField(ctx context.Context, tx pgx.Tx, prop any, in registration) (st
 	}
 	values := map[string]string{"entryDate": in.EntryDate, "portOfEntry": in.PortOfEntry, "visaType": in.VisaType, "visaExpiry": in.VisaExpiry, "purposeOfStay": in.PurposeOfStay}
 	for _, k := range f.Required {
+		// shortcut: only Vietnam has this exception, add a per-country table when a second country needs one
+		if f.Country == "VN" && in.DocumentType == "id_card" && (k == "entryDate" || k == "portOfEntry") {
+			continue
+		}
 		if v, ok := values[k]; ok && strings.TrimSpace(v) == "" {
 			return k, nil
 		}

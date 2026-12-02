@@ -42,7 +42,9 @@ export const genericForm: RegistrationForm = {
 
 /** The first needed field that is empty, or a document the country does not take. An empty string when the record can be sent. */
 export const missingField = (r: Registration, form: RegistrationForm = genericForm): string =>
-	form.required.find((k) => !String(r[k as keyof Registration] ?? '').trim()) ?? (form.documents.includes(r.documentType) ? '' : 'documentType');
+	// shortcut: only Vietnam has this exception, add a per-country table when a second country needs one
+	form.required.find((k) => !(form.country === 'VN' && r.documentType === 'id_card' && (k === 'entryDate' || k === 'portOfEntry')) && !String(r[k as keyof Registration] ?? '').trim()) ??
+	(form.documents.includes(r.documentType) ? '' : 'documentType');
 
 export const maxPhotoBytes = 2 << 20;
 

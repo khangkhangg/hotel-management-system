@@ -173,3 +173,23 @@ func TestTheCalendarFlagsAForeignGuestWhoHasNotRegistered(t *testing.T) {
 		t.Fatal("a Vietnam hotel still flags a foreign guest")
 	}
 }
+
+func TestAVietnameseIdCardNeedsNoEntryDate(t *testing.T) {
+	h := newHotel(t, 1)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	setCountry(t, h, "VN")
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	url := "/api/reservations/" + stayID(t, h, m.Code) + "/registration"
+	card := strings.NewReplacer(`"documentType":"passport"`, `"documentType":"id_card"`, `"entryDate":"2026-12-09","portOfEntry":"Noi Bai",`, "").Replace(reg(""))
+	desk.Do("PUT", url, h.prop, card).Want(t, 200)
+}
+
+func TestAPassportInVietnamStillNeedsIt(t *testing.T) {
+	h := newHotel(t, 1)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	setCountry(t, h, "VN")
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	url := "/api/reservations/" + stayID(t, h, m.Code) + "/registration"
+	passport := strings.Replace(reg(""), `"entryDate":"2026-12-09","portOfEntry":"Noi Bai",`, "", 1)
+	desk.Do("PUT", url, h.prop, passport).Want(t, 400, "missing_field")
+}
