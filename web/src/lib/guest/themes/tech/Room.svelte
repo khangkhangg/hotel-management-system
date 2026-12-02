@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import RateList from '../../parts/RateList.svelte';
+	import RoomFacts from '../../parts/RoomFacts.svelte';
+	import RoomPhotos from '../../parts/RoomPhotos.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import type { RoomCard } from '../../cards.ts';
 	import { photoSet, photoSrc } from '../../photos.ts';
@@ -11,14 +13,6 @@
 	const texts = $derived(card.type.descriptions ?? {});
 	const language = $derived([b.locale, b.info.defaultLocale, 'en', ...Object.keys(texts)].find((l) => texts[l]));
 	const price = $derived(card.from === null ? '' : b.money(card.from));
-	const facts = $derived(
-		[
-			['guest.sizeLabel', card.type.sizeM2 > 0 ? b.t('guest.size', { count: card.type.sizeM2 }) : ''],
-			['guest.bed', card.type.beds],
-			['guest.guests', b.t('guest.upTo', { count: card.type.maxGuests })],
-			['guest.inRoom', card.type.amenities.join(', ')]
-		].filter(([, value]) => value)
-	);
 </script>
 
 {#snippet about()}
@@ -26,15 +20,13 @@
 		<p class="lead">{texts[language]}</p>
 		{#if card.type.autoDescriptions?.includes(language)}<p class="quiet">{b.t('guest.machine')}</p>{/if}
 	{/if}
-	<dl>
-		{#each facts as [key, value] (key)}<div><dt>{b.t(key)}</dt><dd>{value}</dd></div>{/each}
-	</dl>
+	<RoomFacts {b} type={card.type} />
 {/snippet}
 
 <li data-part="room" data-shown={shown ? '' : undefined}>
 	<div class="stage" class:bare={!photos.length}>
 		{#if photos[0]}
-			<img src={photoSrc(b.slug, photos[0].id, 800)} srcset={photoSet(b.slug, photos[0].id)} sizes="(min-width: 1024px) 712px, 100vw" alt={photos[0].caption} loading="lazy" />
+			<div class="gallery"><RoomPhotos {b} {photos} /></div>
 		{/if}
 		<div class="caption">
 			<div>
@@ -78,9 +70,7 @@
 		min-inline-size: 0;
 	}
 	h3,
-	p,
-	dl,
-	dd {
+	p {
 		margin: 0;
 	}
 	.stage {
@@ -96,12 +86,10 @@
 		aspect-ratio: auto;
 		min-block-size: 160px;
 	}
-	.stage img {
+	.gallery {
 		position: absolute;
 		inset: 0;
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
+		--room-photo-ratio: 3 / 4;
 	}
 	.caption {
 		position: relative;
@@ -159,24 +147,6 @@
 	.quiet {
 		color: var(--color-text-muted);
 		font: var(--font-label);
-	}
-	dl {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 14px 20px;
-	}
-	dl div {
-		padding-block-start: 10px;
-		border-block-start: 1px solid var(--palette-border);
-		overflow-wrap: anywhere;
-	}
-	dt {
-		color: var(--color-text-muted);
-		font: var(--font-label);
-	}
-	dd {
-		margin-block-start: 2px;
-		font: var(--font-body-strong);
 	}
 	.more {
 		min-block-size: 56px;

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import RateList from '../../parts/RateList.svelte';
+	import RoomFacts from '../../parts/RoomFacts.svelte';
+	import RoomPhotos from '../../parts/RoomPhotos.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import type { RoomCard } from '../../cards.ts';
 	import { photoSet, photoSrc } from '../../photos.ts';
@@ -27,7 +29,7 @@
 <li class="room" class:bare={!photos.length} data-part="room">
 	<div>
 		{#if photos[0]}
-			<img class="photo" src={photoSrc(b.slug, photos[0].id, 800)} srcset={photoSet(b.slug, photos[0].id)} sizes="(min-width: 1024px) 520px, 100vw" alt={photos[0].caption} loading="lazy" />
+			<RoomPhotos {b} photos={card.type.photos ?? []} />
 		{/if}
 		<div class="words">
 			<div class="name">
@@ -38,9 +40,7 @@
 				<p class="muted">{texts[language]}</p>
 				{#if card.type.autoDescriptions?.includes(language)}<p class="muted">{b.t('guest.machine')}</p>{/if}
 			{/if}
-			<ul class="facts">
-				{#each [size, card.type.beds, guests, ...card.type.amenities].filter(Boolean) as fact, i (i)}<li>{fact}</li>{/each}
-			</ul>
+			<RoomFacts {b} type={card.type} />
 			<button type="button" class="more" data-part="room-open" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</button>
 		</div>
 	</div>
@@ -100,15 +100,6 @@
 	p {
 		margin-block-start: 8px;
 		overflow-wrap: anywhere;
-	}
-	.facts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 20px;
-		margin: 12px 0 0;
-		padding: 0;
-		list-style: none;
-		font: var(--font-label);
 	}
 	.more {
 		min-block-size: var(--control-height);

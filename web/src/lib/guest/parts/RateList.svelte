@@ -4,6 +4,7 @@
 	import { cancellationTerms } from '../cancellation.ts';
 	import type { RoomCard } from '../cards.ts';
 	import { allergenLine, mealWhen } from '../offers.ts';
+	import { plainDates } from '../monthly.ts';
 	import { vatLine } from '../stay.ts';
 	import type { RatePlan } from '../types.ts';
 
@@ -20,6 +21,14 @@
 				<div class="what">
 					<h3>{plan.name}</h3>
 					<p class="muted" data-rule>{m ? b.t(`monthly.cancel.${m.lateCancelCost}`, { count: m.freeCancelDays }) : rule(plan)}</p>
+					{#if !m && q.lines.length > 1}
+						<details class="nights">
+							<summary>{b.t('guest.priceDetails')}</summary>
+							<ul class="plain" data-part="breakdown">
+								{#each q.lines as l, i (i)}<li><span>{plainDates(l.description, b.locale)}</span> <bdi>{b.money(l.amount)}</bdi></li>{/each}
+							</ul>
+						</details>
+					{/if}
 				</div>
 				<div class="buy">
 					{#if m}
@@ -82,6 +91,12 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: var(--space-4);
+	}
+	.nights li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		font-size: var(--font-size-sm);
 	}
 	.what {
 		flex: 1 1 var(--field-min);

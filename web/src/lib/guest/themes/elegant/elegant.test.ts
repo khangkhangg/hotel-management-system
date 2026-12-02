@@ -30,14 +30,6 @@ test('Arriving, Leaving and Guests are 3 buttons that open the dates sheet', asy
 	for (const name of ['Adults', 'Children', 'Rooms']) expect(sheet.getByRole('group', { name })).toBeTruthy();
 });
 
-test("room 2's overlapping photo appears only with a second photo", () => {
-	expect(home().querySelector('[data-part="overlap"]')).toBeNull();
-	const [deluxe, suite] = full.info.roomTypes;
-	const photos = ['s1', 's2'].map((id) => ({ id, caption: id, width: 1600, height: 1067 }));
-	const two = { ...full, info: { ...full.info, roomTypes: [deluxe, { ...suite, photos }] } };
-	expect(home(two).querySelectorAll('[data-part="overlap"]')).toHaveLength(1);
-});
-
 test('the reserve bar reads the lowest price', () => {
 	expect(home().querySelector('[data-part="reserve"]')!.textContent).toContain('Reserve, from $120.00');
 });

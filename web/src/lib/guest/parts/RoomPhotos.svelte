@@ -31,7 +31,8 @@
 	img {
 		display: block;
 		inline-size: 100%;
-		aspect-ratio: 16 / 9;
+		aspect-ratio: var(--room-photo-ratio, 16 / 9);
+		max-block-size: 70dvh;
 		object-fit: cover;
 	}
 </style>

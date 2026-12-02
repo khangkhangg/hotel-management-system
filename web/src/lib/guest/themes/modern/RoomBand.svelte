@@ -4,6 +4,8 @@
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import type { RoomCard } from '#lib/guest/cards.ts';
 	import RateList from '#lib/guest/parts/RateList.svelte';
+	import RoomFacts from '#lib/guest/parts/RoomFacts.svelte';
+	import RoomPhotos from '#lib/guest/parts/RoomPhotos.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
 
 	let { b, card, flip }: { b: Booking; card: RoomCard; flip: boolean } = $props();
@@ -41,8 +43,7 @@
 <li class="band" class:flip data-part="room" data-side={flip ? 'end' : 'start'}>
 	<div class="photo">
 		{#if photos.length}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div class="swipe" role="group" aria-label={`${b.t('guest.photos')}: ${room.name}`} tabindex={photos.length > 1 ? 0 : undefined}>{@render pictures(photos)}</div>
+			<div class="swipe"><RoomPhotos {b} {photos} /></div>
 		{:else}
 			<p class="noPhoto" aria-hidden="true">{room.name}</p>
 		{/if}
@@ -53,7 +54,7 @@
 			{#if card.left}<strong>{b.t('guest.left', { count: card.left })}</strong>{/if}
 		</div>
 		{@render words()}
-		<p class="facts">{[size, room.beds, upTo, ...room.amenities].filter(Boolean).join(', ')}</p>
+		<RoomFacts {b} type={room} />
 		{@render total()}
 		<RateList {b} {card} />
 		<div class="more"><Button variant="quiet" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</Button></div>
@@ -95,9 +96,6 @@
 	.flip {
 		background: var(--modern-apricot);
 	}
-	.flip .facts {
-		color: var(--color-text);
-	}
 	.photo {
 		position: relative;
 		aspect-ratio: 4 / 5;
@@ -107,16 +105,7 @@
 	.swipe {
 		position: absolute;
 		inset: 0;
-		display: flex;
-		overflow-x: auto;
-		scroll-snap-type: x mandatory;
-	}
-	.swipe img {
-		flex: none;
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-		scroll-snap-align: start;
+		--room-photo-ratio: 4 / 5;
 	}
 	.noPhoto {
 		position: absolute;
@@ -148,7 +137,6 @@
 	.title strong {
 		white-space: nowrap;
 	}
-	.facts,
 	.small {
 		font-size: 14px;
 		line-height: 20px;
@@ -222,9 +210,6 @@
 		}
 		.flip .photo {
 			order: 1;
-		}
-		.swipe img + img {
-			display: none;
 		}
 		.noPhoto {
 			font-size: 80px;
