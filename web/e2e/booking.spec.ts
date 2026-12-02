@@ -30,7 +30,7 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 
 	const p = panel(page);
 	await expect(p.getByRole('heading', { name: /Walk In Guest/ })).toBeVisible();
-	await p.getByLabel('Room', { exact: true }).selectOption({ label: '104 (clean)' });
+	await p.getByLabel('Room', { exact: true }).selectOption({ label: '104 (Clean)' });
 	await p.getByRole('button', { name: 'Assign room' }).click();
 	await expect(p.getByText('Room 104')).toBeVisible();
 	// The guest settles at check-out, so check in without taking the balance.
