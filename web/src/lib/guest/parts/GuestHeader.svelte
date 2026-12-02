@@ -58,6 +58,11 @@
 	}
 	select {
 		min-block-size: var(--control-height);
+		padding-inline: var(--space-3);
+		border: var(--border-width) solid var(--color-border-input);
+		border-radius: var(--radius-control);
+		background: var(--color-surface);
+		color: var(--color-text);
 		font: var(--font-input);
 	}
 </style>

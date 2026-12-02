@@ -7,8 +7,8 @@ import en from '../messages/guest.en.json' with { type: 'json' };
 import hi from '../messages/guest.hi.json' with { type: 'json' };
 
 const words = { en, ar, hi } as unknown as Record<string, Record<string, string>>;
-// Font bytes on the rooms screen, per language, in KB.
-const fontKB: Record<string, number> = { en: 100, ru: 160, ar: 160, hi: 190, bn: 190, ur: 170, 'zh-Hans': 0 };
+// Font bytes on the rooms screen, per language, in KB. The dong sign in the prices pulls in each face's latin-ext file (about 20 KB a face).
+const fontKB: Record<string, number> = { en: 140, ru: 160, ar: 190, hi: 260, bn: 190, ur: 170, 'zh-Hans': 0 };
 
 const clearLimits = async (page: Page) => expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
 
@@ -109,7 +109,9 @@ async function pickDates(page: Page, days: string[]): Promise<void> {
 		while (!(await cell.count())) await page.getByRole('button', { name: en['guest.month.next'] }).first().click();
 		await cell.click();
 	}
-	await page.getByRole('button', { name: new RegExp(`^(${en['guest.search']}|${en['guest.seeRooms']}|${en['guest.search.short']})$`) }).first().click();
+	// A sheet covers the page, and the page has a search button of its own behind it.
+	const sheet = page.getByRole('dialog');
+	await ((await sheet.count()) ? sheet : page).getByRole('button', { name: new RegExp(`^(${en['guest.search']}|${en['guest.seeRooms']}|${en['guest.search.short']})$`) }).first().click();
 }
 
 /** Books Deluxe by bank transfer in the theme, then puts classic back. */
