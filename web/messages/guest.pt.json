@@ -605,5 +605,7 @@
 	"guest.service.error.full": "Esse dia está lotado. Escolha outro dia.",
 	"guest.service.error.cannot_ask": "Esta reserva não pode mais pedir serviços.",
 	"guest.service.error.bad_request": "Confira a data, a hora e o número de pessoas.",
-	"guest.mystay.title": "Minha estadia"
+	"guest.mystay.title": "Minha estadia",
+	"guest.error.policy_changed": "As políticas do hotel mudaram. Recarregue a página, leia-as de novo e marque a caixa para confirmar.",
+	"guest.error.policy_ack_needed": "Marque a caixa para indicar que leu as políticas do hotel."
 }

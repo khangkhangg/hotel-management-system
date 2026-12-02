@@ -605,5 +605,7 @@
 	"guest.service.error.full": "Ngày đó đã kín. Hãy chọn ngày khác.",
 	"guest.service.error.cannot_ask": "Đặt phòng này không thể yêu cầu dịch vụ nữa.",
 	"guest.service.error.bad_request": "Hãy kiểm tra ngày, giờ và số người.",
-	"guest.mystay.title": "Kỳ lưu trú của tôi"
+	"guest.mystay.title": "Kỳ lưu trú của tôi",
+	"guest.error.policy_changed": "Chính sách của khách sạn đã thay đổi. Hãy tải lại trang, đọc lại và đánh dấu để xác nhận.",
+	"guest.error.policy_ack_needed": "Hãy đánh dấu rằng bạn đã đọc chính sách của khách sạn."
 }

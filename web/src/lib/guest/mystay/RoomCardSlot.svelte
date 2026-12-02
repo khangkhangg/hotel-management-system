@@ -1,7 +1,11 @@
 <script lang="ts">
-	// Reserved place on the stay page for the "Your room" card (wifi and door help). Another helper fills it in later with `token` and `t`: it shows nothing for now.
-	type Props = { token: string; t: (key: string, params?: Record<string, string | number>) => string };
-	const props: Props = $props();
+	// The "Your room" card (door code, wifi and its QR) on the stay page. The server sends `arrival` only once the
+	// identity is checked, the arrival day has come and the hotel's release rule is met, so null shows nothing.
+	import ArrivalCard from '#lib/guest/ArrivalCard.svelte';
+	import type { Arrival } from '#lib/guest/arrival.ts';
+
+	type Props = { arrival: Arrival | null; t: (key: string, params?: Record<string, string | number>) => string };
+	let { arrival, t }: Props = $props();
 </script>
 
-<div data-room-card-slot hidden data-has-token={props.token ? 'yes' : 'no'}></div>
+{#if arrival}<ArrivalCard {arrival} {t} />{/if}

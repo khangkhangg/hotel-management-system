@@ -69,6 +69,7 @@ func newHotelFor(t *testing.T, nRooms int, cardIsOurs bool) *hotel {
 	for _, k := range []string{"hotel", "bank_transfer", "card"} {
 		h.owner.Do("PUT", "/api/payment-types/"+k, h.prop, `{"enabled":true,"holdHours":24,"bankDetails":"IBAN 123"}`).Want(t, 204)
 	}
+	h.owner.Do("PUT", "/api/site/policy-ack", h.prop, `{"required":false}`).Want(t, 204) // policy_ack_test.go turns it on
 	return h
 }
 
