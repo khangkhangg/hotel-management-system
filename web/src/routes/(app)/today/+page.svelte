@@ -16,6 +16,7 @@
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import KioskVisits from '#lib/kiosk-staff/KioskVisits.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -151,6 +152,7 @@
 {/if}
 
 <div class="day" hidden={!ready}>
+	<KioskVisits onopen={(id) => open(id)} />
 {#if decider}
 	<div class="block" data-block="needs">
 	<RefundsWaiting bind:loaded={refundsReady} />

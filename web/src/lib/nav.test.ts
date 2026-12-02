@@ -140,7 +140,7 @@ describe('tabs', () => {
 	});
 
 	test('Setup tabs follow what each role could open before', () => {
-		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
+		expect(tabLabels('owner', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in', 'Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('manager', '/setup')).toEqual(['Checklist', 'Hotel rules', 'Staff', 'Activity', 'Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay', 'Channels', 'Sync log', 'Automatic actions', 'Chain plans']);
 		expect(tabLabels('revenue', '/setup')).toEqual(['Channels', 'Sync log', 'Chain plans']);
 		expect(tabLabels('front_desk', '/setup')).toEqual([]);
@@ -172,6 +172,9 @@ describe('tabs', () => {
 		expect(allowed('manager', '/setup/guest-details')).toBe(false);
 		expect(allowed('owner', '/setup/guest-details')).toBe(true);
 		expect(allowed('manager', '/setup/branding')).toBe(false);
+		expect(allowed('manager', '/setup/kiosk')).toBe(false);
+		expect(allowed('front_desk', '/setup/kiosk')).toBe(false);
+		expect(allowed('owner', '/setup/kiosk')).toBe(true);
 		expect(allowed('revenue', '/setup/staff')).toBe(false);
 		expect(allowed('revenue', '/setup/sync-log')).toBe(true);
 		expect(allowed('owner', '/setup/sync-log')).toBe(true);
@@ -278,7 +281,7 @@ describe('setup groups', () => {
 		expect(grouped('owner')).toEqual([
 			['hotel', ['Checklist', 'Hotel rules', 'Staff', 'Activity']],
 			['daily', ['Check-out rules', 'Cash float', 'Food budget and approvals', 'Long stay']],
-			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding']],
+			['website', ['Booking site', 'Guest page details', 'Site content', 'Branding', 'Self check-in']],
 			['connections', ['Channels', 'Sync log', 'E-invoicing', 'Automatic actions', 'Chain plans']]
 		]);
 		for (const role of roles) expect(groupsFor(role, '/setup').flatMap((g) => g.tabs).length, role).toBe(tabsFor(role, '/setup').length);

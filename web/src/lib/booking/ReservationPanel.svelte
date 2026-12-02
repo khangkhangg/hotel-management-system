@@ -20,6 +20,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import CancelRisk from './CancelRisk.svelte';
 	import Thread from './Thread.svelte';
+	import KioskSignature from '#lib/kiosk-staff/KioskSignature.svelte';
 	import RegistrationForm from '#lib/registration/RegistrationForm.svelte';
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import InvoiceBlock from './InvoiceBlock.svelte';
@@ -444,6 +445,7 @@
 			{/if}
 
 			{#if res.guest.email || res.guest.phone}
+				{#key res.id}<KioskSignature id={res.id} />{/key}
 				<PanelSection title={t('panel.guest')}>
 				<dl class="facts">
 					{#if res.guest.email}<dt>{t('panel.email')}</dt><dd>{res.guest.email}</dd>{/if}
