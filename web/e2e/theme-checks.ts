@@ -87,7 +87,7 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 	const control = () =>
 		page.evaluate(
 			(label) => [...document.querySelectorAll('button, a[href]')].some((el) => new RegExp(label).test(el.textContent ?? '') && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight),
-			['guest.select', 'guest.change', 'guest.search', 'guest.seeRooms'].map((k) => en[k].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+			['guest.select', 'guest.change', 'guest.search', 'guest.seeRooms', 'guest.reserveFrom'].map((k) => en[k].split(' {')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
 		);
 	const height = await page.evaluate(() => document.documentElement.scrollHeight);
 	for (let y = 0; y < height; y += 600) {
