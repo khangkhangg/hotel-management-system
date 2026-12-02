@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -14,6 +15,7 @@ test('the booking carries the tags from the link the guest arrived by', async ({
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
 
 	const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/bookings'));
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 
 	expect((await posted).postDataJSON().attribution).toEqual({

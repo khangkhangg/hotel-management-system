@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -24,6 +25,7 @@ test('the owner adds an extra and the front desk puts it on a stay', async ({ pa
 	await page.getByLabel('Full name').fill('Eva Lindqvist');
 	await page.getByLabel('Email').fill('eva@example.com');
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -17,6 +18,7 @@ async function bookGuest(page: Page, name: string, email: string, offset: number
 	await page.getByLabel('Full name').fill(name);
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
 }
@@ -58,18 +60,19 @@ test('forgetting a guest asks first, keeps the stay and removes the name and con
 
 test('merging a duplicate moves its stay onto the kept guest', async ({ page }) => {
 	await loginAs(page, 'mai@hotel.com');
-	await bookGuest(page, 'Yara Keep', 'yara.keep@example.com', 150);
-	await bookGuest(page, 'Y. Keep', 'y.keep@example.com', 160);
+	// The merge list shows the first 50 guests by name, and the demo data fills it, so these names sort early.
+	await bookGuest(page, 'Aaron Keep', 'aaron.keep@example.com', 150);
+	await bookGuest(page, 'A. Keep', 'a.keep@example.com', 160);
 	await loginAs(page, 'mai@hotel.com');
-	const panel = await openGuest(page, 'Yara Keep');
+	const panel = await openGuest(page, 'Aaron Keep');
 	await panel.getByRole('button', { name: 'Merge' }).click();
-	const ask = page.getByRole('dialog', { name: 'Merge a duplicate into Yara Keep' });
+	const ask = page.getByRole('dialog', { name: 'Merge a duplicate into Aaron Keep' });
 	await expect(ask.getByRole('button', { name: 'Merge' })).toBeDisabled();
-	await ask.getByLabel('Duplicate guest').selectOption({ label: 'Y. Keep' });
+	await ask.getByLabel('Duplicate guest').selectOption({ label: 'A. Keep' });
 	await ask.getByRole('button', { name: 'Merge' }).click();
 	// Leaving the page before the dialog closes cancels the merge.
 	await expect(ask).toBeHidden();
-	const kept = await openGuest(page, 'Yara Keep');
+	const kept = await openGuest(page, 'Aaron Keep');
 	await expect(kept.locator('.stays li')).toHaveCount(2);
 });
 

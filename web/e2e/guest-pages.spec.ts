@@ -12,6 +12,8 @@ const t = (code: string, key: string, params: Record<string, string | number> = 
 	(dicts[code][key] ?? dicts.en[key]).replace(/\{(\w+)\}/g, (_, n) => String(params[n]));
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+// The confirmation writes dates the way an English reader does, like Dec 12, 2026.
+const shown = (offset: number) => new Date(day(offset) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 async function open(page: Page, path: string) {
 	await page.goto(path);
@@ -45,6 +47,7 @@ async function sound(page: Page, where: string) {
 test.afterEach(async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	expect((await api(page, 'PUT', '/api/payment-types/bank_transfer', { enabled: true, holdHours: 24, bankDetails: 'IBAN VN00 0000' })).status).toBe(204);
+	expect((await api(page, 'PUT', '/api/site/policy-ack', { required: true })).status).toBe(204);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -53,6 +56,8 @@ test.beforeEach(async ({ page }) => {
 	const seller = { legalName: 'Sunrise Hotel Co., Ltd', taxCode: '0312345678', address: '12 Le Loi Street, District 1', vatPercent: 8 };
 	expect((await api(page, 'PUT', '/api/invoice-settings', seller)).status).toBe(204);
 	expect((await api(page, 'PUT', '/api/payment-types/bank_transfer', { enabled: true, holdHours: 24, bankDetails: 'Bank: ACB\nIBAN: 123 456' })).status).toBe(204);
+	// The policies tick is on by default; these journeys are about the pages, and one test below checks the tick.
+	expect((await api(page, 'PUT', '/api/site/policy-ack', { required: false })).status).toBe(204);
 	await page.context().clearCookies();
 });
 
@@ -411,13 +416,14 @@ test('the confirmation shows the stay card and what to do at check-in', async ({
 	await search(page);
 	await page.getByLabel('Full name').fill('Ines Costa');
 	await page.getByLabel('Email').fill('ines@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
-	const stay = page.getByRole('region', { name: 'Your stay' });
+	const stay = page.getByRole('group', { name: 'Your stay' });
 	await expect(stay).toContainText('Deluxe');
-	await expect(stay).toContainText(day(10));
-	await expect(stay).toContainText(day(12));
+	await expect(stay).toContainText(shown(10));
+	await expect(stay).toContainText(shown(12));
 	await expect(stay).toContainText('Adults 2, children 0');
-	await expect(page.getByRole('region', { name: 'At check-in' })).toContainText('Show this code at the front desk');
+	await expect(page.getByRole('group', { name: 'At check-in' })).toContainText('Show this code at the front desk');
 	for (const width of widths) {
 		await page.setViewportSize({ width, height: 900 });
 		await sound(page, `stay card at ${width}`);
@@ -573,8 +579,9 @@ test('the confirmation gives the check-in time the hotel set', async ({ page }) 
 	await search(page);
 	await page.getByLabel('Full name').fill('Tam Nguyen');
 	await page.getByLabel('Email').fill('tam@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
-	await expect(page.getByRole('region', { name: 'At check-in' })).toContainText('Check-in from 14:00.');
+	await expect(page.getByRole('group', { name: 'At check-in' })).toContainText('Check-in from 14:00.');
 });
 
 test('a hotel text a machine translated says so', async ({ page }) => {
@@ -589,4 +596,18 @@ test('a hotel text a machine translated says so', async ({ page }) => {
 	// site.spec translates the same text again and needs the other languages empty.
 	await loginAs(page, 'owner@hotel.com');
 	for (const code of codes.filter((c) => c !== 'en')) expect((await api(page, 'PUT', `/api/site/texts/${code}/description`, { body: '' })).status).toBe(204);
+});
+
+test('a guest cannot confirm until they tick that they read the hotel policies', async ({ page }) => {
+	await loginAs(page, 'owner@hotel.com');
+	expect((await api(page, 'PUT', '/api/site/policy-ack', { required: true })).status).toBe(204);
+	await page.context().clearCookies();
+	await open(page, '/book/main-hotel');
+	await search(page);
+	await page.getByLabel('Full name').fill('Lena Fischer');
+	await page.getByLabel('Email').fill('lena@example.com');
+	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+	await page.getByLabel('I have read the hotel policies').check();
+	await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
 });

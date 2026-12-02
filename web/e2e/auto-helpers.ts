@@ -45,3 +45,6 @@ export async function book(page: Page, guest: string, from: string, to: string) 
 	expect(r.status, JSON.stringify(r.body)).toBe(201);
 	return r.body.id;
 }
+
+/** The details step asks a guest to tick that they read the hotel policies (on by default). */
+export const tickPolicies = (page: Page) => page.getByLabel('I have read the hotel policies').check();

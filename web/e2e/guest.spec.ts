@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -26,6 +27,7 @@ test('a guest books a room and pays at the hotel', async ({ page }) => {
 	await page.getByLabel('Full name').fill('Lena Fischer');
 	await page.getByLabel('Email').fill('lena@example.com');
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
 	await expect(page.getByText('Booking code')).toBeVisible();
@@ -36,6 +38,7 @@ test('a bank transfer booking shows the bank details and a hold', async ({ page 
 	await page.getByLabel('Full name').fill('Omar Haddad');
 	await page.getByLabel('Email').fill('omar@example.com');
 	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is waiting for payment' })).toBeVisible();
 	await expect(page.getByText('IBAN VN00 0000')).toBeVisible();
@@ -75,6 +78,7 @@ test('front desk confirms a bank transfer and the booking is kept', async ({ pag
 	await page.getByLabel('Full name').fill('Ines Ferreira');
 	await page.getByLabel('Email').fill('ines.ferreira@example.com');
 	await page.getByRole('radio', { name: /Bank transfer/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is waiting for payment' })).toBeVisible();
 	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
@@ -92,6 +96,7 @@ test('a guest opens their booking from the emailed link and cancels it', async (
 	await page.getByLabel('Full name').fill('Tomas Novak');
 	await page.getByLabel('Email').fill('tomas@example.com');
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
 	await page.goto('/book/main-hotel/manage');

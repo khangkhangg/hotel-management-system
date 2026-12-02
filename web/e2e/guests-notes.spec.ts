@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -17,6 +18,7 @@ async function bookGuest(page: Page, name: string, email: string, offset: number
 	await page.getByLabel('Full name').fill(name);
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
+	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
 }
@@ -59,6 +61,8 @@ test('a possible same guest is offered for merging, and the merge can be undone'
 	await kept.getByRole('button', { name: 'Undo merge' }).click();
 	await expect(kept.getByRole('button', { name: 'Undo merge' })).toHaveCount(0);
 	await page.goto('/guests');
+	// The list shows 50 guests by name, and the demo data fills it, so search for the pair.
+	await page.getByRole('searchbox', { name: 'Search by name, email or phone' }).fill('Dora Dup');
 	await expect(page.getByRole('button', { name: /dora dup/i })).toHaveCount(2);
 });
 

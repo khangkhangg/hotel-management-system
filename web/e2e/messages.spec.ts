@@ -17,7 +17,7 @@ test('a manager checks a text in every language, then switches the message on', 
 	try {
 		await page.goto('/messages');
 		await expect(page.getByRole('heading', { name: 'Messages' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Automatic 6' })).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByRole('button', { name: 'Automatic 7' })).toHaveAttribute('aria-pressed', 'true');
 		// No check on the send counts: earlier specs send messages, this rule's among them.
 
 		const ready = row(page, 'Room ready');
