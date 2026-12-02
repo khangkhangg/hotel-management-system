@@ -183,6 +183,13 @@
 	:root[data-theme='elegant'] .gallery li:nth-child(3n) img {
 		aspect-ratio: 2 / 3;
 	}
+	/* The stagger is for the first three photos; the rest sit in an even row. */
+	:root[data-theme='elegant'] .gallery li:nth-child(n + 4) {
+		margin-block-start: 32px;
+	}
+	:root[data-theme='elegant'] .gallery li:nth-child(n + 4) img {
+		aspect-ratio: 4 / 3;
+	}
 }
 :root[data-theme='elegant'] .reviews li {
 	display: flex;
@@ -207,9 +214,23 @@
 	border: 0;
 	padding: 0;
 }
-:root[data-theme='elegant'] .amenities li + li::before {
+:root[data-theme='elegant'] .amenities li:not(:last-child)::after {
 	content: '\00b7';
-	margin-inline-end: 8px;
+	margin-inline-start: 8px;
+}
+/* The policies read like the facts above them: a display heading, then columns of small labelled lines. */
+:root[data-theme='elegant'] .policies h3 {
+	font: 400 20px/28px var(--elegant-display);
+	margin-block-end: 16px;
+}
+:root[data-theme='elegant'] .policies dl {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	column-gap: 32px;
+}
+:root[data-theme='elegant'] .policies dt {
+	font: var(--font-control);
+	font-weight: 600;
 }
 
 /* Footer */

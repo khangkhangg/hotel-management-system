@@ -7,6 +7,7 @@
 	import RateList from '#lib/guest/parts/RateList.svelte';
 	import RoomDetails from '#lib/guest/parts/RoomDetails.svelte';
 	import SearchFields from '#lib/guest/parts/SearchFields.svelte';
+	import Times from '#lib/guest/parts/about/Times.svelte';
 	import Steps from '#lib/guest/parts/Steps.svelte';
 	import RoomPhotos from '#lib/guest/parts/RoomPhotos.svelte';
 
@@ -19,6 +20,7 @@
 	{#if rating || b.info.address}<p class="muted">{[rating, b.info.address].filter(Boolean).join(' · ')}</p>{/if}
 	<Steps {b} />
 	<SearchFields {b} />
+	<Times {b} />
 	<Notices {b} />
 	{#if !b.searched && (b.busy || !b.arrived) && b.info.ratePlans.length}
 		<div class="stack" aria-busy="true">

@@ -517,6 +517,16 @@ func TestThePublicPageGivesTheLegalDetailsAndVatRate(t *testing.T) {
 	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"legal":{"name":"Sunrise Hotel Co., Ltd","taxCode":"0312345678","address":"12 Le Loi","vatPercent":8,"vatPeriods":[],"phone":"","email":""}`)
 }
 
+// How a guest finds the hotel: a map point, a WhatsApp number and the check-out time sit beside the legal details.
+func TestThePublicPageGivesTheMapWhatsAppAndCheckOutTime(t *testing.T) {
+	h := newHotel(t, 1)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update property set map_link = 'https://maps.example/x', contact_whatsapp = '+84 90 123 4567', check_out_time = '11:30' where id = $1`, h.prop)
+		return err
+	}))
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"visit":{"mapUrl":"https://maps.example/x","whatsapp":"+84 90 123 4567","checkOut":"11:30"}`)
+}
+
 func TestAPhotoCannotBeReadThroughAnotherHotelsAddress(t *testing.T) {
 	h := newHotel(t, 1)
 	pid := idOf(t, h.owner.Do("POST", "/api/site/photos", h.prop, `{"kind":"gallery","caption":"","data":"`+tinyPNG+`"}`).Want(t, 201))

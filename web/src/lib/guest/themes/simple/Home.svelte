@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Visit from '#lib/guest/parts/about/Visit.svelte';
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import { cancellationTerms } from '#lib/guest/cancellation.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
@@ -47,7 +48,7 @@
 			<h1 dir="auto" class:long={b.info.name.length > 14} class:longer={b.info.name.length > 40}>{b.info.name}</h1>
 			<div>
 				{#if tagline}<p class="tagline" dir="auto">{tagline}</p>{/if}
-				{#if b.machine('tagline')}<p>{b.t('guest.machine')}</p>{/if}
+				{#if b.note('tagline')}<p>{b.note('tagline')}</p>{/if}
 				{#if reviews.count > 0}
 					<p class="rating">{b.t('guest.reviewRating', { rating: reviews.average })}, <a href="#reviews">{b.t('guest.reviewsCount', { count: reviews.count })}</a></p>
 				{/if}
@@ -82,7 +83,7 @@
 				<h2 id="about-title">{b.t('guest.about')}</h2>
 				{#if second}<img src={photoSrc(b.slug, second.id, 800)} srcset={photoSet(b.slug, second.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={second.caption} loading="lazy" />{/if}
 				{#if description}<p class="text" dir="auto">{description}</p>{/if}
-				{#if b.machine('description')}<p>{b.t('guest.machine')}</p>{/if}
+				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
 			</section>
 		{/if}
 		<section aria-labelledby="before-title">
@@ -128,6 +129,7 @@
 			</ul>
 		</section>
 	{/if}
+	<section class="find"><Visit {b} /></section>
 </main>
 
 <section class="end" aria-label={b.t('guest.findUs')}>
@@ -448,5 +450,10 @@
 		.dock {
 			display: none;
 		}
+	}
+	.find {
+		max-inline-size: 72rem;
+		margin-inline: auto;
+		padding: var(--space-8) var(--space-4);
 	}
 </style>

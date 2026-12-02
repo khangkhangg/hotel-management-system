@@ -8,9 +8,23 @@
 	let tall = $state(false);
 </script>
 
-{#if b.info.site.logo}<img class="logo" class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />{/if}
+{#if b.info.site.logo}<img class="logo" class:tall src={photoSrc(b.slug, b.info.site.logo)} alt={b.t('guest.logoAlt', { name: b.info.name })} onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />{:else}<span class="mono" aria-hidden="true">{[...b.info.name][0]}</span>{/if}
 
 <style>
+	/* No logo uploaded: the hotel's first letter in a hairline box, never an empty square. */
+	.mono {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		inline-size: max(var(--logo-max-h), var(--control-height));
+		block-size: max(var(--logo-max-h), var(--control-height));
+		border: var(--border-width) solid currentColor;
+		border-radius: var(--radius-sm);
+		font-weight: 600;
+		line-height: 1;
+	}
 	.logo {
 		flex: none;
 		display: block;

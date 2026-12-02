@@ -5,15 +5,17 @@
 	import Gallery from './about/Gallery.svelte';
 	import Policies from './about/Policies.svelte';
 	import Reviews from './about/Reviews.svelte';
+	import Times from './about/Times.svelte';
+	import Visit from './about/Visit.svelte';
 
-	export { Amenities, Description, Gallery, Policies, Reviews };
+	export { Amenities, Description, Gallery, Policies, Reviews, Times, Visit };
 </script>
 
 <script lang="ts">
 	import type { Booking } from '../booking.svelte.ts';
 
 	let { b }: { b: Booking } = $props();
-	const any = $derived(!!(b.siteText('tagline') || b.siteText('description') || b.policyItems.length || b.info.site.amenities.length || b.info.site.photos.length || b.info.reviews.count));
+	const any = $derived(!!(b.siteText('tagline') || b.siteText('description') || b.policyItems.length || b.info.site.amenities.length || b.info.site.photos.length || b.info.reviews.count || b.info.address || b.info.legal.phone));
 </script>
 
 {#if any}
@@ -23,5 +25,6 @@
 		<Amenities {b} />
 		<Reviews {b} />
 		<Policies {b} />
+		<Visit {b} />
 	</section>
 {/if}

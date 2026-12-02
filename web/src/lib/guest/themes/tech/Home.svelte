@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Visit from '#lib/guest/parts/about/Visit.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
@@ -73,7 +74,7 @@
 	<h1>
 		{#if tagline}<span class="visually-hidden">{info.name}: </span><bdi>{tagline}</bdi>{:else}{info.name}{/if}
 	</h1>
-	{#if b.machine('tagline')}<p class="machine">{b.t('guest.machine')}</p>{/if}
+	{#if b.note('tagline')}<p class="machine">{b.note('tagline')}</p>{/if}
 </section>
 
 <main id="main">
@@ -170,6 +171,7 @@
 	{/if}
 
 	{#if info.reviews.count > 0}<section class="band reviews"><Reviews {b} /></section>{/if}
+	<section class="find"><Visit {b} /></section>
 </main>
 
 <div class="end">
@@ -626,5 +628,10 @@
 		.end {
 			padding-block-end: 0;
 		}
+	}
+	.find {
+		max-inline-size: 72rem;
+		margin-inline: auto;
+		padding: var(--space-8) var(--space-4);
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Visit from '#lib/guest/parts/about/Visit.svelte';
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { below } from '#lib/guest/narrow.ts';
@@ -66,7 +67,7 @@
 <section class="hero" class:bare={!cover} bind:this={hero} aria-label={b.t('guest.theHotel')}>
 	<div class="headline">
 		<h1 dir="auto">{#if tagline}<span class="hidden">{b.info.name}. </span>{tagline}{:else}{b.info.name}{/if}</h1>
-		{#if b.machine('tagline')}<p>{b.t('guest.machine')}</p>{/if}
+		{#if b.note('tagline')}<p>{b.note('tagline')}</p>{/if}
 	</div>
 	{#if cover}<img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={cover.caption} fetchpriority="high" />{/if}
 </section>
@@ -107,7 +108,7 @@
 			<div class="navy words" class:wide={!second}>
 				<h2>{b.t('guest.theHotel')}</h2>
 				{#if description}<p class="text" dir="auto">{description}</p>{/if}
-				{#if b.machine('description')}<p>{b.t('guest.machine')}</p>{/if}
+				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
 				<Policies {b} />
 			</div>
 		</section>
@@ -140,6 +141,7 @@
 			</ul>
 		</section>
 	{/if}
+	<section class="find"><Visit {b} /></section>
 </main>
 
 <section class="halves foot" aria-label={b.t('guest.findUs')}>
@@ -473,5 +475,10 @@
 			font-size: 48px;
 			line-height: 60px;
 		}
+	}
+	.find {
+		max-inline-size: 72rem;
+		margin-inline: auto;
+		padding: var(--space-8) var(--space-4);
 	}
 </style>

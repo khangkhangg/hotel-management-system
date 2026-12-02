@@ -293,6 +293,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		Site          siteprofile.Public `json:"site"`
 		Reviews       reviewsOut         `json:"reviews"`
 		Legal         legalOut           `json:"legal"`
+		Visit         visitOut           `json:"visit"`
 		CheckIn       string             `json:"checkIn"`
 		CheckOut      string             `json:"checkOut"`
 		Whatsapp      string             `json:"whatsapp"`
@@ -325,7 +326,10 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if out.Legal.VATPeriods, err = loadVatPeriods(ctx, tx, prop); err != nil {
 			return err
 		}
-		if out.Site, err = siteprofile.LoadPublic(ctx, tx, prop); err != nil {
+		if err := tx.QueryRow(ctx, `select map_link, contact_whatsapp, coalesce(nullif(check_out_time, ''), to_char(checkout_cutoff, 'HH24:MI')) from property where id = $1`, prop).Scan(&out.Visit.MapUrl, &out.Visit.Whatsapp, &out.Visit.CheckOut); err != nil {
+		return err
+	}
+	if out.Site, err = siteprofile.LoadPublic(ctx, tx, prop); err != nil {
 			return err
 		}
 		if out.Reviews, err = loadReviews(ctx, tx, prop); err != nil {
@@ -395,6 +399,13 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// visitOut is how a guest finds the hotel, beside the address and phone in legal.
+type visitOut struct {
+	MapUrl   string `json:"mapUrl"`
+	Whatsapp string `json:"whatsapp"`
+	CheckOut string `json:"checkOut"`
 }
 
 // legalOut is the seller line the law wants under every public page.
