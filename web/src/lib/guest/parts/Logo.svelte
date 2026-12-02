@@ -18,8 +18,8 @@
 		align-items: center;
 		justify-content: center;
 		box-sizing: border-box;
-		inline-size: var(--logo-max-h);
-		block-size: var(--logo-max-h);
+		inline-size: max(var(--logo-max-h), var(--control-height));
+		block-size: max(var(--logo-max-h), var(--control-height));
 		border: var(--border-width) solid currentColor;
 		border-radius: var(--radius-sm);
 		font-weight: 600;
