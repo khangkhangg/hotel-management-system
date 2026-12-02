@@ -3,7 +3,8 @@
 	import type { Booking } from '../../booking.svelte.ts';
 	import type { RoomCard } from '../../cards.ts';
 	import RateList from '../../parts/RateList.svelte';
-	import { photoSet, photoSrc } from '../../photos.ts';
+	import RoomFacts from '../../parts/RoomFacts.svelte';
+	import RoomPhotos from '../../parts/RoomPhotos.svelte';
 
 	let { b, card }: { b: Booking; card: RoomCard } = $props();
 	const id = $props.id();
@@ -35,7 +36,7 @@
 	<div class="band">
 		<div class="arch">
 			{#if photos[0]}
-				<img src={photoSrc(b.slug, photos[0].id, 800)} srcset={photoSet(b.slug, photos[0].id)} sizes="(min-width: 1024px) 560px, 100vw" alt={photos[0].caption || type.name} loading="lazy" />
+				<RoomPhotos {b} {photos} />
 			{:else}
 				<span aria-hidden="true">{type.name}</span>
 			{/if}
@@ -46,7 +47,7 @@
 				<p class="text" dir="auto">{texts[language]}</p>
 				{#if type.autoDescriptions?.includes(language)}<p class="muted">{b.t('guest.machine')}</p>{/if}
 			{/if}
-			<p class="muted">{[size, type.beds, guests].filter(Boolean).join(', ')}<br />{amenities}</p>
+			<RoomFacts {b} {type} />
 			<button bind:this={opener} type="button" class="details" aria-expanded={open} aria-controls={id} onclick={() => (open = !open)}>{b.t('guest.roomDetails')}</button>
 			{#if card.left}<p class="left"><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
 			<RateList {b} {card} />
@@ -60,9 +61,6 @@
 						<div><dt>{b.t(label)}</dt><dd>{value}</dd></div>
 					{/each}
 				</dl>
-				{#each photos.slice(1) as photo (photo.id)}
-					<img src={photoSrc(b.slug, photo.id, 800)} srcset={photoSet(b.slug, photo.id)} sizes="(min-width: 1024px) 560px, 100vw" alt={photo.caption || type.name} loading="lazy" />
-				{/each}
 				<button type="button" class="close" onclick={close}>{b.t('guest.roomDetails.close')} <Icon name="close" /></button>
 			</div>
 		{/if}
@@ -87,6 +85,7 @@
 		align-items: center;
 		justify-content: center;
 		aspect-ratio: 4 / 5;
+		--room-photo-ratio: 4 / 5;
 		overflow: hidden;
 		/* A half circle on top of a 4:5 box. Huge radii would shrink the 32px corners with them. */
 		border-radius: 50% 50% 32px 32px / 40% 40% 32px 32px;
@@ -94,11 +93,6 @@
 		text-align: center;
 		font: italic 500 40px/48px var(--retreat-display);
 		overflow-wrap: anywhere;
-	}
-	.arch img {
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
 	}
 	.about {
 		display: flex;
@@ -138,12 +132,6 @@
 		flex-direction: column;
 		gap: 24px;
 		margin-block-start: 32px;
-	}
-	.more img {
-		inline-size: 100%;
-		aspect-ratio: 4 / 3;
-		object-fit: cover;
-		border-radius: 32px;
 	}
 	dl {
 		margin: 0;

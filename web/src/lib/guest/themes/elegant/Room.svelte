@@ -4,6 +4,8 @@
 	import type { RoomCard } from '../../cards.ts';
 	import { day } from '../../offers.ts';
 	import RateList from '../../parts/RateList.svelte';
+	import RoomFacts from '../../parts/RoomFacts.svelte';
+	import RoomPhotos from '../../parts/RoomPhotos.svelte';
 	import { photoSet, photoSrc } from '../../photos.ts';
 
 	let { b, card, second }: { b: Booking; card: RoomCard; second: boolean } = $props();
@@ -35,22 +37,13 @@
 <li class="room" class:bare={!photos.length} data-part="room">
 	{#if photos[0]}
 		<div class="photo">
-			<img
-				src={photoSrc(b.slug, photos[0].id, 800)}
-				srcset={photoSet(b.slug, photos[0].id)}
-				sizes="(min-width: 1024px) 56vw, 100vw"
-				alt={photos[0].caption || type.name}
-				loading="lazy"
-			/>
-			{#if second && photos[1]}
-				<img class="overlap" data-part="overlap" src={photoSrc(b.slug, photos[1].id, 400)} alt={photos[1].caption} loading="lazy" />
-			{/if}
+			<RoomPhotos {b} {photos} />
 		</div>
 	{/if}
 	<div class="about">
 		<h2>{type.name}</h2>
 		{@render words()}
-		<p class="muted">{[size, type.beds, guests].filter(Boolean).join(', ')}<br />{amenities}</p>
+		<RoomFacts {b} type={type} />
 		<button type="button" class="details" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</button>
 		{#if card.left}<p class="left"><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
 		<RateList {b} {card} />
@@ -86,15 +79,6 @@
 	.photo {
 		position: relative;
 		margin-inline-start: 20px;
-		aspect-ratio: 4 / 5;
-	}
-	.photo > img:first-child {
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-	}
-	.overlap {
-		display: none;
 	}
 	.about {
 		display: flex;
@@ -136,6 +120,7 @@
 	.large {
 		inline-size: 100%;
 		aspect-ratio: 4 / 5;
+		max-block-size: 70dvh;
 		object-fit: cover;
 	}
 	dl {
@@ -180,18 +165,6 @@
 			font-size: 32px;
 			line-height: 40px;
 		}
-		.overlap {
-			display: block;
-			position: absolute;
-			inset-block-end: 80px;
-			inset-inline-end: -120px;
-			inline-size: 240px;
-			aspect-ratio: 4 / 5;
-			object-fit: cover;
-		}
-		.room:nth-child(odd) .overlap {
-			inset-inline: -120px auto;
-		}
 		.folio:not(.bare) {
 			grid-template-columns: 46% 1fr;
 			gap: 72px;
@@ -199,6 +172,7 @@
 		}
 		.large {
 			aspect-ratio: 2 / 3;
+			max-block-size: 80dvh;
 		}
 	}
 </style>

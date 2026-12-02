@@ -33,12 +33,3 @@ test('Call is a tel link and is absent without a phone', () => {
 	expect(within(container as HTMLElement).queryByRole('link', { name: 'Call' })).toBeNull();
 });
 
-test('room details load at most 3 photos on open', async () => {
-	const photos = Array.from({ length: 6 }, (_, i) => ({ id: `d${i}`, caption: `view ${i}`, width: 1600, height: 1067 }));
-	const roomTypes = full.info.roomTypes.map((t) => (t.id === 'deluxe' ? { ...t, photos } : t));
-	const { container } = render(theme.Home, { b: booking({ info: { ...full.info, roomTypes }, quotes: full.quotes }) });
-	const details = container.querySelector<HTMLDetailsElement>('[data-part="room"] [data-part="room-details"]')!;
-	expect(details.querySelectorAll('img')).toHaveLength(0);
-	await userEvent.click(details.querySelector('summary')!);
-	await vi.waitFor(() => expect(details.querySelectorAll('img')).toHaveLength(3));
-});

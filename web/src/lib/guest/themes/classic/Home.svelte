@@ -9,6 +9,7 @@
 	import SearchFields from '#lib/guest/parts/SearchFields.svelte';
 	import Times from '#lib/guest/parts/about/Times.svelte';
 	import Steps from '#lib/guest/parts/Steps.svelte';
+	import RoomFacts from '#lib/guest/parts/RoomFacts.svelte';
 	import RoomPhotos from '#lib/guest/parts/RoomPhotos.svelte';
 
 	let { b }: { b: Booking } = $props();
@@ -35,7 +36,7 @@
 				<RoomPhotos {b} photos={card.type.photos ?? []} />
 				<h2>{card.type.name}</h2>
 				<p class="muted">{b.t('guest.upTo', { count: card.type.maxGuests })} · {b.t('guest.nights', { count: b.nights })}</p>
-				<p class="muted">{[card.type.sizeM2 > 0 ? b.t('guest.size', { count: card.type.sizeM2 }) : '', card.type.beds, ...card.type.amenities].filter(Boolean).join(' · ')}</p>
+				<RoomFacts {b} type={card.type} />
 				{#if card.left}<p><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
 				<RoomDetails {b} {card} />
 				<RateList {b} {card} />
