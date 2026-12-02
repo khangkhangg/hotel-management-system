@@ -31,6 +31,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The screen is calm: no sideways scroll, no axe violation, every touch target 44px or more and no text under 16px. */
 async function sound(page: Page, where: string) {
 	await page.waitForLoadState('networkidle');
+	await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 	// KIOSK_SHOTS=<folder> keeps a picture of every screen, to put beside the design boards
 	if (process.env.KIOSK_SHOTS) await page.screenshot({ path: `${process.env.KIOSK_SHOTS}/${where.replace(/\s+/g, '-')}.png` });
 	const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -135,8 +136,8 @@ async function flow(browser: Browser, baseURL: string, owner: Page, themeName: s
 		await sound(page, where('done'));
 
 		// The tablet keeps no guest data: nothing in the browser's stores, and nothing sent to another host.
-		const stores = await page.evaluate(async () => ({ local: localStorage.length, session: sessionStorage.length, idb: (await indexedDB.databases?.())?.length ?? 0 }));
-		expect(stores, where('browser storage')).toEqual({ local: 0, session: 0, idb: 0 });
+		const stores = await page.evaluate(async () => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage), idb: (await indexedDB.databases?.())?.length ?? 0 }));
+		expect(stores, where('browser storage')).toEqual({ local: [], session: [], idb: 0 });
 		expect(elsewhere, where('requests to another host')).toEqual([]);
 
 		await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: k('done.clear') }).click()]); // the page loads again, so memory is cleared

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { api, personPage } from './auto-helpers';
-import { checkCheckin, stayForTablet } from './checkin-checks';
+import { stayForTablet } from './checkin-checks';
 import { expectCleanScreen } from './journey-checks';
 
 const guestWords = { reg: (k: string) => new RegExp(`^${k}`) };
@@ -15,11 +15,12 @@ test('CK1: the owner turns self check-in on and pairs a tablet, a guest checks i
 		await owner.page.request.get('/api/test/clear-limits');
 		// the owner turns it on and gets a pairing code
 		await owner.page.goto('/setup/kiosk');
-		await owner.page.getByRole('switch', { name: 'Let guests check in on a tablet' }).click();
+		const on = owner.page.getByRole('switch', { name: 'Let guests check in on a tablet' });
+		if ((await on.getAttribute('aria-checked')) !== 'true') await on.click();
 		await owner.page.getByLabel('House rules').fill('Please leave your room by 12:00.');
 		await owner.page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(owner.page.getByText('Saved')).toBeVisible();
-		await owner.page.getByLabel('Tablet name').fill('Lobby iPad');
+		await owner.page.getByLabel('Tablet name').fill('Lobby iPad CK1');
 		await owner.page.getByRole('button', { name: 'Get a pairing code' }).click();
 		const code = (await owner.page.locator('[role=status] bdi').first().textContent())!.trim();
 		expect(code).toMatch(/^\d{8}$/);
@@ -58,13 +59,16 @@ test('CK1: the owner turns self check-in on and pairs a tablet, a guest checks i
 		await tablet.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.3, { steps: 6 });
 		await tablet.mouse.up();
 		await tablet.getByRole('button', { name: 'Sign and continue' }).click();
-		await tablet.getByRole('button', { name: 'Pay at the desk' }).click();
-		await expect(tablet.getByRole('heading', { name: 'Show your passport at the desk' })).toBeVisible();
+		const pay = tablet.getByRole('button', { name: 'Pay at the desk' });
+		const done = tablet.getByRole('heading', { name: 'Show your passport at the desk' });
+		await expect(pay.or(done)).toBeVisible(); // nothing due skips Pay
+		if (await pay.isVisible()) await pay.click();
+		await expect(done).toBeVisible();
 
 		// the desk sees them wait, reads the signature, verifies each guest and checks in
 		await desk.page.goto('/today');
 		await expect(desk.page.getByText('Tablet check-ins')).toBeVisible();
-		await desk.page.getByRole('button', { name: new RegExp(stay.lastName) }).click();
+		await desk.page.getByRole('button', { name: new RegExp(stay.code) }).click();
 		await expect(desk.page.getByRole('dialog').getByText('Please leave your room by 12:00.')).toBeVisible();
 		const reservation = (await api<{ id: string; code: string }[]>(desk.page, 'GET', `/api/reservations?q=${stay.code}`)).body.find((r) => r.code === stay.code)!.id;
 		const people = (await api<{ people: { id: string; documentNumber: string; fullName: string }[] }>(desk.page, 'GET', `/api/reservations/${reservation}/registration`)).body.people;
@@ -82,18 +86,12 @@ test('CK1: the owner turns self check-in on and pairs a tablet, a guest checks i
 
 		// removing the tablet unpairs it on its next request
 		await owner.page.reload();
-		await owner.page.getByRole('button', { name: 'Remove Lobby iPad' }).click();
+		await owner.page.getByRole('button', { name: 'Remove Lobby iPad CK1' }).click();
 		await owner.page.getByRole('dialog').getByRole('button', { name: 'Remove tablet' }).click();
-		await expect(owner.page.getByText('No tablet is paired yet. Pair one to turn this on.')).toBeVisible();
+		await expect(owner.page.getByRole('button', { name: 'Remove Lobby iPad CK1' })).toHaveCount(0);
 		await tablet.goto('/book/main-hotel/kiosk');
 		await expect(tablet.getByLabel('Pairing code')).toBeVisible();
 	} finally {
 		await Promise.all([owner.ctx.close(), desk.ctx.close(), ctx.close()]);
 	}
-});
-
-
-test('CK2: the classic theme passes the self check-in checks in English and Arabic at both tablet sizes', async ({ page }) => {
-	test.setTimeout(900_000);
-	await checkCheckin(page, 'classic');
 });

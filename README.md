@@ -18,6 +18,8 @@ The top bar has a "View guest site" icon that opens the booking page. The sideba
 
 Self check-in gives each guest a welcome screen. Each guest has one registration record. ID photos are deleted 30 days after check-out, and the owner can change that number in settings.
 
+A lobby tablet can also check guests in on its own. The owner turns it on in Setup > Self check-in and pairs a tablet with an 8 digit code. A guest finds the booking with its code and last name, adds the people who are not registered yet, signs with a finger and sees the room, key and Wi-Fi. The desk still confirms each check-in and hands over the key. The tablet keeps nothing in the browser, and clears itself after 60 quiet seconds.
+
 These pictures are design mockups from the design canvas (`docs/research/booking-themes`), not screenshots of the running app. The built pages follow them.
 
 | Theme | Desktop | Phone |
