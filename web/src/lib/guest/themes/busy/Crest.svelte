@@ -8,7 +8,7 @@
 </script>
 
 <span class="crest" class:wide={shape === 'wide'} style:--size="{size}px" aria-hidden="true">
-	<span>{#if b.info.site.logo}<img class:tall={shape === 'tall'} src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (shape = shapeOf(e.currentTarget))} />{:else}{Array.from(b.info.name)[0]}{/if}</span>
+	<span>{#if b.info.site.logo}<img class:tall={shape === 'tall'} src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (shape = shapeOf(e.currentTarget as HTMLImageElement))} />{:else}{Array.from(b.info.name)[0]}{/if}</span>
 </span>
 
 <style>

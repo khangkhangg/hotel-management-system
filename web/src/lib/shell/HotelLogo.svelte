@@ -17,7 +17,7 @@
 	});
 </script>
 
-{#if src}<img class:tall {src} alt="" onload={(e) => (tall = shapeOf(e.currentTarget) === 'tall')} />{/if}
+{#if src}<img class:tall {src} alt="" onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />{/if}
 
 <style>
 	img {

@@ -9,7 +9,7 @@
 </script>
 
 <span class="mark" aria-hidden="true">
-	{#if b.info.site.logo}<img class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget) === 'tall')} />{:else}{Array.from(b.info.name)[0]}{/if}
+	{#if b.info.site.logo}<img class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />{:else}{Array.from(b.info.name)[0]}{/if}
 </span>
 
 <style>

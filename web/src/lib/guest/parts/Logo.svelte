@@ -8,7 +8,7 @@
 	let tall = $state(false);
 </script>
 
-{#if b.info.site.logo}<img class="logo" class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget) === 'tall')} />{/if}
+{#if b.info.site.logo}<img class="logo" class:tall src={photoSrc(b.slug, b.info.site.logo)} alt="" onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />{/if}
 
 <style>
 	.logo {
