@@ -148,3 +148,20 @@ func TestNewSMTPRejectsABadURL(t *testing.T) {
 		}
 	}
 }
+
+func TestSMTPSendsTextAndHTMLAsAlternatives(t *testing.T) {
+	addr, got := fakeSMTP(t)
+	s, err := mail.NewSMTP("smtp://"+addr, "Sample Hotel <no-reply@hotel.example>")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Send(ctx, mail.Message{To: "mai@hotel.com", Subject: "Hi", Text: "Plain words", HTML: "<p>Rich words</p>"}); err != nil {
+		t.Fatal(err)
+	}
+	seen := got()
+	for _, want := range []string{"multipart/alternative", "Content-Type: text/plain", "Plain words", "Content-Type: text/html", "<p>Rich words</p>"} {
+		if !strings.Contains(seen, want) {
+			t.Errorf("missing %q in:\n%s", want, seen)
+		}
+	}
+}

@@ -324,7 +324,7 @@ func (h *handler) resend(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a bo
 	if long != "" {
 		defer h.mailText(a.email, a.code, long)
 	} else {
-		defer h.mailGuest(a.email, m, "")
+		defer h.mailGuest(a.org, a.email, m, "")
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
@@ -459,7 +459,7 @@ func (h *handler) sendToAnother(w http.ResponseWriter, r *http.Request) {
 		if long != "" {
 			h.mailText(booking.NormalizeEmail(in.NewEmail), m.Code, long)
 		} else {
-			h.mailGuest(booking.NormalizeEmail(in.NewEmail), m, bank)
+			h.mailGuest(org, booking.NormalizeEmail(in.NewEmail), m, bank)
 		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		httpx.InternalError(w, err)
