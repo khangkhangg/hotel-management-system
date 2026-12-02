@@ -70,7 +70,7 @@
 		photoError = '';
 		uploading = true;
 		try {
-			const data = await readBase64((await shrinkPhoto(file)) as File);
+			const data = await readBase64(await shrinkPhoto(file));
 			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'room', roomTypeId: room.id, caption: '', data });
 			room.photos.push({ id: made.id, caption: '', width: 0, height: 0 });
 		} catch (e) {
