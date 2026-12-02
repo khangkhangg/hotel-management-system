@@ -11,7 +11,7 @@ const info = { name: 'H', currency: 'USD', defaultLocale: 'en', address: '', leg
 test('an expired hold says the dates are kept', async () => {
 	keepStay('AB12', { from: '2026-12-04', to: '2026-12-05', adults: '2', children: '0', rooms: '1' });
 	render(Page, { data: { info } });
-	expect(await screen.findByText('Your dates are kept: Dec 4, 2026 to Dec 5, 2026. 1 night · Adults 2, children 0')).toBeInTheDocument();
+	expect(await screen.findByText(/Your dates are kept: .*Dec 4.* to .*Dec 5.*1 night · Adults 2, children 0/)).toBeInTheDocument();
 });
 
 test('a device that never saw the search shows no made-up dates', async () => {

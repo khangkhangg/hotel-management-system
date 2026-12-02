@@ -609,7 +609,7 @@
 	"guest.error.policy_changed": "ہوٹل کی پالیسیاں بدل گئی ہیں۔ صفحہ دوبارہ لوڈ کریں، انہیں پھر پڑھیں اور تصدیق کے لیے نشان لگائیں۔",
 	"guest.error.policy_ack_needed": "نشان لگائیں کہ آپ نے ہوٹل کی پالیسیاں پڑھ لی ہیں۔",
 	"guest.requests": "خصوصی درخواستیں (اختیاری)",
-	"guest.arrival": "متوقع آمد کا وقت (اختیاری)",
+	"guest.arrivalTime": "متوقع آمد کا وقت (اختیاری)",
 	"guest.error.name": "اپنا پورا نام درج کریں۔",
 	"guest.error.email": "name@example.com جیسا ای میل درج کریں۔",
 	"guest.promo.invalid": "یہ کوڈ درست نہیں ہے۔",

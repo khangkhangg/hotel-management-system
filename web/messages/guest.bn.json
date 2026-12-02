@@ -609,7 +609,7 @@
 	"guest.error.policy_changed": "হোটেলের নীতি বদলেছে। পাতাটি আবার লোড করুন, নীতিগুলো আবার পড়ুন এবং নিশ্চিত করতে টিক দিন।",
 	"guest.error.policy_ack_needed": "আপনি হোটেলের নীতি পড়েছেন, তা বোঝাতে টিক দিন।",
 	"guest.requests": "বিশেষ অনুরোধ (ঐচ্ছিক)",
-	"guest.arrival": "আনুমানিক পৌঁছানোর সময় (ঐচ্ছিক)",
+	"guest.arrivalTime": "আনুমানিক পৌঁছানোর সময় (ঐচ্ছিক)",
 	"guest.error.name": "আপনার পুরো নাম লিখুন।",
 	"guest.error.email": "name@example.com এর মতো ইমেল লিখুন।",
 	"guest.promo.invalid": "এই কোডটি বৈধ নয়।",

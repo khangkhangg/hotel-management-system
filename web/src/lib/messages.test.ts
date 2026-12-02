@@ -78,3 +78,13 @@ describe('message files', () => {
 		expect(Object.keys(guestEn).filter((k) => d[k] === guestEn[k] && /[A-Za-z]{4}/.test(d[k]) && !same.has(k))).toEqual([]);
 	});
 });
+
+describe('message files', () => {
+	it('no key is written twice in one file, because the last one would silently win', () => {
+		for (const f of readdirSync('messages').filter((n) => n.endsWith('.json'))) {
+			const keys = [...readFileSync(join('messages', f), 'utf8').matchAll(/^\t"([^"]+)":/gm)].map((m) => m[1]);
+			const twice = keys.filter((k, i) => keys.indexOf(k) !== i);
+			expect(twice, f).toEqual([]);
+		}
+	});
+});

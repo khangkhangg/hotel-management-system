@@ -13,5 +13,5 @@ test('a report becomes lines in the smallest unit, and a zero fee stays zero', (
 
 test('a missing column or a bad amount names the line', () => {
 	expect(payoutReport('reference,amount\npo_1,5', 'USD')).toEqual({ badLine: 1 });
-	expect(payoutReport('reference,forDate,expectedOn,amount,fee\npo_1,2026-11-23,2026-11-25,1.000.000,0', 'VND')).toEqual({ badLine: 2 });
+	expect(payoutReport('reference,forDate,expectedOn,amount,fee\npo_1,2026-11-23,2026-11-25,12x,0', 'VND')).toEqual({ badLine: 2 });
 });

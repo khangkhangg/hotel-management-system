@@ -27,7 +27,7 @@ test('a guest books an offer with a dish for each person, and allergies only wit
 		return path.endsWith('/availability') ? { plans: { p: quote } } : quote;
 	});
 	render(Page, { data: { info } });
-	const from = await screen.findByLabelText('Arrival');
+	const from = await screen.findByLabelText('Arrival', { exact: true });
 	await userEvent.clear(from);
 	await userEvent.type(from, '2027-01-10');
 	await userEvent.clear(screen.getByLabelText('Departure'));

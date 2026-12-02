@@ -609,7 +609,7 @@
 	"guest.error.policy_changed": "The hotel policies changed. Reload the page, read them again and tick to confirm.",
 	"guest.error.policy_ack_needed": "Tick that you read the hotel policies.",
 	"guest.requests": "Special requests (optional)",
-	"guest.arrival": "Expected arrival time (optional)",
+	"guest.arrivalTime": "Expected arrival time (optional)",
 	"guest.error.name": "Enter your full name.",
 	"guest.error.email": "Enter an email like name@example.com.",
 	"guest.promo.invalid": "That code is not valid.",

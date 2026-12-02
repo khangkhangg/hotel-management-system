@@ -609,7 +609,7 @@
 	"guest.error.policy_changed": "Chính sách của khách sạn đã thay đổi. Hãy tải lại trang, đọc lại và đánh dấu để xác nhận.",
 	"guest.error.policy_ack_needed": "Hãy đánh dấu rằng bạn đã đọc chính sách của khách sạn.",
 	"guest.requests": "Yêu cầu đặc biệt (không bắt buộc)",
-	"guest.arrival": "Giờ dự kiến đến (không bắt buộc)",
+	"guest.arrivalTime": "Giờ dự kiến đến (không bắt buộc)",
 	"guest.error.name": "Nhập họ tên đầy đủ.",
 	"guest.error.email": "Nhập email dạng ten@example.com.",
 	"guest.promo.invalid": "Mã này không hợp lệ.",

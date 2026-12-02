@@ -618,7 +618,7 @@
 	"guest.error.policy_changed": "تغيّرت سياسات الفندق. أعد تحميل الصفحة واقرأها مجددًا ثم ضع علامة للتأكيد.",
 	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق.",
 	"guest.requests": "طلبات خاصة (اختياري)",
-	"guest.arrival": "وقت الوصول المتوقع (اختياري)",
+	"guest.arrivalTime": "وقت الوصول المتوقع (اختياري)",
 	"guest.error.name": "أدخل اسمك الكامل.",
 	"guest.error.email": "أدخل بريدًا إلكترونيًا مثل name@example.com.",
 	"guest.promo.invalid": "هذا الرمز غير صالح.",

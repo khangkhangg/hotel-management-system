@@ -609,7 +609,7 @@
 	"guest.error.policy_changed": "酒店政策已更改。请刷新页面，重新阅读并勾选确认。",
 	"guest.error.policy_ack_needed": "请勾选，表示您已阅读酒店政策。",
 	"guest.requests": "特殊要求（可选）",
-	"guest.arrival": "预计到达时间（可选）",
+	"guest.arrivalTime": "预计到达时间（可选）",
 	"guest.error.name": "请输入您的全名。",
 	"guest.error.email": "请输入类似 name@example.com 的邮箱。",
 	"guest.promo.invalid": "该优惠码无效。",

@@ -609,7 +609,7 @@
 	"guest.error.policy_changed": "होटल की नीतियाँ बदल गई हैं। पेज को फिर से लोड करें, उन्हें दोबारा पढ़ें और पुष्टि के लिए टिक करें।",
 	"guest.error.policy_ack_needed": "टिक करें कि आपने होटल की नीतियाँ पढ़ ली हैं।",
 	"guest.requests": "विशेष अनुरोध (वैकल्पिक)",
-	"guest.arrival": "अनुमानित आगमन समय (वैकल्पिक)",
+	"guest.arrivalTime": "अनुमानित आगमन समय (वैकल्पिक)",
 	"guest.error.name": "अपना पूरा नाम लिखें।",
 	"guest.error.email": "name@example.com जैसा ईमेल लिखें।",
 	"guest.promo.invalid": "यह कोड मान्य नहीं है।",

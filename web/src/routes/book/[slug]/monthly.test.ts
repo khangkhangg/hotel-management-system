@@ -18,7 +18,7 @@ test('a long stay shows one monthly card, its bills, and books by bank transfer'
 		return { plans: { long: { ...base, total: 426000, monthly }, night: { ...base, total: 630000 } } };
 	});
 	render(Page, { data: { info } });
-	const from = await screen.findByLabelText('Arrival');
+	const from = await screen.findByLabelText('Arrival', { exact: true });
 	await userEvent.clear(from);
 	await userEvent.type(from, '2027-01-10');
 	await userEvent.clear(screen.getByLabelText('Departure'));

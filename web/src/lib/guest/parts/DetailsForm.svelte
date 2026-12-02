@@ -19,7 +19,7 @@
 	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={left.name && !b.name.trim() ? b.t('guest.error.name') : undefined} />
 	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={left.email && !emailOk ? b.t('guest.error.email') : undefined} />
 	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} />
-	<Field label={b.t('guest.arrival')} type="time" bind:value={b.arrival} />
+	<Field label={b.t('guest.arrivalTime')} type="time" bind:value={b.arrival} />
 	<label class="notes"><span>{b.t('guest.requests')}</span><textarea rows="3" maxlength="1000" bind:value={b.requests}></textarea></label>
 	{#if b.chosen?.offer}
 		<OfferChoices offer={b.chosen.offer} persons={(b.split?.[0]?.adults ?? 1) + (b.split?.[0]?.children ?? 0)} locale={b.locale} t={b.t} bind:picked={b.dishPicks} bind:answers={b.answers} bind:consent={b.consent} />
