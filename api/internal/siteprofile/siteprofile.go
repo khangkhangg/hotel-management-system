@@ -75,7 +75,7 @@ type Public struct {
 // the name changes when any policy text in any language changes, so a guest's tick counts only for the words they saw.
 func PolicyVersion(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (required bool, version string, err error) {
 	err = tx.QueryRow(ctx, `select coalesce((select require_policy_ack from property_brand where property_id = $1), true),
-		coalesce((select left(encode(sha256(convert_to(string_agg(locale || '/' || field || '/' || body, E'\n' order by locale, field), 'UTF8')), 'hex'), 16)
+		coalesce((select left(encode(sha256(convert_to(coalesce(string_agg(locale || '/' || field || '/' || body, E'\n' order by locale, field), ''), 'UTF8')), 'hex'), 16)
 			from property_text where property_id = $1 and field in ('policies', 'checkIn', 'checkOut', 'children', 'pets', 'smoking', 'houseRules', 'paymentDeposit')), '')`, prop).Scan(&required, &version)
 	return
 }

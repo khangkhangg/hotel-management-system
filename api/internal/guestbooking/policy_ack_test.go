@@ -55,3 +55,13 @@ func TestABookingNeedsNoPolicyVersionWhenTheHotelDoesNotAsk(t *testing.T) {
 	h.owner.Do("PUT", "/api/site/policy-ack", h.prop, `{"required":false}`).Want(t, 204)
 	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", "2026-12-10", "2026-12-12")).Want(t, 201)
 }
+
+func TestAHotelWithNoPolicyWordsStillGivesAVersionToTick(t *testing.T) {
+	h := newHotel(t, 1)
+	h.owner.Do("PUT", "/api/site/policy-ack", h.prop, `{"required":true}`).Want(t, 204)
+	v := h.policyVersion(t)
+	if v == "" {
+		t.Fatal("a hotel with no policy text gives no version, so a ticked box reads as not ticked")
+	}
+	h.w.Anon("POST", "/api/public/a1/bookings", withPolicy(h.booking("hotel", "2026-12-10", "2026-12-12"), v)).Want(t, 201)
+}
