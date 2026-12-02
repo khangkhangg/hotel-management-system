@@ -30,7 +30,10 @@ const phrases: Record<string, (e: Entry) => string> = {
 	'signin.succeeded': () => 'signed in',
 	'signin.failed': () => 'had a failed sign-in',
 	signout: () => 'signed out',
-	'view_as.changed': () => 'switched the view'
+	'view_as.changed': (e) => {
+		const to = e.after?.viewAs;
+		return to ? `switched the view to ${roleLabels[to as Role] ?? to}` : e.after ? 'switched the view back to owner' : 'switched the view';
+	}
 };
 
 /** "alert.opened" reads as "opened alert". */

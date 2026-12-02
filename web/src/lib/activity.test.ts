@@ -23,6 +23,8 @@ test('describes each action in a sentence that names the target', () => {
 	expect(describeEntry(entry({ action: 'user.invite_revoked' }))).toBe('cancelled the invite to new@hotel.com');
 	expect(describeEntry(entry({ action: 'signin.succeeded' }))).toBe('signed in');
 	expect(describeEntry(entry({ action: 'view_as.changed' }))).toBe('switched the view');
+	expect(describeEntry(entry({ action: 'view_as.changed', after: { viewAs: 'housekeeping' } }))).toBe('switched the view to Housekeeping');
+	expect(describeEntry(entry({ action: 'view_as.changed', after: { viewAs: '' } }))).toBe('switched the view back to owner');
 });
 
 test('an action the screen has no sentence for reads as its verb and its subject', () => {
