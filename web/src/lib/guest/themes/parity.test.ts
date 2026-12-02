@@ -105,4 +105,12 @@ describe.each(Object.values(themes))('$name', (theme) => {
 		const short = render(theme.Home, { b: booking(monthly, '2027-01-10', '2027-01-20') });
 		expect(text(short.container)).toContain('Stay 28 nights or more for a monthly price.');
 	});
+
+	test('check-in time sits by the stay bar and the photo credit is in the footer', () => {
+		const { container } = render(theme.Home, { b: booking(full) });
+		expect(container.querySelector('[data-part="times"]')?.textContent).toContain('14:00');
+		expect(container.querySelector('footer')?.textContent).toContain('Photos supplied by the hotel');
+		const bare = render(theme.Home, { b: booking(sparse) });
+		expect(text(bare.container)).not.toContain('Photos supplied by the hotel');
+	});
 });

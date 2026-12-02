@@ -4,6 +4,7 @@
 	import GuestFooter from '../../GuestFooter.svelte';
 	import { Amenities, Gallery, Policies, Visit } from '../../parts/AboutParts.svelte';
 	import Notices from '../../parts/Notices.svelte';
+	import Times from '../../parts/about/Times.svelte';
 	import { photoSet, photoSrc } from '../../photos.ts';
 	import { threeLines } from './lines.ts';
 	import Reviews from './Reviews.svelte';
@@ -76,7 +77,7 @@
 <main id="main">
 	<div class="notices">
 		{#if b.seller}<p><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> {b.t('guest.sellerNote')}</p>{/if}
-		<Notices {b} />
+		<Times {b} /><Notices {b} />
 		{#if b.busy && !b.searched}<p aria-busy="true">{b.t('guest.loadingRooms')}</p>{/if}
 	</div>
 
@@ -126,7 +127,7 @@
 <section class="foot" data-part="foot" aria-label={b.t('guest.theHotel')}>
 	<p class="name" dir="auto">{b.info.name}</p>
 	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
-	<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
+	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 	{@render water()}
 </section>
 

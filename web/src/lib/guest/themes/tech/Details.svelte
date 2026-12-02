@@ -19,7 +19,7 @@
 <main id="main" class="page">
 	<Notices {b} />
 	{#if b.current}
-		<div class="back"><Button variant="quiet" onclick={() => (b.step = 'room')}>{b.t('guest.back')}</Button></div>
+		<div class="back"><Button variant="quiet" icon={b.dir === 'rtl' ? 'right' : 'left'} onclick={() => (b.step = 'room')}>{b.t('guest.back')}</Button></div>
 		{#if b.holdEnded}
 			<StatusChip tone="warning" text={b.t('guest.holdEnded')}>
 				<Button onclick={() => { b.step = 'room'; b.search(); }}>{b.t('guest.holdAgain')}</Button>

@@ -21,6 +21,8 @@ test('on a phone the stay summary folds to one line with the room, the dates and
 	const fold = summary().querySelector<HTMLDetailsElement>('details[data-part="fold"]')!;
 	expect(fold.open).toBe(false);
 	expect(fold.querySelector('summary')!.textContent).toMatch(/Deluxe.*Dec 2.*\$120\.00/);
+	// A plain block, so the line wraps as text with its spaces instead of as flex boxes.
+	expect(fold.querySelector('summary')!.classList.contains('folded')).toBe(true);
 });
 
 test('on a wide screen the summary stays open with no fold', () => {

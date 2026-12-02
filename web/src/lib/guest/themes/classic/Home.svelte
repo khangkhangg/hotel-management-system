@@ -45,7 +45,7 @@
 	</ul>
 	<AboutParts {b} />
 </main>
-<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
+<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 
 <style>
 	img {

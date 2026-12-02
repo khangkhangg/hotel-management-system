@@ -179,7 +179,7 @@
 
 <ManageShell {b}>
 <main id="main" class="page">
-	<p><Button variant="quiet" icon="left" href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
+	<p><Button variant="quiet" icon={b.dir === 'rtl' ? 'right' : 'left'} href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
 	<h2 class="title">{t('guest.manage')}</h2>
 	{#if offline}
 		<StatusChip tone="offline" text={t('guest.offline')}>

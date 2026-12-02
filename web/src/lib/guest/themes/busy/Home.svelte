@@ -7,6 +7,7 @@
 	import Description from '../../parts/about/Description.svelte';
 	import Reviews from '../../parts/about/Reviews.svelte';
 	import Notices from '../../parts/Notices.svelte';
+	import Times from '../../parts/about/Times.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
 	import { offered } from '../../locale.ts';
@@ -132,7 +133,7 @@
 			{#if b.seller}
 				<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="muted">{b.t('guest.sellerNote')}</span></p>
 			{/if}
-			<div class="notices"><Notices {b} /></div>
+			<div class="notices"><Times {b} /><Notices {b} /></div>
 			{#if b.busy && !b.searched}<p role="status">{b.t('guest.loadingRooms')}</p>{/if}
 			<ul class="rooms" data-part="rooms">
 				{#each b.cards as card (card.type.id)}<Room {b} {card} />{/each}
@@ -197,7 +198,7 @@
 			<div><Crest {b} size={80} /><p>{info.name}</p></div>
 			<p>{#if phone}<a href={tel}><bdi dir="ltr">{phone}</bdi></a>{/if}</p>
 		</section>
-		<GuestFooter legal={info.legal} slug={b.slug} t={b.t} />
+		<GuestFooter legal={info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 	</div>
 </div>
 
