@@ -13,7 +13,7 @@ test('R1: the pace check is Prices itself: the next 30 nights with price and roo
 		await page.goto('/');
 		await expect(page).toHaveURL(/\/prices\/rates$/);
 		await expect(page.getByRole('button', { name: /^Deluxe, .*₫\d+/ }).first()).toContainText(/\d+ of \d+ sold/);
-		await expect(page.getByRole('navigation', { name: 'Prices' }).getByRole('button', { name: 'Suggestions' })).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Prices' }).getByRole('tab', { name: 'Suggestions' })).toBeVisible();
 		await expectWithin(page, 0, 'R1');
 		await expectCleanScreen(page, 'R1');
 	} finally {
@@ -132,7 +132,7 @@ test('R7: the booking sites against the booking page: Yield rules says whether a
 		await countActs(page);
 		await page.goto('/prices/rates');
 		await resetActs(page);
-		await page.getByRole('navigation', { name: 'Prices' }).getByRole('button', { name: 'Yield rules' }).click();
+		await page.getByRole('navigation', { name: 'Prices' }).getByRole('tab', { name: 'Yield rules' }).click();
 		await expect(page.getByRole('heading', { name: 'Prices on the booking sites' })).toBeVisible();
 		await expect(page.getByText('The booking sites show the same price as your booking page.')).toBeVisible();
 		await expectWithin(page, 1, 'R7');

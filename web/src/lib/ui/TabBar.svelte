@@ -23,14 +23,14 @@
 
 <nav class="tabbar" class:grouped={groups.length} bind:this={bar} aria-label={label} style="--tabs: {tabs.length}">
 	{#if !groups.length}
-		<Segmented options={tabs} {value} onchange={open} />
+		<Segmented tabs options={tabs} {value} onchange={open} />
 	{:else}
 		{#if groups.length > 1}
-			<Segmented options={groups.map((g) => ({ id: g.id, label: t(`tabs.group.${g.id}`) }))} value={group?.id ?? ''} onchange={(id) => open(groups.find((g) => g.id === id)!.tabs[0].id)} />
+			<Segmented tabs options={groups.map((g) => ({ id: g.id, label: t(`tabs.group.${g.id}`) }))} value={group?.id ?? ''} onchange={(id) => open(groups.find((g) => g.id === id)!.tabs[0].id)} />
 		{/if}
-		<div class="screens">
+		<div class="screens" role="tablist">
 			{#each group?.tabs ?? [] as tab (tab.id)}
-				<a href={tab.href} aria-current={tab.id === value ? 'page' : undefined}>{tab.label}</a>
+				<a href={tab.href} role="tab" aria-selected={tab.id === value} aria-current={tab.id === value ? 'page' : undefined}>{tab.label}</a>
 			{/each}
 		</div>
 	{/if}

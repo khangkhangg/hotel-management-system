@@ -7,16 +7,16 @@ for (const width of [390, 744, 1280, 1450]) {
 		await page.request.get('/api/test/login?email=owner@hotel.com');
 		await page.goto('/setup');
 		const nav = page.getByRole('navigation', { name: 'Setup' });
-		await expect(nav.getByRole('button').first()).toBeVisible();
+		await expect(nav.locator('.segmented').getByRole('tab').first()).toBeVisible();
 		const found: string[] = [];
 		let first = '';
-		for (const group of await nav.getByRole('button').all()) {
+		for (const group of await nav.locator('.segmented').getByRole('tab').all()) {
 			await group.click();
 			// the links change once the group's first screen has opened
-			if (first) await expect(nav.getByRole('link').first()).not.toHaveAttribute('href', first);
-			await expect(group).toHaveAttribute('aria-pressed', 'true');
-			first = (await nav.getByRole('link').first().getAttribute('href'))!;
-			for (const link of await nav.getByRole('link').all()) {
+			if (first) await expect(nav.locator('.screens').getByRole('tab').first()).not.toHaveAttribute('href', first);
+			await expect(group).toHaveAttribute('aria-selected', 'true');
+			first = (await nav.locator('.screens').getByRole('tab').first().getAttribute('href'))!;
+			for (const link of await nav.locator('.screens').getByRole('tab').all()) {
 				await expect(link).toBeInViewport({ ratio: 1 });
 				found.push((await link.getAttribute('href'))!);
 			}

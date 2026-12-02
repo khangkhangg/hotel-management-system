@@ -80,14 +80,14 @@ test('revenue lands on its first Setup tab, not the checklist', async ({ page })
 	await signIn(page, 'revenue');
 	await page.goto('/setup');
 	await expect(page).toHaveURL('/setup/channels');
-	await expect(page.getByRole('navigation', { name: 'Setup' }).getByRole('link')).toHaveText(['Channels', 'Sync log', 'Chain plans']);
+	await expect(page.getByRole('navigation', { name: 'Setup' }).getByRole('tab')).toHaveText(['Channels', 'Sync log', 'Chain plans']);
 });
 
 test('owner and manager open the sync log from the Setup tabs', async ({ page }) => {
 	for (const role of ['owner', 'manager'] as const) {
 		await signIn(page, role);
 		await page.goto('/setup/channels');
-		await page.getByRole('navigation', { name: 'Setup' }).getByRole('link', { name: 'Sync log' }).click();
+		await page.getByRole('navigation', { name: 'Setup' }).getByRole('tab', { name: 'Sync log' }).click();
 		await expect(page).toHaveURL('/setup/sync-log');
 		await expect(page.getByRole('heading', { name: 'Sync log', level: 1 })).toBeVisible();
 	}
@@ -97,11 +97,11 @@ test('Prices tabs switch screens and mark the open one',async ({ page }) => {
 	await signIn(page, 'owner');
 	await page.goto('/prices');
 	const bar = page.getByRole('navigation', { name: 'Prices' });
-	await expect(bar.getByRole('button')).toHaveText(tabsFor('owner', '/prices').map((t) => t.label));
+	await expect(bar.getByRole('tab')).toHaveText(tabsFor('owner', '/prices').map((t) => t.label));
 	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes']]) {
-		await bar.getByRole('button', { name: label }).click();
+		await bar.getByRole('tab', { name: label }).click();
 		await expect(page).toHaveURL(url);
-		await expect(bar.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+		await expect(bar.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
 	}
 });
 
@@ -109,12 +109,12 @@ test('Money tabs follow the role: front desk has three, owner has six', async ({
 	await signIn(page, 'front_desk');
 	await page.goto('/money');
 	const bar = page.getByRole('navigation', { name: 'Money' });
-	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day', 'Invoices']);
-	await bar.getByRole('button', { name: 'End of day' }).click();
+	await expect(bar.getByRole('tab')).toHaveText(['Payments', 'End of day', 'Invoices']);
+	await bar.getByRole('tab', { name: 'End of day' }).click();
 	await expect(page).toHaveURL('/money/end-of-day');
 	await page.goto('/money/payouts');
 	await expect(page.getByText(/^You cannot open /)).toBeVisible();
 	await signIn(page, 'owner');
 	await page.goto('/money');
-	await expect(bar.getByRole('button')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
+	await expect(bar.getByRole('tab')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
 });
