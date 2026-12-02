@@ -45,6 +45,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/extras/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPatch: wrap(h.patch, manage)}))
 	mux.HandleFunc("/api/reservations/{id}/extras", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.sell, sell...)}))
 	mux.HandleFunc("/api/reservations/{id}/package", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(h.sellPackage, sell...)}))
+	h.mountServices(mux, wrap, manage)
 }
 
 type chanIn struct {
@@ -62,6 +63,7 @@ type extraIn struct {
 	Price         int64    `json:"price"`
 	Cost          int64    `json:"cost"`
 	ChannelPrices []chanIn `json:"channelPrices"`
+	Service
 }
 
 func (in *extraIn) valid() bool {
@@ -71,8 +73,9 @@ func (in *extraIn) valid() bool {
 		}
 	}
 	in.Name = strings.TrimSpace(in.Name)
-	return in.Name != "" && len(in.Name) <= 100 && in.Price >= 1 && in.Price <= 1e9 && in.Cost >= 0 && in.Cost <= 1e9 &&
+	return in.Name != "" && len(in.Name) <= 100 && (in.Price >= 1 || in.ByRequest && in.Price == 0) && in.Price <= 1e9 && in.Cost >= 0 && in.Cost <= 1e9 &&
 		(in.Kind == "service" || in.Kind == "tour" || in.Kind == "product") &&
+		in.Service.ok(in.Unit) &&
 		(in.Unit == "each" || in.Unit == "per_night" || in.Unit == "per_person" || in.Unit == "per_person_night" || in.Unit == "per_month")
 }
 
@@ -146,8 +149,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	id := ids.New()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock()); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0))`,
+			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay); err != nil {
 			return err
 		}
 		if err := saveChannelPrices(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ChannelPrices); err != nil {
@@ -178,11 +181,21 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		Cost          *int64   `json:"cost"`
 		Active        *bool    `json:"active"`
 		ChannelPrices []chanIn `json:"channelPrices"`
+		Name          *string  `json:"name"`
+		Description   *string  `json:"description"`
+		NeedsSlot     *bool    `json:"needsSlot"`
+		LeadHours     *int     `json:"leadHours"`
+		OpenFrom      *string  `json:"openFrom"` // "" clears the hour
+		OpenTo        *string  `json:"openTo"`
+		MaxPerDay     *int     `json:"maxPerDay"` // 0 clears the limit
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	bad := (in.Price != nil && (*in.Price < 1 || *in.Price > 1e9)) || (in.Cost != nil && (*in.Cost < 0 || *in.Cost > 1e9))
+	// The database refuses a free price on anything but a service by request.
+	bad := (in.Price != nil && (*in.Price < 0 || *in.Price > 1e9)) || !patchOK(in.Description, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay)
+	bad = bad || (in.Name != nil && (strings.TrimSpace(*in.Name) == "" || len(*in.Name) > 100))
+	bad = bad || (in.Cost != nil && (*in.Cost < 0 || *in.Cost > 1e9))
 	for _, c := range in.ChannelPrices {
 		bad = bad || !c.valid()
 	}
@@ -191,8 +204,12 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), active = coalesce($5, active) where id = $1 and property_id = $2`,
-			id, a.PropertyID, in.Price, in.Cost, in.Active)
+		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), active = coalesce($5, active),
+			   name = coalesce(nullif(btrim($6), ''), name), description = coalesce($7, description), needs_slot = coalesce($8, needs_slot), notice_hours = coalesce($9, notice_hours),
+			   open_from = case when $10::text is null then open_from else nullif($10, '')::time end, open_to = case when $11::text is null then open_to else nullif($11, '')::time end,
+			   daily_limit = case when $12::int is null then daily_limit else nullif($12, 0) end
+			 where id = $1 and property_id = $2`,
+			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay)
 		if err != nil {
 			return err
 		}
@@ -297,7 +314,7 @@ func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if !p.Sold {
+	if !p.Sold || p.Price == 0 { // a free service is asked for, never put on the bill
 		return uuid.Nil, folio.ErrBad
 	}
 	// A monthly extra goes on each bill of a long stay, and only the desk may start one.

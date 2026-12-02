@@ -17,15 +17,17 @@ type ChannelPrice struct {
 
 // Extra is one catalog row. Cost and margin are filled only for people who may see them.
 type Extra struct {
-	ID        uuid.UUID      `json:"id"`
-	Name      string         `json:"name"`
-	Kind      string         `json:"kind"`
-	Unit      string         `json:"unit"`
-	Price     int64          `json:"price"`
-	Active    bool           `json:"active"`
-	Cost      *int64         `json:"cost,omitempty"`
-	MarginPct *int64         `json:"marginPct,omitempty"`
-	Prices    []ChannelPrice `json:"prices"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Kind      string    `json:"kind"`
+	Unit      string    `json:"unit"`
+	Price     int64     `json:"price"`
+	Active    bool      `json:"active"`
+	Cost      *int64    `json:"cost,omitempty"`
+	MarginPct *int64    `json:"marginPct,omitempty"`
+	Service
+	HasPhoto bool           `json:"hasPhoto"`
+	Prices   []ChannelPrice `json:"prices"`
 }
 
 // channelFor finds the seller a stay's source belongs to: by name, and the hotel's own page by the direct seller.
@@ -46,7 +48,7 @@ func channelFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string) (
 // ListFor is the one place that answers what an extra costs a guest. The desk, the guest booking page and the
 // catalog all read it. With a source, the price is the seller's price and extras not sold there are left out.
 func ListFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string, inactive, withCost bool) ([]Extra, error) {
-	rows, err := tx.Query(ctx, `select id, name, kind, unit, price, cost, active from extra where property_id = $1 and (active or $2)
+	rows, err := tx.Query(ctx, `select id, name, kind, unit, price, cost, active, description, needs_approval and category = '', needs_slot, coalesce(notice_hours, 0), coalesce(to_char(open_from, 'HH24:MI'), ''), coalesce(to_char(open_to, 'HH24:MI'), ''), coalesce(daily_limit, 0), photo is not null from extra where property_id = $1 and (active or $2)
 		and not exists (select 1 from package_part where extra_id = extra.id) order by name`, prop, inactive)
 	if err != nil {
 		return nil, err
@@ -56,12 +58,15 @@ func ListFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string, inac
 	for rows.Next() {
 		var e Extra
 		var cost int64
-		if err := rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Unit, &e.Price, &cost, &e.Active); err != nil {
+		if err := rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Unit, &e.Price, &cost, &e.Active, &e.Description, &e.ByRequest, &e.NeedsSlot, &e.LeadHours, &e.OpenFrom, &e.OpenTo, &e.MaxPerDay, &e.HasPhoto); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if withCost {
-			m := (e.Price - cost) * 100 / e.Price
+			m := int64(0)
+			if e.Price > 0 {
+				m = (e.Price - cost) * 100 / e.Price
+			}
 			e.Cost, e.MarginPct = &cost, &m
 		}
 		e.Prices = []ChannelPrice{}
