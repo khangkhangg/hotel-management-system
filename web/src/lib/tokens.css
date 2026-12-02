@@ -114,6 +114,7 @@
 	--drawer-width: 34rem;
 	--field-min: 10rem;
 	--card-min: 18rem;
+	--room-photo-ratio: 16 / 9; /* a theme sets its own on the room card */
 	--attention-min: 16rem;
 	--page-width: 60rem;
 	--logo-max-h: 40px;
