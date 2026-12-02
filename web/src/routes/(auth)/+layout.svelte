@@ -1,18 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n.ts';
+	import { page } from '$app/state';
 
 	let { children }: { children: Snippet } = $props();
 </script>
 
 <svelte:head><meta name="robots" content="noindex,nofollow" /></svelte:head>
 
-<main class="auth">
-	<div class="column">
-		<p class="brand">{t('app.name')}</p>
-		{@render children()}
-	</div>
-</main>
+{#if page.url.pathname === '/sign-in'}
+	<main class="auth wide">{@render children()}</main>
+{:else}
+	<main class="auth">
+		<div class="column">
+			<p class="brand">{t('app.name')}</p>
+			{@render children()}
+		</div>
+	</main>
+{/if}
 
 <style>
 	.auth {
@@ -21,6 +26,10 @@
 		place-items: center;
 		padding: var(--space-8) var(--space-4);
 		background: var(--color-page);
+	}
+	.wide {
+		place-items: stretch;
+		padding: 0;
 	}
 	.column {
 		inline-size: 100%;

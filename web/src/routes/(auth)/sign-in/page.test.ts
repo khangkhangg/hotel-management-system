@@ -1,0 +1,54 @@
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import { beforeEach, expect, test, vi } from 'vitest';
+import SignIn from './+page.svelte';
+
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('#lib/api.ts', async (real) => ({ ...(await real<typeof import('#lib/api.ts')>()), api }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/state', () => ({ page: { url: new URL('http://x/sign-in'), params: {} } }));
+import { goto } from '$app/navigation';
+
+const roles = [
+	{ role: 'owner', label: 'Owner', description: 'Sees every number.' },
+	{ role: 'front_desk', label: 'Front desk', description: 'Runs arrivals.' },
+	{ role: 'kitchen', label: 'Kitchen', description: 'Cooks the orders.' }
+];
+
+beforeEach(() => {
+	api.get.mockReset();
+	api.post.mockReset();
+	vi.mocked(goto).mockReset();
+});
+
+test('without demo roles the page shows only the sign-in form', async () => {
+	api.get.mockRejectedValue(new Error('404'));
+	render(SignIn);
+	expect(await screen.findByRole('heading', { name: 'Sign in to your hotel' })).toBeInTheDocument();
+	expect(screen.queryByRole('heading', { name: 'Try the demo' })).toBeNull();
+});
+
+test('demo roles show as cards with a description and a button', async () => {
+	api.get.mockResolvedValue(roles);
+	render(SignIn);
+	expect(await screen.findByRole('heading', { name: 'Try the demo' })).toBeInTheDocument();
+	expect(screen.getByText('Runs arrivals.')).toBeInTheDocument();
+	expect(screen.getAllByRole('button', { name: /^Try as / })).toHaveLength(3);
+});
+
+test('choosing a role starts the demo and opens that role home', async () => {
+	api.get.mockResolvedValue(roles);
+	api.post.mockResolvedValue({});
+	render(SignIn);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Kitchen' }));
+	expect(api.post).toHaveBeenCalledWith('/api/demo/login', { role: 'kitchen' });
+	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/meals'));
+});
+
+test('a failed demo start says so and stays on the page', async () => {
+	api.get.mockResolvedValue(roles);
+	api.post.mockRejectedValue(new Error('x'));
+	render(SignIn);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Owner' }));
+	expect(await screen.findByRole('alert')).toHaveTextContent('The demo did not start. Try again.');
+	expect(goto).not.toHaveBeenCalled();
+});
