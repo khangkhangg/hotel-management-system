@@ -48,6 +48,19 @@ test('the checklist asks for what guests read: hotel rules, policies, branding, 
 	for (const name of ['Hotel rules: country and VAT', 'Policies', 'Branding', 'Room descriptions and photos']) expect(await rowOf(name)).toHaveTextContent('Not done');
 });
 
+test('hotel contact and location is a step: not done until an address or phone is set, then it opens guest details', async () => {
+	mock();
+	const { unmount } = render(Page);
+	const row = await rowOf('Hotel contact and location');
+	expect(row).toHaveTextContent('Not done');
+	unmount();
+	mock({ '/api/public-contact': { address: '1 Beach Rd', phone: '' } });
+	render(Page);
+	expect(await rowOf('Hotel contact and location')).toHaveTextContent('Done');
+	await fireEvent.click(screen.getByRole('button', { name: 'Hotel contact and location' }));
+	expect(within(await screen.findByRole('dialog')).getByRole('link', { name: /Open|Set up/ })).toHaveAttribute('href', '/setup/guest-details');
+});
+
 test('room types and prices is not done until a plan has a price, and the guest steps tick as they are filled in', async () => {
 	mock();
 	render(Page);

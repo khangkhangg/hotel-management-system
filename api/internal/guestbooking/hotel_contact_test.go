@@ -36,3 +36,23 @@ func TestAPartialContactSaveKeepsTheOtherFields(t *testing.T) {
 	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"+84 29","email":""}`).Want(t, 204)
 	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"phone":"+84 29"`, `"checkIn":"14:00"`, `"checkOut":"11:00"`, `"whatsapp":"+84 90 1"`)
 }
+
+func TestTheOwnerSetsDistancesAndDeskHoursAndGuestsSeeThem(t *testing.T) {
+	h := newHotel(t, 1)
+	for _, bad := range []string{
+		`{"distances":[{"label":"","amount":5,"unit":"km"}]}`,
+		`{"distances":[{"label":"Airport","amount":-1,"unit":"km"}]}`,
+		`{"distances":[{"label":"Airport","amount":5,"unit":"mi"}]}`,
+		`{"deskHours":"` + strings.Repeat("a", 61) + `"}`,
+	} {
+		h.owner.Do("PUT", "/api/public-contact", h.prop, bad).Want(t, 400)
+	}
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"distances":[{"label":"Airport","amount":12.5,"unit":"km"},{"label":"Beach","amount":5,"unit":"min"}],"deskHours":"Open 24 hours"}`).Want(t, 204)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"label":"Airport"`, `"amount":12.5`, `"unit":"min"`, `"deskHours":"Open 24 hours"`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"label":"Beach"`, `"deskHours":"Open 24 hours"`)
+	// A save that leaves them out keeps them; an empty list clears them.
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"phone":"+84 1"}`).Want(t, 204)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"label":"Airport"`)
+	h.owner.Do("PUT", "/api/public-contact", h.prop, `{"distances":[]}`).Want(t, 204)
+	h.owner.Do("GET", "/api/public-contact", h.prop, "").Want(t, 200, `"distances":[]`)
+}

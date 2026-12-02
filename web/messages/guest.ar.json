@@ -644,5 +644,9 @@
 	"manage.minutesLeft": "{m} د",
 	"guest.missing.emailBad": "أدخل بريدًا إلكترونيًا صحيحًا",
 	"guest.notTranslated": "لم يترجم الفندق هذا النص بعد. يظهر بلغة الفندق.",
-	"guest.loadingBooking": "جارٍ تحميل حجزك"
+	"guest.loadingBooking": "جارٍ تحميل حجزك",
+	"guest.nearby": "المسافات",
+	"guest.deskHours": "ساعات الاستقبال",
+	"guest.distKm": "{n} كم",
+	"guest.distMin": "{n} دقيقة"
 }

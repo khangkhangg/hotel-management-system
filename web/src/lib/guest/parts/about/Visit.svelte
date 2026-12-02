@@ -12,7 +12,9 @@
 	const hours = $derived(hoursText(b.info.checkIn, b.info.visit?.checkOut ?? ''));
 	const directions = $derived(directionsUrl(address, b.mapUrl));
 	const embed = $derived(embedUrl(address, b.mapUrl));
-	const any = $derived(!!(address || phone || email || wa || hours.checkIn || hours.checkOut));
+	const desk = $derived(b.info.visit?.deskHours ?? '');
+	const dists = $derived(b.info.visit?.distances ?? []);
+	const any = $derived(!!(address || phone || email || wa || hours.checkIn || hours.checkOut || desk || dists.length));
 </script>
 
 {#if any}
@@ -32,7 +34,17 @@
 					{#if email}<li><a class="link" href={`mailto:${email}`}><bdi dir="ltr">{email}</bdi></a></li>{/if}
 				</ul>
 			{/if}
-			{#if hours.checkIn || hours.checkOut}
+			{#if dists.length}
+			<h3>{b.t('guest.nearby')}</h3>
+			<ul class="dists">
+				{#each dists as d (d.label)}<li><span>{d.label}</span> <bdi dir="ltr">{b.t(d.unit === 'min' ? 'guest.distMin' : 'guest.distKm', { n: String(d.amount) })}</bdi></li>{/each}
+			</ul>
+		{/if}
+		{#if desk}
+			<h3>{b.t('guest.deskHours')}</h3>
+			<p dir="auto">{desk}</p>
+		{/if}
+		{#if hours.checkIn || hours.checkOut}
 				<h3>{b.t('guest.reception')}</h3>
 				<p>
 					{#if hours.checkIn}{b.t('guest.checkinLabel')} <bdi>{hours.checkIn}</bdi>{/if}
@@ -78,6 +90,11 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.dists li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--gap-related);
 	}
 	.ways {
 		display: flex;

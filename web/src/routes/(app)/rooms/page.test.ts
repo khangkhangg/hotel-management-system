@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { toasts } from '#lib/ui/toast.svelte.ts';
+import { applyLocale, dictionaries } from '#lib/i18n.ts';
 import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
@@ -80,12 +81,29 @@ test('a new room type carries its bed, size, guests and amenities, then shows in
 	session.effectiveRole = 'housekeeping';
 });
 
+test('room type amenities are named in the staff language but saved under their stable name', async () => {
+	session.effectiveRole = 'owner';
+	dictionaries.vi = { 'rooms.amenity.air_conditioning': 'May lanh' };
+	applyLocale('vi');
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Deluxe', baseGuests: 2, maxGuests: 3, rooms: 2, beds: '', sizeM2: 0, amenities: ['Air conditioning', 'Rooftop bar'] }] : path === '/api/team/plan' ? null : []));
+	patch.mockResolvedValue(undefined);
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /Deluxe/ }));
+	expect(screen.getByLabelText('May lanh')).toBeChecked();
+	expect(screen.getByLabelText('Rooftop bar')).toBeChecked(); // an extra the owner typed before stays as it is
+	await fireEvent.submit(document.getElementById('type-form')!);
+	await waitFor(() => expect(patch).toHaveBeenCalledWith('/api/room-types/t', expect.objectContaining({ amenities: ['Air conditioning', 'Rooftop bar'] })));
+	delete dictionaries.vi;
+	applyLocale('en');
+	session.effectiveRole = 'housekeeping';
+});
+
 test('an owner can change a room type, and set its prices from the same row', async () => {
 	session.effectiveRole = 'owner';
 	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Deluxe', baseGuests: 2, maxGuests: 3, rooms: 2, beds: '', sizeM2: 0, amenities: [] }] : path === '/api/team/plan' ? null : []));
 	patch.mockResolvedValue(undefined);
 	render(Page);
-	expect(await screen.findByRole('link', { name: 'Set prices for Deluxe' })).toHaveAttribute('href', '/prices/rates');
+	expect(await screen.findByRole('link', { name: 'Set prices for Deluxe' })).toHaveAttribute('href', '/prices/rates?type=Deluxe');
 	await fireEvent.click(screen.getByRole('button', { name: 'Edit Deluxe' }));
 	await fireEvent.input(screen.getByLabelText('Size in square metres'), { target: { value: '28' } });
 	await fireEvent.submit(document.getElementById('type-form')!);

@@ -635,5 +635,9 @@
 	"manage.minutesLeft": "{m} মিনিট",
 	"guest.missing.emailBad": "সঠিক ইমেল দিন",
 	"guest.notTranslated": "হোটেল এখনও এই লেখাটি অনুবাদ করেনি। এটি হোটেলের ভাষায় দেখানো হচ্ছে।",
-	"guest.loadingBooking": "আপনার বুকিং লোড হচ্ছে"
+	"guest.loadingBooking": "আপনার বুকিং লোড হচ্ছে",
+	"guest.nearby": "দূরত্ব",
+	"guest.deskHours": "রিসেপশনের সময়",
+	"guest.distKm": "{n} কিমি",
+	"guest.distMin": "{n} মিনিট"
 }

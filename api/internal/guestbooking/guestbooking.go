@@ -326,10 +326,13 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		if out.Legal.VATPeriods, err = loadVatPeriods(ctx, tx, prop); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `select map_link, contact_whatsapp, coalesce(nullif(check_out_time, ''), to_char(checkout_cutoff, 'HH24:MI')) from property where id = $1`, prop).Scan(&out.Visit.MapUrl, &out.Visit.Whatsapp, &out.Visit.CheckOut); err != nil {
-		return err
-	}
-	if out.Site, err = siteprofile.LoadPublic(ctx, tx, prop); err != nil {
+		if err := tx.QueryRow(ctx, `select map_link, contact_whatsapp, coalesce(nullif(check_out_time, ''), to_char(checkout_cutoff, 'HH24:MI')), desk_hours, distances from property where id = $1`, prop).Scan(&out.Visit.MapUrl, &out.Visit.Whatsapp, &out.Visit.CheckOut, &out.Visit.DeskHours, &out.Visit.Distances); err != nil {
+			return err
+		}
+		if out.Visit.Distances == nil {
+			out.Visit.Distances = []distance{}
+		}
+		if out.Site, err = siteprofile.LoadPublic(ctx, tx, prop); err != nil {
 			return err
 		}
 		if out.Reviews, err = loadReviews(ctx, tx, prop); err != nil {
@@ -406,6 +409,9 @@ type visitOut struct {
 	MapUrl   string `json:"mapUrl"`
 	Whatsapp string `json:"whatsapp"`
 	CheckOut string `json:"checkOut"`
+	// DeskHours and Distances are what the owner typed on the Setup screen; both are empty when not set.
+	DeskHours string     `json:"deskHours"`
+	Distances []distance `json:"distances"`
 }
 
 // legalOut is the seller line the law wants under every public page.
@@ -988,13 +994,13 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out struct {
-		Code      string    `json:"code"`
-		Status    string    `json:"status"`
-		Currency  string    `json:"currency"`
-		HoldUntil time.Time `json:"holdUntil,omitzero"`
-		Card      string    `json:"card"`
-		Total     int64     `json:"total"`
-		BankDetails string  `json:"bankDetails,omitempty"`
+		Code        string    `json:"code"`
+		Status      string    `json:"status"`
+		Currency    string    `json:"currency"`
+		HoldUntil   time.Time `json:"holdUntil,omitzero"`
+		Card        string    `json:"card"`
+		Total       int64     `json:"total"`
+		BankDetails string    `json:"bankDetails,omitempty"`
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time

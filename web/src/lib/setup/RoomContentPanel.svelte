@@ -18,6 +18,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { shrinkPhoto } from '#lib/photo.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -63,10 +64,7 @@
 		}
 	}
 
-	async function add(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
+	async function add(file: File) {
 		photoError = '';
 		uploading = true;
 		try {
@@ -77,7 +75,6 @@
 			const refused = e instanceof ApiError && (e.status === 400 || e.status === 413);
 			photoError = refused ? t('roomContent.uploadFailed', { file: file.name }) : errorText(e);
 		} finally {
-			input.value = '';
 			uploading = false;
 		}
 	}
@@ -167,10 +164,7 @@
 		{#if room.photos.length >= 6}
 			<p class="muted">{t('roomContent.full')}</p>
 		{:else}
-			<label class="file">
-				<span>{t('roomContent.add')}</span>
-				<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || busy} onchange={add} />
-			</label>
+			<FileButton label={t('roomContent.add')} accept="image/png,image/jpeg,image/webp" disabled={uploading || busy} onfile={add} />
 			<p class="muted">{t('roomContent.fileRule')}</p>
 		{/if}
 		{#if photoError}<p class="notice danger" role="alert">{photoError}</p>{/if}

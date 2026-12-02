@@ -2,14 +2,16 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 
-	type Contact = { address: string; mapLink: string; phone: string; email: string; whatsapp: string; checkIn: string; checkOut: string };
+	type Contact = { address: string; mapLink: string; phone: string; email: string; whatsapp: string; checkIn: string; checkOut: string; deskHours?: string; distances?: { label: string; amount: number; unit: string }[] };
 	type Period = { from: string; to: string; percent: string };
 
 	let loaded = $state(false);
@@ -18,6 +20,8 @@
 	let email = $state('');
 	let checkIn = $state('');
 	let checkOut = $state('');
+	let deskHours = $state('');
+	let distances = $state<{ label: string; amount: string; unit: string }[]>([]);
 	let address = $state('');
 	let mapLink = $state('');
 	let whatsapp = $state('');
@@ -40,6 +44,8 @@
 			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ name: x.name, link: `${location.origin}/book/${site.slug}?seller=${x.id}` }));
 			({ phone, email, checkIn } = c);
 			[checkOut, address, mapLink, whatsapp] = [c.checkOut ?? '', c.address ?? '', c.mapLink ?? '', c.whatsapp ?? ''];
+			deskHours = c.deskHours ?? '';
+			distances = (c.distances ?? []).map((d) => ({ ...d, amount: String(d.amount) }));
 			periods = v.periods.map((p) => ({ ...p, percent: String(p.percent) }));
 			baseVat = s.vatPercent;
 			loaded = true;
@@ -53,9 +59,10 @@
 		saved = '';
 		error = {};
 		try {
-			if (what === 'contact') await api.put('/api/public-contact', { address, mapLink, phone, email, whatsapp, checkIn, checkOut });
+			if (what === 'contact') await api.put('/api/public-contact', { address, mapLink, phone, email, whatsapp, checkIn, checkOut, deskHours, distances: distances.map((d) => ({ ...d, amount: Number(d.amount) })) });
 			else await api.put('/api/vat-periods', { periods: periods.map((p) => ({ from: p.from, to: p.to, percent: Number(p.percent) })) });
 			saved = what;
+			toasts.show(t(what === 'contact' ? 'guestDetails.contactSaved' : 'guestDetails.vatSaved'));
 		} catch (e) {
 			error = { [what]: errorText(e) };
 		}
@@ -82,7 +89,22 @@
 					<Field label={t('guestDetails.checkIn')} type="time" bind:value={checkIn} />
 					<Field label={t('guestDetails.checkout')} type="time" bind:value={checkOut} />
 					<Field label={t('guestDetails.whatsapp')} type="tel" autocomplete="off" bind:value={whatsapp} />
+					<Field label={t('guestDetails.deskHours')} bind:value={deskHours} placeholder={t('guestDetails.deskHoursHint')} />
 				</FormGrid>
+				{#each distances as d, i (i)}
+					<fieldset class="period">
+						<legend>{t('guestDetails.distanceN', { n: i + 1 })}</legend>
+						<FormGrid>
+							<Field label={t('guestDetails.place')} bind:value={d.label} placeholder={t('guestDetails.placeHint')} />
+							<Field label={t('guestDetails.distance')} inputmode="decimal" bind:value={d.amount} />
+							<Select label={t('guestDetails.unit')} options={[{ id: 'km', label: t('guestDetails.km') }, { id: 'min', label: t('guestDetails.min') }]} bind:value={d.unit} />
+						</FormGrid>
+						<div class="row"><Button variant="quiet" icon="close" onclick={() => distances.splice(i, 1)}>{t('guestDetails.removeDistance')}</Button></div>
+					</fieldset>
+				{/each}
+				{#if distances.length < 6}
+					<div class="row"><Button variant="secondary" icon="plus" onclick={() => distances.push({ label: '', amount: '', unit: 'km' })}>{t('guestDetails.addDistance')}</Button></div>
+				{/if}
 				{#if error.contact}<p class="error" role="alert">{error.contact}</p>{/if}
 				<div class="row">
 					<Button type="submit">{t('guestDetails.saveContact')}</Button>

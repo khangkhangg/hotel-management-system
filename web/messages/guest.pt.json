@@ -635,5 +635,9 @@
 	"manage.minutesLeft": "{m} min",
 	"guest.missing.emailBad": "Digite um e-mail válido",
 	"guest.notTranslated": "O hotel ainda não traduziu este texto. Ele aparece no idioma do hotel.",
-	"guest.loadingBooking": "Carregando a sua reserva"
+	"guest.loadingBooking": "Carregando a sua reserva",
+	"guest.nearby": "Como chegar",
+	"guest.deskHours": "Horário da recepção",
+	"guest.distKm": "{n} km",
+	"guest.distMin": "{n} min"
 }

@@ -635,5 +635,9 @@
 	"manage.minutesLeft": "{m} मिनट",
 	"guest.missing.emailBad": "सही ईमेल दर्ज करें",
 	"guest.notTranslated": "होटल ने यह पाठ अभी अनुवादित नहीं किया है। यह होटल की भाषा में दिखाया गया है।",
-	"guest.loadingBooking": "आपकी बुकिंग लोड हो रही है"
+	"guest.loadingBooking": "आपकी बुकिंग लोड हो रही है",
+	"guest.nearby": "दूरी",
+	"guest.deskHours": "रिसेप्शन का समय",
+	"guest.distKm": "{n} किमी",
+	"guest.distMin": "{n} मिनट"
 }

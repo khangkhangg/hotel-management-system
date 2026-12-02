@@ -8,8 +8,19 @@
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="theme-color" content="%guest.themeColor%" />
 		%sveltekit.head%
+		<style>
+			/* Shown before JavaScript arrives; the app's own container takes over once it has content. */
+			#boot { min-height: 100vh; padding: 16px; background: var(--color-surface, #fff); }
+			#boot i { display: block; height: 16px; margin: 0 0 12px; border-radius: 8px; background: var(--color-border, #e5e7eb); }
+			#boot i:first-child { height: 48px; margin-bottom: 24px; }
+			#boot i:nth-child(3n) { width: 60%; }
+			#app:not(:empty) ~ #boot { display: none; }
+			@media (prefers-color-scheme: dark) { #boot { background: var(--color-surface, #111); } #boot i { background: var(--color-border, #2a2a2a); } }
+		</style>
 	</head>
 	<body data-sveltekit-preload-data="hover">
-		<div style="display: contents">%sveltekit.body%</div>
+		<div id="app" style="display: contents">%sveltekit.body%</div>
+		<div id="boot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+		<noscript><p style="padding: 16px">This app needs JavaScript to run.</p></noscript>
 	</body>
 </html>

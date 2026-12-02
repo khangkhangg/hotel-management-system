@@ -640,5 +640,9 @@
 	"manage.minutesLeft": "{m} мин",
 	"guest.missing.emailBad": "Введите корректный email",
 	"guest.notTranslated": "Отель ещё не перевёл этот текст. Он показан на языке отеля.",
-	"guest.loadingBooking": "Загрузка вашего бронирования"
+	"guest.loadingBooking": "Загрузка вашего бронирования",
+	"guest.nearby": "Как добраться",
+	"guest.deskHours": "Часы работы стойки",
+	"guest.distKm": "{n} км",
+	"guest.distMin": "{n} мин"
 }

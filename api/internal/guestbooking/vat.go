@@ -2,6 +2,7 @@ package guestbooking
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	netmail "net/mail"
@@ -87,7 +88,10 @@ func (h *handler) putContact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A field that is left out keeps its saved value, so a screen that edits only some of them cannot wipe the rest.
-	var in struct{ Address, MapLink, Phone, Email, Whatsapp, CheckIn, CheckOut *string }
+	var in struct {
+		Address, MapLink, Phone, Email, Whatsapp, CheckIn, CheckOut, DeskHours *string
+		Distances                                                              *[]distance
+	}
 	if !readJSON(w, r, &in) {
 		return
 	}
@@ -96,17 +100,27 @@ func (h *handler) putContact(w http.ResponseWriter, r *http.Request) {
 		if err := loadContact(r.Context(), tx, a.PropertyID, &c); err != nil {
 			return err
 		}
-		for dst, src := range map[*string]*string{&c.Address: in.Address, &c.MapLink: in.MapLink, &c.Phone: in.Phone, &c.Email: in.Email, &c.Whatsapp: in.Whatsapp, &c.CheckIn: in.CheckIn, &c.CheckOut: in.CheckOut} {
+		for dst, src := range map[*string]*string{&c.Address: in.Address, &c.MapLink: in.MapLink, &c.Phone: in.Phone, &c.Email: in.Email, &c.Whatsapp: in.Whatsapp, &c.CheckIn: in.CheckIn, &c.CheckOut: in.CheckOut, &c.DeskHours: in.DeskHours} {
 			if src != nil {
 				*dst = strings.TrimSpace(*src)
 			}
+		}
+		if in.Distances != nil {
+			c.Distances = *in.Distances
+		}
+		if len([]rune(c.DeskHours)) > 60 || !distancesOK(c.Distances) {
+			return errBadContact
+		}
+		dist, err := json.Marshal(c.Distances)
+		if err != nil {
+			return err
 		}
 		if m, err := netmail.ParseAddress(c.Email); (c.Email != "" && (err != nil || m.Address != c.Email)) || len(c.Email) > 200 || len(c.Phone) > 50 || len(c.Address) > 300 ||
 			!whatsappOK.MatchString(c.Whatsapp) || !mapLinkOK(c.MapLink) || !checkInOK.MatchString(c.CheckIn) || !checkInOK.MatchString(c.CheckOut) {
 			return errBadContact
 		}
-		if _, err := tx.Exec(r.Context(), `update property set address = $2, map_link = $3, contact_phone = $4, contact_email = $5, contact_whatsapp = $6, check_in_time = $7, check_out_time = $8 where id = $1`,
-			a.PropertyID, c.Address, c.MapLink, c.Phone, c.Email, c.Whatsapp, c.CheckIn, c.CheckOut); err != nil {
+		if _, err := tx.Exec(r.Context(), `update property set address = $2, map_link = $3, contact_phone = $4, contact_email = $5, contact_whatsapp = $6, check_in_time = $7, check_out_time = $8, desk_hours = $9, distances = $10 where id = $1`,
+			a.PropertyID, c.Address, c.MapLink, c.Phone, c.Email, c.Whatsapp, c.CheckIn, c.CheckOut, c.DeskHours, dist); err != nil {
 			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "public_contact.updated", TargetType: "property", TargetID: a.PropertyID})

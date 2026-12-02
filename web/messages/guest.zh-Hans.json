@@ -635,5 +635,9 @@
 	"manage.minutesLeft": "{m} 分钟",
 	"guest.missing.emailBad": "请输入有效的邮箱",
 	"guest.notTranslated": "酒店尚未翻译此内容，以酒店使用的语言显示。",
-	"guest.loadingBooking": "正在加载您的预订"
+	"guest.loadingBooking": "正在加载您的预订",
+	"guest.nearby": "交通距离",
+	"guest.deskHours": "前台服务时间",
+	"guest.distKm": "{n} 公里",
+	"guest.distMin": "{n} 分钟"
 }
