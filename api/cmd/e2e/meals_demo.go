@@ -48,6 +48,10 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 		{"Chicken rice", []string{}, []part{{"Chicken thigh", 200}, {"Jasmine rice", 100}, {"Vegetables", 100}}},
 	}
 	return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		scale, err := moneyScale(ctx, tx, property)
+		if err != nil {
+			return err
+		}
 		var done bool
 		if err := tx.QueryRow(ctx, `select exists (select 1 from ingredient where property_id = $1)`, property).Scan(&done); err != nil || done {
 			return err
@@ -58,21 +62,21 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 		}
 		// the budget and limits of facts.md, where the owner and the manager stand in for each other
 		if _, err := tx.Exec(ctx, `insert into food_budget (property_id, organization_id, period, amount, answer_hours, owner_stand_in, manager_stand_in)
-			values ($1, $2, 'month', 100000, 24, (select user_id from membership where organization_id = $2 and role = 'manager' limit 1),
+			values ($1, $2, 'month', 100000 * $3::bigint, 24, (select user_id from membership where organization_id = $2 and role = 'manager' limit 1),
 				(select user_id from membership where organization_id = $2 and role = 'owner' limit 1)) on conflict (property_id) do nothing`,
-			property, org); err != nil {
+			property, org, scale); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `insert into approval_rule (organization_id, property_id, kind, approver, week_limit, month_limit, week_portions, month_portions)
-			values ($1, $2, 'within_budget', 'manager', 25000, null, null, null), ($1, $2, 'large_order', 'manager', 30000, 60000, 20, 40),
-				($1, $2, 'discount', 'manager', 2000, 6000, null, null) on conflict (property_id, kind) do nothing`, org, property); err != nil {
+			values ($1, $2, 'within_budget', 'manager', 25000 * $3::bigint, null, null, null), ($1, $2, 'large_order', 'manager', 30000 * $3::bigint, 60000 * $3::bigint, 20, 40),
+				($1, $2, 'discount', 'manager', 2000 * $3::bigint, 6000 * $3::bigint, null, null) on conflict (property_id, kind) do nothing`, org, property, scale); err != nil {
 			return err
 		}
 		byName := map[string]uuid.UUID{}
 		for _, i := range ingredients {
 			byName[i.name] = ids.New()
 			if _, err := tx.Exec(ctx, `insert into ingredient (id, organization_id, property_id, name, kind, unit, pack_size, unit_cost, grade, quality_note)
-				values ($1, $2, $3, $4, 'food', $5, $6, $7, $8, $9)`, byName[i.name], org, property, i.name, i.unit, i.pack, i.cost, i.grade, i.note); err != nil {
+				values ($1, $2, $3, $4, 'food', $5, $6, $7, $8, $9)`, byName[i.name], org, property, i.name, i.unit, i.pack, i.cost*scale, i.grade, i.note); err != nil {
 				return err
 			}
 		}
@@ -118,7 +122,7 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 		for _, p := range packages {
 			id := ids.New()
 			if _, err := tx.Exec(ctx, `insert into extra (id, organization_id, property_id, name, kind, unit, price, category, price_model, meal_slot, notice_hours, created_at)
-				values ($1, $2, $3, $4, 'service', 'each', $5, $6, $7, $8, $9, now())`, id, org, property, p.name, p.price, p.category, p.model, p.slot, p.notice); err != nil {
+				values ($1, $2, $3, $4, 'service', 'each', $5, $6, $7, $8, $9, now())`, id, org, property, p.name, p.price*scale, p.category, p.model, p.slot, p.notice); err != nil {
 				return err
 			}
 			for at, s := range p.parts {
@@ -131,7 +135,7 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 					item, cost = &s.item, &s.cost
 				}
 				if _, err := tx.Exec(ctx, `insert into package_part (organization_id, extra_id, position, dish_id, item_name, item_cost, quantity, day, choice, is_default, price_share)
-					values ($1, $2, $3, $4, $5, $6, $7, 'chosen', $8, $9, $10)`, org, id, at, dish, item, cost, s.quantity, s.choice, s.first, s.share); err != nil {
+					values ($1, $2, $3, $4, $5, $6, $7, 'chosen', $8, $9, $10)`, org, id, at, dish, item, scaled(cost, scale), s.quantity, s.choice, s.first, s.share); err != nil {
 					return err
 				}
 			}
@@ -142,6 +146,10 @@ func seedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 
 // seedOffers adds the room offers of facts.md on the hotel's Flexible plans. Anniversary night is sold on Deluxe only.
 func seedOffers(ctx context.Context, tx pgx.Tx, org, property uuid.UUID) error {
+	scale, err := moneyScale(ctx, tx, property)
+	if err != nil {
+		return err
+	}
 	for _, o := range []struct {
 		name, model, pkg, day, at, onlyType string
 		added                               int64
@@ -152,7 +160,7 @@ func seedOffers(ctx context.Context, tx pgx.Tx, org, property uuid.UUID) error {
 	} {
 		id := ids.New()
 		if _, err := tx.Exec(ctx, `insert into room_offer (id, organization_id, property_id, name, added_price, price_model, min_nights, on_sale, created_at)
-			values ($1, $2, $3, $4, $5, $6, 1, true, now())`, id, org, property, o.name, o.added, o.model); err != nil {
+			values ($1, $2, $3, $4, $5, $6, 1, true, now())`, id, org, property, o.name, o.added*scale, o.model); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `insert into room_offer_plan (organization_id, offer_id, room_type_id, rate_plan_id)
@@ -166,4 +174,18 @@ func seedOffers(ctx context.Context, tx pgx.Tx, org, property uuid.UUID) error {
 		}
 	}
 	return nil
+}
+
+// moneyScale turns the demo amounts, written as cents, into the hotel's own unit: 250 dong to the cent for a hotel that counts whole dong.
+func moneyScale(ctx context.Context, tx pgx.Tx, property uuid.UUID) (scale int64, err error) {
+	err = tx.QueryRow(ctx, `select case when currency in ('VND', 'JPY', 'KRW') then 250 else 1 end from property where id = $1`, property).Scan(&scale)
+	return scale, err
+}
+
+func scaled(cost *int64, scale int64) *int64 {
+	if cost == nil {
+		return nil
+	}
+	v := *cost * scale
+	return &v
 }

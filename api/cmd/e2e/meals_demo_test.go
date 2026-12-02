@@ -84,3 +84,37 @@ func TestDemoDishesCostWhatTheFactsSay(t *testing.T) {
 		t.Errorf("packages cost %v, want %v", packages, want)
 	}
 }
+
+// A hotel that counts whole dong gets prices in whole dong, not the cents of a two-decimal currency.
+func TestDemoMealsPricesAreWholeDongInAVndHotel(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `update property set currency = 'VND' where id = $1`, w.A1); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `insert into room_type (id, organization_id, property_id, name, base_guests, max_guests, created_at)
+			values ('00000000-0000-0000-0000-0000000000d1', $1, $2, 'Deluxe', 2, 3, now())`, w.OrgA, w.A1); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `insert into rate_plan (id, organization_id, property_id, room_type_id, name, created_at)
+			values ('00000000-0000-0000-0000-0000000000d2', $1, $2, '00000000-0000-0000-0000-0000000000d1', 'Flexible', now())`, w.OrgA, w.A1)
+		return err
+	}))
+	testkit.Must(t, seedMeals(ctx, w.Pool, w.OrgA, w.A1))
+	var offers string
+	var budget int64
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `select amount from food_budget where property_id = $1`, w.A1).Scan(&budget); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `select string_agg(o.name || ' ' || o.added_price, ', ' order by o.name) from room_offer o
+			where exists (select 1 from room_offer_item where offer_id = o.id)`).Scan(&offers)
+	}))
+	if want := "Anniversary night 1625000, Bed and breakfast 200000, Stay with lunch 300000"; offers != want {
+		t.Errorf("offers %q, want %q", offers, want)
+	}
+	if budget != 25000000 {
+		t.Errorf("food budget %d, want 25000000", budget)
+	}
+}
