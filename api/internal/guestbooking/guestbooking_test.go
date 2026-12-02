@@ -524,7 +524,7 @@ func TestThePublicPageGivesTheMapWhatsAppAndCheckOutTime(t *testing.T) {
 		_, err := tx.Exec(testkit.Ctx, `update property set map_link = 'https://maps.example/x', contact_whatsapp = '+84 90 123 4567', check_out_time = '11:30' where id = $1`, h.prop)
 		return err
 	}))
-	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"visit":{"mapUrl":"https://maps.example/x","whatsapp":"+84 90 123 4567","checkOut":"11:30"}`)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"visit":{"mapUrl":"https://maps.example/x","whatsapp":"+84 90 123 4567","checkOut":"11:30","deskHours":"","distances":[]}`)
 }
 
 func TestAPhotoCannotBeReadThroughAnotherHotelsAddress(t *testing.T) {
