@@ -346,23 +346,24 @@ func (h *handler) saveText(w http.ResponseWriter, r *http.Request) {
 		bad(w, "Write the words, up to 2000 letters, and a subject of up to 200.")
 		return
 	}
-	if f := unknownField(in.Subject + " " + in.Body); f != "" {
-		bad(w, "{"+f+"} is not a field we can fill in. Use "+strings.Join(placeholders, ", ")+".")
-		return
-	}
 	found := true
+	var badField, kind string
 	ok := h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
 		var who string
 		if err := tx.QueryRow(ctx, `select name from app_user where id = $1`, a.UserID).Scan(&who); err != nil {
 			return err
 		}
-		err := tx.QueryRow(ctx, `select id from message_template where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&id)
+		err := tx.QueryRow(ctx, `select id, coalesce(rule_kind, '') from message_template where id = $1 and property_id = $2`, id, a.PropertyID).Scan(&id, &kind)
 		if err == pgx.ErrNoRows {
 			found = false
 			return nil
 		}
 		if err != nil {
 			return err
+		}
+		if f := unknownField(kind, in.Subject+" "+in.Body); f != "" {
+			badField = f
+			return nil
 		}
 		// Checked or waiting words stay as they are, and the new ones wait for a check.
 		if _, err := tx.Exec(ctx, `insert into message_text as x (template_id, organization_id, language, subject, body, updated_at, updated_by_name) values ($1, $2, $3, $4, $5, $6, $7)
@@ -377,6 +378,10 @@ func (h *handler) saveText(w http.ResponseWriter, r *http.Request) {
 		return audit.Record(ctx, tx, audit.Entry{Action: "messages.text.changed", TargetType: "message_template", TargetID: id, TargetLabel: lang})
 	})
 	if !ok {
+		return
+	}
+	if badField != "" {
+		bad(w, "{"+badField+"} is not a field we can fill in. Use "+strings.Join(fieldsFor(kind), ", ")+".")
 		return
 	}
 	if !found {

@@ -54,6 +54,7 @@ func (h *handler) mountKiosk(mux *http.ServeMux) {
 	mux.HandleFunc("/api/public/{slug}/kiosk/pair", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: h.kioskPair}))
 	h.mountKioskGuest(mux)
 	h.mountKioskDesk(mux)
+	h.mountArrival(mux)
 }
 
 func readKiosk(ctx pgx.Tx, r *http.Request, prop uuid.UUID) (s kioskSettings, err error) {

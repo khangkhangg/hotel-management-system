@@ -116,5 +116,9 @@ func RunMessages(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 			}
 		}
 	}
-	return sent, errors.Join(failures...)
+	n, err := runArrivals(ctx, pool, sender, baseURL, now)
+	if err != nil {
+		failures = append(failures, err)
+	}
+	return sent + n, errors.Join(failures...)
 }

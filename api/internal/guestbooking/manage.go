@@ -247,6 +247,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		Source      string    `json:"source"`
 		Long        bool      `json:"long,omitempty"`      // billed by the month, see /bills
 		HoldEnded   bool      `json:"holdEnded,omitempty"` // the transfer hold ran out unpaid
+		Arrival     *Arrival  `json:"arrival"`             // null until the hotel's release rule is met
 		// ChangeRequest is the new dates the guest asked for, while the hotel has not answered.
 		ChangeRequest *struct {
 			From string `json:"from"`
@@ -287,6 +288,11 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 			coalesce((select status = 'cancelled' and hold_until <= cancelled_at from reservation where id = $1), false)`, a.res).Scan(&out.Long, &out.HoldEnded); err != nil {
 		return err
 	}
+	arrival, err := arrivalOf(r.Context(), tx, a.org, a.prop, a.res, now)
+	if err != nil {
+		return err
+	}
+	out.Arrival = arrival
 	if (out.Status == "pending" || out.Status == "confirmed") && ownSale(out.Source) {
 		out.Cancellable = true
 		var err error

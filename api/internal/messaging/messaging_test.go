@@ -72,12 +72,15 @@ func templateID(t *testing.T, m *testkit.Person, w *testkit.World, rule string) 
 	return ""
 }
 
-func TestListShowsSixAutomaticMessagesWithTodaysBehaviour(t *testing.T) {
+func TestListShowsSevenAutomaticMessagesWithTodaysBehaviour(t *testing.T) {
 	w, m, _ := setup(t)
 	var l list
 	get(t, m, w, "/api/messages/automatic", &l)
-	if len(l.Items) != 6 {
-		t.Fatalf("%d items, want 6", len(l.Items))
+	if len(l.Items) != 7 {
+		t.Fatalf("%d items, want 7", len(l.Items))
+	}
+	if find(l, "arrival_info").Enabled {
+		t.Fatal("arrival information must be off until the hotel switches it on")
 	}
 	if !find(l, "booking_confirmation").Enabled || find(l, "room_ready").Enabled || !find(l, "reconfirm").Enabled {
 		t.Fatalf("defaults wrong: %+v", l.Items)
@@ -114,6 +117,15 @@ func TestEditingATextClearsItsCheck(t *testing.T) {
 func TestBookingConfirmationCannotBeSwitchedOff(t *testing.T) {
 	w, m, _ := setup(t)
 	m.Do("PUT", "/api/messages/automatic/booking_confirmation", &w.A1, `{"enabled":false}`).Want(t, 409)
+}
+
+func TestDoorAndWifiFieldsBelongToArrivalInformationOnly(t *testing.T) {
+	w, m, _ := setup(t)
+	body := `{"subject":"Your room {room}","body":"Door {door code}, wifi {wifi name} {wifi password}, {instructions}"}`
+	m.Do("PUT", "/api/messages/templates/"+templateID(t, m, w, "arrival_info")+"/texts/en", &w.A1, body).Want(t, 204)
+	for _, kind := range []string{"booking_confirmation", "room_ready"} {
+		m.Do("PUT", "/api/messages/templates/"+templateID(t, m, w, kind)+"/texts/en", &w.A1, body).Want(t, 400, "room")
+	}
 }
 
 func TestUnknownPlaceholderIsRefused(t *testing.T) {

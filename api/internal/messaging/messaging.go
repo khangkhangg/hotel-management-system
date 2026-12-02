@@ -17,14 +17,14 @@ import (
 )
 
 // Kinds lists the automatic messages in the order the screen shows them.
-var Kinds = []string{"booking_confirmation", "checkin_invite", "reconfirm", "room_ready", "review_request", "waiting_list"}
+var Kinds = []string{"booking_confirmation", "checkin_invite", "reconfirm", "room_ready", "review_request", "waiting_list", "arrival_info"}
 
 // Reconfirm and the waiting list keep sending until a manager switches them off, as they did before this screen existed.
 var onByDefault = []string{"booking_confirmation", "reconfirm", "waiting_list"}
 
 var names = map[string]string{
 	"booking_confirmation": "Booking confirmation", "checkin_invite": "Online check-in invite", "reconfirm": "Reconfirm",
-	"room_ready": "Room ready", "review_request": "Review request", "waiting_list": "Waiting list",
+	"room_ready": "Room ready", "review_request": "Review request", "waiting_list": "Waiting list", "arrival_info": "Arrival information",
 }
 
 var defaultDays = map[string]int{"checkin_invite": 2, "reconfirm": 3, "review_request": 1}
@@ -53,6 +53,7 @@ var defaults = map[string]text{
 	"reconfirm":            {"Please confirm your stay, booking {booking code}", "Hello {guest name},\nWe look forward to your stay from {arrival date}. Please confirm that you are coming."},
 	"room_ready":           {"Your room is ready", "Your room is ready. You can come to the front desk any time to get your key."},
 	"review_request":       {"How was your stay?", "Thank you for staying with us. We would be glad to hear how it went: you can leave a short review from your booking page."},
+	"arrival_info":         {"Your arrival at {hotel}", "Hello {guest name},\nWelcome to {hotel}. Your room, door code and wifi are on your booking page. The link below is only for you."},
 	"waiting_list":         {"A room is free for your dates", "Hello {guest name},\nA room is free for the dates you asked for. Rooms go to the first guest who books, so please book soon."},
 }
 
@@ -63,10 +64,21 @@ func RequiredLanguages(country string) []string {
 
 var ErrBadField = errors.New("messaging: unknown field")
 
+// arrivalFields are filled in the arrival information message only. The door code field never holds the code itself.
+var arrivalFields = []string{"door code", "wifi name", "wifi password", "room", "instructions"}
+
+// fieldsFor lists the {fields} a message of this kind can use.
+func fieldsFor(kind string) []string {
+	if kind == "arrival_info" {
+		return append(slices.Clone(placeholders), arrivalFields...)
+	}
+	return placeholders
+}
+
 // unknownField returns the first {field} in body that the hotel cannot fill in.
-func unknownField(body string) string {
+func unknownField(kind, body string) string {
 	for _, m := range fieldRe.FindAllStringSubmatch(body, -1) {
-		if !slices.Contains(placeholders, m[1]) {
+		if !slices.Contains(fieldsFor(kind), m[1]) {
 			return m[1]
 		}
 	}

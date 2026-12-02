@@ -169,3 +169,37 @@ func TestCheckinInviteGoesOnceInsideItsWindowAndOnlyWhenSwitchedOn(t *testing.T)
 		t.Fatalf("invited twice: %d", n)
 	}
 }
+
+func TestArrivalInformationGoesOnceOnTheArrivalDayAfterTheIdentityCheckAndWithoutTheCode(t *testing.T) {
+	h := newHotel(t)
+	code := h.book(t, "now@hotel.com", "2026-11-23", "2026-11-24")
+	h.sql(t, `insert into kiosk_settings (property_id, organization_id, release_rule) values ($1, $2, 'arrival_day_after_id')`, h.prop, h.w.OrgA)
+	run := func() int {
+		n, err := guestcare.RunMessages(testkit.Ctx, h.w.Pool, h.w.Mail, base, h.w.Now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	h.setSwitch(t, "booking_confirmation", false)
+	h.setSwitch(t, "checkin_invite", false)
+	if run() != 0 {
+		t.Fatal("sent while the hotel had it off")
+	}
+	h.setSwitch(t, "arrival_info", true)
+	if run() != 0 {
+		t.Fatal("sent before the identity was checked")
+	}
+	h.sql(t, `insert into stay_registration (id, organization_id, property_id, reservation_id, full_name, date_of_birth, sex, nationality, document_type, document_number, arrival_date, departure_date, status, created_at, updated_at)
+		select gen_random_uuid(), organization_id, property_id, id, 'A B', '1990-01-01', 'female', 'DE', 'passport', 'X1', '2026-11-23', '2026-11-24', 'verified', now(), now() from reservation where id = $1::uuid`, code)
+	if run() != 1 {
+		t.Fatal("not sent once the identity was checked")
+	}
+	m := h.w.Mail.Sent()[0]
+	if m.To != "now@hotel.com" || !manageLink.MatchString(m.Text) {
+		t.Fatalf("wrong mail: %+v", m)
+	}
+	if run() != 0 {
+		t.Fatal("sent twice")
+	}
+}
