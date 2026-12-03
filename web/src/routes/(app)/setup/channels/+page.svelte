@@ -18,7 +18,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Profile = { id: string; mode: string; name: string; recommended: boolean; fields: string[]; steps: string[]; reaches: string[]; verified: boolean; secretHint: string; bookings: boolean; access: string; connectable: boolean; markets: string[]; kind: string; connect: string; commission: string };
-	type Link = { roomTypeId: string; name: string; token: string };
+	type Link = { roomTypeId: string; name: string; token: string; rooms: { roomId: string; number: string; token: string }[] };
 	type Connection = { mode: string; provider: string; externalHotelId: string; baseUrl: string; hasSecret: boolean; enabled: boolean };
 	type Map = { ratePlanId: string; externalRoomId: string; externalRateId: string };
 	type Plan = { id: string; name: string; roomTypeId: string };
@@ -161,11 +161,11 @@
 		busy = false;
 	}
 
-	async function makeLink(id: string) {
+	async function makeLink(body: { roomTypeId: string } | { roomId: string }) {
 		message = ok = '';
 		busy = true;
 		try {
-			await api.post('/api/channel/ical', { roomTypeId: id });
+			await api.post('/api/channel/ical', body);
 			links = await api.get<Link[]>('/api/channel/ical');
 			ok = t('channels.linkMade');
 		} catch (e) {
@@ -253,8 +253,18 @@
 				<strong>{l.name}</strong>
 				{#if l.token}<code class="link" id="ical-{l.roomTypeId}">{`${location.origin}/api/ical/${l.token}.ics`}</code>{/if}
 				{#if l.token}<div><Button variant="secondary" onclick={() => copyLink(l)}>{t('channels.copy')}<span class="visually-hidden"> {t('channels.copyFor', { name: l.name })}</span></Button></div>{/if}
-				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink(l.roomTypeId)}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
+				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomTypeId: l.roomTypeId })}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
 			</div>
+			{#if l.rooms.length > 1}
+				<p class="muted">{t('channels.roomLinks', { name: l.name })}</p>
+				{#each l.rooms as room (room.roomId)}
+					<div class="feed">
+						<strong>{t('channels.roomNumber', { number: room.number })}</strong>
+						{#if room.token}<code class="link">{`${location.origin}/api/ical/${room.token}.ics`}</code>{/if}
+						<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomId: room.roomId })}>{room.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
+					</div>
+				{/each}
+			{/if}
 		{/each}
 		<IcalImport rooms={links} />
 	</Section>

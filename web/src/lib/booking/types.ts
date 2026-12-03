@@ -49,6 +49,7 @@ export type Reservation = {
 	total: number;
 	currency: string;
 	source: string;
+	policyVersion?: string;
 	createdAt: string;
 	guest: Guest;
 	rooms: ReservationRoom[];
