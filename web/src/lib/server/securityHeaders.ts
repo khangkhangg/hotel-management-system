@@ -10,7 +10,7 @@ export function securityHeaders(pathname: string): Record<string, string> {
 		"img-src 'self' data: blob:",
 		"font-src 'self' data:",
 		"connect-src 'self'",
-		'frame-src https://www.google.com', // the map on the Find us block
+		"frame-src 'self' https://www.google.com", // the map on the Find us block, and the theme preview in Setup
 		"object-src 'none'",
 		"base-uri 'self'",
 		"form-action 'self'",
