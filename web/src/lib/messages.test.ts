@@ -38,7 +38,7 @@ describe('staff language drafts', () => {
 
 	it.each(staffDrafts)('%s keeps every {placeholder} and uses no key English lacks', (f) => {
 		const gaps = staffGaps(en, read(f));
-		console.info(`${f}: ${gaps.missing.length} of ${Object.keys(en).length} keys missing, English shows for them.`);
+		expect(gaps.missing, `${f} lacks keys`).toEqual([]);
 		expect(gaps.broken).toEqual([]);
 		expect(gaps.unknown).toEqual([]);
 	});
