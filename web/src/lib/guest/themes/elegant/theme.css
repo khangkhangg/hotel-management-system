@@ -218,31 +218,9 @@
 	content: '\00b7';
 	margin-inline-start: 8px;
 }
-/* The policies read like the facts above them: a display heading, then columns of small labelled lines. */
-:root[data-theme='elegant'] .policies h3 {
-	font: 400 20px/28px var(--elegant-display);
-	margin-block-end: 16px;
-}
-:root[data-theme='elegant'] .policies dl {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-	column-gap: 32px;
-}
-:root[data-theme='elegant'] .policies dt {
-	font: var(--font-control);
-	font-weight: 600;
-}
-
 /* Footer */
-:root[data-theme='elegant'] [data-part='foot'] footer {
-	align-items: center;
-	border: 0;
-	padding: 12px 0 0;
-	color: var(--color-text);
-}
 :root[data-theme='elegant'] [data-guest] footer.legal a {
 	min-inline-size: 44px;
-	justify-content: center;
 	color: var(--color-text);
 }
 

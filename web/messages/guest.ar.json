@@ -671,5 +671,9 @@
 	"guest.done.requests": "طلباتك: {text}",
 	"guest.datesMoved": "غيّرنا تواريخك إلى {from} – {to}. كانت التواريخ في الرابط قد مضت أو بترتيب خاطئ.",
 	"guest.done.holdLeft.one": "تبقّت حوالي {count} ساعة.",
-	"guest.done.holdLeft.other": "تبقّت حوالي {count} ساعات."
+	"guest.done.holdLeft.other": "تبقّت حوالي {count} ساعات.",
+	"guest.facts.times": "الوصول والمغادرة",
+	"guest.checkout.time": "المغادرة قبل {time}.",
+	"guest.policiesMore": "عرض {count} سياسات أخرى",
+	"guest.footer.copyright": "© {year} {name}. جميع الحقوق محفوظة."
 }

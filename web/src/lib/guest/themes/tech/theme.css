@@ -107,8 +107,8 @@
 	min-inline-size: var(--control-height);
 }
 
-:root[data-theme='tech'] [data-guest] .legal {
-	padding-inline: max(16px, (100% - 1200px) / 2);
+:root[data-theme='tech'] [data-guest] {
+	--bottom-width: 75rem;
 }
 
 /* Header: a floating capsule. */

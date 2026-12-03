@@ -662,5 +662,9 @@
 	"guest.done.requests": "आपके अनुरोध: {text}",
 	"guest.datesMoved": "हमने आपकी तारीखें {from} से {to} कर दी हैं। लिंक की तारीखें बीत चुकी थीं या गलत क्रम में थीं।",
 	"guest.done.holdLeft.one": "लगभग {count} घंटा बाकी है।",
-	"guest.done.holdLeft.other": "लगभग {count} घंटे बाकी हैं।"
+	"guest.done.holdLeft.other": "लगभग {count} घंटे बाकी हैं।",
+	"guest.facts.times": "चेक-इन और चेक-आउट",
+	"guest.checkout.time": "चेक-आउट {time} तक।",
+	"guest.policiesMore": "{count} और नीतियां दिखाएं",
+	"guest.footer.copyright": "© {year} {name}। सर्वाधिकार सुरक्षित।"
 }

@@ -662,5 +662,9 @@
 	"guest.done.requests": "Vos demandes : {text}",
 	"guest.datesMoved": "Nous avons déplacé vos dates au {from} – {to}. Les dates du lien étaient passées ou dans le mauvais ordre.",
 	"guest.done.holdLeft.one": "Il reste environ {count} heure.",
-	"guest.done.holdLeft.other": "Il reste environ {count} heures."
+	"guest.done.holdLeft.other": "Il reste environ {count} heures.",
+	"guest.facts.times": "Arrivée et départ",
+	"guest.checkout.time": "Départ avant {time}.",
+	"guest.policiesMore": "Voir {count} règles de plus",
+	"guest.footer.copyright": "© {year} {name}. Tous droits réservés."
 }

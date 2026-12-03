@@ -662,5 +662,9 @@
 	"guest.done.requests": "আপনার অনুরোধ: {text}",
 	"guest.datesMoved": "আমরা আপনার তারিখ {from} থেকে {to} করেছি। লিংকের তারিখ পেরিয়ে গিয়েছিল বা ভুল ক্রমে ছিল।",
 	"guest.done.holdLeft.one": "প্রায় {count} ঘণ্টা বাকি।",
-	"guest.done.holdLeft.other": "প্রায় {count} ঘণ্টা বাকি।"
+	"guest.done.holdLeft.other": "প্রায় {count} ঘণ্টা বাকি।",
+	"guest.facts.times": "চেক-ইন ও চেক-আউট",
+	"guest.checkout.time": "চেক-আউট {time}-এর মধ্যে।",
+	"guest.policiesMore": "আরও {count}টি নীতি দেখান",
+	"guest.footer.copyright": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।"
 }

@@ -3,12 +3,13 @@
 	import Amenities from './about/Amenities.svelte';
 	import Description from './about/Description.svelte';
 	import Gallery from './about/Gallery.svelte';
-	import Policies from './about/Policies.svelte';
+	import AboutBottom from './about/AboutBottom.svelte';
+import Policies from './about/Policies.svelte';
 	import Reviews from './about/Reviews.svelte';
 	import Times from './about/Times.svelte';
 	import Visit from './about/Visit.svelte';
 
-	export { Amenities, Description, Gallery, Policies, Reviews, Times, Visit };
+	export { AboutBottom, Amenities, Description, Gallery, Policies, Reviews, Times, Visit };
 </script>
 
 <script lang="ts">
@@ -24,7 +25,6 @@
 		<Gallery {b} />
 		<Amenities {b} />
 		<Reviews {b} />
-		<Policies {b} />
-		<Visit {b} />
+		<AboutBottom {b} />
 	</section>
 {/if}

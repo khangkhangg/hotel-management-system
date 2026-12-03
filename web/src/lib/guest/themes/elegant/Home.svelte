@@ -1,11 +1,10 @@
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
-	import { cancellationTerms } from '../../cancellation.ts';
-	import GuestFooter from '../../GuestFooter.svelte';
+		import GuestFooter from '../../GuestFooter.svelte';
 	import { onScreen } from '../../onScreen.ts';
 	import { roomsSeen } from '../../roomsSeen.ts';
-	import { Amenities, Gallery, Policies, Reviews, Times, Visit } from '../../parts/AboutParts.svelte';
+	import { AboutBottom, Amenities, Gallery, Reviews, Times } from '../../parts/AboutParts.svelte';
 	import GuestHeader from '../../parts/GuestHeader.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import { photoSet, photoSrc } from '../../photos.ts';
@@ -28,16 +27,6 @@
 		['guest.leaving', day(b.to)],
 		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `, ${b.t('guest.children')} ${b.children}` : ''}, ${b.t('guest.rooms')} ${b.rooms}`]
 	]);
-	const plan = $derived(b.info.ratePlans[0]);
-	const rule = $derived(plan && cancellationTerms(plan));
-	const facts = $derived(
-		[
-			['guest.checkinLabel', b.info.checkIn ? b.t('guest.checkin.time', { time: b.info.checkIn }) : ''],
-			['guest.cancelling', rule ? b.t(rule.key, rule.params) : ''],
-			['guest.paying', b.info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')],
-			['guest.taxes', b.info.legal.vatPercent ? b.t('guest.vatIncluded', { rate: b.info.legal.vatPercent }) : '']
-		].filter(([, value]) => value)
-	);
 	let sheet = $state(false);
 	let roomsOn = $state(false);
 	let formOn = $state(false); // the stay form is on screen, so the bar below must not cover its button
@@ -112,20 +101,15 @@
 	{/if}
 	{#if b.info.reviews.count}<section class="reviews"><Reviews {b} /></section>{/if}
 	{#if site.amenities.length}<section class="amenities"><Amenities {b} /></section>{/if}
-	<section class="facts">
-		{#each facts as [label, value] (label)}
-			<div><h3>{b.t(label)}</h3><p>{value}</p></div>
-		{/each}
-	</section>
-	{#if b.policyItems.length}<section class="policies"><Policies {b} /></section>{/if}
-	<section class="find"><Visit {b} /></section>
+	<AboutBottom {b} />
 </main>
 
 <section class="foot" data-part="foot" aria-label={b.t('guest.findUs')}>
-	<Mark {b} />
-	<p class="name">{b.info.name}</p>
-	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
-	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
+	<div class="brand">
+		<Mark {b} />
+		<p class="name">{b.info.name}</p>
+	</div>
+	<GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} manage credit={b.info.site.photos.length > 0} t={b.t} />
 </section>
 
 <section class="reserve" class:away={roomsOn || formOn} data-part="reserve" aria-label={b.t('guest.step.book')}>
@@ -356,7 +340,6 @@
 		list-style: none;
 	}
 	.hotel,
-	.find,
 	.reviews,
 	.amenities {
 		max-inline-size: 800px;
@@ -371,7 +354,6 @@
 		margin-block-end: 24px;
 	}
 	.hotel h2,
-	.find :global(h2),
 	.reviews :global(h3) {
 		font: 400 28px/36px var(--elegant-display);
 	}
@@ -385,38 +367,39 @@
 		padding-block: 48px;
 		border-block: 1px solid var(--color-border);
 	}
-	.facts,
-	.policies {
-		display: grid;
-		gap: 24px;
-		margin: 48px 20px 0;
+	/* Bottom: facts, policies and Find us share one edge; the footer sits on the powder band. */
+	main {
+		--bottom-heading: 400 28px/36px var(--elegant-display);
+		--bottom-width: 64rem;
+		margin-block-start: 72px;
 	}
-	.facts div {
-		border-block-end: 1px solid var(--color-border);
-		padding-block-end: 16px;
-	}
-	.facts h3 {
-		font: 400 20px/28px var(--elegant-display);
-		margin-block-end: 8px;
-	}
-
-	/* Footer */
 	.foot {
+		--bottom-width: 64rem;
+		display: flex;
+		flex-direction: column;
+		margin-block-start: 72px;
+		padding-block-start: 56px;
+		background: var(--elegant-powder);
+	}
+	.foot :global(.legal) {
+		border-color: var(--palette-border);
+		color: var(--color-text);
+		padding-block-end: 96px;
+	}
+	.foot :global(.legal a) {
+		color: var(--color-text);
+	}
+	.brand {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		margin-block-start: 72px;
-		padding: 72px 20px 96px;
-		background: var(--elegant-powder);
 		text-align: center;
+		padding: 0 20px 56px;
 	}
 	.name {
 		margin-block-start: 20px;
 		font: 400 32px/40px var(--elegant-display);
 		overflow-wrap: anywhere;
-	}
-	.foot > a {
-		font: var(--font-control);
 	}
 
 	/* The book control stays on screen. */
@@ -544,19 +527,8 @@
 		.gallery {
 			margin: 120px 120px 0;
 		}
-		.facts {
-			grid-template-columns: repeat(4, 1fr);
-			gap: 48px;
-			margin: 64px 120px 0;
-		}
-		.facts div {
-			border: 0;
-		}
-		.policies {
-			margin-inline: 120px;
-		}
 		.foot {
-			padding: 112px 120px 56px;
+			padding-block-start: 96px;
 		}
 		.reserve {
 			display: none;
