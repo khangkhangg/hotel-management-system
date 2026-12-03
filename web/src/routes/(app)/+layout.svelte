@@ -8,6 +8,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { allowed, homeFor, homeName, itemsFor, moreGrouped, moreLabel, roleLabels, rolesFor, screenName, tabAt, tabsFor, groupsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { opensWizard, type Progress } from '#lib/welcome/steps.ts';
 	import BottomBar from '#lib/shell/BottomBar.svelte';
 	import TabBar from '#lib/ui/TabBar.svelte';
 	import Toaster from '#lib/ui/Toaster.svelte';
@@ -64,6 +65,12 @@
 			api.get<{ demo: boolean }>('/api/demo/status').then((r) => (demo = r.demo), () => {});
 			stopConnection = connection.start(session.current!.user.id);
 				ready = true;
+				// A new hotel's owner lands in the first-run wizard until it is finished or left. Older hotels have no wizard row.
+				if (page.url.pathname === '/' && session.role === 'owner') {
+					api.get<Progress>('/api/onboarding').then((o) => {
+						if (opensWizard(o)) goto('/welcome', { replaceState: true });
+					}).catch(() => {});
+				}
 			})
 			.catch((e) => {
 				if (!(e instanceof ApiError && e.status === 401)) {

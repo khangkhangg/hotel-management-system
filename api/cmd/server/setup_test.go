@@ -81,6 +81,10 @@ func TestSetupCreatesOwnerInvite(t *testing.T) {
 	if err != nil || res.StatusCode != 200 {
 		t.Fatalf("accepting the printed link: %v %v", res, err)
 	}
+	// The first sign-in opens the wizard: the property has an unfinished onboarding row.
+	if n := count(t, pool, `select count(*) from onboarding_progress where done = false`); n != 1 {
+		t.Fatalf("%d wizard rows", n)
+	}
 	if n := count(t, pool, `select count(*) from membership where role = 'owner' and property_id is null`); n != 1 {
 		t.Fatalf("%d owner memberships", n)
 	}
