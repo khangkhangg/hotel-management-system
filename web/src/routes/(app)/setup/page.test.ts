@@ -48,6 +48,18 @@ test('the checklist asks for what guests read: hotel rules, policies, branding, 
 	for (const name of ['Hotel rules: country and VAT', 'Policies', 'Branding', 'Room descriptions and photos']) expect(await rowOf(name)).toHaveTextContent('Not done');
 });
 
+test('policies open the policy texts and room photos open the room list, not the same spot', async () => {
+	mock();
+	render(Page);
+	const link = async (name: string) => {
+		await fireEvent.click(await screen.findByRole('button', { name }));
+		return within(await screen.findByRole('dialog')).getByRole('link', { name: /Open|Set up/ });
+	};
+	expect(await link('Policies')).toHaveAttribute('href', '/setup/site-content#policies');
+	await fireEvent.keyDown(document.body, { key: 'Escape' });
+	expect(await link('Room descriptions and photos')).toHaveAttribute('href', '/setup/site-content#rooms');
+});
+
 test('hotel contact and location is a step: not done until an address or phone is set, then it opens guest details', async () => {
 	mock();
 	const { unmount } = render(Page);
