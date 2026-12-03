@@ -4827,5 +4827,7 @@
   "panel.from.booking_page": "Página de reservas",
   "panel.from.staff": "Equipe",
   "panel.from.phone": "Telefone",
-  "panel.from.walk_in": "Sem reserva prévia"
+  "panel.from.walk_in": "Sem reserva prévia",
+  "today.hk.none": "Você não tem quartos atribuídos.",
+  "today.hk.openRooms": "Abrir quartos"
 }

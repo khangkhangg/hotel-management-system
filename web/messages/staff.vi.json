@@ -4827,5 +4827,7 @@
   "panel.from.booking_page": "Trang đặt phòng",
   "panel.from.staff": "Nhân viên",
   "panel.from.phone": "Điện thoại",
-  "panel.from.walk_in": "Khách vãng lai"
+  "panel.from.walk_in": "Khách vãng lai",
+  "today.hk.none": "Chưa có phòng nào giao cho bạn.",
+  "today.hk.openRooms": "Mở danh sách phòng"
 }

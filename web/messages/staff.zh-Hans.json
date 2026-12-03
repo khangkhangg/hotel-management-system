@@ -4827,5 +4827,7 @@
   "panel.from.booking_page": "预订页面",
   "panel.from.staff": "员工",
   "panel.from.phone": "电话",
-  "panel.from.walk_in": "直接到店"
+  "panel.from.walk_in": "直接到店",
+  "today.hk.none": "没有分配给你的房间。",
+  "today.hk.openRooms": "打开房间"
 }

@@ -41,6 +41,8 @@
 	onMount(load);
 
 	const rooms = $derived(myRooms(tasks, session.current?.user.id ?? '', new Set(tasks.filter((x) => x.arrivalToday).map((x) => x.roomId))));
+	// rooms that still need cleaning and are not mine, so an empty list can point to Rooms
+	const othersNeed = $derived(tasks.some((x) => x.status !== 'done' && x.assignedTo !== session.current?.user.id));
 	const why = (r: { roomId: string }) => (tasks.find((x) => x.roomId === r.roomId)?.arrivalToday ? t('today.hk.arrives') : t('today.hk.noArrival'));
 
 	async function start(id: string, room: string) {
@@ -63,7 +65,7 @@
 		{#if shift?.kind !== 'off'}
 		<Section title={t('today.hk.title', { count: rooms.length })}>
 			{#if rooms.length === 0}
-				<p class="muted">{t('today.hk.allDone')}</p>
+				{#if othersNeed}<p class="muted">{t('today.hk.none')} <Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></p>{:else}<p class="muted">{t('today.hk.allDone')}</p>{/if}
 			{:else}
 				<ul class="rooms">
 					{#each rooms as r (r.id)}

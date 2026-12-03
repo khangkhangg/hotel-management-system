@@ -4904,5 +4904,7 @@
 	"panel.from.booking_page": "Booking page",
 	"panel.from.staff": "Staff",
 	"panel.from.phone": "Phone",
-	"panel.from.walk_in": "Walk-in"
+	"panel.from.walk_in": "Walk-in",
+	"today.hk.none": "No rooms assigned to you.",
+	"today.hk.openRooms": "Open rooms"
 }
