@@ -35,10 +35,10 @@ func (h *handler) sendTemplate(w http.ResponseWriter, r *http.Request) {
 		bad(w, "Choose a message that can be sent by hand.")
 		return
 	}
-	var to, name, subject, body string
+	var to, name, subject, body, html string
 	if !h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
 		var locale, hotel, code, arrival string
-		err := tx.QueryRow(ctx, `select g.email, g.name, g.locale, p.name, r.code,
+		err := tx.QueryRow(ctx, `select g.email, g.name, coalesce(nullif(r.locale, ''), g.locale), p.name, r.code,
 			coalesce((select to_char(min(lower(x.stay)), 'YYYY-MM-DD') from reservation_room x where x.reservation_id = r.id and x.active), '')
 			from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
 			where r.id = $1 and r.property_id = $2`, id, a.PropertyID).Scan(&to, &name, &locale, &hotel, &code, &arrival)
@@ -55,12 +55,16 @@ func (h *handler) sendTemplate(w http.ResponseWriter, r *http.Request) {
 		}
 		subject, body, err = Compose(ctx, tx, a.PropertyID, in.Kind, locale,
 			map[string]string{"guest name": name, "booking code": code, "arrival date": arrival, "hotel": hotel})
-		return err
+		if err != nil {
+			return err
+		}
+		html = LogoHTML(ctx, tx, a.PropertyID, h.BaseURL, body)
+		return nil
 	}) {
 		return
 	}
 	status := "sent"
-	if err := h.Mail.Send(r.Context(), mail.Message{To: to, Subject: subject, Text: body}); err != nil {
+	if err := h.Mail.Send(r.Context(), mail.Message{To: to, Subject: subject, Text: body, HTML: html}); err != nil {
 		status = "bounced"
 	}
 	if !h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {

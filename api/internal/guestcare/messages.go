@@ -18,13 +18,13 @@ import (
 
 type letter struct {
 	res                                 uuid.UUID
-	to, name, kind, subject, text, code string
+	to, name, kind, subject, text, code, html string
 }
 
 // reservationsFor lists the bookings a message is due for, with no earlier row in the Sent log.
 // Confirmations go to bookings staff entered in the last day (an online booking mails its own confirmation, and a
 // booking site hides the guest's address). Invites go to every confirmed booking arriving within the window.
-const reservationsFor = `select r.id, g.email, g.name, g.locale, p.name, p.slug, r.code, to_char(a.arrival, 'YYYY-MM-DD')
+const reservationsFor = `select r.id, g.email, g.name, coalesce(nullif(r.locale, ''), g.locale), p.name, p.slug, r.code, to_char(a.arrival, 'YYYY-MM-DD')
 	from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
 	join lateral (select min(lower(x.stay)) arrival from reservation_room x where x.reservation_id = r.id) a on true
 	where r.property_id = $1 and r.status = 'confirmed' and g.email <> '' and a.arrival >= $2::date and a.arrival <= $3::date
@@ -94,6 +94,7 @@ func RunMessages(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 						}
 						l.text += "\n\n" + link + "\n"
 					}
+					l.html = messaging.LogoHTML(ctx, tx, p.prop, baseURL, l.text)
 					todo = append(todo, l)
 				}
 			}
@@ -105,7 +106,7 @@ func RunMessages(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 		}
 		for _, l := range todo {
 			status := "sent"
-			if err := sender.Send(ctx, mail.Message{To: l.to, Subject: l.subject, Text: l.text}); err != nil {
+			if err := sender.Send(ctx, mail.Message{To: l.to, Subject: l.subject, Text: l.text, HTML: l.html}); err != nil {
 				status = "bounced"
 				failures = append(failures, err)
 			} else {

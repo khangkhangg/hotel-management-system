@@ -100,7 +100,7 @@ func RunReconfirm(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, b
 					continue
 				}
 				var email, name, locale, hotel string
-				if err := tx.QueryRow(ctx, `select g.email, g.name, g.locale, p.name from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1`, it.ReservationID).Scan(&email, &name, &locale, &hotel); err != nil {
+				if err := tx.QueryRow(ctx, `select g.email, g.name, coalesce(nullif(r.locale, ''), g.locale), p.name from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1`, it.ReservationID).Scan(&email, &name, &locale, &hotel); err != nil {
 					return err
 				}
 				if email == "" {

@@ -225,8 +225,8 @@ func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in Crea
 		_, err = tx.Exec(ctx, `savepoint code`)
 		if err == nil {
 			_, err = tx.Exec(ctx,
-				`insert into reservation (id, organization_id, property_id, code, guest_id, source_channel, total, currency, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-				res.ID, orgID, propertyID, res.Code, guestID, source, total, currency, now)
+				`insert into reservation (id, organization_id, property_id, code, guest_id, source_channel, total, currency, created_at, locale) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+				res.ID, orgID, propertyID, res.Code, guestID, source, total, currency, now, in.Guest.Locale)
 		}
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && pg.Code == "23505" && attempt < 5 {

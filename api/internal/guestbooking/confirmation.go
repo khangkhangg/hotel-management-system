@@ -22,11 +22,11 @@ func (h *handler) confirmation(ctx context.Context, org uuid.UUID, to string, m 
 	var hotel, slug, locale, name, from, until, rooms, logo, subject, intro, manage string
 	err := db.WithOrg(ctx, h.Pool, org, func(tx pgx.Tx) error {
 		var res, prop uuid.UUID
-		if err := tx.QueryRow(ctx, `select r.id, r.property_id, g.name, g.locale, coalesce(nullif(p.display_name, ''), p.name), p.slug,
+		if err := tx.QueryRow(ctx, `select r.id, r.property_id, g.name, coalesce(nullif(r.locale, ''), g.locale), coalesce(nullif(p.display_name, ''), p.name), p.slug,
 				min(lower(x.stay))::text, max(upper(x.stay))::text, string_agg(distinct t.name, ', ')
 			from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
 			join reservation_room x on x.reservation_id = r.id join room_type t on t.id = x.room_type_id
-			where r.code = $1 group by r.id, g.name, g.locale, p.display_name, p.name, p.slug`, m.Code).
+			where r.code = $1 group by r.id, g.name, coalesce(nullif(r.locale, ''), g.locale), p.display_name, p.name, p.slug`, m.Code).
 			Scan(&res, &prop, &name, &locale, &hotel, &slug, &from, &until, &rooms); err != nil {
 			return err
 		}

@@ -17,7 +17,7 @@ const airbnb = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
 	"END:VCALENDAR\r\n"
 
 func TestParseICalGivesOneNightPerBlockedDateAndNothingElse(t *testing.T) {
-	got, err := parseICal([]byte(airbnb))
+	got, err := parseICal([]byte(airbnb), rruleNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestParseICalGivesOneNightPerBlockedDateAndNothingElse(t *testing.T) {
 	if want := "1210 1211 1212 1220 1230"; strings.Join(days, " ") != want {
 		t.Fatalf("nights %v, want %s", days, want)
 	}
-	if _, err := parseICal([]byte("<html>sign in</html>")); err == nil {
+	if _, err := parseICal([]byte("<html>sign in</html>"), rruleNow); err == nil {
 		t.Fatal("a page that is not a calendar must be an error")
 	}
 }

@@ -362,6 +362,7 @@
 			<StatusBadge tone={tones[res.status]}>{statusWords[res.status]}</StatusBadge>
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: res.source })}</span>
+			{#if res.policyVersion}<span>{t('panel.policyVersion', { version: res.policyVersion })}</span>{/if}
 			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : t('panel.paidInFull')}</strong>{/if}
 		{/if}
 	{/snippet}

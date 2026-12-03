@@ -734,6 +734,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	var out madeOut
 	var resID uuid.UUID
 	var replay bool
+	var ackVersion string
 	var link string
 	var assessed risk.Result
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
@@ -751,6 +752,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			return errPolicyNeeded
 		} else if required && in.PolicyVersion != version {
 			return errPolicyChanged
+		} else if required {
+			ackVersion = version
 		}
 		if in.Key != "" {
 			// The lock makes a double click wait for the first request, so it finds that booking below.
@@ -826,7 +829,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		if hold != nil {
 			out.HoldUntil = *hold
 		}
-		_, err = tx.Exec(ctx, `update reservation set status = $2, payment_kind = $3, hold_until = $4, guest_requests = $5, arrival_time = $6 where id = $1`, res.ID, out.Status, in.PaymentKind, hold, strings.TrimSpace(in.Guest.Requests), in.Guest.ArrivalTime)
+		_, err = tx.Exec(ctx, `update reservation set status = $2, payment_kind = $3, hold_until = $4, guest_requests = $5, arrival_time = $6, policy_version = $7 where id = $1`, res.ID, out.Status, in.PaymentKind, hold, strings.TrimSpace(in.Guest.Requests), in.Guest.ArrivalTime, ackVersion)
 		return err
 	})
 	if bookingError(w, err) {

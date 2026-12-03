@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -102,10 +104,10 @@ func fetchWith(ctx context.Context, c *http.Client, address string) ([]byte, err
 	return b, nil
 }
 
-// parseICal returns the nights the events close, once each and in order.
-// It keeps dates only: names, notes and phone numbers in the text are dropped. Cancelled events and events from our own calendar are skipped.
-// shortcut: repeating events (RRULE) are not expanded, booking sites list every night as its own event.
-func parseICal(data []byte) ([]time.Time, error) {
+// parseICal returns the nights the events close, once each and in order. It keeps dates only: names, notes and phone numbers in the text are dropped. Cancelled events and events from our own calendar are skipped.
+// Repeating events are expanded to the end of the import window that starts at now.
+// shortcut: RRULE covers DAILY, WEEKLY, MONTHLY and YEARLY with INTERVAL, COUNT, UNTIL, BYDAY (weekly) and EXDATE; RDATE and moved single occurrences (RECURRENCE-ID) are not read, so they block more nights, not fewer. Replace when a site sends them.
+func parseICal(data []byte, now time.Time) ([]time.Time, error) {
 	var lines []string
 	sc := bufio.NewScanner(bytes.NewReader(data))
 	sc.Buffer(make([]byte, 64<<10), importMax)
@@ -125,20 +127,29 @@ func parseICal(data []byte) ([]time.Time, error) {
 	if len(lines) == 0 || !strings.EqualFold(strings.TrimSpace(lines[0]), "BEGIN:VCALENDAR") {
 		return nil, errors.New("the address does not give a calendar")
 	}
+	horizon := now.AddDate(0, 0, importDays+1)
 	seen := map[time.Time]bool{}
 	var from, to time.Time
+	var rule string
 	var skip, in bool
+	var ex map[time.Time]bool
 	for _, l := range lines {
 		name, val, _ := strings.Cut(l, ":")
 		name, _, _ = strings.Cut(strings.ToUpper(name), ";")
 		switch {
 		case name == "BEGIN" && strings.EqualFold(val, "VEVENT"):
-			from, to, skip, in = time.Time{}, time.Time{}, false, true
+			in, skip, from, to, rule, ex = true, false, time.Time{}, time.Time{}, "", map[time.Time]bool{}
 		case !in:
 		case name == "DTSTART":
 			from = icalDay(val)
 		case name == "DTEND":
 			to = icalDay(val)
+		case name == "RRULE":
+			rule = val
+		case name == "EXDATE":
+			for _, v := range strings.Split(val, ",") {
+				ex[icalDay(v)] = true
+			}
 		case name == "STATUS" && strings.EqualFold(val, "CANCELLED"):
 			skip = true
 		case name == "UID" && strings.HasSuffix(strings.ToLower(val), ownUID):
@@ -151,8 +162,15 @@ func parseICal(data []byte) ([]time.Time, error) {
 			if !to.After(from) {
 				to = from.AddDate(0, 0, 1)
 			}
-			for d := from; d.Before(to) && d.Before(from.AddDate(0, 0, 366)); d = d.AddDate(0, 0, 1) {
-				seen[d] = true
+			span := to.Sub(from)
+			starts := []time.Time{from}
+			if rule != "" {
+				starts = expandRule(from, rule, ex, horizon)
+			}
+			for _, s := range starts {
+				for d := s; d.Before(s.Add(span)) && d.Before(s.AddDate(0, 0, 366)); d = d.AddDate(0, 0, 1) {
+					seen[d] = true
+				}
 			}
 		}
 	}
@@ -160,12 +178,79 @@ func parseICal(data []byte) ([]time.Time, error) {
 	for d := range seen {
 		out = append(out, d)
 	}
-	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j].Before(out[j-1]); j-- {
-			out[j], out[j-1] = out[j-1], out[j]
+	sort.Slice(out, func(i, j int) bool { return out[i].Before(out[j]) })
+	return out, nil
+}
+
+var weekdays = map[string]time.Weekday{"SU": 0, "MO": 1, "TU": 2, "WE": 3, "TH": 4, "FR": 5, "SA": 6}
+
+// expandRule lists the start days of a repeating event, from its first day to the horizon.
+func expandRule(from time.Time, rule string, ex map[time.Time]bool, horizon time.Time) []time.Time {
+	p := map[string]string{}
+	for _, kv := range strings.Split(rule, ";") {
+		k, v, _ := strings.Cut(kv, "=")
+		p[strings.ToUpper(k)] = strings.ToUpper(v)
+	}
+	step, _ := strconv.Atoi(p["INTERVAL"])
+	if step < 1 {
+		step = 1
+	}
+	count, _ := strconv.Atoi(p["COUNT"])
+	until := icalDay(p["UNTIL"])
+	var out []time.Time
+	n := 0
+	add := func(d time.Time) bool { // false when the rule has run out
+		if d.Before(from) {
+			return true
+		}
+		if d.After(horizon) || (!until.IsZero() && d.After(until)) {
+			return false
+		}
+		if n++; count > 0 && n > count {
+			return false
+		}
+		if !ex[d] {
+			out = append(out, d)
+		}
+		return true
+	}
+	on := map[time.Weekday]bool{}
+	for _, s := range strings.Split(p["BYDAY"], ",") {
+		if len(s) >= 2 {
+			if w, ok := weekdays[s[len(s)-2:]]; ok {
+				on[w] = true
+			}
 		}
 	}
-	return out, nil
+	if len(on) == 0 {
+		on[from.Weekday()] = true
+	}
+	for i := 0; i < 5000; i++ {
+		switch p["FREQ"] {
+		case "DAILY":
+			if !add(from.AddDate(0, 0, i*step)) {
+				return out
+			}
+		case "WEEKLY":
+			monday := from.AddDate(0, 0, -int((from.Weekday()+6)%7)+7*step*i)
+			for off := 0; off < 7; off++ {
+				if d := monday.AddDate(0, 0, off); on[d.Weekday()] && !add(d) {
+					return out
+				}
+			}
+		case "MONTHLY":
+			if !add(from.AddDate(0, i*step, 0)) {
+				return out
+			}
+		case "YEARLY":
+			if !add(from.AddDate(i*step, 0, 0)) {
+				return out
+			}
+		default:
+			return []time.Time{from}
+		}
+	}
+	return out
 }
 
 // icalDay reads the date part of 20261210 or 20261210T140000Z; the zero time means it could not be read.
@@ -191,7 +276,7 @@ func syncOne(ctx context.Context, pool *pgxpool.Pool, fetch Fetch, m importRef, 
 	var days []time.Time
 	body, err := fetch(ctx, m.url)
 	if err == nil {
-		days, err = parseICal(body)
+		days, err = parseICal(body, now)
 	}
 	return db.WithOrg(ctx, pool, m.org, func(tx pgx.Tx) error {
 		if _, e := tx.Exec(ctx, `select 1 from ical_import where id = $1 for update`, m.id); e != nil {
@@ -327,6 +412,7 @@ type importOut struct {
 	LastError  string     `json:"lastError"`
 	Nights     int        `json:"nights"`
 	Conflicts  int        `json:"conflicts"`
+	RoomNumber string     `json:"roomNumber"`
 }
 
 func (h *handler) importList(w http.ResponseWriter, r *http.Request) {
@@ -336,14 +422,14 @@ func (h *handler) importList(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []importOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select id, room_type_id, name, url, last_sync_at, last_error, nights, conflicts from ical_import where property_id = $1 order by created_at, id`, a.PropertyID)
+		rows, err := tx.Query(r.Context(), `select i.id, i.room_type_id, i.name, i.url, i.last_sync_at, i.last_error, i.nights, i.conflicts, coalesce(m.number, '') from ical_import i left join room m on m.id = i.room_id where i.property_id = $1 order by i.created_at, i.id`, a.PropertyID)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var i importOut
-			if err := rows.Scan(&i.ID, &i.RoomTypeID, &i.Name, &i.URL, &i.LastSyncAt, &i.LastError, &i.Nights, &i.Conflicts); err != nil {
+			if err := rows.Scan(&i.ID, &i.RoomTypeID, &i.Name, &i.URL, &i.LastSyncAt, &i.LastError, &i.Nights, &i.Conflicts, &i.RoomNumber); err != nil {
 				return err
 			}
 			out = append(out, i)
@@ -364,6 +450,7 @@ func (h *handler) importAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		RoomTypeID uuid.UUID `json:"roomTypeId"`
+		RoomID     uuid.UUID `json:"roomId"`
 		Name, URL  string
 	}
 	if !httpx.Decode(w, r, &in) {
@@ -380,6 +467,11 @@ func (h *handler) importAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	id := ids.New()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if in.RoomID != uuid.Nil { // a room link takes the room type of its room
+			if err := tx.QueryRow(r.Context(), `select room_type_id from room where id = $1 and property_id = $2`, in.RoomID, a.PropertyID).Scan(&in.RoomTypeID); err != nil {
+				return pgx.ErrNoRows
+			}
+		}
 		tag, err := tx.Exec(r.Context(), `insert into ical_import (id, organization_id, property_id, room_type_id, name, url, created_at)
 			select $1, t.organization_id, t.property_id, t.id, $4, $5, $6 from room_type t where t.id = $2 and t.property_id = $3`,
 			id, in.RoomTypeID, a.PropertyID, in.Name, in.URL, h.Clock())
@@ -388,6 +480,11 @@ func (h *handler) importAdd(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
+		}
+		if in.RoomID != uuid.Nil {
+			if _, err := tx.Exec(r.Context(), `update ical_import set room_id = $2 where id = $1`, id, in.RoomID); err != nil {
+				return err
+			}
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "channel.ical_import_add", TargetType: "room_type", TargetID: in.RoomTypeID})
 	})
