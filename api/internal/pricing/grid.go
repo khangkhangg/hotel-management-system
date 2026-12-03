@@ -180,6 +180,10 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 				on conflict (rate_plan_id, date) do update set reviewed_at = excluded.reviewed_at`, a.OrgID, c.RatePlanID, c.Date, h.Clock()); err != nil {
 				return err
 			}
+			// an open suggestion for that night is decided by the same hand
+			if _, err := tx.Exec(r.Context(), `update suggestion set state = 'expired' where property_id = $1 and kind = 'price' and state = 'open' and change->>'ratePlanId' = $2::text and change->>'date' = $3`, a.PropertyID, c.RatePlanID, c.Date); err != nil {
+				return err
+			}
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "price_grid.changed", TargetType: "property", TargetID: a.PropertyID, After: in.Changes})
 	})

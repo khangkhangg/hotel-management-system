@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
-	import { groupedAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
@@ -35,7 +35,7 @@
 	let sugs = $state<Suggestion[]>([]);
 	// Nights whose price the owner set by hand: a suggestion for them is not offered again.
 	let own = $state(new Set<string>());
-	const liveSugs = $derived(sugs.filter((s) => !own.has(cellKey(s.ratePlanId, s.date))));
+	const liveSugs = $derived(sugs.filter((s) => s.price !== s.current && !own.has(cellKey(s.ratePlanId, s.date)))); // a night that would not change is not a suggestion
 	let from = $state(session.today);
 	let loaded = $state(false);
 	let message = $state('');
@@ -391,7 +391,7 @@
 						<tbody>
 							{#each rows as row, r (row.ratePlanId)}
 								<tr>
-									<th scope="row" class="corner"><div class="name"><strong>{row.roomType}</strong><span>{t('ratesScr.rooms', { n: row.days[0]?.total ?? 0 })}</span></div></th>
+									<th scope="row" class="corner"><div class="name"><strong>{row.roomType}</strong><span>{row.ratePlanName !== row.roomType ? `${row.ratePlanName} · ` : ''}{t('ratesScr.rooms', { n: row.days[0]?.total ?? 0 })}</span></div></th>
 									{#each row.days.slice(0, shown) as day, c (day.date)}
 										{@const s = sugByKey.get(cellKey(row.ratePlanId, day.date))}
 										<td class:weekend={isWeekend(day.date)} class:on={selected.has(cellKey(row.ratePlanId, day.date))} class:open={nightOpen && night?.row === r && night?.col === c}>
@@ -431,7 +431,7 @@
 		<PanelSection title={t('ratesScr.sectionPrice')}>
 			<div class="types">
 				{#each selTypes as x (x)}
-					<Field label={x} inputmode="decimal" placeholder={t('ratesScr.now', { price: nowPrice(x) })} bind:value={typePrice[x]} unit={currency} onblur={() => tidy(x)} />
+					<Field label={x} inputmode="decimal" placeholder={t('ratesScr.now', { price: nowPrice(x) })} bind:value={typePrice[x]} unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} onblur={() => tidy(x)} />
 				{/each}
 			</div>
 			<p class="muted">{t('ratesScr.keepHint')}</p>
@@ -491,7 +491,7 @@
 				{/if}
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
-				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currency} bind:value={nightPrice} />
+				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={nightPrice} />
 				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
 				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />

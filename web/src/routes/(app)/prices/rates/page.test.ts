@@ -62,8 +62,9 @@ test('a price field says its currency and shows thousands separators once typed'
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : []));
 	await openSetRates();
 	const field = screen.getByRole('textbox', { name: 'Deluxe' });
-	expect(document.getElementById('set-form')).toHaveTextContent('USD');
+	expect(document.getElementById('set-form')).toHaveTextContent('$');
 	await fireEvent.input(field, { target: { value: '1234.5' } });
+	expect(field).toHaveValue('1,234.5'); // grouped while typing, before the field is left
 	await fireEvent.blur(field);
 	expect(field).toHaveValue('1,234.50');
 });
@@ -93,6 +94,23 @@ test('after the owner sets a price the suggestion for that night is not offered 
 	await fireEvent.submit(document.getElementById('set-form')!);
 	await waitFor(() => expect(put).toHaveBeenCalled());
 	await waitFor(() => expect(screen.queryByRole('link', { name: 'Review 1 suggestion' })).not.toBeInTheDocument());
+});
+
+test('two rows of one room type are told apart by their plan name, and a plan named like the room adds nothing', async () => {
+	const row = (id: string, plan: string, type = 'Deluxe') => ({ ratePlanId: id, ratePlanName: plan, roomTypeId: 't', roomType: type, floor: null, ceiling: null, days: [{ date: '2026-12-10', price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }] });
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [row('p', 'Flexible'), row('q', 'Non-refundable'), row('s', 'Suite', 'Suite')] : []));
+	render(Page);
+	expect(await screen.findByText('Non-refundable · 4 rooms')).toBeInTheDocument();
+	expect(screen.getByText('Flexible · 4 rooms')).toBeInTheDocument();
+	expect(screen.getByText('4 rooms')).toBeInTheDocument();
+});
+
+test('a suggestion that would not change the price is not counted for review', async () => {
+	const s = { date: '2026-12-10', ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', current: 10000, price: 10000, occupancy: 0.75, competitor: null, reasons: [], held: '', confidence: 'low', sold: 3, total: 4, floor: null, ceiling: null };
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : path.startsWith('/api/price-suggestions') ? [s] : []));
+	render(Page);
+	await screen.findByRole('button', { name: /Deluxe/ });
+	expect(screen.queryByRole('link', { name: /Review/ })).not.toBeInTheDocument();
 });
 
 test('arriving from a room type opens the prices with that type selected', async () => {

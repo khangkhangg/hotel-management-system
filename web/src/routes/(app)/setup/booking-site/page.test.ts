@@ -15,6 +15,17 @@ function feed() {
 	put.mockResolvedValue({});
 }
 
+test('card online cannot be offered while the server lacks provider keys, and the reason is shown', async () => {
+	feed();
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path === '/api/payment-types' ? [{ kind: 'hotel', enabled: true, holdHours: 24, bankDetails: '', available: true }, { kind: 'card', enabled: false, holdHours: 24, bankDetails: '', available: false }] : base(path)));
+	render(Page);
+	const card = within((await screen.findByRole('heading', { name: 'Card online' })).closest('li')!);
+	expect(card.getByRole('checkbox', { name: 'Offer this to guests' })).toBeDisabled();
+	expect(card.getByText(/payment provider keys/)).toBeInTheDocument();
+	expect(within(screen.getByRole('heading', { name: 'Pay at the hotel' }).closest('li')!).getByRole('checkbox')).toBeEnabled();
+});
+
 test('the owner can open the live booking site from this screen', async () => {
 	feed();
 	render(Page);

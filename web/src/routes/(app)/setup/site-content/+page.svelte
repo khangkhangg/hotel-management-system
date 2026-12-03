@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { readBase64 } from '#lib/file.ts';
 	import { locales, translate } from '#lib/guest/locale.ts';
@@ -170,6 +171,15 @@
 			await api.delete(`/api/site/photos/${id}`);
 			photos = photos.filter((p) => p.id !== id);
 		}, t('siteContent.photoRemoved'));
+	// A link from the setup checklist lands on its part: the policies open the text editor, the others scroll into view.
+	let jumped = false;
+	$effect(() => {
+		if (!loaded || jumped) return;
+		jumped = true;
+		const id = location.hash.slice(1);
+		if (id === 'policies') editText(locale);
+		else if (id) void tick().then(() => document.getElementById(id)?.scrollIntoView());
+	});
 </script>
 
 <svelte:head><title>{t('siteContent.title')} · {t('app.name')}</title></svelte:head>
@@ -182,7 +192,7 @@
 
 
 {#if loaded}
-	<section class="card">
+	<section class="card" id="policies">
 		<h2>{t('siteContent.texts')}</h2>
 		<p class="muted">{t('siteContent.textsNote')}</p>
 		<ul class="langs">
@@ -224,7 +234,7 @@
 		<div class="row"><Button variant="secondary" onclick={() => (amenOpen = true)}>{t('siteContent.editAmenities')}</Button></div>
 	</section>
 
-	<section class="card">
+	<section class="card" id="photos">
 		<h2>{t('siteContent.photos')}</h2>
 		<p class="muted">{t('siteContent.photosNote')}</p>
 		{#if photos.length}
@@ -246,7 +256,7 @@
 		<div class="row"><FileButton label={t('siteContent.choosePhoto')} accept="image/png,image/jpeg,image/webp" onfile={addPhoto} disabled={busy} /></div>
 	</section>
 
-	<RoomContent {slug} />
+	<div id="rooms"><RoomContent {slug} /></div>
 
 	<SidePanel title={t('siteContent.panelTitle', { language: language(locale)?.name ?? locale })} bind:open={textOpen}>
 		<form id="text-form" class="stack" onsubmit={saveTexts}>

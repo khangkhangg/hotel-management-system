@@ -13,10 +13,12 @@
 	/** A short word after the text, such as a currency code. */
 	unit?: string;
 	onblur?: () => void;
+	/** Rewrites the text as it is typed, such as grouping the digits of an amount. */
+	format?: (text: string) => string;
 	/** Shows a multi-line box of this many rows instead of one line. */
 	rows?: number;
 };
-let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows }: Props = $props();
+let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows, format }: Props = $props();
 	let shown = $state(false);
 	const id = $props.id();
 </script>
@@ -36,7 +38,17 @@ let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, in
 		{inputmode}
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={error ? `${id}-error` : undefined}
-		oninput={(event) => (value = event.currentTarget.value)}
+		oninput={(event) => {
+			const el = event.currentTarget;
+			if (!format) return void (value = el.value);
+			// keep the caret after the same number of digits it followed before
+			const kept = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/\D/g, '').length;
+			const atEnd = el.selectionStart === el.value.length;
+			value = el.value = format(el.value);
+			let at = el.value.length;
+			if (!atEnd) for (let seen = (at = 0); at < el.value.length && seen < kept; at++) if (/\d/.test(el.value[at])) seen++;
+			el.setSelectionRange(at, at);
+		}}
 		{onblur}
 	/>
 	{/if}

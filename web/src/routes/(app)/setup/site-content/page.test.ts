@@ -27,6 +27,14 @@ test('each language is a row with its state, and Edit opens a panel that saves i
 	expect(put).toHaveBeenCalledWith('/api/site/texts/es/description', { body: 'Un hotel tranquilo' });
 });
 
+test('the checklist link to the policies opens the text editor straight away', async () => {
+	get.mockResolvedValue(site);
+	history.replaceState(null, '', '/setup/site-content#policies');
+	render(Page);
+	expect(await screen.findByRole('dialog', { name: 'Text in English' })).toBeInTheDocument();
+	history.replaceState(null, '', '/');
+});
+
 test('a photo caption is edited in a panel', async () => {
 	get.mockResolvedValue(site);
 	put.mockReset();

@@ -60,14 +60,14 @@
 			{ id: 'rooms', href: '/rooms', done: rooms, set: what(rooms, t('setup.set.rooms', { n: roomCount })) },
 			{ id: 'prices', href: '/prices/plans', done: types && plans && priced, set: what(types && plans && priced) },
 			{ id: 'rules', href: '/setup/rules', done: rules, set: what(rules) },
-			{ id: 'policies', href: '/setup/site-content', done: policies, set: what(policies) },
+			{ id: 'policies', href: '/setup/site-content#policies', done: policies, set: what(policies) },
 			{ id: 'contact', href: '/setup/guest-details', done: contact, set: what(contact) },
 		{ id: 'branding', href: '/setup/branding', done: branding, set: what(branding) },
-			{ id: 'content', href: '/setup/site-content', done: content, set: what(content) },
+			{ id: 'content', href: '/setup/site-content#rooms', done: content, set: what(content) },
 			{ id: 'staff', href: '/setup/staff', done: staff, set: what(staff) },
 			{ id: 'payments', href: '/setup/booking-site', done: payments, set: what(payments) },
 			{ id: 'automations', href: '/setup/automations', done: automations, set: what(automations) },
-			{ id: 'site', href: '/setup/site-content', done: site, set: what(site) }
+			{ id: 'site', href: '/setup/site-content#photos', done: site, set: what(site) }
 		];
 	}
 
