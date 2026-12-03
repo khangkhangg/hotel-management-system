@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "Palavra-passe: {password}",
 	"guest.kiosk.done.breakfast": "Pequeno-almoço",
 	"guest.kiosk.done.clears": "Este ecrã limpa-se em 60 segundos.",
+	"guest.kiosk.done.info": "Informações de chegada",
 	"guest.kiosk.done.clear": "Concluído, limpar o ecrã",
 	"guest.kiosk.help.title": "A ajuda está a caminho",
 	"guest.kiosk.help.body": "Avisámos a receção de que está no tablet de check-in. Também pode ir ao balcão.",

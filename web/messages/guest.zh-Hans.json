@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "密码：{password}",
 	"guest.kiosk.done.breakfast": "早餐",
 	"guest.kiosk.done.clears": "此屏幕将在 60 秒后清除。",
+	"guest.kiosk.done.info": "到店信息",
 	"guest.kiosk.done.clear": "完成，清除屏幕",
 	"guest.kiosk.help.title": "帮助马上就到",
 	"guest.kiosk.help.body": "我们已通知前台您在入住平板前。您也可以直接走到前台。",

@@ -4532,6 +4532,7 @@
   "selfcheckin.wifiName": "Nombre del Wi-Fi",
   "selfcheckin.wifiPassword": "Contraseña del Wi-Fi",
   "selfcheckin.breakfast": "Horario de desayuno",
+  "selfcheckin.arrivalInfo": "Información de llegada",
   "selfcheckin.save": "Guardar",
   "selfcheckin.saved": "Guardado",
   "selfcheckin.saveFailed": "No se pudo guardar. Tus cambios siguen aquí.",

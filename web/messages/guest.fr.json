@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "Mot de passe : {password}",
 	"guest.kiosk.done.breakfast": "Petit-déjeuner",
 	"guest.kiosk.done.clears": "Cet écran s’efface dans 60 secondes.",
+	"guest.kiosk.done.info": "Informations d'arrivée",
 	"guest.kiosk.done.clear": "Terminé, effacer l’écran",
 	"guest.kiosk.help.title": "L’aide arrive",
 	"guest.kiosk.help.body": "Nous avons prévenu la réception que vous êtes à la tablette d’enregistrement. Vous pouvez aussi venir au comptoir.",

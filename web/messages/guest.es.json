@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "Contraseña: {password}",
 	"guest.kiosk.done.breakfast": "Desayuno",
 	"guest.kiosk.done.clears": "Esta pantalla se borra en 60 segundos.",
+	"guest.kiosk.done.info": "Información de llegada",
 	"guest.kiosk.done.clear": "Listo, borrar la pantalla",
 	"guest.kiosk.help.title": "La ayuda va en camino",
 	"guest.kiosk.help.body": "Avisamos a recepción de que está en la tableta de registro. También puede acercarse al mostrador.",

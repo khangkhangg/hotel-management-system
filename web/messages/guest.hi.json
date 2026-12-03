@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "पासवर्ड: {password}",
 	"guest.kiosk.done.breakfast": "नाश्ता",
 	"guest.kiosk.done.clears": "यह स्क्रीन 60 सेकंड में साफ़ हो जाएगी।",
+	"guest.kiosk.done.info": "आगमन की जानकारी",
 	"guest.kiosk.done.clear": "हो गया, स्क्रीन साफ़ करें",
 	"guest.kiosk.help.title": "मदद आ रही है",
 	"guest.kiosk.help.body": "हमने रिसेप्शन को बता दिया है कि आप चेक-इन टैबलेट पर हैं। आप सीधे रिसेप्शन पर भी जा सकते हैं।",

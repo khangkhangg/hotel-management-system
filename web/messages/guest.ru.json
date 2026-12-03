@@ -550,6 +550,7 @@
 	"guest.kiosk.done.password": "Пароль: {password}",
 	"guest.kiosk.done.breakfast": "Завтрак",
 	"guest.kiosk.done.clears": "Этот экран очистится через 60 секунд.",
+	"guest.kiosk.done.info": "Информация о прибытии",
 	"guest.kiosk.done.clear": "Готово, очистить экран",
 	"guest.kiosk.help.title": "Помощь уже идёт",
 	"guest.kiosk.help.body": "Мы сообщили стойке, что вы у планшета заселения. Вы также можете подойти к стойке.",

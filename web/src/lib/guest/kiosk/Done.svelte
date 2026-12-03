@@ -17,6 +17,7 @@
 	<Icon name="check" />
 	<h1 id="k-done">{kiosk.t('guest.kiosk.done.title')}</h1>
 	<p>{kiosk.t('guest.kiosk.done.thanks', { name: d.firstName })}</p>
+	<h2>{kiosk.t('guest.kiosk.done.info')}</h2>
 	<dl data-part="facts">
 		<div><dt>{kiosk.t('guest.kiosk.done.room')}</dt><dd>{#if d.room}<bdi>{d.room}</bdi>{:else}{kiosk.t('guest.kiosk.done.roomWait')}{/if}</dd></div>
 		{#if d.keyText}<div><dt>{kiosk.t('guest.kiosk.done.key')}</dt><dd>{d.keyText}</dd></div>{/if}
