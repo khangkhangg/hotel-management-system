@@ -61,7 +61,7 @@ func TestAHotelsOwnEnglishWordsBeatTheBuiltInTranslation(t *testing.T) {
 func TestTheArrivalMailIsInTheGuestLanguage(t *testing.T) {
 	h := arrivalHotel(t, "arrival_day_after_id")
 	m := h.today(t)
-	h.exec(t, `update guest set locale = 'vi' where id = (select guest_id from reservation where code = $1)`, m.Code)
+	h.exec(t, `update reservation set locale = 'vi' where code = $1`, m.Code)
 	h.verify(t, m.Code)
 	id := stayID(t, h, m.Code)
 	n := len(h.w.Mail.Sent())

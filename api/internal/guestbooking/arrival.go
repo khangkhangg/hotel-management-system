@@ -126,7 +126,7 @@ func ArrivalLetter(ctx context.Context, tx pgx.Tx, baseURL string, org, prop, re
 		return
 	}
 	var locale, hotel, slug, code, arrival string
-	if err = tx.QueryRow(ctx, `select g.email, g.name, g.locale, p.name, p.slug, r.code,
+	if err = tx.QueryRow(ctx, `select g.email, g.name, coalesce(nullif(r.locale, ''), g.locale), p.name, p.slug, r.code,
 		coalesce((select to_char(min(lower(x.stay)), 'YYYY-MM-DD') from reservation_room x where x.reservation_id = r.id and x.active), '')
 		from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1`, res).
 		Scan(&to, &name, &locale, &hotel, &slug, &code, &arrival); err != nil {

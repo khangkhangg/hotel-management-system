@@ -275,6 +275,7 @@ type guestOut struct {
 type detail struct {
 	summary
 	CreatedAt time.Time `json:"createdAt"`
+	PolicyVersion string `json:"policyVersion"` // the policy words the guest ticked, empty when none were asked
 	Guest     guestOut  `json:"guest"`
 	Rooms     []roomOut `json:"rooms"`
 }
@@ -295,9 +296,9 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 	err = db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var email, phone, country, notes string
 		if err := tx.QueryRow(ctx,
-			`select r.id, r.code, r.status, r.total, r.currency, r.source_channel, r.created_at, g.id, g.name, coalesce(g.email, ''), g.phone, g.country, g.notes, g.locale
+			`select r.id, r.code, r.status, r.total, r.currency, r.source_channel, r.created_at, g.id, g.name, coalesce(g.email, ''), g.phone, g.country, g.notes, g.locale, r.policy_version
 			 from reservation r join guest g on g.id = r.guest_id where r.id = $1 and r.property_id = $2`, id, a.PropertyID).
-			Scan(&out.ID, &out.Code, &out.Status, &out.Total, &out.Currency, &out.Source, &out.CreatedAt, &out.Guest.ID, &out.Guest.Name, &email, &phone, &country, &notes, &out.Guest.Locale); err != nil {
+			Scan(&out.ID, &out.Code, &out.Status, &out.Total, &out.Currency, &out.Source, &out.CreatedAt, &out.Guest.ID, &out.Guest.Name, &email, &phone, &country, &notes, &out.Guest.Locale, &out.PolicyVersion); err != nil {
 			return ErrNotFound
 		}
 		out.GuestID, out.GuestName = out.Guest.ID, out.Guest.Name
@@ -584,6 +585,7 @@ type guestNote struct {
 	Body      string    `json:"body"`
 	Author    string    `json:"author"`
 	CreatedAt time.Time `json:"createdAt"`
+	PolicyVersion string `json:"policyVersion"` // the policy words the guest ticked, empty when none were asked
 }
 
 func nameRows(ctx context.Context, tx pgx.Tx, q string, args ...any) ([]nameRow, error) {

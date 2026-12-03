@@ -38,7 +38,7 @@ func (h *handler) sendTemplate(w http.ResponseWriter, r *http.Request) {
 	var to, name, subject, body string
 	if !h.run(w, r, func(ctx context.Context, tx pgx.Tx, a access.Actor) error {
 		var locale, hotel, code, arrival string
-		err := tx.QueryRow(ctx, `select g.email, g.name, g.locale, p.name, r.code,
+		err := tx.QueryRow(ctx, `select g.email, g.name, coalesce(nullif(r.locale, ''), g.locale), p.name, r.code,
 			coalesce((select to_char(min(lower(x.stay)), 'YYYY-MM-DD') from reservation_room x where x.reservation_id = r.id and x.active), '')
 			from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
 			where r.id = $1 and r.property_id = $2`, id, a.PropertyID).Scan(&to, &name, &locale, &hotel, &code, &arrival)
