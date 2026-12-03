@@ -63,6 +63,7 @@ type Public struct {
 	Theme     string `json:"theme"`
 	Logo      string `json:"logo"`
 	PolicyAck bool   `json:"policyAck"` // a guest must tick that they read the hotel policies
+	Indexable bool   `json:"indexable"` // search engines may index the booking page
 	// PolicyVersion names the policy words now; the booking carries it back as the guest's tick.
 	PolicyVersion string                       `json:"policyVersion"`
 	Texts         map[string]map[string]string `json:"texts"`
@@ -83,7 +84,7 @@ func PolicyVersion(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (required boo
 // LoadPublic reads the site profile of a property. Call it inside the organization's transaction.
 func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) {
 	out := Public{PolicyAck: true, Theme: "classic", Texts: map[string]map[string]string{}, Auto: map[string][]string{}, Amenities: []string{}, Photos: []Photo{}}
-	err := tx.QueryRow(ctx, `select color, theme, require_policy_ack from property_brand where property_id = $1`, prop).Scan(&out.Color, &out.Theme, &out.PolicyAck)
+	err := tx.QueryRow(ctx, `select color, theme, require_policy_ack, site_indexable from property_brand where property_id = $1`, prop).Scan(&out.Color, &out.Theme, &out.PolicyAck, &out.Indexable)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return out, err
 	}
@@ -243,6 +244,7 @@ func mount(mux *http.ServeMux, d httpx.Deps, tr translate.Translator) {
 	mux.HandleFunc("/api/site/theme", one(http.MethodPut, h.putTheme))
 	mux.HandleFunc("/api/site/name", one(http.MethodPut, h.putName))
 	mux.HandleFunc("/api/site/policy-ack", one(http.MethodPut, h.putPolicyAck))
+	mux.HandleFunc("/api/site/indexable", one(http.MethodPut, h.putIndexable))
 	mux.HandleFunc("/api/site/texts/{locale}/{field}", one(http.MethodPut, h.putText))
 	mux.HandleFunc("/api/site/translate", one(http.MethodPost, h.translateTexts))
 	mux.HandleFunc("/api/site/amenities", one(http.MethodPut, h.putAmenities))
@@ -396,6 +398,22 @@ func (h *handler) putName(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		_, err := tx.Exec(r.Context(), `update property set display_name = $2 where id = $1`, a.PropertyID, in.DisplayName)
+		return err
+	})
+}
+
+func (h *handler) putIndexable(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ On bool }
+	if !readBody(w, r, 1<<10, &in) {
+		return
+	}
+	h.changed(w, r, a, "indexable_changed", in, func(tx pgx.Tx) error {
+		_, err := tx.Exec(r.Context(), `insert into property_brand (organization_id, property_id, site_indexable) values ($1, $2, $3)
+			on conflict (property_id) do update set site_indexable = excluded.site_indexable`, a.OrgID, a.PropertyID, in.On)
 		return err
 	})
 }

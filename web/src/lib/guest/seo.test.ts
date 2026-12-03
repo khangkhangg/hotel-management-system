@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd, type SeoInfo } from './seo.ts';
+import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd, robotsContent, type SeoInfo } from './seo.ts';
 
 const info: SeoInfo = {
 	name: 'Sea View Hotel',
@@ -52,5 +52,17 @@ describe('hotel structured data', () => {
 		const text = serializeJsonLd(hotelJsonLd({ ...info, name: '</script><script>alert(1)</script>' }, { ...o, description: '' }));
 		expect(text).not.toContain('</script>');
 		expect(JSON.parse(text).name).toBe('</script><script>alert(1)</script>');
+	});
+});
+
+describe('robotsContent', () => {
+	it('stays noindex until the owner allows it', () => {
+		expect(robotsContent(false, false, undefined)).toBe('noindex,nofollow');
+		expect(robotsContent(false, false, false)).toBe('noindex,nofollow');
+		expect(robotsContent(false, false, true)).toContain('index,follow');
+	});
+	it('never indexes previews or a booking code page', () => {
+		expect(robotsContent(true, false, true)).toBe('noindex,nofollow');
+		expect(robotsContent(false, true, true)).toBe('noindex,nofollow');
 	});
 });

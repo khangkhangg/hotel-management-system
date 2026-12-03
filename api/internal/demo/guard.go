@@ -8,7 +8,10 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -43,6 +46,41 @@ const (
 	maxFile = 2 << 20
 )
 
+// WritesPerHour is how many changes one demo session may make in an hour.
+var WritesPerHour = 60
+
+// shortcut: fixed one-hour window kept in memory, so a restart clears it; fine for a nightly-reset demo.
+var writes = &writeCount{start: map[string]time.Time{}, n: map[string]int{}}
+
+type writeCount struct {
+	mu    sync.Mutex
+	start map[string]time.Time
+	n     map[string]int
+}
+
+// take counts one write for the session and returns how long to wait when it is over the limit.
+func (c *writeCount) take(id string) time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	if len(c.start) > 5000 {
+		for k, s := range c.start {
+			if now.Sub(s) >= time.Hour {
+				delete(c.start, k)
+				delete(c.n, k)
+			}
+		}
+	}
+	if s, ok := c.start[id]; !ok || now.Sub(s) >= time.Hour {
+		c.start[id], c.n[id] = now, 0
+	}
+	if c.n[id] >= WritesPerHour {
+		return time.Hour - now.Sub(c.start[id])
+	}
+	c.n[id]++
+	return 0
+}
+
 // Guard blocks what could harm other people when the request comes from a demo session: mail to strangers, real channel and
 // invoice calls, new accounts, the super admin area, and uploads that are large or not pictures. Everyone else passes untouched.
 func Guard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
@@ -55,6 +93,13 @@ func Guard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 			if why := blocked(r); why != "" {
 				httpx.Error(w, http.StatusForbidden, "demo_blocked", why+" This is a demo hotel.")
 				return
+			}
+			if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+				if wait := writes.take(session.ReadCookie(r)); wait > 0 {
+					w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+					httpx.Error(w, http.StatusTooManyRequests, "demo_limit", "This demo session has made a lot of changes this hour. Please wait a little, or come back later. The demo hotel resets every night.")
+					return
+				}
 			}
 			if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Body != nil {
 				limit := int64(maxFile)
