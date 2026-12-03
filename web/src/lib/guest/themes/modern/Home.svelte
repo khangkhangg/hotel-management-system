@@ -1,10 +1,9 @@
 <script lang="ts">
-	import Visit from '#lib/guest/parts/about/Visit.svelte';
+	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { below } from '#lib/guest/narrow.ts';
 	import Gallery from '#lib/guest/parts/about/Gallery.svelte';
-	import Policies from '#lib/guest/parts/about/Policies.svelte';
 	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
@@ -26,7 +25,6 @@
 	const description = $derived(b.siteText('description'));
 	const amenities = $derived(new Intl.ListFormat(b.locale, { type: 'unit', style: 'short' }).format(b.info.site.amenities.map((a) => b.t(`amenity.${a}`))));
 	const reviews = $derived(b.info.reviews);
-	const phone = $derived(b.info.legal.phone);
 	const day = (iso: string) => (iso ? new Intl.DateTimeFormat(b.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) : '');
 
 	// The search bar moves into the header once the hero has left the screen.
@@ -103,14 +101,13 @@
 		</ul>
 	</section>
 
-	{#if description || b.policyItems.length}
+	{#if description}
 		<section class="halves">
 			{#if second}<img src={photoSrc(b.slug, second.id, 800)} srcset={photoSet(b.slug, second.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={second.caption} loading="lazy" />{/if}
 			<div class="navy words" class:wide={!second}>
 				<h2>{b.t('guest.theHotel')}</h2>
 				{#if description}<p class="text" dir="auto">{description}</p>{/if}
 				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
-				<Policies {b} />
 			</div>
 		</section>
 	{/if}
@@ -142,23 +139,19 @@
 			</ul>
 		</section>
 	{/if}
-	<section class="find"><Visit {b} /></section>
+	<AboutBottom {b} />
 </main>
 
 <section class="halves foot" aria-label={b.t('guest.findUs')}>
-	{#if b.info.address || phone || b.info.checkIn}
-		<div class="navy">
-			{#if b.info.address}<p class="big">{b.info.address}</p>{/if}
-			{#if phone}<p><a class="big" href={`tel:${phone.replace(/[^+\d]/g, '')}`}><bdi>{phone}</bdi></a></p>{/if}
-			{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
-		</div>
-	{/if}
+	<div class="navy">
+		<p class="big">{b.info.name}</p>
+		{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}
+	</div>
 	<div class="links">
 		<nav aria-label={b.t('guest.menu')}>
 			{@render anchors()}
-			<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
 		</nav>
-		<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
+		<GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} manage credit={b.info.site.photos.length > 0} t={b.t} />
 	</div>
 </section>
 
@@ -479,9 +472,7 @@
 			line-height: 60px;
 		}
 	}
-	.find {
-		max-inline-size: 72rem;
-		margin-inline: auto;
-		padding: var(--space-8) var(--space-4);
+	main {
+		--bottom-heading: 600 28px / 36px var(--modern-serif);
 	}
 </style>

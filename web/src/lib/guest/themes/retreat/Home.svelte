@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { Booking } from '../../booking.svelte.ts';
-	import { cancellationTerms } from '../../cancellation.ts';
-	import GuestFooter from '../../GuestFooter.svelte';
-	import { Amenities, Gallery, Policies, Visit } from '../../parts/AboutParts.svelte';
+		import GuestFooter from '../../GuestFooter.svelte';
+	import { AboutBottom, Amenities, Gallery } from '../../parts/AboutParts.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import Times from '../../parts/about/Times.svelte';
 	import { photoSet, photoSrc } from '../../photos.ts';
@@ -19,7 +18,6 @@
 	const description = $derived(b.siteText('description'));
 	const tagline = $derived(b.siteText('tagline') || b.info.name);
 	const length = $derived([...tagline].length);
-	const phone = $derived(b.info.legal.phone);
 	const from = $derived(Math.min(...b.cards.flatMap((c) => c.from ?? [])));
 	const sections = $derived<[string, string][]>([
 		['#rooms', 'guest.rooms'],
@@ -34,16 +32,6 @@
 		['guest.leave', day(b.to)],
 		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `, ${b.t('guest.children')} ${b.children}` : ''}`]
 	]);
-	const plan = $derived(b.info.ratePlans[0]);
-	const rule = $derived(plan && cancellationTerms(plan));
-	const know = $derived(
-		[
-			['guest.cancelling', rule ? b.t(rule.key, rule.params) : ''],
-			['guest.checkinLabel', b.info.checkIn ? b.t('guest.checkin.time', { time: b.info.checkIn }) : ''],
-			['guest.paying', b.info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')],
-			['guest.taxes', b.info.legal.vatPercent ? b.t('guest.vatIncluded', { rate: b.info.legal.vatPercent }) : '']
-		].filter(([, value]) => value)
-	);
 	let sheet = $state(false);
 
 	function seeRooms() {
@@ -105,29 +93,15 @@
 		</section>
 	{/if}
 
-	<section class="know">
-		<h2>{b.t('guest.goodToKnow')}</h2>
-		<div class="rows">
-			{#each know as [label, value] (label)}
-				<div><h3>{b.t(label)}</h3><p>{value}</p></div>
-			{/each}
-			{#if phone}
-				<div><h3>{b.t('guest.callUs')}</h3><p><a href={`tel:${phone.replace(/[^+\d]/g, '')}`}><bdi dir="ltr">{phone}</bdi></a></p></div>
-			{/if}
-			<Policies {b} />
-		</div>
-	</section>
-
 	{#if site.photos.length}<div class="gallery"><Gallery {b} /></div>{/if}
 	{#if site.amenities.length}<section class="amenities"><Amenities {b} /></section>{/if}
 	{#if b.info.reviews.count}<Reviews {b} />{/if}
-	<section class="find"><Visit {b} /></section>
+	<AboutBottom {b} />
 </main>
 
 <section class="foot" data-part="foot" aria-label={b.t('guest.theHotel')}>
 	<p class="name" dir="auto">{b.info.name}</p>
-	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
-	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
+	<GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} manage credit={b.info.site.photos.length > 0} t={b.t} />
 	{@render water()}
 </section>
 
@@ -290,28 +264,8 @@
 			animation: none;
 		}
 	}
-	.know,
 	.amenities {
 		padding: 88px 16px 0;
-	}
-	.rows > div {
-		padding-block: 20px;
-		border-block-end: 1px solid var(--color-border);
-	}
-	.rows h3 {
-		font: var(--font-control);
-	}
-	.rows p {
-		font: 500 24px/30px var(--retreat-display);
-	}
-	.rows a {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: 44px;
-		color: inherit;
-	}
-	.know h2 {
-		margin-block-end: 24px;
 	}
 	.gallery {
 		padding: 88px 16px 0;
@@ -320,25 +274,25 @@
 		text-align: center;
 	}
 
+	/* Bottom: facts, policies and Find us on one edge. */
+	main {
+		--bottom-heading: italic 500 40px/48px var(--retreat-display);
+	}
+
 	/* Footer */
 	.foot {
 		position: relative;
 		overflow: hidden;
-		padding: 56px 16px 160px;
+		padding: 56px 0 160px;
 		background: var(--retreat-water);
+	}
+	.name,
+	.foot :global(.legal) {
+		padding-inline: max(16px, calc((100% - var(--page-width)) / 2 + 24px));
 	}
 	.name {
 		font: 500 56px/60px var(--retreat-display);
 		overflow-wrap: anywhere;
-	}
-	.foot > a {
-		position: relative;
-		z-index: 1;
-		display: inline-flex;
-		align-items: center;
-		min-block-size: 44px;
-		font: var(--font-control);
-		color: inherit;
 	}
 
 	/* The dock stays on screen. */
@@ -487,27 +441,12 @@
 			font-size: 64px;
 			line-height: 68px;
 		}
-		.know {
-			display: grid;
-			grid-template-columns: 320px 1fr;
-			gap: 80px;
-			padding: 160px 120px 0;
-		}
-		.rows > div {
-			display: grid;
-			grid-template-columns: 200px 1fr;
-			align-items: baseline;
-		}
-		.rows p {
-			font-size: 32px;
-			line-height: 40px;
-		}
 		.gallery,
 		.amenities {
 			padding: 128px 120px 0;
 		}
 		.foot {
-			padding: 120px 64px 160px;
+			padding: 120px 0 160px;
 		}
 		.name {
 			font-size: 120px;

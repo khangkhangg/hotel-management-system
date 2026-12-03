@@ -117,6 +117,8 @@
 	--room-photo-ratio: 16 / 9; /* a theme sets its own on the room card */
 	--attention-min: 16rem;
 	--page-width: 60rem;
+	--bottom-width: var(--page-width); /* the guest page bottom: a theme widens it */
+	--aside-width: 24rem;
 	--logo-max-h: 40px;
 	--logo-max-w: 160px;
 	--logo-tall-h: 56px;
@@ -236,6 +238,7 @@
 	--font-control: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-sm) var(--font-family);
 	--font-input: var(--font-weight-regular) var(--font-size-md) / var(--line-height-md) var(--font-family);
 	--font-title: var(--font-weight-semibold) var(--font-size-md) / var(--line-height-md) var(--font-family);
+	--bottom-heading: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-xl) var(--font-family); /* a theme sets its display face */
 	--font-heading: var(--font-weight-semibold) var(--font-size-lg) / var(--line-height-lg) var(--font-family);
 	--font-display: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-xl) var(--font-family);
 

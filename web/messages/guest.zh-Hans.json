@@ -662,5 +662,9 @@
 	"guest.done.requests": "您的要求：{text}",
 	"guest.datesMoved": "我们已将您的日期改为 {from} 至 {to}。链接中的日期已过期或顺序有误。",
 	"guest.done.holdLeft.one": "还剩约 {count} 小时。",
-	"guest.done.holdLeft.other": "还剩约 {count} 小时。"
+	"guest.done.holdLeft.other": "还剩约 {count} 小时。",
+	"guest.facts.times": "入住和退房",
+	"guest.checkout.time": "退房时间：{time} 前。",
+	"guest.policiesMore": "再显示 {count} 条政策",
+	"guest.footer.copyright": "© {year} {name}。保留所有权利。"
 }

@@ -662,5 +662,9 @@
 	"guest.done.requests": "Yêu cầu của bạn: {text}",
 	"guest.datesMoved": "Chúng tôi đã đổi ngày của bạn thành {from} đến {to}. Ngày trong liên kết đã qua hoặc sai thứ tự.",
 	"guest.done.holdLeft.one": "Còn khoảng {count} giờ.",
-	"guest.done.holdLeft.other": "Còn khoảng {count} giờ."
+	"guest.done.holdLeft.other": "Còn khoảng {count} giờ.",
+	"guest.facts.times": "Nhận phòng và trả phòng",
+	"guest.checkout.time": "Trả phòng trước {time}.",
+	"guest.policiesMore": "Xem thêm {count} chính sách",
+	"guest.footer.copyright": "© {year} {name}. Bảo lưu mọi quyền."
 }

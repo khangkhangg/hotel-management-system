@@ -1,9 +1,12 @@
 <script module lang="ts">
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Mail from '@lucide/svelte/icons/mail';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Phone from '@lucide/svelte/icons/phone';
 	import { hairline } from './icons/hairline';
 
 	// Hairline UI draws every icon; "more" has no horizontal ellipsis there, so it stays lucide.
-	const lucide = { more: Ellipsis } as const;
+	const lucide = { more: Ellipsis, pin: MapPin, phone: Phone, mail: Mail } as const;
 	const names = [...Object.keys(hairline), ...Object.keys(lucide)] as const;
 
 	export type IconName =
@@ -12,7 +15,7 @@
 		| 'globe' | 'shield' | 'bed' | 'alert' | 'box' | 'panel' | 'clock' | 'plus' | 'search'
 		| 'swap' | 'check' | 'bell' | 'close' | 'more' | 'chat' | 'left' | 'right' | 'up' | 'down'
 		| 'minus' | 'offline' | 'dashboard' | 'building' | 'door' | 'coffee' | 'chef' | 'key'
-		| 'inbox' | 'star' | 'flag' | 'gift' | 'lostfound' | 'tablet' | 'settings';
+		| 'pin' | 'phone' | 'mail' | 'inbox' | 'star' | 'flag' | 'gift' | 'lostfound' | 'tablet' | 'settings';
 	export const iconNames = names as unknown as IconName[];
 </script>
 

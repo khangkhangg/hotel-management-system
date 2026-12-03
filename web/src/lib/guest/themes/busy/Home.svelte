@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Visit from '#lib/guest/parts/about/Visit.svelte';
+	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
 	import PhotoViewer from '../../PhotoViewer.svelte';
@@ -168,28 +168,7 @@
 		{#if info.site.amenities.length}<section id="amenities" class="band amenities"><Amenities {b} /></section>{/if}
 		{#if info.reviews.count > 0}<section id="reviews" class="band white reviews"><Reviews {b} /></section>{/if}
 
-		<section class="band pair">
-			{#if address}
-				<div>
-					<h2>{b.t('guest.location')}</h2>
-					<p class="address"><bdi>{address}</bdi></p>
-					<dl class="ruled">
-						{#if info.checkIn}<div><dt>{b.t('guest.checkinLabel')}</dt><dd><bdi>{info.checkIn}</bdi></dd></div>{/if}
-						{#if phone}<div><dt>{b.t('guest.phone')}</dt><dd><a href={tel}><bdi dir="ltr">{phone}</bdi></a></dd></div>{/if}
-					</dl>
-				</div>
-			{/if}
-			{#if policies.length}
-				<div id="policies">
-					<h2>{b.t('guest.policies')}</h2>
-					<dl class="ruled">
-						{#each policies as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd dir="auto">{text}</dd></div>{/each}
-					</dl>
-					{#if b.policyItems.some(([field]) => b.machine(field))}<p class="muted">{b.t('guest.machine')}</p>{/if}
-				</div>
-			{/if}
-		</section>
-		<section class="find"><Visit {b} /></section>
+		<div id="policies"><AboutBottom {b} /></div>
 	</main>
 
 	<div class="end">
@@ -198,7 +177,7 @@
 			<div><Crest {b} size={80} /><p>{info.name}</p></div>
 			<p>{#if phone}<a href={tel}><bdi dir="ltr">{phone}</bdi></a>{/if}</p>
 		</section>
-		<GuestFooter legal={info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
+		<GuestFooter legal={info.legal} slug={b.slug} name={info.name} credit={b.info.site.photos.length > 0} t={b.t} />
 	</div>
 </div>
 
@@ -396,8 +375,7 @@
 		padding: 56px 12px;
 	}
 	.band > h2,
-	.band > p,
-	.pair h2 {
+	.band > p {
 		font: 300 30px / 38px var(--busy-serif);
 	}
 	.band > p {
@@ -505,38 +483,10 @@
 		padding-inline-start: 16px;
 		border-inline-start: 2px solid var(--busy-lagoon);
 	}
-	.pair {
-		display: grid;
-		gap: 56px;
-		padding-inline: 16px;
-	}
-	.address {
-		margin-block-start: 24px;
-		font: 300 36px / 44px var(--busy-serif);
-		overflow-wrap: anywhere;
-	}
-	.ruled {
-		margin-block-start: 24px;
-	}
-	.ruled div {
-		padding-block: 16px;
-		border-block-start: 1px solid var(--palette-border-strong);
-	}
-	.ruled dt {
-		color: var(--color-text-muted);
-		font: var(--font-label);
-	}
-	.ruled dd {
-		margin-block-start: 2px;
-		white-space: pre-line;
-	}
-	.ruled a {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--control-height);
-		color: var(--color-action-ink);
-	}
 
+	.busy {
+		--bottom-heading: 300 30px / 38px var(--busy-serif);
+	}
 	.end {
 		background: var(--busy-lagoon);
 		color: var(--palette-text-inverse);
@@ -611,15 +561,10 @@
 			padding: 96px 40px;
 		}
 		.band > h2,
-		.pair h2,
 		.amenities :global(h3),
 		.reviews :global(h3) {
 			font-size: 44px;
 			line-height: 52px;
-		}
-		.pair {
-			grid-template-columns: 1fr 1fr;
-			gap: 80px;
 		}
 		.sign {
 			grid-template-columns: 1fr auto 1fr;
@@ -694,10 +639,5 @@
 		.amenities :global(ul) {
 			grid-template-columns: repeat(3, 1fr);
 		}
-	}
-	.find {
-		max-inline-size: 72rem;
-		margin-inline: auto;
-		padding: var(--space-8) var(--space-4);
 	}
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Visit from '#lib/guest/parts/about/Visit.svelte';
+	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
@@ -11,7 +11,6 @@
 	import Times from '../../parts/about/Times.svelte';
 	import Stepper from '../../parts/Stepper.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
-	import { cancellationTerms } from '../../cancellation.ts';
 	import { photoSet, photoSrc } from '../../photos.ts';
 	import Header from './Header.svelte';
 	import Nights from './Nights.svelte';
@@ -41,7 +40,6 @@
 			? new Intl.DateTimeFormat(b.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(new Date(`${b.from}T00:00:00Z`), new Date(`${b.to}T00:00:00Z`))
 			: b.t('guest.chooseDates')
 	);
-	const rules = $derived([...new Set(info.ratePlans.filter((p) => !p.monthly).map((p) => b.t(cancellationTerms(p).key, cancellationTerms(p).params)))]);
 	const steps = $derived([
 		['guest.step.book', info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')],
 		['guest.step.checkinOnline', ''],
@@ -172,30 +170,17 @@
 	{/if}
 
 	{#if info.reviews.count > 0}<section class="band reviews"><Reviews {b} /></section>{/if}
-	<section class="find"><Visit {b} /></section>
+	<AboutBottom {b} />
 </main>
 
 <div class="end">
-	<section class="call" aria-label={b.t('guest.findUs')}>
-		{#if phone}
+	{#if phone}
+		<section class="call" aria-label={b.t('guest.callUs')}>
 			<p class="quiet">{b.t('guest.callUs')}</p>
 			<a class="number" href={tel}><bdi dir="ltr">{phone}</bdi></a>
-		{/if}
-		<div class="facts">
-			<div>
-				{#if address}<p><bdi>{address}</bdi></p>{/if}
-				{#if info.checkIn}<p>{b.t('guest.checkin.time', { time: info.checkIn })}</p>{/if}
-				<p class="quiet">{info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')}</p>
-			</div>
-			<div>
-				{#each rules as rule (rule)}<p>{rule}</p>{/each}
-				{#if info.legal.vatPercent > 0}<p>{b.t('guest.vatIncluded', { rate: info.legal.vatPercent })}</p>{/if}
-				{#each b.policyItems as [field, text] (field)}<p class="own" dir="auto"><strong>{b.t(`guest.policy.${field}`)}</strong> {text}</p>{/each}
-				{#if b.policyItems.some(([field]) => b.machine(field))}<p class="quiet">{b.t('guest.machine')}</p>{/if}
-			</div>
-		</div>
-	</section>
-	<GuestFooter legal={info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
+		</section>
+	{/if}
+	<GuestFooter legal={info.legal} slug={b.slug} name={info.name} credit={b.info.site.photos.length > 0} t={b.t} />
 </div>
 
 {#if !consoleSeen}
@@ -469,17 +454,8 @@
 		font: 800 40px / 1.3 var(--tech-digits);
 		text-decoration: none;
 	}
-	.facts {
-		display: grid;
-		gap: 24px;
-		margin-block-start: 32px;
-		padding-block-start: 24px;
-		border-block-start: 1px solid var(--palette-border);
-		font: var(--font-label);
-	}
-	.own {
-		white-space: pre-line;
-	}
+
+
 
 	.capsule {
 		position: fixed;
@@ -504,10 +480,7 @@
 		a.number {
 			font-size: 72px;
 		}
-		.facts {
-			grid-template-columns: 1fr 1fr;
-			gap: 48px;
-		}
+
 	}
 	@media (min-width: 1024px) {
 		.hero {
@@ -630,9 +603,5 @@
 			padding-block-end: 0;
 		}
 	}
-	.find {
-		max-inline-size: 72rem;
-		margin-inline: auto;
-		padding: var(--space-8) var(--space-4);
-	}
+
 </style>

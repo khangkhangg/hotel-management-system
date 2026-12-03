@@ -667,5 +667,9 @@
 	"guest.done.requests": "Ваши пожелания: {text}",
 	"guest.datesMoved": "Мы изменили ваши даты на {from} – {to}. Даты в ссылке уже прошли или были в неверном порядке.",
 	"guest.done.holdLeft.one": "Осталось около {count} часа.",
-	"guest.done.holdLeft.other": "Осталось около {count} часов."
+	"guest.done.holdLeft.other": "Осталось около {count} часов.",
+	"guest.facts.times": "Заезд и выезд",
+	"guest.checkout.time": "Выезд до {time}.",
+	"guest.policiesMore": "Показать ещё правил: {count}",
+	"guest.footer.copyright": "© {year} {name}. Все права защищены."
 }

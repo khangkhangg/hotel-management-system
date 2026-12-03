@@ -1,11 +1,9 @@
 <script lang="ts">
-	import Visit from '#lib/guest/parts/about/Visit.svelte';
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
-	import { cancellationTerms } from '#lib/guest/cancellation.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { roomsSeen } from '#lib/guest/roomsSeen.ts';
 	import Gallery from '#lib/guest/parts/about/Gallery.svelte';
-	import Policies from '#lib/guest/parts/about/Policies.svelte';
+	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
@@ -31,8 +29,6 @@
 	const reviews = $derived(b.info.reviews);
 	const phone = $derived(b.info.legal.phone);
 	const tel = $derived(`tel:${phone.replace(/[^+\d]/g, '')}`);
-	// One rule is written here only when every rate shares it. Each rate shows its own either way.
-	const rules = $derived([...new Set(b.info.ratePlans.filter((p) => !p.monthly).map((p) => b.t(cancellationTerms(p).key, cancellationTerms(p).params)))]);
 	const from = $derived(Math.min(...b.cards.flatMap((c) => c.from ?? [])));
 	const day = (iso: string) => (iso ? new Intl.DateTimeFormat(b.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) : '');
 </script>
@@ -88,18 +84,6 @@
 				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
 			</section>
 		{/if}
-		<section aria-labelledby="before-title">
-			<h2 id="before-title">{b.t('guest.beforeYouBook')}</h2>
-			{#if b.info.checkIn}<p class="time"><bdi>{b.info.checkIn}</bdi></p>{/if}
-			<dl>
-				{#if b.info.checkIn}<div><dt>{b.t('guest.checkinLabel')}</dt><dd>{b.t('guest.checkin.time', { time: b.info.checkIn })}</dd></div>{/if}
-				{#if rules.length === 1}<div><dt>{b.t('guest.cancelRule')}</dt><dd>{rules[0]}</dd></div>{/if}
-				{#if b.info.payments.length}<div><dt>{b.t('guest.paying')}</dt><dd>{b.info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')}</dd></div>{/if}
-				{#if b.info.address}<div><dt>{b.t('guest.address')}</dt><dd dir="auto">{b.info.address}</dd></div>{/if}
-				{#if phone}<div><dt>{b.t('guest.phone')}</dt><dd><a href={tel}><bdi>{phone}</bdi></a></dd></div>{/if}
-			</dl>
-			<Policies {b} />
-		</section>
 	</div>
 
 	{#if photos.length > 2}<div class="gallery"><Gallery {b} /></div>{/if}
@@ -131,14 +115,12 @@
 			</ul>
 		</section>
 	{/if}
-	<section class="find"><Visit {b} /></section>
+	<AboutBottom {b} />
 </main>
 
 <section class="end" aria-label={b.t('guest.findUs')}>
 	<p class="name">{b.info.name}</p>
-	{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}
-	<p><a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a></p>
-	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
+	<GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} manage credit={b.info.site.photos.length > 0} t={b.t} />
 </section>
 
 <nav class="dock" class:away={roomsOn || formOn} aria-label={b.t('guest.menu')}>
@@ -256,9 +238,7 @@
 		min-inline-size: 0;
 		padding: var(--simple-pad);
 	}
-	.two section + section {
-		border-block-start: var(--simple-rule);
-	}
+
 	.two img {
 		display: block;
 		inline-size: 100%;
@@ -271,20 +251,10 @@
 	.time {
 		font: 900 56px / 58px var(--font-family);
 	}
-	dl {
-		margin: 0;
-	}
-	dl div {
-		padding-block: 12px;
-		border-block-start: var(--simple-line);
-	}
-	dt {
-		font-weight: 700;
-	}
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
+
+
+
+
 	.gallery {
 		padding: var(--simple-pad);
 		border-block-end: var(--simple-rule);
@@ -429,10 +399,7 @@
 		.two section:only-child {
 			grid-column: 1 / -1;
 		}
-		.two section + section {
-			border-block-start: 0;
-			border-inline-start: var(--simple-rule);
-		}
+
 		.time {
 			font-size: 64px;
 			line-height: 64px;
@@ -453,9 +420,7 @@
 			display: none;
 		}
 	}
-	.find {
-		max-inline-size: 72rem;
-		margin-inline: auto;
-		padding: var(--space-8) var(--space-4);
+	main {
+		--bottom-heading: 900 32px / 36px var(--font-family);
 	}
 </style>

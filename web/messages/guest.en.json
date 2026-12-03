@@ -662,5 +662,9 @@
 	"guest.done.requests": "Your requests: {text}",
 	"guest.datesMoved": "We moved your dates to {from} to {to}. The dates in the link were in the past or in the wrong order.",
 	"guest.done.holdLeft.one": "About {count} hour left.",
-	"guest.done.holdLeft.other": "About {count} hours left."
+	"guest.done.holdLeft.other": "About {count} hours left.",
+	"guest.facts.times": "Check-in and check-out",
+	"guest.checkout.time": "Check-out by {time}.",
+	"guest.policiesMore": "Show {count} more policies",
+	"guest.footer.copyright": "© {year} {name}. All rights reserved."
 }
