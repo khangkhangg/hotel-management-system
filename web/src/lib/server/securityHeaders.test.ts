@@ -13,7 +13,7 @@ describe('securityHeaders', () => {
 		expect(h['content-security-policy']).toContain("default-src 'self'");
 		expect(h['content-security-policy']).toContain("object-src 'none'");
 		expect(h['content-security-policy']).toContain("img-src 'self' data:");
-		expect(h['content-security-policy']).toContain('frame-src https://www.google.com');
+		expect(h['content-security-policy']).toContain("frame-src 'self' https://www.google.com");
 		expect(h['content-security-policy']).not.toContain('fonts.googleapis');
 	});
 	it.each(['/', '/sign-in', '/rooms', '/stay/abc'])('refuses framing on %s', (p) => {
