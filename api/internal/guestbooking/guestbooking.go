@@ -134,6 +134,14 @@ type typeOut struct {
 	Enabled     bool   `json:"enabled"`
 	HoldHours   int    `json:"holdHours"`
 	BankDetails string `json:"bankDetails"`
+	// Available is false for card online until the server has the provider keys for this hotel.
+	Available bool `json:"available"`
+}
+
+var errCardUnavailable = errors.New("card unavailable")
+
+func (h *handler) cardReady(org uuid.UUID, currency string) bool {
+	return h.card != nil && org == h.cardOrg && slices.Contains(cardCurrencies, currency)
 }
 
 func (h *handler) listTypes(w http.ResponseWriter, r *http.Request) {
@@ -143,6 +151,10 @@ func (h *handler) listTypes(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []typeOut{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var currency string
+		if err := tx.QueryRow(r.Context(), `select currency from property where id = $1`, a.PropertyID).Scan(&currency); err != nil {
+			return err
+		}
 		have := map[string]typeOut{}
 		rows, err := tx.Query(r.Context(), `select kind, enabled, hold_hours, bank_details from payment_type where property_id = $1`, a.PropertyID)
 		if err != nil {
@@ -161,6 +173,7 @@ func (h *handler) listTypes(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				t = typeOut{Kind: k, HoldHours: 48}
 			}
+			t.Available = k != "card" || h.cardReady(a.OrgID, currency)
 			out = append(out, t)
 		}
 		return rows.Err()
@@ -188,6 +201,15 @@ func (h *handler) putType(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if kind == "card" && in.Enabled {
+			var currency string
+			if err := tx.QueryRow(r.Context(), `select currency from property where id = $1`, a.PropertyID).Scan(&currency); err != nil {
+				return err
+			}
+			if !h.cardReady(a.OrgID, currency) {
+				return errCardUnavailable
+			}
+		}
 		if _, err := tx.Exec(r.Context(),
 			`insert into payment_type (property_id, kind, organization_id, enabled, hold_hours, bank_details) values ($1, $2, $3, $4, $5, $6)
 			 on conflict (property_id, kind) do update set enabled = $4, hold_hours = $5, bank_details = $6`,
@@ -204,6 +226,8 @@ func (h *handler) putType(w http.ResponseWriter, r *http.Request) {
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "payment_type.updated", TargetType: "property", TargetID: a.PropertyID, TargetLabel: kind, After: map[string]any{"enabled": in.Enabled, "holdHours": in.HoldHours}})
 	})
 	switch {
+	case errors.Is(err, errCardUnavailable):
+		httpx.Error(w, http.StatusConflict, "card_unavailable", "Card online needs the payment provider keys in the server settings first.")
 	case errors.Is(err, errNeedOne):
 		httpx.Error(w, http.StatusConflict, "need_one", "At least one payment type must stay on for the booking page.")
 	case err != nil:

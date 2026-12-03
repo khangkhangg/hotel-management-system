@@ -10,7 +10,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { locales } from '#lib/guest/locale.ts';
 
-	type Kind = { kind: string; enabled: boolean; holdHours: string; bankDetails: string };
+	type Kind = { kind: string; enabled: boolean; holdHours: string; bankDetails: string; available: boolean };
 
 	let kinds = $state<Kind[]>([]);
 	let message = $state('');
@@ -136,7 +136,8 @@
 		<li class="type">
 			<h2>{t(`site.kind.${k.kind}`)}</h2>
 			<p class="muted">{t(`site.kind.${k.kind}Note`)}</p>
-			<Checkbox label={t('site.offer')} bind:checked={k.enabled} />
+			<Checkbox label={t('site.offer')} bind:checked={k.enabled} disabled={!k.available && !k.enabled} describedby={k.available ? undefined : `off-${k.kind}`} />
+			{#if !k.available}<p class="muted" id="off-{k.kind}">{t('site.cardOff')}</p>{/if}
 			{#if k.kind === 'bank_transfer'}
 				<Field label={t('site.holdHours')} inputmode="numeric" bind:value={k.holdHours} />
 				<Field label={t('site.bankDetails')} bind:value={k.bankDetails} rows={4} />
