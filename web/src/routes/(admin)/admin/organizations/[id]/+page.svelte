@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { roleName } from '#lib/nav.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -52,7 +53,7 @@
 	];
 	const memberColumns = [
 		{ id: 'email', label: t('admin.email'), value: (m: Member) => m.email, priority: 'main' as const },
-		{ id: 'role', label: t('admin.role'), value: (m: Member) => m.role.replace('_', ' ') },
+		{ id: 'role', label: t('admin.role'), value: (m: Member) => roleName(m.role) },
 		{ id: 'status', label: t('admin.status'), value: (m: Member) => m.status, priority: 'status' as const },
 		{ id: 'actions', label: t('admin.actions'), value: () => '', hideLabel: true, align: 'end' as const }
 	];
