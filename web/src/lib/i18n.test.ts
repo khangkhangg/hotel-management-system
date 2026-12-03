@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { t, has, status, translate, dictionaries, locales, offered, pickLocale, applyLocale, adoptLocale } from './i18n.ts';
+import { t, has, status, translate, dictionaries, locales, offered, pickLocale, applyLocale, adoptLocale, loadLocale } from './i18n.ts';
 
 test('t returns the English text for a key', () => {
 	expect(t('signIn.title')).toBe('Sign in');
@@ -84,5 +84,15 @@ describe('staff languages', () => {
 		expect(reload).not.toHaveBeenCalled();
 		locales.pop();
 		vi.unstubAllGlobals();
+	});
+});
+
+describe('staff language files load on demand', () => {
+	test('only English is in memory until another language is asked for', async () => {
+		expect(Object.keys(dictionaries)).toEqual(['en']);
+		expect(offered().map((l) => l.code)).toContain('vi');
+		await loadLocale('vi');
+		expect(translate('vi', 'signIn.title')).not.toBe('Sign in');
+		delete dictionaries.vi;
 	});
 });

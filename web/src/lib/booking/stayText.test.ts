@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { applyLocale } from '#lib/i18n.ts';
+import { applyLocale, loadLocale } from '#lib/i18n.ts';
 import { guestsText, sourceName, stayText } from './stayText.ts';
 
 afterEach(() => applyLocale('en'));
@@ -27,7 +27,8 @@ describe.each([
 	['es', '3–5 dic (2 noches)', '2 adultos', '1 adulto, 1 niño', 'Directo'],
 	['pt', '3 – 5 de dez. (2 noites)', '2 adultos', '1 adulto, 1 criança', 'Direto'],
 ])('stay summary in %s', (code, range, adults, mixed, direct) => {
-	test('goes through the language and the locale date format', () => {
+	test('goes through the language and the locale date format', async () => {
+		await loadLocale(code);
 		applyLocale(code);
 		expect(plain(stayText('2026-12-03', '2026-12-05', 2))).toBe(range);
 		expect(guestsText(2, 0)).toBe(adults);
@@ -36,7 +37,8 @@ describe.each([
 	});
 });
 
-test('Chinese has the words too', () => {
+test('Chinese has the words too', async () => {
+	await loadLocale('zh-Hans');
 	applyLocale('zh-Hans');
 	expect(stayText('2026-12-03', '2026-12-05', 2)).toContain('2 晚');
 	expect(guestsText(2, 1)).toContain('成人');
