@@ -162,6 +162,7 @@
 		overflow: hidden;
 	}
 	.bar span {
+		--share: 0; /* the page sets the real share inline */
 		display: block;
 		block-size: 100%;
 		inline-size: calc(var(--share) * 100%);

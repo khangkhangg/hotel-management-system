@@ -22,7 +22,7 @@ describe('demo roles', () => {
 
 	test('starting a demo posts the role and answers with that role home', async () => {
 		const client = { get: vi.fn(), post: vi.fn().mockResolvedValue({}) };
-		expect(await startDemo('housekeeping', client)).toBe('/rooms');
+		expect(await startDemo('housekeeping', client)).toBe('/today');
 		expect(client.post).toHaveBeenCalledWith('/api/demo/login', { role: 'housekeeping' });
 	});
 
