@@ -61,9 +61,9 @@ test('Setup shows progress, a done or not done state per row, and a link to each
 	await page.goto('/setup');
 	await expect(page.getByRole('heading', { name: 'Setup', level: 1 })).toBeVisible();
 	await expect(page.getByRole('progressbar')).toBeVisible();
-	await expect(page.getByText(/^\d+ of 6 done$/)).toBeVisible();
+	await expect(page.getByText(/^\d+ of 11 done$/)).toBeVisible();
 	const rows = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link') });
-	await expect(rows).toHaveCount(6);
+	await expect(rows).toHaveCount(11);
 	for (const row of await rows.all()) await expect(row.getByText(/^(Done|Not done)$/)).toBeVisible();
 	await rows.filter({ hasText: 'Invite the people' }).getByRole('link').click();
 	await expect(page).toHaveURL('/setup/staff');

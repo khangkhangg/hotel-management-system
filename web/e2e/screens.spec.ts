@@ -83,13 +83,15 @@ test('a revenue manager sets rates and sees the grid', async ({ page }) => {
 	// The manager sets a price for the next three days.
 	await page.getByRole('button', { name: 'Set rates' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Set rates' });
-	await dialog.getByRole('textbox').first().fill('130');
+	const type = ((await row.locator('strong').first().textContent()) ?? '').trim(); // the From and To nights are fields too
+	const price = dialog.getByRole('textbox', { name: type, exact: true });
+	await price.fill('130');
 	await dialog.getByRole('button', { name: 'Save rates' }).click();
 	await expect(page.getByText(/Prices changed on/)).toBeVisible();
 	await expect(row).toContainText('₫130');
 	// Later specs book at the seed price, so it goes back.
 	await page.getByRole('button', { name: 'Set rates' }).click();
-	await dialog.getByRole('textbox').first().fill(was);
+	await dialog.getByRole('textbox', { name: type, exact: true }).fill(was);
 	await dialog.getByRole('button', { name: 'Save rates' }).click();
 	await expect(dialog).toBeHidden();
 	await expect(row).toContainText('₫' + Number(was).toLocaleString('en-US'));

@@ -278,13 +278,13 @@ test('revenue reaches yield rules and promo codes from the Prices tabs, with the
 	await expect(tabs.getByRole('tab', { name: 'Yield rules' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('housekeeping sees four items and no group labels: Rooms, Issues, My shift, Lost and found', async ({ page }) => {
+test('housekeeping sees Today, Rooms, Issues and Lost and found, with My shift under Menu, and no group labels', async ({ page }) => {
 	await page.request.get('/api/test/login?email=tuan@hotel.com');
 	await page.goto('/rooms');
 	const more = page.getByRole('navigation', { name: 'More' });
 	await expect(more.getByRole('heading')).toHaveCount(0); // one group, so no label
-	await expect(mainNav(page).getByRole('link')).toHaveText(['Rooms', 'Issues', 'Lost and found']);
-	await expect(more.getByRole('link')).toHaveText(['Today', 'My shift']);
+	await expect(mainNav(page).getByRole('link')).toHaveText(['Today', 'Rooms', 'Issues', 'Lost and found']);
+	await expect(more.getByRole('link')).toHaveText(['My shift']);
 });
 
 const keptKey = async (page: Page) => `hotel.offline.queue.${((await (await page.request.get('/api/me')).json()) as { user: { id: string } }).user.id}`;
@@ -328,7 +328,7 @@ const bars: [string, string, string[], string][] = [
 	['mai@hotel.com', 'manager', ['Today', 'Inbox', 'Rooms', 'Team'], 'More'],
 	['daniel@hotel.com', 'front desk', ['Today', 'Inbox', 'Calendar', 'Guests'], 'More'],
 	['rita@hotel.com', 'revenue', ['Prices', 'Channels', 'Reports'], 'More'],
-	['tuan@hotel.com', 'housekeeping', ['Rooms', 'Issues', 'Lost and found'], 'Menu']
+	['tuan@hotel.com', 'housekeeping', ['Today', 'Rooms', 'Issues', 'Lost and found'], 'Menu']
 ];
 for (const [email, name, cells, last] of bars) {
 	test(`the ${name} phone bar shows ${cells.join(', ')} and ${last}`, async ({ page }) => {
