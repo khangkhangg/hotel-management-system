@@ -76,5 +76,3 @@ func TestTheCalendarFileHasTheRoomTheAddressAndTheCheckInTime(t *testing.T) {
 		t.Fatalf("%s", ics)
 	}
 }
-
-

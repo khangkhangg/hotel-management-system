@@ -67,7 +67,11 @@ func newHotelFor(t *testing.T, nRooms int, cardIsOurs bool) *hotel {
 	h.rp = idOf(t, h.mgr.Do("POST", "/api/rate-plans", h.prop, fmt.Sprintf(`{"roomTypeId":%q,"name":"Flexible"}`, h.rt)).Want(t, 201))
 	h.mgr.Do("PUT", "/api/rates", h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-23","to":"2027-01-01","price":10000}`, h.rp)).Want(t, 200)
 	for _, k := range []string{"hotel", "bank_transfer", "card"} {
-		h.owner.Do("PUT", "/api/payment-types/"+k, h.prop, `{"enabled":true,"holdHours":24,"bankDetails":"IBAN 123"}`).Want(t, 204)
+		want := 204
+		if k == "card" && !cardIsOurs {
+			want = 409 // the API refuses card for an organisation without the provider account
+		}
+		h.owner.Do("PUT", "/api/payment-types/"+k, h.prop, `{"enabled":true,"holdHours":24,"bankDetails":"IBAN 123"}`).Want(t, want)
 	}
 	h.owner.Do("PUT", "/api/site/policy-ack", h.prop, `{"required":false}`).Want(t, 204) // policy_ack_test.go turns it on
 	return h

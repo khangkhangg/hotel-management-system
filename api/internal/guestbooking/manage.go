@@ -247,9 +247,9 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		Source      string    `json:"source"`
 		Requests    string    `json:"requests,omitempty"`    // what the guest asked for when booking
 		ArrivalTime string    `json:"arrivalTime,omitempty"` // when they expect to arrive, HH:MM
-		Long        bool      `json:"long,omitempty"`      // billed by the month, see /bills
-		HoldEnded   bool      `json:"holdEnded,omitempty"` // the transfer hold ran out unpaid
-		Arrival     *Arrival  `json:"arrival"`             // null until the hotel's release rule is met
+		Long        bool      `json:"long,omitempty"`        // billed by the month, see /bills
+		HoldEnded   bool      `json:"holdEnded,omitempty"`   // the transfer hold ran out unpaid
+		Arrival     *Arrival  `json:"arrival"`               // null until the hotel's release rule is met
 		// ChangeRequest is the new dates the guest asked for, while the hotel has not answered.
 		ChangeRequest *struct {
 			From string `json:"from"`
