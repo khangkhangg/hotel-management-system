@@ -12,8 +12,8 @@ const t = (code: string, key: string, params: Record<string, string | number> = 
 	(dicts[code][key] ?? dicts.en[key]).replace(/\{(\w+)\}/g, (_, n) => String(params[n]));
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
-// The confirmation writes dates the way an English reader does, like Dec 12, 2026.
-const shown = (offset: number) => new Date(day(offset) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+// The stay card writes dates with the weekday and no year, like Thu, Dec 17.
+const shown = (offset: number) => new Date(day(offset) + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 async function open(page: Page, path: string) {
 	await page.goto(path);
@@ -216,7 +216,8 @@ test('two rooms of one type go to the hotel as two rooms, and the price says wha
 	await page.getByLabel('Adults').fill('1');
 	await page.getByLabel('Rooms').fill('2');
 	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await expect(page.getByText('Each room needs at least one adult.')).toBeVisible();
+	// Two rooms need two adults, so the form raises the adults by itself (booking.flow.test.ts)
+	await expect(page.getByLabel('Adults')).toHaveValue('2');
 	await page.getByLabel('Adults').fill('3');
 	await page.getByRole('button', { name: 'Show rooms' }).click();
 	await page.getByRole('button', { name: 'Select room' }).first().click();
@@ -545,6 +546,8 @@ test("a tour agency's link shows the seller's price, takes no promo code and boo
 		await search(page);
 		await page.getByLabel('Full name').fill('Linh Tran');
 		await page.getByLabel('Email').fill('linh@example.com');
+		// with two ways to pay nothing is preselected
+		await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
 		await page.getByRole('button', { name: 'Confirm booking' }).click();
 		await expect(page.getByRole('heading', { name: /Your booking is (confirmed|waiting for payment)/ })).toBeVisible();
 	} finally {

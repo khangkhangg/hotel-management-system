@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { page } from '$app/state';
 import { ApiError } from '#lib/api.ts';
 import { createBooking } from './booking.svelte.ts';
+import { keepStay } from './stay.ts';
 import type { Info } from './types.ts';
 
 const post = vi.hoisted(() => vi.fn());
@@ -179,6 +180,26 @@ test('a booking page opened without the proof asks for the email, and the email 
 	expect(post).toHaveBeenCalledWith('/api/public/a1/bookings/ABCD2345/verify', { email: 'mai@hotel.com' });
 	expect([b.needsProof, b.made?.code]).toEqual([false, 'ABCD2345']);
 	delete params.code;
+});
+
+test('a confirmation opened at its own address still names the email it went to', async () => {
+	params.code = 'ABCD2345';
+	get.mockResolvedValueOnce({ code: 'ABCD2345', status: 'confirmed', total: 100 });
+	keepStay('ABCD2345', { from: '2026-12-02', to: '2026-12-03', adults: '2', children: '0', rooms: '1', email: 'ana@hotel.com' });
+	const b = createBooking(() => info, 'a1', { preview: false });
+	await b.start();
+	await vi.waitFor(() => expect(b.made?.code).toBe('ABCD2345'));
+	expect(b.email).toBe('ana@hotel.com');
+	delete params.code;
+});
+
+test('a language in the link is kept, so the confirmation address speaks it too', () => {
+	localStorage.removeItem('guest-locale');
+	(page as unknown as { url: URL }).url = new URL('http://x/book/a1?lang=ur');
+	const b = createBooking(() => info, 'a1', { preview: false });
+	b.start();
+	expect([b.locale, localStorage.getItem('guest-locale')]).toEqual(['ur', 'ur']);
+	(page as unknown as { url: URL }).url = new URL('http://x/book/a1');
 });
 
 test('dates in the link that were refused are moved with a notice that goes when the guest picks dates', () => {
