@@ -183,7 +183,7 @@ test('a booking page opened without the proof asks for the email, and the email 
 
 test('dates in the link that were refused are moved with a notice that goes when the guest picks dates', () => {
 	const asked = (query: string) => {
-		(page as { url: URL }).url = new URL(`http://x/book/a1${query}`);
+		(page as unknown as { url: URL }).url = new URL(`http://x/book/a1${query}`);
 		return createBooking(() => info, 'a1', { preview: false });
 	};
 	expect(asked('?checkin=2026-11-01&checkout=2026-11-03').moved).toBe(true);
@@ -195,7 +195,7 @@ test('dates in the link that were refused are moved with a notice that goes when
 	expect([c.from, c.to]).toEqual(['2026-12-02', '2026-12-03']);
 	c.from = '2026-12-05';
 	expect(c.moved).toBe(false);
-	(page as { url: URL }).url = new URL('http://x/book/a1');
+	(page as unknown as { url: URL }).url = new URL('http://x/book/a1');
 });
 
 test('the reason the confirm button is off shows only after the guest touched the form', async () => {
