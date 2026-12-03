@@ -3673,7 +3673,6 @@
   "guestDetails.email": "E-mail",
   "guestDetails.checkIn": "Check-in a partir de",
   "guestDetails.saveContact": "Salvar contato",
-  "guestDetails.saved": "Salvo",
   "guestDetails.vat": "Períodos de IVA",
   "guestDetails.vatNote": "As noites em um período usam a alíquota dele em vez do {percent}% habitual, nas linhas de preço e na fatura. As duas datas contam.",
   "guestDetails.vatNone": "Nenhum período. Toda noite usa a alíquota habitual.",

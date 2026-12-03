@@ -3673,7 +3673,6 @@
   "guestDetails.email": "Email",
   "guestDetails.checkIn": "Nhận phòng từ",
   "guestDetails.saveContact": "Lưu liên hệ",
-  "guestDetails.saved": "Đã lưu",
   "guestDetails.vat": "Giai đoạn áp dụng VAT",
   "guestDetails.vatNote": "Những đêm trong một giai đoạn dùng mức thuế riêng thay vì mức thông thường {percent}%, trên các dòng giá và trên hóa đơn. Cả hai ngày đều được tính.",
   "guestDetails.vatNone": "Chưa có giai đoạn nào. Mọi đêm đều dùng mức thông thường.",

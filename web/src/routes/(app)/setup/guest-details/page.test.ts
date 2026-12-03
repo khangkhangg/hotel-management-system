@@ -66,6 +66,7 @@ test('each save says so in a toast', async () => {
 	await waitFor(() => expect(toasts.items.map((x) => x.message)).toContain('Contact saved.'));
 	await userEvent.click(screen.getByRole('button', { name: 'Save VAT periods' }));
 	await waitFor(() => expect(toasts.items.map((x) => x.message)).toContain('VAT periods saved.'));
+	expect(screen.queryByText('Saved')).toBeNull();
 	toasts.clear();
 });
 

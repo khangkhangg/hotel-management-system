@@ -3673,7 +3673,6 @@
   "guestDetails.email": "电子邮箱",
   "guestDetails.checkIn": "入住时间自",
   "guestDetails.saveContact": "保存联系方式",
-  "guestDetails.saved": "已保存",
   "guestDetails.vat": "增值税时段",
   "guestDetails.vatNote": "时段内的晚数使用其税率代替常规的 {percent}%，在价格行和发票上体现。两个日期都计算在内。",
   "guestDetails.vatNone": "没有时段。每一晚都使用常规税率。",
