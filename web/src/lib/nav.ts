@@ -21,7 +21,7 @@ const item = (id: string, icon: IconName, href: string): NavItem => ({ id, label
 const all = {
 	reports: item('reports', 'chart', '/money/reports'),
 	channels: item('channels', 'link', '/setup/channels'),
-	// Housekeeping lands on the rooms screen. It is their home, so they have no separate Rooms item.
+	// Housekeeping starts on their own Today, then the rooms screen.
 	roomsToday: item('rooms-today', 'door', '/rooms'),
 	overview: item('overview', 'dashboard', '/'),
 	group: item('group', 'building', '/group'),
@@ -51,7 +51,7 @@ const menus: Record<Role, NavItem[]> = {
 	manager: [all.today, all.inbox, all.rooms, all.team],
 	front_desk: [all.today, all.inbox, all.calendar, all.guests],
 	revenue: [all.prices, all.channels, all.reports],
-	housekeeping: [all.roomsToday, all.issues, all.lost],
+	housekeeping: [all.yourRooms, all.roomsToday, all.issues, all.lost],
 	kitchen: [all.mealsToday, all.dishes, all.buy]
 };
 
@@ -61,7 +61,7 @@ const more: Record<Role, NavItem[]> = {
 	manager: [all.overview, all.calendar, all.guests, all.issues, all.extras, all.meals, all.lost, all.reviews, all.reviewQueue, all.prices, all.reports, all.money, all.channels, all.setup, all.shift, all.kiosk],
 	front_desk: [all.money, all.rooms, all.issues, all.meals, all.lost, all.extras, all.team, all.shift, all.kiosk],
 	revenue: [all.today, all.shift],
-	housekeeping: [all.yourRooms, all.shift],
+	housekeeping: [all.shift],
 	kitchen: [all.shift]
 };
 
@@ -226,6 +226,9 @@ export const screenName = (path: string): string | undefined => {
 
 /** The roles that may open a path, in the order of `roles`. */
 export const rolesFor = (path: string): Role[] => roles.filter((r) => allowed(r, path));
+
+/** After View as: where to go when the page on screen is not open to the new role, else null. */
+export const landingAfterViewAs = (role: Role, path: string): string | null => (allowed(role, path) ? null : homeFor(role));
 
 /** The name of the screen a role starts on. */
 export const homeName = (role: Role): string => screenName(homeFor(role)) ?? '';

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
+import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, landingAfterViewAs, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 const more = (role: Role) => moreFor(role).map((i) => i.label);
@@ -24,7 +24,7 @@ describe('menus', () => {
 		expect(labels('manager')).toEqual(['Today', 'Inbox', 'Rooms', 'Team']);
 		expect(labels('front_desk')).toEqual(['Today', 'Inbox', 'Calendar', 'Guests']);
 		expect(labels('revenue')).toEqual(['Prices', 'Channels', 'Reports']);
-		expect(labels('housekeeping')).toEqual(['Rooms', 'Issues', 'Lost and found']);
+		expect(labels('housekeeping')).toEqual(['Today', 'Rooms', 'Issues', 'Lost and found']);
 		expect(labels('kitchen')).toEqual(['Meals today', 'Dishes', 'Buy']);
 	});
 
@@ -55,7 +55,7 @@ describe('more', () => {
 	test('front desk, revenue and housekeeping keep a short More', () => {
 		expect(more('front_desk')).toEqual(['Money', 'Rooms', 'Issues', 'Meals', 'Lost and found', 'Extras', 'Team', 'My shift', 'Desk kiosk']);
 		expect(more('revenue')).toEqual(['Today', 'My shift']);
-		expect(more('housekeeping')).toEqual(['Today', 'My shift']);
+		expect(more('housekeeping')).toEqual(['My shift']);
 		expect(more('kitchen')).toEqual(['My shift']);
 	});
 
@@ -231,8 +231,23 @@ describe('home and milestones', () => {
 	test('home is the first menu item', () => {
 		expect(homeFor('owner')).toBe('/today');
 		expect(homeFor('front_desk')).toBe('/today');
-		expect(homeFor('housekeeping')).toBe('/rooms');
+		expect(homeFor('housekeeping')).toBe('/today');
 		expect(homeFor('revenue')).toBe('/prices');
+	});
+
+	test('the first menu item of every role is a page that role may open', () => {
+		for (const role of roles) expect(allowed(role, itemsFor(role)[0].href), role).toBe(true);
+	});
+
+	test('View as sends a role off a page it may not open to its own first menu item, and leaves allowed pages alone', () => {
+		expect(landingAfterViewAs('kitchen', '/prices')).toBe('/meals');
+		expect(landingAfterViewAs('housekeeping', '/guests')).toBe('/today');
+		expect(landingAfterViewAs('revenue', '/rooms')).toBe('/prices');
+		expect(landingAfterViewAs('front_desk', '/setup/rules')).toBe('/today');
+		expect(landingAfterViewAs('manager', '/setup/booking-site')).toBe('/today');
+		expect(landingAfterViewAs('owner', '/setup/booking-site')).toBeNull();
+		expect(landingAfterViewAs('kitchen', '/meals/dishes')).toBeNull();
+		for (const role of roles) expect(landingAfterViewAs(role, homeFor(role)), role).toBeNull();
 	});
 
 	test('every screen in every menu is built', () => {
