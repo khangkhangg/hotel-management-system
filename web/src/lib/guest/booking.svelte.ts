@@ -218,6 +218,8 @@ export class Booking {
 		const key = !this.name.trim() ? 'name' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) ? 'email' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
 		return key ? this.t(`guest.missing.${key}`) : '';
 	});
+	touched = $state(false); // the guest has started the form, so an off button may say why
+	why = $derived(this.touched ? this.missing : '');
 	// A long stay is billed by the month.
 	limits = $derived(this.info.longStay && this.info.ratePlans.some((p) => p.monthly) ? this.info.longStay : undefined);
 	tooLong = $derived(!!this.limits && this.nights > this.limits.maxNights);
@@ -350,6 +352,7 @@ export class Booking {
 			}
 		}
 		this.chosen = { typeId, planId, offer };
+		this.touched = false;
 		this.step = 'details';
 	};
 

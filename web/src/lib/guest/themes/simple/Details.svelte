@@ -31,7 +31,7 @@
 			<div class="box">
 				<h2>{b.t('guest.step.details')}</h2>
 				<DetailsForm {b} />
-				{#if !narrow.current && b.missing}<p><strong>{b.missing}</strong></p>{/if}
+				{#if !narrow.current && b.why}<p><strong>{b.why}</strong></p>{/if}
 			</div>
 		</div>
 	{/if}

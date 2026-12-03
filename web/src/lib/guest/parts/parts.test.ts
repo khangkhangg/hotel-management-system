@@ -73,6 +73,9 @@ test('ConfirmBar names what is missing, and hides while a text field has focus',
 	b.answers = { 1: ['eggs'] };
 	const field = document.body.appendChild(document.createElement('input'));
 	const { container } = render(ConfirmBar, { b });
+	expect(screen.queryByText('Tick the allergy consent')).toBeNull(); // not before the guest touched the form
+	b.touched = true;
+	await tick();
 	expect(screen.getByText('Tick the allergy consent')).toBeInTheDocument();
 	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
 	field.focus();

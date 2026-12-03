@@ -198,6 +198,18 @@ test('dates in the link that were refused are moved with a notice that goes when
 	(page as { url: URL }).url = new URL('http://x/book/a1');
 });
 
+test('the reason the confirm button is off shows only after the guest touched the form', async () => {
+	const b = ready();
+	await b.search();
+	await b.select('t', 'p');
+	expect(b.missing).not.toBe('');
+	expect(b.why).toBe('');
+	b.touched = true;
+	expect(b.why).toBe(b.missing);
+	await b.select('t', 'q');
+	expect([b.touched, b.why]).toEqual([false, '']);
+});
+
 test('an error code the page has no text for shows the generic text', async () => {
 	post.mockRejectedValue(new ApiError(500, 'internal', 'x'));
 	const b = ready();

@@ -3,6 +3,7 @@
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
 	import GuestFooter from '../../GuestFooter.svelte';
+	import { onScreen } from '../../onScreen.ts';
 	import { roomsSeen } from '../../roomsSeen.ts';
 	import { Amenities, Gallery, Policies, Reviews, Times, Visit } from '../../parts/AboutParts.svelte';
 	import GuestHeader from '../../parts/GuestHeader.svelte';
@@ -39,6 +40,7 @@
 	);
 	let sheet = $state(false);
 	let roomsOn = $state(false);
+	let formOn = $state(false); // the stay form is on screen, so the bar below must not cover its button
 	$effect(() => {
 		void b.cards.length; // the list appears once rooms arrive
 		return roomsSeen((v) => (roomsOn = v));
@@ -78,7 +80,7 @@
 </section>
 
 <main id="main">
-	<section class="stay" data-part="stay" aria-label={b.t('guest.yourStay')}>
+	<section class="stay" data-part="stay" aria-label={b.t('guest.yourStay')} use:onScreen={(v) => (formOn = v)}>
 		{#if b.seller}<p class="seller"><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> {b.t('guest.sellerNote')}</p>{/if}
 		<div class="lines">
 			{#each stay as [label, value] (label)}
@@ -126,7 +128,7 @@
 	<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
 </section>
 
-<section class="reserve" class:away={roomsOn} data-part="reserve" aria-label={b.t('guest.step.book')}>
+<section class="reserve" class:away={roomsOn || formOn} data-part="reserve" aria-label={b.t('guest.step.book')}>
 	{#if Number.isFinite(from)}
 		<a href="#rooms"><strong>{b.t('guest.reserveFrom', { amount: b.money(from) })}</strong><span><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></span></a>
 	{:else}
