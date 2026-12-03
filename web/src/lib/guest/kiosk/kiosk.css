@@ -54,7 +54,7 @@
 [data-part='kiosk'] [data-part='guest-list'] li[data-state='later'] { color: var(--color-text-muted); }
 [data-part='kiosk'] [data-part='guests'] h1 small { font: var(--font-body); color: var(--color-text-muted); }
 [data-part='kiosk'] [data-part='id-form'] { display: flex; flex-direction: column; gap: var(--space-4); }
-[data-part='kiosk'] [data-part='id-form'] h2 { margin: 0; font: var(--font-heading); }
+[data-part='kiosk'] [data-part='done'] h2,[data-part='kiosk'] [data-part='id-form'] h2 { margin: 0; font: var(--font-heading); }
 [data-part='kiosk'] [data-part='rules'] { white-space: pre-wrap; max-block-size: 30dvh; overflow: auto; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); }
 [data-part='kiosk'] [data-part='pad'] { inline-size: 100%; block-size: calc(var(--control-height-tall) * 4); touch-action: none; border: var(--border-width) dashed var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
 [data-part='kiosk'] [data-part='amount'] { font: var(--font-display); }

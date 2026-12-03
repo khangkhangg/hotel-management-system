@@ -4532,6 +4532,7 @@
   "selfcheckin.wifiName": "Wi-Fi 名称",
   "selfcheckin.wifiPassword": "Wi-Fi 密码",
   "selfcheckin.breakfast": "早餐时间",
+  "selfcheckin.arrivalInfo": "到店信息",
   "selfcheckin.save": "保存",
   "selfcheckin.saved": "已保存",
   "selfcheckin.saveFailed": "无法保存。您的更改仍在这里。",

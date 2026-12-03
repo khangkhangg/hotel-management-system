@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "Mật khẩu: {password}",
 	"guest.kiosk.done.breakfast": "Bữa sáng",
 	"guest.kiosk.done.clears": "Màn hình này sẽ tự xóa sau 60 giây.",
+	"guest.kiosk.done.info": "Thông tin khi đến",
 	"guest.kiosk.done.clear": "Xong, xóa màn hình",
 	"guest.kiosk.help.title": "Đang có người đến giúp",
 	"guest.kiosk.help.body": "Chúng tôi đã báo cho lễ tân rằng bạn cần giúp ở máy tính bảng nhận phòng. Bạn cũng có thể đến quầy.",

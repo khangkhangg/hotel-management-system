@@ -124,7 +124,7 @@ describe('pay and done', () => {
 	test('Done shows the room, key, Wi-Fi and breakfast, and a null room says it is not ready', async () => {
 		await signScreen(both, { 'POST /sign': { status: 204 }, 'POST /finish': { body: finishBody } });
 		await signed();
-		for (const text of ['204', 'At the desk', 'MainHotel-Guest', 'Password: sample-2026', '07:00 to 10:00']) expect(await screen.findByText(text)).toBeTruthy();
+		for (const text of ['Arrival information', '204', 'At the desk', 'MainHotel-Guest', 'Password: sample-2026', '07:00 to 10:00']) expect(await screen.findByText(text)).toBeTruthy();
 	});
 
 	test('a room that is not ready says so', async () => {

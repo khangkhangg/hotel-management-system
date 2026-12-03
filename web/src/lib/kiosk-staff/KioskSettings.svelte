@@ -87,10 +87,13 @@
 					<textarea rows="6" maxlength="4000" bind:value={s.rules}></textarea>
 					<small>{t('selfcheckin.rulesHint')}</small>
 				</label>
-				<Field label={t('selfcheckin.keyText')} bind:value={s.keyText} />
+				<fieldset class="group">
+					<legend>{t('selfcheckin.arrivalInfo')}</legend>
+					<Field label={t('selfcheckin.keyText')} bind:value={s.keyText} />
 				<Field label={t('selfcheckin.wifiName')} bind:value={s.wifiName} />
 				<Field label={t('selfcheckin.wifiPassword')} bind:value={s.wifiPassword} autocomplete="off" />
 				<Field label={t('selfcheckin.breakfast')} bind:value={s.breakfast} />
+				</fieldset>
 				<div class="row">
 					<Button type="submit" disabled={busy}>{t('selfcheckin.save')}</Button>
 					{#if note}<p role="status">{note}</p>{/if}
@@ -149,6 +152,8 @@
 	.area { display: flex; flex-direction: column; gap: var(--gap-tight); font: var(--font-label); }
 	.area textarea { font: var(--font-body); padding: var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); max-inline-size: var(--form-width); }
 	.area small { color: var(--color-text-muted); font: var(--font-caption); }
+	.group { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); }
+	.group legend { padding-inline: var(--space-2); font: var(--font-label); }
 	.code { padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); }
 	.digits { margin: 0; font: var(--font-heading); letter-spacing: var(--space-1); }
 </style>

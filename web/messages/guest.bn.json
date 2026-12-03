@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "পাসওয়ার্ড: {password}",
 	"guest.kiosk.done.breakfast": "সকালের নাশতা",
 	"guest.kiosk.done.clears": "এই স্ক্রিন ৬০ সেকেন্ডে মুছে যাবে।",
+	"guest.kiosk.done.info": "আগমনের তথ্য",
 	"guest.kiosk.done.clear": "শেষ, স্ক্রিন মুছুন",
 	"guest.kiosk.help.title": "সাহায্য আসছে",
 	"guest.kiosk.help.body": "আমরা রিসেপশনকে জানিয়েছি যে আপনি চেক-ইন ট্যাবলেটে আছেন। আপনি সরাসরি ডেস্কেও যেতে পারেন।",

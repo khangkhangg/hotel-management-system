@@ -18,6 +18,15 @@ test('self check-in is off until the owner turns it on', async () => {
 	expect((await screen.findByRole('switch', { name: 'Let guests check in on a tablet' })).getAttribute('aria-checked')).toBe('false');
 });
 
+test('the key, wifi and breakfast texts sit under "Arrival information"', async () => {
+	serve();
+	render(KioskSettings);
+	const group = within(await screen.findByRole('group', { name: 'Arrival information' }));
+	expect(group.getByLabelText('Where to get the key')).toBeTruthy();
+	expect(group.getByLabelText('Wi-Fi name')).toBeTruthy();
+	expect(group.getByLabelText('Breakfast times')).toBeTruthy();
+});
+
 test('a failed save keeps the typed text', async () => {
 	serve();
 	put.mockRejectedValue(new Error('down'));

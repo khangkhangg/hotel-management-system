@@ -4710,6 +4710,7 @@
 	"selfcheckin.wifiName": "Wi-Fi name",
 	"selfcheckin.wifiPassword": "Wi-Fi password",
 	"selfcheckin.breakfast": "Breakfast times",
+	"selfcheckin.arrivalInfo": "Arrival information",
 	"selfcheckin.save": "Save",
 	"selfcheckin.saved": "Saved",
 	"selfcheckin.saveFailed": "Could not save. Your changes are still here.",

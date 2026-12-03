@@ -554,6 +554,7 @@
 	"guest.kiosk.done.password": "كلمة المرور: {password}",
 	"guest.kiosk.done.breakfast": "الإفطار",
 	"guest.kiosk.done.clears": "ستُمسح هذه الشاشة بعد 60 ثانية.",
+	"guest.kiosk.done.info": "معلومات الوصول",
 	"guest.kiosk.done.clear": "تم، امسح الشاشة",
 	"guest.kiosk.help.title": "المساعدة في الطريق",
 	"guest.kiosk.help.body": "أبلغنا مكتب الاستقبال بأنك عند جهاز تسجيل الوصول. يمكنك أيضاً التوجه إلى المكتب.",

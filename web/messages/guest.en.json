@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "Password: {password}",
 	"guest.kiosk.done.breakfast": "Breakfast",
 	"guest.kiosk.done.clears": "This screen clears in 60 seconds.",
+	"guest.kiosk.done.info": "Arrival information",
 	"guest.kiosk.done.clear": "Done, clear the screen",
 	"guest.kiosk.help.title": "Help is on the way",
 	"guest.kiosk.help.body": "We told the front desk that you are at the check-in tablet. You can also walk to the desk.",

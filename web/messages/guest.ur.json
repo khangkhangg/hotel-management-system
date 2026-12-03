@@ -545,6 +545,7 @@
 	"guest.kiosk.done.password": "پاس ورڈ: {password}",
 	"guest.kiosk.done.breakfast": "ناشتہ",
 	"guest.kiosk.done.clears": "یہ اسکرین 60 سیکنڈ میں صاف ہو جائے گی۔",
+	"guest.kiosk.done.info": "آمد کی معلومات",
 	"guest.kiosk.done.clear": "ہو گیا، اسکرین صاف کریں",
 	"guest.kiosk.help.title": "مدد آ رہی ہے",
 	"guest.kiosk.help.body": "ہم نے ریسیپشن کو بتا دیا ہے کہ آپ چیک اِن ٹیبلیٹ پر ہیں۔ آپ خود بھی ڈیسک پر جا سکتے ہیں۔",
