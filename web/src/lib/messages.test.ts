@@ -38,7 +38,7 @@ describe('staff language drafts', () => {
 
 	it.each(staffDrafts)('%s keeps every {placeholder} and uses no key English lacks', (f) => {
 		const gaps = staffGaps(en, read(f));
-		console.info(`${f}: ${gaps.missing.length} of ${Object.keys(en).length} keys missing, English shows for them.`);
+		expect(gaps.missing, `${f} lacks keys`).toEqual([]);
 		expect(gaps.broken).toEqual([]);
 		expect(gaps.unknown).toEqual([]);
 	});
@@ -74,7 +74,7 @@ describe('message files', () => {
 	it.each(drafts)('%s has no English text left except the words that are the same in many languages', (f) => {
 		const d = read(f);
 		// Brand words and words that are the same in the language ("Total", "Confirmation", "Hotel", "Parking", "Photos", "Restaurant").
-		const same = new Set(['guest.total', 'guest.step.done', 'manage.chat.hotel', 'guest.photos', 'amenity.parking', 'amenity.restaurant', 'guest.allergen.gluten', 'guest.menu', 'guest.checkinLabel', 'guest.size', 'guest.email']);
+		const same = new Set(['guest.total', 'guest.step.done', 'manage.chat.hotel', 'guest.photos', 'amenity.parking', 'amenity.restaurant', 'guest.allergen.gluten', 'guest.menu', 'guest.checkinLabel', 'guest.size', 'guest.email', 'guest.amenity.minibar', 'guest.amenity.kitchenette']);
 		expect(Object.keys(guestEn).filter((k) => d[k] === guestEn[k] && /[A-Za-z]{4}/.test(d[k]) && !same.has(k))).toEqual([]);
 	});
 });

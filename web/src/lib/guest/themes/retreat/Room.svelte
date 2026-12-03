@@ -14,7 +14,7 @@
 	const language = $derived([b.locale, b.info.defaultLocale, 'en', ...Object.keys(texts)].find((l) => texts[l]));
 	const size = $derived(type.sizeM2 > 0 ? b.t('guest.size', { count: type.sizeM2 }) : '');
 	const guests = $derived(b.t('guest.upTo', { count: type.maxGuests }));
-	const amenities = $derived(type.amenities.join(', '));
+	const amenities = $derived(type.amenities.map(b.amenity).join(', '));
 	const facts = $derived(
 		[
 			['guest.sizeLabel', size],

@@ -640,5 +640,13 @@
 	"guest.nearby": "فاصلے",
 	"guest.deskHours": "استقبالیہ کے اوقات",
 	"guest.distKm": "{n} کلومیٹر",
-	"guest.distMin": "{n} منٹ"
+	"guest.distMin": "{n} منٹ",
+	"guest.amenity.wi_fi": "وائی فائی",
+	"guest.amenity.air_conditioning": "ایئر کنڈیشننگ",
+	"guest.amenity.tv": "ٹی وی",
+	"guest.amenity.balcony": "بالکونی",
+	"guest.amenity.sea_view": "سمندر کا نظارہ",
+	"guest.amenity.kitchenette": "چھوٹا باورچی خانہ",
+	"guest.amenity.bathtub": "باتھ ٹب",
+	"guest.amenity.minibar": "منی بار"
 }

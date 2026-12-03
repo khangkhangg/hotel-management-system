@@ -1,4 +1,4 @@
-import { t } from './i18n.ts';
+import { has, t } from './i18n.ts';
 import type { IconName } from './ui/Icon.svelte';
 
 export type Role = 'owner' | 'manager' | 'front_desk' | 'revenue' | 'housekeeping' | 'kitchen';
@@ -229,3 +229,6 @@ export const rolesFor = (path: string): Role[] => roles.filter((r) => allowed(r,
 
 /** The name of the screen a role starts on. */
 export const homeName = (role: Role): string => screenName(homeFor(role)) ?? '';
+
+// A role in the staff language; a role without a name shows readable.
+export const roleName = (role: string) => (has(`role.${role}`) ? t(`role.${role}`) : role.replace(/_/g, ' '));

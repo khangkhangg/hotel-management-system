@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { roleName } from '#lib/nav.ts';
 	import { destination, pendingEmail, type NextStep } from '#lib/signin-steps.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -60,7 +61,7 @@
 {:else if invite}
 	<PageHeader
 		title={t('invite.title', { organization: invite.organizationName })}
-		note={t('invite.help', { role: invite.role.replace('_', ' '), email: invite.email })}
+		note={t('invite.help', { role: roleName(invite.role), email: invite.email })}
 	/>
 	<form class="stack" onsubmit={submit}>
 		{#if invite.hasAccount}

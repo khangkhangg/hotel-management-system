@@ -640,5 +640,13 @@
 	"guest.nearby": "দূরত্ব",
 	"guest.deskHours": "রিসেপশনের সময়",
 	"guest.distKm": "{n} কিমি",
-	"guest.distMin": "{n} মিনিট"
+	"guest.distMin": "{n} মিনিট",
+	"guest.amenity.wi_fi": "ওয়াই-ফাই",
+	"guest.amenity.air_conditioning": "এয়ার কন্ডিশনিং",
+	"guest.amenity.tv": "টিভি",
+	"guest.amenity.balcony": "বারান্দা",
+	"guest.amenity.sea_view": "সমুদ্রের দৃশ্য",
+	"guest.amenity.kitchenette": "ছোট রান্নাঘর",
+	"guest.amenity.bathtub": "বাথটাব",
+	"guest.amenity.minibar": "মিনিবার"
 }

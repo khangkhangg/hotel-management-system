@@ -301,8 +301,10 @@
 	#reviews {
 		scroll-margin-block-start: 140px;
 	}
+	/* Same width as the search bar above it (.across), so the waitlist box lines up with it. */
 	.pad {
-		padding-inline: var(--modern-pad);
+		inline-size: min(960px, 100% - 40px);
+		margin-inline: auto;
 	}
 	.gallery {
 		padding-block: 32px;

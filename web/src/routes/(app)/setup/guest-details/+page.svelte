@@ -28,7 +28,6 @@
 	let periods = $state<Period[]>([]);
 	let baseVat = $state(0);
 	let sellers = $state<{ name: string; link: string }[]>([]);
-	let saved = $state('');
 	let error = $state<Record<string, string>>({});
 
 	async function load() {
@@ -56,12 +55,10 @@
 	onMount(load);
 
 	async function save(what: 'contact' | 'vat') {
-		saved = '';
 		error = {};
 		try {
 			if (what === 'contact') await api.put('/api/public-contact', { address, mapLink, phone, email, whatsapp, checkIn, checkOut, deskHours, distances: distances.map((d) => ({ ...d, amount: Number(d.amount) })) });
 			else await api.put('/api/vat-periods', { periods: periods.map((p) => ({ from: p.from, to: p.to, percent: Number(p.percent) })) });
-			saved = what;
 			toasts.show(t(what === 'contact' ? 'guestDetails.contactSaved' : 'guestDetails.vatSaved'));
 		} catch (e) {
 			error = { [what]: errorText(e) };
@@ -108,7 +105,7 @@
 				{#if error.contact}<p class="error" role="alert">{error.contact}</p>{/if}
 				<div class="row">
 					<Button type="submit">{t('guestDetails.saveContact')}</Button>
-					{#if saved === 'contact'}<span role="status" class="muted">{t('guestDetails.saved')}</span>{/if}
+					
 				</div>
 			</form>
 		</Section>
@@ -134,7 +131,7 @@
 				<div class="row">
 					<Button variant="secondary" icon="plus" onclick={() => periods.push({ from: '', to: '', percent: String(baseVat) })}>{t('guestDetails.add')}</Button>
 					<Button type="submit">{t('guestDetails.saveVat')}</Button>
-					{#if saved === 'vat'}<span role="status" class="muted">{t('guestDetails.saved')}</span>{/if}
+					
 				</div>
 			</form>
 		</Section>

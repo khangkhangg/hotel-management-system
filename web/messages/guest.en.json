@@ -640,5 +640,13 @@
 	"guest.nearby": "Getting here",
 	"guest.deskHours": "Front desk",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} min"
+	"guest.distMin": "{n} min",
+	"guest.amenity.wi_fi": "Wi-Fi",
+	"guest.amenity.air_conditioning": "Air conditioning",
+	"guest.amenity.tv": "TV",
+	"guest.amenity.balcony": "Balcony",
+	"guest.amenity.sea_view": "Sea view",
+	"guest.amenity.kitchenette": "Kitchenette",
+	"guest.amenity.bathtub": "Bathtub",
+	"guest.amenity.minibar": "Minibar"
 }

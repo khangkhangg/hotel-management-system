@@ -186,6 +186,12 @@ export class Booking {
 	}
 
 	t = (key: string, params: Record<string, string | number> = {}) => translate(this.locale, key, params);
+	// Owners save a room amenity under its English name; guests read it in their language when we have one.
+	amenity = (name: string) => {
+		const key = `guest.amenity.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+		const text = this.t(key);
+		return text === key ? name : text;
+	};
 	money = (n: number) => formatMoney(n, this.info.currency);
 	dir = $derived(direction(this.locale));
 	nights = $derived(this.from && this.to ? Math.round((Date.parse(this.to) - Date.parse(this.from)) / 86400000) : 0);

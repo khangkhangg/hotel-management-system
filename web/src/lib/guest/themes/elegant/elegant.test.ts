@@ -7,6 +7,13 @@ import theme from './index.ts';
 
 vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1'), data: {} } }));
 
+test('the folded phone summary gets no second double rule and no padding of its own', async () => {
+	const { readFileSync } = await import('node:fs');
+	const css = readFileSync('src/lib/guest/themes/elegant/theme.css', 'utf8');
+	expect(css).not.toMatch(/\[data-part='summary'\] > :is\(ul, details\)/);
+	expect(css).toMatch(/\[data-part='summary'\] > details \{\s*padding: 0;/);
+});
+
 const booking = (f: Fixture = full) => {
 	const b = createBooking(() => f.info, 'a1', { preview: false });
 	[b.from, b.to] = ['2026-12-02', '2026-12-03'];
