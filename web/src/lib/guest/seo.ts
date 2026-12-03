@@ -53,3 +53,7 @@ export function hotelJsonLd(info: SeoInfo, o: { origin: string; slug: string; de
 
 /** JSON for a script tag. A "<" is escaped, so text from a hotel cannot close the tag and start a script. */
 export const serializeJsonLd = (ld: unknown): string => JSON.stringify(ld).replace(/</g, '\\u003c');
+
+/** Search engines read the booking page only when the owner turned it on; previews and code pages never. */
+export const robotsContent = (preview: boolean, hasCode: boolean, indexable?: boolean): string =>
+	indexable && !preview && !hasCode ? 'index,follow,max-image-preview:large' : 'noindex,nofollow';

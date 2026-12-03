@@ -25,6 +25,7 @@
 		photos: Photo[];
 		auto: Record<string, string[]>;
 		policyAck: boolean;
+		indexable: boolean;
 	};
 
 	const policyNames = ['checkIn', 'checkOut', 'children', 'pets', 'smoking', 'houseRules', 'paymentDeposit', 'policies'] as const;
@@ -39,6 +40,7 @@
 	let locale = $state('en');
 	let draft = $state<Record<string, string>>(Object.fromEntries(fieldNames.map((f) => [f, ''])));
 	let policyAck = $state(true);
+	let indexable = $state(false);
 	let caption = $state('');
 	let message = $state('');
 	let busy = $state(false);
@@ -68,6 +70,7 @@
 			texts = s.texts;
 			auto = s.auto ?? {};
 			policyAck = s.policyAck;
+			indexable = s.indexable;
 			picked = Object.fromEntries(s.catalog.map((c) => [c, s.amenities.includes(c)]));
 			photos = s.photos;
 			loaded = true;
@@ -105,6 +108,12 @@
 		run(async () => {
 			await api.put('/api/site/policy-ack', { required });
 			policyAck = required;
+		}, t('siteContent.policyAckSaved'));
+
+	const saveIndexable = (on: boolean) =>
+		run(async () => {
+			await api.put('/api/site/indexable', { on });
+			indexable = on;
 		}, t('siteContent.policyAckSaved'));
 
 	async function translateAll() {
@@ -190,6 +199,12 @@
 		</div>
 		<p class="muted">{t('siteContent.translateNote', { language: language(source ?? 'en')?.name ?? '' })}</p>
 	</section>
+
+		<section class="card">
+			<h2>{t('siteContent.indexable')}</h2>
+			<p class="muted">{t('siteContent.indexableNote')}</p>
+			<div class="row"><Switch label={t('siteContent.indexableLabel')} checked={indexable} on={t('siteContent.on')} off={t('siteContent.off')} disabled={busy} onchange={saveIndexable} /></div>
+		</section>
 
 		<section class="card">
 			<h2>{t('siteContent.policyAck')}</h2>

@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { createBooking } from '#lib/guest/booking.svelte.ts';
 	import { translate } from '#lib/guest/locale.ts';
-	import { canonicalUrl, hotelJsonLd, metaDescription, serializeJsonLd } from '#lib/guest/seo.ts';
+	import { canonicalUrl, hotelJsonLd, metaDescription, robotsContent, serializeJsonLd } from '#lib/guest/seo.ts';
 	import { themeFor } from '#lib/guest/themes/index.ts';
 	import type { Info } from '#lib/guest/types.ts';
 
@@ -35,7 +35,7 @@
 	{#if info}
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<meta name="robots" content={preview || page.params.code ? 'noindex,nofollow' : 'index,follow,max-image-preview:large'} />
+		<meta name="robots" content={robotsContent(!!preview, !!page.params.code, info.site.indexable)} />
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content={info.name} />
 		<meta property="og:description" content={description} />
