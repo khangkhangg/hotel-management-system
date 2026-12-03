@@ -103,7 +103,7 @@ test('a star in the review email sends that rating at once on the guest page', a
 		}
 		return r.fulfill({ json: { canReview: posts.length === 0, reviewed: posts.length > 0 } });
 	});
-	await page.goto('/book/a1/manage?token=tok&stars=4');
+	await page.goto('/book/main-hotel/manage?token=tok&stars=4');
 	await expect.poll(() => posts.length).toBe(1);
 	expect(JSON.parse(posts[0])).toEqual({ rating: 4, comment: '' });
 	await expect(page.getByText('Thank you for your review.')).toBeVisible();

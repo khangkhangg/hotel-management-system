@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { pickFile } from './auto-helpers.ts';
 
 // A logo under 64 pixels is refused, so this one is 128 by 128.
 const png = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAAA+klEQVR4nO3RQQ0AIAzAwElBGpKQjIw9ekkFNLk592mxWT+IBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAADtAABoBwBAOwAA2gEA0A4AgHYAALQDAKAdAAA33QdUXAP9btJMRwAAAABJRU5ErkJggg==', 'base64') };
@@ -15,7 +16,7 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	await page.getByRole('button', { name: 'Change colour' }).click();
 	await page.getByRole('button', { name: 'Ocean' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('status')).toHaveText('The colour is saved.');
+	await expect(page.getByRole('status').filter({ hasText: 'The colour is saved.' })).toBeVisible();
 	await page.getByRole('button', { name: 'Change colour' }).click();
 	await page.getByLabel('Colour code').fill('#FFE680');
 	await expect(page.getByText('too light')).toBeVisible();
@@ -23,8 +24,8 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	await page.getByRole('button', { name: 'Ocean' }).click();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Change logo' }).click();
-	await page.getByLabel('Choose a logo').setInputFiles(png);
-	await expect(page.getByRole('status')).toHaveText('The logo is saved.');
+	await pickFile(page, 'Choose a logo', png);
+	await expect(page.getByRole('status').filter({ hasText: 'The logo is saved.' })).toBeVisible();
 	await expect(page.getByRole('img', { name: 'Your logo' })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -32,16 +33,16 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	await page.getByRole('button', { name: 'Edit English' }).click();
 	await page.getByLabel('About the hotel').fill('A quiet hotel by the sea.');
 	await page.getByRole('dialog', { name: 'Text in English' }).getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('status')).toHaveText('The English text is saved.');
+	await expect(page.getByRole('status').filter({ hasText: 'The English text is saved.' })).toBeVisible();
 	await page.getByRole('button', { name: 'Edit amenities' }).click();
 	const amenities = page.getByRole('dialog', { name: 'Amenities' });
 	await amenities.getByLabel('Pool', { exact: true }).check();
 	await amenities.getByLabel('Wi-Fi').check();
 	await amenities.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('status')).toHaveText('The amenities are saved.');
+	await expect(page.getByRole('status').filter({ hasText: 'The amenities are saved.' })).toBeVisible();
 	await page.locator('section', { hasText: 'Photos' }).getByLabel('Caption').fill('Pool view');
-	await page.getByLabel('Add a photo').setInputFiles(png);
-	await expect(page.getByRole('status')).toHaveText('The photo is added.');
+	await pickFile(page, 'Add a photo', png);
+	await expect(page.getByRole('status').filter({ hasText: 'The photo is added.' })).toBeVisible();
 	await expect(page.getByRole('img', { name: 'Pool view' })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -61,9 +62,9 @@ test('the owner fills the other languages from English and each translation is m
 	await page.getByRole('button', { name: 'Edit English' }).click();
 	await page.getByLabel('About the hotel').fill('A quiet hotel by the sea.');
 	await page.getByRole('dialog', { name: 'Text in English' }).getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('status')).toHaveText('The English text is saved.');
+	await expect(page.getByRole('status').filter({ hasText: 'The English text is saved.' })).toBeVisible();
 	await page.getByRole('button', { name: 'Translate into the other languages' }).click();
-	await expect(page.getByRole('status')).toContainText('texts translated');
+	await expect(page.getByRole('status').filter({ hasText: 'texts translated' })).toBeVisible();
 	await page.getByRole('button', { name: 'Edit Español' }).click();
 	await expect(page.getByLabel('About the hotel')).toHaveValue('[es] A quiet hotel by the sea.');
 	await expect(page.getByRole('note')).toContainText('A translation service wrote some of these texts');

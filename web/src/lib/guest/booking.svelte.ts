@@ -271,6 +271,7 @@ export class Booking {
 	start = (): (() => void) => {
 		const info = this.info;
 		this.locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, saved: saved(), browser: navigator.languages, fallback: info.defaultLocale });
+		if (page.url.searchParams.get('lang') === this.locale) this.pickLanguage(this.locale); // the confirmation has its own address, without ?lang
 		this.kind = info.payments.length === 1 ? info.payments[0] : ''; // with a choice, the guest makes it
 		if (!this.preview) captureAttribution();
 		// A stay for tomorrow night is the usual first try, so the guest sees rooms without typing dates first.
@@ -288,7 +289,7 @@ export class Booking {
 				const made = await api.get<Made>(`/api/public/${this.slug}/bookings/${code}`);
 				const stay = keptStay(code!);
 				if (stay) {
-					[this.from, this.to, this.adults, this.children, this.rooms] = [stay.from, stay.to, stay.adults, stay.children, stay.rooms];
+					[this.from, this.to, this.adults, this.children, this.rooms, this.email] = [stay.from, stay.to, stay.adults, stay.children, stay.rooms, stay.email ?? ''];
 					this.kept = true;
 				}
 				this.made = made;
@@ -459,7 +460,7 @@ export class Booking {
 					: {})
 			});
 			this.made = made;
-			keepStay(made.code, { from: this.from, to: this.to, adults: this.adults, children: this.children, rooms: this.rooms });
+			keepStay(made.code, { from: this.from, to: this.to, adults: this.adults, children: this.children, rooms: this.rooms, email: this.email.trim() });
 			this.kept = true;
 			if (made.checkoutUrl) {
 				window.location.href = made.checkoutUrl;

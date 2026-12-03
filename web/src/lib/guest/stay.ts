@@ -33,7 +33,7 @@ export function bankFields(text: string): { label?: string; value: string }[] {
 		});
 }
 
-type KeptStay = { from: string; to: string; adults: string; children: string; rooms: string };
+type KeptStay = { from: string; to: string; adults: string; children: string; rooms: string; email?: string };
 
 // The search stays on this device only, since the public booking status shows no stay details.
 export function keepStay(code: string, stay: KeptStay) {

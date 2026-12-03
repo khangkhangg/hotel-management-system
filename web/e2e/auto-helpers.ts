@@ -1,4 +1,11 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type FileChooser, type Page } from '@playwright/test';
+
+/** The app's file button is a real button, so a test clicks it and answers the file chooser. */
+export async function pickFile(page: Page, name: string, file: Parameters<FileChooser['setFiles']>[0]) {
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name, exact: true }).click();
+	await (await chooser).setFiles(file);
+}
 
 /** Signs the page in as a seeded person through the test route. */
 export async function loginAs(page: Page, email: string) {

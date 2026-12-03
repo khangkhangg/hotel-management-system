@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { pickFile } from './auto-helpers.ts';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
@@ -11,7 +12,7 @@ test('the owner sets legal details, footer contact and the cover photo in panels
 	await page.goto('/site-content');
 	for (const caption of ['Pool', 'Lobby']) {
 		await page.locator('section', { hasText: 'Photos' }).getByLabel('Caption').fill(caption);
-		await page.getByLabel('Add a photo').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+		await pickFile(page, 'Add a photo', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
 		await expect(page.getByRole('status')).toHaveText('The photo is added.');
 	}
 	await page.goto('/booking-site');
