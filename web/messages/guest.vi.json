@@ -639,5 +639,10 @@
 	"guest.nearby": "Khoảng cách",
 	"guest.deskHours": "Giờ lễ tân",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} phút"
+	"guest.distMin": "{n} phút",
+	"guest.error.too_many_guests": "Không có phòng đơn nào đủ chỗ cho chừng đó khách. Hãy thử hai phòng trở lên.",
+	"guest.tooManyGuests": "Không có phòng đơn nào đủ chỗ cho {count} khách. Hãy thử hai phòng trở lên.",
+	"guest.error.stay_length": "Kỳ lưu trú này ngắn hoặc dài hơn mức khách sạn cho phép với giá này. Hãy thử ngày khác.",
+	"guest.error.one_room": "Lưu trú theo tháng chỉ dành cho một phòng. Hãy đổi số phòng thành 1.",
+	"guest.error.not_found": "Phòng hoặc mức giá đó không có ở đây. Hãy tìm lại."
 }

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { ApiError } from '#lib/api.ts';
 import { createBooking } from './booking.svelte.ts';
 import type { Info } from './types.ts';
 
@@ -151,4 +152,20 @@ test('a hotel text in another language than the guest chose gets a note', () => 
 	b.locale = 'de';
 	expect(b.note('description')).toMatch(/only in/i);
 	expect(b.note('nothing')).toBe('');
+});
+
+test('a party above every room type shows how to book more rooms and asks nothing', async () => {
+	const big = { ...info, roomTypes: [{ id: 't', name: 'Deluxe', maxGuests: 3 }] } as unknown as Info;
+	const b = createBooking(() => big, 'a1', { preview: false });
+	[b.from, b.to, b.adults, b.rooms] = ['2026-12-02', '2026-12-03', '7', '1'];
+	await b.search();
+	expect(b.error).toBe('No single room sleeps 7 guests. Try two or more rooms.');
+	expect(post).not.toHaveBeenCalled();
+});
+
+test('an error code the page has no text for shows the generic text', async () => {
+	post.mockRejectedValue(new ApiError(500, 'internal', 'x'));
+	const b = ready();
+	await b.search();
+	expect(b.error).toBe('Something went wrong. Check your details and try again.');
 });

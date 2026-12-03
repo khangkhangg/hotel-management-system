@@ -639,5 +639,10 @@
 	"guest.nearby": "Pour venir",
 	"guest.deskHours": "Horaires de la réception",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} min"
+	"guest.distMin": "{n} min",
+	"guest.error.too_many_guests": "Aucune chambre ne peut accueillir autant de personnes. Essayez deux chambres ou plus.",
+	"guest.tooManyGuests": "Aucune chambre ne peut accueillir {count} personnes. Essayez deux chambres ou plus.",
+	"guest.error.stay_length": "Ce séjour est plus court ou plus long que ce que l’hôtel permet pour ce tarif. Essayez d’autres dates.",
+	"guest.error.one_room": "Les séjours mensuels sont pour une seule chambre. Mettez le nombre de chambres à 1.",
+	"guest.error.not_found": "Cette chambre ou ce tarif n’est pas disponible ici. Relancez la recherche."
 }

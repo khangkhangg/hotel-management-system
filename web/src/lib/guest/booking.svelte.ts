@@ -6,6 +6,7 @@ import { captureAttribution } from '#lib/booking/attribution.ts';
 import { formatMoney } from '#lib/booking/money.ts';
 import { cancellationTerms } from './cancellation.ts';
 import { roomCards } from './cards.ts';
+import { errorText } from './errors.ts';
 import { direction, pickLocale, translate } from './locale.ts';
 import { picksOf, type Offer } from './offers.ts';
 import { policyItems } from './policies.ts';
@@ -308,7 +309,7 @@ export class Booking {
 			this.offline = true;
 			return '';
 		}
-		return e instanceof ApiError ? this.t(`guest.error.${e.code}`) : this.t('guest.error.generic');
+		return e instanceof ApiError ? errorText(this.t, e.code) : this.t('guest.error.generic');
 	};
 
 	// Extras change the total, so the quote is asked again with them.
@@ -351,6 +352,12 @@ export class Booking {
 		if (this.nights < 1) return;
 		if (!this.split) {
 			this.error = this.t('guest.roomsNeedAdults');
+			return;
+		}
+		const biggest = Math.max(0, ...this.info.roomTypes.map((x) => x.maxGuests ?? 0));
+		const most = Math.max(...this.split.map((g) => g.adults + g.children));
+		if (biggest && most > biggest) {
+			this.error = this.t('guest.tooManyGuests', { count: most });
 			return;
 		}
 		this.busy = true;
@@ -434,7 +441,7 @@ export class Booking {
 				return;
 			}
 			const code = e instanceof ApiError && e.code ? e.code : 'generic';
-			this.error = this.t(`guest.error.${code}`) === `guest.error.${code}` ? this.t('guest.error.generic') : this.t(`guest.error.${code}`);
+			this.error = errorText(this.t, code);
 			if (code === 'policy_changed') this.policiesRead = false;
 			if (code === 'sold_out' || code === 'offer_gone' || code === 'dish_sold_out') {
 				const message = this.error;

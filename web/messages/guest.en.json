@@ -639,5 +639,10 @@
 	"guest.nearby": "Getting here",
 	"guest.deskHours": "Front desk",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} min"
+	"guest.distMin": "{n} min",
+	"guest.error.too_many_guests": "No single room sleeps that many guests. Try two or more rooms.",
+	"guest.tooManyGuests": "No single room sleeps {count} guests. Try two or more rooms.",
+	"guest.error.stay_length": "That stay is shorter or longer than the hotel allows for this rate. Try other dates.",
+	"guest.error.one_room": "Monthly stays are for one room. Change the rooms to 1.",
+	"guest.error.not_found": "That room or rate is not available here. Search again."
 }

@@ -639,5 +639,10 @@
 	"guest.nearby": "交通距离",
 	"guest.deskHours": "前台服务时间",
 	"guest.distKm": "{n} 公里",
-	"guest.distMin": "{n} 分钟"
+	"guest.distMin": "{n} 分钟",
+	"guest.error.too_many_guests": "没有单间客房能容纳这么多客人。请尝试两间或更多房间。",
+	"guest.tooManyGuests": "没有单间客房能容纳 {count} 位客人。请尝试两间或更多房间。",
+	"guest.error.stay_length": "该住宿时长不符合此价格的酒店规定。请尝试其他日期。",
+	"guest.error.one_room": "包月住宿仅限一间房。请将房间数改为 1。",
+	"guest.error.not_found": "此处没有该房型或价格。请重新搜索。"
 }

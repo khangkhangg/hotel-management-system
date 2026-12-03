@@ -639,5 +639,10 @@
 	"guest.nearby": "Como chegar",
 	"guest.deskHours": "Horário da recepção",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} min"
+	"guest.distMin": "{n} min",
+	"guest.error.too_many_guests": "Nenhum quarto sozinho acomoda tantos hóspedes. Tente dois ou mais quartos.",
+	"guest.tooManyGuests": "Nenhum quarto sozinho acomoda {count} hóspedes. Tente dois ou mais quartos.",
+	"guest.error.stay_length": "Essa estadia é mais curta ou mais longa do que o hotel permite nesta tarifa. Tente outras datas.",
+	"guest.error.one_room": "Estadias mensais são para um quarto. Mude os quartos para 1.",
+	"guest.error.not_found": "Esse quarto ou tarifa não está disponível aqui. Busque de novo."
 }

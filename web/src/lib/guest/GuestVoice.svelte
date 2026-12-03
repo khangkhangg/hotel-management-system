@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
+	import { errorText } from './errors.ts';
 	import Button from '#lib/ui/Button.svelte';
 
 	type Message = { sender: 'guest' | 'staff'; body: string; createdAt: string };
@@ -47,7 +48,7 @@
 			text = '';
 			await load();
 		} catch (e) {
-			error = e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+			error = e instanceof ApiError ? errorText(t, e.code) : t('guest.error.generic');
 		}
 		busy = false;
 	}
@@ -60,7 +61,7 @@
 			await api.post(`/api/manage/${token}/review`, { rating, comment });
 			await load();
 		} catch (e) {
-			error = e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+			error = e instanceof ApiError ? errorText(t, e.code) : t('guest.error.generic');
 		}
 		busy = false;
 	}
