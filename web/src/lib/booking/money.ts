@@ -32,6 +32,29 @@ export function groupedAmount(amount: number, currency: string): string {
 	return numberFormat({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(digits === 0 ? amount : amount / 100);
 }
 
+/** The short sign of a currency: "₫" for VND, "$" for USD. */
+export function currencySymbol(currency: string): string {
+	try {
+		return numberFormat({ style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find((p) => p.type === 'currency')?.value ?? currency;
+	} catch {
+		return currency;
+	}
+}
+
+/** Typed text regrouped as the person types: "1234567" is "1,234,567"; decimals only where the currency has them. */
+export function liveAmount(text: string, currency: string): string {
+	const digits = zeroDecimal.has(currency) ? 0 : 2;
+	const parts = numberFormat().formatToParts(1000.5);
+	const group = parts.find((p) => p.type === 'group')?.value ?? ',';
+	const decimal = parts.find((p) => p.type === 'decimal')?.value ?? '.';
+	const marks = [decimal, ...(group === '.' ? [] : ['.'])];
+	const at = digits ? text.split('').findIndex((c) => marks.includes(c)) : -1;
+	const whole = (at < 0 ? text : text.slice(0, at)).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+	const fraction = at < 0 ? null : text.slice(at + 1).replace(/\D/g, '').slice(0, digits);
+	const grouped = whole ? numberFormat({ maximumFractionDigits: 0 }).format(BigInt(whole)) : fraction === null ? '' : '0';
+	return fraction === null ? grouped : grouped + decimal + fraction;
+}
+
 /** An amount in the smallest unit, written the way a person types it into a field: 24000 USD is 240.00. */
 export function plainAmount(amount: number, currency: string): string {
 	return zeroDecimal.has(currency) ? String(amount) : (amount / 100).toFixed(2);
