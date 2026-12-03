@@ -418,8 +418,18 @@
 	color: var(--color-text-muted);
 }
 
+/* On a phone the folded summary is one line: no second rule and no padding of its own. */
+:root[data-theme='elegant'] [data-part='summary'] > details {
+	padding: 0;
+}
+@media (max-width: 1023px) {
+	:root[data-theme='elegant'] [data-part='summary'] {
+		padding-block: 16px;
+	}
+}
+
 /* The bill: a double hairline, then lines, then the total. */
-:root[data-theme='elegant'] [data-part='summary'] > :is(ul, details) {
+:root[data-theme='elegant'] [data-part='summary'] > ul {
 	padding-block-start: 12px;
 	border-block-start: 4px double var(--color-text);
 }
