@@ -639,5 +639,13 @@
 	"guest.nearby": "Cómo llegar",
 	"guest.deskHours": "Horario de recepción",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} min"
+	"guest.distMin": "{n} min",
+	"guest.amenity.wi_fi": "Wi-Fi",
+	"guest.amenity.air_conditioning": "Aire acondicionado",
+	"guest.amenity.tv": "TV",
+	"guest.amenity.balcony": "Balcón",
+	"guest.amenity.sea_view": "Vista al mar",
+	"guest.amenity.kitchenette": "Cocina pequeña",
+	"guest.amenity.bathtub": "Bañera",
+	"guest.amenity.minibar": "Minibar"
 }

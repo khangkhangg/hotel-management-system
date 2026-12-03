@@ -644,5 +644,13 @@
 	"guest.nearby": "Как добраться",
 	"guest.deskHours": "Часы работы стойки",
 	"guest.distKm": "{n} км",
-	"guest.distMin": "{n} мин"
+	"guest.distMin": "{n} мин",
+	"guest.amenity.wi_fi": "Wi-Fi",
+	"guest.amenity.air_conditioning": "Кондиционер",
+	"guest.amenity.tv": "Телевизор",
+	"guest.amenity.balcony": "Балкон",
+	"guest.amenity.sea_view": "Вид на море",
+	"guest.amenity.kitchenette": "Мини-кухня",
+	"guest.amenity.bathtub": "Ванна",
+	"guest.amenity.minibar": "Минибар"
 }

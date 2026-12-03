@@ -639,5 +639,13 @@
 	"guest.nearby": "Khoảng cách",
 	"guest.deskHours": "Giờ lễ tân",
 	"guest.distKm": "{n} km",
-	"guest.distMin": "{n} phút"
+	"guest.distMin": "{n} phút",
+	"guest.amenity.wi_fi": "Wi-Fi",
+	"guest.amenity.air_conditioning": "Điều hòa",
+	"guest.amenity.tv": "TV",
+	"guest.amenity.balcony": "Ban công",
+	"guest.amenity.sea_view": "Hướng biển",
+	"guest.amenity.kitchenette": "Bếp nhỏ",
+	"guest.amenity.bathtub": "Bồn tắm",
+	"guest.amenity.minibar": "Minibar"
 }

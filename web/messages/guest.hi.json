@@ -639,5 +639,13 @@
 	"guest.nearby": "दूरी",
 	"guest.deskHours": "रिसेप्शन का समय",
 	"guest.distKm": "{n} किमी",
-	"guest.distMin": "{n} मिनट"
+	"guest.distMin": "{n} मिनट",
+	"guest.amenity.wi_fi": "वाई-फ़ाई",
+	"guest.amenity.air_conditioning": "एयर कंडीशनिंग",
+	"guest.amenity.tv": "टीवी",
+	"guest.amenity.balcony": "बालकनी",
+	"guest.amenity.sea_view": "समुद्र का नज़ारा",
+	"guest.amenity.kitchenette": "किचनेट",
+	"guest.amenity.bathtub": "बाथटब",
+	"guest.amenity.minibar": "मिनीबार"
 }

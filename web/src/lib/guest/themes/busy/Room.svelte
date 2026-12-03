@@ -19,7 +19,7 @@
 			['guest.sizeLabel', size],
 			['guest.bed', card.type.beds],
 			['guest.guests', guests],
-			['guest.inRoom', card.type.amenities.join(', ')]
+			['guest.inRoom', card.type.amenities.map(b.amenity).join(', ')]
 		].filter(([, value]) => value)
 	);
 	// Offers start open on this theme.

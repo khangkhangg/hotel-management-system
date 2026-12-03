@@ -648,5 +648,13 @@
 	"guest.nearby": "المسافات",
 	"guest.deskHours": "ساعات الاستقبال",
 	"guest.distKm": "{n} كم",
-	"guest.distMin": "{n} دقيقة"
+	"guest.distMin": "{n} دقيقة",
+	"guest.amenity.wi_fi": "واي فاي",
+	"guest.amenity.air_conditioning": "تكييف الهواء",
+	"guest.amenity.tv": "تلفزيون",
+	"guest.amenity.balcony": "شرفة",
+	"guest.amenity.sea_view": "إطلالة على البحر",
+	"guest.amenity.kitchenette": "مطبخ صغير",
+	"guest.amenity.bathtub": "حوض استحمام",
+	"guest.amenity.minibar": "ميني بار"
 }

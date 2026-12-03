@@ -68,7 +68,7 @@
 						{#if size}<div><dt>{b.t('guest.sizeLabel')}</dt><dd>{size}</dd></div>{/if}
 						{#if room.beds}<div><dt>{b.t('guest.bed')}</dt><dd>{room.beds}</dd></div>{/if}
 						<div><dt>{b.t('guest.guests')}</dt><dd>{upTo}</dd></div>
-						{#if room.amenities.length}<div><dt>{b.t('guest.inRoom')}</dt><dd>{room.amenities.join(', ')}</dd></div>{/if}
+						{#if room.amenities.length}<div><dt>{b.t('guest.inRoom')}</dt><dd>{room.amenities.map(b.amenity).join(', ')}</dd></div>{/if}
 					</dl>
 					{@render pictures(photos.slice(1))}
 				</div>

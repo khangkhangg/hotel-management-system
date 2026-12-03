@@ -639,5 +639,13 @@
 	"guest.nearby": "交通距离",
 	"guest.deskHours": "前台服务时间",
 	"guest.distKm": "{n} 公里",
-	"guest.distMin": "{n} 分钟"
+	"guest.distMin": "{n} 分钟",
+	"guest.amenity.wi_fi": "Wi-Fi",
+	"guest.amenity.air_conditioning": "空调",
+	"guest.amenity.tv": "电视",
+	"guest.amenity.balcony": "阳台",
+	"guest.amenity.sea_view": "海景",
+	"guest.amenity.kitchenette": "小厨房",
+	"guest.amenity.bathtub": "浴缸",
+	"guest.amenity.minibar": "迷你吧"
 }
