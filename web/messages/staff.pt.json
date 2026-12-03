@@ -4893,5 +4893,18 @@
   "guestDetails.removeDistance": "Remover distância",
   "guestDetails.vatSaved": "Períodos de IVA guardados.",
   "admin.lastRun": "Última execução",
-  "admin.notYet": "Ainda não desde o arranque"
+  "admin.notYet": "Ainda não desde o arranque",
+  "panel.nights.one": "{n} noite",
+  "panel.nights.many": "{n} noites",
+  "panel.adults.one": "{n} adulto",
+  "panel.adults.many": "{n} adultos",
+  "panel.children.one": "{n} criança",
+  "panel.children.many": "{n} crianças",
+  "panel.from.direct": "Direto",
+  "panel.from.booking_page": "Página de reservas",
+  "panel.from.staff": "Equipe",
+  "panel.from.phone": "Telefone",
+  "panel.from.walk_in": "Sem reserva prévia",
+  "today.hk.none": "Você não tem quartos atribuídos.",
+  "today.hk.openRooms": "Abrir quartos"
 }

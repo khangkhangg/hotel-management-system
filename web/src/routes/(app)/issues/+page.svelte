@@ -172,7 +172,7 @@
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
-t			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => stop(ticket)}>{t('issues.stopTonight')}</Button>{/if}
+			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => stop(ticket)}>{t('issues.stopTonight')}</Button>{/if}
 				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			{:else}
 				{column.value(ticket)}

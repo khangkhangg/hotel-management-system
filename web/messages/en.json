@@ -4966,5 +4966,18 @@
 	"welcome.golive.ready": "Everything is filled in. Your hotel can take bookings.",
 	"welcome.golive.missing": "You skipped these steps. Guests cannot book until the rooms, a price and the tax are set.",
 	"welcome.golive.fix": "Go to this step",
-	"welcome.golive.later": "The checklist in Setup keeps track of anything still open."
+	"welcome.golive.later": "The checklist in Setup keeps track of anything still open.",
+	"panel.nights.one": "{n} night",
+	"panel.nights.many": "{n} nights",
+	"panel.adults.one": "{n} adult",
+	"panel.adults.many": "{n} adults",
+	"panel.children.one": "{n} child",
+	"panel.children.many": "{n} children",
+	"panel.from.direct": "Direct",
+	"panel.from.booking_page": "Booking page",
+	"panel.from.staff": "Staff",
+	"panel.from.phone": "Phone",
+	"panel.from.walk_in": "Walk-in",
+	"today.hk.none": "No rooms assigned to you.",
+	"today.hk.openRooms": "Open rooms"
 }

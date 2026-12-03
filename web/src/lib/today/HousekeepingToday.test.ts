@@ -15,3 +15,26 @@ test("today's occasion set-ups show even for a room that is not mine", async () 
 	render(HousekeepingToday, { today: '2026-12-01' });
 	expect(await screen.findByText('Room 202: Set up for 19:00. Anniversary, set up before 18:00.')).toBeInTheDocument();
 });
+
+const task = (roomId: string, roomNumber: string, status: string, assignedTo: string | null) => ({ id: 't' + roomId, roomId, roomNumber, status, roomStatus: 'dirty', assignedTo, arrivalToday: false, departureToday: false, note: '' });
+const serve = (tasks: unknown[]) =>
+	get.mockImplementation(async (path: string) => {
+		if (path.startsWith('/api/housekeeping/tasks')) return tasks;
+		if (path === '/api/meals/setups') return [];
+		throw new Error('no plan');
+	});
+
+test('with nothing assigned to me and room 102 still to do, it says so and links to Rooms', async () => {
+	serve([task('b', '102', 'todo', null)]);
+	render(HousekeepingToday, { today: '2026-12-01' });
+	expect(await screen.findByText('No rooms assigned to you.')).toBeInTheDocument();
+	expect(screen.getByRole('link', { name: 'Open rooms' })).toHaveAttribute('href', '/rooms');
+	expect(screen.queryByText('Your rooms are done.')).toBeNull();
+});
+
+test('with nothing assigned to me and nothing left to clean, it stays "done" with no link', async () => {
+	serve([task('b', '102', 'done', null)]);
+	render(HousekeepingToday, { today: '2026-12-01' });
+	expect(await screen.findByText('Your rooms are done.')).toBeInTheDocument();
+	expect(screen.queryByRole('link', { name: 'Open rooms' })).toBeNull();
+});

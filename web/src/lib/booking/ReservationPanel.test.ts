@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/sve
 import { beforeEach, expect, test, vi } from 'vitest';
 import ReservationPanel from './ReservationPanel.svelte';
 import { ApiError } from '#lib/api.ts';
+import { applyLocale } from '#lib/i18n.ts';
 import { toasts } from '#lib/ui/toast.svelte.ts';
 
 const get = vi.hoisted(() => vi.fn());
@@ -290,4 +291,19 @@ test('no-show and cancel live in a More menu, not in a block of buttons, and a c
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await screen.findByRole('button', { name: 'Check out' });
 	expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+});
+
+test('in Vietnamese the status chip, the stay summary and the source are Vietnamese', async () => {
+	applyLocale('vi');
+	try {
+		serve({ ...stay(null, null), status: 'checked_in' }, 0);
+		render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+		await screen.findByText('Đã nhận phòng');
+		expect(screen.getByText('Nguồn: Trực tiếp')).toBeTruthy();
+		expect(screen.getByText(/thg 12.*\(2 đêm\)/)).toBeTruthy();
+		expect(screen.getByText('2 người lớn')).toBeTruthy();
+		expect(document.body.textContent).not.toMatch(/adults|nights|Checked in/);
+	} finally {
+		applyLocale('en');
+	}
 });

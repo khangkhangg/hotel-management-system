@@ -31,3 +31,15 @@ test('a problem that clashes with a booking names the guest and offers to move t
 	expect(await screen.findByText('Kim Tran, Nov 30 to Dec 2')).toBeInTheDocument();
 	expect(screen.getByRole('link', { name: 'Move Kim first' })).toHaveAttribute('href', '/calendar?reservation=res1');
 });
+
+test('an escalated ticket row actions cell starts with its first button, with no stray letter', async () => {
+	session.effectiveRole = 'manager';
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/maintenance-tickets') return [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'Not cooling', status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: true, waitingMin: 0 }];
+		return [];
+	});
+	render(Page);
+	const row = (await screen.findByText('Not cooling')).closest('tr')!;
+	const actions = row.querySelector('td:last-child')!;
+	expect(actions.textContent!.trim()).toMatch(/^Stop selling tonight/);
+});

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { roleLabels, roles, type Role } from '#lib/nav.ts';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { landingAfterViewAs, roleLabels, roles, type Role } from '#lib/nav.ts';
 	import { t, offered } from '#lib/i18n.ts';
 	import LanguagePicker from './LanguagePicker.svelte';
 	import { session } from '#lib/session.svelte.ts';
@@ -16,6 +18,13 @@
 	const views = $derived([{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))]);
 
 	const items = () => [...root.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+	// The page on screen may not exist for the new role: go to that role's first menu item
+	async function viewAs(role: Role | '') {
+		await session.setViewAs(role);
+		const to = session.effectiveRole && landingAfterViewAs(session.effectiveRole, page.url.pathname);
+		if (to) await goto(to);
+	}
+
 	async function toggle() {
 		open = !open;
 		if (open) {
@@ -64,7 +73,7 @@
 				<div role="group" aria-label={t('shell.viewAs')}>
 					<p class="group" role="none">{t('shell.viewAs')}</p>
 					{#each views as v (v.id)}
-						<button type="button" role="menuitemradio" aria-checked={(session.viewingAs ?? '') === v.id} onclick={() => choose(() => void session.setViewAs(v.id as Role | ''))}>{v.label}{#if (session.viewingAs ?? '') === v.id}<Icon name="check" />{/if}</button>
+						<button type="button" role="menuitemradio" aria-checked={(session.viewingAs ?? '') === v.id} onclick={() => choose(() => void viewAs(v.id as Role | ''))}>{v.label}{#if (session.viewingAs ?? '') === v.id}<Icon name="check" />{/if}</button>
 					{/each}
 				</div>
 			{/if}
