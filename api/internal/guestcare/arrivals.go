@@ -47,6 +47,7 @@ func runArrivals(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 					return err
 				}
 				if ready && l.to != "" {
+					l.html = messaging.LogoHTML(ctx, tx, p.prop, baseURL, l.text)
 					todo = append(todo, l)
 				}
 			}
@@ -58,7 +59,7 @@ func runArrivals(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 		}
 		for _, l := range todo {
 			status := "sent"
-			if err := sender.Send(ctx, mail.Message{To: l.to, Subject: l.subject, Text: l.text}); err != nil {
+			if err := sender.Send(ctx, mail.Message{To: l.to, Subject: l.subject, Text: l.text, HTML: l.html}); err != nil {
 				status = "bounced"
 				failures = append(failures, err)
 			} else {

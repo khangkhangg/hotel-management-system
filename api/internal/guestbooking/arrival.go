@@ -353,10 +353,13 @@ func (h *handler) sendArrival(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	var to, name, subject, text string
+	var to, name, subject, text, html string
 	var ready bool
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		to, name, subject, text, ready, err = ArrivalLetter(r.Context(), tx, h.BaseURL, a.OrgID, a.PropertyID, id, h.Clock())
+		if err == nil {
+			html = messaging.LogoHTML(r.Context(), tx, a.PropertyID, h.BaseURL, text)
+		}
 		return err
 	})
 	switch {
@@ -371,7 +374,7 @@ func (h *handler) sendArrival(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	status := "sent"
-	if h.Mail == nil || h.Mail.Send(r.Context(), mail.Message{To: to, Subject: subject, Text: text}) != nil {
+	if h.Mail == nil || h.Mail.Send(r.Context(), mail.Message{To: to, Subject: subject, Text: text, HTML: html}) != nil {
 		status = "bounced"
 	}
 	if err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {

@@ -18,7 +18,7 @@ import (
 
 type letter struct {
 	res                                 uuid.UUID
-	to, name, kind, subject, text, code string
+	to, name, kind, subject, text, code, html string
 }
 
 // reservationsFor lists the bookings a message is due for, with no earlier row in the Sent log.
@@ -94,6 +94,7 @@ func RunMessages(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 						}
 						l.text += "\n\n" + link + "\n"
 					}
+					l.html = messaging.LogoHTML(ctx, tx, p.prop, baseURL, l.text)
 					todo = append(todo, l)
 				}
 			}
@@ -105,7 +106,7 @@ func RunMessages(ctx context.Context, pool *pgxpool.Pool, sender mail.Sender, ba
 		}
 		for _, l := range todo {
 			status := "sent"
-			if err := sender.Send(ctx, mail.Message{To: l.to, Subject: l.subject, Text: l.text}); err != nil {
+			if err := sender.Send(ctx, mail.Message{To: l.to, Subject: l.subject, Text: l.text, HTML: l.html}); err != nil {
 				status = "bounced"
 				failures = append(failures, err)
 			} else {
