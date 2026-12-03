@@ -24,7 +24,7 @@
 			{#if address}
 				<h3>{b.t('guest.location')}</h3>
 				<p dir="auto">{address}</p>
-				{#if directions}<a class="link" href={directions} target="_blank" rel="noopener">{b.t('guest.directions')}</a>{/if}
+				{#if directions && !embed}<a class="link" href={directions} target="_blank" rel="noopener">{b.t('guest.directions')}</a>{/if}
 			{/if}
 			{#if phone || email || wa}
 				<h3>{b.t('guest.contact')}</h3>
@@ -54,7 +54,10 @@
 			{/if}
 		</div>
 		{#if embed}
-			<iframe class="map" title={b.t('guest.mapTitle')} src={embed} loading="lazy" referrerpolicy="no-referrer"></iframe>
+			<div class="map-box">
+				<iframe class="map" title={b.t('guest.mapTitle')} src={embed} loading="lazy" referrerpolicy="no-referrer"></iframe>
+				<p class="map-fallback"><a class="link" href={directions} target="_blank" rel="noopener noreferrer">{b.t('guest.directions')}</a></p>
+			</div>
 		{/if}
 	</section>
 {/if}
@@ -108,7 +111,16 @@
 		min-inline-size: var(--control-height);
 		color: var(--color-action-ink);
 	}
+	.map-box {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	.map-fallback {
+		margin: 0;
+	}
 	.map {
+		flex: 1;
 		inline-size: 100%;
 		block-size: 100%;
 		min-block-size: var(--card-min);
