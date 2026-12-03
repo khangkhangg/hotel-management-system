@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { Ellipsis } from '@lucide/svelte';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { hairline } from './icons/hairline';
 
 	// Hairline UI draws every icon; "more" has no horizontal ellipsis there, so it stays lucide.

@@ -4,15 +4,23 @@ type Words = Record<string, string>;
 const messages: Words = en;
 
 // A language is offered only once its draft file messages/staff.<code>.json exists.
+// Only English ships in the first load; the others are fetched when the chosen language needs them.
 // Plain Node (the Playwright specs read nav.ts) has no import.meta.glob: there only English is offered.
-let files: Record<string, Words> = {};
+let files: Record<string, () => Promise<Words>> = {};
 try {
-	files = import.meta.glob<Words>('../../messages/staff.*.json', { eager: true, import: 'default' });
+	files = import.meta.glob<Words>('../../messages/staff.*.json', { import: 'default' });
 } catch {
 	/* no glob */
 }
+const fileFor = (code: string) => Object.entries(files).find(([path]) => path.endsWith(`/staff.${code}.json`))?.[1];
+
 export const dictionaries: Record<string, Words> = { en };
-for (const [path, words] of Object.entries(files)) dictionaries[path.match(/staff\.([\w-]+)\.json$/)![1]] = words;
+
+/** Fetches a language's words so t() stays synchronous once it resolves. */
+export async function loadLocale(code: string) {
+	const load = fileFor(code);
+	if (load && !dictionaries[code]) dictionaries[code] = await load();
+}
 
 /** `reviewed: false` means a machine draft that no native speaker has checked yet. */
 export const locales: { code: string; name: string; reviewed: boolean }[] = [
@@ -22,7 +30,7 @@ export const locales: { code: string; name: string; reviewed: boolean }[] = [
 	{ code: 'zh-Hans', name: '简体中文', reviewed: false },
 	{ code: 'pt', name: 'Português', reviewed: false }
 ];
-export const offered = () => locales.filter((l) => l.code in dictionaries);
+export const offered = () => locales.filter((l) => l.code in dictionaries || fileFor(l.code));
 export const pickLocale = (code: string | null | undefined) => (offered().some((l) => l.code === code) ? code! : 'en');
 
 const KEY = 'staffLocale';
@@ -50,6 +58,8 @@ try {
 } catch {
 	applyLocale(null);
 }
+// shortcut: top-level await holds the first render for a non-English user until the file arrives; replace if a flash of English is preferred.
+await loadLocale(locale);
 
 /** The language saved on the account wins over this browser: switch to it once after sign-in. */
 export function adoptLocale(code: string | null | undefined) {
