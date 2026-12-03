@@ -44,7 +44,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-inline-size: 0;
+		min-inline-size: 44px;
 		min-block-size: var(--control-height);
 		margin: 0;
 		color: var(--color-text);

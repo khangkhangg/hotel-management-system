@@ -6,17 +6,20 @@ afterEach(() => {
 	document.body.innerHTML = '';
 });
 
-test('reports when the rooms list is on screen, so a sticky bar can step aside', () => {
-	let fire: (e: { isIntersecting: boolean }[]) => void = () => {};
+test('reports while a Select room button is on screen, not while only the list edge is', () => {
+	let fire: (e: { target: Element; isIntersecting: boolean }[]) => void = () => {};
 	const disconnect = vi.fn();
 	vi.stubGlobal('IntersectionObserver', class { constructor(cb: typeof fire) { fire = cb; } observe() {} disconnect = disconnect; });
-	document.body.innerHTML = '<ul id="rooms"></ul>';
+	document.body.innerHTML = '<ul id="rooms"><li data-part="rate"><button>a</button></li><li data-part="rate"><button>b</button></li></ul>';
+	const [a, b] = [...document.querySelectorAll('button')];
 	const seen: boolean[] = [];
 	const stop = roomsSeen((v) => seen.push(v));
-	fire([{ isIntersecting: true }]);
-	fire([{ isIntersecting: false }]);
+	fire([{ target: a, isIntersecting: true }]);
+	fire([{ target: b, isIntersecting: true }]);
+	fire([{ target: a, isIntersecting: false }]);
+	fire([{ target: b, isIntersecting: false }]);
 	stop();
-	expect(seen).toEqual([true, false]);
+	expect(seen).toEqual([true, true, true, false]);
 	expect(disconnect).toHaveBeenCalled();
 });
 

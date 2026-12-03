@@ -338,6 +338,10 @@
 	background: var(--modern-navy);
 	color: var(--modern-on-navy);
 }
+:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(-n + 3) .muted {
+	color: inherit;
+}
+
 :root[data-theme='modern'] [data-part='confirmation'] > h2:first-child {
 	padding-block-start: 48px;
 	font: 600 44px / 48px var(--modern-serif);
