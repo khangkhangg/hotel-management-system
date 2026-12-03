@@ -2,6 +2,7 @@
 	import type { ComponentProps } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
+	import { guestsText, sourceName, stayText } from './stayText.ts';
 	import { formatMoney, parseMoney, plainAmount } from './money.ts';
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -40,7 +41,6 @@
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const refundTones = { pending: 'warning', done: 'neutral', rejected: 'danger', withdrawn: 'neutral' } as const;
-	const statusWords = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' } as const;
 	const methods = [
 		{ id: 'cash', label: 'Cash' },
 		{ id: 'card_terminal', label: 'Card terminal' },
@@ -359,9 +359,9 @@
 <SidePanel title={res ? res.guest.name : t('panel.loading')} wide bind:open onclose={onclose}>
 	{#snippet meta()}
 		{#if res}
-			<StatusBadge tone={tones[res.status]}>{statusWords[res.status]}</StatusBadge>
+			<StatusBadge tone={tones[res.status]}>{status(res.status)}</StatusBadge>
 			<span>{res.code}</span>
-			<span>{t('panel.source', { source: res.source })}</span>
+			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
 			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : t('panel.paidInFull')}</strong>{/if}
 		{/if}
 	{/snippet}
@@ -381,11 +381,11 @@
 				<PanelSection title={t('panel.stay')}>
 					<dl class="facts">
 						<dt>{t('panel.dates')}</dt>
-						<dd>{formatDay(room.from)} to {formatDay(room.to)} ({room.nights.length === 1 ? '1 night' : `${room.nights.length} nights`})</dd>
+						<dd>{stayText(room.from, room.to, room.nights.length)}</dd>
 						<dt>{t('booking.roomType')}</dt>
 						<dd>{room.roomTypeName}</dd>
 						<dt>{t('panel.guests')}</dt>
-						<dd>{room.adults} adults{room.children ? `, ${room.children} children` : ''}</dd>
+						<dd>{guestsText(room.adults, room.children)}</dd>
 						{#if room.roomNumber}
 							<dt>{t('panel.chooseRoom')}</dt>
 							<dd>{t('panel.room', { number: room.roomNumber })}</dd>

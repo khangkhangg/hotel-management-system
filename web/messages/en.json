@@ -4893,5 +4893,16 @@
 	"requests.did.accept": "Accepted. The price is on the bill and the guest is told.",
 	"requests.did.decline": "Declined. The guest is told.",
 	"requests.did.move": "Time changed. The guest is told.",
-	"requests.did.done": "Marked done."
+	"requests.did.done": "Marked done.",
+	"panel.nights.one": "{n} night",
+	"panel.nights.many": "{n} nights",
+	"panel.adults.one": "{n} adult",
+	"panel.adults.many": "{n} adults",
+	"panel.children.one": "{n} child",
+	"panel.children.many": "{n} children",
+	"panel.from.direct": "Direct",
+	"panel.from.booking_page": "Booking page",
+	"panel.from.staff": "Staff",
+	"panel.from.phone": "Phone",
+	"panel.from.walk_in": "Walk-in"
 }

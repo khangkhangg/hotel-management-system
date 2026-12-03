@@ -4816,5 +4816,16 @@
   "status.no_show": "Não compareceu",
   "status.open": "Aberto",
   "nav.meals-today": "Refeições de hoje",
-  "shell.machineDraft": "Rascunho de máquina, não revisado"
+  "shell.machineDraft": "Rascunho de máquina, não revisado",
+  "panel.nights.one": "{n} noite",
+  "panel.nights.many": "{n} noites",
+  "panel.adults.one": "{n} adulto",
+  "panel.adults.many": "{n} adultos",
+  "panel.children.one": "{n} criança",
+  "panel.children.many": "{n} crianças",
+  "panel.from.direct": "Direto",
+  "panel.from.booking_page": "Página de reservas",
+  "panel.from.staff": "Equipe",
+  "panel.from.phone": "Telefone",
+  "panel.from.walk_in": "Sem reserva prévia"
 }

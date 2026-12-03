@@ -4816,5 +4816,16 @@
   "status.no_show": "未到店",
   "status.open": "未结",
   "nav.meals-today": "今日餐食",
-  "shell.machineDraft": "机器翻译草稿，未经审核"
+  "shell.machineDraft": "机器翻译草稿，未经审核",
+  "panel.nights.one": "{n} 晚",
+  "panel.nights.many": "{n} 晚",
+  "panel.adults.one": "{n} 位成人",
+  "panel.adults.many": "{n} 位成人",
+  "panel.children.one": "{n} 名儿童",
+  "panel.children.many": "{n} 名儿童",
+  "panel.from.direct": "直接预订",
+  "panel.from.booking_page": "预订页面",
+  "panel.from.staff": "员工",
+  "panel.from.phone": "电话",
+  "panel.from.walk_in": "直接到店"
 }
