@@ -644,5 +644,14 @@
 	"guest.tooManyGuests": "没有单间客房能容纳 {count} 位客人。请尝试两间或更多房间。",
 	"guest.error.stay_length": "该住宿时长不符合此价格的酒店规定。请尝试其他日期。",
 	"guest.error.one_room": "包月住宿仅限一间房。请将房间数改为 1。",
-	"guest.error.not_found": "此处没有该房型或价格。请重新搜索。"
+	"guest.error.not_found": "此处没有该房型或价格。请重新搜索。",
+	"guest.proof.title": "打开您的预订",
+	"guest.proof.body": "此浏览器未进行过该预订。请输入预订时使用的邮箱以查看。",
+	"guest.proof.open": "查看我的预订",
+	"guest.proof.noMatch": "该邮箱与此预订不匹配。请检查后重试。",
+	"guest.done.arrival": "您预计 {time} 到达。",
+	"guest.done.requests": "您的要求：{text}",
+	"guest.datesMoved": "我们已将您的日期改为 {from} 至 {to}。链接中的日期已过期或顺序有误。",
+	"guest.done.holdLeft.one": "还剩约 {count} 小时。",
+	"guest.done.holdLeft.other": "还剩约 {count} 小时。"
 }

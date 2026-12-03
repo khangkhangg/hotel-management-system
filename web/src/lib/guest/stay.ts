@@ -24,7 +24,7 @@ export function vatForStay(total: number, from: string, to: string, base: number
 /** The bank text the hotel wrote, one row per line, so each value can be copied alone. */
 export function bankFields(text: string): { label?: string; value: string }[] {
 	return text
-		.split('\n')
+		.split(/\n|,\s+(?=[A-Z][^,:]*:)/) // a line break, or a comma that starts the next "Label:"
 		.map((l) => l.trim())
 		.filter(Boolean)
 		.map((l) => {

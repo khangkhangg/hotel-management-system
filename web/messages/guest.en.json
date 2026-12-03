@@ -644,5 +644,14 @@
 	"guest.tooManyGuests": "No single room sleeps {count} guests. Try two or more rooms.",
 	"guest.error.stay_length": "That stay is shorter or longer than the hotel allows for this rate. Try other dates.",
 	"guest.error.one_room": "Monthly stays are for one room. Change the rooms to 1.",
-	"guest.error.not_found": "That room or rate is not available here. Search again."
+	"guest.error.not_found": "That room or rate is not available here. Search again.",
+	"guest.proof.title": "Open your booking",
+	"guest.proof.body": "This browser did not make the booking. Enter the email you booked with to see it.",
+	"guest.proof.open": "Show my booking",
+	"guest.proof.noMatch": "That email does not match this booking. Check it and try again.",
+	"guest.done.arrival": "You expect to arrive at {time}.",
+	"guest.done.requests": "Your requests: {text}",
+	"guest.datesMoved": "We moved your dates to {from} to {to}. The dates in the link were in the past or in the wrong order.",
+	"guest.done.holdLeft.one": "About {count} hour left.",
+	"guest.done.holdLeft.other": "About {count} hours left."
 }

@@ -101,6 +101,7 @@ func Mount(card payments.Provider, cardOrg uuid.UUID) httpx.Mount {
 		mux.HandleFunc("/api/public/{slug}/bookings", public(h.create, http.MethodPost))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}", public(h.status, http.MethodGet))
 		mux.HandleFunc("/api/public/{slug}/bookings/{code}/calendar.ics", public(h.calendarFile, http.MethodGet))
+		mux.HandleFunc("/api/public/{slug}/bookings/{code}/verify", public(h.verify, http.MethodPost))
 		h.mountManage(mux)
 		h.mountStay(mux)
 		h.mountRequests(mux)
@@ -858,6 +859,10 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			h.mailGuest(org, in.Guest.Email, out, out.BankDetails)
 		}
 	}
+	if err := h.setProof(w, r, org, resID, out.Code); err != nil {
+		httpx.InternalError(w, err)
+		return
+	}
 	httpx.JSON(w, http.StatusCreated, out)
 }
 
@@ -991,8 +996,8 @@ func (h *handler) webhook(w http.ResponseWriter, r *http.Request) {
 
 // status tells a guest where their booking stands, by the code they were given. It holds no personal data.
 func (h *handler) status(w http.ResponseWriter, r *http.Request) {
-	org, _, ok := h.resolve(w, r)
-	if !ok || h.throttled(w, r, "status", 60, time.Minute) {
+	org, prop, ok := h.resolve(w, r)
+	if !ok || h.throttled(w, r, "status", 60, time.Minute) || !h.proven(w, r, org, prop) {
 		return
 	}
 	var out struct {
@@ -1003,10 +1008,24 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		Card        string    `json:"card"`
 		Total       int64     `json:"total"`
 		BankDetails string    `json:"bankDetails,omitempty"`
+		Hotel       string    `json:"hotel"`
+		Address     string    `json:"address"`
+		Room        string    `json:"room"`
+		From        string    `json:"from"`
+		To          string    `json:"to"`
+		Requests    string    `json:"requests,omitempty"`
+		ArrivalTime string    `json:"arrivalTime,omitempty"`
+		PaymentKind string    `json:"paymentKind"`
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time
-		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end, r.total, case when r.payment_kind = 'bank_transfer' then coalesce((select bank_details from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer'), '') else '' end from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card, &out.Total, &out.BankDetails)
+		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end, r.total, case when r.payment_kind = 'bank_transfer' then coalesce((select bank_details from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer'), '') else '' end,
+			coalesce(nullif(p.display_name, ''), p.name), p.address,
+			coalesce((select string_agg(distinct t.name, ', ') from reservation_room rr join room_type t on t.id = rr.room_type_id where rr.reservation_id = r.id), ''),
+			coalesce((select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id), ''),
+			coalesce((select to_char(max(upper(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id), ''),
+			r.guest_requests, r.arrival_time, r.payment_kind
+			from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card, &out.Total, &out.BankDetails, &out.Hotel, &out.Address, &out.Room, &out.From, &out.To, &out.Requests, &out.ArrivalTime, &out.PaymentKind)
 		if hold != nil {
 			out.HoldUntil = *hold
 		}
@@ -1025,17 +1044,20 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 
 // calendarFile is the stay as a one-event calendar file, for the guest to add to their own calendar. The code is the only key, as on the status page.
 func (h *handler) calendarFile(w http.ResponseWriter, r *http.Request) {
-	org, _, ok := h.resolve(w, r)
-	if !ok || h.throttled(w, r, "status", 60, time.Minute) {
+	org, prop, ok := h.resolve(w, r)
+	if !ok || h.throttled(w, r, "status", 60, time.Minute) || !h.proven(w, r, org, prop) {
 		return
 	}
-	var code, hotel, address, from, to string
+	var code, hotel, address, room, zone, in, out string
+	var from, to time.Time
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `select r.code, coalesce(nullif(p.display_name, ''), p.name), p.address,
-			to_char((select min(lower(stay)) from reservation_room where reservation_id = r.id), 'YYYYMMDD'),
-			to_char((select max(upper(stay)) from reservation_room where reservation_id = r.id), 'YYYYMMDD')
+			coalesce((select string_agg(distinct t.name, ', ') from reservation_room rr join room_type t on t.id = rr.room_type_id where rr.reservation_id = r.id), ''),
+			p.time_zone, coalesce(nullif(p.check_in_time, ''), '14:00'), coalesce(nullif(p.check_out_time, ''), to_char(p.checkout_cutoff, 'HH24:MI')),
+			(select min(lower(stay)) from reservation_room where reservation_id = r.id),
+			(select max(upper(stay)) from reservation_room where reservation_id = r.id)
 			from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2 and r.status <> 'cancelled'`,
-			r.PathValue("code"), r.PathValue("slug")).Scan(&code, &hotel, &address, &from, &to)
+			r.PathValue("code"), r.PathValue("slug")).Scan(&code, &hotel, &address, &room, &zone, &in, &out, &from, &to)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is no booking with that code.")
@@ -1046,10 +1068,26 @@ func (h *handler) calendarFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	esc := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\n", `\n`)
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		loc = time.UTC
+	}
+	// the check-in and check-out times are clock times at the hotel, so the file holds the matching UTC moment
+	at := func(day time.Time, clock string) string {
+		t, err := time.ParseInLocation("2006-01-02 15:04", day.Format(time.DateOnly)+" "+clock, loc)
+		if err != nil {
+			t = day
+		}
+		return t.UTC().Format("20060102T150405Z")
+	}
+	summary := hotel
+	if room != "" {
+		summary += ": " + room
+	}
 	lines := []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hotel PMS//Booking//EN", "BEGIN:VEVENT",
 		"UID:" + code + "@hotelpms", "DTSTAMP:" + h.Clock().UTC().Format("20060102T150405Z"),
-		"DTSTART;VALUE=DATE:" + from, "DTEND;VALUE=DATE:" + to,
-		"SUMMARY:" + esc.Replace("Stay at "+hotel), "LOCATION:" + esc.Replace(address), "DESCRIPTION:" + esc.Replace("Booking code "+code),
+		"DTSTART:" + at(from, in), "DTEND:" + at(to, out),
+		"SUMMARY:" + esc.Replace(summary), "LOCATION:" + esc.Replace(address), "DESCRIPTION:" + esc.Replace("Booking code "+code+". Check-in from "+in+", check-out by "+out+"."),
 		"END:VEVENT", "END:VCALENDAR"}
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="stay-`+code+`.ics"`)

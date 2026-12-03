@@ -25,6 +25,14 @@ describe('bankFields', () => {
 			{ value: 'Pay within 24 hours' }
 		]);
 	});
+	it('splits one line on the commas that start a new label', () => {
+		expect(bankFields('Bank: Vietcombank, Account name: Sunrise Hotel Co., Ltd, Account number: 0123 456 789')).toEqual([
+			{ label: 'Bank', value: 'Vietcombank' },
+			{ label: 'Account name', value: 'Sunrise Hotel Co., Ltd' },
+			{ label: 'Account number', value: '0123 456 789' }
+		]);
+		expect(bankFields('Pay by Friday, thank you')).toEqual([{ value: 'Pay by Friday, thank you' }]);
+	});
 	it('skips empty lines', () => expect(bankFields('\n IBAN 123 \n')).toEqual([{ value: 'IBAN 123' }]));
 });
 

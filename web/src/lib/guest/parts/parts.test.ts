@@ -101,6 +101,14 @@ test('RateList names the VAT inside each rate', () => {
 	expect(within(container.querySelector<HTMLElement>('[data-part="rate"]')!).getByText(/^Includes VAT 8%: \$/)).toBeInTheDocument();
 });
 
+test('RateList names a plan only when its name differs from the room name', () => {
+	const b = booking({ info: full.info, quotes: full.quotes });
+	const card = b.cards[0];
+	const named = (name: string) => ({ ...card, plans: card.plans.map((p) => ({ ...p, plan: { ...p.plan, name } })) });
+	expect(render(RateList, { b, card: named(` ${card.type.name.toUpperCase()} `) }).container.querySelector('h3')).toBeNull();
+	expect(render(RateList, { b, card: named('Flexible rate') }).container.querySelector('h3')?.textContent).toBe('Flexible rate');
+});
+
 test('StaySummary and Confirmation read the stay dates as guests do, never as ISO', () => {
 	const b = booking({ info: full.info, quotes: full.quotes });
 	b.chosen = { typeId: 'deluxe', planId: 'p1' };
@@ -120,6 +128,14 @@ test('Gallery gives each photo sizes to choose from, and its own shape so the pa
 	expect(img.getAttribute('src')).not.toContain('w=400');
 	expect(img.getAttribute('sizes')).toBeTruthy();
 	expect([img.getAttribute('width'), img.getAttribute('height')]).toEqual(['1600', '1066']);
+});
+
+test('Confirmation shows the room, the hotel address and phone, both times, the arrival, the requests and the pay-at-hotel note', () => {
+	const info = { ...full.info, address: '88 Bach Dang', checkIn: '14:00', legal: { ...full.info.legal, phone: '+84 236 3 555 888' }, visit: { ...full.info.visit, checkOut: '12:00' } };
+	const b = booking({ info: info as never, quotes: full.quotes });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed', room: 'Deluxe', from: '2026-12-17', to: '2026-12-18', arrivalTime: '15:30', requests: 'High floor', paymentKind: 'hotel' };
+	const text = render(Confirmation, { b }).container.textContent!;
+	for (const want of ['Deluxe', '88 Bach Dang', '+84 236 3 555 888', 'from 14:00', 'by 12:00', '15:30', 'High floor', 'You pay at the front desk', 'Dec 17']) expect(text).toContain(want);
 });
 
 test('Confirmation adds no landmark regions, and its stay and check-in blocks are groups named by their headings', () => {

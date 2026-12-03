@@ -13,7 +13,7 @@ import { policyItems } from './policies.ts';
 import { splitMap } from './visit.ts';
 import { keepStay, keptStay, splitGuests } from './stay.ts';
 import type { Info, Made, Quote } from './types.ts';
-import { stayFromUrl } from './urlStay.ts';
+import { linkDatesRefused, stayFromUrl } from './urlStay.ts';
 
 const saved = (): string | undefined => {
 	try {
@@ -45,6 +45,7 @@ export class Booking {
 			const asked = stayFromUrl(page.url.searchParams, today); // a shared link (?checkin=&checkout=&guests=) wins over the default
 			[this.#from, this.#to] = [asked?.from ?? addDays(today, 1), asked?.to ?? addDays(today, 2)];
 			if (asked?.adults) this.#adults = String(asked.adults);
+			this.moved = linkDatesRefused(page.url.searchParams, today);
 		}
 	}
 
@@ -55,6 +56,10 @@ export class Booking {
 	}
 
 	gone = $state(false); // a payment return for a booking that is not there
+	moved = $state(false); // the link's dates were in the past or out of order, so the page picked dates itself
+	needsProof = $state(false); // the booking page opened with the code only: the booking email opens it
+	proofEmail = $state('');
+	#look: (() => Promise<void>) | null = null;
 	locale = $state('en');
 	#step = $state<'room' | 'details' | 'done'>(page.params.code ? 'done' : 'room');
 	#from = $state('');
@@ -116,6 +121,7 @@ export class Booking {
 	}
 	set from(v) {
 		if (v !== this.#from) this.#reset();
+		this.moved = false;
 		this.#from = v;
 	}
 	get to() {
@@ -123,6 +129,7 @@ export class Booking {
 	}
 	set to(v) {
 		if (v !== this.#to) this.#reset();
+		this.moved = false;
 		this.#to = v;
 	}
 	get adults() {
@@ -279,10 +286,12 @@ export class Booking {
 				this.made = made;
 				this.step = 'done';
 				if (made.status === 'pending' && ++tries < 10) timer = setTimeout(look, 2000);
-			} catch {
-				this.gone = true;
+			} catch (e) {
+				if (e instanceof ApiError && e.code === 'proof_needed') this.needsProof = true;
+				else this.gone = true;
 			}
 		};
+		this.#look = look;
 		if (code) look();
 		else this.search();
 		return () => {
@@ -398,6 +407,22 @@ export class Booking {
 			this.error = this.#oops(e);
 		}
 		this.busy = false;
+	};
+
+	/** The booking email is the proof for a booking page opened in a browser that did not make the booking. */
+	prove = async (event?: Event) => {
+		event?.preventDefault();
+		this.error = '';
+		this.busy = true;
+		try {
+			await api.post(`/api/public/${this.slug}/bookings/${page.params.code}/verify`, { email: this.proofEmail.trim() });
+			this.needsProof = false;
+			await this.#look?.();
+		} catch (e) {
+			this.error = e instanceof ApiError && e.code === 'no_match' ? this.t('guest.proof.noMatch') : this.#oops(e);
+		} finally {
+			this.busy = false;
+		}
 	};
 
 	book = async (event?: Event) => {

@@ -644,5 +644,14 @@
 	"guest.tooManyGuests": "Nenhum quarto sozinho acomoda {count} hóspedes. Tente dois ou mais quartos.",
 	"guest.error.stay_length": "Essa estadia é mais curta ou mais longa do que o hotel permite nesta tarifa. Tente outras datas.",
 	"guest.error.one_room": "Estadias mensais são para um quarto. Mude os quartos para 1.",
-	"guest.error.not_found": "Esse quarto ou tarifa não está disponível aqui. Busque de novo."
+	"guest.error.not_found": "Esse quarto ou tarifa não está disponível aqui. Busque de novo.",
+	"guest.proof.title": "Abra sua reserva",
+	"guest.proof.body": "Este navegador não fez a reserva. Digite o e-mail da reserva para vê-la.",
+	"guest.proof.open": "Ver minha reserva",
+	"guest.proof.noMatch": "Esse e-mail não corresponde a esta reserva. Confira e tente de novo.",
+	"guest.done.arrival": "Você espera chegar às {time}.",
+	"guest.done.requests": "Seus pedidos: {text}",
+	"guest.datesMoved": "Mudamos suas datas para {from} – {to}. As datas do link já tinham passado ou estavam na ordem errada.",
+	"guest.done.holdLeft.one": "Resta cerca de {count} hora.",
+	"guest.done.holdLeft.other": "Restam cerca de {count} horas."
 }

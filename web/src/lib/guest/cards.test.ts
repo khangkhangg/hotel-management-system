@@ -6,8 +6,9 @@ import type { Info, Quote } from './types.ts';
 const quote = (more: Partial<Quote> = {}): Quote => ({ total: 12000, currency: 'USD', soldOut: false, free: 4, rooms: 5, lines: [], ...more });
 const info = { roomTypes: [{ id: 't' }], ratePlans: [{ id: 'p', roomTypeId: 't' }, { id: 'q', roomTypeId: 't' }] } as unknown as Info;
 
-test('left is null at 4 free and 2 at 2 free', () => {
+test('left is null at 4 free and 3 at 3 free', () => {
 	expect(roomCards(info, { p: quote({ free: 4 }) })[0].left).toBeNull();
+	expect(roomCards(info, { p: quote({ free: 3 }) })[0].left).toBe(3);
 	expect(roomCards(info, { p: quote({ free: 2 }) })[0].left).toBe(2);
 });
 
@@ -23,5 +24,5 @@ test('a room type with no priced plan has no card', () => {
 
 test('photo addresses carry the wanted width', () => {
 	expect(photoSrc('a1', 'x')).toBe('/api/public/a1/photos/x');
-	expect(photoSet('a1', 'x')).toBe('/api/public/a1/photos/x?w=400 400w, /api/public/a1/photos/x?w=800 800w, /api/public/a1/photos/x?w=1600 1600w');
+	expect(photoSet('a1', 'x')).toBe('/api/public/a1/photos/x?w=400 400w, /api/public/a1/photos/x?w=800 800w, /api/public/a1/photos/x?w=1600 1600w, /api/public/a1/photos/x?w=2400 2400w');
 });

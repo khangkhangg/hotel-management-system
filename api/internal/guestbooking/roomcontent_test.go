@@ -100,6 +100,23 @@ func TestASizedPhotoIsMadeOnceAndThenRead(t *testing.T) {
 	}
 }
 
+func TestAWidePhotoGetsCopiesUpTo2400WithoutTouchingTheOriginal(t *testing.T) {
+	h := newHotel(t, 1)
+	var b bytes.Buffer
+	testkit.Must(t, jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, 3000, 1500)), nil))
+	raw := b.Bytes()
+	id := h.photo(t, "gallery", "", raw)
+	for _, w := range []int{1600, 2400} {
+		status, _, small := h.get(t, fmt.Sprintf("/api/public/a1/photos/%s?w=%d", id, w))
+		if status != 200 || width(t, small) != w {
+			t.Fatalf("w=%d gave %d, %d wide", w, status, width(t, small))
+		}
+	}
+	if _, _, original := h.get(t, "/api/public/a1/photos/"+id); !bytes.Equal(original, raw) {
+		t.Fatal("the stored original changed")
+	}
+}
+
 func TestAPhotoStoredBeforeSizesGetsItsSizeOnFirstUse(t *testing.T) {
 	h := newHotel(t, 1)
 	id := h.photo(t, "gallery", "", widePicture(t))

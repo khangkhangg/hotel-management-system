@@ -5,7 +5,7 @@
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { bankFields } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
-	import { guestDay, guestTime } from '../monthly.ts';
+	import { guestDay, guestTime, hoursLeft } from '../monthly.ts';
 
 	let { b }: { b: Booking } = $props();
 	const made = $derived(b.made!);
@@ -40,7 +40,10 @@
 		{:else if made.total !== undefined}
 			<p><span class="muted">{b.t('guest.done.totalLabel')}</span> <strong><bdi>{b.money(made.total)}</bdi></strong></p>
 		{/if}
-		{#if made.holdUntil && !made.monthly}<p class="muted">{b.t('guest.done.holdUntil', { time: guestTime(made.holdUntil, b.locale, b.info.timeZone ?? '') })}</p>{/if}
+		{#if made.holdUntil && !made.monthly}
+			{@const left = hoursLeft(made.holdUntil)}
+			<p class="muted">{b.t('guest.done.holdUntil', { time: guestTime(made.holdUntil, b.locale, b.info.timeZone ?? '') })}{#if left > 0} {b.t('guest.done.holdLeft', { count: left })}{/if}</p>
+		{/if}
 		{#if made.bankDetails}
 			<p>{b.t('guest.done.bank')}</p>
 			<ul class="plain">
@@ -57,14 +60,19 @@
 		{#if !cancelled}
 			<div class="stack" role="group" aria-label={b.t('guest.stay.title')}>
 				<h3>{b.t('guest.stay.title')}</h3>
-				<p><strong>{b.typeName}</strong></p>
-				<p><bdi>{guestDay(b.from, b.locale)}</bdi> → <bdi>{guestDay(b.to, b.locale)}</bdi></p>
+				<p><strong>{made.room || b.typeName}</strong></p>
+				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
+				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
+				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
+				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}
 				<p class="muted">{b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>
 			</div>
 			<div class="stack" role="group" aria-label={b.t('guest.checkin.title')}>
 				<h3>{b.t('guest.checkin.title')}</h3>
 				{#if b.info.address}<p>{b.info.address}</p>{/if}
+				{#if b.info.legal.phone}<p><a href={`tel:${b.info.legal.phone.replace(/[^+\d]/g, '')}`}>{b.info.legal.phone}</a></p>{/if}
 				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
+				{#if b.info.visit?.checkOut}<p>{b.t('guest.mystay.checkOut', { time: b.info.visit.checkOut })}</p>{/if}
 				<p class="muted">{b.t('guest.checkin.code')}</p>
 			</div>
 		{/if}
