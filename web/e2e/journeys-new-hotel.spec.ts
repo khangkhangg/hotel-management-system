@@ -36,14 +36,16 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 		await page.getByRole('button', { name: 'Continue' }).click();
 
 		// A hotel with no rooms says what to do first, and the checklist counts what is done.
-		await expect(page).toHaveURL(/\/today$/);
-		await page.getByRole('link', { name: 'Open the checklist' }).click();
+		// The new owner lands in the setup wizard; its own skip control leads to the checklist.
+		await expect(page).toHaveURL(/\/welcome/);
+		await page.getByRole('button', { name: 'Leave setup for now' }).click();
 		await expect(page.getByText('0 of 6 done')).toBeVisible();
 
 		await row('Property and rooms').getByRole('link', { name: 'Set up' }).click();
 		await page.getByRole('button', { name: 'Add room type' }).first().click();
 		await page.getByLabel('Room type name').fill('Standard');
 		await page.getByRole('button', { name: 'Create room type' }).click();
+		await expect(page.getByText('Room type Standard added.')).toBeVisible(); // the dialog is closed before the next click
 		await page.getByRole('button', { name: 'Add room', exact: true }).first().click();
 		await page.getByRole('textbox', { name: 'Room', exact: true }).fill('101');
 		await page.getByRole('button', { name: 'Create room' }).click();
@@ -87,7 +89,7 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 		await expect(page.getByText('The amenities are saved.')).toBeVisible();
 		await toChecklist();
 		await expect(row('Booking site')).toContainText('Done');
-		await expect(page.getByText('5 of 6 done')).toBeVisible();
+		await expect(page.getByText('5 of 11 done')).toBeVisible();
 
 		// The first booking, from the Calendar: the owner's Today has no New booking.
 		await page.getByRole('link', { name: 'Calendar' }).first().click();
