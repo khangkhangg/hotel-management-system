@@ -27,7 +27,7 @@ func everything(t *testing.T) *testkit.World {
 
 // kitchenMay is all a cook's session opens: their own account, their own shift and the kitchen screens.
 var kitchenMay = []string{
-	"GET /api/me", "GET /api/properties", "GET /api/organizations",
+	"GET /api/me", "PUT /api/me/locale", "GET /api/properties", "GET /api/organizations",
 	"POST /api/sign-in/organization", "POST /api/sign-out/everywhere",
 	"GET /api/notifications", "GET /api/notifications/stream", "POST /api/notifications/open-all",
 	"POST /api/notifications/{id}/open", "GET /api/notification-preferences", "PUT /api/notification-preferences",
