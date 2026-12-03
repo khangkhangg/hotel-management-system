@@ -13,6 +13,11 @@ const roles = [
 const withDemo = async (page: Page) => {
 	await page.route('**/api/demo/roles', (route) => route.fulfill({ json: roles }));
 	await page.goto('/sign-in');
+	await expect(page.getByRole('button', { name: 'Try the demo' })).toBeVisible();
+};
+
+const openDemo = async (page: Page) => {
+	await page.getByRole('button', { name: 'Try the demo' }).click();
 	await expect(page.getByRole('heading', { name: 'Try the demo' })).toBeVisible();
 };
 
@@ -20,12 +25,13 @@ for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]
 	test(`sign-in with the demo at ${width}px has no sideways scroll and passes axe`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await withDemo(page);
+		await page.screenshot({ path: `../docs/screenshots/sign-in-${name}-${width}.png`, fullPage: true });
+		await openDemo(page);
 		await expect(page.getByRole('button', { name: /^Try as / })).toHaveCount(6);
 		const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 		expect(fits).toBe(true);
 		const result = await new AxeBuilder({ page }).analyze();
 		expect(result.violations).toEqual([]);
-		await page.screenshot({ path: `../docs/screenshots/sign-in-${name}-${width}.png`, fullPage: true });
 	});
 }
 
@@ -35,6 +41,7 @@ test('sign-in with the demo reads right to left without sideways scroll', async 
 		await page.route('**/api/demo/roles', (route) => route.fulfill({ json: roles }));
 		await page.goto('/sign-in');
 		await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+		await openDemo(page);
 		await expect(page.getByRole('heading', { name: 'Try the demo' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 	}
@@ -42,6 +49,7 @@ test('sign-in with the demo reads right to left without sideways scroll', async 
 
 test('a role card starts the demo as that role', async ({ page }) => {
 	await withDemo(page);
+	await openDemo(page);
 	const login = page.waitForRequest((r) => r.url().endsWith('/api/demo/login') && r.method() === 'POST');
 	await page.route('**/api/demo/login', (route) => route.fulfill({ json: {} }));
 	await page.getByRole('button', { name: 'Try as Housekeeping' }).click();

@@ -8,6 +8,8 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://x/sign-in'), params: {} } }));
 import { goto } from '$app/navigation';
 
+const openDemo = async () => fireEvent.click(await screen.findByRole('button', { name: 'Try the demo' }));
+
 const roles = [
 	{ role: 'owner', label: 'Owner', description: 'Sees every number.' },
 	{ role: 'front_desk', label: 'Front desk', description: 'Runs arrivals.' },
@@ -30,15 +32,23 @@ test('without demo roles the page shows only the sign-in form', async () => {
 test('demo roles show as cards with a description and a button', async () => {
 	api.get.mockResolvedValue(roles);
 	render(SignIn);
+	await openDemo();
 	expect(await screen.findByRole('heading', { name: 'Try the demo' })).toBeInTheDocument();
 	expect(screen.getByText('Runs arrivals.')).toBeInTheDocument();
 	expect(screen.getAllByRole('button', { name: /^Try as / })).toHaveLength(3);
+});
+
+test('offers the staff languages', async () => {
+	api.get.mockRejectedValue(new Error('404'));
+	render(SignIn);
+	expect(await screen.findByRole('combobox', { name: 'Language' })).toBeInTheDocument();
 });
 
 test('choosing a role starts the demo and opens that role home', async () => {
 	api.get.mockResolvedValue(roles);
 	api.post.mockResolvedValue({});
 	render(SignIn);
+	await openDemo();
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Kitchen' }));
 	expect(api.post).toHaveBeenCalledWith('/api/demo/login', { role: 'kitchen' });
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/meals'));
@@ -48,6 +58,7 @@ test('a failed demo start says so and stays on the page', async () => {
 	api.get.mockResolvedValue(roles);
 	api.post.mockRejectedValue(new Error('x'));
 	render(SignIn);
+	await openDemo();
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Owner' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('The demo did not start. Try again.');
 	expect(goto).not.toHaveBeenCalled();
