@@ -45,6 +45,7 @@ func (h *hotel) blocked(t *testing.T, day string) string {
 
 type importOut struct {
 	ID, Name, URL, LastError string
+	RoomTypeID, RoomNumber   string
 	LastSyncAt               *string
 	Nights, Conflicts        int
 }

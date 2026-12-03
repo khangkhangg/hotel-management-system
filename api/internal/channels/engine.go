@@ -113,7 +113,7 @@ func listings() []Profile {
 	trav := listing("traveloka", "Traveloka", "ota", "via_manager", "about 15% to 20%")
 	trav.Steps = append(trav.Steps, "A direct connection to Traveloka is planned.")
 	air := listing("airbnb", "Airbnb", "ota", "via_manager", "about 3% to 15%")
-	air.Steps = append(air.Steps, "Airbnb also reads a calendar link, which shares nights only, no rates.")
+	air.Steps = append([]string{"Start with the calendar link: below, make a calendar link for each room and paste it into Airbnb's calendar import, then add Airbnb's own calendar link here. It shares nights only, no rates."}, air.Steps...)
 	ical := Profile{ID: "ical", Mode: "direct", Name: "Calendar link (iCal)", Kind: "calendar", Connect: "ical", Access: "none", Fields: []string{}, Reaches: []string{},
 		Steps: []string{"Make a calendar link for each room type.", "Paste the link into the booking site's calendar import.", "The link shares sold out nights only, no rates. Bookings made there do not come back by calendar yet, so block those nights by hand."}}
 	return []Profile{trav, air, ical,
