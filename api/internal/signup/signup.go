@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 	mailer "hotelpms/api/internal/mail"
+	"hotelpms/api/internal/onboarding"
 	"hotelpms/api/internal/staff"
 	"hotelpms/api/internal/tenant"
 )
@@ -70,7 +71,11 @@ func (h *handler) signUp(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if _, err := tenant.CreateProperty(r.Context(), tx, org, tenant.PropertyInput{Name: hotel, Slug: slug, TimeZone: in.TimeZone, Currency: in.Currency, DefaultLocale: "en"}); err != nil {
+		propertyID, err := tenant.CreateProperty(r.Context(), tx, org, tenant.PropertyInput{Name: hotel, Slug: slug, TimeZone: in.TimeZone, Currency: in.Currency, DefaultLocale: "en"})
+		if err != nil {
+			return err
+		}
+		if err := onboarding.Start(r.Context(), tx, org, propertyID, now); err != nil {
 			return err
 		}
 		token, err := staff.NewOwnerInvite(r.Context(), tx, org, email, now)

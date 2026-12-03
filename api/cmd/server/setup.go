@@ -17,6 +17,7 @@ import (
 
 	"hotelpms/api/internal/account"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/onboarding"
 	"hotelpms/api/internal/staff"
 	"hotelpms/api/internal/tenant"
 )
@@ -66,8 +67,12 @@ func runSetup(ctx context.Context, pool *pgxpool.Pool, args []string, baseURL st
 		if err != nil {
 			return err
 		}
-		if _, err := tenant.CreateProperty(ctx, tx, orgID, tenant.PropertyInput{
-			Name: strings.TrimSpace(*property), Slug: slug, TimeZone: *zone, Currency: *currency, DefaultLocale: "en"}); err != nil {
+		propertyID, err := tenant.CreateProperty(ctx, tx, orgID, tenant.PropertyInput{
+			Name: strings.TrimSpace(*property), Slug: slug, TimeZone: *zone, Currency: *currency, DefaultLocale: "en"})
+		if err != nil {
+			return err
+		}
+		if err := onboarding.Start(ctx, tx, orgID, propertyID, now); err != nil {
 			return err
 		}
 		token, err = staff.NewOwnerInvite(ctx, tx, orgID, email, now)
