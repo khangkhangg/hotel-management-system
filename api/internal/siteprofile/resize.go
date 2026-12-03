@@ -128,3 +128,6 @@ func orientation(raw []byte) int {
 	}
 	return 1
 }
+
+// Orientation is the EXIF turn of a JPEG, 1 to 8, or 1 when there is none.
+func Orientation(raw []byte) int { return orientation(raw) }

@@ -87,7 +87,12 @@ func (in registration) photo() (data []byte, kind string, ok bool) {
 		return nil, "", false
 	}
 	data, err := base64.StdEncoding.DecodeString(body)
-	return data, kind, err == nil && len(data) <= maxPhoto && bytes.HasPrefix(data, []byte(magic))
+	ok = err == nil && len(data) <= maxPhoto && bytes.HasPrefix(data, []byte(magic))
+	if ok && kind == "image/jpeg" {
+		data = stripJPEG(data) // an ID photo keeps no location data
+		ok = data != nil
+	}
+	return data, kind, ok
 }
 
 func (h *handler) mountRegistration(mux *http.ServeMux) {
