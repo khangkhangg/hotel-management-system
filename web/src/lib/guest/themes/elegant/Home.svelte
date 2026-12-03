@@ -80,13 +80,13 @@
 </section>
 
 <main id="main">
-	<section class="stay" data-part="stay" aria-label={b.t('guest.yourStay')} use:onScreen={(v) => (formOn = v)}>
+	<section class="stay" data-part="stay" aria-label={b.t('guest.yourStay')}>
 		{#if b.seller}<p class="seller"><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> {b.t('guest.sellerNote')}</p>{/if}
 		<div class="lines">
 			{#each stay as [label, value] (label)}
 				<button type="button" onclick={() => (sheet = true)}><span>{b.t(label)}</span> <bdi>{value}</bdi></button>
 			{/each}
-			<div class="go"><button type="button" class="primary" disabled={b.busy || b.nights < 1} onclick={() => b.search()}>{b.t('guest.search')}</button></div>
+			<div class="go" use:onScreen={(v) => (formOn = v)}><button type="button" class="primary" disabled={b.busy || b.nights < 1} onclick={() => b.search()}>{b.t('guest.search')}</button></div>
 		</div>
 	</section>
 	<Times {b} />

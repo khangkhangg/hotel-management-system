@@ -29,14 +29,14 @@
 	</label>
 {/snippet}
 
-<form aria-label={b.t('guest.chooseDates')} data-part="search" onsubmit={b.search} use:onScreen={(v) => onscreen?.(v)}>
+<form aria-label={b.t('guest.chooseDates')} data-part="search" onsubmit={b.search}>
 	{#if b.seller}<p class="seller"><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> {b.t('guest.sellerNote')}</p>{/if}
 	<div class="cells">
 		{@render date(b.t('guest.arrival'), b.from, (v) => (b.from = v), b.info.today ?? '')}
 		{@render date(b.t('guest.departure'), b.to, (v) => (b.to = v), b.from)}
 		<div class="count"><Stepper {b} label={b.t('guest.adults')} min={1} max={16} bind:value={b.adults} /></div>
 		<div class="count"><Stepper {b} label={b.t('guest.rooms')} min={1} max={4} bind:value={b.rooms} /></div>
-		<div class="go"><Button type="submit" block disabled={b.busy || b.nights < 1}>{b.t('guest.search')}</Button></div>
+		<div class="go" use:onScreen={(v) => onscreen?.(v)}><Button type="submit" block disabled={b.busy || b.nights < 1}>{b.t('guest.search')}</Button></div>
 	</div>
 	<details>
 		<summary>{b.t('guest.children')}{b.seller ? '' : `, ${b.t('guest.promo')}`}</summary>
