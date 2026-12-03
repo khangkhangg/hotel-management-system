@@ -653,5 +653,19 @@
 	"guest.amenity.sea_view": "Вид на море",
 	"guest.amenity.kitchenette": "Мини-кухня",
 	"guest.amenity.bathtub": "Ванна",
-	"guest.amenity.minibar": "Минибар"
+	"guest.amenity.minibar": "Минибар",
+	"guest.error.too_many_guests": "Ни один номер не вмещает столько гостей. Попробуйте два номера или больше.",
+	"guest.tooManyGuests": "Ни один номер не вмещает {count} гостей. Попробуйте два номера или больше.",
+	"guest.error.stay_length": "Это проживание короче или длиннее, чем отель допускает по этому тарифу. Попробуйте другие даты.",
+	"guest.error.one_room": "Помесячное проживание только для одного номера. Укажите 1 номер.",
+	"guest.error.not_found": "Этот номер или тариф здесь недоступен. Повторите поиск.",
+	"guest.proof.title": "Откройте бронирование",
+	"guest.proof.body": "Это бронирование сделано не в этом браузере. Введите email, указанный при бронировании.",
+	"guest.proof.open": "Показать бронирование",
+	"guest.proof.noMatch": "Этот email не совпадает с бронированием. Проверьте и попробуйте снова.",
+	"guest.done.arrival": "Вы планируете приехать в {time}.",
+	"guest.done.requests": "Ваши пожелания: {text}",
+	"guest.datesMoved": "Мы изменили ваши даты на {from} – {to}. Даты в ссылке уже прошли или были в неверном порядке.",
+	"guest.done.holdLeft.one": "Осталось около {count} часа.",
+	"guest.done.holdLeft.other": "Осталось около {count} часов."
 }

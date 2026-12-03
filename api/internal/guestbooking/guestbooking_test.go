@@ -355,11 +355,11 @@ func TestABookingNeedsARealEmailAndSaneSizes(t *testing.T) {
 func TestTheGuestCanLookUpTheirBookingByCode(t *testing.T) {
 	h := newHotel(t, 1)
 	m := h.book(t, "card", "2026-12-10", "2026-12-12")
-	r := h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"status":"pending"`)
+	r := h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, `"status":"pending"`)
 	if strings.Contains(r.Body, "mai@hotel.com") || strings.Contains(r.Body, "Mai") {
 		t.Fatalf("personal data in %s", r.Body)
 	}
-	h.w.Anon("GET", "/api/public/a1/bookings/NOSUCH", "").Want(t, 404)
+	h.w.Anon("GET", "/api/public/a1/bookings/NOSUCH", "").Want(t, 403)
 	if !strings.Contains(h.fake.Checkouts[0].SuccessURL, "/book/a1?done="+m.Code) {
 		t.Fatalf("return address %s", h.fake.Checkouts[0].SuccessURL)
 	}
@@ -680,15 +680,15 @@ func TestTheStatusSaysWhetherTheCardPaymentIsPendingOrFailed(t *testing.T) {
 	h := newHotel(t, 2)
 	var m made
 	testkit.Must(t, json.Unmarshal([]byte(h.cardBooking(t, "mai@hotel.com", "Mai Pham", "2026-12-10", "2026-12-12").Want(t, 201).Body), &m))
-	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"pending"`)
+	h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, `"card":"pending"`)
 	h.hook(t, "evt_f1", "failed", m.Code, m.Total).Want(t, 204)
-	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"failed"`)
+	h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, `"card":"failed"`)
 	h.hook(t, "evt_p1", "paid", m.Code, m.Total).Want(t, 204)
-	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":""`)
+	h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, `"card":""`)
 
 	// A booking that is paid at the hotel never shows a card state.
 	hotel := h.book(t, "hotel", "2026-12-14", "2026-12-15")
-	h.w.Anon("GET", "/api/public/a1/bookings/"+hotel.Code, "").Want(t, 200, `"card":""`)
+	h.seen(t, "/api/public/a1/bookings/"+hotel.Code).Want(t, 200, `"card":""`)
 }
 
 // Tet carries 10% VAT in place of the usual rate. Only the owner sets it, and the public page lists it.
@@ -760,10 +760,10 @@ func TestAFailedCardCanBeTriedAgainOnTheSameBooking(t *testing.T) {
 	h.hook(t, "evt_f2", "failed", m.Code, m.Total).Want(t, 204)
 	h.fake.FailCheckout = true
 	h.w.Anon("POST", retry, "").Want(t, 502, "provider_unavailable")
-	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"failed"`)
+	h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, `"card":"failed"`)
 	h.fake.FailCheckout = false
 	h.w.Anon("POST", retry, "").Want(t, 200, `"checkoutUrl"`)
-	h.w.Anon("GET", "/api/public/a1/bookings/"+m.Code, "").Want(t, 200, `"card":"pending"`)
+	h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, `"card":"pending"`)
 	h.hook(t, "evt_p2", "paid", m.Code, m.Total).Want(t, 204)
 	h.w.Anon("POST", retry, "").Want(t, 409, "not_failed")
 }

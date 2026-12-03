@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
+	import { errorText } from './errors.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 
@@ -31,7 +32,7 @@
 			await api.post(`/api/manage/${token}/change-request`, { from: newFrom, to: newTo, note });
 			onsent();
 		} catch (e) {
-			error = e instanceof ApiError ? t(`guest.error.${e.code}`) : t('guest.error.generic');
+			error = e instanceof ApiError ? errorText(t, e.code) : t('guest.error.generic');
 		}
 		busy = false;
 	}

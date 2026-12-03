@@ -3,8 +3,9 @@
 	import Field from '#lib/ui/Field.svelte';
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import Stepper from '#lib/guest/parts/Stepper.svelte';
+	import { onScreen } from '#lib/guest/onScreen.ts';
 
-	let { b }: { b: Booking } = $props();
+	let { b, onscreen }: { b: Booking; onscreen?: (on: boolean) => void } = $props();
 	const format = (iso: string, options: Intl.DateTimeFormatOptions) => (iso ? new Intl.DateTimeFormat(b.locale, { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) : '');
 	// Chromium opens the device's picker only from the icon, so a tap anywhere on the written date asks for it.
 	const pick = (e: MouseEvent) => {
@@ -28,7 +29,7 @@
 	</label>
 {/snippet}
 
-<form aria-label={b.t('guest.chooseDates')} data-part="search" onsubmit={b.search}>
+<form aria-label={b.t('guest.chooseDates')} data-part="search" onsubmit={b.search} use:onScreen={(v) => onscreen?.(v)}>
 	{#if b.seller}<p class="seller"><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> {b.t('guest.sellerNote')}</p>{/if}
 	<div class="cells">
 		{@render date(b.t('guest.arrival'), b.from, (v) => (b.from = v), b.info.today ?? '')}

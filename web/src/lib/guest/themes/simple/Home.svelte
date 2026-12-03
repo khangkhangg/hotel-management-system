@@ -17,6 +17,7 @@
 
 	let { b }: { b: Booking } = $props();
 	let roomsOn = $state(false);
+	let formOn = $state(false); // the stay form is on screen, so the bar below must not cover its button
 	$effect(() => {
 		void b.cards.length; // the list appears once rooms arrive
 		return roomsSeen((v) => (roomsOn = v));
@@ -58,7 +59,7 @@
 		{#if cover}<img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={cover.caption} fetchpriority="high" />{/if}
 	</section>
 
-	<StayForm {b} />
+	<StayForm {b} onscreen={(v) => (formOn = v)} />
 
 	<section id="rooms" aria-labelledby="rooms-title">
 		<div class="head">
@@ -140,7 +141,7 @@
 	<GuestFooter legal={b.info.legal} slug={b.slug} credit={b.info.site.photos.length > 0} t={b.t} />
 </section>
 
-<nav class="dock" class:away={roomsOn} aria-label={b.t('guest.menu')}>
+<nav class="dock" class:away={roomsOn || formOn} aria-label={b.t('guest.menu')}>
 	{#if phone}<span class="call"><Button variant="secondary" block href={tel}>{b.t('guest.call')}</Button></span>{/if}
 	<span class="reserve">
 		<Button block href="#rooms">{Number.isFinite(from) ? b.t('guest.reserveFrom', { amount: b.money(from) }) : b.t('guest.seeRooms')}</Button>

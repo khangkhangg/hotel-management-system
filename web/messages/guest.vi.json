@@ -648,5 +648,19 @@
 	"guest.amenity.sea_view": "Hướng biển",
 	"guest.amenity.kitchenette": "Bếp nhỏ",
 	"guest.amenity.bathtub": "Bồn tắm",
-	"guest.amenity.minibar": "Minibar"
+	"guest.amenity.minibar": "Minibar",
+	"guest.error.too_many_guests": "Không có phòng đơn nào đủ chỗ cho chừng đó khách. Hãy thử hai phòng trở lên.",
+	"guest.tooManyGuests": "Không có phòng đơn nào đủ chỗ cho {count} khách. Hãy thử hai phòng trở lên.",
+	"guest.error.stay_length": "Kỳ lưu trú này ngắn hoặc dài hơn mức khách sạn cho phép với giá này. Hãy thử ngày khác.",
+	"guest.error.one_room": "Lưu trú theo tháng chỉ dành cho một phòng. Hãy đổi số phòng thành 1.",
+	"guest.error.not_found": "Phòng hoặc mức giá đó không có ở đây. Hãy tìm lại.",
+	"guest.proof.title": "Mở đặt phòng của bạn",
+	"guest.proof.body": "Trình duyệt này không phải nơi đặt phòng. Hãy nhập email bạn đã dùng để đặt phòng.",
+	"guest.proof.open": "Xem đặt phòng",
+	"guest.proof.noMatch": "Email này không khớp với đặt phòng. Hãy kiểm tra và thử lại.",
+	"guest.done.arrival": "Bạn dự kiến đến lúc {time}.",
+	"guest.done.requests": "Yêu cầu của bạn: {text}",
+	"guest.datesMoved": "Chúng tôi đã đổi ngày của bạn thành {from} đến {to}. Ngày trong liên kết đã qua hoặc sai thứ tự.",
+	"guest.done.holdLeft.one": "Còn khoảng {count} giờ.",
+	"guest.done.holdLeft.other": "Còn khoảng {count} giờ."
 }

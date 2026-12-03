@@ -115,6 +115,7 @@
 	.name {
 		margin: 0;
 		text-align: center;
+		white-space: nowrap; /* a month title is one line at one height, in every language */
 		color: var(--color-text);
 		font: var(--font-body-strong);
 	}

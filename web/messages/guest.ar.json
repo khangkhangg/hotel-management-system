@@ -657,5 +657,19 @@
 	"guest.amenity.sea_view": "إطلالة على البحر",
 	"guest.amenity.kitchenette": "مطبخ صغير",
 	"guest.amenity.bathtub": "حوض استحمام",
-	"guest.amenity.minibar": "ميني بار"
+	"guest.amenity.minibar": "ميني بار",
+	"guest.error.too_many_guests": "لا توجد غرفة واحدة تتسع لهذا العدد من الضيوف. جرّب غرفتين أو أكثر.",
+	"guest.tooManyGuests": "لا توجد غرفة واحدة تتسع لـ {count} ضيوف. جرّب غرفتين أو أكثر.",
+	"guest.error.stay_length": "هذه الإقامة أقصر أو أطول مما يسمح به الفندق لهذا السعر. جرّب تواريخ أخرى.",
+	"guest.error.one_room": "الإقامات الشهرية لغرفة واحدة. غيّر عدد الغرف إلى 1.",
+	"guest.error.not_found": "هذه الغرفة أو هذا السعر غير متاح هنا. ابحث مرة أخرى.",
+	"guest.proof.title": "افتح حجزك",
+	"guest.proof.body": "هذا المتصفح لم يُجرِ الحجز. أدخل البريد الإلكتروني الذي حجزت به لعرضه.",
+	"guest.proof.open": "عرض حجزي",
+	"guest.proof.noMatch": "هذا البريد لا يطابق الحجز. تحقق منه وحاول مرة أخرى.",
+	"guest.done.arrival": "تتوقع الوصول عند {time}.",
+	"guest.done.requests": "طلباتك: {text}",
+	"guest.datesMoved": "غيّرنا تواريخك إلى {from} – {to}. كانت التواريخ في الرابط قد مضت أو بترتيب خاطئ.",
+	"guest.done.holdLeft.one": "تبقّت حوالي {count} ساعة.",
+	"guest.done.holdLeft.other": "تبقّت حوالي {count} ساعات."
 }

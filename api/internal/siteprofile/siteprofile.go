@@ -154,11 +154,11 @@ func LoadPublic(ctx context.Context, tx pgx.Tx, prop uuid.UUID) (Public, error) 
 // one decode at a time, so many first requests cannot use up the server's memory
 var resizing sync.Mutex
 
-// PhotoData returns one picture of the property, or pgx.ErrNoRows. A width of 400, 800 or 1600 gives
+// PhotoData returns one picture of the property, or pgx.ErrNoRows. A width of 400, 800, 1600 or 2400 gives
 // a copy that wide, made and saved on first use. Any other width, a logo, a narrower picture and a
 // file that cannot be decoded give the original.
 func PhotoData(ctx context.Context, pool *pgxpool.Pool, org, prop, id uuid.UUID, width int) (contentType string, data []byte, err error) {
-	sized := slices.Contains([]int{400, 800, 1600}, width)
+	sized := slices.Contains([]int{400, 800, 1600, 2400}, width)
 	saved := func() error {
 		return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
 			return tx.QueryRow(ctx, `select s.content_type, s.data from property_photo_size s join property_photo p on p.id = s.photo_id

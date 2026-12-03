@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
+	import { errorText } from './errors.ts';
 	import RegistrationFields from '#lib/registration/RegistrationFields.svelte';
 	import { emptyRegistration, genericForm, missingField, registrationBody, type RegistrationForm } from '#lib/registration/registration.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -40,7 +41,7 @@
 			status = 'received';
 			await load();
 		} catch (e) {
-			error = e instanceof ApiError ? t(e.code === 'missing_field' ? 'reg.missingMarked' : `guest.error.${e.code}`) : t('guest.error.generic');
+			error = e instanceof ApiError ? e.code === 'missing_field' ? t('reg.missingMarked') : errorText(t, e.code) : t('guest.error.generic');
 		}
 		busy = false;
 	}

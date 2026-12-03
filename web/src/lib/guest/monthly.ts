@@ -58,7 +58,10 @@ export const guestDay = (iso: string, locale: string): string => {
 
 /** A moment in the hotel's time zone, in the guest's language, with the zone named. */
 export const guestTime = (iso: string, locale: string, zone: string): string =>
-	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: zone || 'UTC' }).format(new Date(iso));
+	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'long', timeZone: zone || 'UTC' }).format(new Date(iso));
+
+/** Whole hours until a moment, rounded up, and never below 0. */
+export const hoursLeft = (iso: string, now = Date.now()): number => Math.max(0, Math.ceil((Date.parse(iso) - now) / 3600000));
 
 /** Machine dates inside a server line ("night of 2026-12-04") read like every other day on the page. */
 export const plainDates = (text: string, locale: string): string => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => guestDay(d, locale));

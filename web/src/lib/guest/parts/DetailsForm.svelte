@@ -20,7 +20,7 @@
 	};
 </script>
 
-<form id="guest-form" class="stack" data-part="form" onsubmit={b.book} novalidate onfocusout={leave}>
+<form id="guest-form" class="stack" data-part="form" onsubmit={b.book} novalidate onfocusout={leave} oninput={() => (b.touched = true)}>
 	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} />
 	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={emailError} />
 	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} />
@@ -66,7 +66,7 @@
 	{/if}
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 	{#if !narrow.current}
-		{#if b.missing}<p class="muted" role="status" data-part="why">{b.missing}</p>{/if}
+		{#if b.why}<p class="muted" role="status" data-part="why">{b.why}</p>{/if}
 		<Button type="submit" disabled={b.busy || !!b.missing || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>
 	{/if}
 </form>
@@ -89,7 +89,13 @@
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-md);
 	}
+	legend {
+		padding: 0;
+		font: var(--font-label);
+		color: var(--color-text-subtle);
+	}
 	.policy {
+		color: var(--color-action-ink);
 		display: inline-flex;
 		align-items: center;
 		min-block-size: var(--control-height);

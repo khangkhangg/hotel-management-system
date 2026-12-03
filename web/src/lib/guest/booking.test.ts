@@ -1,11 +1,15 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { page } from '$app/state';
+import { ApiError } from '#lib/api.ts';
 import { createBooking } from './booking.svelte.ts';
 import type { Info } from './types.ts';
 
 const post = vi.hoisted(() => vi.fn());
+const get = vi.hoisted(() => vi.fn());
+const params = vi.hoisted(() => ({ slug: 'a1' }) as { slug: string; code?: string });
 const capture = vi.hoisted(() => vi.fn(() => ({})));
-vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1') } }));
-vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get: vi.fn(), post } }));
+vi.mock('$app/state', () => ({ page: { params, url: new URL('http://x/book/a1') } }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
 vi.mock('#lib/booking/attribution.ts', () => ({ captureAttribution: capture }));
 
 const plan = { roomTypeId: 't', freeCancelUntilDays: 2, lateCancelPenalty: 'first_night', lateCancelPercent: 0 };
@@ -151,4 +155,64 @@ test('a hotel text in another language than the guest chose gets a note', () => 
 	b.locale = 'de';
 	expect(b.note('description')).toMatch(/only in/i);
 	expect(b.note('nothing')).toBe('');
+});
+
+test('a party above every room type shows how to book more rooms and asks nothing', async () => {
+	const big = { ...info, roomTypes: [{ id: 't', name: 'Deluxe', maxGuests: 3 }] } as unknown as Info;
+	const b = createBooking(() => big, 'a1', { preview: false });
+	[b.from, b.to, b.adults, b.rooms] = ['2026-12-02', '2026-12-03', '7', '1'];
+	await b.search();
+	expect(b.error).toBe('No single room sleeps 7 guests. Try two or more rooms.');
+	expect(post).not.toHaveBeenCalled();
+});
+
+test('a booking page opened without the proof asks for the email, and the email opens it', async () => {
+	params.code = 'ABCD2345';
+	get.mockRejectedValueOnce(new ApiError(403, 'proof_needed', 'x')).mockResolvedValue({ code: 'ABCD2345', status: 'confirmed', total: 100 });
+	post.mockResolvedValue(undefined);
+	const b = createBooking(() => info, 'a1', { preview: false });
+	b.start();
+	await vi.waitFor(() => expect(b.needsProof).toBe(true));
+	expect([b.gone, b.made]).toEqual([false, null]);
+	b.proofEmail = ' mai@hotel.com ';
+	await b.prove();
+	expect(post).toHaveBeenCalledWith('/api/public/a1/bookings/ABCD2345/verify', { email: 'mai@hotel.com' });
+	expect([b.needsProof, b.made?.code]).toEqual([false, 'ABCD2345']);
+	delete params.code;
+});
+
+test('dates in the link that were refused are moved with a notice that goes when the guest picks dates', () => {
+	const asked = (query: string) => {
+		(page as unknown as { url: URL }).url = new URL(`http://x/book/a1${query}`);
+		return createBooking(() => info, 'a1', { preview: false });
+	};
+	expect(asked('?checkin=2026-11-01&checkout=2026-11-03').moved).toBe(true);
+	expect(asked('?checkin=2026-12-09&checkout=2026-12-05').moved).toBe(true);
+	expect(asked('?guests=2').moved).toBe(false);
+	const b = asked('?checkin=2026-12-09&checkout=2026-12-12');
+	expect([b.moved, b.from]).toEqual([false, '2026-12-09']);
+	const c = asked('?checkin=2026-11-01&checkout=2026-11-03');
+	expect([c.from, c.to]).toEqual(['2026-12-02', '2026-12-03']);
+	c.from = '2026-12-05';
+	expect(c.moved).toBe(false);
+	(page as unknown as { url: URL }).url = new URL('http://x/book/a1');
+});
+
+test('the reason the confirm button is off shows only after the guest touched the form', async () => {
+	const b = ready();
+	await b.search();
+	await b.select('t', 'p');
+	expect(b.missing).not.toBe('');
+	expect(b.why).toBe('');
+	b.touched = true;
+	expect(b.why).toBe(b.missing);
+	await b.select('t', 'q');
+	expect([b.touched, b.why]).toEqual([false, '']);
+});
+
+test('an error code the page has no text for shows the generic text', async () => {
+	post.mockRejectedValue(new ApiError(500, 'internal', 'x'));
+	const b = ready();
+	await b.search();
+	expect(b.error).toBe('Something went wrong. Check your details and try again.');
 });

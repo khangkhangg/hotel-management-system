@@ -648,5 +648,19 @@
 	"guest.amenity.sea_view": "Vista al mar",
 	"guest.amenity.kitchenette": "Cocina pequeña",
 	"guest.amenity.bathtub": "Bañera",
-	"guest.amenity.minibar": "Minibar"
+	"guest.amenity.minibar": "Minibar",
+	"guest.error.too_many_guests": "Ninguna habitación individual admite a tantos huéspedes. Prueba con dos o más habitaciones.",
+	"guest.tooManyGuests": "Ninguna habitación individual admite a {count} huéspedes. Prueba con dos o más habitaciones.",
+	"guest.error.stay_length": "Esa estancia es más corta o más larga de lo que el hotel permite con esta tarifa. Prueba con otras fechas.",
+	"guest.error.one_room": "Las estancias mensuales son para una sola habitación. Cambia las habitaciones a 1.",
+	"guest.error.not_found": "Esa habitación o tarifa no está disponible aquí. Busca de nuevo.",
+	"guest.proof.title": "Abre tu reserva",
+	"guest.proof.body": "Este navegador no hizo la reserva. Escribe el correo con el que reservaste para verla.",
+	"guest.proof.open": "Ver mi reserva",
+	"guest.proof.noMatch": "Ese correo no coincide con esta reserva. Revísalo e inténtalo de nuevo.",
+	"guest.done.arrival": "Esperas llegar a las {time}.",
+	"guest.done.requests": "Tus peticiones: {text}",
+	"guest.datesMoved": "Cambiamos tus fechas a {from} – {to}. Las fechas del enlace ya habían pasado o estaban en orden incorrecto.",
+	"guest.done.holdLeft.one": "Queda aproximadamente {count} hora.",
+	"guest.done.holdLeft.other": "Quedan aproximadamente {count} horas."
 }

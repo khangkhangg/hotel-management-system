@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { stayFromUrl } from './urlStay.ts';
+import { linkDatesRefused, stayFromUrl } from './urlStay.ts';
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -15,6 +15,14 @@ test('bad, past or reversed dates are ignored', () => {
 	expect(stayFromUrl(q('checkin=soon&checkout=later'), '2026-12-03')).toBeNull();
 	expect(stayFromUrl(q('checkin=2026-12-01&checkout=2026-12-05'), '2026-12-03')).toBeNull();
 	expect(stayFromUrl(q('checkin=2026-12-20&checkout=2026-12-20'), '2026-12-03')).toBeNull();
+});
+
+test('a link whose dates were refused is told apart from a link without dates', () => {
+	expect(linkDatesRefused(q('checkin=2026-12-01&checkout=2026-12-05'), '2026-12-03')).toBe(true);
+	expect(linkDatesRefused(q('checkin=2026-12-20&checkout=2026-12-20'), '2026-12-03')).toBe(true);
+	expect(linkDatesRefused(q('checkin=2026-12-25&checkout=2026-12-20'), '2026-12-03')).toBe(true);
+	expect(linkDatesRefused(q('guests=3'), '2026-12-03')).toBe(false);
+	expect(linkDatesRefused(q('checkin=2026-12-20&checkout=2026-12-23'), '2026-12-03')).toBe(false);
 });
 
 test('guests outside 1 to 20 are ignored', () => {

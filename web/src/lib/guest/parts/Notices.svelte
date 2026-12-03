@@ -2,6 +2,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import type { Booking } from '../booking.svelte.ts';
+	import { guestDay } from '../monthly.ts';
 	import StatusChip from './StatusChip.svelte';
 
 	let { b }: { b: Booking } = $props();
@@ -17,7 +18,8 @@
 		</StatusChip>
 	{/if}
 	{#if room}
-		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
+		{#if b.moved}<StatusChip tone="info" text={b.t('guest.datesMoved', { from: guestDay(b.from, b.locale), to: guestDay(b.to, b.locale) })} />{/if}
+	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 		{#if b.searched && b.limits}
 			{#if b.tooLong}<p role="status">{b.t('monthly.tooLong', { count: b.limits.maxNights })} <bdi>{[b.info.legal.phone, b.info.legal.email].filter(Boolean).join(' · ')}</bdi></p>
 			{:else if b.nights < b.limits.minNights}<p class="muted">{b.t('monthly.short', { count: b.limits.minNights })}</p>

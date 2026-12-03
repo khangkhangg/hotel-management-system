@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,6 +92,16 @@ func TestAvailabilityIsLimitedTo30PerMinute(t *testing.T) {
 		h.availability(t, stayBody("2026-12-10", "2026-12-12", ""))
 	}
 	h.w.Anon("POST", "/api/public/a1/availability", stayBody("2026-12-10", "2026-12-12", "")).Want(t, 429, "slow_down")
+}
+
+func TestAPartyAboveEveryRoomIsRefusedByCodeNotAsAFailure(t *testing.T) {
+	h := newHotel(t, 1)
+	body := fmt.Sprintf(`{"paymentKind":"hotel","rooms":[{"roomTypeId":%q,"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-12","adults":40,"children":0}]}`, h.rt, h.rp)
+	h.w.Anon("POST", "/api/public/a1/quote", body).Want(t, 409, `too_many_guests`)
+	got := h.availability(t, strings.Replace(stayBody("2026-12-10", "2026-12-12", ""), `"adults":2`, `"adults":40`, 1))
+	if q, there := got[h.rp]; !there || q != nil {
+		t.Fatalf("%v", got)
+	}
 }
 
 func TestTodayFollowsThePropertyTimeZone(t *testing.T) {
