@@ -40,6 +40,7 @@ func (h *hotel) get(t *testing.T) (out struct {
 	Theme     string
 	Color     string
 	PolicyAck bool
+	Indexable bool
 	Logo      string
 	Texts     map[string]map[string]string
 	Auto      map[string][]string
