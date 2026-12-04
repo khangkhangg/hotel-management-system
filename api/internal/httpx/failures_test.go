@@ -57,3 +57,18 @@ func TestAClientErrorIsNotLogged(t *testing.T) {
 		t.Errorf("logged %q", logged)
 	}
 }
+
+func TestLogFailuresKeepsStreamingPossible(t *testing.T) {
+	var canFlush bool
+	h := httpx.LogFailures(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f, ok := w.(http.Flusher)
+		canFlush = ok
+		if ok {
+			f.Flush()
+		}
+	}))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/stream", nil))
+	if !canFlush {
+		t.Fatal("a streaming handler could not flush through LogFailures")
+	}
+}

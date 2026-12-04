@@ -45,3 +45,13 @@ func LogFailures(next http.Handler) http.Handler {
 		next.ServeHTTP(fw, r)
 	})
 }
+
+// Flush keeps live streams (notes, notifications) working through the logger.
+func (f *failureWriter) Flush() {
+	if fl, ok := f.ResponseWriter.(http.Flusher); ok {
+		fl.Flush()
+	}
+}
+
+// Unwrap lets http.ResponseController reach the real writer.
+func (f *failureWriter) Unwrap() http.ResponseWriter { return f.ResponseWriter }
