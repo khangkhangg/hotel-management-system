@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -292,7 +293,7 @@ func (h *handler) end(w http.ResponseWriter, r *http.Request) {
 		bad(w, "The request could not be read.")
 		return
 	}
-	if len(in.Note) > 500 {
+	if utf8.RuneCountInString(in.Note) > 500 {
 		bad(w, "The note is too long.")
 		return
 	}
@@ -551,7 +552,7 @@ func (h *handler) correct(w http.ResponseWriter, r *http.Request) {
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if len(in.Note) > 500 {
+	if utf8.RuneCountInString(in.Note) > 500 {
 		bad(w, "The note is too long.")
 		return
 	}

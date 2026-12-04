@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -172,7 +173,7 @@ func Order(ctx context.Context, tx pgx.Tx, in OrderInput) ([]uuid.UUID, error) {
 	i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == in.Slot })
 	in.LateReason = strings.TrimSpace(in.LateReason)
 	if i < 0 || (mealSlot != "" && mealSlot != in.Slot) || in.Portions < 1 || in.Portions > 100 || len(in.Dates) < 1 || len(in.Dates) > 31 ||
-		len(in.LateReason) > 500 || len(in.Key) > 100 {
+		utf8.RuneCountInString(in.LateReason) > 500 || len(in.Key) > 100 {
 		return nil, bad("Choose the dates, the meal time and how many.")
 	}
 	slices.Sort(in.Dates)
