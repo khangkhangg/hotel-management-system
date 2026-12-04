@@ -338,6 +338,8 @@ func (h *handler) syncNow(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusConflict, "channel_off", "Switch the connection on first.")
 	case errors.Is(err, ErrUnavailable):
 		httpx.Error(w, http.StatusConflict, "provider_unavailable", "This provider is not available on this server yet.")
+	case errors.As(err, new(*SetupError)):
+		httpx.Error(w, http.StatusConflict, "channel_setup", "The connection is not ready: "+strings.TrimPrefix(err.Error(), "channels: ")+".")
 	case err != nil:
 		internal(w)
 	default:
@@ -352,6 +354,9 @@ type Result struct {
 	// PushFailed says the other side did not take the nights. The failure is in the log, and the hotel stays marked.
 	PushFailed bool `json:"-"`
 }
+
+// SetupError means the connection is on but cannot be opened yet: a key, hotel code or address is missing.
+type SetupError struct{ error }
 
 // ErrOff means the property has no enabled connection.
 var ErrOff = errors.New("channels: connection is off")
@@ -404,7 +409,10 @@ func syncWith(ctx context.Context, pool *pgxpool.Pool, factory Factory, org, pro
 	}
 	ad, err := factory(l.conn)
 	if err != nil {
-		return Result{}, err
+		if errors.Is(err, ErrUnavailable) {
+			return Result{}, err
+		}
+		return Result{}, &SetupError{err}
 	}
 	var res Result
 	pushErr := ad.PushAvailability(ctx, l.slots)

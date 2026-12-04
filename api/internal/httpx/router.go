@@ -2,9 +2,12 @@
 package httpx
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -66,7 +69,7 @@ func NewRouter(d Deps, mounts ...Mount) http.Handler {
 	if d.Guard != nil {
 		h = d.Guard(h)
 	}
-	return RealIP(d.TrustedProxies)(Trace(LogFailures(d.csrf(h))))
+	return RealIP(d.TrustedProxies)(Trace(LogFailures(noNul(d.csrf(h)))))
 }
 
 func JSON(w http.ResponseWriter, status int, body any) {
@@ -78,6 +81,24 @@ func JSON(w http.ResponseWriter, status int, body any) {
 // Error writes {"error":{"code":"...","message":"..."}}, the shape every route uses.
 func Error(w http.ResponseWriter, status int, code, message string) {
 	JSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": message}})
+}
+
+// noNul turns away a text with a NUL character, in the query or a JSON body, which the database cannot store.
+func noNul(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		nul := strings.Contains(strings.ToLower(r.URL.RawQuery), "%00")
+		// photos and other files are not text, so they are left alone
+		if ct := r.Header.Get("Content-Type"); !nul && r.Body != nil && r.Method != http.MethodGet && !strings.HasPrefix(ct, "multipart/") && !strings.HasPrefix(ct, "image/") && ct != "application/octet-stream" {
+			raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+			nul = err == nil && bytes.Contains(raw, []byte(`\u0000`))
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+		}
+		if nul {
+			Error(w, http.StatusBadRequest, "bad_request", "The request could not be read.")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Decode reads a small JSON body into dst. It answers 400 itself and returns false when the body is bad.
