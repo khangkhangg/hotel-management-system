@@ -4990,5 +4990,13 @@
 	"panel.from.phone": "Phone",
 	"panel.from.walk_in": "Walk-in",
 	"today.hk.none": "No rooms assigned to you.",
-	"today.hk.openRooms": "Open rooms"
+	"today.hk.openRooms": "Open rooms",
+	"channels.import.target": "Link to",
+	"channels.import.any": "Any room of {type}",
+	"channels.import.roomOf": "Room {number}, {type}",
+	"channels.import.loading": "Loading calendars",
+	"channels.import.emptyTitle": "No calendars yet",
+	"channels.import.emptyText": "Add the calendar link from a booking site below, for the whole room type or for one room.",
+	"channels.import.noAccessTitle": "You cannot open calendar imports",
+	"channels.import.noAccess": "Your role does not include calendar imports. Ask the hotel manager to change your role."
 }

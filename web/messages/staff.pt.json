@@ -4990,5 +4990,13 @@
   "welcome.golive.ready": "Tudo foi preenchido. Seu hotel já pode receber reservas.",
   "welcome.golive.missing": "Você pulou estas etapas. Os hóspedes não podem reservar até que os quartos, um preço e o imposto estejam definidos.",
   "welcome.golive.fix": "Ir para esta etapa",
-  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto."
+  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto.",
+  "channels.import.target": "Ligar a",
+  "channels.import.any": "Qualquer quarto de {type}",
+  "channels.import.roomOf": "Quarto {number}, {type}",
+  "channels.import.loading": "A carregar calendários",
+  "channels.import.emptyTitle": "Ainda não há calendários",
+  "channels.import.emptyText": "Adicione abaixo a ligação do calendário de um site de reservas, para o tipo de quarto inteiro ou para um só quarto.",
+  "channels.import.noAccessTitle": "Não pode abrir a importação de calendários",
+  "channels.import.noAccess": "A sua função não inclui a importação de calendários. Peça ao gerente do hotel para a alterar."
 }
