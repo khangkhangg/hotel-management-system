@@ -666,5 +666,11 @@
 	"guest.facts.times": "Check-in and check-out",
 	"guest.checkout.time": "Check-out by {time}.",
 	"guest.policiesMore": "Show {count} more policies",
-	"guest.footer.copyright": "© {year} {name}. All rights reserved."
+	"guest.footer.copyright": "© {year} {name}. All rights reserved.",
+	"guest.notFound.title": "We could not find this hotel",
+	"guest.notFound.body": "The link may be wrong or out of date. Ask the hotel to send you its booking link again.",
+	"guest.notFound.action": "Go to the home page",
+	"guest.outage.title": "The booking page is not answering",
+	"guest.outage.body": "Please try again in a minute.",
+	"guest.outage.retry": "Try again"
 }

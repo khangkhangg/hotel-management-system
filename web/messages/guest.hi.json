@@ -666,5 +666,11 @@
 	"guest.facts.times": "चेक-इन और चेक-आउट",
 	"guest.checkout.time": "चेक-आउट {time} तक।",
 	"guest.policiesMore": "{count} और नीतियां दिखाएं",
-	"guest.footer.copyright": "© {year} {name}। सर्वाधिकार सुरक्षित।"
+	"guest.footer.copyright": "© {year} {name}। सर्वाधिकार सुरक्षित।",
+	"guest.notFound.title": "यह होटल नहीं मिला",
+	"guest.notFound.body": "लिंक गलत या पुराना हो सकता है। होटल से बुकिंग लिंक दोबारा भेजने को कहें।",
+	"guest.notFound.action": "होम पेज पर जाएं",
+	"guest.outage.title": "बुकिंग पेज जवाब नहीं दे रहा",
+	"guest.outage.body": "कृपया एक मिनट बाद फिर कोशिश करें।",
+	"guest.outage.retry": "फिर कोशिश करें"
 }

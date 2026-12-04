@@ -5031,5 +5031,8 @@
   "install.kiosk.ios.3": "Pressione três vezes o botão lateral para iniciar o Acesso Guiado, assim os hóspedes não saem da tela.",
   "install.kiosk.android.1": "Instale o aplicativo com os passos acima.",
   "install.kiosk.android.2": "Abra o aplicativo e escolha Quiosque no menu.",
-  "install.kiosk.android.3": "Abra Recentes, toque no ícone do aplicativo e escolha Fixar este aplicativo."
+  "install.kiosk.android.3": "Abra Recentes, toque no ícone do aplicativo e escolha Fixar este aplicativo.",
+  "error.page.title": "A página não está respondendo",
+  "error.page.body": "Tente novamente em um minuto.",
+  "error.page.home": "Ir para a página inicial"
 }

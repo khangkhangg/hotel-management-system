@@ -5031,5 +5031,8 @@
   "install.kiosk.ios.3": "连按三次侧边按钮开启引导式访问，这样客人无法离开该界面。",
   "install.kiosk.android.1": "按上面的步骤安装应用。",
   "install.kiosk.android.2": "打开应用，在菜单中选择自助机。",
-  "install.kiosk.android.3": "打开概览，点按应用图标，然后选择固定此应用。"
+  "install.kiosk.android.3": "打开概览，点按应用图标，然后选择固定此应用。",
+  "error.page.title": "页面没有响应",
+  "error.page.body": "请一分钟后再试。",
+  "error.page.home": "前往起始页"
 }

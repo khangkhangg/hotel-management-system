@@ -5031,5 +5031,8 @@
   "install.kiosk.ios.3": "Bấm ba lần nút bên để bật Truy cập được hướng dẫn, để khách không thoát khỏi màn hình.",
   "install.kiosk.android.1": "Cài ứng dụng theo các bước ở trên.",
   "install.kiosk.android.2": "Mở ứng dụng và chọn Kiosk trong menu.",
-  "install.kiosk.android.3": "Mở Đa nhiệm, chạm biểu tượng ứng dụng, rồi chọn Ghim ứng dụng này."
+  "install.kiosk.android.3": "Mở Đa nhiệm, chạm biểu tượng ứng dụng, rồi chọn Ghim ứng dụng này.",
+  "error.page.title": "Trang chưa phản hồi",
+  "error.page.body": "Vui lòng thử lại sau một phút.",
+  "error.page.home": "Về trang bắt đầu"
 }

@@ -666,5 +666,11 @@
 	"guest.facts.times": "Arrivée et départ",
 	"guest.checkout.time": "Départ avant {time}.",
 	"guest.policiesMore": "Voir {count} règles de plus",
-	"guest.footer.copyright": "© {year} {name}. Tous droits réservés."
+	"guest.footer.copyright": "© {year} {name}. Tous droits réservés.",
+	"guest.notFound.title": "Nous n'avons pas trouvé cet hôtel",
+	"guest.notFound.body": "Le lien est peut-être erroné ou périmé. Demandez à l'hôtel de vous renvoyer son lien de réservation.",
+	"guest.notFound.action": "Aller à l'accueil",
+	"guest.outage.title": "La page de réservation ne répond pas",
+	"guest.outage.body": "Veuillez réessayer dans une minute.",
+	"guest.outage.retry": "Réessayer"
 }

@@ -28,3 +28,12 @@ test('guest screens build error text through errorText only', () => {
 	const raw = files.filter((f) => /guest\.error\.\$\{/.test(readFileSync(`src/lib/guest/${f}`, 'utf8')));
 	expect(raw).toEqual([]);
 });
+
+test('the not-found and outage pages have words in all 11 guest files', () => {
+	const keys = ['guest.notFound.title', 'guest.notFound.body', 'guest.notFound.action', 'guest.outage.title', 'guest.outage.body', 'guest.outage.retry'];
+	const missing = langs.flatMap((l) => {
+		const file = JSON.parse(readFileSync(`messages/guest.${l}.json`, 'utf8'));
+		return keys.filter((k) => !file[k]).map((k) => `${l}:${k}`);
+	});
+	expect(missing).toEqual([]);
+});

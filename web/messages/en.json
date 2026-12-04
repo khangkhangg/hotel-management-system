@@ -5031,5 +5031,8 @@
 	"install.kiosk.ios.3": "Triple-click the side button to start Guided Access, so guests cannot leave the screen.",
 	"install.kiosk.android.1": "Install the app with the steps above.",
 	"install.kiosk.android.2": "Open the app and choose Kiosk in the menu.",
-	"install.kiosk.android.3": "Open Overview, tap the app icon, then Pin this app."
+	"install.kiosk.android.3": "Open Overview, tap the app icon, then Pin this app.",
+	"error.page.title": "The page is not answering",
+	"error.page.body": "Please try again in a minute.",
+	"error.page.home": "Go to the start page"
 }

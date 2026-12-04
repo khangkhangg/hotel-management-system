@@ -666,5 +666,11 @@
 	"guest.facts.times": "চেক-ইন ও চেক-আউট",
 	"guest.checkout.time": "চেক-আউট {time}-এর মধ্যে।",
 	"guest.policiesMore": "আরও {count}টি নীতি দেখান",
-	"guest.footer.copyright": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।"
+	"guest.footer.copyright": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।",
+	"guest.notFound.title": "এই হোটেলটি খুঁজে পাওয়া যায়নি",
+	"guest.notFound.body": "লিঙ্কটি ভুল বা পুরোনো হতে পারে। হোটেলকে বুকিং লিঙ্কটি আবার পাঠাতে বলুন।",
+	"guest.notFound.action": "হোম পেজে যান",
+	"guest.outage.title": "বুকিং পেজ সাড়া দিচ্ছে না",
+	"guest.outage.body": "অনুগ্রহ করে এক মিনিট পরে আবার চেষ্টা করুন।",
+	"guest.outage.retry": "আবার চেষ্টা করুন"
 }
