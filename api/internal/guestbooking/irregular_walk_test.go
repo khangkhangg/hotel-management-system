@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // never5xx sends each odd request a guest, a bot or a bad link could make and fails on any server error.
@@ -242,6 +243,54 @@ func TestOddAnswersOnTheKioskNeverCrash(t *testing.T) {
 		}
 		if r := h.call(t, m, p, "{}", dev, ses); r.Status >= 500 {
 			t.Errorf("%s gave %d %s", p, r.Status, r.Body)
+		}
+	}
+}
+
+// Every page behind the guest's link, for a stay that is waiting, in the house, left, a no-show or cancelled.
+func TestEveryPageOfTheManageLinkOpensForAStayInAnyState(t *testing.T) {
+	h := newHotel(t, 6)
+	stay := func(string) (code, token string) {
+		m := h.today(t)
+		h.w.Advance(time.Hour) // the booking limit is per hour and address
+		return m.Code, h.link(t, m.Code, "mai@hotel.com")
+	}
+	checkIn := func(code string, nth int) {
+		id := stayID(t, h, code)
+		room := h.row(t, `select id::text from room where property_id = $1 order by number offset $2 limit 1`, h.prop, nth)
+		h.owner.Do("POST", "/api/reservations/"+id+"/assign", h.prop, fmt.Sprintf(`{"roomId":%q}`, room)).Want(t, 204)
+		h.owner.Do("POST", "/api/reservations/"+id+"/check-in", h.prop, `{}`).Want(t, 204)
+	}
+	owner := func(code, step string) {
+		h.owner.Do("POST", "/api/reservations/"+stayID(t, h, code)+step, h.prop, `{}`)
+	}
+	type state struct{ name, token string }
+	var states []state
+	code, tok := stay("waiting")
+	states = append(states, state{"waiting", tok})
+	code, tok = stay("in")
+	checkIn(code, 0)
+	states = append(states, state{"in the house", tok})
+	code, tok = stay("left")
+	checkIn(code, 1)
+	owner(code, "/check-out")
+	states = append(states, state{"checked out", tok})
+	code, tok = stay("no-show")
+	owner(code, "/no-show")
+	states = append(states, state{"no-show", tok})
+	code, tok = stay("cancelled")
+	owner(code, "/cancel")
+	states = append(states, state{"cancelled", tok})
+	for _, s := range states {
+		for _, p := range []string{"", "/meals", "/stay", "/bills", "/messages", "/review", "/registration"} {
+			if r := h.w.Anon("GET", "/api/manage/"+s.token+p, ""); r.Status >= 500 {
+				t.Errorf("%s %s gave %d %s", s.name, p, r.Status, r.Body)
+			}
+		}
+		for p, body := range map[string]string{"/review": `{"rating":5,"comment":"fine"}`, "/messages": `{"text":"hello"}`, "/cancel": ``, "/resend": ``, "/change-request": `{"from":"2026-12-01","to":"2026-12-03"}`} {
+			if r := h.w.Anon("POST", "/api/manage/"+s.token+p, body); r.Status >= 500 {
+				t.Errorf("%s POST %s gave %d %s", s.name, p, r.Status, r.Body)
+			}
 		}
 	}
 }
