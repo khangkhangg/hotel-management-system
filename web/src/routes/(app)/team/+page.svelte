@@ -144,6 +144,13 @@
 <LoadState {loaded} {message} what={t('team.title')} onretry={load} />
 
 {#if loaded && data}
+		{#if data.onShift === 0}
+			<EmptyState title={t('team.noShift.title')} text={t('team.noShift.text')}>
+				{#snippet action()}
+					{#if canAssign}<Button href="/team/schedule" icon="calendar">{t('team.noShift.set')}</Button>{:else if session.effectiveRole === 'front_desk'}<Button icon="clock" disabled={busy} onclick={() => run(() => api.post('/api/duty/start', {}))}>{t('team.noShift.start')}</Button>{/if}
+				{/snippet}
+			</EmptyState>
+		{/if}
 		{#if canAssign}
 			<Section title={t('team.rooms.title', { n: data.rooms.length })} note={data.housekeepers.length ? t('team.rooms.note', { names: data.housekeepers.join(', '), room: data.rooms[0]?.number ?? '' }) : t('team.rooms.nobody')}>
 				{#if data.rooms.length}
@@ -169,7 +176,7 @@
 			<SearchBox landmark="search" label={t('team.search')} placeholder={t('team.search')} onsearch={(v) => (search = v)} />
 		{/if}
 		{#each data.groups as g (g.role)}
-			<Section title={`${t(groupKey(g.role))} (${waitingIn(g)})`} note={g.nobodyOnDuty ? t('team.noSuggestion') : ''}>
+			<Section title={`${t(groupKey(g.role))} (${waitingIn(g)})`} note={g.nobodyOnDuty && data.onShift > 0 ? t('team.noSuggestion') : ''}>
 				<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columns} rowKey={(i) => i.kind + i.id}>
 					{#snippet cell(i, column)}
 						{#if column.id === 'waiting'}
@@ -180,8 +187,6 @@
 							{:else if i.suggested}
 								<span class="who">{i.suggested.name}</span>
 								<span class="reason">{reasonLine(i.suggested.reasons)}</span>
-							{:else}
-								{t('team.noSuggestion')}
 							{/if}
 						{:else if column.id === 'actions'}
 							<span class="row-actions">

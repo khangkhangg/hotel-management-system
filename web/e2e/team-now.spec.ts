@@ -48,6 +48,24 @@ test('Someone else opens a panel with the people on shift', async ({ page }) => 
 	await expect(page.getByText(/^Assigned to /)).toBeVisible();
 });
 
+	test('when nobody is on shift the page says so once and gives one next step', async ({ page }) => {
+		// The test hotel always has people on shift, so the answer is changed to an empty day.
+		await page.route('**/api/team/now', async (route) => {
+			const body = await (await route.fetch()).json();
+			await route.fulfill({ json: { ...body, onShift: 0, scheduled: 0, today: [], housekeepers: [], groups: body.groups.map((g: object) => ({ ...g, nobodyOnDuty: true })) } });
+		});
+		await login(page, 'mai@hotel.com');
+		await page.goto('/team');
+		await expect(page.getByRole('heading', { name: 'No one is on shift today' })).toBeVisible();
+		await expect(page.getByText('Nobody on duty')).toHaveCount(0);
+		await expect(page.getByRole('link', { name: "Set today's shift" })).toHaveCount(1);
+		await login(page, 'daniel@hotel.com');
+		await page.goto('/team');
+		await expect(page.getByRole('heading', { name: 'No one is on shift today' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Start my shift' })).toHaveCount(1);
+		await expect(page.getByRole('link', { name: "Set today's shift" })).toHaveCount(0);
+	});
+
 test('front desk sees only its own queue, no money and no rooms; housekeeping has no access', async ({ page }) => {
 	await login(page, 'daniel@hotel.com');
 	await page.goto('/team');
