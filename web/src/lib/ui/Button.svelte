@@ -50,6 +50,8 @@
 	}
 	.block {
 		inline-size: 100%;
+		white-space: normal; /* a full-width button wraps a long label instead of widening the page */
+		text-align: center;
 	}
 	.icon-only {
 		padding-inline: 0;

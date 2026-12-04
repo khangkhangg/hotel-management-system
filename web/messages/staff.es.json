@@ -5034,5 +5034,11 @@
   "install.kiosk.android.3": "Abre Recientes, toca el icono de la aplicación y elige Fijar esta aplicación.",
   "error.page.title": "La página no responde",
   "error.page.body": "Inténtalo de nuevo en un minuto.",
-  "error.page.home": "Ir a la página de inicio"
+  "error.page.home": "Ir a la página de inicio",
+  "signIn.about.owner": "Ve todo: dinero, precios, equipo y ajustes.",
+  "signIn.about.manager": "Dirige el día: aprobaciones, informes, horarios y equipo.",
+  "signIn.about.front_desk": "Llegadas, check-in, reservas, pagos y mensajes de huéspedes.",
+  "signIn.about.revenue": "Precios, tarifas, canales e informes de ventas.",
+  "signIn.about.housekeeping": "Estado de las habitaciones, limpieza y mantenimiento.",
+  "signIn.about.kitchen": "Paquetes de comidas, platos, pedidos y notas de dieta."
 }

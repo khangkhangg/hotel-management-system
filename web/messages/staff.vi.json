@@ -5034,5 +5034,11 @@
   "install.kiosk.android.3": "Mở Đa nhiệm, chạm biểu tượng ứng dụng, rồi chọn Ghim ứng dụng này.",
   "error.page.title": "Trang chưa phản hồi",
   "error.page.body": "Vui lòng thử lại sau một phút.",
-  "error.page.home": "Về trang bắt đầu"
+  "error.page.home": "Về trang bắt đầu",
+  "signIn.about.owner": "Xem mọi thứ: tiền, giá, đội ngũ và cài đặt.",
+  "signIn.about.manager": "Điều hành trong ngày: duyệt, báo cáo, lịch làm việc và đội ngũ.",
+  "signIn.about.front_desk": "Khách đến, nhận phòng, đặt phòng, thanh toán và tin nhắn khách.",
+  "signIn.about.revenue": "Giá, gói giá, kênh bán và báo cáo doanh thu.",
+  "signIn.about.housekeeping": "Tình trạng phòng, việc dọn phòng và bảo trì.",
+  "signIn.about.kitchen": "Gói bữa ăn, món ăn, đơn hàng và ghi chú ăn kiêng."
 }

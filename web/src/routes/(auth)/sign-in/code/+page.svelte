@@ -59,7 +59,7 @@
 
 <svelte:head><title>{t('code.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('code.title')} note={t('code.help', { email: maskEmail(email) })} />
+<PageHeader title={t('code.title')} note={t('code.help', { email: `⁨${maskEmail(email)}⁩` })} />
 
 <form class="stack" onsubmit={submit}>
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -70,3 +70,11 @@
 </form>
 
 <Button variant="quiet" block disabled={wait > 0} onclick={resend}>{wait > 0 ? t('code.resendIn', { seconds: wait }) : t('code.resend')}</Button>
+
+<style>
+	/* a code is typed left to right, also on a right-to-left page */
+	form :global(input[inputmode="numeric"]) {
+		direction: ltr;
+		text-align: start;
+	}
+</style>

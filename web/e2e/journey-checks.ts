@@ -61,3 +61,29 @@ export async function roomToClean(mgr: Page, guest: string, roomIndex: number) {
 	expect((await api(mgr, 'POST', `/api/reservations/${id}/check-out`)).status).toBe(204);
 	return room;
 }
+
+/** Words on the screen that are still English: text, labels, placeholders and titles that match an English message the chosen language has translated. */
+export async function englishLeft(page: Page, en: Record<string, string>, words: Record<string, string>): Promise<string[]> {
+	const left = new Set<string>();
+	for (const [k, v] of Object.entries(en)) if (v.length > 3 && words[k] !== undefined && words[k] !== v && !v.includes('{') && k !== 'shell.languageName') left.add(v); // a language is named in itself
+	return page.evaluate((list) => {
+		const set = new Set(list);
+		const seen: string[] = [];
+		const add = (s: string | null | undefined) => { const x = (s ?? '').trim(); if (set.has(x)) seen.push(x); };
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		for (let n; (n = walker.nextNode()); ) if (n.parentElement && n.parentElement.closest('script,style') === null) add(n.nodeValue);
+		for (const e of document.querySelectorAll('[aria-label],[placeholder],[title]')) for (const a of ['aria-label', 'placeholder', 'title']) add(e.getAttribute(a));
+		return [...new Set(seen)];
+	}, [...left]);
+}
+
+/** Text that runs outside the screen on its start or end side, with the element named. Works in both directions. */
+export async function outsideScreen(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const w = document.documentElement.clientWidth;
+		return [...document.querySelectorAll<HTMLElement>('body *')]
+			.filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && (e.getBoundingClientRect().right > w + 1 || e.getBoundingClientRect().left < -1) && !e.closest('[aria-hidden="true"]'))
+			.slice(0, 5)
+			.map((e) => `${e.tagName} ${e.className} ${(e.textContent ?? '').trim().slice(0, 30)}`);
+	});
+}

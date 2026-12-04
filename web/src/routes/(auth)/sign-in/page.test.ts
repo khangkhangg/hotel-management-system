@@ -34,7 +34,7 @@ test('demo roles show as cards with a description and a button', async () => {
 	render(SignIn);
 	await openDemo();
 	expect(await screen.findByRole('heading', { name: 'Try the demo' })).toBeInTheDocument();
-	expect(screen.getByText('Runs arrivals.')).toBeInTheDocument();
+	expect(screen.getByText('Arrivals, check-in, bookings, payments and guest messages.')).toBeInTheDocument();
 	expect(screen.getAllByRole('button', { name: /^Try as / })).toHaveLength(3);
 });
 
@@ -62,4 +62,17 @@ test('a failed demo start says so and stays on the page', async () => {
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Owner' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('The demo did not start. Try again.');
 	expect(goto).not.toHaveBeenCalled();
+});
+
+test('role names and descriptions follow the staff language, not the English the API sends', async () => {
+	const { loadLocale, applyLocale, t } = await import('#lib/i18n.ts');
+	await loadLocale('es');
+	applyLocale('es');
+	api.get.mockResolvedValue(roles);
+	render(SignIn);
+	fireEvent.click(await screen.findByRole('button', { name: t('signIn.demoTitle') }));
+	expect(await screen.findByText('Recepción')).toBeInTheDocument();
+	expect(screen.getByText(/Llegadas, check-in/)).toBeInTheDocument();
+	expect(screen.queryByText('Front desk')).toBeNull();
+	applyLocale('en');
 });

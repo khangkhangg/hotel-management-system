@@ -5034,5 +5034,11 @@
   "install.kiosk.android.3": "打开概览，点按应用图标，然后选择固定此应用。",
   "error.page.title": "页面没有响应",
   "error.page.body": "请一分钟后再试。",
-  "error.page.home": "前往起始页"
+  "error.page.home": "前往起始页",
+  "signIn.about.owner": "查看一切:资金、价格、团队和设置。",
+  "signIn.about.manager": "管理当天运营:审批、报表、排班和团队。",
+  "signIn.about.front_desk": "到店、入住、预订、付款和客人消息。",
+  "signIn.about.revenue": "价格、价格方案、渠道和销售报表。",
+  "signIn.about.housekeeping": "房间状态、清洁任务和维修。",
+  "signIn.about.kitchen": "餐食套餐、菜品、订单和饮食备注。"
 }

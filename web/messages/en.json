@@ -5034,5 +5034,11 @@
 	"install.kiosk.android.3": "Open Overview, tap the app icon, then Pin this app.",
 	"error.page.title": "The page is not answering",
 	"error.page.body": "Please try again in a minute.",
-	"error.page.home": "Go to the start page"
+	"error.page.home": "Go to the start page",
+	"signIn.about.owner": "Sees everything: money, prices, team and settings.",
+	"signIn.about.manager": "Runs the day: approvals, reports, schedule and team.",
+	"signIn.about.front_desk": "Arrivals, check-in, bookings, payments and guest messages.",
+	"signIn.about.revenue": "Prices, rate plans, channels and sales reports.",
+	"signIn.about.housekeeping": "Room status, cleaning tasks and maintenance.",
+	"signIn.about.kitchen": "Meal packages, dishes, orders and diet notes."
 }
