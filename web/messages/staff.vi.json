@@ -4990,5 +4990,10 @@
   "welcome.golive.ready": "Mọi thứ đã điền xong. Khách sạn của bạn có thể nhận đặt phòng.",
   "welcome.golive.missing": "Bạn đã bỏ qua các bước này. Khách chưa thể đặt phòng cho đến khi có phòng, giá và thuế.",
   "welcome.golive.fix": "Đi đến bước này",
-  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở."
+  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở.",
+	"priceGrid.override.reason": "Vì sao giá này nằm ngoài giới hạn?",
+	"error.past_night": "Đêm này đã qua nên không thể đổi giá.",
+	"error.reason_required": "Hãy nêu lý do giá này nằm ngoài giới hạn.",
+	"suggestions.pastLeftOut": "{n} đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại.",
+	"suggestions.pastLeftOutOne": "1 đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại."
 }

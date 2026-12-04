@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/pricing"
 	"hotelpms/api/internal/testkit"
 )
@@ -157,5 +159,71 @@ func TestAPriceTheOwnerSetsByHandIsNotSuggestedAgain(t *testing.T) {
 	h.mgr.Do("PUT", "/api/price-grid", &h.prop, fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":10000}]}`, h.rp)).Want(t, 204)
 	if has() {
 		t.Fatal("a night the owner just priced by hand was suggested again")
+	}
+}
+
+func TestAPastNightCannotBePricedAndNothingIsWritten(t *testing.T) {
+	h := newHotel(t) // the test hotel's today is 23 Nov
+	good := fmt.Sprintf(`{"ratePlanId":%q,"date":"2026-11-25","price":12345}`, h.rp)
+	old := fmt.Sprintf(`{"ratePlanId":%q,"date":"2026-11-22","price":12345}`, h.rp)
+	h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, `{"changes":[`+good+`,`+old+`]}`).Want(t, 409, "past_night")
+	h.mgr.Do("POST", "/api/price-suggestions/apply", &h.w.A1, `{"changes":[`+old+`]}`).Want(t, 409, "past_night")
+	var n int
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select count(*) from rate where price=12345`).Scan(&n)
+	}))
+	if n != 0 {
+		t.Fatalf("a refused save still wrote %d nights", n)
+	}
+	h.mgr.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-22","to":"2026-11-24","price":12345}`, h.rp)).Want(t, 409, "past_night")
+	h.mgr.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-11-23","to":"2026-11-24","price":12345}`, h.rp)).Want(t, 200)
+}
+
+func TestAPriceOutsideTheLimitsNeedsAnOwnerOrManagerAndAReason(t *testing.T) {
+	h := newHotel(t)
+	rev := h.w.Member(h.w.OrgA, &h.w.A1, "revenue")
+	h.mgr.Do("PUT", "/api/price-limits", &h.w.A1, fmt.Sprintf(`{"roomTypeId":%q,"floor":9000,"ceiling":18000}`, h.rt)).Want(t, 204)
+	grid := func(extra string) string {
+		return fmt.Sprintf(`{%s"changes":[{"ratePlanId":%q,"date":"2026-12-01","price":7000},{"ratePlanId":%q,"date":"2026-12-02","price":7000}]}`, extra, h.rp, h.rp)
+	}
+	rates := func(extra string) string {
+		return fmt.Sprintf(`{%s"ratePlanId":%q,"from":"2026-12-01","to":"2026-12-04","price":7000}`, extra, h.rp)
+	}
+	ov := func(reason string) string { return fmt.Sprintf(`"override":{"reason":%q},`, reason) }
+	for _, c := range []struct{ route, method string }{{"/api/price-grid", "PUT"}, {"/api/rates", "PUT"}} {
+		body := func(extra string) string {
+			if c.route == "/api/rates" {
+				return rates(extra)
+			}
+			return grid(extra)
+		}
+		why, ok := "Flood on "+c.route, 204
+		if c.route == "/api/rates" {
+			ok = 200
+		}
+		h.mgr.Do(c.method, c.route, &h.w.A1, body("")).Want(t, 400, "Floor is 9,000, you entered 7,000.")
+		rev.Do(c.method, c.route, &h.w.A1, body(ov("event"))).Want(t, 403, "forbidden")
+		h.mgr.Do(c.method, c.route, &h.w.A1, body(ov("  "))).Want(t, 400, "reason_required")
+		h.mgr.Do(c.method, c.route, &h.w.A1, body(ov(strings.Repeat("x", 301)))).Want(t, 400, "reason_required")
+		h.mgr.Do(c.method, c.route, &h.w.A1, body(ov(why))).Want(t, ok)
+		var reason string
+		var audits int
+		testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			if err := tx.QueryRow(testkit.Ctx, `select limit_override_reason from rate where rate_plan_id=$1 and date='2026-12-02'`, h.rp).Scan(&reason); err != nil {
+				return err
+			}
+			return tx.QueryRow(testkit.Ctx, `select count(*) from audit_log where after::text like '%'||$1||'%'`, why).Scan(&audits)
+		}))
+		if reason != why || audits != 1 {
+			t.Fatalf("%s: reason %q, audit rows %d", c.route, reason, audits)
+		}
+		// a later save inside the limits clears the reason
+		h.mgr.Do("PUT", "/api/rates", &h.w.A1, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-01","to":"2026-12-04","price":10000}`, h.rp)).Want(t, 200)
+		testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+			return tx.QueryRow(testkit.Ctx, `select count(*) from rate where rate_plan_id=$1 and limit_override_reason is not null`, h.rp).Scan(&audits)
+		}))
+		if audits != 0 {
+			t.Fatalf("%s: %d nights keep a reason after a save inside the limits", c.route, audits)
+		}
 	}
 }

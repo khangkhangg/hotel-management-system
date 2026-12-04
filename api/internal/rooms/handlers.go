@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -53,6 +55,23 @@ func notFound(w http.ResponseWriter) {
 }
 
 var errNotFound = errors.New("rooms: not found")
+var errPastNight = errors.New("rooms: past night")
+
+// limitError is a price turned down for the room type's floor or ceiling, or for a missing or unallowed override.
+type limitError struct {
+	status    int
+	code, msg string
+}
+
+func (e *limitError) Error() string { return e.msg }
+
+func thousands(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
 
 // scope returns the actor and the property the request is about, or answers 400 when no property was named.
 func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
@@ -66,7 +85,12 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 
 func finish(w http.ResponseWriter, err error, ok func()) {
 	var pg *pgconn.PgError
+	var le *limitError
 	switch {
+	case errors.Is(err, errPastNight):
+		httpx.Error(w, http.StatusConflict, "past_night", "That night has already passed, so its price cannot change.")
+	case errors.As(err, &le):
+		httpx.Error(w, le.status, le.code, le.msg)
 	case errors.Is(err, errNotFound), errors.Is(err, pgx.ErrNoRows):
 		notFound(w)
 	case errors.As(err, &pg) && pg.Code == "23505" && strings.Contains(pg.ConstraintName, "number"):
@@ -410,6 +434,9 @@ func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 const day = "2006-01-02"
 
 type rateIn struct {
+	Override *struct {
+		Reason string `json:"reason"`
+	} `json:"override"`
 	RatePlanID        uuid.UUID `json:"ratePlanId"`
 	From              string    `json:"from"`
 	To                string    `json:"to"`
@@ -447,6 +474,38 @@ func (h *handler) putRates(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `select room_type_id from rate_plan where id = $1 and property_id = $2`, in.RatePlanID, a.PropertyID).Scan(&roomTypeID); err != nil {
 			return errNotFound
 		}
+		var why *string
+		var today time.Time
+		var floor, ceiling *int64
+		if err := tx.QueryRow(ctx, `select ($1::timestamptz at time zone time_zone)::date, (select floor_price from price_limit where room_type_id = $2), (select ceiling_price from price_limit where room_type_id = $2) from property where id = $3`, h.Clock(), roomTypeID, a.PropertyID).Scan(&today, &floor, &ceiling); err != nil {
+			return err
+		}
+		if from.Before(today) {
+			return errPastNight
+		}
+		var edge string
+		var at int64
+		switch {
+		case floor != nil && in.Price < *floor:
+			edge, at = "Floor", *floor
+		case ceiling != nil && in.Price > *ceiling:
+			edge, at = "Ceiling", *ceiling
+		}
+		if edge != "" {
+			reason := ""
+			if in.Override != nil {
+				reason = strings.TrimSpace(in.Override.Reason)
+			}
+			switch {
+			case in.Override == nil:
+				return &limitError{http.StatusBadRequest, "outside_limits", edge + " is " + thousands(at) + ", you entered " + thousands(in.Price) + "."}
+			case !access.Can(a.Role, access.RatesApprove):
+				return &limitError{http.StatusForbidden, "forbidden", "Only an owner or manager can save a price outside the limits."}
+			case utf8.RuneCountInString(reason) == 0 || utf8.RuneCountInString(reason) > 300:
+				return &limitError{http.StatusBadRequest, "reason_required", "Say why this price is outside the limits."}
+			}
+			why = &reason
+		}
 		var usual *float64
 		if err := tx.QueryRow(ctx,
 			`select avg(r.price)::float8 from rate r join rate_plan p on p.id = r.rate_plan_id where p.room_type_id = $1`, roomTypeID).Scan(&usual); err != nil {
@@ -454,19 +513,26 @@ func (h *handler) putRates(w http.ResponseWriter, r *http.Request) {
 		}
 		flag := usual != nil && (float64(in.Price) < *usual/2 || float64(in.Price) > *usual*3)
 		if _, err := tx.Exec(ctx,
-			`insert into rate (rate_plan_id, date, organization_id, price, min_nights, closed, closed_to_arrival, closed_to_departure, suspicious)
-			 select $1, d::date, $2, $3, $4, $5, $6, $7, $8 from generate_series($9::date, $10::date - 1, interval '1 day') d
+			`insert into rate (rate_plan_id, date, organization_id, price, min_nights, closed, closed_to_arrival, closed_to_departure, suspicious, limit_override_reason)
+			 select $1, d::date, $2, $3, $4, $5, $6, $7, $8, $11 from generate_series($9::date, $10::date - 1, interval '1 day') d
 			 on conflict (rate_plan_id, date) do update set price = excluded.price, min_nights = excluded.min_nights, closed = excluded.closed,
-			   closed_to_arrival = excluded.closed_to_arrival, closed_to_departure = excluded.closed_to_departure, suspicious = excluded.suspicious`,
-			in.RatePlanID, a.OrgID, in.Price, in.MinNights, in.Closed, in.ClosedToArrival, in.ClosedToDeparture, flag, from, to); err != nil {
+			   closed_to_arrival = excluded.closed_to_arrival, closed_to_departure = excluded.closed_to_departure, suspicious = excluded.suspicious, limit_override_reason = excluded.limit_override_reason`,
+			in.RatePlanID, a.OrgID, in.Price, in.MinNights, in.Closed, in.ClosedToArrival, in.ClosedToDeparture, flag, from, to, why); err != nil {
 			return err
+		}
+		if why != nil { // a night priced by hand is a decision: it is not suggested again
+			if _, err := tx.Exec(ctx, `insert into price_review (organization_id, rate_plan_id, date, reviewed_at)
+				select $2, $1, d::date, $3 from generate_series($4::date, $5::date - 1, interval '1 day') d
+				on conflict (rate_plan_id, date) do update set reviewed_at = excluded.reviewed_at`, in.RatePlanID, a.OrgID, h.Clock(), from, to); err != nil {
+				return err
+			}
 		}
 		if flag {
 			for d := from; d.Before(to); d = d.AddDate(0, 0, 1) {
 				suspicious = append(suspicious, d.Format(day))
 			}
 		}
-		return audit.Record(ctx, tx, audit.Entry{Action: "rates.changed", TargetType: "rate_plan", TargetID: in.RatePlanID, After: in})
+		return audit.Record(ctx, tx, audit.Entry{Action: "rates.changed", TargetType: "rate_plan", TargetID: in.RatePlanID, After: ratesAfter(in, why)})
 	})
 	finish(w, err, func() { httpx.JSON(w, http.StatusOK, map[string]any{"suspicious": suspicious}) })
 }
@@ -512,4 +578,11 @@ func (h *handler) getRates(w http.ResponseWriter, r *http.Request) {
 		return rows.Err()
 	})
 	finish(w, err, func() { httpx.JSON(w, http.StatusOK, out) })
+}
+
+func ratesAfter(in rateIn, why *string) any {
+	if why == nil {
+		return in
+	}
+	return map[string]any{"rates": in, "limit": "overridden", "reason": *why}
 }

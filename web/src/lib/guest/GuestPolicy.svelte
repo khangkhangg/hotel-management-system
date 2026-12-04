@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api.ts';
-	import { cancellationTerms, type Terms } from '#lib/guest/cancellation.ts';
+	import { cancellationTerms, planLabel, type Terms } from '#lib/guest/cancellation.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 	import { direction, pickLocale, translate } from '#lib/guest/locale.ts';
@@ -69,7 +69,7 @@
 			<h2>{t('guest.terms.cancelTitle')}</h2>
 			<ul>
 				{#each info.ratePlans as p (p.id)}
-					<li><strong><bdi>{info.roomTypes.find((x) => x.id === p.roomTypeId)?.name} {p.name}</bdi></strong>: {t(cancellationTerms(p).key, cancellationTerms(p).params)}</li>
+					<li><strong><bdi>{planLabel(info.roomTypes.find((x) => x.id === p.roomTypeId)?.name, p.name)}</bdi></strong>: {t(cancellationTerms(p).key, cancellationTerms(p).params)}</li>
 				{/each}
 			</ul>
 			<h2>{t('guest.terms.payTitle')}</h2>

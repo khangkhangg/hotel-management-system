@@ -211,6 +211,13 @@ func decode(s suggest.Suggestion) (c change, ok bool) {
 }
 
 func set(ctx context.Context, tx pgx.Tx, c change, now time.Time, from, to int64) error {
+	today := time.Time{}
+	if err := tx.QueryRow(ctx, `select ($1::timestamptz at time zone time_zone)::date from rate_plan rp join property p on p.id = rp.property_id where rp.id = $2`, now, c.RatePlanID).Scan(&today); err != nil {
+		return err
+	}
+	if d, err := time.Parse("2006-01-02", c.Date); err == nil && d.Before(today) {
+		return suggest.ErrPast
+	}
 	var cur int64
 	var floor, ceiling *int64
 	err := tx.QueryRow(ctx, `select r.price, l.floor_price, l.ceiling_price from rate r join rate_plan rp on rp.id = r.rate_plan_id

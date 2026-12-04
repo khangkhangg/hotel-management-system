@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hotelpms/api/internal/audit"
+	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 )
@@ -130,7 +131,8 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Changes []struct {
+		Override *override `json:"override"`
+		Changes  []struct {
 			RatePlanID uuid.UUID `json:"ratePlanId"`
 			Date       string    `json:"date"`
 			Price      int64     `json:"price"`
@@ -155,6 +157,21 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), `select pg_advisory_xact_lock(hashtextextended($1, 7303))`, a.PropertyID.String()); err != nil {
 			return err
 		}
+		today, _, err := booking.HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock())
+		if err != nil {
+			return err
+		}
+		var past []string
+		for _, c := range in.Changes {
+			if d, e := time.Parse("2006-01-02", c.Date); e == nil && d.Before(today) {
+				past = append(past, c.Date)
+			}
+		}
+		if len(past) > 0 {
+			return &refusal{http.StatusConflict, "past_night", pastMessage, map[string]any{"dates": past}}
+		}
+		var why *string
+		var lim int64
 		for _, c := range in.Changes {
 			if _, e := time.Parse("2006-01-02", c.Date); e != nil || c.Price < 1 || c.Price > 1e11 || c.MinStay != nil && (*c.MinStay < 1 || *c.MinStay > 30) {
 				return errBad
@@ -163,16 +180,22 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 			if err := tx.QueryRow(r.Context(), `select room_type_id from rate_plan where id = $1 and property_id = $2`, c.RatePlanID, a.PropertyID).Scan(&rt); err != nil {
 				return err
 			}
-			if l, ok := limits[rt]; ok && ((l.floor != nil && c.Price < *l.floor) || (l.ceiling != nil && c.Price > *l.ceiling)) {
-				return errOutside
+			l := limits[rt]
+			reason, err := limitDecision(c.Price, l, in.Override, a.Role)
+			if err != nil {
+				return err
 			}
+			if reason != nil {
+				why, lim = reason, c.Price
+			}
+
 			if c.Expected != nil {
 				if err := unchanged(r.Context(), tx, a.PropertyID, c.RatePlanID, c.Date, *c.Expected); err != nil {
 					return err
 				}
 			}
-			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price, closed, min_nights) values ($1, $2, $3, $4, coalesce($5, false), coalesce($6, 1))
-				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed), min_nights = coalesce($6, rate.min_nights)`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed, c.MinStay); err != nil {
+			if _, err := tx.Exec(r.Context(), `insert into rate (rate_plan_id, date, organization_id, price, closed, min_nights, limit_override_reason) values ($1, $2, $3, $4, coalesce($5, false), coalesce($6, 1), $7)
+				on conflict (rate_plan_id, date) do update set price = excluded.price, closed = coalesce($5, rate.closed), min_nights = coalesce($6, rate.min_nights), limit_override_reason = excluded.limit_override_reason`, c.RatePlanID, c.Date, a.OrgID, c.Price, c.Closed, c.MinStay, reason); err != nil {
 				return err
 			}
 			// A price typed by hand is a decision: the night is not suggested again.
@@ -185,7 +208,7 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		return audit.Record(r.Context(), tx, audit.Entry{Action: "price_grid.changed", TargetType: "property", TargetID: a.PropertyID, After: in.Changes})
+		return audit.Record(r.Context(), tx, audit.Entry{Action: "price_grid.changed", TargetType: "property", TargetID: a.PropertyID, After: auditAfter(in.Changes, why, lim)})
 	})
 	if err != nil {
 		fail(w, err)

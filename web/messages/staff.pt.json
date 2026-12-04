@@ -4990,5 +4990,10 @@
   "welcome.golive.ready": "Tudo foi preenchido. Seu hotel já pode receber reservas.",
   "welcome.golive.missing": "Você pulou estas etapas. Os hóspedes não podem reservar até que os quartos, um preço e o imposto estejam definidos.",
   "welcome.golive.fix": "Ir para esta etapa",
-  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto."
+  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto.",
+	"priceGrid.override.reason": "Por que este preço está fora dos limites?",
+	"error.past_night": "Essa noite já passou, então o preço não pode mudar.",
+	"error.reason_required": "Diga por que este preço está fora dos limites.",
+	"suggestions.pastLeftOut": "{n} noites já passaram e ficaram de fora. Aprove o resto de novo.",
+	"suggestions.pastLeftOutOne": "1 noite já passou e ficou de fora. Aprove o resto de novo."
 }

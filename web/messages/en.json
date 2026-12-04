@@ -4990,5 +4990,10 @@
 	"panel.from.phone": "Phone",
 	"panel.from.walk_in": "Walk-in",
 	"today.hk.none": "No rooms assigned to you.",
-	"today.hk.openRooms": "Open rooms"
+	"today.hk.openRooms": "Open rooms",
+	"priceGrid.override.reason": "Why is this price outside the limits?",
+	"error.past_night": "That night has already passed, so its price cannot change.",
+	"error.reason_required": "Say why this price is outside the limits.",
+	"suggestions.pastLeftOut": "{n} nights have passed and were left out. Approve the rest again.",
+	"suggestions.pastLeftOutOne": "1 night has passed and was left out. Approve the rest again."
 }
