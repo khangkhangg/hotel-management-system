@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -48,7 +49,10 @@ func (h *handler) signUp(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "bad_email", "Enter an email address.")
 		return
 	}
-	if hotel == "" || len(hotel) > 100 || slug == "" {
+	if slug == "" {
+		slug = "hotel" // a name in Thai, Chinese or Arabic has no letter a web address can hold
+	}
+	if hotel == "" || len(hotel) > 100 || !strings.ContainsFunc(hotel, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
 		httpx.Error(w, http.StatusBadRequest, "bad_hotel", "Enter the hotel name, with letters or digits.")
 		return
 	}
@@ -63,32 +67,42 @@ func (h *handler) signUp(w http.ResponseWriter, r *http.Request) {
 
 	now := h.Clock()
 	// The mail goes out before the commit, so a failed send leaves nothing behind and the same address can try again.
-	err := db.WithoutOrg(r.Context(), h.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into setup_owner (email, created_at) values ($1, $2)`, email, now); err != nil {
-			return err
-		}
-		org, err := tenant.CreateOrganization(r.Context(), tx, hotel)
-		if err != nil {
-			return err
-		}
-		propertyID, err := tenant.CreateProperty(r.Context(), tx, org, tenant.PropertyInput{Name: hotel, Slug: slug, TimeZone: in.TimeZone, Currency: in.Currency, DefaultLocale: "en"})
-		if err != nil {
-			return err
-		}
-		if err := onboarding.Start(r.Context(), tx, org, propertyID, now); err != nil {
-			return err
-		}
-		token, err := staff.NewOwnerInvite(r.Context(), tx, org, email, now)
-		if err != nil {
-			return err
-		}
-		text := fmt.Sprintf("Open this link to choose a password and start setting up %s. It works once, for 7 days.\n\n%s/invite/%s\n\nIf you did not ask for this, ignore this email.\n", hotel, strings.TrimRight(h.BaseURL, "/"), token)
-		if err := h.Mail.Send(r.Context(), mailer.Message{To: email, Subject: "Finish setting up " + hotel, Text: text}); err != nil {
-			return fmt.Errorf("%w: %v", errEmail, err)
-		}
-		return nil
-	})
+	var err error
 	var pg *pgconn.PgError
+	for try := 1; try <= 20; try++ { // another hotel may already hold the address: sunrise-hotel, then sunrise-hotel-2
+		candidate := slug
+		if try > 1 {
+			candidate = fmt.Sprintf("%s-%d", slug, try)
+		}
+		err = db.WithoutOrg(r.Context(), h.Pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(r.Context(), `insert into setup_owner (email, created_at) values ($1, $2)`, email, now); err != nil {
+				return err
+			}
+			org, err := tenant.CreateOrganization(r.Context(), tx, hotel)
+			if err != nil {
+				return err
+			}
+			propertyID, err := tenant.CreateProperty(r.Context(), tx, org, tenant.PropertyInput{Name: hotel, Slug: candidate, TimeZone: in.TimeZone, Currency: in.Currency, DefaultLocale: "en"})
+			if err != nil {
+				return err
+			}
+			if err := onboarding.Start(r.Context(), tx, org, propertyID, now); err != nil {
+				return err
+			}
+			token, err := staff.NewOwnerInvite(r.Context(), tx, org, email, now)
+			if err != nil {
+				return err
+			}
+			text := fmt.Sprintf("Open this link to choose a password and start setting up %s. It works once, for 7 days.\n\n%s/invite/%s\n\nIf you did not ask for this, ignore this email.\n", hotel, strings.TrimRight(h.BaseURL, "/"), token)
+			if err := h.Mail.Send(r.Context(), mailer.Message{To: email, Subject: "Finish setting up " + hotel, Text: text}); err != nil {
+				return fmt.Errorf("%w: %v", errEmail, err)
+			}
+			return nil
+		})
+		if !errors.As(err, &pg) || pg.ConstraintName != "property_slug_key" {
+			break
+		}
+	}
 	switch {
 	case err == nil, errors.As(err, &pg) && pg.Code == "23505": // the address already started a hotel: say the same thing
 		w.WriteHeader(http.StatusNoContent)
