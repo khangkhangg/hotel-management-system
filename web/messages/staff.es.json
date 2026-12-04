@@ -4990,5 +4990,13 @@
   "welcome.golive.ready": "Todo está completo. Su hotel puede recibir reservas.",
   "welcome.golive.missing": "Omitió estos pasos. Los huéspedes no podrán reservar hasta que se definan las habitaciones, un precio y el impuesto.",
   "welcome.golive.fix": "Ir a este paso",
-  "welcome.golive.later": "La lista de tareas en Configuración sigue todo lo que quede pendiente."
+  "welcome.golive.later": "La lista de tareas en Configuración sigue todo lo que quede pendiente.",
+  "channels.import.target": "Vincular a",
+  "channels.import.any": "Cualquier habitación de {type}",
+  "channels.import.roomOf": "Habitación {number}, {type}",
+  "channels.import.loading": "Cargando calendarios",
+  "channels.import.emptyTitle": "Aún no hay calendarios",
+  "channels.import.emptyText": "Añada abajo el enlace de calendario de un sitio de reservas, para todo el tipo de habitación o para una sola.",
+  "channels.import.noAccessTitle": "No puede abrir la importación de calendarios",
+  "channels.import.noAccess": "Su rol no incluye la importación de calendarios. Pida al gerente que cambie su rol."
 }

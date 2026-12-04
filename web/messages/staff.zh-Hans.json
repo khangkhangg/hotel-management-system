@@ -4990,5 +4990,13 @@
   "welcome.golive.ready": "全部已填写。您的酒店可以接受预订了。",
   "welcome.golive.missing": "您跳过了这些步骤。在设置好房间、价格和税费之前，客人无法预订。",
   "welcome.golive.fix": "前往此步骤",
-  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。"
+  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。",
+  "channels.import.target": "关联到",
+  "channels.import.any": "{type}的任意房间",
+  "channels.import.roomOf": "房间 {number}，{type}",
+  "channels.import.loading": "正在加载日历",
+  "channels.import.emptyTitle": "还没有日历",
+  "channels.import.emptyText": "在下方添加订房网站的日历链接，可对整个房型或单个房间。",
+  "channels.import.noAccessTitle": "你无法打开日历导入",
+  "channels.import.noAccess": "你的角色不含日历导入。请让酒店经理更改你的角色。"
 }
