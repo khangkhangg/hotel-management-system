@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
+	"time"
 
 	"hotelpms/api/internal/testkit"
 )
@@ -60,4 +61,25 @@ func TestACancelledStayCannotTakeAMealOrAnExtra(t *testing.T) {
 	h.w.Anon("POST", "/api/manage/"+h.token+"/cancel", "").Want(t, 200)
 	h.order(t, h.token, "2026-12-05", 1, "after-cancel", 409)
 	h.w.Anon("POST", "/api/manage/"+h.token+"/extras", `{"quantity":1}`).Want(t, 409)
+}
+
+func TestOddLongStaysAreRefusedOrPricedNeverACrash(t *testing.T) {
+	h, plan := longHotel(t, 3, true)
+	for name, c := range map[string][2]string{
+		"27 nights":          {"2026-12-10", "2027-01-06"},
+		"365 nights":         {"2026-12-10", "2027-12-10"},
+		"366 nights":         {"2026-12-10", "2027-12-11"},
+		"starts in the past": {"2026-01-01", "2026-03-01"},
+		"ends in 2040":       {"2026-12-10", "2040-12-10"},
+		"starts tomorrow":    {"2026-11-24", "2027-02-24"},
+		"reversed":           {"2027-03-10", "2026-12-10"},
+	} {
+		for _, kind := range []string{"quote", "bookings"} {
+			r := h.w.Anon("POST", "/api/public/a1/"+kind, h.long(plan, "bank_transfer", c[0], c[1]))
+			if r.Status >= 500 {
+				t.Errorf("%s %s gave %d %s", name, kind, r.Status, r.Body)
+			}
+			h.w.Advance(time.Hour) // the booking limit is per hour and address
+		}
+	}
 }

@@ -94,6 +94,11 @@ func TestOddRequestsOnTheManagePageNeverCrash(t *testing.T) {
 		"meal bad date":        {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"05/12","quantity":1,"dishIds":[],"key":"k"}`},
 		"meal huge qty":        {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"2026-12-05","quantity":99999999999999,"dishIds":[],"key":"k"}`},
 		"meal long key":        {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"2026-12-05","quantity":1,"dishIds":[],"key":"` + strings.Repeat("k", 500) + `"}`},
+		"meal year zero":       {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"0000-01-01","quantity":1,"dishIds":[],"key":"y0"}`},
+		"change dates year 0":  {"POST", m + tok + "/change-request", `{"from":"0000-01-01","to":"0000-01-03","note":"x"}`},
+		"notice year zero":     {"POST", m + tok + "/notice", `{"moveOut":"0000-01-01","preview":false}`},
+		"request year zero":    {"POST", m + tok + "/requests", `{"service":"spa","date":"0000-01-01","time":"10:00","people":1}`},
+		"registration year 0":  {"PUT", m + tok + "/registration", `{"people":[{"fullName":"A","dateOfBirth":"0000-01-01","sex":"male","nationality":"DE","documentType":"passport","documentNumber":"X1"}]}`},
 		"meal past date":       {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"2020-12-05","quantity":1,"dishIds":[],"key":"p"}`},
 		"meal after the stay":  {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"2027-12-05","quantity":1,"dishIds":[],"key":"q"}`},
 		"meal many dishes":     {"POST", m + tok + "/meals", `{"packageId":"` + h.set + `","date":"2026-12-05","quantity":1,"dishIds":["` + strings.Repeat(`00000000-0000-0000-0000-000000000000","`, 500) + `00000000-0000-0000-0000-000000000000"],"key":"r"}`},
@@ -175,6 +180,68 @@ func TestOddRequestsOnTheKioskNeverCrash(t *testing.T) {
 	for name, body := range map[string]string{"empty": "", "junk": "{{", "null": "null", "number code": `{"code":5}`, "long": `{"code":"` + strings.Repeat("A", 9000) + `","lastName":"` + strings.Repeat("é", 9000) + `"}`, "nul": `{"code":"A\u0000","lastName":"\u0000"}`} {
 		if r := h.call(t, "POST", "/find", body, dev, ""); r.Status >= 500 {
 			t.Errorf("kiosk find %s gave %d %s", name, r.Status, r.Body)
+		}
+	}
+}
+
+// The hotel prices its nights up to 1 Jan 2027, so a stay that runs past the last priced night has no price for one night.
+func TestAStayThatRunsPastTheLastPricedNightIsRefusedNotACrash(t *testing.T) {
+	h := newHotel(t, 1)
+	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", "2026-12-30", "2027-01-03")).Want(t, 409, `"stay_rule"`)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-30", "2027-01-03")).Want(t, 409, `"stay_rule"`)
+	if got := h.row(t, `select count(*)::text from reservation`); got != "0" {
+		t.Fatalf("a refused stay left %s bookings", got)
+	}
+}
+
+func TestTwoRoomsOfATypeWithOneFreeIsASoldOutAnswer(t *testing.T) {
+	h := newHotel(t, 1)
+	room := fmt.Sprintf(`{"roomTypeId":%q,"ratePlanId":%q,"from":"2026-12-10","to":"2026-12-12","adults":2,"children":0}`, h.rt, h.rp)
+	body := `{"guest":{"name":"Mai Pham","email":"mai@hotel.com","phone":"+84 90 111 2222","locale":"en"},"paymentKind":"hotel","rooms":[` + room + `,` + room + `]}`
+	h.w.Anon("POST", "/api/public/a1/bookings", body).Want(t, 409, `"sold_out"`)
+}
+
+func TestOddAnswersOnTheKioskNeverCrash(t *testing.T) {
+	h := newHotel(t, 1)
+	dev := h.readyTablet(t)
+	ses := h.guest(t, dev, h.today(t))
+	ok := reg("")
+	odd := map[string]string{
+		"nul in the name":     strings.Replace(ok, "Anna Meyer", `Anna\u0000Meyer`, 1),
+		"huge name":           strings.Replace(ok, "Anna Meyer", strings.Repeat("Ä", 9000), 1),
+		"born in the future":  strings.Replace(ok, "1990-04-02", "2090-04-02", 1),
+		"born year zero":      strings.Replace(ok, "1990-04-02", "0000-01-01", 1),
+		"date as text":        strings.Replace(ok, "1990-04-02", "tomorrow", 1),
+		"unknown nationality": strings.Replace(ok, `"DE"`, `"ZZ"`, 1),
+		"nationality number":  strings.Replace(ok, `"DE"`, `7`, 1),
+		"passport expired":    strings.Replace(ok, "2031-01-01", "2001-01-01", 1),
+		"no fields":           `{}`,
+		"people is a list":    `[]`,
+		"huge document":       strings.Replace(ok, "C01X00T47", strings.Repeat("9", 4000), 1),
+	}
+	for name, body := range odd {
+		if r := h.call(t, "PUT", "/people", body, dev, ses); r.Status >= 500 {
+			t.Errorf("%s gave %d %s", name, r.Status, r.Body)
+		}
+	}
+	for name, body := range map[string]string{
+		"signature not an image": `{"signature":"data:image/png;base64,@@@@","locale":"en"}`,
+		"signature wrong type":   `{"signature":"data:text/html;base64,PGI+","locale":"en"}`,
+		"signature plain text":   `{"signature":"hello","locale":"en"}`,
+		"locale junk":            `{"signature":"` + png(100) + `","locale":"../../etc"}`,
+		"empty":                  ``,
+	} {
+		if r := h.call(t, "POST", "/sign", body, dev, ses); r.Status >= 500 {
+			t.Errorf("sign %s gave %d %s", name, r.Status, r.Body)
+		}
+	}
+	for _, p := range []string{"/finish", "/help", "/end", "/visit"} {
+		m := "POST"
+		if p == "/visit" {
+			m = "GET"
+		}
+		if r := h.call(t, m, p, "{}", dev, ses); r.Status >= 500 {
+			t.Errorf("%s gave %d %s", p, r.Status, r.Body)
 		}
 	}
 }

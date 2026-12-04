@@ -62,8 +62,8 @@ type registration struct {
 func (in registration) valid() bool {
 	short := func(s string, n int) bool { return utf8.RuneCountInString(s) <= n }
 	date := func(s string, required bool) bool {
-		_, err := time.Parse(day, s)
-		return err == nil || (s == "" && !required)
+		d, err := time.Parse(day, s)
+		return (err == nil && d.Year() > 0) || (s == "" && !required) // PostgreSQL has no year 0
 	}
 	_, clock := time.Parse("15:04", in.ArrivalTime)
 	return strings.TrimSpace(in.FullName) != "" && strings.TrimSpace(in.Nationality) != "" && strings.TrimSpace(in.DocumentNumber) != "" &&
