@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -377,7 +378,11 @@ func (h *handler) createTicket(w http.ResponseWriter, r *http.Request) {
 		}
 		from, to = &f, &t
 	}
-	if in.Description == "" || len(in.Description) > 1000 || rerr != nil {
+	if utf8.RuneCountInString(in.Description) > 1000 {
+		bad(w, "Keep the description under 1000 letters.")
+		return
+	}
+	if in.Description == "" || rerr != nil {
 		bad(w, "Describe the problem and choose a room.")
 		return
 	}

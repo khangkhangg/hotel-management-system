@@ -14,6 +14,7 @@ import (
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/guestbooking"
+	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/meals"
 	"hotelpms/api/internal/testkit"
 )
@@ -26,7 +27,7 @@ type mealHotel struct {
 
 func newMealHotel(t *testing.T, more ...string) *mealHotel {
 	t.Helper()
-	h := &mealHotel{orderHotel: newOrderHotel(t, guestbooking.Mount(nil, uuid.Nil))}
+	h := &mealHotel{orderHotel: newOrderHotel(t, guestbooking.Mount(nil, uuid.Nil), longstay.Mount)}
 	h.kind = h.one(t, `select id::text from room_type`)
 	h.flexible = h.one(t, `select id::text from rate_plan`)
 	for n := range 11 {

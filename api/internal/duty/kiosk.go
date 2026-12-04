@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -421,7 +422,7 @@ func (h *handler) leaveAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	day, err := time.Parse("2006-01-02", in.Day)
-	if err != nil || len(in.Reason) > 300 {
+	if err != nil || utf8.RuneCountInString(in.Reason) > 300 {
 		bad(w, "Choose a day and keep the reason short.")
 		return
 	}

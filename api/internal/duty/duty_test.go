@@ -301,3 +301,10 @@ func TestSignedOutAndEveryRoleMayClock(t *testing.T) {
 		p.Do("GET", "/api/duty/me", &w.A1, "").Want(t, 200, `"timeZone":"UTC"`, `"today":"2026-11-23"`)
 	}
 }
+
+func TestStaffAsksForLeaveWithAVietnameseReasonOf270Letters(t *testing.T) {
+	w := world(t)
+	h := member(w, "housekeeping")
+	reason := strings.Repeat("Em xin nghỉ vì việc gia đình. ", 9) // 270 letters, 333 bytes
+	h.Do("POST", "/api/duty/leave", &w.A1, fmt.Sprintf(`{"day":"2026-11-28","reason":%q}`, reason)).Want(t, 201)
+}
