@@ -16,8 +16,8 @@ import (
 	"hotelpms/api/internal/testkit"
 )
 
-// longStayHotel is booked from Nov 23 for 90 nights and the guest is in the house on Dec 5.
-func longStayHotel(t *testing.T) *orderHotel {
+// ninetyNightOrderHotel is booked from Nov 23 for 90 nights and the guest is in the house on Dec 5.
+func ninetyNightOrderHotel(t *testing.T) *orderHotel {
 	t.Helper()
 	w := testkit.New(t, meals.Mount, rooms.Mount, booking.Mount, folio.MountWith(nil), invoices.MountWith(invoices.Manual{}))
 	h := &orderHotel{w: w, owner: w.Member(w.OrgA, nil, "owner"), desk: w.Member(w.OrgA, &w.A1, "front_desk")}
@@ -36,7 +36,7 @@ func longStayHotel(t *testing.T) *orderHotel {
 
 // TestFrontDeskOddMealOrdersOnA90NightStayNeverCrash sends the orders a desk really tries on a 90-night stay and fails on any 5xx.
 func TestFrontDeskOddMealOrdersOnA90NightStayNeverCrash(t *testing.T) {
-	h := longStayHotel(t)
+	h := ninetyNightOrderHotel(t)
 	h.desk.Do("POST", "/api/reservations/"+h.stay+"/check-in", &h.w.A1, "")
 	h.w.Advance(12 * 24 * time.Hour) // Dec 5, 12:00
 	lunch := h.add(t, onePart("Lunch set", h.eggs, ""))
@@ -81,7 +81,7 @@ func TestFrontDeskOddMealOrdersOnA90NightStayNeverCrash(t *testing.T) {
 
 // TestOwnerAddsMealsToAnInHouseStayThenEveryReadAndACancelStillAnswers is the owner's click: add meals to a long stay, then every read the panel makes.
 func TestOwnerAddsMealsToAnInHouseStayThenEveryReadAndACancelStillAnswers(t *testing.T) {
-	h := longStayHotel(t)
+	h := ninetyNightOrderHotel(t)
 	h.desk.Do("POST", "/api/reservations/"+h.stay+"/check-in", &h.w.A1, "")
 	h.w.Advance(12 * 24 * time.Hour)
 	reads := []string{"", "/charge", "/../diet", "/../folio"}
@@ -110,7 +110,7 @@ func TestOwnerAddsMealsToAnInHouseStayThenEveryReadAndACancelStillAnswers(t *tes
 
 // TestEveryShapeOfPackageCanBeOrderedOnALongStay orders every shape of package a hotel sells on a 90-night stay.
 func TestEveryShapeOfPackageCanBeOrderedOnALongStay(t *testing.T) {
-	h := longStayHotel(t)
+	h := ninetyNightOrderHotel(t)
 	h.desk.Do("POST", "/api/reservations/"+h.stay+"/check-in", &h.w.A1, "")
 	h.w.Advance(12 * 24 * time.Hour)
 	sea := dishAt(t, h.owner, h.w.A1, "Grilled sea bass", 446)
@@ -155,7 +155,7 @@ func TestEveryShapeOfPackageCanBeOrderedOnALongStay(t *testing.T) {
 
 // TestMealScreensAnswerAfterEachStepOfALongStayFromOrderToCheckOut orders on a long stay, then cancels, pays, moves on and checks out, reading each meal screen after every step.
 func TestMealScreensAnswerAfterEachStepOfALongStayFromOrderToCheckOut(t *testing.T) {
-	h := longStayHotel(t)
+	h := ninetyNightOrderHotel(t)
 	reads := []string{"/api/meals/orders", "/api/meals/orders?from=2026-12-01&to=2026-12-31", "/api/meals/orders?from=2026-12-01&to=2027-02-21",
 		"/api/meals/orders?from=bad", "/api/meals/kitchen", "/api/meals/kitchen?from=2026-12-05&to=2026-12-06", "/api/meals/kitchen?date=2026-12-05&slot=dinner",
 		"/api/meals/today", "/api/meals/approvals", "/api/meals/reports", "/api/meals/food-report", "/api/meals/history", "/api/meals/buy", "/api/meals/budget",
@@ -225,7 +225,7 @@ func TestIncludedBreakfastPicksAllAlongA90NightStayNeverCrash(t *testing.T) {
 
 // TestMealsOnStaysBoughtThroughASalesChannelWithCommissionNeverCrash orders meals on stays bought through a channel with a commission and its own package price.
 func TestMealsOnStaysBoughtThroughASalesChannelWithCommissionNeverCrash(t *testing.T) {
-	h := longStayHotel(t)
+	h := ninetyNightOrderHotel(t)
 	for _, c := range []struct {
 		source, kind string
 		bp           int
