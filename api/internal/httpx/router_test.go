@@ -1,6 +1,7 @@
 package httpx_test
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -52,5 +53,27 @@ func TestEveryResponseCarriesATraceID(t *testing.T) {
 		if rec.Header().Get("X-Trace-Id") == "" {
 			t.Fatalf("%s has no X-Trace-Id", path)
 		}
+	}
+}
+
+// PostgreSQL text cannot hold a NUL, so a guest typing one in any field used to end as a 500.
+func TestANulInAJSONBodyOrPathIsRefusedBeforeItReachesTheDatabase(t *testing.T) {
+	h := httpx.NewRouter(httpx.Deps{})
+	for name, r := range map[string]*http.Request{
+		"escaped in body": httptest.NewRequest("POST", "/api/health", strings.NewReader(`{"name":"a\u0000b"}`)),
+		"raw in body":     httptest.NewRequest("POST", "/api/health", strings.NewReader("{\"name\":\"a\x00b\"}")),
+		"in the path":     httptest.NewRequest("GET", "/api/health%00", nil),
+	} {
+		r.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		if rec.Code != 400 {
+			t.Errorf("%s: got %d, want 400", name, rec.Code)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/health", nil))
+	if rec.Code != 200 {
+		t.Fatalf("a clean request got %d", rec.Code)
 	}
 }

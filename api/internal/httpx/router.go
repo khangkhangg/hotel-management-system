@@ -2,9 +2,12 @@
 package httpx
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,17 +18,17 @@ import (
 
 // Deps is everything routes need. It grows as tasks add routes.
 type Deps struct {
-	Pool           *pgxpool.Pool
-	Mail           mail.Sender
-	Now            func() time.Time // injected so tests control time
-	CookieSecure   bool
-	BaseURL        string                          // the address people use, for links in emails
-	Passwords      password.BreachChecker          // checks new passwords against breach lists; nil skips the check
-	Demo           bool                            // the public demo hotel is open (DEMO_MODE=1)
-	Guard          func(http.Handler) http.Handler // wraps every route; the demo uses it to block what could harm others
-	SuperAdminEmails []string // people allowed into /api/admin (SUPERADMIN_EMAILS); empty means nobody
-	TrustedProxies []netip.Prefix                  // peers whose X-Forwarded-For is believed; none by default
-	Background     func(func())                    // runs work after the response is decided; nil starts a goroutine, tests run it at once
+	Pool             *pgxpool.Pool
+	Mail             mail.Sender
+	Now              func() time.Time // injected so tests control time
+	CookieSecure     bool
+	BaseURL          string                          // the address people use, for links in emails
+	Passwords        password.BreachChecker          // checks new passwords against breach lists; nil skips the check
+	Demo             bool                            // the public demo hotel is open (DEMO_MODE=1)
+	Guard            func(http.Handler) http.Handler // wraps every route; the demo uses it to block what could harm others
+	SuperAdminEmails []string                        // people allowed into /api/admin (SUPERADMIN_EMAILS); empty means nobody
+	TrustedProxies   []netip.Prefix                  // peers whose X-Forwarded-For is believed; none by default
+	Background       func(func())                    // runs work after the response is decided; nil starts a goroutine, tests run it at once
 }
 
 // Clock returns the current time from Now, or the real time when Now is not set.
@@ -66,7 +69,24 @@ func NewRouter(d Deps, mounts ...Mount) http.Handler {
 	if d.Guard != nil {
 		h = d.Guard(h)
 	}
-	return RealIP(d.TrustedProxies)(Trace(d.csrf(h)))
+	return RealIP(d.TrustedProxies)(Trace(noNUL(d.csrf(h))))
+}
+
+// noNUL answers 400 to a NUL in the address or in a JSON or text body. PostgreSQL text cannot hold one, so it would end as a 500.
+func noNUL(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bad := strings.Contains(r.URL.Path, "\x00") || strings.Contains(r.URL.RawQuery, "%00")
+		if ct := r.Header.Get("Content-Type"); !bad && r.Body != nil && (ct == "" || strings.Contains(ct, "json") || strings.HasPrefix(ct, "text/")) {
+			b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+			bad = err != nil || bytes.IndexByte(b, 0) >= 0 || bytes.Contains(bytes.ToLower(b), []byte(`\u0000`))
+			r.Body = io.NopCloser(bytes.NewReader(b))
+		}
+		if bad {
+			Error(w, http.StatusBadRequest, "bad_request", "The request could not be read.")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func JSON(w http.ResponseWriter, status int, body any) {

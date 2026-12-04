@@ -3,6 +3,7 @@ package guestbooking_test
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // lastMail books a stay for a guest who speaks locale and returns the confirmation mail text and subject.
@@ -73,5 +74,22 @@ func TestTheArrivalMailIsInTheGuestLanguage(t *testing.T) {
 	mail := sent[n]
 	if !strings.Contains(mail.Text, "Chào mừng") || strings.Contains(mail.Text, "Welcome") || strings.Contains(mail.Subject, "Your arrival") {
 		t.Fatalf("the arrival mail is not Vietnamese:\n%s\n%s", mail.Subject, mail.Text)
+	}
+}
+
+// A guest of any of the 11 site languages gets a whole mail: no empty subject, no gap where a word should be, no message key.
+func TestTheConfirmationMailIsWholeInEveryGuestLanguage(t *testing.T) {
+	h := newHotel(t, 12)
+	for _, lang := range []string{"en", "vi", "zh-Hans", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur", "xx"} {
+		h.w.Advance(time.Hour) // the booking limit is per hour and address
+		subject, text, html := h.confirmationIn(t, lang)
+		for name, s := range map[string]string{"subject": subject, "text": text, "html": html} {
+			if strings.TrimSpace(s) == "" || strings.ContainsAny(s, "{}") && name != "html" || strings.Contains(s, "mail.") || strings.Contains(s, "undefined") {
+				t.Errorf("%s %s is empty or has a gap: %q", lang, name, s)
+			}
+		}
+		if rtl := lang == "ar" || lang == "ur"; rtl != strings.Contains(html, `dir="rtl"`) {
+			t.Errorf("%s: right to left is %v but the html says otherwise", lang, rtl)
+		}
 	}
 }
