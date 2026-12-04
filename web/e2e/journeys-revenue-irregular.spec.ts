@@ -3,7 +3,6 @@ import { expectCleanScreen } from './journey-checks';
 import { api, personPage } from './auto-helpers';
 
 // Irregular days for owner, manager and revenue: a hotel with nothing in it yet, and a hotel with hundreds of guests.
-// NOT RUN YET (fixme): the machine ran out of memory each time the browser run started, so these walks were never seen to pass. Flip to test() and run first.
 // Every screen answers with no server error, has a heading and some words, and does not scroll sideways.
 
 const screens = [
@@ -39,6 +38,7 @@ async function secondHotelManager(browser: Browser, baseURL: string | undefined,
 	await page.getByLabel('Email').fill('multi@hotel.com');
 	await page.getByLabel('Password').fill('twelve chars ok');
 	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page.getByRole('heading', { name: 'Enter the code we emailed you' })).toBeVisible();
 	await page.getByLabel('Code').fill((await (await page.request.get('/api/test/last-code?email=multi@hotel.com')).text()).trim());
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await page.getByRole('button', { name: /^Second Hotel/ }).click();
@@ -47,8 +47,8 @@ async function secondHotelManager(browser: Browser, baseURL: string | undefined,
 }
 
 for (const width of [390, 1280]) {
-	test.fixme(`a manager of a hotel with no rooms, guests, channels or reviews opens every screen at ${width}px`, async ({ browser, baseURL }) => {
-		test.setTimeout(300_000);
+	test(`a manager of a hotel with no rooms, guests, channels or reviews opens every screen at ${width}px`, async ({ browser, baseURL }) => {
+		test.setTimeout(900_000);
 		const { ctx, page } = await secondHotelManager(browser, baseURL, width);
 		try {
 			await walk(page, 'empty hotel');
@@ -60,8 +60,8 @@ for (const width of [390, 1280]) {
 	});
 }
 
-test.fixme('the owner of the sample hotel opens every revenue screen on a phone', async ({ browser, baseURL }) => {
-	test.setTimeout(300_000);
+test('the owner of the sample hotel opens every revenue screen on a phone', async ({ browser, baseURL }) => {
+	test.setTimeout(900_000);
 	const { ctx, page } = await personPage(browser, baseURL, 'owner@hotel.com', { width: 390, height: 900 });
 	try {
 		await walk(page, 'sample hotel as owner on a phone');

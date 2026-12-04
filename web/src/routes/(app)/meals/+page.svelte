@@ -17,6 +17,7 @@
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
@@ -201,7 +202,7 @@
 			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b></p>{/each}
 		</section>
 	{/each}
-	{#if days && !days.length}<p>{t('meals.kitchen.noneBooked')}</p>{/if}
+	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')} />{/if}
 </SidePanel>
 
 {#if setup}<MealTimesPanel bind:open={times} />{/if}

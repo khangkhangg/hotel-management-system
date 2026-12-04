@@ -2315,6 +2315,7 @@
 	"meals.kitchen.booked": "Booked portions",
 	"meals.kitchen.show": "Show",
 	"meals.kitchen.noneBooked": "Nothing booked on these dates.",
+	"meals.kitchen.noneBookedText": "Pick other dates, or add a meal from a stay in the calendar.",
 	"meals.orders.title": "Meal orders",
 	"meals.orders.empty": "No orders yet",
 	"meals.orders.emptyText": "Meals ordered for guests will show here.",

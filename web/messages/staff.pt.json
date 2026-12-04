@@ -2266,6 +2266,7 @@
   "meals.kitchen.booked": "Porções reservadas",
   "meals.kitchen.show": "Mostrar",
   "meals.kitchen.noneBooked": "Nada reservado nestas datas.",
+  "meals.kitchen.noneBookedText": "Escolha outras datas ou adicione uma refeição a partir de uma estadia no calendário.",
   "meals.orders.title": "Pedidos de refeições",
   "meals.orders.empty": "Nenhum pedido ainda",
   "meals.orders.emptyText": "As refeições pedidas pelos hóspedes aparecem aqui.",

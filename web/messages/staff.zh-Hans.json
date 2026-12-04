@@ -2266,6 +2266,7 @@
   "meals.kitchen.booked": "已订份数",
   "meals.kitchen.show": "显示",
   "meals.kitchen.noneBooked": "这些日期没有预订。",
+  "meals.kitchen.noneBookedText": "请选择其他日期，或在日历中从某次入住添加餐食。",
   "meals.orders.title": "餐食订单",
   "meals.orders.empty": "还没有订单",
   "meals.orders.emptyText": "为客人订的餐会显示在这里。",
