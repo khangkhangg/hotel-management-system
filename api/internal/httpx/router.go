@@ -66,7 +66,7 @@ func NewRouter(d Deps, mounts ...Mount) http.Handler {
 	if d.Guard != nil {
 		h = d.Guard(h)
 	}
-	return RealIP(d.TrustedProxies)(Trace(d.csrf(h)))
+	return RealIP(d.TrustedProxies)(Trace(LogFailures(d.csrf(h))))
 }
 
 func JSON(w http.ResponseWriter, status int, body any) {
