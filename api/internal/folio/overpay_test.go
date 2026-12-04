@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"hotelpms/api/internal/audit"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/testkit"
@@ -70,7 +71,7 @@ func TestADepositAndDirectAddPaymentStayUnguarded(t *testing.T) {
 	h.takeDeposit(res, "cash", 60000)
 	f := h.folio(h.desk, res)
 	must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
-		_, err := folio.AddPayment(testkit.Ctx, tx, h.w.OrgA, h.prop, uuid.MustParse(f.FolioID), h.desk.ID, "cash", 90000, "", time.Now())
+		_, err := folio.AddPayment(audit.WithWho(testkit.Ctx, audit.Who{UserID: h.desk.ID, OrgID: h.w.OrgA, PropertyID: h.prop, Role: "front_desk"}), tx, h.w.OrgA, h.prop, uuid.MustParse(f.FolioID), h.desk.ID, "cash", 90000, "", time.Now())
 		return err
 	}))
 }
