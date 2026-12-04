@@ -196,6 +196,10 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 			*dst = &t
 		}
 	}
+	if from != nil && to != nil && to.Before(*from) {
+		bad(w, "bad_request", "The last date is before the first date.")
+		return
+	}
 	limit := 200
 	if v := q.Get("limit"); v != "" {
 		n, err := strconv.Atoi(v)
