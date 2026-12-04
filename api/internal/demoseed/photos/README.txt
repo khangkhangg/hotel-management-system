@@ -1,1 +1,1 @@
-Put licensed pictures here: room-deluxe.jpg, room-suite.jpg, room-standard.jpg (add -2 ... -6 for more), gallery-exterior.jpg, gallery-lobby.jpg, gallery-restaurant.jpg. Missing ones stay drawn.
+Pictures here are the owner's own photos, copied from the Main hotel gallery on 2026-12-04 for the demo hotel. Names: room-deluxe.jpg, room-suite.jpg, room-standard.jpg (add -2 to -6 for more), gallery-exterior.jpg, gallery-lobby.jpg, gallery-restaurant.jpg. A missing file stays a drawn picture.
