@@ -104,7 +104,7 @@
 	<AboutBottom {b} />
 </main>
 
-<section class="foot" data-part="foot" aria-label={b.t('guest.findUs')}>
+<section class="foot" data-part="foot" aria-label={b.t('guest.contact')}>
 	<div class="brand">
 		<Mark {b} />
 		<p class="name">{b.info.name}</p>

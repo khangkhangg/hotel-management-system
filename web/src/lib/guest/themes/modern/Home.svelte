@@ -142,7 +142,7 @@
 	<AboutBottom {b} />
 </main>
 
-<section class="halves foot" aria-label={b.t('guest.findUs')}>
+<section class="halves foot" aria-label={b.t('guest.contact')}>
 	<div class="navy">
 		<p class="big">{b.info.name}</p>
 		{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}

@@ -118,7 +118,7 @@
 	<AboutBottom {b} />
 </main>
 
-<section class="end" aria-label={b.t('guest.findUs')}>
+<section class="end" aria-label={b.t('guest.contact')}>
 	<p class="name">{b.info.name}</p>
 	<GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} manage credit={b.info.site.photos.length > 0} t={b.t} />
 </section>

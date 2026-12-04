@@ -172,7 +172,7 @@
 	</main>
 
 	<div class="end">
-		<section class="sign" aria-label={b.t('guest.findUs')}>
+		<section class="sign" aria-label={b.t('guest.contact')}>
 			<p>{#if address}<bdi>{address}</bdi>{/if}</p>
 			<div><Crest {b} size={80} /><p>{info.name}</p></div>
 			<p>{#if phone}<a href={tel}><bdi dir="ltr">{phone}</bdi></a>{/if}</p>

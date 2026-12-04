@@ -14,7 +14,7 @@ const screens: { name: string; path: string; email: string | null; width: number
 	{ name: 'Calendar (front desk)', path: '/calendar', email: 'lan@hotel.com', width: 390, jsBudget: 13_200_000 },
 	{ name: 'Inbox (front desk)', path: '/inbox', email: 'lan@hotel.com', width: 390, jsBudget: 12_600_000 },
 	{ name: 'Guests (front desk)', path: '/guests', email: 'lan@hotel.com', width: 390, jsBudget: 12_800_000 },
-	{ name: 'Payments (front desk)', path: '/payments', email: 'lan@hotel.com', width: 390, jsBudget: 12_900_000 },
+	{ name: 'Payments (front desk)', path: '/money/payments', email: 'lan@hotel.com', width: 390, jsBudget: 12_900_000 },
 	{ name: 'Rooms (housekeeping)', path: '/rooms', email: 'tuan@hotel.com', width: 390, jsBudget: 12_900_000 },
 	{ name: 'Today (manager)', path: '/today', email: 'mai@hotel.com', width: 744, jsBudget: 12_600_000 },
 	{ name: 'Price grid (revenue)', path: '/prices/rates', email: 'rita@hotel.com', width: 744, jsBudget: 12_600_000 },
