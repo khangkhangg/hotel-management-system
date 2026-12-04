@@ -2,6 +2,7 @@
 package httpx
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"io"
@@ -72,14 +73,23 @@ func NewRouter(d Deps, mounts ...Mount) http.Handler {
 	return RealIP(d.TrustedProxies)(Trace(noNUL(d.csrf(h))))
 }
 
-// noNUL answers 400 to a NUL in the address or in a JSON or text body. PostgreSQL text cannot hold one, so it would end as a 500.
+// noNUL answers 400 to a NUL in the address or in a JSON body. PostgreSQL text cannot hold one, so it would end as a 500.
+// Only a body that opens with { or [ is read, so a photo goes through untouched and keeps its own size limit.
 func noNUL(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		bad := strings.Contains(r.URL.Path, "\x00") || strings.Contains(r.URL.RawQuery, "%00")
-		if ct := r.Header.Get("Content-Type"); !bad && r.Body != nil && (ct == "" || strings.Contains(ct, "json") || strings.HasPrefix(ct, "text/")) {
-			b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
-			bad = err != nil || bytes.IndexByte(b, 0) >= 0 || bytes.Contains(bytes.ToLower(b), []byte(`\u0000`))
-			r.Body = io.NopCloser(bytes.NewReader(b))
+		if !bad && r.Body != nil && r.Body != http.NoBody {
+			br := bufio.NewReader(r.Body)
+			head, _ := br.Peek(16)
+			r.Body = struct {
+				io.Reader
+				io.Closer
+			}{br, r.Body}
+			if first := bytes.TrimLeft(head, " \t\r\n"); len(first) > 0 && (first[0] == '{' || first[0] == '[') {
+				b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20)) // the first megabyte is read, the rest goes on to the handler's own size limit
+				bad = bytes.IndexByte(b, 0) >= 0 || bytes.Contains(bytes.ToLower(b), []byte(`\u0000`))
+				r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(b), r.Body))
+			}
 		}
 		if bad {
 			Error(w, http.StatusBadRequest, "bad_request", "The request could not be read.")

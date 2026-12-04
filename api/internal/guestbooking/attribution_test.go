@@ -34,7 +34,7 @@ func TestABookingWithNoAttributionStaysValid(t *testing.T) {
 func TestAttributionIsCleanedBeforeItIsKept(t *testing.T) {
 	h := newHotel(t, 2)
 	long := strings.Repeat("a", 300)
-	got := h.bookWith(t, fmt.Sprintf(`{"source":%q,"medium":"c\u0000p\nc","campaign":"  winter  ","referrer":"not a link"}`, long))
+	got := h.bookWith(t, fmt.Sprintf(`{"source":%q,"medium":"c\u0001p\nc","campaign":"  winter  ","referrer":"not a link"}`, long))
 	parts := strings.Split(got, "|")
 	if len(parts[0]) != 100 {
 		t.Errorf("source kept %d characters, want 100", len(parts[0]))

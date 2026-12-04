@@ -126,7 +126,7 @@ func TestTheDoorCodeIsSealedAndNeverLogged(t *testing.T) {
 	h := arrivalHotel(t, "arrival_day_after_id")
 	m := h.today(t)
 	h.verify(t, m.Code)
-	if n := h.row(t, `select count(*)::text from room_access where convert_from(door_pin_sealed, 'LATIN1') like '%4821%'`); n != "0" {
+	if n := h.row(t, `select count(*)::text from room_access where encode(door_pin_sealed, 'hex') like '%34383231%'`); n != "0" {
 		t.Fatal("the door code is stored as plain text")
 	}
 	h.checkIn(t, m.Code)

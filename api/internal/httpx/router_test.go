@@ -76,4 +76,10 @@ func TestANulInAJSONBodyOrPathIsRefusedBeforeItReachesTheDatabase(t *testing.T) 
 	if rec.Code != 200 {
 		t.Fatalf("a clean request got %d", rec.Code)
 	}
+	// A photo holds NUL bytes by nature and is left to its own handler, which here is the CSRF check.
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "/api/health", strings.NewReader("\x89PNG\r\n\x1a\n\x00\x00")))
+	if rec.Code != 403 {
+		t.Fatalf("a binary body got %d", rec.Code)
+	}
 }
