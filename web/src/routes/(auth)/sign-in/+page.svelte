@@ -5,6 +5,7 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { demoRoles, roleIcon, startDemo, type DemoRole } from '#lib/demo.ts';
 	import { t, has, locale, locales, setLocale } from '#lib/i18n.ts';
+	import { roleName } from '#lib/nav.ts';
 	import { destination, pendingEmail, type NextStep } from '#lib/signin-steps.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -153,9 +154,9 @@
 			{#each roles as r (r.role)}
 				<li class="role">
 					<span class="mark"><Icon name={roleIcon(r.role)} /></span>
-					<span class="name">{r.label}</span>
-					<span class="about">{r.description}</span>
-					<Button variant="secondary" disabled={starting} onclick={() => tryRole(r.role)}>{t('signIn.demoTry', { role: r.label })}</Button>
+					<span class="name">{roleName(r.role)}</span>
+					<span class="about">{has(`signIn.about.${r.role}`) ? t(`signIn.about.${r.role}`) : r.description}</span>
+					<Button variant="secondary" disabled={starting} onclick={() => tryRole(r.role)}>{t('signIn.demoTry', { role: roleName(r.role) })}</Button>
 				</li>
 			{/each}
 		</ul>

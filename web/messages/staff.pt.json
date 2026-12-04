@@ -4990,5 +4990,11 @@
   "welcome.golive.ready": "Tudo foi preenchido. Seu hotel já pode receber reservas.",
   "welcome.golive.missing": "Você pulou estas etapas. Os hóspedes não podem reservar até que os quartos, um preço e o imposto estejam definidos.",
   "welcome.golive.fix": "Ir para esta etapa",
-  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto."
+  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto.",
+  "signIn.about.owner": "Vê tudo: dinheiro, preços, equipa e definições.",
+  "signIn.about.manager": "Gere o dia: aprovações, relatórios, escalas e equipa.",
+  "signIn.about.front_desk": "Chegadas, check-in, reservas, pagamentos e mensagens dos hóspedes.",
+  "signIn.about.revenue": "Preços, tarifas, canais e relatórios de vendas.",
+  "signIn.about.housekeeping": "Estado dos quartos, limpezas e manutenção.",
+  "signIn.about.kitchen": "Pacotes de refeições, pratos, pedidos e notas de dieta."
 }

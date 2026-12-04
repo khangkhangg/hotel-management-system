@@ -32,6 +32,7 @@ let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, in
 	<input
 		{id}
 		type={reveal && shown ? 'text' : type}
+		dir={reveal || ['email', 'tel', 'number'].includes(type) ? 'ltr' : undefined}
 		{value}
 		{placeholder}
 		{autocomplete}

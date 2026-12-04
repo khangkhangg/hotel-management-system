@@ -4990,5 +4990,11 @@
   "welcome.golive.ready": "Mọi thứ đã điền xong. Khách sạn của bạn có thể nhận đặt phòng.",
   "welcome.golive.missing": "Bạn đã bỏ qua các bước này. Khách chưa thể đặt phòng cho đến khi có phòng, giá và thuế.",
   "welcome.golive.fix": "Đi đến bước này",
-  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở."
+  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở.",
+  "signIn.about.owner": "Xem mọi thứ: tiền, giá, đội ngũ và cài đặt.",
+  "signIn.about.manager": "Điều hành trong ngày: duyệt, báo cáo, lịch làm việc và đội ngũ.",
+  "signIn.about.front_desk": "Khách đến, nhận phòng, đặt phòng, thanh toán và tin nhắn khách.",
+  "signIn.about.revenue": "Giá, gói giá, kênh bán và báo cáo doanh thu.",
+  "signIn.about.housekeeping": "Tình trạng phòng, việc dọn phòng và bảo trì.",
+  "signIn.about.kitchen": "Gói bữa ăn, món ăn, đơn hàng và ghi chú ăn kiêng."
 }

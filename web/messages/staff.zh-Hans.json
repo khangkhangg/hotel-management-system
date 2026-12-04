@@ -4990,5 +4990,11 @@
   "welcome.golive.ready": "全部已填写。您的酒店可以接受预订了。",
   "welcome.golive.missing": "您跳过了这些步骤。在设置好房间、价格和税费之前，客人无法预订。",
   "welcome.golive.fix": "前往此步骤",
-  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。"
+  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。",
+  "signIn.about.owner": "查看一切:资金、价格、团队和设置。",
+  "signIn.about.manager": "管理当天运营:审批、报表、排班和团队。",
+  "signIn.about.front_desk": "到店、入住、预订、付款和客人消息。",
+  "signIn.about.revenue": "价格、价格方案、渠道和销售报表。",
+  "signIn.about.housekeeping": "房间状态、清洁任务和维修。",
+  "signIn.about.kitchen": "餐食套餐、菜品、订单和饮食备注。"
 }

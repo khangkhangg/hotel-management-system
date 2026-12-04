@@ -4990,5 +4990,11 @@
 	"panel.from.phone": "Phone",
 	"panel.from.walk_in": "Walk-in",
 	"today.hk.none": "No rooms assigned to you.",
-	"today.hk.openRooms": "Open rooms"
+	"today.hk.openRooms": "Open rooms",
+	"signIn.about.owner": "Sees everything: money, prices, team and settings.",
+	"signIn.about.manager": "Runs the day: approvals, reports, schedule and team.",
+	"signIn.about.front_desk": "Arrivals, check-in, bookings, payments and guest messages.",
+	"signIn.about.revenue": "Prices, rate plans, channels and sales reports.",
+	"signIn.about.housekeeping": "Room status, cleaning tasks and maintenance.",
+	"signIn.about.kitchen": "Meal packages, dishes, orders and diet notes."
 }
