@@ -607,7 +607,7 @@ func bookingError(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "too_many_guests", "No single room sleeps that many guests. Try two or more rooms.")
 	case errors.Is(err, booking.ErrSoldOut):
 		httpx.Error(w, http.StatusConflict, "sold_out", "The last room was just taken. Choose other dates or another room.")
-	case errors.Is(err, booking.ErrStayRule), errors.Is(err, booking.ErrTooFar):
+	case errors.Is(err, booking.ErrStayRule), errors.Is(err, booking.ErrTooFar), errors.Is(err, rooms.ErrNoRate): // no price for a night is not a stay the hotel takes
 		httpx.Error(w, http.StatusConflict, "stay_rule", "The hotel does not take that stay. Try other dates.")
 	case errors.Is(err, booking.ErrPast), errors.Is(err, booking.ErrBad), errors.Is(err, folio.ErrBad):
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the dates and guests.")

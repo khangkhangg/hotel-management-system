@@ -1,6 +1,7 @@
 package signup_test
 
 import (
+	"fmt"
 	"regexp"
 	"testing"
 
@@ -46,4 +47,27 @@ func TestASignUpThatIsRefusedLeavesNothingBehind(t *testing.T) {
 	w.Anon("POST", "/api/sign-up", `{"hotel":"Grand Test","email":"a@b.example","timeZone":"UTC","currency":"VND"}`).Want(t, 503, "email_failed")
 	// Because nothing was kept, the same address can still start a hotel.
 	w.Anon("POST", "/api/sign-up", `{"hotel":"Grand Test","email":"a@b.example","timeZone":"UTC","currency":"VND"}`).Want(t, 204)
+}
+
+// Two hotels in different towns are both called "Sunrise Hotel". The second owner must still get an invite.
+func TestASecondHotelWithTheSameNameStillGetsItsInvite(t *testing.T) {
+	w := testkit.New(t, signup.Mount, staff.Mount)
+	w.Anon("POST", "/api/sign-up", `{"hotel":"Sunrise Hotel","email":"first@sunrise.example","timeZone":"Asia/Ho_Chi_Minh","currency":"VND"}`).Want(t, 204)
+	w.Anon("POST", "/api/sign-up", `{"hotel":"Sunrise Hotel","email":"second@sunrise.example","timeZone":"Asia/Ho_Chi_Minh","currency":"VND"}`).Want(t, 204)
+	sent := w.Mail.Sent()
+	if len(sent) != 2 || sent[1].To != "second@sunrise.example" {
+		t.Fatalf("the second owner got no invite: %+v", sent)
+	}
+}
+
+// A hotel named in Thai, Chinese or Arabic has no letters a web address can hold, and still has to sign up.
+func TestAHotelNamedInAnotherScriptCanSignUp(t *testing.T) {
+	w := testkit.New(t, signup.Mount, staff.Mount)
+	for i, name := range []string{"โรงแรมซันไรส์", "阳光酒店", "فندق الشروق"} {
+		w.Anon("POST", "/api/sign-up", fmt.Sprintf(`{"hotel":%q,"email":"owner%d@scripts.example","timeZone":"Asia/Bangkok","currency":"THB"}`, name, i)).Want(t, 204)
+	}
+	if n := len(w.Mail.Sent()); n != 3 {
+		t.Fatalf("%d invites for 3 hotels", n)
+	}
+	w.Anon("POST", "/api/sign-up", `{"hotel":"!!!","email":"nothing@scripts.example","timeZone":"Asia/Bangkok","currency":"THB"}`).Want(t, 400) // no letter or digit in any script
 }

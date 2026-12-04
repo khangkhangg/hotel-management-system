@@ -24,7 +24,8 @@
 	border-block-end: var(--border-width) solid var(--color-border);
 	background: var(--color-surface);
 }
-[data-part='kiosk'] [data-part='brand'] { white-space: nowrap; display: flex; align-items: center; gap: var(--gap-related); font: var(--font-heading); }
+[data-part='kiosk'] [data-part='brand'] { min-inline-size: 0; display: flex; align-items: center; gap: var(--gap-related); font: var(--font-heading); }
+[data-part='kiosk'] [data-part='brand'] > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
 [data-part='kiosk'] [data-part='mark'] { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--control-height); block-size: var(--control-height); border: var(--border-width) solid currentColor; }
 [data-part='kiosk'] [data-part='steps'] { display: flex; justify-content: center; gap: var(--gap-related); list-style: none; margin: 0; padding: 0; }
 [data-part='kiosk'] [data-part='steps'] li { flex: 0 1 calc(var(--control-height-tall) * 2); min-inline-size: 0; padding-block-start: var(--space-2); border-block-start: calc(var(--border-width-strong) * 2) solid var(--color-border); color: var(--color-text-muted); font: var(--font-body); }

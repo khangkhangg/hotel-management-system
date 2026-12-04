@@ -49,7 +49,7 @@
 	};
 
 	const slug = page.params.slug;
-	const token = page.url.searchParams.get('token');
+	const token = $derived(page.url.searchParams.get('token')); // "Get a new link" drops it without a reload
 	const saved = (() => {
 		try {
 			return localStorage.getItem('guest-locale') ?? undefined;
@@ -119,6 +119,11 @@
 		if (token) {
 			load();
 			loadMeals();
+		} else {
+			view = null;
+			meals = null;
+			bills = null;
+			invalid = false;
 		}
 	});
 
