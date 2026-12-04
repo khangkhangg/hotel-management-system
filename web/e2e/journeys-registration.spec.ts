@@ -89,9 +89,17 @@ test.describe('G3', () => {
 
 		await countActs(page);
 		await page.goto(link);
-		await expect(page.getByRole('heading', { name: 'Check in online' })).toBeVisible();
+		const row = page.getByRole('button', { name: /Check in online/ });
+		await expect(row).toContainText('Not started');
+		await expect(page.getByLabel('Full name *', { exact: true })).toHaveCount(0);
+		await row.click();
 		await resetActs(page);
 
+		// The Send bar stays on screen at the bottom while the form scrolls, and the page never scrolls sideways.
+		const send = page.getByRole('button', { name: 'Send registration' });
+		const box = await send.boundingBox();
+		expect(box && box.y + box.height <= 844).toBe(true);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 		await page.getByLabel('Full name *', { exact: true }).fill(name);
 		await page.getByLabel('Date of birth').fill('1990-04-02');
 		await page.getByLabel('Sex').selectOption('female');
@@ -102,6 +110,8 @@ test.describe('G3', () => {
 		await page.getByLabel('Photo of the document').setInputFiles({ name: 'passport.png', mimeType: 'image/png', buffer: png });
 		await page.getByLabel('Type your full name to sign').fill(name);
 		await page.getByRole('button', { name: 'Send registration' }).click();
+		await expect(row).toContainText('Received');
+		await row.click();
 		await expect(page.getByText('We have your registration')).toBeVisible();
 		await expect(page.getByText('People registered: 1')).toBeVisible();
 		await expect(page.getByText('after check-out: 30')).toBeVisible();
@@ -116,6 +126,7 @@ test.describe('G3', () => {
 		await page.getByLabel('Nationality').fill('German');
 		await page.getByLabel('Document number').fill('D22');
 		await page.getByRole('button', { name: 'Send registration' }).click();
+		await row.click();
 		await expect(page.getByText('People registered: 2')).toBeVisible();
 
 		// The desk sees it as received, ready to check.

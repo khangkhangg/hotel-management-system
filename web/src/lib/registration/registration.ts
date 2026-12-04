@@ -48,8 +48,26 @@ export const missingField = (r: Registration, form: RegistrationForm = genericFo
 
 export const maxPhotoBytes = 2 << 20;
 
-/** The chosen picture as a data URL, or null when it is not a png or jpeg under 2 MB. */
+/** A phone photo scaled to at most 1600 px on its long side, as a jpeg, or null when the browser cannot draw it. */
+async function shrink(file: File): Promise<Blob | null> {
+	try {
+		const bmp = await createImageBitmap(file);
+		const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.round(bmp.width * k);
+		canvas.height = Math.round(bmp.height * k);
+		canvas.getContext('2d')?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+		bmp.close();
+		return await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
+	} catch {
+		return null;
+	}
+}
+
+/** The chosen picture as a data URL, or null when it is not a png or jpeg or cannot be brought under 2 MB. A big photo is shrunk first. */
 export async function photoUrl(file: File): Promise<string | null> {
-	if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > maxPhotoBytes) return null;
-	return `data:${file.type};base64,${await readBase64(file)}`;
+	if (!['image/png', 'image/jpeg'].includes(file.type)) return null;
+	const small = file.size > maxPhotoBytes ? await shrink(file) : file;
+	if (!small || small.size > maxPhotoBytes) return null;
+	return `data:${small.type};base64,${await readBase64(small)}`;
 }
