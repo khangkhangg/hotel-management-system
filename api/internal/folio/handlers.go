@@ -344,18 +344,38 @@ func (h *handler) addPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Method string
-		Amount int64
-		Note   string
+		Method       string
+		Amount       int64
+		Note         string
+		AcceptCredit bool
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
 	var pay uuid.UUID
+	var balance int64
+	var over bool
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) (e error) {
-		pay, e = AddPayment(r.Context(), tx, a.OrgID, a.PropertyID, id, a.UserID, in.Method, in.Amount, in.Note, h.Clock())
+		// The folio row lock makes two payments at once see each other's money.
+		if e = tx.QueryRow(r.Context(), `select 1 from folio where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(new(int)); e == nil {
+			if balance, e = balanceOf(r.Context(), tx, id); e == nil && !in.AcceptCredit && balance >= 0 && in.Amount > balance {
+				over = true
+				return nil
+			}
+		} else if !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		var credit int64
+		if in.AcceptCredit && in.Amount > balance && balance >= 0 {
+			credit = in.Amount - balance
+		}
+		pay, e = addPayment(r.Context(), tx, a.OrgID, a.PropertyID, id, a.UserID, "stay", in.Method, in.Amount, in.Note, h.Clock(), credit)
 		return
 	})
+	if over {
+		httpx.Conflict(w, "over_balance", "This payment is more than the bill.", map[string]any{"balance": balance, "amount": in.Amount})
+		return
+	}
 	if !fail(w, err) {
 		httpx.JSON(w, http.StatusCreated, map[string]any{"id": pay})
 	}
