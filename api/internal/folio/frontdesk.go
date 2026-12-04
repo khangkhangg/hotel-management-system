@@ -1,6 +1,7 @@
 package folio
 
 import (
+	"unicode/utf8"
 	"context"
 	"errors"
 	"net/http"
@@ -361,7 +362,7 @@ func (h *handler) closeDay(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Note = strings.TrimSpace(in.Note)
 	day, e := parseDay(in.Day)
-	if e != nil || in.Counted < 0 || len(in.Note) > 500 {
+	if e != nil || in.Counted < 0 || utf8.RuneCountInString(in.Note) > 500 {
 		bad(w, "Check the day and the counted cash.")
 		return
 	}
@@ -413,7 +414,7 @@ func (h *handler) reopenDay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
-	if in.Reason == "" || len(in.Reason) > 500 {
+	if in.Reason == "" || utf8.RuneCountInString(in.Reason) > 500 {
 		bad(w, "Say why the day is reopened, in 500 characters or fewer.")
 		return
 	}
@@ -463,7 +464,7 @@ func (h *handler) shiftCount(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Note = strings.TrimSpace(in.Note)
 	day, err := parseDay(in.Day)
-	if err != nil || in.Counted < 0 || len(in.Note) > 500 || len(in.Shift) != 5 {
+	if err != nil || in.Counted < 0 || utf8.RuneCountInString(in.Note) > 500 || len(in.Shift) != 5 {
 		bad(w, "Check the day, the shift and the counted cash.")
 		return
 	}

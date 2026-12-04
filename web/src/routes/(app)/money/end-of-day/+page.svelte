@@ -208,7 +208,7 @@
 					<p class:short={difference < 0} class:over={difference > 0} role="status">
 						{difference === 0 ? t('endOfDay.matches') : difference < 0 ? t('endOfDay.short', { amount: money(-difference) }) : t('endOfDay.over', { amount: money(difference) })}
 					</p>
-					{#if difference !== 0}<Field label={t('endOfDay.differenceNote')} bind:value={note} />{/if}
+					{#if difference !== 0}<Field label={t('endOfDay.differenceNote')} bind:value={note} maxlength={500} />{/if}
 				{/if}
 				<div class="actions">
 					<Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button>
@@ -223,7 +223,7 @@
 		<form class="count" onsubmit={saveShift}>
 			<Field label={t('endOfDay.shiftStart')} placeholder="06:00" bind:value={shift} />
 			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" bind:value={shiftCash} />
-			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} />
+			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} maxlength={500} />
 			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
 			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())}>{t('endOfDay.shiftSave')}</Button></div>
 		</form>
@@ -255,7 +255,7 @@
 
 <SidePanel title={t('endOfDay.reopenTitle', { day: formatDay(day) })} bind:open={reopening}>
 	<form id="reopen-form" class="panel" onsubmit={reopen}>
-		<Field label={t('endOfDay.reopenReason')} bind:value={reason} />
+		<Field label={t('endOfDay.reopenReason')} bind:value={reason} maxlength={500} />
 		<p class="muted">{t('endOfDay.reopenEffect')}</p>
 		{#if message}<p class="short" role="alert">{message}</p>{/if}
 	</form>

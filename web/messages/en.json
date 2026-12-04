@@ -3566,6 +3566,7 @@
 	"signIn.retry": "Try again",
 	"signIn.slowed": "Wait {seconds} seconds and try again, or reset your password.",
 	"signIn.show": "Show",
+	"field.count": "{n} of {max}",
 	"signIn.hide": "Hide",
 	"signIn.passwordHelp": "At least 12 characters. Use 3 words, for example green rice bridge.",
 	"reset.sentTitle": "Check your email or messages",

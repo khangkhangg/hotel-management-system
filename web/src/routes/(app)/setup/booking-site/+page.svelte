@@ -140,7 +140,7 @@
 			{#if !k.available}<p class="muted" id="off-{k.kind}">{t('site.cardOff')}</p>{/if}
 			{#if k.kind === 'bank_transfer'}
 				<Field label={t('site.holdHours')} inputmode="numeric" bind:value={k.holdHours} />
-				<Field label={t('site.bankDetails')} bind:value={k.bankDetails} rows={4} />
+				<Field label={t('site.bankDetails')} bind:value={k.bankDetails} rows={4} maxlength={1000} />
 			{/if}
 			<div class="row">
 				<Button onclick={() => save(k)}>{t('common.save')}</Button>

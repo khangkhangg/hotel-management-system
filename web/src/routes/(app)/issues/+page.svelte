@@ -189,7 +189,7 @@
 <SidePanel title={t('issues.new')} bind:open>
 	<form id="ticket-form" class="stack" onsubmit={create}>
 		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))} bind:value={room} />
-		<Field label={t('issues.problem')} bind:value={description} />
+		<Field label={t('issues.problem')} bind:value={description} maxlength={1000} />
 		<div class="file">
 			<label for="issue-photo">{t('issues.photo')}</label>
 			<input id="issue-photo" type="file" accept="image/*" capture="environment" aria-describedby="issue-photo-help" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
@@ -222,7 +222,7 @@
 <SidePanel title={t('issues.closeTitle', { room: closing?.roomNumber ?? '' })} bind:open={closeOpen}>
 	<form id="close-form" class="stack" onsubmit={close}>
 			{#if closeNotice}<p class="notice danger" role="alert">{closeNotice}</p>{/if}
-		<Field label={t('issues.resolution')} bind:value={resolution} />
+		<Field label={t('issues.resolution')} bind:value={resolution} maxlength={1000} />
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (closeOpen = false)}>{t('common.cancel')}</Button>

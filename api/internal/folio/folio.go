@@ -2,6 +2,7 @@
 package folio
 
 import (
+	"unicode/utf8"
 	"context"
 	"errors"
 	"fmt"
@@ -275,7 +276,7 @@ func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 }
 
 func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, purpose, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
-	if !methods[method] || amount < 1 || len(note) > 500 {
+	if !methods[method] || amount < 1 || utf8.RuneCountInString(note) > 500 {
 		return uuid.Nil, ErrBad
 	}
 	var one int
@@ -347,7 +348,7 @@ func payOut(ctx context.Context, tx pgx.Tx, paymentID uuid.UUID, amount int64, k
 // RefundVia is Refund for a server that has a card provider. A refund that is done at once goes to the provider first.
 func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by uuid.UUID, role access.Role, amount int64, reason string, now time.Time, pay Pay) (id uuid.UUID, status string, err error) {
 	reason = strings.TrimSpace(reason)
-	if amount < 1 || reason == "" || len(reason) > 500 {
+	if amount < 1 || reason == "" || utf8.RuneCountInString(reason) > 500 {
 		return uuid.Nil, "", ErrBad
 	}
 	// Lock the payment first and count its refunds in a second statement. In one statement the count would use the

@@ -3400,6 +3400,7 @@
   "signIn.retry": "Thử lại",
   "signIn.slowed": "Hãy đợi {seconds} giây rồi thử lại, hoặc đặt lại mật khẩu của bạn.",
   "signIn.show": "Hiện",
+  "field.count": "{n} trên {max}",
   "signIn.hide": "Ẩn",
   "signIn.passwordHelp": "Ít nhất 12 ký tự. Dùng 3 từ, ví dụ cầu gạo xanh.",
   "reset.sentTitle": "Hãy kiểm tra email hoặc tin nhắn của bạn",

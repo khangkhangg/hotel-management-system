@@ -21,7 +21,7 @@
 </script>
 
 <form id="guest-form" class="stack" data-part="form" onsubmit={b.book} novalidate onfocusout={leave} oninput={() => (b.touched = true)}>
-	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} />
+	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} maxlength={200} />
 	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={emailError} />
 	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} />
 	<Field label={b.t('guest.arrivalTime')} type="time" bind:value={b.arrival} />

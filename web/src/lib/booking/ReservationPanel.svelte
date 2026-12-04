@@ -511,7 +511,7 @@
 				<form id="payment-form" class="take pay-form" onsubmit={takePayment}>
 					<div class="method"><Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} /></div>
 					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
-					<Field label={t('panel.note')} bind:value={note} />
+					<Field label={t('panel.note')} bind:value={note} maxlength={500} />
 				</form>
 				{#if amount.trim() === ''}<small class="muted">{t('panel.enterAmount')}</small>{/if}
 			</PanelSection>
@@ -530,7 +530,7 @@
 			{#if folio.payments.some((p) => p.method !== 'deposit')}
 				<details>
 					<summary>{t('panel.refund')}</summary>
-					<Field label={t('panel.refundReason')} bind:value={reason} />
+					<Field label={t('panel.refundReason')} bind:value={reason} maxlength={500} />
 				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
 						{#each folio.payments.filter((p) => p.method !== 'deposit') as p (p.id)}
