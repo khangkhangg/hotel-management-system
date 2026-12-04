@@ -12,10 +12,13 @@
 	import { goto } from '$app/navigation';
 	import ShortcutHost from './ShortcutHost.svelte';
 	import UserMenu from './UserMenu.svelte';
+	import HoverCard from '#lib/ui/HoverCard.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { t } from '#lib/i18n.ts';
 	import { shortcutState } from './shortcuts.svelte.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
-	let { onsignout }: { onsignout: () => void } = $props();
+	let { onsignout, demo = false, viewing = '', onback }: { onsignout: () => void; demo?: boolean; viewing?: string; onback?: () => void } = $props();
 
 	let now = $state(new Date());
 	onMount(() => {
@@ -43,6 +46,8 @@
 	<div class="where">{#if canSite}<HotelLogo />{/if}<span class="name">{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end" class:own-row={shifts}>
+		{#if demo}<HoverCard title={t('shell.demoChip')} lines={[]} note={t('shell.demoBanner')}>{#snippet trigger(attrs)}<span class="chip" {...attrs} tabindex="0"><StatusBadge tone="info">{t('shell.demoChip')}</StatusBadge></span>{/snippet}</HoverCard>{/if}
+		{#if viewing}<HoverCard title={t('viewAs.banner', { role: viewing })} lines={[]} hint={t('viewAs.tip', { role: viewing })}>{#snippet trigger(attrs)}<button type="button" class="chip" aria-label={t('viewAs.banner', { role: viewing })} {...attrs} onclick={onback}><StatusBadge tone="warning">{viewing}</StatusBadge></button>{/snippet}</HoverCard>{/if}
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
 		{#if shifts}<ShiftChip />{/if}
 		<OfflineChip />
@@ -83,6 +88,13 @@
 		white-space: nowrap;
 		font: var(--font-heading);
 		color: var(--color-text);
+	}
+	.chip {
+		display: inline-flex;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
 	}
 	.clock {
 		display: none;

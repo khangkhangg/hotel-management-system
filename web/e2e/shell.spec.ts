@@ -52,11 +52,11 @@ test('owner switches view and the banner returns', async ({ page }) => {
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
 	await page.getByRole('button', { name: 'Account menu' }).click();
 	await page.getByRole('menuitemradio', { name: 'Front desk' }).click();
-	await expect(page.getByText('Viewing as Front desk').first()).toBeVisible();
+	await expect(page.locator('.topbar').getByRole('button', { name: 'Viewing as Front desk' })).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Calendar' })).toBeVisible();
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Back to owner view' }).click();
-	await expect(page.getByText('Viewing as Front desk')).toHaveCount(0);
+	await page.locator('.topbar').getByRole('button', { name: 'Viewing as Front desk' }).click();
+	await expect(page.locator('.topbar').getByRole('button', { name: /^Viewing as/ })).toHaveCount(0);
 	await expect(mainNav(page).getByRole('link', { name: 'Prices' })).toBeVisible();
 });
 

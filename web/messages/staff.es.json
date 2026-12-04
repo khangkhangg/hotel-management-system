@@ -72,6 +72,8 @@
   "viewAs.owner": "Propietario",
   "viewAs.banner": "Viendo como {role}",
   "viewAs.back": "Volver a la vista de propietario",
+  "viewAs.tip": "Estás viendo las pantallas como {role}. Elige para volver a la vista de propietario.",
+  "shell.demoChip": "Demo",
   "site.viewGuest": "Ver sitio del huésped",
   "bell.label": "Notificaciones",
   "bell.labelUnread": "Notificaciones, {count} sin leer",

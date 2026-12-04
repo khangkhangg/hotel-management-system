@@ -72,6 +72,8 @@
   "viewAs.owner": "Chủ khách sạn",
   "viewAs.banner": "Đang xem với vai trò {role}",
   "viewAs.back": "Quay lại góc nhìn chủ khách sạn",
+  "viewAs.tip": "Bạn đang xem màn hình như vai trò {role}. Chọn để quay lại góc nhìn chủ khách sạn.",
+  "shell.demoChip": "Demo",
   "site.viewGuest": "Xem trang khách",
   "bell.label": "Thông báo",
   "bell.labelUnread": "Thông báo, {count} chưa đọc",

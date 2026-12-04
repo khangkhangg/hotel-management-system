@@ -72,6 +72,8 @@
 	"viewAs.owner": "Owner",
 	"viewAs.banner": "Viewing as {role}",
 	"viewAs.back": "Back to owner view",
+	"viewAs.tip": "Seeing the screens the way a {role} does. Select to go back to the owner view.",
+	"shell.demoChip": "Demo",
 	"site.viewGuest": "View guest site",
 	"bell.label": "Notifications",
 	"bell.labelUnread": "Notifications, {count} unread",

@@ -153,16 +153,7 @@
 	<div class="shell">
 		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
 		<div class="main">
-			<TopBar onsignout={requestSignOut} />
-			{#if demo}
-				<div class="banner" role="status"><span>{t('shell.demoBanner')}</span></div>
-			{/if}
-			{#if session.viewingAs}
-				<div class="banner" role="status">
-					<span>{t('viewAs.banner', { role: roleLabels[session.viewingAs] })}</span>
-					<Button variant="secondary" onclick={() => session.setViewAs('')}>{t('viewAs.back')}</Button>
-				</div>
-			{/if}
+			<TopBar onsignout={requestSignOut} {demo} viewing={session.viewingAs ? roleLabels[session.viewingAs] : ''} onback={() => session.setViewAs('')} />
 			<main id="main">
 				{#key path}
 					<div class="screen">
@@ -233,17 +224,6 @@
 		.main {
 			padding-block-end: var(--topbar-height);
 		}
-	}
-	.banner {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--gap-related);
-		padding: var(--space-2) var(--space-4);
-		background: var(--color-status-warning-bg);
-		color: var(--color-status-warning-fg);
-		font: var(--font-control);
 	}
 	main {
 		box-sizing: border-box;

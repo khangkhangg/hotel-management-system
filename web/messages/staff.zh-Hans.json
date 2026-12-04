@@ -72,6 +72,8 @@
   "viewAs.owner": "所有者",
   "viewAs.banner": "当前查看身份：{role}",
   "viewAs.back": "返回所有者视图",
+  "viewAs.tip": "你正以{role}的身份查看界面。点击返回所有者视图。",
+  "shell.demoChip": "演示",
   "site.viewGuest": "查看访客页面",
   "bell.label": "通知",
   "bell.labelUnread": "通知，{count} 条未读",
