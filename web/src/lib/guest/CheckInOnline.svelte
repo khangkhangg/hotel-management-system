@@ -4,6 +4,9 @@
 	import RegistrationFields from '#lib/registration/RegistrationFields.svelte';
 	import { emptyRegistration, genericForm, missingField, registrationBody, type RegistrationForm } from '#lib/registration/registration.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 
 	// The guest's own registration for the stay: the same fields the desk types, sent the day before arrival.
 	type Props = { token: string; t: (key: string, params?: Record<string, string | number>) => string };
@@ -14,6 +17,7 @@
 	let people = $state(0);
 	let photoDays = $state<number>();
 	let adding = $state(false);
+	let open = $state(false);
 	let busy = $state(false);
 	let error = $state('');
 	let form = $state<RegistrationForm>(genericForm);
@@ -40,6 +44,8 @@
 			await api.put(`/api/manage/${token}/registration`, registrationBody(value));
 			status = 'received';
 			await load();
+			open = false;
+			adding = false;
 		} catch (e) {
 			error = e instanceof ApiError ? e.code === 'missing_field' ? t('reg.missingMarked') : errorText(t, e.code) : t('guest.error.generic');
 		}
@@ -47,28 +53,32 @@
 	}
 </script>
 
-<section class="stack" aria-label={t('manage.checkin.title')}>
-	<h2>{t('manage.checkin.title')}</h2>
-	{#if people}
-		<p>{t('manage.checkin.people', { count: people })}</p>
-		<div><Button variant="secondary" onclick={addPerson}>{t('manage.checkin.add')}</Button></div>
-	{/if}
-	{#if status === 'verified' && !adding}
-		<p role="status">{t('manage.checkin.verified')}</p>
-	{:else}
-		{#if status === 'received'}<p role="status">{t('manage.checkin.received')}</p>{/if}
-		<form class="stack" onsubmit={send}>
+<button type="button" class="row" onclick={() => (open = true)}>
+	<span class="text"><strong>{t('manage.checkin.title')}</strong><span class="muted">{t('manage.checkin.hint')}</span></span>
+	{#if status}<StatusChip tone="info" text={t(`manage.checkin.state.${status}`)} />{:else}<span class="muted">{t('manage.checkin.state.none')}</span>{/if}
+	<Icon name="right" />
+</button>
+
+<Dialog title={t('manage.checkin.title')} bind:open full closeLabel={t('guest.close')}>
+	{#if open}
+		<form id="checkin-form" class="stack" onsubmit={send}>
 			<p class="muted">{t('manage.checkin.intro')}</p>
+			{#if status === 'verified'}<p role="status">{t('manage.checkin.verified')}</p>{:else if status === 'received'}<p role="status">{t('manage.checkin.received')}</p>{/if}
+			{#if people}<p>{t('manage.checkin.people', { count: people })}</p>{/if}
 			{#if photoDays !== undefined}<p class="muted">{t('manage.checkin.photoDays', { days: photoDays })}</p>{/if}
-			<RegistrationFields bind:value {form} {t} onerror={(m) => (error = m)} />
+			<RegistrationFields bind:value {t} {form} onerror={(m) => (error = m)} />
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
-			<div><Button type="submit" disabled={busy}>{t('manage.checkin.send')}</Button></div>
 		</form>
 	{/if}
-</section>
+	{#snippet actions()}
+		{#if people && !adding}<Button variant="secondary" onclick={addPerson}>{t('manage.checkin.add')}</Button>{/if}
+		<Button type="submit" form="checkin-form" disabled={busy}>{t('manage.checkin.send')}</Button>
+	{/snippet}
+</Dialog>
 
 <style>
-	h2 { margin: 0; font: var(--font-heading); }
+	.row { display: flex; align-items: center; gap: var(--gap-group); inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) 0; background: none; border: 0; border-block: var(--border-width) solid var(--color-border); font: inherit; color: inherit; text-align: start; cursor: pointer; }
+	.text { display: flex; flex-direction: column; flex: 1; }
 	p { margin: 0; font: var(--font-body); }
 	.stack { display: flex; flex-direction: column; gap: var(--space-4); }
 	.muted { color: var(--color-text-muted); }

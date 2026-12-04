@@ -88,4 +88,5 @@
 		justify-content: flex-end;
 		gap: var(--gap-related);
 	}
+	dialog.full footer { position: sticky; inset-block-end: 0; margin-inline: calc(-1 * var(--pad-card)); margin-block-end: calc(-1 * var(--pad-card)); padding: var(--space-3) var(--pad-card); background: var(--color-surface); border-block-start: var(--border-width) solid var(--color-border); }
 </style>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyRegistration, genericForm, missingField, photoUrl, registrationBody, type RegistrationForm } from './registration.ts';
 
 describe('stay registration', () => {
@@ -26,6 +26,20 @@ describe('stay registration', () => {
 		expect(await photoUrl(file('image/png', 4))).toMatch(/^data:image\/png;base64,/);
 		expect(await photoUrl(file('image/gif', 4))).toBeNull();
 		expect(await photoUrl(file('image/jpeg', (2 << 20) + 1))).toBeNull();
+	});
+
+	it('shrinks a big phone photo before sending instead of turning it away', async () => {
+		const close = vi.fn();
+		vi.stubGlobal('createImageBitmap', async () => ({ width: 4000, height: 3000, close }));
+		const draw = vi.fn();
+		const real = document.createElement.bind(document);
+		const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: draw }), toBlob: (cb: (b: Blob) => void) => cb(new Blob(['small'], { type: 'image/jpeg' })) };
+		vi.spyOn(document, 'createElement').mockImplementation((tag: string) => (tag === 'canvas' ? (canvas as unknown as HTMLCanvasElement) : real(tag)));
+		const url = await photoUrl(new File([new Uint8Array(6 << 20)], 'p.jpg', { type: 'image/jpeg' }));
+		expect(url).toMatch(/^data:image\/jpeg;base64,/);
+		expect([canvas.width, canvas.height]).toEqual([1600, 1200]);
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
 	});
 });
 
