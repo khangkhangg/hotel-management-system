@@ -214,7 +214,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(),
 			`select r.id, r.code, r.status, g.id, g.name, to_char(min(lower(rr.stay)), 'YYYY-MM-DD'), to_char(max(upper(rr.stay)), 'YYYY-MM-DD'),
-			        count(rr.id), r.total, r.currency, r.source_channel
+			        count(rr.id), stay_total(r.id), r.currency, r.source_channel
 			 from reservation r join guest g on g.id = r.guest_id join reservation_room rr on rr.reservation_id = r.id
 			 where r.property_id = $1 and ($2 = '' or r.status = $2)
 			   and ($3::date is null or $4::date is null or exists (select 1 from reservation_room x where x.reservation_id = r.id and x.stay && daterange($3, $4, '[)')))
@@ -300,7 +300,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 	err = db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var email, phone, country, notes string
 		if err := tx.QueryRow(ctx,
-			`select r.id, r.code, r.status, r.total, r.currency, r.source_channel, r.created_at, g.id, g.name, coalesce(g.email, ''), g.phone, g.country, g.notes, g.locale, r.policy_version
+			`select r.id, r.code, r.status, stay_total(r.id), r.currency, r.source_channel, r.created_at, g.id, g.name, coalesce(g.email, ''), g.phone, g.country, g.notes, g.locale, r.policy_version
 			 from reservation r join guest g on g.id = r.guest_id where r.id = $1 and r.property_id = $2`, id, a.PropertyID).
 			Scan(&out.ID, &out.Code, &out.Status, &out.Total, &out.Currency, &out.Source, &out.CreatedAt, &out.Guest.ID, &out.Guest.Name, &email, &phone, &country, &notes, &out.Guest.Locale, &out.PolicyVersion); err != nil {
 			return ErrNotFound
@@ -482,7 +482,7 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		rows, err := tx.Query(r.Context(),
-			`select r.id, r.code, r.status, to_char(min(lower(rr.stay)), 'YYYY-MM-DD'), to_char(max(upper(rr.stay)), 'YYYY-MM-DD'), r.total, r.currency
+			`select r.id, r.code, r.status, to_char(min(lower(rr.stay)), 'YYYY-MM-DD'), to_char(max(upper(rr.stay)), 'YYYY-MM-DD'), stay_total(r.id), r.currency
 			 from reservation r join reservation_room rr on rr.reservation_id = r.id where r.guest_id = $1 and r.property_id = $2 group by r.id order by min(lower(rr.stay)) desc`, id, a.PropertyID)
 		if err != nil {
 			return err
