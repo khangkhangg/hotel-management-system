@@ -18,7 +18,7 @@
 			{:else}{b.t('guest.total')}: <strong><bdi>{b.money(b.current.total)}</bdi></strong>{/if}
 			{#if b.why}<span class="missing">{b.why}</span>{/if}
 		</p>
-		<Button type="submit" form="guest-form" disabled={b.busy || !!b.missing || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>
+		<Button type="submit" form="guest-form" disabled={b.busy || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>
 	</section>
 {/if}
 

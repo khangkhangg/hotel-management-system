@@ -12,8 +12,8 @@
 	// A field says what is wrong once the guest has left it, not while they are still typing.
 	let left = $state({ name: false, email: false });
 	const emailBad = $derived(b.email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(b.email.trim()));
-	const nameError = $derived(left.name && !b.name.trim() ? b.t('guest.missing.name') : undefined);
-	const emailError = $derived(left.email ? (!b.email.trim() ? b.t('guest.missing.email') : emailBad ? b.t('guest.missing.emailBad') : undefined) : undefined);
+	const nameError = $derived((left.name || b.tried) && !b.name.trim() ? b.t('guest.missing.name') : undefined);
+	const emailError = $derived((left.email || b.tried) ? (!b.email.trim() ? b.t('guest.missing.email') : emailBad ? b.t('guest.missing.emailBad') : undefined) : undefined);
 	const leave = (e: FocusEvent) => {
 		const k = (e.target as HTMLInputElement).autocomplete;
 		if (k === 'name' || k === 'email') left[k] = true;
@@ -62,12 +62,12 @@
 	{/if}
 	{#if b.info.site.policyAck}
 		<a class="policy" href={`/book/${b.slug}/terms?lang=${b.locale}`} target="_blank" rel="noopener">{b.t('guest.policyLink')}</a>
-		<label class="choice"><input type="checkbox" bind:checked={b.policiesRead} /><span>{b.t('guest.policyAck')}</span></label>
+		<label class="choice"><input type="checkbox" bind:checked={b.policiesRead} aria-invalid={b.tried && !b.policiesRead ? 'true' : undefined} /><span>{b.t('guest.policyAck')}</span></label>
 	{/if}
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 	{#if !narrow.current}
 		{#if b.why}<p class="muted" role="status" data-part="why">{b.why}</p>{/if}
-		<Button type="submit" disabled={b.busy || !!b.missing || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>
+		<Button type="submit" disabled={b.busy || b.preview}>{monthly ? b.t('monthly.confirm') : b.kind === 'card' ? b.t('guest.payNow') : b.t('guest.confirm')}</Button>
 	{/if}
 </form>
 

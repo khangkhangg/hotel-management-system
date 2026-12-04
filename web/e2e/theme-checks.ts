@@ -50,7 +50,7 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 	});
 
 	for (const [lang, t] of Object.entries(words)) {
-		for (const width of [320, 390, 744, 1280]) {
+		for (const width of [320, 390, 744, 1024, 1280]) {
 			const at = `${name} ${lang} ${width}px`;
 			await clearLimits(page);
 			await page.setViewportSize({ width, height: 844 });
@@ -97,10 +97,10 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 	}
 }
 
-const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+export const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
 /** Themes take dates in inline fields (Classic, Busy, Tech, Simple), in a calendar under the search bar (Modern) or in a sheet (Retreat, Elegant). */
-async function pickDates(page: Page, days: string[]): Promise<void> {
+export async function pickDates(page: Page, days: string[]): Promise<void> {
 	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})`) }).first();
 	if (!(await opener.count())) {
 		await page.getByLabel(en['guest.arrival']).fill(days[0]);

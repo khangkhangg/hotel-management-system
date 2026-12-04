@@ -435,3 +435,19 @@ func TestEditingAHousekeepingNoteRunsTheGuestNameCheckAgain(t *testing.T) {
 	h.desk.Do("PATCH", "/api/notes/"+id, &h.prop, `{"body":"Extra towels for Mai Pham"}`).Want(t, 409, "contains_guest_name")
 	h.desk.Do("PATCH", "/api/notes/"+id, &h.prop, `{"body":"Extra towels for Mai Pham","acknowledged":true}`).Want(t, 204)
 }
+
+// What the guest typed on the booking form is pinned above the stay's notes, so the desk reads it first.
+func TestTheGuestsRequestsAreAPinnedNoteOnTheStay(t *testing.T) {
+	h := newHotel(t)
+	if got := h.thread(h.desk); len(got.Pinned) != 0 {
+		t.Fatalf("pinned before any request: %+v", got.Pinned)
+	}
+	must(t, db.WithOrg(context.Background(), h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), `update reservation set guest_requests = 'Allergy: shellfish' where id = $1`, h.res)
+		return err
+	}))
+	got := h.thread(h.desk)
+	if len(got.Pinned) != 1 || got.Pinned[0].Body == nil || *got.Pinned[0].Body != "Allergy: shellfish" || got.Pinned[0].Author != "Guest" {
+		t.Fatalf("pinned %+v", got.Pinned)
+	}
+}

@@ -1046,7 +1046,7 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time
-		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end, r.total, case when r.payment_kind = 'bank_transfer' then coalesce((select bank_details from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer'), '') else '' end,
+		err := tx.QueryRow(r.Context(), `select r.code, r.status, r.currency, r.hold_until, case when r.status = 'pending' and r.payment_kind = 'card' then case when r.card_failed_at is null then 'pending' else 'failed' end else '' end, coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = r.id and r.status in ('confirmed', 'pending')), r.total), case when r.payment_kind = 'bank_transfer' then coalesce((select bank_details from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer'), '') else '' end,
 			coalesce(nullif(p.display_name, ''), p.name), p.address,
 			coalesce((select string_agg(distinct t.name, ', ') from reservation_room rr join room_type t on t.id = rr.room_type_id where rr.reservation_id = r.id), ''),
 			coalesce((select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id), ''),

@@ -84,10 +84,10 @@
 	}
 	@media (min-width: 1024px) {
 		.screen {
-			grid-template-columns: 440px 560px;
+			grid-template-columns: minmax(0, 440px) minmax(0, 560px);
 			grid-template-rows: auto 1fr;
 			justify-content: center;
-			column-gap: 120px;
+			column-gap: clamp(24px, 6vw, 120px);
 		}
 		.arch {
 			grid-area: 1 / 1 / span 2;

@@ -59,10 +59,10 @@
 	}
 	@media (min-width: 1024px) {
 		.screen {
-			grid-template-columns: 520px 400px;
+			grid-template-columns: minmax(0, 520px) minmax(0, 400px);
 			grid-template-rows: auto 1fr;
 			justify-content: center;
-			column-gap: 144px;
+			column-gap: clamp(24px, 6vw, 144px);
 			padding-block-start: 48px;
 		}
 		.head {

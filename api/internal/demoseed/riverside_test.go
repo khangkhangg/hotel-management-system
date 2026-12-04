@@ -112,6 +112,17 @@ func TestRiversideHasLogoAndContactDetails(t *testing.T) {
 	}
 }
 
+// The policy page says check-out by 11 am, so the confirmation and the late fee must use 11:00 too.
+func TestRiversideCheckOutTimeMatchesItsPolicyText(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	q := `select count(*) from property where check_out_time = '11:00' and to_char(checkout_cutoff, 'HH24:MI') = '11:00'`
+	if n := count(t, w, org, q); n != 1 {
+		t.Errorf("check-out time is not 11:00 everywhere")
+	}
+}
+
 // Real pictures put in demoseed/photos replace the drawn ones, one for one.
 func TestRiversideUsesPhotosFromTheFolderWhenThereAreAny(t *testing.T) {
 	var jpg bytes.Buffer

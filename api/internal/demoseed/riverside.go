@@ -283,7 +283,7 @@ func presentation(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UU
 			on conflict (property_id) do nothing`, property, org); err != nil {
 			return err
 		}
-		if err := exec(`update property set late_checkout_fee = 300000 where id = $1`, property); err != nil {
+		if err := exec(`update property set late_checkout_fee = 300000, check_out_time = '11:00', checkout_cutoff = '11:00' where id = $1`, property); err != nil {
 			return err
 		}
 		// Channels show as connected. The "fake" provider never calls anything outside.
