@@ -157,6 +157,7 @@ type Reply struct {
 	Status  int
 	Body    string
 	Cookies []*http.Cookie
+	Header  http.Header
 }
 
 // Do sends a request as the person (nil means signed out). A JSON body may be given for methods that change things.
@@ -186,7 +187,7 @@ func do(w *World, p *Person, method, path string, property *uuid.UUID, body stri
 	Must(w.T, err)
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
-	return Reply{res.StatusCode, string(b), res.Cookies()}
+	return Reply{res.StatusCode, string(b), res.Cookies(), res.Header}
 }
 
 // Want fails the test unless the status matches and the body contains each text.
@@ -215,5 +216,5 @@ func (w *World) AnonWith(method, path, body string, headers map[string]string) R
 	Must(w.T, err)
 	defer res.Body.Close()
 	b, _ := io.ReadAll(res.Body)
-	return Reply{res.StatusCode, string(b), res.Cookies()}
+	return Reply{res.StatusCode, string(b), res.Cookies(), res.Header}
 }

@@ -12,6 +12,8 @@ import Confirmation from './Confirmation.svelte';
 import Gallery from './about/Gallery.svelte';
 import StatusChip from './StatusChip.svelte';
 import Stepper from './Stepper.svelte';
+// jsdom has no ResizeObserver, which the bar uses to measure its height.
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
 vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1') } }));
 
