@@ -35,5 +35,7 @@ join property_photo s on s.room_type_id = mr.id and s.kind = 'room';
 update property set contact_phone = '+84 90 000 0001', contact_email = 'desk@riverside.invalid'
 where id = (select riv_id from pair) and coalesce(contact_phone, '') = '';
 
+update property_photo set caption = replace(caption, 'Main hotel', 'Hotel Riverside') where property_id = (select riv_id from pair) and caption like '%Main hotel%';
+
 select kind, count(*) from property_photo where property_id = (select riv_id from pair) group by kind order by kind;
 commit;
