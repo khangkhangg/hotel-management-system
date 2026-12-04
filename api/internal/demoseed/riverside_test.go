@@ -1,8 +1,12 @@
 package demoseed_test
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/jpeg"
 	"testing"
+	"testing/fstest"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -91,5 +95,35 @@ func TestRiversideLeavesOtherOrganizationsAlone(t *testing.T) {
 	}))
 	if n != 0 {
 		t.Errorf("%d users with the e2e domain were made", n)
+	}
+}
+
+func TestRiversideHasLogoAndContactDetails(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	for q, want := range map[string]int{
+		`select count(*) from property_photo where kind = 'logo'`:                         1,
+		`select count(*) from property where contact_phone <> '' and contact_email <> ''`: 1,
+	} {
+		if n := count(t, w, org, q); n != want {
+			t.Errorf("%s: %d, want %d", q, n, want)
+		}
+	}
+}
+
+// Real pictures put in demoseed/photos replace the drawn ones, one for one.
+func TestRiversideUsesPhotosFromTheFolderWhenThereAreAny(t *testing.T) {
+	var jpg bytes.Buffer
+	testkit.Must(t, jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 120, 80)), nil))
+	defer demoseed.SetStock(fstest.MapFS{"photos/room-deluxe.jpg": {Data: jpg.Bytes()}})()
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if n := count(t, w, org, `select count(*) from property_photo where kind = 'room'`); n != 3 {
+		t.Errorf("room photos: %d, want 3", n)
+	}
+	if n := count(t, w, org, `select count(*) from property_photo where kind = 'room' and width = 120 and height = 80`); n != 1 {
+		t.Errorf("rooms with the supplied picture: %d, want 1", n)
 	}
 }
