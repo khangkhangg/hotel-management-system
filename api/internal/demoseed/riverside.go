@@ -91,6 +91,7 @@ func Riverside(ctx context.Context, pool *pgxpool.Pool, now time.Time) (org, pro
 		func() error { return SeedDuty(ctx, pool, org, property, now) },
 		func() error { return futureBookings(ctx, pool, org, property, desk, today, now) },
 		func() error { return presentation(ctx, pool, org, property, today) },
+		func() error { return finishSite(ctx, pool, org, property) },
 	}
 	for _, step := range steps {
 		if err = step(); err != nil {

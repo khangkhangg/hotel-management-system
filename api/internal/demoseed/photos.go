@@ -2,6 +2,19 @@ package demoseed
 
 import (
 	"bytes"
+	"context"
+	"embed"
+	"fmt"
+	"image/png"
+	"io/fs"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/ids"
 	"image"
 	"image/color"
 	"image/draw"
@@ -77,4 +90,84 @@ func gradient(img *image.RGBA, r image.Rectangle, top, bottom color.RGBA) {
 		mix := func(a, b uint8) uint8 { return uint8(float64(a)*(1-t) + float64(b)*t) }
 		draw.Draw(img, image.Rect(r.Min.X, y, r.Max.X, y+1), image.NewUniform(color.RGBA{mix(top.R, bottom.R), mix(top.G, bottom.G), mix(top.B, bottom.B), 255}), image.Point{}, draw.Src)
 	}
+}
+
+// stock holds real pictures, which replace the drawn ones. See photos/README.txt for the names.
+//
+//go:embed all:photos
+var embedded embed.FS
+var stock fs.FS = embedded
+
+// galleryCaptions are the captions that presentation gives the three drawn gallery pictures.
+var galleryCaptions = map[string]string{"exterior": "Hotel Riverside on the Han River", "lobby": "The lobby", "restaurant": "Breakfast at the river restaurant"}
+
+// finishSite gives the demo hotel what the owner's own hotel has: a logo, a phone and email, and any real pictures.
+func finishSite(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID) error {
+	return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		var logo bytes.Buffer
+		if err := png.Encode(&logo, logoImage()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `insert into property_photo (id, organization_id, property_id, kind, content_type, caption, data, width, height)
+			values ($1, $2, $3, 'logo', 'image/png', '', $4, 256, 256)`, ids.New(), org, property, logo.Bytes()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update property set contact_phone = '+84 90 000 0001', contact_email = 'desk@riverside.invalid' where id = $1`, property); err != nil {
+			return err
+		}
+		for _, k := range kinds {
+			t := strings.ToLower(k.test)
+			for n := 1; n <= 6; n++ {
+				name := "room-" + t
+				if n > 1 {
+					name += fmt.Sprint("-", n)
+				}
+				data, w, h, ok := stockPhoto(name)
+				if !ok {
+					break
+				}
+				var typeID uuid.UUID
+				if err := tx.QueryRow(ctx, `select id from room_type where property_id = $1 and name = $2`, property, k.name).Scan(&typeID); err != nil {
+					return err
+				}
+				q := `insert into property_photo (id, organization_id, property_id, kind, content_type, caption, data, room_type_id, width, height, cover)
+					values ($1, $2, $3, 'room', 'image/jpeg', $4, $5, $6, $7, $8, false)`
+				if n == 1 { // the drawn cover is replaced, so the count stays the same
+					if _, err := tx.Exec(ctx, `delete from property_photo where room_type_id = $1`, typeID); err != nil {
+						return err
+					}
+					q = strings.Replace(q, "false)", "true)", 1)
+				}
+				if _, err := tx.Exec(ctx, q, ids.New(), org, property, k.name, data, typeID, w, h); err != nil {
+					return err
+				}
+			}
+		}
+		for kind, caption := range galleryCaptions {
+			if data, w, h, ok := stockPhoto("gallery-" + kind); ok {
+				if _, err := tx.Exec(ctx, `update property_photo set data = $3, width = $4, height = $5 where property_id = $1 and kind = 'gallery' and caption = $2`, property, caption, data, w, h); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+func stockPhoto(name string) (data []byte, w, h int, ok bool) {
+	data, err := fs.ReadFile(stock, "photos/"+name+".jpg")
+	if err != nil {
+		return nil, 0, 0, false
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	return data, cfg.Width, cfg.Height, err == nil
+}
+
+// logoImage is a square in the brand colour with a white roof line.
+func logoImage() *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, 256, 256))
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.RGBA{54, 98, 122, 255}), image.Point{}, draw.Src)
+	draw.Draw(img, image.Rect(56, 120, 200, 200), image.NewUniform(color.RGBA{255, 255, 255, 255}), image.Point{}, draw.Src)
+	draw.Draw(img, image.Rect(88, 72, 168, 120), image.NewUniform(color.RGBA{255, 255, 255, 255}), image.Point{}, draw.Src)
+	return img
 }
