@@ -340,3 +340,24 @@ func TestGuestListPagesAndSearchFindsALateSortingGuest(t *testing.T) {
 	h.desk.Do("GET", "/api/guests?limit=50&offset=50", &h.property, "").Want(t, 200, "Zed Late")
 	h.desk.Do("GET", "/api/guests?q=zed", &h.property, "").Want(t, 200, "Zed Late")
 }
+
+func TestTheBookingListPagesAndTellsHowManyBookingsThereAre(t *testing.T) {
+	h := newHotel(t, 30)
+	for i := 0; i < 30; i++ {
+		h.book(h.desk, "2026-12-10", "2026-12-12", "").Want(t, 201)
+	}
+	first := h.desk.Do("GET", "/api/reservations?limit=25", &h.property, "").Want(t, 200)
+	var a, b []map[string]any
+	must(t, json.Unmarshal([]byte(first.Body), &a))
+	if len(a) != 25 || first.Header.Get("X-Total-Count") != "30" {
+		t.Fatalf("first page: %d rows, total %q", len(a), first.Header.Get("X-Total-Count"))
+	}
+	rest := h.desk.Do("GET", "/api/reservations?limit=25&offset=25", &h.property, "").Want(t, 200)
+	must(t, json.Unmarshal([]byte(rest.Body), &b))
+	if len(b) != 5 || rest.Header.Get("X-Total-Count") != "30" {
+		t.Fatalf("second page: %d rows, total %q", len(b), rest.Header.Get("X-Total-Count"))
+	}
+	if a[24]["id"] == b[0]["id"] {
+		t.Fatal("the second page repeats a booking")
+	}
+}

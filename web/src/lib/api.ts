@@ -42,7 +42,7 @@ async function csrfToken(): Promise<string> {
 	return csrf;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, retried = false, key?: string): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, retried = false, key?: string, onHeaders?: (h: Headers) => void): Promise<T> {
 	const headers: Record<string, string> = { Accept: 'application/json' };
 	if (method !== 'GET') {
 		headers['X-CSRF-Token'] = await csrfToken();
@@ -57,6 +57,7 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 		body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
 	});
 	if (res.ok) {
+		onHeaders?.(res.headers);
 		if (res.headers.get('Content-Type')?.startsWith('text/csv')) return (await res.text()) as T;
 		if (res.headers.get('Content-Type')?.startsWith('image/')) return (await res.blob()) as T; // a photo comes back as a file // an export is a file, not JSON
 		const text = await res.text(); // a 201 may carry no body, like a 204
@@ -67,13 +68,19 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 	const code = data?.error?.code ?? 'error';
 	if (code === 'csrf' && !retried) {
 		csrf = null; // the cookie was renewed or lost; fetch a fresh token and try once more
-		return request<T>(method, path, body, true, key);
+		return request<T>(method, path, body, true, key, onHeaders);
 	}
 	if (res.status === 401 && !path.startsWith('/api/sign-in')) unauthorized?.(path);
 	throw new ApiError(res.status, code, data?.error?.message ?? res.statusText, Number(res.headers.get('Retry-After')) || undefined, data?.error);
 }
 
 export const api = {
+	/** A page of a list with the total the server counted (X-Total-Count). */
+	list: async <T>(path: string) => {
+		let total = 0;
+		const items = await request<T[]>('GET', path, undefined, false, undefined, (h) => (total = Number(h.get('X-Total-Count')) || 0));
+		return { items, total };
+	},
 	get: <T>(path: string) => request<T>('GET', path),
 	post: <T>(path: string, body?: unknown, key?: string) => request<T>('POST', path, body ?? {}, false, key),
 	put: <T>(path: string, body?: unknown, key?: string) => request<T>('PUT', path, body ?? {}, false, key),

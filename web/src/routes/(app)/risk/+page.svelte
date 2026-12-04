@@ -10,6 +10,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
@@ -22,6 +23,8 @@
 	let upcoming = $state<Upcoming[]>([]);
 	let hints = $state<Hint[]>([]);
 	let waiting = $state<Waiting[]>([]);
+	let panelId = $state<string | null>(null);
+	const likely = $derived(upcoming.filter((u) => u.level !== 'low'));
 	let loaded = $state(false);
 	let noAccess = $state(false);
 	let upcomingFailed = $state(false);
@@ -175,23 +178,23 @@
 
 {#if loaded}
 	<section class="card">
-		<h2>{t('risk.upcoming')}</h2>
+		<h2>{upcomingFailed ? t('risk.upcoming') : t('risk.upcomingCount', { n: likely.length })}</h2>
 		<p class="muted">{t('risk.upcomingNote')}</p>
 		{#if upcomingFailed}
 				<p class="notice danger" role="alert">{t('risk.upcomingFailed')} <Button variant="quiet" onclick={load}>{t('common.retry')}</Button></p>
-			{:else if upcoming.filter((u) => u.level !== 'low').length === 0}
+			{:else if likely.length === 0}
 			<p class="muted">{t('risk.upcomingNone')}</p>
 		{:else}
 			<ul class="reasons plain">
-				{#each upcoming.filter((u) => u.level !== 'low').slice(0, 10) as u (u.reservationId)}
-					<li><strong>{u.code}</strong> · {u.guest} · {u.arrival} · {t(`cancelRisk.${u.level}`)}</li>
+				{#each likely as u (u.reservationId)}
+					<li><Button variant="quiet" onclick={() => (panelId = u.reservationId)}>{u.code} · {u.guest} · {u.arrival} · {t(`cancelRisk.${u.level}`)}</Button></li>
 				{/each}
 			</ul>
 		{/if}
 	</section>
 
 	<section class="card">
-		<h2>{t('risk.hints')}</h2>
+		<h2>{t('risk.hintsCount', { n: hints.length })}</h2>
 		<p class="muted">{t('risk.hintsNote')}</p>
 		{#if hints.length === 0}
 			<p class="muted">{t('risk.hintsNone')}</p>
@@ -205,7 +208,7 @@
 	</section>
 
 	<section class="card">
-		<h2>{t('risk.waitlist')}</h2>
+		<h2>{t('risk.waitlistCount', { n: waiting.length })}</h2>
 		{#if waiting.length === 0}
 			<p class="muted">{t('risk.waitlistNone')}</p>
 		{:else}
@@ -271,6 +274,8 @@
 		{/snippet}
 	</Dialog>
 {/if}
+
+<ReservationPanel id={panelId} onclose={() => (panelId = null)} onchange={load} />
 
 <style>
 	h2, p { overflow-wrap: anywhere; }
