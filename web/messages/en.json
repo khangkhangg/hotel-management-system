@@ -4990,5 +4990,8 @@
 	"panel.from.phone": "Phone",
 	"panel.from.walk_in": "Walk-in",
 	"today.hk.none": "No rooms assigned to you.",
-	"today.hk.openRooms": "Open rooms"
+	"today.hk.openRooms": "Open rooms",
+	"error.page.title": "The page is not answering",
+	"error.page.body": "Please try again in a minute.",
+	"error.page.home": "Go to the start page"
 }

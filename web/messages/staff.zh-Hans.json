@@ -4990,5 +4990,8 @@
   "welcome.golive.ready": "全部已填写。您的酒店可以接受预订了。",
   "welcome.golive.missing": "您跳过了这些步骤。在设置好房间、价格和税费之前，客人无法预订。",
   "welcome.golive.fix": "前往此步骤",
-  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。"
+  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。",
+	"error.page.title": "页面没有响应",
+	"error.page.body": "请一分钟后再试。",
+	"error.page.home": "前往起始页"
 }

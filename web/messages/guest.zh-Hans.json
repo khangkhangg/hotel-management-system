@@ -666,5 +666,11 @@
 	"guest.facts.times": "入住和退房",
 	"guest.checkout.time": "退房时间：{time} 前。",
 	"guest.policiesMore": "再显示 {count} 条政策",
-	"guest.footer.copyright": "© {year} {name}。保留所有权利。"
+	"guest.footer.copyright": "© {year} {name}。保留所有权利。",
+	"guest.notFound.title": "找不到这家酒店",
+	"guest.notFound.body": "链接可能有误或已过期。请让酒店重新发送预订链接。",
+	"guest.notFound.action": "前往首页",
+	"guest.outage.title": "预订页面没有响应",
+	"guest.outage.body": "请一分钟后再试。",
+	"guest.outage.retry": "重试"
 }

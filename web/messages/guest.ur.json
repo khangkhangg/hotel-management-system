@@ -666,5 +666,11 @@
 	"guest.facts.times": "چیک اِن اور چیک آؤٹ",
 	"guest.checkout.time": "چیک آؤٹ {time} تک۔",
 	"guest.policiesMore": "مزید {count} پالیسیاں دکھائیں",
-	"guest.footer.copyright": "© {year} {name}۔ جملہ حقوق محفوظ ہیں۔"
+	"guest.footer.copyright": "© {year} {name}۔ جملہ حقوق محفوظ ہیں۔",
+	"guest.notFound.title": "یہ ہوٹل نہیں ملا",
+	"guest.notFound.body": "لنک غلط یا پرانا ہو سکتا ہے۔ ہوٹل سے بکنگ لنک دوبارہ بھیجنے کو کہیں۔",
+	"guest.notFound.action": "ہوم پیج پر جائیں",
+	"guest.outage.title": "بکنگ پیج جواب نہیں دے رہا",
+	"guest.outage.body": "براہ کرم ایک منٹ بعد دوبارہ کوشش کریں۔",
+	"guest.outage.retry": "دوبارہ کوشش کریں"
 }

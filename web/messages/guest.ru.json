@@ -671,5 +671,11 @@
 	"guest.facts.times": "Заезд и выезд",
 	"guest.checkout.time": "Выезд до {time}.",
 	"guest.policiesMore": "Показать ещё правил: {count}",
-	"guest.footer.copyright": "© {year} {name}. Все права защищены."
+	"guest.footer.copyright": "© {year} {name}. Все права защищены.",
+	"guest.notFound.title": "Мы не нашли этот отель",
+	"guest.notFound.body": "Ссылка могла устареть или быть неверной. Попросите отель прислать ссылку для бронирования ещё раз.",
+	"guest.notFound.action": "На главную",
+	"guest.outage.title": "Страница бронирования не отвечает",
+	"guest.outage.body": "Повторите попытку через минуту.",
+	"guest.outage.retry": "Повторить"
 }

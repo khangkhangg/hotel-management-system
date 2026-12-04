@@ -4990,5 +4990,8 @@
   "welcome.golive.ready": "Todo está completo. Su hotel puede recibir reservas.",
   "welcome.golive.missing": "Omitió estos pasos. Los huéspedes no podrán reservar hasta que se definan las habitaciones, un precio y el impuesto.",
   "welcome.golive.fix": "Ir a este paso",
-  "welcome.golive.later": "La lista de tareas en Configuración sigue todo lo que quede pendiente."
+  "welcome.golive.later": "La lista de tareas en Configuración sigue todo lo que quede pendiente.",
+	"error.page.title": "La página no responde",
+	"error.page.body": "Inténtalo de nuevo en un minuto.",
+	"error.page.home": "Ir a la página de inicio"
 }

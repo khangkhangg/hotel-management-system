@@ -4990,5 +4990,8 @@
   "welcome.golive.ready": "Mọi thứ đã điền xong. Khách sạn của bạn có thể nhận đặt phòng.",
   "welcome.golive.missing": "Bạn đã bỏ qua các bước này. Khách chưa thể đặt phòng cho đến khi có phòng, giá và thuế.",
   "welcome.golive.fix": "Đi đến bước này",
-  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở."
+  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở.",
+	"error.page.title": "Trang chưa phản hồi",
+	"error.page.body": "Vui lòng thử lại sau một phút.",
+	"error.page.home": "Về trang bắt đầu"
 }

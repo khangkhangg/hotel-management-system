@@ -5,6 +5,7 @@ import { deniedStatus } from '#lib/server/denied.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const look = await guestLook(event.url, event.fetch, event.request.headers.get('accept-language') ?? '');
+	event.locals.guestLang = look.lang;
 	const res = await resolve(event, { transformPageChunk: ({ html }) => html.replace('%guest.attrs%', look.attrs).replace('%guest.themeColor%', look.themeColor).replace('%guest.lang%', look.lang).replace('%guest.dir%', look.dir) });
 	for (const [k, v] of Object.entries(securityHeaders(event.url.pathname))) res.headers.set(k, v);
 	// The staff app has no server render, so the catch-all route is the only way to know an address is not a screen.
