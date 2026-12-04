@@ -1567,7 +1567,7 @@
   "lost.handOver": "Bàn giao",
   "lost.handOverTitle": "Bàn giao {item}",
   "lost.col.item": "Món đồ",
-  "lost.col.where": "Tìm thấy ở",
+  "lost.col.where": "Ngày tìm thấy",
   "lost.col.owner": "Đã trả cho",
   "lost.col.status": "Trạng thái",
   "lost.col.actions": "Thao tác",
@@ -3365,7 +3365,7 @@
   "pe.insideLimits": "Trong giới hạn của bạn.",
   "pe.base": "Giá gốc {amount}",
   "pe.effectRise": "{effect} (còn {left} phòng x {step}). Nếu bạn giữ {keep}: ít hơn tối đa {less}.",
-  "pe.effectCut": "{effect} từ những phòng sẽ bị trống ở giá hiện nay.",
+  "pe.effectCut": "{effect} trên các phòng còn trống, với giá thấp hơn.",
   "pe.applyPrice": "Áp dụng {to}",
   "shell.byOperator": "bởi Miu Hotel Management",
   "shell.account": "Menu tài khoản",
@@ -4990,5 +4990,10 @@
   "welcome.golive.ready": "Mọi thứ đã điền xong. Khách sạn của bạn có thể nhận đặt phòng.",
   "welcome.golive.missing": "Bạn đã bỏ qua các bước này. Khách chưa thể đặt phòng cho đến khi có phòng, giá và thuế.",
   "welcome.golive.fix": "Đi đến bước này",
-  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở."
+  "welcome.golive.later": "Danh sách việc cần làm trong Thiết lập theo dõi mọi mục còn dang dở.",
+  "form.tooLong": "Dùng tối đa {max} ký tự.",
+  "form.tooBig": "Số tiền này quá lớn.",
+  "error.bad_request": "Kiểm tra lại thông tin rồi thử lại.",
+  "today.nightOver": "{booked} trên {total}, đặt quá số phòng",
+  "calendar.newNotes": "Ghi chú mới của đội"
 }

@@ -1567,7 +1567,7 @@
   "lost.handOver": "Entregar",
   "lost.handOverTitle": "Entregar {item}",
   "lost.col.item": "Item",
-  "lost.col.where": "Encontrado em",
+  "lost.col.where": "Data do achado",
   "lost.col.owner": "Entregue a",
   "lost.col.status": "Situação",
   "lost.col.actions": "Ações",
@@ -3365,7 +3365,7 @@
   "pe.insideLimits": "Dentro dos seus limites.",
   "pe.base": "Base {amount}",
   "pe.effectRise": "{effect} se {left} quartos restantes x {step}. Se você ficar com {keep}: até {less} menos.",
-  "pe.effectCut": "{effect} de quartos que ficariam vazios ao preço de hoje.",
+  "pe.effectCut": "{effect} nos quartos ainda livres, com o preço mais baixo.",
   "pe.applyPrice": "Aplicar {to}",
   "shell.byOperator": "pela Miu Hotel Management",
   "shell.account": "Menu da conta",
@@ -4990,5 +4990,10 @@
   "welcome.golive.ready": "Tudo foi preenchido. Seu hotel já pode receber reservas.",
   "welcome.golive.missing": "Você pulou estas etapas. Os hóspedes não podem reservar até que os quartos, um preço e o imposto estejam definidos.",
   "welcome.golive.fix": "Ir para esta etapa",
-  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto."
+  "welcome.golive.later": "A lista de tarefas em Configuração acompanha tudo o que ainda estiver aberto.",
+  "form.tooLong": "Use {max} caracteres ou menos.",
+  "form.tooBig": "Esse valor é grande demais.",
+  "error.bad_request": "Confira os dados e tente de novo.",
+  "today.nightOver": "{booked} de {total}, overbooking",
+  "calendar.newNotes": "Novas notas da equipe"
 }

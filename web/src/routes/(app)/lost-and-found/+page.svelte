@@ -27,7 +27,7 @@
 	let items = $state<Item[]>([]);
 	let description = $state('');
 	let location = $state('');
-	let foundOn = $state(new Date().toISOString().slice(0, 10));
+	let foundOn = $state('');
 	let valuable = $state(false);
 	let foundIn = $state('');
 	let photo = $state<File | null>(null);
@@ -88,7 +88,13 @@
 		}
 	}
 
-	const reset = () => ((description = location = foundIn = ''), (valuable = false), (photo = null));
+	// the date starts on the hotel's own day, not the browser's
+	$effect(() => {
+		if (adding && !foundOn) foundOn = session.today;
+	});
+	const tooLong = (v: string, max: number) => (v.length > max ? t('form.tooLong', { max }) : undefined);
+	const badAdd = $derived(!!tooLong(description, 300) || !!tooLong(location, 200) || !!tooLong(foundIn, 200));
+	const reset = () => ((description = location = foundIn = foundOn = ''), (valuable = false), (photo = null));
 
 	const add = (event: SubmitEvent) => {
 		event.preventDefault();
@@ -161,10 +167,11 @@
 
 <SidePanel title={t('lost.new')} bind:open={adding} dirty={description !== '' || location !== ''} onclose={reset}>
 	<form id="lost-form" onsubmit={add}>
+		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<FormGrid>
-			<Field label={t('lost.description')} bind:value={description} />
-			<Field label={t('lost.location')} bind:value={location} />
-			<Field label={t('lost.foundIn')} bind:value={foundIn} />
+			<Field label={t('lost.description')} bind:value={description} error={tooLong(description, 300)} />
+			<Field label={t('lost.location')} bind:value={location} error={tooLong(location, 200)} />
+			<Field label={t('lost.foundIn')} bind:value={foundIn} error={tooLong(foundIn, 200)} />
 			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
 			<div class="file">
 				<label for="lost-photo">{t('lost.photo')}</label>
@@ -177,7 +184,7 @@
 		</FormGrid>
 	</form>
 	{#snippet actions()}
-		<Button type="submit" form="lost-form" disabled={busy || (valuable && location.trim() === '')}>{t('lost.add')}</Button>
+		<Button type="submit" form="lost-form" disabled={busy || badAdd || (valuable && location.trim() === '')}>{t('lost.add')}</Button>
 	{/snippet}
 </SidePanel>
 

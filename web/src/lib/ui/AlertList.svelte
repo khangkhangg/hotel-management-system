@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.ts';
 	import Button from './Button.svelte';
 	import Card from './Card.svelte';
 	import SectionTitle from './SectionTitle.svelte';
@@ -26,8 +27,8 @@
 	}
 </script>
 
-<Card label="Needs attention">
-	<SectionTitle title="Needs attention" {note} />
+<Card label={t('attention.title')}>
+	<SectionTitle title={t('attention.title')} {note} />
 	<ul>
 		{#each open as item (item.id)}
 			<li>

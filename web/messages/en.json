@@ -1616,7 +1616,7 @@
 	"lost.handOver": "Hand over",
 	"lost.handOverTitle": "Hand over {item}",
 	"lost.col.item": "Item",
-	"lost.col.where": "Found on",
+	"lost.col.where": "Date found",
 	"lost.col.owner": "Given back to",
 	"lost.col.status": "Status",
 	"lost.col.actions": "Actions",
@@ -3428,7 +3428,7 @@
 	"pe.insideLimits": "Inside your limits.",
 	"pe.base": "Base {amount}",
 	"pe.effectRise": "{effect} ({left} rooms left x {step}). If you keep {keep}: up to {less} less.",
-	"pe.effectCut": "{effect} from rooms that would stay empty at today's price.",
+	"pe.effectCut": "{effect} on the rooms still free, at the lower price.",
 	"pe.applyPrice": "Apply {to}",
 	"shell.byOperator": "by Miu Hotel Management",
 	"shell.account": "Account menu",
@@ -4990,5 +4990,10 @@
 	"panel.from.phone": "Phone",
 	"panel.from.walk_in": "Walk-in",
 	"today.hk.none": "No rooms assigned to you.",
-	"today.hk.openRooms": "Open rooms"
+	"today.hk.openRooms": "Open rooms",
+	"form.tooLong": "Use {max} characters or fewer.",
+	"form.tooBig": "That amount is too large.",
+	"error.bad_request": "Check the details and try again.",
+	"today.nightOver": "{booked} of {total}, overbooked",
+	"calendar.newNotes": "New team notes"
 }

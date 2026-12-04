@@ -1567,7 +1567,7 @@
   "lost.handOver": "交还",
   "lost.handOverTitle": "交还 {item}",
   "lost.col.item": "物品",
-  "lost.col.where": "发现于",
+  "lost.col.where": "发现日期",
   "lost.col.owner": "交还给",
   "lost.col.status": "状态",
   "lost.col.actions": "操作",
@@ -3365,7 +3365,7 @@
   "pe.insideLimits": "在您的限值之内。",
   "pe.base": "基础价 {amount}",
   "pe.effectRise": "{effect}，剩余 {left} 间房 x {step}。如果您保持 {keep}：最多少 {less}。",
-  "pe.effectCut": "{effect}，来自按今日价格仍会空置的房间。",
+  "pe.effectCut": "{effect}，针对仍空着的房间，按较低价格计算。",
   "pe.applyPrice": "应用 {to}",
   "shell.byOperator": "由 Miu Hotel Management 运营",
   "shell.account": "账号菜单",
@@ -4990,5 +4990,10 @@
   "welcome.golive.ready": "全部已填写。您的酒店可以接受预订了。",
   "welcome.golive.missing": "您跳过了这些步骤。在设置好房间、价格和税费之前，客人无法预订。",
   "welcome.golive.fix": "前往此步骤",
-  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。"
+  "welcome.golive.later": "“设置”中的清单会记录所有尚未完成的事项。",
+  "form.tooLong": "最多 {max} 个字符。",
+  "form.tooBig": "金额过大。",
+  "error.bad_request": "请检查信息后重试。",
+  "today.nightOver": "{booked} / {total}，超售",
+  "calendar.newNotes": "团队新备注"
 }

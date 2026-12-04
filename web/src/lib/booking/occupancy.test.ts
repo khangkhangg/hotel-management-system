@@ -10,6 +10,12 @@ test('a night counts every stay that sleeps in it, and not the day it leaves', (
 	expect(rows[1]).toEqual({ date: '2026-11-25', booked: 2, total: 4, percent: 50 });
 });
 
+test('an overbooked night reads 100 percent, never more, and the average does not count the extra', () => {
+	const rows = nightlyOccupancy([stay('2026-11-24', '2026-11-25'), stay('2026-11-24', '2026-11-25'), stay('2026-11-24', '2026-11-25')], 2, ['2026-11-24']);
+	expect(rows[0]).toEqual({ date: '2026-11-24', booked: 3, total: 2, percent: 100 });
+	expect(averageOccupancy(rows)).toBe(100);
+});
+
 test('cancelled and no-show stays hold no room', () => {
 	const rows = nightlyOccupancy([stay('2026-11-24', '2026-11-25', 'cancelled'), stay('2026-11-24', '2026-11-25', 'no_show'), stay('2026-11-24', '2026-11-25', 'pending')], 2, ['2026-11-24']);
 	expect(rows[0].booked).toBe(1);
