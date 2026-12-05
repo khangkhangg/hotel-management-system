@@ -6,6 +6,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import Section from '#lib/ui/Section.svelte';
 
 	type Card = { roomId: string; number: string; code: string; url: string };
@@ -16,6 +17,10 @@
 	let message = $state('');
 	// The cards that go to the printer: one room, or all of them.
 	let printing = $state<string>('');
+	let q = $state('');
+	let all = $state(false);
+	const found = $derived(rooms.filter((r) => r.number.toLowerCase().includes(q.trim().toLowerCase())));
+	const listed = $derived(q.trim() || all ? found : found.slice(0, 12));
 
 	async function load() {
 		try {
@@ -54,8 +59,9 @@
 			{#if rooms.length === 0}
 				<p class="muted">{t('roomqr.empty')}</p>
 			{:else}
+				{#if rooms.length > 12}<SearchBox label={t('roomqr.search')} bind:value={q} />{/if}
 				<ul class="list">
-					{#each rooms as r (r.roomId)}
+					{#each listed as r (r.roomId)}
 						<li class="item">
 							<div class="qr" aria-hidden="true">{@html qrSvg(r.url)}</div>
 							<div class="body">
@@ -66,6 +72,7 @@
 						</li>
 					{/each}
 				</ul>
+				{#if !found.length}<p class="muted">{t('roomqr.none')}</p>{:else if listed.length < found.length}<Button variant="quiet" onclick={() => (all = true)}>{t('roomqr.showAll', { n: found.length })}</Button>{/if}
 			{/if}
 		</Section>
 	{/if}
@@ -116,6 +123,7 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+		overflow-wrap: anywhere;
 	}
 	.sheet {
 		display: none;

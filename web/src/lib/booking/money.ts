@@ -61,6 +61,14 @@ export function liveAmount(text: string, currency: string): string {
 	return fraction === null ? grouped : grouped + decimal + fraction;
 }
 
+/** Text typed in a liveAmount field, read back as an amount in the smallest unit, or null. */
+export function parseLive(text: string, currency: string): number | null {
+	const parts = numberFormat().formatToParts(1000.5);
+	const group = parts.find((p) => p.type === 'group')?.value ?? ',';
+	const decimal = parts.find((p) => p.type === 'decimal')?.value ?? '.';
+	return parseMoney(text.split(group).join('').replace(/\s/g, '').replace(decimal, '.'), currency);
+}
+
 /** An amount in the smallest unit, written the way a person types it into a field: 24000 USD is 240.00. */
 export function plainAmount(amount: number, currency: string): string {
 	return zeroDecimal.has(currency) ? String(amount) : (amount / 100).toFixed(2);

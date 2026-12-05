@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -81,7 +81,7 @@
 		name = s?.name ?? '';
 		description = s?.description ?? '';
 		unit = s?.unit ?? 'each';
-		price = s?.price ? plainAmount(s.price, currency) : '';
+		price = s?.price ? groupedAmount(s.price, currency) : '';
 		needsSlot = s?.needsSlot ?? true;
 		leadHours = String(s?.leadHours ?? 0);
 		openFrom = s?.openFrom ?? '';
@@ -90,7 +90,7 @@
 		open = true;
 	}
 
-	const amount = $derived(price.trim() ? parseMoney(price, currency) : 0);
+	const amount = $derived(price.trim() ? parseLive(price, currency) : 0);
 	const valid = $derived(name.trim() !== '' && amount !== null && Number.isInteger(Number(leadHours)) && Number(leadHours) >= 0 && (!maxPerDay.trim() || Number(maxPerDay) >= 1));
 
 	const save = (event: SubmitEvent) => {
@@ -159,14 +159,14 @@
 			<Field label={t('services.name')} bind:value={name} />
 			<Field label={t('services.description')} bind:value={description} />
 			<Select label={t('services.unitLabel')} options={[{ id: 'each', label: t('services.unit.each') }, { id: 'per_person', label: t('services.unit.per_person') }]} bind:value={unit} />
-			<Field label={t('services.price')} inputmode="decimal" bind:value={price} placeholder={t('services.free')} />
+			<Field label={t('services.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} placeholder={t('services.free')} />
 			<Checkbox label={t('services.needsSlot')} bind:checked={needsSlot} />
 			{#if needsSlot}
 				<Field label={t('services.openFrom')} type="time" bind:value={openFrom} />
 				<Field label={t('services.openTo')} type="time" bind:value={openTo} />
-				<Field label={t('services.maxPerDay')} type="number" inputmode="numeric" bind:value={maxPerDay} />
+				<Field label={t('services.maxPerDay')} inputmode="numeric" bind:value={maxPerDay} />
 			{/if}
-			<Field label={t('services.lead')} type="number" inputmode="numeric" bind:value={leadHours} />
+			<Field label={t('services.lead')} inputmode="numeric" unit={t('unit.hours')} bind:value={leadHours} />
 			{#if editing}
 				<div class="stack">
 					<label class="file">

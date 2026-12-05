@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { t, locale } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -96,7 +96,7 @@
 	const ticks = (key: string, v: Values) => Object.fromEntries(roleSets[key].map((r) => [r, v[key].includes(r)]));
 	let opened = $state('');
 	const text = (key: string, v: Values) =>
-		key === 'lateFeeFlat' ? plainAmount(v[key], rules!.currency) : Array.isArray(v[key]) ? v[key].join(',') : String(v[key]);
+		key === 'lateFeeFlat' ? groupedAmount(v[key], rules!.currency) : Array.isArray(v[key]) ? v[key].join(',') : String(v[key]);
 	function edit(g: (typeof groups)[number]) {
 		group = g;
 		draft = Object.fromEntries(g.keys.map((k) => [k, text(k, rules!.values)]));
@@ -109,7 +109,7 @@
 		const raw = draft[key].trim();
 		if (key === 'waiveRoles') return raw.split(',');
 		if (key in roleSets) return roleSets[key].filter((r) => ticked[key][r]);
-		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseMoney(raw, rules!.currency);
+		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseLive(raw, rules!.currency);
 		if (key === 'onlineBooking') return raw === 'true';
 		if (key in choices || key === 'depositCovers') return raw || null;
 		return /^\d+$/.test(raw) ? Number(raw) : null;
@@ -176,6 +176,7 @@
 	const useSeed = () => void send(() => api.put(`/api/long-stay/tax-rules/${editing!.id}`, { useSeed: true }), () => (ruleOpen = false));
 
 	const options = (ids: string[], prefix: string) => ids.map((id) => ({ id, label: t(`${prefix}.${id}`) }));
+	const unitOf: Record<string, string> = { minNights: 'unit.nights', maxNights: 'unit.nights', noticeDays: 'unit.days', billDaysBefore: 'unit.days', freeCancelDays: 'unit.days', depositReturnDays: 'unit.days', bankHoldDays: 'unit.days', graceDays: 'unit.days', lateFeePercent: 'unit.percent' };
 </script>
 
 <svelte:head><title>{t('longStay.title')} · {t('app.name')}</title></svelte:head>
@@ -307,6 +308,8 @@
 						<Field
 							label={k === 'lateFeeFlat' ? t('longStay.lateFeeIn', { currency: rules!.currency }) : t(`longStay.field.${k}`)}
 							inputmode={k === 'depositCovers' ? 'text' : k === 'lateFeeFlat' ? 'decimal' : 'numeric'}
+							unit={k === 'lateFeeFlat' ? currencySymbol(rules!.currency) : unitOf[k] ? t(unitOf[k]) : undefined}
+							format={k === 'lateFeeFlat' ? (v) => liveAmount(v, rules!.currency) : undefined}
 							bind:value={draft[k]}
 							error={parsed(k) === null ? t('longStay.bad') : undefined}
 						/>
@@ -328,7 +331,7 @@
 		<Field label={t('longStay.tax.country')} bind:value={form.country} />
 		<Field label={t('rules.region')} bind:value={form.region} />
 		<Field label={t('longStay.tax.name')} bind:value={form.taxName} />
-		<Field label={t('longStay.tax.appliesTo')} inputmode="numeric" bind:value={form.threshold} />
+		<Field label={t('longStay.tax.appliesTo')} inputmode="numeric" unit={t('unit.nights')} bind:value={form.threshold} />
 		<Select label={t('longStay.tax.unit')} options={options(['nights', 'months'], 'longStay.tax')} bind:value={form.unit} />
 		<div class="lines" role="group" aria-label={t('longStay.tax.effect')}>
 			<span>{t('longStay.tax.effect')}</span>

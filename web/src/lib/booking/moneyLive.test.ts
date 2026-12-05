@@ -24,3 +24,10 @@ test('parseLive reads what liveAmount shows, including 1,500 in a two-decimal cu
 	expect(parseLive(liveAmount('1400000.5', 'USD'), 'USD')).toBe(140000050);
 	expect(parseLive(liveAmount('1500000', 'VND'), 'VND')).toBe(1500000);
 });
+
+test('a grouped amount typed in a field is read back, even without decimals', () => {
+	expect(parseLive('1,500,000', 'VND')).toBe(1500000);
+	expect(parseLive('1,500', 'USD')).toBe(150000);
+	expect(parseLive('1,234.5', 'USD')).toBe(123450);
+	expect(parseLive('abc', 'USD')).toBeNull();
+});

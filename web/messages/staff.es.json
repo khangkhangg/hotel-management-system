@@ -5227,8 +5227,15 @@
   "rooms.numberNeeded": "Escriba el número de habitación.",
   "rooms.typeNeeded": "Ponga nombre al tipo de habitación.",
   "rooms.foundNeeded": "Diga qué encontró.",
-	"attention.noneMore": "No hay otras decisiones.",
-	"inbox.snooze": "Posponer",
-	"kiosk.staleTitle": "Sigue fichado tras el fin del turno",
-	"bookings.arrivalPassed": "Llegada pasada"
+  "attention.noneMore": "No hay otras decisiones.",
+  "inbox.snooze": "Posponer",
+  "kiosk.staleTitle": "Sigue fichado tras el fin del turno",
+  "bookings.arrivalPassed": "Llegada pasada",
+  "unit.days": "días",
+  "unit.hours": "horas",
+  "unit.nights": "noches",
+  "unit.percent": "%",
+  "roomqr.search": "Buscar una habitación",
+  "roomqr.showAll": "Mostrar las {n} habitaciones",
+  "roomqr.none": "Ninguna habitación coincide."
 }

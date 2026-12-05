@@ -5227,8 +5227,15 @@
   "rooms.numberNeeded": "Digite o número do quarto.",
   "rooms.typeNeeded": "Dê um nome ao tipo de quarto.",
   "rooms.foundNeeded": "Diga o que encontrou.",
-	"attention.noneMore": "Nenhuma outra decisão.",
-	"inbox.snooze": "Adiar",
-	"kiosk.staleTitle": "Ainda com ponto aberto após o fim do turno",
-	"bookings.arrivalPassed": "Chegada passada"
+  "attention.noneMore": "Nenhuma outra decisão.",
+  "inbox.snooze": "Adiar",
+  "kiosk.staleTitle": "Ainda com ponto aberto após o fim do turno",
+  "bookings.arrivalPassed": "Chegada passada",
+  "unit.days": "dias",
+  "unit.hours": "horas",
+  "unit.nights": "noites",
+  "unit.percent": "%",
+  "roomqr.search": "Procurar um quarto",
+  "roomqr.showAll": "Mostrar os {n} quartos",
+  "roomqr.none": "Nenhum quarto corresponde."
 }

@@ -93,7 +93,7 @@
 						<legend>{t('guestDetails.distanceN', { n: i + 1 })}</legend>
 						<FormGrid>
 							<Field label={t('guestDetails.place')} bind:value={d.label} placeholder={t('guestDetails.placeHint')} />
-							<Field label={t('guestDetails.distance')} inputmode="decimal" bind:value={d.amount} />
+							<Field label={t('guestDetails.distance')} inputmode="decimal" unit={d.unit === 'km' ? t('guestDetails.km') : t('guestDetails.min')} bind:value={d.amount} />
 							<Select label={t('guestDetails.unit')} options={[{ id: 'km', label: t('guestDetails.km') }, { id: 'min', label: t('guestDetails.min') }]} bind:value={d.unit} />
 						</FormGrid>
 						<div class="row"><Button variant="quiet" icon="close" onclick={() => distances.splice(i, 1)}>{t('guestDetails.removeDistance')}</Button></div>
@@ -119,7 +119,7 @@
 						<FormGrid>
 							<Field label={t('guestDetails.from')} type="date" bind:value={p.from} />
 							<Field label={t('guestDetails.to')} type="date" bind:value={p.to} />
-							<Field label={t('guestDetails.rate')} inputmode="numeric" bind:value={p.percent} />
+							<Field label={t('guestDetails.rate')} inputmode="numeric" unit={t('unit.percent')} bind:value={p.percent} />
 						</FormGrid>
 						<div class="row">
 							{#if nights(p) > 0}<p class="muted">{t('guestDetails.effect', { count: nights(p), percent: p.percent || '0', base: baseVat })}</p>{/if}

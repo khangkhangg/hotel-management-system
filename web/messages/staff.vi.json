@@ -5227,8 +5227,15 @@
   "rooms.numberNeeded": "Nhập số phòng.",
   "rooms.typeNeeded": "Đặt tên cho loại phòng.",
   "rooms.foundNeeded": "Cho biết bạn tìm thấy gì.",
-	"attention.noneMore": "Không còn quyết định nào khác.",
-	"inbox.snooze": "Tạm hoãn",
-	"kiosk.staleTitle": "Vẫn đang chấm công sau khi hết ca",
-	"bookings.arrivalPassed": "Đã quá ngày đến"
+  "attention.noneMore": "Không còn quyết định nào khác.",
+  "inbox.snooze": "Tạm hoãn",
+  "kiosk.staleTitle": "Vẫn đang chấm công sau khi hết ca",
+  "bookings.arrivalPassed": "Đã quá ngày đến",
+  "unit.days": "ngày",
+  "unit.hours": "giờ",
+  "unit.nights": "đêm",
+  "unit.percent": "%",
+  "roomqr.search": "Tìm phòng",
+  "roomqr.showAll": "Hiện cả {n} phòng",
+  "roomqr.none": "Không có phòng nào khớp."
 }

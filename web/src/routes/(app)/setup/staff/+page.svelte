@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { drafts } from '#lib/draft.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
@@ -58,7 +58,7 @@
 	let payText = $state('');
 	let payError = $state('');
 	const payWords = (r: Row) => (r.status === 'invited' ? '' : rates[r.id] ? t('staff.pay.hourly', { amount: formatMoney(rates[r.id], session.currency) }) : t('staff.pay.none'));
-	const payCents = $derived(payText.trim() ? parseMoney(payText, session.currency) : 0);
+	const payCents = $derived(payText.trim() ? parseLive(payText, session.currency) : 0);
 
 	const columns = $derived([
 		{ id: 'person', label: t('staff.col.person'), value: (r: Row) => r.name || r.email, priority: 'main' as const },
@@ -149,7 +149,7 @@
 
 	function askPay(row: Row) {
 		payRow = row;
-		payText = rates[row.id] ? plainAmount(rates[row.id], session.currency) : '';
+		payText = rates[row.id] ? groupedAmount(rates[row.id], session.currency) : '';
 		payError = '';
 		payOpen = true;
 	}
@@ -252,7 +252,7 @@
 <SidePanel title={t('staff.pay.title', { name: payRow?.name || payRow?.email || '' })} bind:open={payOpen}>
 	<form id="pay-form" class="stack" onsubmit={savePay}>
 		{#if payError}<p class="notice danger" role="alert">{payError}</p>{/if}
-		<Field label={t('staff.pay.field')} inputmode="decimal" bind:value={payText} error={payCents === null ? t('staff.pay.bad') : ''} />
+		<Field label={t('staff.pay.field')} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={payText} error={payCents === null ? t('staff.pay.bad') : ''} />
 		<p class="muted">{t('staff.pay.note')}</p>
 	</form>
 	{#snippet actions()}
