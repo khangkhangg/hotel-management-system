@@ -215,7 +215,7 @@
 		{:else}
 			<ul class="reasons plain">
 				{#each waiting as w (w.email + w.arrive + w.depart)}
-					<li>{w.name} · {w.email} · {formatDay(w.arrive)} to {formatDay(w.depart)} · {w.notified ? t('risk.told') : t('risk.waiting')}</li>
+					<li>{w.name} · {w.email} · {t('common.dayRange', { from: formatDay(w.arrive), to: formatDay(w.depart) })} · {w.notified ? t('risk.told') : t('risk.waiting')}</li>
 				{/each}
 			</ul>
 		{/if}

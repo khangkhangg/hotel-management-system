@@ -34,7 +34,7 @@
 	let from = $state(today);
 	let to = $state(today);
 	const isToday = $derived(from === today && to === today);
-	const range = $derived(from === to ? formatDay(from) : `${formatDay(from)} to ${formatDay(to)}`);
+	const range = $derived(from === to ? formatDay(from) : `${t('common.dayRange', { from: formatDay(from), to: formatDay(to) })}`);
 	let data = $state<{ payments: Pay[]; pendingRefunds: Waiting[]; totals: Record<string, number> }>({ payments: [], pendingRefunds: [], totals: {} });
 	let loaded = $state(false);
 	let yesterday = $state<number | null>(null);

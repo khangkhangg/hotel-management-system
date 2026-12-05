@@ -140,7 +140,7 @@
 		try {
 			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId, expected: { from: s.from, to: s.to, roomId: s.roomId ?? '' } });
 			const price = r.total === r.previousTotal ? '' : ` Total ${formatMoney(r.total, s.currency)}, was ${formatMoney(r.previousTotal, s.currency)}.`;
-			toasts.show(`${s.guestName}: ${formatDay(span.from)} to ${formatDay(span.to)}.${price}`, undoing ? {} : { undo: { label: 'Undo', run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
+			toasts.show(`${s.guestName}: ${t('common.dayRange', { from: formatDay(span.from), to: formatDay(span.to) })}.${price}`, undoing ? {} : { undo: { label: 'Undo', run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
 		} catch (e) {
 			toasts.show(changedText(e) ?? errorText(e));
 		}
@@ -187,7 +187,7 @@
 		<p class="muted">{t('calendar.unassignedHint')}</p>
 		<ul>
 			{#each trayShown as s (s.id)}
-				<li><Button variant="secondary" onclick={() => open(s.reservationId)}>{s.guestName}, {formatDay(s.from)} to {formatDay(s.to)}</Button></li>
+				<li><Button variant="secondary" onclick={() => open(s.reservationId)}>{s.guestName}, {t('common.dayRange', { from: formatDay(s.from), to: formatDay(s.to) })}</Button></li>
 			{/each}
 		</ul>
 		{#if unassigned.length > TRAY_SHOWN}<Button variant="quiet" onclick={() => (trayAll = !trayAll)}>{trayAll ? t('calendar.unassignedLess') : t('calendar.unassignedMore', { n: unassigned.length })}</Button>{/if}
