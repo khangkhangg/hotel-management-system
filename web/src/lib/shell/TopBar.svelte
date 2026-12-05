@@ -15,11 +15,14 @@
 	import HoverCard from '#lib/ui/HoverCard.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { t } from '#lib/i18n.ts';
+	import { below } from '#lib/guest/narrow.ts';
 	import { shortcutState } from './shortcuts.svelte.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
 	let { onsignout, demo = false, viewing = '', onback }: { onsignout: () => void; demo?: boolean; viewing?: string; onback?: () => void } = $props();
 
+	// On a phone the chips leave the bar and live in the account menu, so the bar stays one row.
+	const phone = below(640);
 	let now = $state(new Date());
 	onMount(() => {
 		const timer = setInterval(() => (now = new Date()), 30_000);
@@ -45,14 +48,15 @@
 <header class="topbar">
 	<div class="where">{#if canSite}<HotelLogo />{/if}<span class="name">{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
-	<div class="end" class:own-row={shifts}>
-		{#if demo}<HoverCard title={t('shell.demoChip')} lines={[]} note={t('shell.demoBanner')}>{#snippet trigger(attrs)}<span class="chip" {...attrs} tabindex="0"><StatusBadge tone="info">{t('shell.demoChip')}</StatusBadge></span>{/snippet}</HoverCard>{/if}
-		{#if viewing}<HoverCard title={t('viewAs.banner', { role: viewing })} lines={[]} hint={t('viewAs.tip', { role: viewing })}>{#snippet trigger(attrs)}<button type="button" class="chip" aria-label={t('viewAs.banner', { role: viewing })} {...attrs} onclick={onback}><StatusBadge tone="warning">{viewing}</StatusBadge></button>{/snippet}</HoverCard>{/if}
+	<div class="end">
+		{#if !phone.current}{#if demo}<HoverCard title={t('shell.demoChip')} lines={[]} note={t('shell.demoBanner')}>{#snippet trigger(attrs)}<span class="chip" {...attrs} tabindex="0"><StatusBadge tone="info">{t('shell.demoChip')}</StatusBadge></span>{/snippet}</HoverCard>{/if}
+		{#if viewing}<HoverCard title={t('viewAs.banner', { role: viewing })} lines={[]} hint={t('viewAs.tip', { role: viewing })}>{#snippet trigger(attrs)}<button type="button" class="chip" aria-label={t('viewAs.banner', { role: viewing })} {...attrs} onclick={onback}><StatusBadge tone="warning">{viewing}</StatusBadge></button>{/snippet}</HoverCard>{/if}{/if}
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
-		{#if shifts}<ShiftChip />{/if}
+		{#if shifts && !phone.current}<ShiftChip />{/if}
 		<OfflineChip />
 		{#if canSite}<GuestSiteLink />{/if}<NotificationBell />
-		<UserMenu {onsignout} />
+		<UserMenu {onsignout} demo={phone.current && demo} viewing={phone.current ? viewing : ''} {onback} status={phone.current && shifts ? shiftStatus : undefined} />
+	{#snippet shiftStatus()}<ShiftChip />{/snippet}
 	</div>
 </header>
 
@@ -110,33 +114,21 @@
 		align-items: center;
 		gap: var(--gap-tight);
 	}
-	/* a phone has no room for the chips beside the name; shift roles get the second row from the start, so nothing moves when the chip arrives */
+	/* a phone bar is one 56 px row: name, search, bell, avatar */
 	.topbar {
-		flex-wrap: wrap;
-	}
-	.where {
-		flex-basis: calc(var(--space-8) * 3);
+		min-block-size: var(--topbar-height-phone);
+		padding-inline: var(--space-3);
 	}
 	.end {
-		flex-wrap: wrap;
-		justify-content: flex-end;
 		margin-inline-start: auto;
 	}
-	.own-row {
-		flex-basis: 100%;
-	}
 	@media (min-width: 640px) {
-		.topbar,
-		.end {
-			flex-wrap: nowrap;
-		}
-		.own-row {
-			flex-basis: auto;
-		}
+	
 		.clock {
 			display: block;
 		}
 		.topbar {
+			min-block-size: var(--topbar-height);
 			padding-inline: var(--space-6);
 		}
 		.where {
