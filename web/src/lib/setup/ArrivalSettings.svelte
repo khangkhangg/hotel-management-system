@@ -98,7 +98,8 @@
 	.area textarea { font: var(--font-body); padding: var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); max-inline-size: var(--form-width); }
 	.room { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--form-width) / 2), 1fr)); gap: var(--space-4); align-items: end; padding-block: var(--space-4); border-block-end: var(--border-width) solid var(--color-border); }
 	.fold { border-block-end: var(--border-width) solid var(--color-border); }
-	.fold summary { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); min-block-size: var(--control-height); font: var(--font-heading); cursor: pointer; }
+	.fold summary { padding-block: var(--space-3); font: var(--font-heading); cursor: pointer; }
+	.fold .muted { margin-inline-start: var(--gap-related); font: var(--font-caption); }
 	.fold .room { border-block-end: 0; padding-block-start: 0; }
 	.room .row { align-self: end; }
 </style>
