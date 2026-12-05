@@ -31,3 +31,10 @@ Weaknesses left: the bell panel and Help sheet were not re-read; the offline chi
 
 ## After
 390: one row 56 px, all four controls on one centre line, no sideways scroll. 320 and 744: no sideways scroll, no control under 44 px. RTL: order mirrors, badge sits on the correct corner. Tests: BottomBar and UserMenu unit tests, e2e/shell-header.spec.ts (390, 360, 320, bottom bar), e2e/demo-banner.spec.ts still passes.
+
+## Auth pages (first pass, looked at in Neo at 390 and measured by e2e/auth-locales.spec.ts in en, es, zh-Hans, pt, vi and RTL at 320, 390, 1280)
+Pages: /sign-in, /sign-up, /reset, /invite/<token>, /install, unknown URL. Result: no sideways scroll, no prefilled field, no raw message key, controls 44 px on phones and tablets (the Segmented picker is 36 px on desktop by design).
+- Sign-in at 390: clean, one column, the Language select sits right-aligned above the heading (taste, SKIP).
+- Refused demo start showed a generic message, and the API refused after 30 role picks per hour per address: FIXED (limit 300 an hour, Retry-After header, message with minutes in five languages).
+- Unknown URL when signed out lands on sign-in with "signed out after a long time": SKIP, the same redirect serves real expiry and two specs assert the text.
+- Not looked at yet: sign-in code and organization steps, admin organizations/system/users, dev/components, error page, role sign-ins in the demo (the e2e API does not mount demo routes), second pass.
