@@ -10,7 +10,7 @@
 	import { status, t } from '#lib/i18n.ts';
 	import { onNewBooking } from '#lib/shell/shortcuts.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { buildToday, formatWait, leavingRows, leavingToday as leavingCount, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
+	import { buildToday, formatWait, leavingRows, leavingShown, leavingToday as leavingCount, type NeedRow, type Reason, type Waiting } from '#lib/today/today.ts';
 	import { lateChats } from '#lib/today/roles.ts';
 	import type { Now } from '#lib/team/team.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
@@ -52,7 +52,7 @@
 	const money = (n: number, currency = view.collect.currency) => formatMoney(n, currency);
 
 	const cutoff = $derived(data.checkoutCutoff ?? '12:00');
-	const leavers = $derived(leavingRows(data, today, cutoff));
+	const leavers = $derived(leavingShown(leavingRows(data, today, cutoff)));
 
 	async function load() {
 		try {
@@ -206,7 +206,7 @@
 		<ul class="plain">
 			{#each leavers as l (l.key)}
 				<li>
-					<Button variant="quiet" onclick={() => open(l.id)}>{t('today.leavingRow', { room: l.room, guest: l.guest })}</Button>
+					<Button variant="quiet" onclick={() => open(l.id)}>{t(l.room ? 'today.leavingRow' : 'today.leavingRowNoRoom', { room: l.room, guest: l.guest })}</Button>
 					<span class="muted">{l.gone ? t('today.left') : t('today.leavesAt', { time: l.leaveAt })}</span>
 					{#if l.owed > 0}<span class="owed">{t('arrivals.due', { amount: formatMoney(l.owed, session.currency) })}</span>{/if}
 				</li>
@@ -247,7 +247,7 @@
 
 {#if view.collect.amount > 0}
 	<Section title={t('today.collectTitle')}>
-		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <a href="/money/payments">{t('today.openPayments')}</a></p>
+		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <Button variant="quiet" href="/money/payments">{t('today.openPayments')}</Button></p>
 	</Section>
 {/if}
 

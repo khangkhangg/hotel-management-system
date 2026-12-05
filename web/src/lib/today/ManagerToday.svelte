@@ -136,7 +136,6 @@
 {#if suggestions.length}
 	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
 		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
-		<Button variant="quiet" onclick={() => (planOpen = true)}>{t('today.planOpen')}</Button>
 		<ul class="plain">
 			{#each suggestions as s (s.task.id)}
 				<li>
@@ -145,6 +144,7 @@
 				</li>
 			{/each}
 		</ul>
+		<p><Button variant="quiet" onclick={() => (planOpen = true)}>{t('today.planOpen')}</Button></p>
 	</section>
 {/if}
 
@@ -190,7 +190,7 @@
 			{#if shift.unheld.length}<li><strong>{t('today.unheld', { list: shift.unheld.join(', ') })}</strong></li>{/if}
 		</ul>
 	{/if}
-	<p><a href="/rooms">{t('today.openRooms')}</a></p>
+	<p><Button variant="quiet" href="/rooms">{t('today.openRooms')}</Button></p>
 </Section>
 
 <Section title={t('today.issuesTitle', { count: issues.length })}>
@@ -203,7 +203,7 @@
 			{/each}
 		</ul>
 	{/if}
-	<p><a href="/issues">{t('today.openIssues')}</a></p>
+	<p><Button variant="quiet" href="/issues">{t('today.openIssues')}</Button></p>
 </Section>
 
 <SidePanel title={t('today.planTitle')} bind:open={planOpen}>

@@ -25,7 +25,7 @@
 	let confirmOpen = $state(false);
 
 	const tones = { urgent: 'danger', warning: 'warning', info: 'info' } as const;
-	const words = { urgent: 'Urgent', warning: 'Needs action', info: 'For your information' } as const;
+	const words = { urgent: t('attention.urgent'), warning: t('attention.needsAction'), info: t('attention.info') } as const;
 
 	async function load() {
 		try {

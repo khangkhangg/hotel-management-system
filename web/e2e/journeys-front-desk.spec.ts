@@ -20,7 +20,7 @@ test('F1: the shift starts on Today, which says who needs the desk, who is in th
 		await expect(page.getByRole('row', { name: /Journey Fone Arriving/ })).toContainText('Owes');
 		await expect(page.getByRole('heading', { name: /In the house/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Journey Fone House/ })).toBeVisible();
-		await expect(page.getByText('Money to collect today')).toBeVisible();
+		await expect(page.getByText('Open balances')).toBeVisible();
 		await expectWithin(page, 0, 'F1');
 		await expectCleanScreen(page, 'F1');
 	} finally {

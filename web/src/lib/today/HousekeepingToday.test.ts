@@ -38,3 +38,9 @@ test('with nothing assigned to me and nothing left to clean, it stays "done" wit
 	expect(await screen.findByText('Your rooms are done.')).toBeInTheDocument();
 	expect(screen.queryByRole('link', { name: 'Open rooms' })).toBeNull();
 });
+
+test('with nothing assigned to me it counts the rooms still to clean and the arrivals among them', async () => {
+	serve([{ ...task('b', '102', 'todo', null), arrivalToday: true }, task('c', '103', 'todo', null), task('d', '104', 'done', null)]);
+	render(HousekeepingToday, { today: '2026-12-01' });
+	expect(await screen.findByText('2 rooms still to clean, 1 with an arrival today.')).toBeInTheDocument();
+});
