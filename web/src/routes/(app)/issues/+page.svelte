@@ -11,6 +11,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import Field from '#lib/ui/Field.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import ClampText from '#lib/ui/ClampText.svelte';
 	import FileButton from '#lib/ui/FileButton.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -29,6 +30,7 @@
 	let asked = false;
 	let message = $state('');
 	let problemError = $state('');
+	let stopping = $state<Ticket | null>(null);
 	let open = $state(false);
 	let room = $state('');
 	let description = $state('');
@@ -179,7 +181,7 @@
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
-			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => stop(ticket)}>{t('issues.stopTonight')}</Button>{/if}
+			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
 				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			{:else}
 				{column.value(ticket)}
@@ -191,6 +193,17 @@
 		</EmptyState>
 	{/snippet}
 	</DataTable>
+{/if}
+
+{#if stopping}
+	{@const room = stopping.roomNumber}
+	<Dialog title={t('issues.stopTitle', { room })} open={true} onclose={() => (stopping = null)}>
+		<p>{t('issues.stopBody', { room })}</p>
+		{#snippet actions()}
+			<Button variant="quiet" onclick={() => (stopping = null)}>{t('common.cancel')}</Button>
+			<Button onclick={async () => { const x = stopping!; stopping = null; await stop(x); }}>{t('issues.stopTonight')}</Button>
+		{/snippet}
+	</Dialog>
 {/if}
 
 <SidePanel title={t('issues.new')} bind:open>

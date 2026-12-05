@@ -542,6 +542,8 @@
   "issues.blocks": "Ngừng bán",
   "issues.close": "Đánh dấu đã sửa",
   "issues.stopTonight": "Ngừng bán đêm nay",
+  "issues.stopTitle": "Ngừng bán phòng {room} tối nay?",
+  "issues.stopBody": "Phòng {room} sẽ ngừng bán tối nay trên mọi kênh. Đóng sự cố sẽ trả lại đêm này.",
   "issues.stoppedTonight": "Đã ngừng bán đêm nay",
   "issues.stopped": "Phòng {room} đã ngừng bán đêm nay. {type} còn lại tối nay từ {before} xuống {after}. Đóng sự cố sẽ trả lại đêm này.",
   "issues.closeTitle": "Đánh dấu sự cố ở phòng {room} là đã sửa?",

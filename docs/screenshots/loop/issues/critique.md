@@ -12,7 +12,7 @@ Plain, calm list. At 390 the eye goes to the heading then the long grey text of 
 5. Native "Choose File / No file chosen" in the panel (rule 2). FIX: FileButton "Add a photo" plus chosen file name (capture kept).
 6. Room select lists all 62 rooms (rule 12 says use choices for 5 or fewer). SKIP: native select has type-ahead on room number, no shared combobox; needs its own design.
 7. No-access for revenue/kitchen shows the standard message with owner pointer: ok.
-8. Stop selling tonight acts in one tap without effect line. Belongs to branch scope? Audit bug 6. FIX later in pass 2 (needs confirm dialog with the night named).
+8. Stop selling tonight acted in one tap with no confirmation (rule 9). FIXED in pass 2: a dialog names the room and says the night comes back when the problem is closed. Test added.
 
 ## Element log
 Header title Issues | ok. Subtitle (role based) | ok. Report a problem button | ok, primary. Empty state card + button | ok. Waiting section (owner, escalated) | ok, not seen with data. Table columns Room, Problem, Photo, Status, Blocks, Actions | Photo column empty header at 744, ok. Row badge Open | ok. Stop selling tonight | see 8. Mark fixed | ok 44 px. Panel Report a problem: Room select | see 6; Problem | fixed; Photo | fixed; help text | ok; date pair | ok (browser date input); Cancel | ok; Report problem | fixed. Panel Mark fixed: What was done field | ok, optional; Cancel, Mark fixed | ok. Clash panel (booking clash) | covered by unit test, not seen live. Toasts opened/stopped | not opened live yet.

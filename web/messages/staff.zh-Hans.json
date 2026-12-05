@@ -542,6 +542,8 @@
   "issues.blocks": "停止销售",
   "issues.close": "标为已修复",
   "issues.stopTonight": "今晚停止销售",
+  "issues.stopTitle": "今晚停售 {room} 房吗？",
+  "issues.stopBody": "{room} 房今晚在所有渠道停售。关闭问题后会恢复这一晚。",
   "issues.stoppedTonight": "今晚已停止销售",
   "issues.stopped": "{room} 房今晚停止销售。今晚 {type} 剩余房间从 {before} 变为 {after}。关闭问题后会恢复这一晚。",
   "issues.closeTitle": "将 {room} 房的问题标为已修复",

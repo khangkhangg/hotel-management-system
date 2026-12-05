@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -72,4 +72,18 @@ test('a long problem is cut with a Show more toggle', async () => {
 	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'y'.repeat(500), status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 }] : []));
 	render(Page);
 	expect((await screen.findAllByRole('button', { name: 'Show more' })).length).toBeGreaterThan(0);
+});
+
+test('Stop selling tonight asks first and names the room and the effect', async () => {
+	session.effectiveRole = 'manager';
+	post.mockReset();
+	post.mockResolvedValue({ roomType: 'Deluxe', before: 3, after: 2 });
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'Leak', status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 }] : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Stop selling tonight' }));
+	expect(post).not.toHaveBeenCalled();
+	const dialog = screen.getByRole('dialog', { name: 'Stop selling room 208 tonight?' });
+	expect(dialog).toHaveTextContent('Closing the problem gives the night back.');
+	await fireEvent.click(within(dialog).getByRole('button', { name: 'Stop selling tonight' }));
+	expect(post).toHaveBeenCalledWith('/api/maintenance-tickets/k1/stop-tonight', {});
 });

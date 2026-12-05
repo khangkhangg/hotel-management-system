@@ -568,6 +568,8 @@
 	"issues.blocks": "Out of sale",
 	"issues.close": "Mark fixed",
 	"issues.stopTonight": "Stop selling tonight",
+	"issues.stopTitle": "Stop selling room {room} tonight?",
+	"issues.stopBody": "Room {room} will be out of sale tonight on every channel. Closing the problem gives the night back.",
 	"issues.stoppedTonight": "Out of sale tonight",
 	"issues.stopped": "Room {room} is out of sale tonight. {type} left tonight {before} to {after}. Closing the problem gives the night back.",
 	"issues.closeTitle": "Mark the problem in room {room} as fixed",

@@ -542,6 +542,8 @@
   "issues.blocks": "Fora de venda",
   "issues.close": "Marcar como resolvido",
   "issues.stopTonight": "Parar de vender esta noite",
+  "issues.stopTitle": "Parar de vender o quarto {room} esta noite?",
+  "issues.stopBody": "O quarto {room} não será vendido esta noite em nenhum canal. Ao fechar o problema, a noite volta a ser vendida.",
   "issues.stoppedTonight": "Fora de venda esta noite",
   "issues.stopped": "O quarto {room} está fora de venda esta noite. {type} passou esta noite de {before} para {after}. Ao encerrar o problema, a noite volta à venda.",
   "issues.closeTitle": "Marcar o problema do quarto {room} como resolvido",
