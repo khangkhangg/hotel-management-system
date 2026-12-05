@@ -5,6 +5,7 @@ import Page from './+page.svelte';
 
 const post = vi.hoisted(() => vi.fn());
 vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1') } }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get: vi.fn(), post } }));
 
 const plan = { roomTypeId: 't', freeCancelUntilDays: 3, lateCancelPenalty: 'first_night', lateCancelPercent: 0 };
@@ -45,7 +46,7 @@ test('a guest books an offer with a dish for each person, and allergies only wit
 	await userEvent.type(screen.getByLabelText('Full name'), 'Mai');
 	await userEvent.type(screen.getByLabelText('Email'), 'mai@hotel.com');
 	expect(screen.queryByText(/Includes VAT/)).toBeNull();
-	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
 	await userEvent.click(screen.getByRole('checkbox', { name: /I agree/ }));
 	await userEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
 

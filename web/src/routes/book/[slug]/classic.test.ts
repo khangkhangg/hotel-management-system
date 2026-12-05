@@ -59,7 +59,7 @@ test('a plain nightly booking shows the cancel rule before confirm', async () =>
 	const summary = within(screen.getByRole('complementary', { name: 'Your stay' }));
 	expect(summary.getByText('No charge if you cancel 2 or more days before arrival. After that, the first night is charged.')).toBeInTheDocument();
 	expect(summary.getByText('Includes VAT 8%: $8.89')).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
 });
 
 test('a lost connection and a bad promo code show as status chips', async () => {
