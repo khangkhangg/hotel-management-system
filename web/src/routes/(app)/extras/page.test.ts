@@ -55,3 +55,10 @@ test('a sale of unknown cost shows what was kept as unknown, not as a number', a
 	expect(await screen.findByText(/What you kept is unknown, because an ingredient had no price\./)).toBeInTheDocument();
 	expect(screen.getByText('Unknown')).toBeInTheDocument();
 });
+
+test('the extra name field stops at 100 characters', async () => {
+	get.mockImplementation(async (url: string) => (url === '/api/extras/overview' ? { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] } : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Add extra' }));
+	expect(await screen.findByLabelText('Name')).toHaveAttribute('maxlength', '100');
+});
