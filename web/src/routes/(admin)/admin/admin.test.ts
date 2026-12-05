@@ -81,7 +81,7 @@ test('owners can be added by email and removed', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Add owner' }));
 	expect(api.post).toHaveBeenCalledWith('/api/admin/organizations/o1/owners', { email: 'new@sunrise.test' });
 	await fireEvent.click(screen.getByRole('button', { name: 'Remove owner lan@sunrise.test' }));
-	await fireEvent.click(screen.getByRole('button', { name: 'Remove', exact: true }));
+	await fireEvent.click(screen.getByRole('button', { name: /^Remove$/ }));
 	expect(api.delete).toHaveBeenCalledWith('/api/admin/organizations/o1/owners/u1');
 });
 
@@ -90,7 +90,7 @@ test('a refused change shows the server words and keeps the form', async () => {
 	api.delete.mockRejectedValue(new ApiError(409, 'last_owner', 'An organization needs at least one owner. Add another owner first.'));
 	render(Organization);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Remove owner lan@sunrise.test' }));
-	await fireEvent.click(screen.getByRole('button', { name: 'Remove', exact: true }));
+	await fireEvent.click(screen.getByRole('button', { name: /^Remove$/ }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('An organization needs at least one owner.');
 });
 
