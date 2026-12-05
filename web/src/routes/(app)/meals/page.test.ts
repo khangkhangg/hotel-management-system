@@ -87,6 +87,14 @@ test('booked portions show by date', async () => {
 	expect(api.get).toHaveBeenLastCalledWith('/api/meals/kitchen?from=2026-12-01&to=2026-12-07');
 });
 
+test('a meal on tomorrow says Tomorrow and Booked portions still starts today', async () => {
+	answer = { ...meal, date: '2026-12-02' };
+	render(Page);
+	expect(await screen.findByText('Tomorrow')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect(api.get).toHaveBeenLastCalledWith('/api/meals/kitchen?from=2026-12-01&to=2026-12-07');
+});
+
 test('the cook switches to serve and opens the close panel', async () => {
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Close meal' }));

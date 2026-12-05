@@ -37,11 +37,24 @@ test('a waiting room is ticked in 1 tap and served rooms are folded', async () =
 	expect(screen.getByText('Eggs and bread contains Gluten. Do not serve it to this guest until the front desk confirms.')).toBeInTheDocument();
 	expect(screen.queryByText('Pho bo 1')).toBeNull();
 	await fireEvent.click(screen.getByRole('button', { name: 'Served 2 205' }));
+	expect(api.post).not.toHaveBeenCalled();
+	expect(screen.getByRole('dialog', { name: 'Serve room 205 anyway?' })).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Serve anyway' }));
 	await waitFor(() => expect(onchange).toHaveBeenCalled());
 	expect(api.post).toHaveBeenCalledWith('/api/meals/serve', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205' }, expect.any(String));
 	expect(toasts.items[0].message).toBe('Room 205, 2 portions served');
 	toasts.items[0].undo!.run();
 	expect(api.post).toHaveBeenLastCalledWith('/api/meals/undo', { date: '2026-12-01', slot: 'breakfast', stay: 's1', room: '205' });
+});
+
+test('a room with a guest not asked about allergies is served only after a confirm', async () => {
+	const risky = { ...waiting, conflicts: [], allergies: [], notAsked: 2 };
+	render(ServeView, { meal: { ...meal, serving: [risky, done] }, onchange: vi.fn() });
+	await fireEvent.click(screen.getByRole('button', { name: 'Served 2 205' }));
+	expect(api.post).not.toHaveBeenCalled();
+	expect(screen.getByText('2 guests not asked about allergies. Ask them before you serve.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }));
+	expect(api.post).not.toHaveBeenCalled();
 });
 
 test('part served, no-show and undo send what was chosen', async () => {
@@ -62,6 +75,7 @@ test('a refused tick shows who already did it', async () => {
 	const onchange = vi.fn();
 	render(ServeView, { meal, onchange });
 	await fireEvent.click(screen.getByRole('button', { name: 'Served 2 205' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Serve anyway' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('Linh already marked this room.');
 	expect(onchange).toHaveBeenCalled();
 });

@@ -23,6 +23,11 @@
 	let saving = $state(false);
 	let failed = $state('');
 	let part = $state<KitchenServing | null>(null);
+	let ask = $state<KitchenServing | null>(null);
+	// A room with a guest not asked, or an open allergy conflict, is served only after a second tap.
+	const hasConflict = (r: KitchenServing) => r.allergies.some((a) => a.conflicts.length > 0);
+	const risky = (r: KitchenServing) => r.notAsked > 0 || hasConflict(r);
+	function confirmServe() { const r = ask!; ask = null; void serve(r, sum([r], 'portions')); }
 	let parting = $state(false);
 	let typed = $state<Record<string, string>>({});
 
@@ -84,7 +89,7 @@
 							<span>{r.dishes.map((d) => `${d.name} ${d.portions}`).join(', ')}</span>
 						</div>
 						<div class="actions">
-							<Button disabled={saving} onclick={() => serve(r, sum([r], 'portions'))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
+							<Button disabled={saving} onclick={() => (risky(r) ? (ask = r) : serve(r, sum([r], 'portions')))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 							{#if sum([r], 'portions') > 1}<Button variant="secondary" disabled={saving} onclick={() => openPart(r)}>{t('meals.serve.part')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
 							<Button variant="quiet" disabled={saving || offline} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 						</div>
@@ -110,6 +115,17 @@
 		{/if}
 	{/if}
 {/if}
+
+<Dialog title={ask ? t('meals.serve.confirmTitle', { room: roomName(ask.room) }) : ''} bind:open={() => !!ask, (v) => { if (!v) ask = null; }}>
+	{#if ask}
+		{#if ask.notAsked}<p>{t(ask.notAsked === 1 ? 'meals.serve.confirmNotAsked1' : 'meals.serve.confirmNotAsked', { n: ask.notAsked })}</p>{/if}
+		{#if hasConflict(ask)}<p>{t('meals.serve.confirmConflict')}</p>{/if}
+	{/if}
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (ask = null)}>{t('meals.serve.confirmNo')}</Button>
+		<Button onclick={confirmServe}>{t('meals.serve.confirmYes')}</Button>
+	{/snippet}
+</Dialog>
 
 <Dialog title={part ? t('meals.serve.partTitle', { room: roomName(part.room) }) : ''} bind:open={parting}>
 	{#each part?.dishes ?? [] as d (d.id)}<Field type="number" inputmode="numeric" label={d.name} bind:value={typed[d.id]} />{/each}
