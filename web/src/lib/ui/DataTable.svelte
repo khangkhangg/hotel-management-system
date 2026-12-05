@@ -207,7 +207,7 @@
 		}
 		/* labelled: a phone row has no header, so each value names itself */
 	@media (width < 640px) {
-		td[data-label]::before {
+		td[data-label][data-priority]::before {
 			content: attr(data-label) ': ';
 			color: var(--color-text-muted);
 		}
