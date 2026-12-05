@@ -5079,7 +5079,6 @@
   "suggestions.pastLeftOutOne": "1 noche ya pasó y se dejó fuera. Apruebe el resto de nuevo.",
   "form.tooLong": "Usa {max} caracteres o menos.",
   "form.tooBig": "Esa cantidad es demasiado grande.",
-  "error.bad_request": "Revisa los datos e inténtalo de nuevo.",
   "today.nightOver": "{booked} de {total}, sobreventa",
   "calendar.newNotes": "Notas nuevas del equipo"
 }

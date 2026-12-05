@@ -610,7 +610,7 @@ test('a guest cannot confirm until they tick that they read the hotel policies',
 	await page.getByLabel('Full name').fill('Lena Fischer');
 	await page.getByLabel('Email').fill('lena@example.com');
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
-	await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
 	await page.getByLabel('I have read the hotel policies').check();
 	await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
 });

@@ -5079,7 +5079,6 @@
   "suggestions.pastLeftOutOne": "1 đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại.",
   "form.tooLong": "Dùng tối đa {max} ký tự.",
   "form.tooBig": "Số tiền này quá lớn.",
-  "error.bad_request": "Kiểm tra lại thông tin rồi thử lại.",
   "today.nightOver": "{booked} trên {total}, đặt quá số phòng",
   "calendar.newNotes": "Ghi chú mới của đội"
 }

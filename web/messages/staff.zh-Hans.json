@@ -5079,7 +5079,6 @@
   "suggestions.pastLeftOutOne": "有 1 晚已经过去，已被移除。请重新批准其余部分。",
   "form.tooLong": "最多 {max} 个字符。",
   "form.tooBig": "金额过大。",
-  "error.bad_request": "请检查信息后重试。",
   "today.nightOver": "{booked} / {total}，超售",
   "calendar.newNotes": "团队新备注"
 }
