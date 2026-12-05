@@ -256,14 +256,17 @@
 				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomTypeId: l.roomTypeId })}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
 			</div>
 			{#if l.rooms.length > 1}
-				<p class="muted">{t('channels.roomLinks', { name: l.name })}</p>
-				{#each l.rooms as room (room.roomId)}
-					<div class="feed">
-						<strong>{t('channels.roomNumber', { number: room.number })}</strong>
-						{#if room.token}<code class="link">{`${location.origin}/api/ical/${room.token}.ics`}</code>{/if}
-						<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomId: room.roomId })}>{room.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
-					</div>
-				{/each}
+				<details>
+					<summary>{t('channels.roomLinksOpen', { n: l.rooms.length })}</summary>
+					<p class="muted">{t('channels.roomLinks', { name: l.name })}</p>
+					{#each l.rooms as room (room.roomId)}
+						<div class="feed">
+							<strong>{t('channels.roomNumber', { number: room.number })}</strong>
+							{#if room.token}<code class="link">{`${location.origin}/api/ical/${room.token}.ics`}</code>{/if}
+							<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomId: room.roomId })}>{room.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
+						</div>
+					{/each}
+				</details>
 			{/if}
 		{/each}
 		<IcalImport rooms={links} />

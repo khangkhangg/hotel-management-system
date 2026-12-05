@@ -1015,6 +1015,7 @@
 	"channels.calendarNote": "Availability only, no rates. Each room type gets a secret link that lists its sold out nights, and a booking site reads it every few hours. To close nights booked on another site, add its calendar link below.",
 	"channels.makeLink": "Make link",
 	"channels.roomLinks": "One link for each room in {name}. A room link shows only the nights that room is taken.",
+	"channels.roomLinksOpen": "Room links ({n})",
 	"channels.roomNumber": "Room {number}",
 	"channels.newLink": "Make a new link",
 	"channels.copy": "Copy",
