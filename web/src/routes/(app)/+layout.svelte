@@ -152,7 +152,7 @@
 	</main>
 {:else if ready && role}
 	<div class="shell">
-		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
+		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} moreLabel={role ? moreLabel(role) : ''} />
 		<div class="main">
 			<TopBar onsignout={requestSignOut} {demo} viewing={session.viewingAs ? roleLabels[session.viewingAs] : ''} onback={() => session.setViewAs('')} />
 			<main id="main">

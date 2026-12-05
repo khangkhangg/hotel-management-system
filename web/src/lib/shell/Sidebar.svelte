@@ -7,8 +7,8 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
-	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; ontoggle: () => void; counts?: Record<string, { text: string; danger?: boolean }> };
-	let { items, more, expanded, overlay, hotel, ontoggle, counts = {} }: Props = $props();
+	type Props = { items: NavItem[]; more: { id: string; label: string; items: NavItem[] }[]; expanded: boolean; overlay: boolean; hotel: string; ontoggle: () => void; moreLabel?: string; counts?: Record<string, { text: string; danger?: boolean }> };
+	let { items, more, expanded, overlay, hotel, ontoggle, counts = {}, moreLabel = '' }: Props = $props();
 
 	const properties = $derived(session.properties.map((p) => ({ id: p.id, label: p.name })));
 	// The longest matching address is marked, so Money and Reports are not both marked
@@ -56,7 +56,7 @@
 				<li>
 					<button type="button" class="railmore" onclick={ontoggle}>
 						<Icon name="more" />
-						<span class="label">{t('nav.more')}</span>
+						<span class="label">{moreLabel || t('nav.more')}</span>
 					</button>
 				</li>
 			{/if}
