@@ -95,14 +95,19 @@
 	const waive = () => send(`/api/billing-periods/${chosen!.id}/late-fee/waiver`, { reason }, t(data.canWaive ? 'billFee.waived' : 'billFee.sent'));
 	const waiveTitle = $derived(chosen ? t(data.canWaive ? 'billFee.waiveTitle' : 'billFee.askTitle', { amount: money(chosen.lateFee ?? 0) }) : '');
 
+	let sending = false; // a second press while the first is saving would post the money twice
 	async function send(path: string, body: unknown, done: string) {
+		if (sending) return;
+		sending = true;
 		try {
-			await api.post(path, body);
+			await api.post(path, body, crypto.randomUUID());
 			taking = checking = waiving = false;
 			toasts.show(done);
 			await load();
 		} catch (e) {
 			error = errorText(e);
+		} finally {
+			sending = false;
 		}
 	}
 	function take() {

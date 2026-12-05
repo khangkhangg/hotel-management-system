@@ -328,3 +328,17 @@ test('a payment above the bill asks once, shows both figures, and sends nothing 
 	await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
 	expect(post.mock.calls[2][1]).toMatchObject({ amount: 30000, acceptCredit: true });
 });
+
+test('pressing Take payment twice records one payment, sent with a key', async () => {
+	serve(stay('b', '102'), 24000);
+	let release = () => {};
+	post.mockImplementation((path: string) => (path.endsWith('/payments') ? new Promise((r) => (release = () => r({}))) : Promise.resolve({})));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	await fireEvent.input(await screen.findByLabelText('Amount'), { target: { value: '10' } });
+	const take = screen.getByRole('button', { name: 'Take payment' });
+	await fireEvent.click(take);
+	await fireEvent.click(take);
+	release();
+	await waitFor(() => expect(calls().filter((c) => c.endsWith('/payments'))).toHaveLength(1));
+	expect(post.mock.calls.find((c) => String(c[0]).endsWith('/payments'))?.[2]).toBeTruthy();
+});

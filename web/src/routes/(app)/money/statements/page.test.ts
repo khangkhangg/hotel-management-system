@@ -29,7 +29,7 @@ test('the desk takes what a late bill still owes, with its reference', async () 
 	expect(screen.queryByText('Deposits held')).not.toBeInTheDocument();
 	const dialog = within(screen.getByRole('dialog', { name: 'Take payment' }));
 	await fireEvent.click(dialog.getByRole('button', { name: 'Take payment' }));
-	expect(post).toHaveBeenCalledWith('/api/folios/f1/payments', { method: 'cash', amount: 160540, note: 'LS-7K2M4Q' });
+	expect(post).toHaveBeenCalledWith('/api/folios/f1/payments', { method: 'cash', amount: 160540, note: 'LS-7K2M4Q' }, expect.any(String));
 });
 
 test('a draft with a missing reading is sent without it only by a manager', async () => {
@@ -38,7 +38,7 @@ test('a draft with a missing reading is sent without it only by a manager', asyn
 	await fireEvent.click(screen.getByRole('button', { name: 'Check bill for Ana Reyes' }));
 	expect(screen.getByText('Studio, November')).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Issue without this reading' }));
-	expect(post).toHaveBeenCalledWith('/api/billing-periods/b2/statement', { withoutReading: true });
+	expect(post).toHaveBeenCalledWith('/api/billing-periods/b2/statement', { withoutReading: true }, expect.any(String));
 });
 
 test('the desk cannot send a bill with a missing reading, and the filter narrows the list', async () => {
@@ -66,5 +66,5 @@ test('the desk asks the owner to waive a late fee, with a reason', async () => {
 	const dialog = within(screen.getByRole('dialog', { name: 'Ask the owner to waive $25.00' }));
 	await fireEvent.input(dialog.getByLabelText('Reason'), { target: { value: 'Bank was closed' } });
 	await fireEvent.click(dialog.getByRole('button', { name: 'Send request' }));
-	expect(post).toHaveBeenCalledWith('/api/billing-periods/b1/late-fee/waiver', { reason: 'Bank was closed' });
+	expect(post).toHaveBeenCalledWith('/api/billing-periods/b1/late-fee/waiver', { reason: 'Bank was closed' }, expect.any(String));
 });

@@ -268,8 +268,10 @@
 		}
 	}
 
+	let paying = $state(false); // a second press while the first is saving would record the money twice
 	async function takePayment(event: SubmitEvent | null, acceptCredit = false) {
 		event?.preventDefault();
+		if (paying) return;
 		message = '';
 		const cents = parseMoney(amount, res?.currency ?? session.currency);
 		if (cents === null) {
@@ -277,7 +279,8 @@
 			return;
 		}
 		try {
-			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note, ...(acceptCredit ? { acceptCredit } : {}) });
+			paying = true;
+			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note, ...(acceptCredit ? { acceptCredit } : {}) }, crypto.randomUUID());
 			overPay = null;
 			amount = note = '';
 			toasts.show(t('panel.paymentTaken'));
@@ -286,6 +289,8 @@
 		} catch (e) {
 			if (e instanceof ApiError && e.code === 'over_balance') overPay = { balance: Number(e.detail.balance), amount: cents };
 			else message = errorText(e);
+		} finally {
+			paying = false;
 		}
 	}
 
@@ -555,7 +560,7 @@
 		{#if tab === 'documents' && canDocs}
 				<Button type="submit" form="registration-form">{t('panel.saveRegistration')}</Button>
 			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
-				<Button type="submit" form="payment-form" disabled={amount.trim() === ''}>{t('panel.takePayment')}</Button>
+				<Button type="submit" form="payment-form" disabled={paying || amount.trim() === ''}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
 				{#if unfilled}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
 				<div class="chain">
