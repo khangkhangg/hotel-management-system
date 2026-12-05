@@ -1052,7 +1052,7 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 			coalesce((select string_agg(distinct t.name, ', ') from reservation_room rr join room_type t on t.id = rr.room_type_id where rr.reservation_id = r.id), ''),
 			coalesce((select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id), ''),
 			coalesce((select to_char(max(upper(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = r.id), ''),
-			r.guest_requests, r.arrival_time, r.payment_kind
+			r.guest_requests, r.arrival_time, coalesce(r.payment_kind, '')
 			from reservation r join property p on p.id = r.property_id where r.code = $1 and p.slug = $2`, r.PathValue("code"), r.PathValue("slug")).Scan(&out.Code, &out.Status, &out.Currency, &hold, &out.Card, &out.Total, &out.BankDetails, &out.Hotel, &out.Address, &out.Room, &out.From, &out.To, &out.Requests, &out.ArrivalTime, &out.PaymentKind)
 		if hold != nil {
 			out.HoldUntil = *hold

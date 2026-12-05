@@ -76,3 +76,13 @@ func TestTheCalendarFileHasTheRoomTheAddressAndTheCheckInTime(t *testing.T) {
 		t.Fatalf("%s", ics)
 	}
 }
+
+func TestABookingTheDeskMadeHasNoPaymentKindAndStillOpens(t *testing.T) {
+	h := newHotel(t, 3)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update reservation set payment_kind = null where code = $1`, m.Code)
+		return err
+	}))
+	h.w.AnonWith("GET", "/api/public/a1/bookings/"+m.Code, "", map[string]string{"Cookie": h.proofCookie(t, m.Code)}).Want(t, 200, `"code":"`+m.Code+`"`)
+}

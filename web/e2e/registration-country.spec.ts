@@ -85,6 +85,7 @@ test.describe('desk registration per country', () => {
 		await expect(page.getByText(/we have sent a link/i)).toBeVisible();
 		const link = await (await page.request.get(`/api/test/last-link?email=${encodeURIComponent(email)}`)).text();
 		await page.goto(link);
+		await page.getByRole('button', { name: /Check in online/ }).click();
 		await expect(page.getByLabel('Purpose of stay *')).toBeVisible();
 		await expect(page.getByLabel('Visa type')).toHaveCount(0);
 	});
