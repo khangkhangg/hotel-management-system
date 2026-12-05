@@ -1831,7 +1831,7 @@
   "error.over_balance": "这笔付款比账单多 {amount}。要把多出的部分记为余额吗？",
   "panel.overTitle": "付款超过账单",
   "panel.overEntered": "您输入了 {amount}",
-  "panel.recordCredit": "记为余额",
+  "panel.recordCredit": "待退余额",
   "panel.changeAmount": "修改金额",
   "panel.creditToReturn": "待退余额",
   "booking.sectionStay": "住宿",

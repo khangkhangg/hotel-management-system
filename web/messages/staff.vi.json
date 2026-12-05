@@ -1831,7 +1831,7 @@
   "error.over_balance": "Khoản thanh toán này vượt hóa đơn {amount}. Ghi phần dư là số dư có?",
   "panel.overTitle": "Khoản thanh toán lớn hơn hóa đơn",
   "panel.overEntered": "Bạn đã nhập {amount}",
-  "panel.recordCredit": "Ghi là số dư có",
+  "panel.recordCredit": "Số dư có cần hoàn lại",
   "panel.changeAmount": "Đổi số tiền",
   "panel.creditToReturn": "Số dư có cần hoàn lại",
   "booking.sectionStay": "Kỳ lưu trú",

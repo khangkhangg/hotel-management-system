@@ -29,7 +29,7 @@ for (const [name, width, height] of [['phone', 390, 900], ['desktop', 1280, 800]
 			await expect(ask).toHaveCount(0);
 			expect((await folio()).balance).toBe(due);
 			await pay(due + 5000);
-			await ask.getByRole('button', { name: 'Record as credit' }).click();
+			await ask.getByRole('button', { name: 'Credit to return' }).click();
 			await expect(ask).toHaveCount(0);
 			await expect(panel.getByText(/Credit to return/).first()).toBeVisible();
 			expect((await folio()).balance).toBe(-5000);

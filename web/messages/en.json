@@ -1880,7 +1880,7 @@
 	"error.over_balance": "This payment is {amount} more than the bill. Record the extra as credit?",
 	"panel.overTitle": "Payment is more than the bill",
 	"panel.overEntered": "You entered {amount}",
-	"panel.recordCredit": "Record as credit",
+	"panel.recordCredit": "Credit to return",
 	"panel.changeAmount": "Change the amount",
 	"panel.creditToReturn": "Credit to return",
 	"booking.sectionStay": "Stay",

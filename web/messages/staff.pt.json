@@ -1831,7 +1831,7 @@
   "error.over_balance": "Este pagamento excede a conta em {amount}. Registrar o excedente como crédito?",
   "panel.overTitle": "O pagamento excede a conta",
   "panel.overEntered": "Você informou {amount}",
-  "panel.recordCredit": "Registrar como crédito",
+  "panel.recordCredit": "Crédito a devolver",
   "panel.changeAmount": "Alterar o valor",
   "panel.creditToReturn": "Crédito a devolver",
   "booking.sectionStay": "Estadia",
