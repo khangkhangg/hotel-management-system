@@ -58,3 +58,20 @@ Commits: 1a2cf8af, a4983b02, 5448aefc, 95fc85ca, 04d12792, 8b83d723 (+ test and 
 ## Open
 - Per-plan floor and ceiling: owner decision.
 - Native date picker popup cannot be read in a screenshot.
+
+## Neo pass (by eye, Neo only, session round 3)
+
+Suggestions (/prices/suggestions)
+- Row three-dot menu (safe table, 76 rows) | opens Edit price and Ignore, drawn on a fixed layer, not clipped, opens above the button and covers part of the header row | ok | Esc closes it and the page stays | SKIP (by design)
+- Apply while offline | BUG: two identical banners, and wording blamed our side for a lost connection | FIX one banner, "No connection. Check your internet and try again." | test first
+- Page header apply button, es at 320 | BUG: label was wider than the phone (327 vs 305) | FIX wraps inside the width | PageHeader.svelte, checked in Neo (305 = 305)
+- Room type select, es at 320 | text cut with an ellipsis | ok
+
+Yield (/prices/yield)
+- New rule panel | BUG: section title "Rule" sat over a field labelled "Rule" | FIX title is "What the rule does" | test first
+- Date fields (From, To) | native date inputs, 219 px wide, 44 px high, inside the panel, no min or max | ok | the popup itself is the browser's and cannot be read, only the field
+- Forced dir=rtl | panel opens on the left, columns and chevrons mirror, nothing overflows | ok
+
+Languages
+- vi, es, zh at 390 on all 8 Prices screens | no raw keys, no sideways scroll | ok
+- Language picker | English, Tieng Viet, Espanol, Chinese, Portuguese; no ar, no de | ok (staff app has none)
