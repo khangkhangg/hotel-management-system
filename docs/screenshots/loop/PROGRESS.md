@@ -5,3 +5,4 @@
 - bookings: done
 - bookings/new: done
 - stay/[code]: done (room code state; token state not reachable)
+- kiosk, welcome: done. Remaining: suites, second pass

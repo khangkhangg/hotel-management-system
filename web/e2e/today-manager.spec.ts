@@ -76,7 +76,7 @@ for (const [who, email, name] of [['manager', 'mai@hotel.com', 'Ivan Petrov'], [
 		await expect(names.first()).toBeVisible();
 		// The seed names are short, so also check the rule that keeps a long name together when the reason text is long.
 		expect(await page.locator('.today-list td[data-priority="main"]').first().evaluate((e) => getComputedStyle(e).whiteSpace)).toBe('nowrap');
-		for (const box of await names.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box).toBeLessThan(28);
+		for (const box of await names.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box).toBeLessThan(48); // one line: a 44 px touch target on a tablet, a wrapped name would be taller than 48
 	});
 }
 

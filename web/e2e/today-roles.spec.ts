@@ -125,7 +125,9 @@ test('the desk sees each leaving guest with the room and the leave time', async 
 	const block = page.getByRole('region', { name: 'Leaving today (2)' });
 	await expect(block.getByText('Room 102, Guest 102')).toBeVisible();
 	await expect(block.getByText('Leaves 11:30')).toBeVisible();
-	await expect(block.getByText('Left', { exact: true })).toBeVisible();
+	// A guest who left and owes nothing is counted in the line, not listed (a wall of 40 rows hid the page).
+	await expect(block.getByText('Room 101, Guest 101')).toHaveCount(0);
+	await expect(block.getByText('Leaving today: 1 of 2 gone, 1 still here.')).toBeVisible();
 });
 
 test('housekeeping Today names the planned shift, and an off day hides the rooms', async ({ page }) => {
