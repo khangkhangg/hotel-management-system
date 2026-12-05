@@ -238,3 +238,6 @@ export const homeName = (role: Role): string => screenName(homeFor(role)) ?? '';
 
 // A role in the staff language; a role without a name shows readable.
 export const roleName = (role: string) => (has(`role.${role}`) ? t(`role.${role}`) : role.replace(/_/g, ' '));
+
+/** The name a no-access page uses: a Setup page names its own tab, because a manager can open some Setup pages and not others. */
+export const deniedName = (path: string): string | undefined => (screenOf(path) === '/setup' ? tabAt(path)?.label : undefined) ?? screenName(path);
