@@ -220,8 +220,11 @@
 		td[data-priority='detail'][data-align] {
 			text-align: start;
 		}
-		td[data-priority='detail']::before {
+		td[data-priority='detail'][data-label]::before {
 			content: attr(data-label) ': ';
+		}
+		td[data-priority='detail']::before {
+			content: attr(data-label);
 			color: var(--color-text-subtle);
 			font: var(--font-caption);
 		}
