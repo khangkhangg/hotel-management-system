@@ -44,3 +44,9 @@ test('the filter offers every action the screen can describe', () => {
 	expect(ids).toContain('user.invited');
 	expect(new Set(ids).size).toBe(ids.length);
 });
+
+test('an alert the system opened reads as a sentence with the alert text, not its raw kind', () => {
+	const e = entry({ action: 'alert.opened', target: { type: 'alert', id: 'a', label: 'unpaid_arrival' }, after: { text: 'Room 101 arrives today and has not paid' } });
+	expect(describeEntry(e)).toBe('raised an alert: Room 101 arrives today and has not paid');
+	expect(describeEntry(entry({ action: 'alert.opened', target: { type: 'alert', id: 'a', label: 'unpaid_arrival' } }))).toBe('raised an alert: unpaid arrival');
+});
