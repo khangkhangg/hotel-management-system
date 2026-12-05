@@ -35,7 +35,7 @@ test('the desk adds a bank transfer it is waiting for and reads what it does bef
 	await page.goto('/money/payments');
 	await page.getByRole('button', { name: 'Expect a transfer' }).click();
 	const panel = page.getByRole('dialog', { name: 'Expected bank transfer' });
-	await expect(panel.getByLabel('Amount')).toHaveValue('205000'); // starts as what the guest still owes
+	await expect(panel.getByLabel('Amount')).toHaveValue('205,000'); // starts as what the guest still owes
 	const add = panel.getByRole('button', { name: 'Add expected transfer' });
 	await expect(add).toBeDisabled();
 	await expect(panel.getByText('Enter the reference the guest will put in the transfer.')).toBeVisible(); // a disabled button says why
