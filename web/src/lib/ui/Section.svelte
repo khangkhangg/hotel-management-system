@@ -46,7 +46,7 @@
 	}
 	/* the title takes what the actions leave, so short actions such as paging arrows sit on the title's row, at its end */
 	header > div:not(.actions) {
-		flex: 1 1 12rem;
+		flex: 1 1 var(--field-min);
 		min-inline-size: 0;
 	}
 	.actions {
