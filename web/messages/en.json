@@ -4774,6 +4774,8 @@
 	"signIn.demoNote": "Pick a role and look around a sample hotel. Nothing you do there is kept.",
 	"signIn.demoTry": "Try as {role}",
 	"signIn.demoFailed": "The demo did not start. Try again.",
+	"signIn.demoStarting": "Starting the demo. This can take a few seconds.",
+	"signIn.demoSlowed": "Too many demo sign-ins from this address. Wait {minutes} minutes and try again.",
 	"selfcheckin.on": "On: guests can check in",
 	"selfcheckin.off": "Off: guests ask the desk",
 	"admin.title": "Platform admin",

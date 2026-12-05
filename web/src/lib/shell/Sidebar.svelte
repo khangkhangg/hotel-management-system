@@ -192,7 +192,7 @@
 		flex-direction: column;
 		justify-content: center;
 		gap: var(--space-1);
-		padding-inline: var(--space-1);
+		padding-inline: 0;
 		padding-block: var(--space-2);
 		text-align: center;
 	}

@@ -28,3 +28,16 @@ test('View as housekeeping on Rooms stays put because housekeeping may open it',
 	await viewAs(/housekeeping/i, '/rooms');
 	expect(goto).not.toHaveBeenCalled();
 });
+
+test('the menu holds the status chips the phone header leaves out', async () => {
+	const { createRawSnippet } = await import('svelte');
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'front_desk' }], viewAs: '' } as never;
+	render(UserMenu, {
+		onsignout: vi.fn(), demo: true,
+		status: createRawSnippet(() => ({ render: () => '<button type="button">Not clocked in</button>' }))
+	});
+	await fireEvent.click(screen.getByRole('button', { name: /account/i }));
+	expect(screen.getByText('Demo')).toBeInTheDocument();
+	expect(screen.getByText('Not clocked in')).toBeInTheDocument();
+	expect(document.querySelector('.avatar .dot')).not.toBeNull();
+});

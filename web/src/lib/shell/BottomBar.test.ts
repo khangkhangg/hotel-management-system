@@ -12,3 +12,13 @@ test('the owner sheet starts with the account rows, then the groups', async () =
 	const sheet = screen.getByRole('dialog', { name: 'More' });
 	expect(sheet).toHaveTextContent(/View as.*Language.*Help and shortcuts.*Sign out.*Hotel/s);
 });
+
+test('a count sits on the icon as a badge, not under the label', () => {
+	render(BottomBar, {
+		items: [{ id: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox' }],
+		more: [], user: '', role: 'front_desk', onsignout: vi.fn(), counts: { inbox: { text: '2' } }
+	});
+	const link = screen.getByRole('link', { name: /Inbox/ });
+	expect(link.querySelector('.glyph .count')?.textContent).toBe('2');
+	expect(link.querySelector('.label .count, :scope > .count')).toBeNull();
+});

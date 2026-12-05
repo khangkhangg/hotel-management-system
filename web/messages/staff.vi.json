@@ -4590,6 +4590,8 @@
   "signIn.demoNote": "Chọn một vai trò và xem qua một khách sạn mẫu. Mọi thứ bạn làm ở đó không được lưu lại.",
   "signIn.demoTry": "Thử với vai trò {role}",
   "signIn.demoFailed": "Bản demo chưa khởi động được. Hãy thử lại.",
+  "signIn.demoStarting": "Đang khởi động bản demo. Việc này có thể mất vài giây.",
+  "signIn.demoSlowed": "Địa chỉ này đã vào bản demo quá nhiều lần. Hãy đợi {minutes} phút rồi thử lại.",
   "selfcheckin.on": "Bật: khách có thể nhận phòng",
   "selfcheckin.off": "Tắt: khách hỏi quầy",
   "admin.title": "Quản trị nền tảng",

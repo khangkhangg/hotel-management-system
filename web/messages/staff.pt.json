@@ -4590,6 +4590,8 @@
   "signIn.demoNote": "Escolha uma função e explore um hotel de exemplo. Nada do que você fizer lá é guardado.",
   "signIn.demoTry": "Experimentar como {role}",
   "signIn.demoFailed": "A demonstração não iniciou. Tente de novo.",
+  "signIn.demoStarting": "Iniciando a demonstração. Pode levar alguns segundos.",
+  "signIn.demoSlowed": "Muitas entradas na demonstração a partir deste endereço. Espere {minutes} minutos e tente de novo.",
   "selfcheckin.on": "Ativado: os hóspedes podem fazer check-in",
   "selfcheckin.off": "Desativado: os hóspedes procuram a recepção",
   "admin.title": "Administração da plataforma",

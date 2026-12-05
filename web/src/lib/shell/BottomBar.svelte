@@ -38,9 +38,8 @@
 		{#each items as item (item.id)}
 			<li>
 				<a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
-					<Icon name={item.icon} />
-					<span>{item.label}</span>
-					{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{phoneCount(item.id)}</span>{/if}
+					<span class="glyph"><Icon name={item.icon} />{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{phoneCount(item.id)}</span>{/if}</span>
+						<span>{item.label}</span>
 				</a>
 			</li>
 		{/each}
@@ -118,6 +117,7 @@
 	[aria-current='page'] {
 		color: var(--color-action-ink);
 		background: var(--color-action-wash);
+		border-radius: var(--radius-control);
 	}
 	a:focus-visible,
 	button:focus-visible {
@@ -170,12 +170,26 @@
 		padding-inline: var(--space-2);
 		font: var(--font-body);
 	}
+	.glyph {
+		position: relative;
+		display: inline-flex;
+	}
 	.count {
+		position: absolute;
+		inset-block-start: calc(var(--space-1) * -1);
+		inset-inline-start: 100%;
+		margin-inline-start: calc(var(--space-2) * -1);
+		min-inline-size: var(--space-4);
+		padding-inline: var(--space-1);
+		border-radius: var(--radius-full);
+		background: var(--color-action);
+		color: var(--color-text-inverse);
 		font: var(--font-caption);
-		color: var(--color-action-ink);
+		line-height: var(--space-4);
+		text-align: center;
 	}
 	.count.danger {
-		color: var(--color-status-danger-fg);
+		background: var(--color-status-danger-fg);
 	}
 	.sheet h2 {
 		margin: var(--space-2) 0;

@@ -37,3 +37,17 @@ func Allow(ctx context.Context, pool *pgxpool.Pool, key string, now time.Time, m
 	})
 	return err != nil || allowed
 }
+
+// RetryAfter says how many whole seconds until the key may act again: the time
+// left before its oldest hit leaves the window. It never returns less than 1.
+func RetryAfter(ctx context.Context, pool *pgxpool.Pool, key string, now time.Time, window time.Duration) int {
+	var oldest time.Time
+	err := db.WithoutOrg(ctx, pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select coalesce(min(at), $2) from rate_hit where key = $1 and at > $3`, key, now, now.Add(-window)).Scan(&oldest)
+	})
+	if err != nil {
+		return int(window.Seconds())
+	}
+	s := int(oldest.Add(window).Sub(now).Seconds())
+	return min(max(s, 1), int(window.Seconds()))
+}

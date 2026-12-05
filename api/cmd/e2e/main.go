@@ -99,6 +99,13 @@ func main() {
 	defer hub.Close()
 	deps := httpx.Deps{Pool: pool, Mail: sender, Now: time.Now, BaseURL: baseURL, SuperAdminEmails: strings.Split(os.Getenv("SUPERADMIN_EMAILS"), ",")}
 
+	// E2E_DEMO=1 turns the public demo hotel on, so the six role buttons can be driven in a browser.
+	if os.Getenv("E2E_DEMO") == "1" {
+		if err := demo.Seed(ctx, pool, time.Now()); err != nil {
+			log.Fatal(err)
+		}
+		deps.Demo, deps.Guard = true, demo.Guard(pool)
+	}
 	go guestbooking.RunSweeper(ctx, pool, 2*time.Second)
 	go automation.RunSweeper(ctx, pool, 2*time.Second)
 	go longstay.RunSweeper(ctx, pool, 2*time.Second)

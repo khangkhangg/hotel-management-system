@@ -3,9 +3,11 @@
 package demo
 
 import (
+	"fmt"
 	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,7 +25,8 @@ import (
 // Lifetime is how long a demo visit lasts, in the cookie and on the server.
 const Lifetime = 4 * time.Hour
 
-const loginsPerHour = 30
+// Picking a role has no password to guess, so the cap only stops a flood.
+const loginsPerHour = 300
 
 type roleInfo struct {
 	Role        string `json:"role"`
@@ -74,7 +77,9 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock()
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if !ratelimit.Allow(ctx, h.Pool, "demo-login:"+ip, now, loginsPerHour, time.Hour) {
-		httpx.Error(w, http.StatusTooManyRequests, "too_many_attempts", "Too many demo sign-ins from this address. Try again in a while.")
+		wait := ratelimit.RetryAfter(ctx, h.Pool, "demo-login:"+ip, now, time.Hour)
+		w.Header().Set("Retry-After", strconv.Itoa(wait))
+		httpx.Error(w, http.StatusTooManyRequests, "too_many_attempts", fmt.Sprintf("Too many demo sign-ins from this address. Try again in %d minutes.", (wait+59)/60))
 		return
 	}
 	var org *uuid.UUID
