@@ -47,7 +47,7 @@
 				{#each rows as row (rowKey(row))}
 					<tr data-marked={marked === rowKey(row) ? 'true' : undefined}>
 						{#each columns as column (column.id)}
-							<td data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'}>
+							<td data-priority={column.priority ?? 'detail'} data-label={column.label} data-align={column.align ?? 'start'}>
 								{#if column.priority === 'main' && onopen}
 									<button type="button" class="open" onclick={() => onopen(row)}>{column.value(row)}</button>
 								{:else if cell}
@@ -179,8 +179,16 @@
 			grid-row: 1;
 		}
 		td[data-priority='detail'] {
+			display: flex;
+			justify-content: space-between;
+			gap: var(--gap-related);
 			grid-column: 1 / -1;
 			color: var(--color-text-muted);
+		}
+		td[data-priority='detail']::before {
+			content: attr(data-label);
+			color: var(--color-text-subtle);
+			font: var(--font-caption);
 		}
 	}
 </style>
