@@ -48,7 +48,7 @@
 		align-items: end;
 		gap: var(--gap-related);
 	}
-	@media (max-width: 639px) {
+	@media (width < 640px) {
 		form > :global(button[type='submit']) {
 			grid-column: 1 / -1;
 		}

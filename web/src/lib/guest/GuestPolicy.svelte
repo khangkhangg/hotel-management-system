@@ -120,7 +120,7 @@
 	}
 	.page a:not(.skip) {
 		color: var(--color-action-ink);
-		text-underline-offset: 4px;
+		text-underline-offset: var(--space-1);
 		display: inline-flex;
 		min-block-size: var(--control-height);
 		align-items: center;

@@ -314,7 +314,7 @@
 		font: var(--font-body);
 	}
 	.loading {
-		min-block-size: 96px;
+		min-block-size: calc(var(--control-height) * 2);
 		background: var(--color-surface-muted);
 	}
 	.stack {
