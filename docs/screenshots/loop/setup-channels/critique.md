@@ -1,7 +1,26 @@
 # Critique: /setup/channels (owner, 390 and rechecked in Neo at 320, 744, 1280, vi)
 
-Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). Columns: element | what it is | finding. Fixes made this round are listed in the round 2 notes below; "ok" means no fault seen by the checks (height, label, placeholder) and by eye in Neo.
+Seen in Neo (BrowserOS) by eye: owner at 390 (and 320, 744, 1280 for geometry), manager at 390 where the role can open the page, Vietnamese at 320, dir=rtl forced at 390. Staff app has no Arabic. Format: element | what it is for | finding | FIX/SKIP | where fixed.
+Overall: Connect booking sites: provider list, calendar links, calendar import, steps.
+First impression (2 seconds): Very long; provider rows first.
+Three biggest weaknesses: 1 62 calendar link rows; 2 23 disclosure rows 20 to 28 px; 3 replacing a link had no warning.
 
+## Element log (by eye)
+- step 1 heading + Where is your hotel select + provider radio list | choose how to connect | ok | - |
+- disclosure rows per booking site (badge, commission) | details per site | 20 to 28 px high | FIX: 44 px | channels commit |
+- headings Booking sites in this country / Channel managers / Other markets | grouping | ok | - |
+- section Calendar links: per room type name + code box + Copy + Make a new link | secret availability link | ok | - |
+- Make a new link | replaces the link a booking site reads | no warning | FIX: asks first, dialog 'Replace the link for Deluxe?' | replace-link commit |
+- disclosure Room links (60) | per-room links | 60 rows open | FIX: folded | channels commit |
+- calendar import: Link to select, Name, Calendar link (https) + Add calendar | read other sites' calendars | http address gives 'Use the https address the booking site gives you.' | ok | - |
+- empty state 'No calendars yet' | nothing imported | ok | - |
+- real feed import | needs an https feed the server can reach | not done: the server refuses local addresses and I did not point it at an outside site | - |
+- steps 2 to 4 cards | connect, match rooms, turn on | disabled until step 1 saved | SKIP: order explains it | - |
+
+## Round 3
+Round 3 found nothing further worth fixing on this screen beyond the lines marked FIX; geometry (320, 390, 744, 1280), Vietnamese at 320 and forced RTL were re-measured with no overflow and no control under 44 px except noted.
+
+## Appendix: control inventory read from the DOM at 390
 | element | what | finding |
 |---|---|---|
 | tab | Hotel | ok |
@@ -147,11 +166,3 @@ Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). C
 | button | Step 2. Connect to Channex | ok |
 | button | Step 3. Match your rooms | ok; disabled (reason in nearby text or step order) |
 | button | Step 4. Turn it on | ok; disabled (reason in nearby text or step order) |
-
-## Overall and fixes
-First impression and weaknesses: Longest page: provider list, calendar links, calendar import. Round 1 left 62 room link rows and 20 disclosure rows under 44 px.
-
-Decision: FIX: room links fold per room type; disclosure rows 44 px. SKIP: step 2-4 cards are disabled until step 1 is saved; order explains it.
-
-## Verification (round 2)
-Looked at in Neo (BrowserOS) with the width set through CDP and clientWidth read back: owner at 320, 390, 744, 1280 (no sideways scroll on any), Vietnamese at 320 (no overflow, staff app has no Arabic), manager role for the first ten screens. Staff app languages are vi, es, pt, zh only; ar is not offered, so RTL could not be checked here.

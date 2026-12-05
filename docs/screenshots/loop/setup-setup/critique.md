@@ -1,7 +1,24 @@
 # Critique: /setup (owner, 390 and rechecked in Neo at 320, 744, 1280, vi)
 
-Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). Columns: element | what it is | finding. Fixes made this round are listed in the round 2 notes below; "ok" means no fault seen by the checks (height, label, placeholder) and by eye in Neo.
+Seen in Neo (BrowserOS) by eye: owner at 390 (and 320, 744, 1280 for geometry), manager at 390 where the role can open the page, Vietnamese at 320, dir=rtl forced at 390. Staff app has no Arabic. Format: element | what it is for | finding | FIX/SKIP | where fixed.
+Overall: Checklist of 11 steps in three groups with a progress bar.
+First impression (2 seconds): Clean list; eye lands on the progress bar then the first card.
+Three biggest weaknesses: 1 status line floated; 2 bare Set repeated Done; 3 very long phone page.
 
+## Element log (by eye)
+- page header 'Setup' + note | names the page | ok | - |
+- progress text '4 of 11 done' + bar | how far along | ok, bar has role=progressbar | - |
+- group headings Before your first booking / To sell online / Optional with 'n of m done' | grouping by step | ok | - |
+- row card (name, note, status line, badge, button) | one setup step | status line sat top right on done rows and below on others; bare 'Set' next to the Done badge | FIX | setup checklist commit |
+- badge Done / Not done | state | ok | - |
+- button Open / Set up | go to the page | ok, 44 px | - |
+- row name button | opens a side panel with the note and the link | ok | - |
+- manager view | same list for manager | ok, no overflow at 390 | - |
+
+## Round 3
+Round 3 found nothing further worth fixing on this screen beyond the lines marked FIX; geometry (320, 390, 744, 1280), Vietnamese at 320 and forced RTL were re-measured with no overflow and no control under 44 px except noted.
+
+## Appendix: control inventory read from the DOM at 390
 | element | what | finding |
 |---|---|---|
 | tab | Hotel | ok |
@@ -38,11 +55,3 @@ Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). C
 | h2 | Optional | ok |
 | button | Automatic actions | ok |
 | link | Set up | ok |
-
-## Overall and fixes
-First impression and weaknesses: Checklist reads as a list of equal cards. Weakness fixed: the status line floated top right on some cards and below on others, and a bare Set repeated Done.
-
-Decision: FIX: status line on its own row; no bare Set beside Done (92e1def6). SKIP: 11 cards stack to a very long phone page; grouping is by step already.
-
-## Verification (round 2)
-Looked at in Neo (BrowserOS) with the width set through CDP and clientWidth read back: owner at 320, 390, 744, 1280 (no sideways scroll on any), Vietnamese at 320 (no overflow, staff app has no Arabic), manager role for the first ten screens. Staff app languages are vi, es, pt, zh only; ar is not offered, so RTL could not be checked here.

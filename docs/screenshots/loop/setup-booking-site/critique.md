@@ -1,7 +1,25 @@
 # Critique: /setup/booking-site (owner, 390 and rechecked in Neo at 320, 744, 1280, vi)
 
-Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). Columns: element | what it is | finding. Fixes made this round are listed in the round 2 notes below; "ok" means no fault seen by the checks (height, label, placeholder) and by eye in Neo.
+Seen in Neo (BrowserOS) by eye: owner at 390 (and 320, 744, 1280 for geometry), manager at 390 where the role can open the page, Vietnamese at 320, dir=rtl forced at 390. Staff app has no Arabic. Format: element | what it is for | finding | FIX/SKIP | where fixed.
+Overall: What guests see on the booking site and how they pay.
+First impression (2 seconds): Cards for theme, cover, legal and footer, then one card per payment method.
+Three biggest weaknesses: 1 three different button widths; 2 cover button wrapped to the left; 3 six near-identical Save buttons down the page.
 
+## Element log (by eye)
+- page header + note | names the page | ok | - |
+- button 'See the page as a guest' | opens the preview | ok | - |
+- row Theme + Change | link to Branding | ok | - |
+- row Cover photo + Choose cover photo | pick the cover | disabled when no photo; reason printed in the row; sat on the left after wrapping | FIX: stays on the right | booking-site commits |
+- row Legal details + Edit legal details | opens a panel | different width from the others | FIX: one width | booking-site commit |
+- row Footer contact + Edit footer contact | opens a panel | same | FIX | same |
+- cards Pay at the hotel / Bank transfer / Card online: heading, note, 'Offer this to guests' checkbox, Save | payment methods | ok; checkbox row is 44 px | - |
+- field Hours to hold the room, textarea Bank details | bank transfer settings | ok, labelled | - |
+- Card online note 'needs the provider keys' | explains why it cannot be offered | ok | - |
+
+## Round 3
+Round 3 found nothing further worth fixing on this screen beyond the lines marked FIX; geometry (320, 390, 744, 1280), Vietnamese at 320 and forced RTL were re-measured with no overflow and no control under 44 px except noted.
+
+## Appendix: control inventory read from the DOM at 390
 | element | what | finding |
 |---|---|---|
 | tab | Hotel | ok |
@@ -34,11 +52,3 @@ Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). C
 | h2 | Card online | ok |
 | field:checkbox | Offer this to guests | ok |
 | button | Save | ok |
-
-## Overall and fixes
-First impression and weaknesses: Cards for theme, cover photo, legal details and footer; action buttons had three different widths and the cover button wrapped to the left.
-
-Decision: FIX: buttons share one width and stay on the right. SKIP: cover button is disabled when no photo exists; the reason is printed under the label.
-
-## Verification (round 2)
-Looked at in Neo (BrowserOS) with the width set through CDP and clientWidth read back: owner at 320, 390, 744, 1280 (no sideways scroll on any), Vietnamese at 320 (no overflow, staff app has no Arabic), manager role for the first ten screens. Staff app languages are vi, es, pt, zh only; ar is not offered, so RTL could not be checked here.

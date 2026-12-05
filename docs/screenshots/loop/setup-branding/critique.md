@@ -1,7 +1,23 @@
 # Critique: /setup/branding (owner, 390 and rechecked in Neo at 320, 744, 1280, vi)
 
-Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). Columns: element | what it is | finding. Fixes made this round are listed in the round 2 notes below; "ok" means no fault seen by the checks (height, label, placeholder) and by eye in Neo.
+Seen in Neo (BrowserOS) by eye: owner at 390 (and 320, 744, 1280 for geometry), manager at 390 where the role can open the page, Vietnamese at 320, dir=rtl forced at 390. Staff app has no Arabic. Format: element | what it is for | finding | FIX/SKIP | where fixed.
+Overall: Theme, colour, logo and names guests see.
+First impression (2 seconds): Radio list of 7 themes, then colour, logo and names.
+Three biggest weaknesses: 1 theme preview strips are grey placeholder blocks; 2 Change colour and Change logo buttons stand alone in big cards; 3 Name on the guest site has no placeholder.
 
+## Element log (by eye)
+- page header + note | names the page | ok | - |
+- radio list Theme (7) | choose a theme | ok; row is the target | - |
+- links 'Add a cover photo' 'Add a description' 'n room types have no photo' | missing-content hints | ok | - |
+- button Preview | open the guest page | ok | - |
+- card Colour + Change colour | opens a panel | ok | - |
+- card Logo + Change logo | file picker, 2 MB | could not be driven in Neo (file chooser blocked); the e2e site.spec covers it | - |
+- fields Hotel name, Name on the guest site + Save names | names | ok; second field has no placeholder | SKIP | - |
+
+## Round 3
+Round 3 found nothing further worth fixing on this screen beyond the lines marked FIX; geometry (320, 390, 744, 1280), Vietnamese at 320 and forced RTL were re-measured with no overflow and no control under 44 px except noted.
+
+## Appendix: control inventory read from the DOM at 390
 | element | what | finding |
 |---|---|---|
 | tab | Hotel | ok |
@@ -37,11 +53,3 @@ Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). C
 | field:text | Hotel name | ok |
 | field:text | Name on the guest site | ok |
 | button | Save names | ok |
-
-## Overall and fixes
-First impression and weaknesses: Theme radio list, colour, logo, names. Theme preview strip is a grey placeholder block.
-
-Decision: ok by checks. SKIP: radio inputs are 16 px but the whole row is the target (row is 44+).
-
-## Verification (round 2)
-Looked at in Neo (BrowserOS) with the width set through CDP and clientWidth read back: owner at 320, 390, 744, 1280 (no sideways scroll on any), Vietnamese at 320 (no overflow, staff app has no Arabic), manager role for the first ten screens. Staff app languages are vi, es, pt, zh only; ar is not offered, so RTL could not be checked here.

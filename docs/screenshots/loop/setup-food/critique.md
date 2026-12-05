@@ -1,7 +1,24 @@
 # Critique: /setup/food (owner, 390 and rechecked in Neo at 320, 744, 1280, vi)
 
-Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). Columns: element | what it is | finding. Fixes made this round are listed in the round 2 notes below; "ok" means no fault seen by the checks (height, label, placeholder) and by eye in Neo.
+Seen in Neo (BrowserOS) by eye: owner at 390 (and 320, 744, 1280 for geometry), manager at 390 where the role can open the page, Vietnamese at 320, dir=rtl forced at 390. Staff app has no Arabic. Format: element | what it is for | finding | FIX/SKIP | where fixed.
+Overall: Budget, approval rules, waiting and kitchen settings for food.
+First impression (2 seconds): Dense but ordered.
+Three biggest weaknesses: 1 rule rows are buttons with no edit hint; 2 four text lines per rule row; 3 Amount field has no help.
 
+## Element log (by eye)
+- page header + note | names the page | ok | - |
+- card Budget: Amount (VND) field, Period segmented Week/Month | budget | ok | - |
+- table Needs approval: six rule rows (limits, approver, stand-in) | list of rules | rows open a panel; no visible hint | SKIP: same as every DataTable row | - |
+- side panel rule: Who approves select, Portions/Amount per week and month, help 'Leave a limit empty to turn it off.', Save rule | edit a rule | ok; strong focus ring on first field | SKIP | - |
+- card Waiting: Hours to answer, two stand-in selects | delays | ok | - |
+- card Kitchen: names field, switch Kitchen sees ingredient cost | kitchen setup | ok | - |
+- button Save budget + toast 'Saved.' | saves the form | ok | - |
+- manager view | read-only with 'Only the owner can change these settings.' | ok | - |
+
+## Round 3
+Round 3 found nothing further worth fixing on this screen beyond the lines marked FIX; geometry (320, 390, 744, 1280), Vietnamese at 320 and forced RTL were re-measured with no overflow and no control under 44 px except noted.
+
+## Appendix: control inventory read from the DOM at 390
 | element | what | finding |
 |---|---|---|
 | tab | Hotel | ok |
@@ -37,11 +54,3 @@ Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). C
 | field:text | Kitchen names, separated by commas | ok |
 | toggle | Kitchen sees ingredient cost | ok |
 | button | Save budget | ok |
-
-## Overall and fixes
-First impression and weaknesses: Budget, six approval rules as rows, waiting, kitchen. Rows are buttons but show no edit hint.
-
-Decision: SKIP: row click opens a side panel (checked in Neo); no chevron is added because DataTable rows do the same everywhere.
-
-## Verification (round 2)
-Looked at in Neo (BrowserOS) with the width set through CDP and clientWidth read back: owner at 320, 390, 744, 1280 (no sideways scroll on any), Vietnamese at 320 (no overflow, staff app has no Arabic), manager role for the first ten screens. Staff app languages are vi, es, pt, zh only; ar is not offered, so RTL could not be checked here.

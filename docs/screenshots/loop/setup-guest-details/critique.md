@@ -1,7 +1,20 @@
 # Critique: /setup/guest-details (owner, 390 and rechecked in Neo at 320, 744, 1280, vi)
 
-Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). Columns: element | what it is | finding. Fixes made this round are listed in the round 2 notes below; "ok" means no fault seen by the checks (height, label, placeholder) and by eye in Neo.
+Seen in Neo (BrowserOS) by eye: owner at 390 (and 320, 744, 1280 for geometry), manager at 390 where the role can open the page, Vietnamese at 320, dir=rtl forced at 390. Staff app has no Arabic. Format: element | what it is for | finding | FIX/SKIP | where fixed.
+Overall: Contact, location, times, VAT periods, seller links.
+First impression (2 seconds): Long form in three cards.
+Three biggest weaknesses: 1 only some fields have placeholders; 2 two primary buttons in the VAT card; 3 empty Seller links card.
 
+## Element log (by eye)
+- card Contact, location and times: Address, Map link, Phone, Email, Check-in from, Check-out until, WhatsApp, Front desk hours | footer data | ok, labelled | - |
+- button Add a distance + Save contact | more rows, save | ok | - |
+- card VAT periods: text, Add a period + Save VAT periods | rate periods | ok | - |
+- card Seller links: note only | agency links | ok | - |
+
+## Round 3
+Round 3 found nothing further worth fixing on this screen beyond the lines marked FIX; geometry (320, 390, 744, 1280), Vietnamese at 320 and forced RTL were re-measured with no overflow and no control under 44 px except noted.
+
+## Appendix: control inventory read from the DOM at 390
 | element | what | finding |
 |---|---|---|
 | tab | Hotel | ok |
@@ -32,11 +45,3 @@ Element log read from the live page at 390 (clientWidth 390, scrollWidth 390). C
 | button | Add a period | ok |
 | button | Save VAT periods | ok |
 | h2 | Seller links | ok |
-
-## Overall and fixes
-First impression and weaknesses: Contact, location, times, VAT periods.
-
-Decision: ok by checks.
-
-## Verification (round 2)
-Looked at in Neo (BrowserOS) with the width set through CDP and clientWidth read back: owner at 320, 390, 744, 1280 (no sideways scroll on any), Vietnamese at 320 (no overflow, staff app has no Arabic), manager role for the first ten screens. Staff app languages are vi, es, pt, zh only; ar is not offered, so RTL could not be checked here.
