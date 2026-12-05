@@ -120,7 +120,7 @@
 
 		<Section title={t('selfcheckin.devices')}>
 			{#if devices.length === 0}
-				<EmptyState title={t('selfcheckin.noDevices')} />
+				<EmptyState title={t('selfcheckin.noDevices')} text={t('selfcheckin.noDevicesText')} />
 			{:else}
 				<ul class="plain">
 					{#each devices as d (d.id)}

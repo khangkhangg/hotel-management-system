@@ -71,5 +71,6 @@ test('Remove asks first', async () => {
 test('no tablets shows an empty state', async () => {
 	serve();
 	render(KioskSettings);
-	expect(await screen.findByText('No tablet is paired yet. Pair one to turn this on.')).toBeTruthy();
+	expect(await screen.findByRole('heading', { name: 'No tablet is paired yet' })).toBeTruthy();
+	expect(screen.getByText('Pair one to turn this on.')).toBeTruthy();
 });
