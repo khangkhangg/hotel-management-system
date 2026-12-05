@@ -2932,7 +2932,7 @@
   "kiosk.team": "Equipo de recepción, {n}",
   "kiosk.clocked": "Entrada fichada {time}",
   "kiosk.notClocked": "Sin fichar",
-  "kiosk.stale": "Sigue fichado desde ayer: {name}, {when}",
+  "kiosk.stale": "Sigue fichado después del fin del turno: {name}, {when}",
   "kiosk.fix": "Corregir como gerente",
   "kiosk.pinFor": "{name}, escribe tu PIN",
   "kiosk.pinHelp": "Escribe los 4 dígitos para fichar la entrada.",

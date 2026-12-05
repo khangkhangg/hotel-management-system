@@ -2932,7 +2932,7 @@
   "kiosk.team": "前台团队，{n}",
   "kiosk.clocked": "已于 {time} 打卡",
   "kiosk.notClocked": "未打卡",
-  "kiosk.stale": "仍从昨天打卡：{name}，{when}",
+  "kiosk.stale": "班次结束后仍在打卡中：{name}，{when}",
   "kiosk.fix": "以经理身份修正",
   "kiosk.pinFor": "{name}，请输入您的 PIN",
   "kiosk.pinHelp": "输入全部 4 位数字以上班打卡。",

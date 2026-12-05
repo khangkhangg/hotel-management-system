@@ -2995,7 +2995,7 @@
 	"kiosk.team": "Desk team, {n}",
 	"kiosk.clocked": "Clocked in {time}",
 	"kiosk.notClocked": "Not clocked in",
-	"kiosk.stale": "Still clocked in from yesterday: {name}, {when}",
+	"kiosk.stale": "Still clocked in after the end of the shift: {name}, {when}",
 	"kiosk.fix": "Fix as manager",
 	"kiosk.pinFor": "{name}, enter your PIN",
 	"kiosk.pinHelp": "Enter all 4 digits to clock in.",

@@ -4,3 +4,4 @@
 - calendar: done
 - bookings: done
 - bookings/new: done
+- stay/[code]: done (room code state; token state not reachable)
