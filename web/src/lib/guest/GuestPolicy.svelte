@@ -118,6 +118,13 @@
 		gap: var(--space-4);
 		font: var(--font-body);
 	}
+	.page a:not(.skip) {
+		color: var(--color-action-ink);
+		text-underline-offset: 4px;
+		display: inline-flex;
+		min-block-size: var(--control-height);
+		align-items: center;
+	}
 	dt {
 		font-weight: 600;
 	}

@@ -284,7 +284,12 @@
 }
 :root[data-theme='retreat'] [data-part='form'] fieldset:has(input[name='kind']) {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+@media (min-width: 640px) {
+	:root[data-theme='retreat'] [data-part='form'] fieldset:has(input[name='kind']) {
+		grid-template-columns: 1fr 1fr;
+	}
 }
 :root[data-theme='retreat'] [data-part='form'] .choice:has(input[name='kind']) {
 	padding-inline: 16px;

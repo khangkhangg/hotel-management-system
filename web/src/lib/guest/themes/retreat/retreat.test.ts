@@ -65,9 +65,10 @@ test('the date sheet writes the night count', async () => {
 	expect(within(screen.getByRole('dialog')).getByText('1 night')).toBeTruthy();
 });
 
-test('a room with no photo gets a water arch with its name, and no cover leaves no image', () => {
+test('a room with no photo has no empty arch, only its name, and no cover leaves no image', () => {
 	const container = home(sparse);
-	expect(container.querySelector('[data-part="room"] .arch')!.textContent).toContain('Deluxe');
+	expect(container.querySelector('[data-part="room"] .arch')).toBeNull();
+	expect(container.querySelector('[data-part="room"] h2')!.textContent).toContain('Deluxe');
 	expect(container.querySelector('img')).toBeNull();
 });
 

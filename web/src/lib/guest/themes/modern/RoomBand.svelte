@@ -40,14 +40,12 @@
 	{/each}
 {/snippet}
 
-<li class="band" class:flip data-part="room" data-side={flip ? 'end' : 'start'}>
-	<div class="photo">
-		{#if photos.length}
+<li class="band" class:bare={!photos.length} class:flip data-part="room" data-side={flip ? 'end' : 'start'}>
+	{#if photos.length}
+		<div class="photo">
 			<div class="swipe"><RoomPhotos {b} {photos} /></div>
-		{:else}
-			<p class="noPhoto" aria-hidden="true">{room.name}</p>
-		{/if}
-	</div>
+		</div>
+	{/if}
 	<div class="field">
 		<div class="title">
 			<h3>{room.name}</h3>
@@ -93,6 +91,10 @@
 		grid-template-columns: minmax(0, 1fr);
 		background: var(--palette-surface);
 	}
+	.bare {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.flip {
 		background: var(--modern-apricot);
 	}
@@ -106,15 +108,6 @@
 		position: absolute;
 		inset: 0;
 		--room-photo-ratio: 4 / 5;
-	}
-	.noPhoto {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: center;
-		padding: var(--modern-pad);
-		font: 600 56px / 60px var(--modern-serif);
-		overflow-wrap: anywhere;
 	}
 	.field,
 	.rates {
@@ -204,16 +197,16 @@
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
+		.bare {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
 		.photo {
 			aspect-ratio: auto;
 			min-block-size: 720px;
 		}
 		.flip .photo {
 			order: 1;
-		}
-		.noPhoto {
-			font-size: 80px;
-			line-height: 84px;
 		}
 		.title h3 {
 			font-size: 40px;
