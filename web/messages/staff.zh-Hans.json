@@ -5080,6 +5080,7 @@
   "bookings.emptyText": "来自日历、网站和其他渠道的预订会显示在这里。",
   "bookings.noMatchTitle": "没有匹配的预订",
   "bookings.noMatch": "没有预订符合这些条件。请检查拼写或放宽日期。",
+  "bookings.noMatchFor": "没有预订与 \"{q}\" 匹配。请检查拼写，或清除其他筛选。",
   "bookings.clear": "清除筛选",
   "bookings.col.code": "编号",
   "bookings.col.guest": "住客",

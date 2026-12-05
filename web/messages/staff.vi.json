@@ -5080,6 +5080,7 @@
   "bookings.emptyText": "Đặt phòng từ lịch, website và các kênh khác sẽ hiện ở đây.",
   "bookings.noMatchTitle": "Không có đặt phòng phù hợp",
   "bookings.noMatch": "Không có đặt phòng nào khớp bộ lọc. Kiểm tra chính tả hoặc mở rộng ngày.",
+  "bookings.noMatchFor": "Không có đặt phòng nào khớp \"{q}\". Kiểm tra chính tả hoặc bỏ các bộ lọc khác.",
   "bookings.clear": "Xóa bộ lọc",
   "bookings.col.code": "Mã",
   "bookings.col.guest": "Khách",

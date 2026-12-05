@@ -5080,6 +5080,7 @@
 	"bookings.emptyText": "Bookings from the calendar, your website and other channels appear here.",
 	"bookings.noMatchTitle": "No booking matches",
 	"bookings.noMatch": "No booking matches these filters. Check the spelling or widen the dates.",
+	"bookings.noMatchFor": "No booking matches \"{q}\". Check the spelling, or clear the other filters.",
 	"bookings.clear": "Clear filters",
 	"bookings.col.code": "Code",
 	"bookings.col.guest": "Guest",

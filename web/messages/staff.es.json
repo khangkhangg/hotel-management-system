@@ -5080,6 +5080,7 @@
   "bookings.emptyText": "Las reservas del calendario, de su web y de otros canales aparecen aquí.",
   "bookings.noMatchTitle": "Ninguna reserva coincide",
   "bookings.noMatch": "Ninguna reserva coincide con los filtros. Revise la ortografía o amplíe las fechas.",
+  "bookings.noMatchFor": "Ninguna reserva coincide con \"{q}\". Revise la ortografía o quite los otros filtros.",
   "bookings.clear": "Borrar filtros",
   "bookings.col.code": "Código",
   "bookings.col.guest": "Huésped",
