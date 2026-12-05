@@ -45,6 +45,30 @@ test('room offers list their added price and margin, and open the editor', async
 	expect(screen.getByRole('button', { name: 'Save room offer' })).toBeInTheDocument();
 });
 
+test('the nudge names the sources and keeps the extra as it is written', async () => {
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 1600, cost: 400, kept: 1200, keptPct: 75, sharePct: 6, lastYearRevenue: 0, extras: [], sources: [], suggestions: [{ extraName: 'Hoi An old town tour', source: 'direct', ratePct: 5, bestSource: 'booking_page', bestRatePct: 11 }] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	expect(await screen.findByText('Direct guests buy extras on 5% of stays, Booking page guests on 11%.')).toBeInTheDocument();
+	expect(screen.getByRole('link', { name: 'Offer Hoi An old town tour to Direct guests' })).toBeInTheDocument();
+});
+
+test('an extra with no cost says so and shows no margin', async () => {
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/extras?all=1') return [{ id: 'e1', name: 'Spa massage', kind: 'service', unit: 'each', price: 45000, active: true, cost: 0, marginPct: 100, prices: [] }];
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, cost: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	expect(await screen.findByText('Spa massage')).toBeInTheDocument();
+	expect(screen.getByText('Not set')).toBeInTheDocument();
+	expect(screen.queryByText('100%')).toBeNull();
+});
+
 test('a sale of unknown cost shows what was kept as unknown, not as a number', async () => {
 	get.mockImplementation(async (url: string) => {
 		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 1600, cost: null, kept: null, keptPct: null, sharePct: 6, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };

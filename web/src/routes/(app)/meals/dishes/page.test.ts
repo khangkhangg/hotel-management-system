@@ -80,6 +80,14 @@ test('a removed ingredient can be brought back', async () => {
 	expect(await screen.findByLabelText('Herbs, g')).toBeInTheDocument();
 });
 
+test('a new dish says why Save is off until it has a name', async () => {
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'New dish' }));
+	expect(screen.getByText(/Add a name to save./)).toBeInTheDocument();
+	await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plain rice' } });
+	expect(screen.queryByText(/Add a name to save./)).toBeNull();
+});
+
 test('none of these is sent as recorded with no allergens', async () => {
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: 'New dish' }));

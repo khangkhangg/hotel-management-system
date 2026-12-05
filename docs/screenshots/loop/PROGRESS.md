@@ -10,3 +10,11 @@ Done: override save, revenue box, tab groups, promo percent message, lead-time g
 ## w7-s3 (Prices), round 2
 Done: lead rulings 1 to 5, 7, 8 (6 listed as owner question); plans, long-stay, yield panel, sources, suggestions list read in Neo; vi at 320 and RTL at 390 measured on all 9 screens (no overflow); RTL segmented thumb fixed; Playwright prices-grid, rates, suggestions, yield, pricing, promo, sales-channels, sources, navigation pass.
 Second full pass: one fresh pass done on rates, plans, long-stay, yield panel, sources, suggestions, promo panel; a final pass finding nothing was NOT reached (see report).
+# Progress
+- meals-today: done (commit above). Pass 1.
+- meals-dishes: done
+- meals-buy: done
+- meals-orders: server fix written, go test running
+- extras: fixes written; need full unit runs and commit
+- Pass 1 complete for all 5 screens (meals-today, meals-dishes, meals-buy, meals-orders, extras).
+- Pass 2 (partial): Room offers and Seller packages tabs seen at 390 (empty states, no overflow, 0 small controls). Not done: RTL, vi/long language, 320, Close meal and Meal times panels with data, History, Print, row menus.

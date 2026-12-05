@@ -45,6 +45,13 @@ test('a name is picked, and the lines to buy are sent as paid', async () => {
 	});
 });
 
+test('Save says why it is off until a buyer is picked', async () => {
+	open();
+	expect(screen.getByText('Pick who bought to save.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Hoa' }));
+	expect(screen.queryByText('Pick who bought to save.')).toBeNull();
+});
+
 test('a changed price shows what it does to a dish and can be used', async () => {
 	open();
 	await fireEvent.click(screen.getByRole('button', { name: 'Minh' }));

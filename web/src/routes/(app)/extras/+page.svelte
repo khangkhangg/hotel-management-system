@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sourceName } from '#lib/booking/stayText.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
 	import { t, locale } from '#lib/i18n.ts';
@@ -126,8 +127,8 @@
 		{ id: 'other', label: t('extras.col.other'), value: (x) => others(x) || (x.active ? '' : t('extras.off')), priority: 'detail' },
 		...(manager
 			? ([
-					{ id: 'cost', label: t('extras.col.cost'), value: (x) => short(x.cost ?? 0), priority: 'extra', align: 'end' },
-					{ id: 'margin', label: t('extras.col.margin'), value: (x) => `${x.marginPct ?? 0}%`, priority: 'extra', align: 'end' },
+					{ id: 'cost', label: t('extras.col.cost'), value: (x) => (x.cost ? short(x.cost) : t('extras.costNotSet')), priority: 'extra', align: 'end' },
+					{ id: 'margin', label: t('extras.col.margin'), value: (x) => (x.cost ? `${x.marginPct ?? 0}%` : ''), priority: 'extra', align: 'end' },
 					{ id: 'sold', label: t('extras.col.sold'), value: (x) => String(sold.get(x.id)?.sold ?? 0), priority: 'extra', align: 'end' },
 					{ id: 'revenue', label: t('extras.col.revenue'), value: (x) => short(sold.get(x.id)?.revenue ?? 0), priority: 'extra', align: 'end' },
 					{ id: 'actions', label: t('extras.col.actions'), value: () => '', priority: 'detail', align: 'end', hideLabel: true }
@@ -345,8 +346,8 @@
 	{/if}
 	{#if focus}
 		<div class="focus" role="status">
-			<p>{t('extras.focus', { low: focus.source, lowPct: focus.ratePct, best: focus.bestSource, bestPct: focus.bestRatePct })}</p>
-			<Button variant="quiet" href="/money/reports">{t('extras.focusAction', { extra: focus.extraName.toLowerCase(), low: focus.source })}</Button>
+			<p>{t('extras.focus', { low: sourceName(focus.source), lowPct: focus.ratePct, best: sourceName(focus.bestSource), bestPct: focus.bestRatePct })}</p>
+			<Button variant="quiet" href="/money/reports">{t('extras.focusAction', { extra: focus.extraName, low: sourceName(focus.source) })}</Button>
 		</div>
 	{/if}
 
@@ -416,7 +417,7 @@
 		{/if}
 		<Field label={t('extras.price')} inputmode="decimal" bind:value={price} />
 		<Field label={t('extras.cost')} inputmode="decimal" bind:value={cost} />
-		{#if marginPct !== null}<p class="muted">{t('extras.margin', { pct: marginPct })}</p>{/if}
+		{#if marginPct !== null && costCents}<p class="muted">{t('extras.margin', { pct: marginPct })}</p>{:else if cents}<p class="muted">{t('extras.marginNone')}</p>{/if}
 		{#if channels.length}
 			<h3>{t('extras.sectionSellers')}</h3>
 			<p class="muted">{t('extras.sellersNote')}</p>

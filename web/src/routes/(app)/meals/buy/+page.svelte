@@ -167,6 +167,7 @@
 	<div class="summary">
 		<p>{t('meals.buy.covers', { from: formatDay(list.from), to: formatDay(list.to), covered: list.covered, portions: list.portions })}</p>
 		{#if list.total !== undefined && list.lines.length}<p class="total">{t('meals.buy.total', { total: money(list.total) })}</p>{/if}
+		{#if list.lines.length}<p class="muted">{t('meals.buy.packNote')}</p>{/if}
 		{#if list.costShown && list.missingCost}<p>{t('meals.buy.missingCost', { n: list.missingCost })}</p>{/if}
 	</div>
 	{#if list.approval}
@@ -285,6 +286,9 @@
 	/* the name opens the line, so it is a full touch target */
 	.list :global(.open) {
 		min-block-size: var(--control-height);
+	}
+	.muted {
+		color: var(--color-text-muted);
 	}
 	.total {
 		font: var(--font-title);

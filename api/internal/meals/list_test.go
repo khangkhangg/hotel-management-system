@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/testkit"
@@ -106,6 +107,21 @@ func TestNeedsYouListsAllergyConflictsAndGuestsNotAsked(t *testing.T) {
 		t.Errorf("row status %q, want conflict", l.Rows[0].Status)
 	}
 	h.desk.Do("GET", "/api/meals/orders?"+nov24, &h.w.A1, "").Want(t, 200, `"person":2`, `"allergens":["gluten"]`, `"count":1`)
+}
+
+// A meal the kitchen has closed is over, so its allergy and not-asked items leave the queue.
+func TestNeedsYouDropsAMealThatIsClosed(t *testing.T) {
+	h := newDietHotel(t)
+	h.diet(t, 2, "allergens", `"gluten"`)
+	if l := h.list(t, nov24); len(l.NeedsYou) == 0 {
+		t.Fatal("the open meal should need you")
+	}
+	h.w.Now = time.Date(2026, 11, 24, 12, 0, 0, 0, time.FixedZone("", 7*3600))
+	h.desk = h.w.Member(h.w.OrgA, &h.w.A1, "front_desk")
+	h.w.Member(h.w.OrgA, nil, "owner").Do("POST", "/api/meals/close", &h.w.A1, `{"date":"2026-11-24","slot":"breakfast","kind":"as_booked"}`).Want(t, 204)
+	if l := h.list(t, nov24); len(l.NeedsYou) != 0 {
+		t.Fatalf("closed meal still needs you: %+v", l.NeedsYou)
+	}
 }
 
 func TestNeedsYouListsOccasionsLateAndOutsideStayOrders(t *testing.T) {

@@ -1,0 +1,65 @@
+# Meals today (/meals) critique, roles Kitchen, Front desk, Manager, Owner
+
+Look done in Neo at w7-s5.localhost:5805 (390, 1280; overflow 0 at 390, 744, 1280) plus Playwright PNGs in this folder. Seeded 8 dinner portions today (rooms 109 to 112, one Fish conflict in 111) and breakfast Dec 6.
+
+## Overall
+Calm, one column, big heading with portions. The cook finds the numbers fast. Weak spots: serving ignores allergy state, the day shown is not named, the cook tab and the allergy card compete.
+
+## First impression (2 s)
+The eye goes to "Breakfast, 16 portions" and then the Allergies card. Right for a cook. At 22:28 it showed Sun Dec 6 under the title "Meals today" with no word that dinner has ended (audit bug 1: confirmed, it is the server rule "first meal not ended yet").
+
+## Usability
+Kitchen can read totals, cook list, allergy card, serve, no-show, part served, close, print, history. Serve on a room with "not asked" guests or an open Fish conflict posted at once (audit bug 2: confirmed, room 111 even had the red "Do not serve" text next to Served 2). No cooked state (missing feature).
+
+## Hierarchy
+Heading 20 px, hours caption, allergy card first on Cook, list of dishes with big counts. Good. On phone the date row, meal tabs and Cook/Serve switch stack as three bars before content (about 300 px of chrome).
+
+## Consistency
+Buttons, segmented, status badges all shared. Desktop segmented controls are 36 px (compact desktop rule, allowed). Close meal is already a side panel, not a dialog (audit item 7 was wrong).
+
+## Accessibility
+Names present (Previous day, Next day, "Served 2" with hidden room name). Tap targets 44 px at 390 and 744. Contrast of caption text muted token OK.
+
+## Words
+"None of these" on a dish with no allergens reads as menu option; it is also the checkbox label in the dish editor where it is right. SKIP.
+
+## What works
+Allergy card first, undo toast, History, Part served dialog with counts, offline banner.
+
+## Findings and decisions
+| # | Finding | Decision | Result |
+| 1 | Serve with a guest not asked or an open allergy conflict posts with no check | FIX | Confirm dialog "Serve room N anyway?" names the reason; buttons Keep waiting and Serve anyway. Test in ServeView.test.ts |
+| 2 | Page opens on tomorrow after dinner ends with no label | FIX | Quiet "Today" or "Tomorrow" next to the date (reuses meals.orders.range keys). Rolling over stays, because the cook needs the next meal |
+| 3 | Booked portions opened on the viewed date, so tonight's portions were missing | FIX | Starts at hotel today. Test added |
+| 4 | Cooked state missing | SKIP | New feature plus migration and API; not a defect of this screen, listed for the owner |
+| 5 | "Close as booked (estimate)" next to "Save counted" | SKIP | Panel already shows a help line; changing wording needs an owner ruling |
+| 6 | "None of these" | SKIP | Right in the form, fine in the row |
+| 7 | Close meal and Booked portions are dialogs | SKIP | Both are SidePanel components; verified in code |
+| 8 | Desktop 36 px controls | SKIP | Compact desktop is in the design system |
+
+## Element log (Kitchen, desktop unless noted)
+- Sidebar Meals today, Dishes, Buy, My shift | navigation | ok
+- Header clock chip, bell, avatar | ok
+- Page title "Meals today" | names the screen | ok
+- Booked portions button | opens side panel of dishes by date | FIX (start day), fixed
+- History button | side panel of closed meals | ok
+- Meal times button (owner, manager) | side panel | ok
+- Previous day, Next day icon buttons | named | ok
+- Date label | ok; now plus Today or Tomorrow | FIX, fixed
+- Breakfast, Lunch, Dinner segmented | ok
+- Cook, Serve segmented | ok
+- Heading "Dinner, 8 portions" + hours caption | ok
+- Allergies card (conflict badge, not-asked badge, disclaimer) | ok
+- To cook list rows (count, dish, included, ordered, allergens) | expand to rooms | ok
+- Serve: "0 of 8 served", Waiting section, room rows, badges, Served N, Part served, No-show | FIX confirm, fixed
+- Part served dialog (one number field per dish, Save served) | a form in a small dialog, SKIP, it is a quick count
+- Serve confirm dialog (title, reason, 2 buttons, close X) | new, read in Neo, ok
+- Served section with Undo | ok
+- Refresh, Print, Close meal | ok
+- Empty state "Nothing to cook for Breakfast" + Next meal line | ok
+- Offline banner | not triggered here
+- No access (housekeeping, revenue) | ok per audit
+- Toast after Serve with Undo | ok
+
+## After
+Neo at 1280: date shows "Sat, Dec 5 Today"; Serve confirm dialog reads correctly and covers the page; vitest meals suites 45 and 17 files green.

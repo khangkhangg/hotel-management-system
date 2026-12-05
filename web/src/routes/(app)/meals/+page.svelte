@@ -111,6 +111,8 @@
 		load();
 	}
 
+	// the picker opens on the next meal, so a cook after dinner sees tomorrow: say so
+	const rel = (d: string) => (d === session.today ? t('meals.orders.range.today') : d === addDays(session.today, 1) ? t('meals.orders.range.tomorrow') : '');
 	let ranging = $state(false);
 	let from = $state('');
 	let to = $state('');
@@ -126,7 +128,7 @@
 		}
 	}
 	function openRange() {
-		from = meal?.date ?? session.today;
+		from = session.today;
 		to = addDays(from, 6);
 		ranging = true;
 		loadRange();
@@ -159,7 +161,7 @@
 		<div class="pick">
 			<div class="date">
 				<Button variant="secondary" icon="left" iconOnly onclick={() => go(addDays(meal!.date, -1), slot)}>{t('meals.kitchen.previous')}</Button>
-				<b>{weekday(meal.date)}, {formatDay(meal.date)}</b>
+				<b>{weekday(meal.date)}, {formatDay(meal.date)}</b>{#if rel(meal.date)}<span class="rel">{rel(meal.date)}</span>{/if}
 				<Button variant="secondary" icon="right" iconOnly onclick={() => go(addDays(meal!.date, 1), slot)}>{t('meals.kitchen.nextDay')}</Button>
 			</div>
 			{#key refused}<Segmented options={slots} value={meal.slot} onchange={(id) => go(meal!.date, id)} />{/key}
@@ -232,6 +234,7 @@
 		justify-content: space-between;
 		gap: var(--gap-group);
 	}
+	.rel { color: var(--color-text-muted); font: var(--font-caption); }
 	.date {
 		justify-content: flex-start;
 	}

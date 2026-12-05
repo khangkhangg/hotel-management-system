@@ -406,6 +406,31 @@ func orderList(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to time
 		return cmp.Or(strings.Compare(a.Date, b.Date), slices.Index(slotOrder, a.Slot)-slices.Index(slotOrder, b.Slot),
 			strings.Compare(a.Room, b.Room), strings.Compare(a.Guest, b.Guest))
 	})
+	// A meal the kitchen has closed is over, so its items leave the queue. A guest not asked stays while one of the stay's meals is still open.
+	closedRows, err := tx.Query(ctx, `select date::text || slot from meal_close where property_id = $1 and date between $2 and $3`, property, from, to)
+	if err != nil {
+		return nil, nil, err
+	}
+	closedKeys, err := pgx.CollectRows(closedRows, pgx.RowTo[string])
+	if err != nil {
+		return nil, nil, err
+	}
+	closed := map[string]bool{}
+	for _, k := range closedKeys {
+		closed[k] = true
+	}
+	stillOpen := map[uuid.UUID]bool{}
+	for _, o := range orders {
+		if !closed[o.Date.Format(time.DateOnly)+o.Slot] {
+			stillOpen[o.Reservation] = true
+		}
+	}
+	needs = slices.DeleteFunc(needs, func(n need) bool {
+		if n.Kind == "not_asked" {
+			return !stillOpen[n.ReservationID]
+		}
+		return n.Date != "" && closed[n.Date+n.Slot]
+	})
 	ended, err := endedOrders(ctx, tx, property)
 	if err != nil {
 		return nil, nil, err
