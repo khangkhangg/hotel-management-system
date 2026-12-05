@@ -4,6 +4,7 @@
 	import { hours, span, weekDay } from '#lib/schedule.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CoverLines from './CoverLines.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -19,6 +20,8 @@
 	let message = $state('');
 	let cover = $state('');
 	let busy = $state(false);
+	let reason = $state('');
+	let reasonError = $state('');
 	let open = $state(false);
 
 	const load = () => {
@@ -36,6 +39,7 @@
 	$effect(() => {
 		open = !!id;
 		fx = null;
+		reason = reasonError = '';
 		load();
 	});
 
@@ -47,9 +51,10 @@
 
 	async function decide(action: 'approve' | 'decline') {
 		if (!fx) return;
+		if (action === 'decline' && !reason.trim()) return void (reasonError = t('schedule.declineNeeded', { name: firstName(fx.leave.name) }));
 		busy = true;
 		try {
-			await api.post(`/api/schedule/leave/${fx.leave.id}/${action}`, action === 'approve' && cover ? { coverUserId: cover } : {});
+			await api.post(`/api/schedule/leave/${fx.leave.id}/${action}`, action === 'approve' ? (cover ? { coverUserId: cover } : {}) : { reason: reason.trim() });
 			toasts.show(t(action === 'approve' ? 'schedule.leaveApproved' : 'schedule.leaveDeclined', { name: fx.leave.name }));
 			id = null;
 			ondone();
@@ -103,7 +108,13 @@
 				{/if}
 			</dl>
 		</PanelSection>
-		{#if fx.leave.state === 'asked' && fx.covers.length}
+		{#if fx.leave.state === 'asked'}
+		<Field label={t('schedule.declineReason', { name: firstName(fx.leave.name) })} bind:value={reason} error={reasonError} maxlength={300} />
+	{/if}
+	{#if fx.leave.state === 'declined' && fx.leave.declineReason}
+		<PanelSection title={t('schedule.declinedWhy')}><p>{fx.leave.declineReason}</p></PanelSection>
+	{/if}
+	{#if fx.leave.state === 'asked' && fx.covers.length}
 			<PanelSection title={t('schedule.whyCover', { name: best?.name ?? '' })}>
 				<Select label={t('schedule.cover')} options={fx.covers.map((c) => ({ id: c.userId, label: c.name }))} bind:value={cover} />
 				{#if best}

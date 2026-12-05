@@ -69,7 +69,7 @@
 	const path = (i: Item, action: string) => `/api/team/items/${i.kind}/${i.id}/${action}`;
 	// An alert's subject is its check name, such as likely_no_show; it is shown as words.
 	const subject = (i: Item) => (i.kind === 'alert' ? i.subject.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : i.subject);
-	const itemName = (i: Item) => (i.kind === 'alert' ? subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
+	const itemName = (i: Item) => (i.kind === 'alert' ? i.text || subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
 
 	const assign = (i: Item, who: { id: string; name: string }) =>
 		run(async () => {
@@ -179,7 +179,7 @@
 						{/snippet}
 					</DataTable>
 				{:else}
-					<EmptyState title={t('team.rooms.empty')} />
+					<p class="line">{t('team.rooms.empty')}</p>
 				{/if}
 			</Section>
 		{/if}

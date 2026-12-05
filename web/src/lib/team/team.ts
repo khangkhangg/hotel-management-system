@@ -6,6 +6,7 @@ export type Item = {
 	kind: string;
 	id: string;
 	subject: string;
+	text?: string;
 	role: string;
 	waitingMinutes: number;
 	pastTarget: boolean;

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -220,10 +221,20 @@ func (h *handler) declineLeave(w http.ResponseWriter, r *http.Request) {
 		if l.State != "asked" {
 			return nil, conflict("This request has already been decided.")
 		}
-		if _, err := tx.Exec(ctx, `update schedule_leave set state = 'declined', decided_by = $2, decided_at = $3 where id = $1`, l.ID, a.UserID, h.Clock()); err != nil {
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if err := decode(r, &in); err != nil {
 			return nil, err
 		}
-		l.State = "declined"
+		reason := strings.TrimSpace(in.Reason)
+		if reason == "" || utf8.RuneCountInString(reason) > 300 {
+			return nil, bad("Say why in a few words, up to 300 characters, so the person knows.")
+		}
+		if _, err := tx.Exec(ctx, `update schedule_leave set state = 'declined', decided_by = $2, decided_at = $3, decline_reason = $4 where id = $1`, l.ID, a.UserID, h.Clock(), reason); err != nil {
+			return nil, err
+		}
+		l.State, l.DeclineReason = "declined", reason
 		return l, audit.Record(ctx, tx, audit.Entry{Action: "schedule.leave.declined", TargetType: "leave", TargetID: l.ID, TargetLabel: l.Name,
 			Before: map[string]string{"state": "asked"}, After: map[string]string{"state": "declined"}})
 	})

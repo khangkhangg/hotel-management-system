@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, fireEvent } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
@@ -17,4 +17,15 @@ test('the shift page speaks the chosen language even when the person speaks Viet
 	);
 	render(Page);
 	expect(await screen.findByRole('button', { name: 'Clock in' })).toBeInTheDocument();
+});
+
+test('a declined leave request shows the reason the manager gave', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'housekeeping' }], viewAs: null } as never;
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) =>
+		path === '/api/duty/me' ? { timeZone: 'UTC', today: '2026-12-05', shift: null, autoClosed: null } : path === '/api/duty/staff/me' ? { phone: '', languages: [], skills: [] } : path === '/api/duty/week' ? { published: true, nextPublished: true, days: [] } : path === '/api/duty/leave' ? [{ id: 'l', day: '2026-12-09', halfDay: false, reason: '', state: 'declined', declineReason: 'Two people are off' }] : []
+	);
+	render(Page);
+	await fireEvent.click(await screen.findByText('Next 7 days'));
+	expect(await screen.findByText('Reason: Two people are off')).toBeTruthy();
 });

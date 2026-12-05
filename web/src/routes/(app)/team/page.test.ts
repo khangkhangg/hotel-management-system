@@ -35,3 +35,10 @@ test('the Mine view does not offer to give out the whole list', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
 	expect(screen.queryByRole('button', { name: /Assign all/ })).toBeNull();
 });
+
+test('an alert row says who and what, in the sentence the server stored', async () => {
+	const alert = { ...task('x'), kind: 'alert', id: 'a1', subject: 'unassigned_arrival', text: 'Gina Grant arrives today and has no room number.', role: 'front_desk' };
+	get.mockResolvedValue({ ...now, groups: [{ role: 'front_desk', nobodyOnDuty: false, items: [alert] }] });
+	render(Page);
+	expect(await screen.findByText('Gina Grant arrives today and has no room number.')).toBeTruthy();
+});

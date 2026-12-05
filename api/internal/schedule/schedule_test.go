@@ -314,3 +314,14 @@ func TestAnotherOrganizationSeesNoScheduleRows(t *testing.T) {
 		t.Fatalf("organization B sees %d rows", n)
 	}
 }
+
+func TestDecliningLeaveNeedsAReasonAndTheListKeepsIt(t *testing.T) {
+	h := newHotel(t)
+	var leave struct{ ID uuid.UUID }
+	decode(t, h.tuan.Do("POST", "/api/schedule/leave", &h.w.A1, `{"firstDay":"2026-12-03","lastDay":"2026-12-03"}`).Want(t, http.StatusCreated).Body, &leave)
+	path := "/api/schedule/leave/" + leave.ID.String() + "/decline"
+	h.mgr.Do("POST", path, &h.w.A1, `{}`).Want(t, http.StatusBadRequest)
+	h.mgr.Do("POST", path, &h.w.A1, `{"reason":"`+strings.Repeat("x", 301)+`"}`).Want(t, http.StatusBadRequest)
+	h.mgr.Do("POST", path, &h.w.A1, `{"reason":"  Two people are already off that day  "}`).Want(t, http.StatusOK, `"declineReason":"Two people are already off that day"`)
+	h.mgr.Do("GET", "/api/schedule/leave", &h.w.A1, "").Want(t, http.StatusOK, `"declineReason":"Two people are already off that day"`)
+}

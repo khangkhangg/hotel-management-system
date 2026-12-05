@@ -81,6 +81,7 @@ type itemJSON struct {
 	Kind       string                 `json:"kind"`
 	ID         uuid.UUID              `json:"id"`
 	Subject    string                 `json:"subject"`
+	Text       string                 `json:"text"`
 	Waiting    int                    `json:"waitingMinutes"`
 	PastTarget bool                   `json:"pastTarget"`
 	Money      *int64                 `json:"money"`
@@ -593,4 +594,21 @@ func TestAnItemCannotBeGivenToACook(t *testing.T) {
 	cook := h.w.Member(h.w.OrgA, &h.w.A1, "kitchen")
 	// the message to the new owner names the guest
 	h.mgr.Do("POST", "/api/team/items/chat/"+r.String()+"/assign", &h.prop, `{"userId":"`+cook.ID.String()+`"}`).Want(t, 404)
+}
+
+func TestAlertRowCarriesTheSentenceWithGuestAndRoom(t *testing.T) {
+	h := newHotel(t)
+	res := h.reservation("Gina Grant", "en", 100)
+	h.exec(`insert into alert (id, organization_id, property_id, check_kind, subject_type, subject_id, severity, reason, target_role, opened_at)
+		values ($1, $2, $3, 'unassigned_arrival', 'reservation', $4, 'warning', '{"text":"Gina Grant arrives today and has no room number."}', 'front_desk', $5)`,
+		ids.New(), h.w.OrgA, h.prop, res, h.w.Now)
+	for _, it := range get(t, h.desk, h.prop).group("front_desk") {
+		if it.Kind == "alert" {
+			if it.Text != "Gina Grant arrives today and has no room number." {
+				t.Fatalf("alert text %q", it.Text)
+			}
+			return
+		}
+	}
+	t.Fatal("no alert row")
 }

@@ -26,16 +26,17 @@ type Person struct {
 
 // Leave is a request for days off.
 type Leave struct {
-	ID        uuid.UUID  `json:"id"`
-	UserID    uuid.UUID  `json:"userId"`
-	Name      string     `json:"name"`
-	FirstDay  string     `json:"firstDay"`
-	LastDay   string     `json:"lastDay"`
-	Note      string     `json:"note"`
-	State     string     `json:"state"`
-	CoverID   *uuid.UUID `json:"coverUserId"`
-	CoverName string     `json:"coverName"`
-	CreatedAt time.Time  `json:"createdAt"`
+	ID            uuid.UUID  `json:"id"`
+	UserID        uuid.UUID  `json:"userId"`
+	Name          string     `json:"name"`
+	FirstDay      string     `json:"firstDay"`
+	LastDay       string     `json:"lastDay"`
+	Note          string     `json:"note"`
+	State         string     `json:"state"`
+	CoverID       *uuid.UUID `json:"coverUserId"`
+	CoverName     string     `json:"coverName"`
+	DeclineReason string     `json:"declineReason"`
+	CreatedAt     time.Time  `json:"createdAt"`
 }
 
 func (l Leave) covers(day string) bool { return l.FirstDay <= day && day <= l.LastDay }
@@ -178,11 +179,11 @@ func loadShifts(ctx context.Context, tx pgx.Tx, property uuid.UUID, from, to str
 	})
 }
 
-const leaveCols = `l.id, l.user_id, u.name, l.first_day::text, l.last_day::text, l.note, l.state, l.cover_user_id, coalesce(c.name, ''), l.created_at`
+const leaveCols = `l.id, l.user_id, u.name, l.first_day::text, l.last_day::text, l.note, l.state, l.cover_user_id, coalesce(c.name, ''), l.decline_reason, l.created_at`
 
 func scanLeave(r pgx.CollectableRow) (Leave, error) {
 	var l Leave
-	err := r.Scan(&l.ID, &l.UserID, &l.Name, &l.FirstDay, &l.LastDay, &l.Note, &l.State, &l.CoverID, &l.CoverName, &l.CreatedAt)
+	err := r.Scan(&l.ID, &l.UserID, &l.Name, &l.FirstDay, &l.LastDay, &l.Note, &l.State, &l.CoverID, &l.CoverName, &l.DeclineReason, &l.CreatedAt)
 	return l, err
 }
 

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/svelte';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -86,4 +86,16 @@ test('Stop selling tonight asks first and names the room and the effect', async 
 	expect(dialog).toHaveTextContent('Closing the problem gives the night back.');
 	await fireEvent.click(within(dialog).getByRole('button', { name: 'Stop selling tonight' }));
 	expect(post).toHaveBeenCalledWith('/api/maintenance-tickets/k1/stop-tonight', {});
+});
+
+test('with many rooms the report panel has a Find a room box that narrows the choices', async () => {
+	session.effectiveRole = 'manager';
+	const rooms = Array.from({ length: 14 }, (_, i) => ({ id: `r${i}`, number: String(100 + i), typeId: 't' }));
+	get.mockImplementation(async (path: string) => (path === '/api/rooms' ? rooms : path === '/api/maintenance-tickets' ? [] : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /report a problem/i }))[0]);
+	const select = (await screen.findByLabelText('Room')) as HTMLSelectElement;
+	expect(select.options.length).toBe(14);
+	await fireEvent.input(screen.getByRole('searchbox', { name: 'Find a room' }), { target: { value: '113' } });
+	await waitFor(() => expect(select.options.length).toBe(1));
 });

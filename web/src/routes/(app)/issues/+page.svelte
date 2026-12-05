@@ -17,6 +17,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import TicketPhoto from '#lib/housekeeping/TicketPhoto.svelte';
@@ -33,6 +34,16 @@
 	let stopping = $state<Ticket | null>(null);
 	let open = $state(false);
 	let room = $state('');
+	let roomFind = $state('');
+	const roomOptions = $derived(
+		rooms
+			.filter((r) => !roomFind.trim() || r.number.toLowerCase().includes(roomFind.trim().toLowerCase()))
+			.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))
+	);
+	// the select must never show a room that is not the chosen one
+	$effect(() => {
+		if (roomOptions.length && !roomOptions.some((o) => o.id === room)) room = roomOptions[0].id;
+	});
 	let description = $state('');
 	let blocksFrom = $state('');
 	let blocksTo = $state('');
@@ -181,8 +192,10 @@
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
+			<span class="row-actions">
 			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
 				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
+			</span>
 			{:else}
 				{column.value(ticket)}
 			{/if}
@@ -208,7 +221,8 @@
 
 <SidePanel title={t('issues.new')} bind:open>
 	<form id="ticket-form" class="stack" onsubmit={create}>
-		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))} bind:value={room} />
+		{#if rooms.length > 12}<SearchBox label={t('rooms.find')} bind:value={roomFind} delay={0} />{/if}
+		<Select label={t('rooms.number')} options={roomOptions} bind:value={room} />
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<Field label={t('issues.problem')} bind:value={description} maxlength={1000} rows={4} error={problemError} />
 		<div class="file">
@@ -251,6 +265,12 @@
 </SidePanel>
 
 <style>
+	.row-actions {
+		display: inline-flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--gap-tight);
+	}
 	.file {
 		display: flex;
 		flex-direction: column;

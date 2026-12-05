@@ -34,6 +34,7 @@ export type Leave = {
 	halfDay: boolean;
 	reason: string;
 	state: string;
+	declineReason?: string;
 };
 
 /** A time of day in the hotel's time zone, on 24 hours. */

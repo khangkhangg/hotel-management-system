@@ -202,6 +202,20 @@
 			grid-column: 3;
 			grid-row: 1;
 		}
+		/* a row with a button gives its name the whole first line, so a long name is not squeezed beside the status and button */
+		tr:has(td[data-action]) td[data-priority='main'] {
+			grid-column: 1 / -1;
+			grid-row: 1;
+		}
+		tr:has(td[data-action]) td[data-priority='status'] {
+			grid-column: 1;
+			grid-row: 2;
+			justify-self: start;
+		}
+		tr:has(td[data-action]) td[data-priority][data-action] {
+			grid-column: 2 / -1;
+			grid-row: 2;
+		}
 		td[data-priority='detail']:empty {
 			display: none;
 		}

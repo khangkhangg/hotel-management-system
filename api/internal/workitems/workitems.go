@@ -64,6 +64,7 @@ type Item struct {
 	Kind           string      `json:"kind"`
 	ID             string      `json:"id"`
 	Subject        string      `json:"subject"`
+	Text           string      `json:"text,omitempty"` // an alert's sentence, with the guest in it
 	Detail         string      `json:"detail,omitempty"`
 	Role           access.Role `json:"role"`
 	Since          time.Time   `json:"since"`
@@ -240,6 +241,9 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 		}
 	}
 
+	if err := alertTexts(ctx, tx, out.items); err != nil {
+		return nil, err
+	}
 	names, err := userNames(ctx, tx, out.items)
 	if err != nil {
 		return nil, err
@@ -361,4 +365,36 @@ func extra(kind, today string) []any {
 		return []any{today}
 	}
 	return nil
+}
+
+// alertTexts puts the stored sentence on each alert row, so a row says who and what, not only the check.
+func alertTexts(ctx context.Context, tx pgx.Tx, items []Item) error {
+	var ids []uuid.UUID
+	at := map[uuid.UUID][]int{}
+	for i, it := range items {
+		if it.Kind == "alert" {
+			if id, err := uuid.Parse(it.ID); err == nil {
+				ids, at[id] = append(ids, id), append(at[id], i)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := tx.Query(ctx, `select id, coalesce(reason->>'text', '') from alert where id = any($1)`, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var text string
+		if err := rows.Scan(&id, &text); err != nil {
+			return err
+		}
+		for _, i := range at[id] {
+			items[i].Text = text
+		}
+	}
+	return rows.Err()
 }

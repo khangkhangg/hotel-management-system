@@ -401,11 +401,12 @@ func (h *handler) week(w http.ResponseWriter, r *http.Request) {
 
 // LeaveAsk is a request for a day off made on the phone.
 type LeaveAsk struct {
-	ID      uuid.UUID `json:"id"`
-	Day     string    `json:"day"`
-	HalfDay bool      `json:"halfDay"`
-	Reason  string    `json:"reason"`
-	State   string    `json:"state"`
+	ID            uuid.UUID `json:"id"`
+	Day           string    `json:"day"`
+	HalfDay       bool      `json:"halfDay"`
+	Reason        string    `json:"reason"`
+	State         string    `json:"state"`
+	DeclineReason string    `json:"declineReason"`
 }
 
 func (h *handler) leaveAsk(w http.ResponseWriter, r *http.Request) {
@@ -449,7 +450,7 @@ func (h *handler) leaveList(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []LeaveAsk{}
 	if !h.run(w, r, a, func(tx pgx.Tx, _ time.Time) error {
-		rows, err := tx.Query(r.Context(), `select id, first_day::text, half_day, note, case state when 'asked' then 'pending' else state end from schedule_leave
+		rows, err := tx.Query(r.Context(), `select id, first_day::text, half_day, note, case state when 'asked' then 'pending' else state end, decline_reason from schedule_leave
 			where user_id = $1 order by created_at desc limit 20`, a.UserID)
 		if err != nil {
 			return err
@@ -457,7 +458,7 @@ func (h *handler) leaveList(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var l LeaveAsk
-			if err := rows.Scan(&l.ID, &l.Day, &l.HalfDay, &l.Reason, &l.State); err != nil {
+			if err := rows.Scan(&l.ID, &l.Day, &l.HalfDay, &l.Reason, &l.State, &l.DeclineReason); err != nil {
 				return err
 			}
 			out = append(out, l)

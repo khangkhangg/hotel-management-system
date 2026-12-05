@@ -263,6 +263,7 @@
 							<li>
 								<span>{leaveText(l)}</span>
 								<StatusBadge tone={tones[l.state as keyof typeof tones] ?? 'neutral'}>{tt(`duty.leave${l.state[0].toUpperCase()}${l.state.slice(1)}`)}</StatusBadge>
+								{#if l.declineReason}<p class="why">{tt('duty.leaveWhy', { reason: l.declineReason })}</p>{/if}
 							</li>
 						{/each}
 					</ul>
@@ -360,10 +361,17 @@
 	}
 	.days li {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: var(--gap-related);
 		padding-block: var(--space-2);
 		border-block-start: var(--border-width) solid var(--color-divider);
+	}
+	.why {
+		flex-basis: 100%;
+		margin: 0;
+		color: var(--color-text-subtle);
+		font: var(--font-label);
 	}
 	.days li.today {
 		font-weight: var(--font-weight-semibold);
