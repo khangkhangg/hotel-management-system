@@ -226,6 +226,7 @@
   "calendar.status.checked_in": "Check-in hecho",
   "calendar.status.pending": "Pago pendiente",
   "calendar.note": "Del {from} al {to}",
+  "common.dayRange": "Del {from} al {to}",
   "calendar.earlier": "Semana anterior",
   "calendar.later": "Semana siguiente",
   "calendar.today": "Hoy",

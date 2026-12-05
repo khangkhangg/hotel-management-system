@@ -226,6 +226,7 @@
   "calendar.status.checked_in": "Đã nhận phòng",
   "calendar.status.pending": "Chờ thanh toán",
   "calendar.note": "{from} đến {to}",
+  "common.dayRange": "{from} đến {to}",
   "calendar.earlier": "Tuần trước",
   "calendar.later": "Tuần sau",
   "calendar.today": "Hôm nay",

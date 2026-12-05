@@ -14,3 +14,8 @@ test('with nobody on shift the plan says so', () => {
 	render(PlanBlock, { plan: { ...plan, cleaners: 0 }, onchange: () => {} });
 	expect(screen.getByText(/Nobody is on shift for housekeeping/)).toBeInTheDocument();
 });
+
+test('with nobody on shift the plan links to the schedule, the next step', () => {
+	render(PlanBlock, { plan: { ...plan, cleaners: 0 }, onchange: () => {} });
+	expect(screen.getByRole('link', { name: 'Open the schedule' })).toHaveAttribute('href', '/team/schedule');
+});

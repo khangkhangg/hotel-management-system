@@ -19,11 +19,12 @@
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import { goto } from '$app/navigation';
 	import { allDone, hotelClock, splitRooms } from '#lib/housekeeping/rooms.ts';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import PlanBlock from '#lib/housekeeping/PlanBlock.svelte';
-	import type { Plan } from '#lib/housekeeping/plan.ts';
+	import { planIdle, type Plan } from '#lib/housekeeping/plan.ts';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
 	import MeterReads from '#lib/housekeeping/MeterReads.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
@@ -377,7 +378,7 @@
 <OfflineBanner />
 <MeterReads />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} rows={5} shape="table" />
-{#if plan && rooms.length}<PlanBlock {plan} onchange={load} />{/if}
+{#if plan && rooms.length && !planIdle(plan)}<PlanBlock {plan} onchange={load} />{/if}
 {#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
 {#if canSetUp && housekeepers.length}
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
@@ -588,9 +589,8 @@
 		<Field label={t('lost.location')} bind:value={foundWhere} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
 		<div class="file">
-			<label for="found-photo">{t('lost.photo')}</label>
-			<input id="found-photo" type="file" accept="image/*" capture="environment" aria-describedby="found-photo-help" onchange={(e) => (foundPhoto = e.currentTarget.files?.[0] ?? null)} />
-			<span id="found-photo-help" class="muted">{t('lost.photoHelp')}</span>
+			<FileButton label={foundPhoto ? foundPhoto.name : t('lost.photo')} accept="image/*" capture="environment" onfile={(f) => (foundPhoto = f)} />
+			<span class="muted">{t('lost.photoHelp')}</span>
 		</div>
 		<p class="muted">{t('lost.valuableHint')}</p>
 	</form>
@@ -624,8 +624,7 @@
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
-				<label for="inspect-photo">{t('inspect.photo')}</label>
-				<input id="inspect-photo" type="file" accept="image/*" capture="environment" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
+				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
 			</div>
 		{/if}
 		{#if missing.length}<p class="muted">{t('inspect.addsMinutes', { n: extraMinutes })}</p>{/if}
@@ -684,8 +683,8 @@
 		padding-inline-start: var(--space-6);
 	}
 	.amenities {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
 		gap: var(--gap-related);
 		margin: 0;
 		padding: 0;

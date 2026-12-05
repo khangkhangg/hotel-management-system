@@ -10,7 +10,7 @@
 	// The list updates when the person pauses, not on every key.
 	// Screens whose first job is to find something take focus, so typing starts the search.
 	const focusOnLoad = (node: HTMLInputElement) => {
-		if (focus && matchMedia('(pointer: fine)').matches) node.focus(); // on a touch screen it would open the keyboard and ring the box on arrival
+		if (focus && (globalThis.matchMedia?.('(pointer: fine)').matches ?? true)) node.focus(); // on a touch screen it would open the keyboard and ring the box on arrival
 	};
 
 	function change(next: string) {

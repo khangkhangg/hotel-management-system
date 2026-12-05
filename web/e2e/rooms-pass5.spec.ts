@@ -50,7 +50,7 @@ test('rooms phone: finished rooms are listed under Done today, and Found somethi
 	await hoa.page.getByRole('button', { name: 'Found something' }).click();
 	await hoa.page.getByLabel('What is it').fill('Red scarf with photo');
 	await hoa.page.getByLabel('Kept in').fill('Room ' + tasks[0].roomNumber);
-	await hoa.page.locator('#found-photo').setInputFiles({ name: 'scarf.png', mimeType: 'image/png', buffer: png });
+	await hoa.page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'scarf.png', mimeType: 'image/png', buffer: png });
 	await hoa.page.getByRole('button', { name: 'Log item' }).click();
 	await expect(hoa.page.getByText('The item is logged.')).toBeVisible();
 	await expect

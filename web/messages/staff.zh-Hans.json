@@ -226,6 +226,7 @@
   "calendar.status.checked_in": "已入住",
   "calendar.status.pending": "待付款",
   "calendar.note": "{from} 至 {to}",
+  "common.dayRange": "{from} 至 {to}",
   "calendar.earlier": "上一周",
   "calendar.later": "下一周",
   "calendar.today": "今天",

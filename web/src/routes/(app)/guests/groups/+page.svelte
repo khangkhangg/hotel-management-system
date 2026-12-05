@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
@@ -40,6 +41,11 @@
 	let linkError = $state('');
 	let actionError = $state('');
 	let fieldErrors = $state<Record<string, string>>({});
+	// Typing in the form clears the errors, so a fixed field does not keep its red line.
+	$effect(() => {
+		JSON.stringify(form);
+		untrack(() => (fieldErrors = {}));
+	});
 	let removeCode = $state('');
 
 	async function load() {
@@ -148,7 +154,7 @@
 	const canEdit = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
 	const columns = [
 		{ id: 'name', label: t('groups.name'), value: (g: Group) => g.name, priority: 'main' as const },
-		{ id: 'dates', label: t('groups.dates'), value: (g: Group) => `${formatDay(g.arrival)} to ${formatDay(g.departure)}`, priority: 'detail' as const },
+		{ id: 'dates', label: t('groups.dates'), value: (g: Group) => t('common.dayRange', { from: formatDay(g.arrival), to: formatDay(g.departure) }), priority: 'detail' as const },
 		{ id: 'rooms', label: t('groups.rooms'), value: (g: Group) => t('groups.roomsOf', { taken: g.roomsTaken, rooms: g.rooms }), priority: 'status' as const },
 		{ id: 'state', label: t('groups.state'), value: (g: Group) => (g.status === 'released' ? t('groups.status.released') : ''), priority: 'detail' as const }
 	];
@@ -158,11 +164,11 @@
 
 <PageHeader title={t('groups.title')} note={t('groups.note')}>
 	{#snippet secondary()}<Button variant="secondary" href="/guests">{t('guests.title')}</Button>{/snippet}
-	{#snippet primary()}{#if canEdit}<Button onclick={openNew}>{t('groups.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if canEdit && groups.length}<Button onclick={openNew}>{t('groups.new')}</Button>{/if}{/snippet}
 </PageHeader>
 <LoadState {loaded} {message} what={t('groups.title')} onretry={load} />
 {#if loaded}
-	<DataTable label={t('groups.title')} rows={groups} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
+	<DataTable labelled label={t('groups.title')} rows={groups} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
 		{#snippet empty()}
 			<EmptyState title={t('groups.empty')} text={t('groups.emptyText')}>
 				{#snippet action()}{#if canEdit}<Button onclick={() => (creating = true)}>{t('groups.new')}</Button>{/if}{/snippet}
@@ -174,10 +180,10 @@
 <SidePanel title={detail?.group.name ?? t('groups.title')} bind:open>
 	{#if detail}
 		<PanelSection title={t('groups.details')}>
-			<p>{formatDay(detail.group.arrival)} to {formatDay(detail.group.departure)}</p>
+			<p>{t('common.dayRange', { from: formatDay(detail.group.arrival), to: formatDay(detail.group.departure) })}</p>
 			<p><span class="muted">{t('groups.rooms')}:</span> {t('groups.roomsOf', { taken: detail.group.roomsTaken, rooms: detail.group.rooms })}</p>
 			{#if detail.group.held}<p>{t('groups.held', { n: detail.group.held })}</p>{/if}
-			<StatusBadge tone={detail.group.status === 'open' ? 'info' : 'neutral'}>{t(`groups.status.${detail.group.status}`)}</StatusBadge>
+			<span class="badge"><StatusBadge tone={detail.group.status === 'open' ? 'info' : 'neutral'}>{t(`groups.status.${detail.group.status}`)}</StatusBadge></span>
 			{#if detail.group.releaseOn}<p class="muted">{t('groups.releaseOn', { date: formatDay(detail.group.releaseOn) })}</p>{/if}
 			{#if detail.contact}<p class="muted">{detail.contact.name} {detail.contact.email}</p>{/if}
 		</PanelSection>
@@ -249,6 +255,9 @@
 	p {
 		margin: 0;
 	}
+	.badge {
+		display: flex;
+	}
 	.stays {
 		list-style: none;
 		margin: 0;
@@ -260,8 +269,12 @@
 	.stays li {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--gap-related);
 		font: var(--font-body);
+	}
+	.stays li :global(.button) {
+		margin-inline-start: auto;
 	}
 	.stays a {
 		display: inline-flex;
