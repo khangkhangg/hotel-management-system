@@ -42,8 +42,8 @@ test('Someone else opens a panel with the people on shift', async ({ page }) => 
 	await page.getByRole('menuitem', { name: 'Someone else' }).click();
 	const panel = page.getByRole('dialog', { name: 'Someone else' });
 	await expect(panel).toBeVisible();
-	// Five people or fewer show as buttons, not a list.
-	await panel.getByRole('group', { name: /People on shift/ }).getByRole('button').first().click();
+	// Names with roles are long, so the people show as a select.
+	await panel.getByRole('combobox', { name: /People on shift/ }).selectOption({ index: 1 });
 	await panel.getByRole('button', { name: 'Assign' }).click();
 	await expect(page.getByText(/^Assigned to /)).toBeVisible();
 });

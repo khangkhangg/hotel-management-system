@@ -308,3 +308,14 @@ func TestStaffAsksForLeaveWithAVietnameseReasonOf270Letters(t *testing.T) {
 	reason := strings.Repeat("Em xin nghỉ vì việc gia đình. ", 9) // 270 letters, 333 bytes
 	h.Do("POST", "/api/duty/leave", &w.A1, fmt.Sprintf(`{"day":"2026-11-28","reason":%q}`, reason)).Want(t, 201)
 }
+
+func TestLeaveListShowsWhyARequestWasDeclined(t *testing.T) {
+	w := world(t)
+	h := member(w, "housekeeping")
+	h.Do("POST", "/api/duty/leave", &w.A1, `{"day":"2026-11-28","reason":"Family"}`).Want(t, 201)
+	testkit.Must(t, db.WithOrg(testkit.Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update schedule_leave set state = 'declined', decline_reason = 'Two people are already off'`)
+		return err
+	}))
+	h.Do("GET", "/api/duty/leave", &w.A1, "").Want(t, 200, `"declineReason":"Two people are already off"`)
+}

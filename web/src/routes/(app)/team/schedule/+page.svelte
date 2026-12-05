@@ -2,7 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
-	import { clock, hours, nextMonday, place, span, weekDay } from '#lib/schedule.ts';
+	import { clock, dayParts, hours, nextMonday, place, span, weekDay } from '#lib/schedule.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
@@ -82,7 +82,7 @@
 	const teamMinutes = (team: Team) => week?.days.reduce((n, d) => n + week!.cover[d][team].ifApprovedMinutes, 0) ?? 0;
 	const freeDays = (p: Person) => p.freeDays.map((n) => weekDay(addDays(start, n - 1)).split(' ')[0]).join(', ');
 	const tone = (f: Fix) => (f.kind === 'short' ? 'danger' : f.kind === 'leave' ? 'warning' : 'neutral');
-	const dayShort = (d: string) => weekDay(d).split(' ')[0];
+	const dayShort = (d: string) => dayParts(d).weekday;
 
 	function fixTitle(f: Fix) {
 		const c = week!.cover[f.day][f.team];
@@ -495,8 +495,8 @@
 				{#each week.days as d (d)}
 					{@const f = week.fixes.find((x) => x.day === d && x.kind !== 'extra')}
 					<button type="button" aria-pressed={day === d} onclick={() => (day = d)}>
-						<span>{dayShort(d)}</span><strong>{weekDay(d).split(' ')[1]}</strong>
-						{#if f}<span class="flag"><span class="dot {tone(f)}"></span>{t('schedule.keyShort')}</span>{/if}
+						<span>{dayShort(d)}</span><strong>{dayParts(d).number}</strong>
+						{#if f}<span class="flag"><span class="dot {tone(f)}"></span><span class="flagtext">{t('schedule.keyShort')}</span></span>{/if}
 					</button>
 				{/each}
 			</div>
@@ -924,11 +924,16 @@
 	.leaveask :global(.badge) {
 		white-space: normal;
 	}
-	/* Design system, Screen sizes: controls are 44px below 1024px */
+	/* Design system, Screen sizes: controls are 44px below 1024px and 36px above */
 	@media not all and (min-width: 1024px) {
 		.shift,
 		.leaveask {
 			min-block-size: var(--control-height);
+		}
+	}
+	@media (min-width: 1024px) {
+		.leaveask {
+			min-block-size: var(--control-height-compact);
 		}
 	}
 	.shift:focus-visible {
@@ -956,7 +961,6 @@
 		justify-content: space-between;
 	}
 	.leaveask {
-		min-block-size: var(--control-height-compact);
 		max-inline-size: 100%;
 		text-align: start;
 		padding: 0;
@@ -1074,6 +1078,17 @@
 	.strip button[aria-pressed='true'] {
 		background: var(--color-surface);
 		color: var(--color-text);
+	}
+	/* seven days will not fit a word each at 320, so the word stays for screen readers and the dot is still there */
+	@media (width < 640px) {
+		.flagtext {
+			position: absolute;
+			inline-size: 0;
+			block-size: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 	.flag {
 		display: inline-flex;

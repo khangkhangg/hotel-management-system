@@ -5,6 +5,7 @@
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { Folio } from '#lib/booking/types.ts';
 	import { channelName, sourcesOf } from '#lib/risk/risk.ts';
+	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -227,21 +228,24 @@
 	{@const c = checking}
 	<SidePanel title={t('risk.check', { name: c.guest })} open onclose={() => (undo(), (checking = null))}>
 		{#if step === 'check'}
-			<h3>{t('risk.why')}</h3>
+			<PanelSection title={t('risk.why')}>
 			<ul class="reasons">{#each c.reasons as r (r.code)}<li>{r.text}</li>{/each}</ul>
-			<h3>{t('risk.evidence')}</h3>
+			</PanelSection>
+			<PanelSection title={t('risk.evidence')}>
 			<ul class="plain" aria-label={t('risk.evidence')}>
 				<li><span class="muted">{t('risk.ev.channel')}</span> {channelName(c.channel)}</li>
 				<li><span class="muted">{t('risk.ev.amount')}</span> {formatMoney(c.total, c.currency)}</li>
 				<li><span class="muted">{t('risk.ev.chance')}</span> {t('risk.ev.chanceValue', { level: t(`risk.level.${c.level}`), score: c.score })}</li>
 				{#if sourcesOf(c.reasons).length}<li><span class="muted">{t('risk.ev.sources')}</span> {sourcesOf(c.reasons).map((s) => t(`risk.source.${s}`)).join(', ')}</li>{/if}
 			</ul>
-			<h3>{t('risk.choices')}</h3>
+			</PanelSection>
+			<PanelSection title={t('risk.choices')}>
 			<dl>
 				<dt>{t('risk.keep')}</dt><dd>{t('risk.keepNote')}</dd>
 				<dt>{t('risk.ask')}</dt><dd>{t('risk.askNote')}</dd>
 				<dt>{t('risk.cancel')}</dt><dd>{t('risk.cancelNote')}</dd>
 			</dl>
+			</PanelSection>
 		{:else}
 			<label class="area"><span>{t('risk.askLabel', { name: first(c) })}</span><textarea rows="6" maxlength="2000" bind:value={draft} disabled={holding > 0}></textarea></label>
 			<Checkbox label={t('risk.byEmail')} bind:checked={byEmail} />
@@ -322,6 +326,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
+	}
+	/* a name and a date read from the left, like the lines around them, not centred like a call to action */
+	.plain :global(.button) {
+		justify-content: flex-start;
+		text-align: start;
 	}
 	.row {
 		display: flex;

@@ -35,6 +35,7 @@ export type Leave = {
 	state: 'asked' | 'approved' | 'declined';
 	coverUserId: string | null;
 	coverName: string;
+	declineReason?: string;
 };
 export type Suggestion = { userId: string; name: string; kind: string; start: number; end: number; shiftId?: string };
 export type Fix = {

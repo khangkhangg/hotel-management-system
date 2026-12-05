@@ -18,3 +18,18 @@ Title | ok. Segmented Today / This week | ok. Card heading Today, date | ok. No 
 
 ## After
 Chip, spacing and leave panel re-read at 390. Pass 2: week with a published schedule, RTL, 320.
+
+## Round 2 (w8-s6)
+First impression: one card, one clear green Clock out. Good for a phone.
+Real bug found: the "This week" tab said "Your manager has not published a week yet" even after a manager published. duty.PublishedWeek was declared but nothing ever set it. FIXED: the schedule package now sets it and reads the published copy (test added). The tab is now called "Next 7 days" because it starts today; the Schedule screen runs Monday to Sunday.
+Declined leave now shows the reason the manager gave under the request.
+ELEMENT LOG (round 2)
+Title My shift | page | ok | - | -
+Tabs Today / Next 7 days | switch view | renamed; 5 languages | FIX | -
+Clocked in chip, Shift ends | state | ok | - | -
+Add a note | optional note | ok | - | -
+Start break, Clock out | actions | ok 44 px | - | -
+Next 7 days card: heading with dates, day rows, Ask for leave | week | now shows real shifts | FIX | phone.go
+Your requests list | leave state | declined rows show Reason: ... | FIX | -
+Ask for leave panel | date, whole/half day, reason | ok | - | -
+Auto-closed shift note, confirm early dialog | not seen live | SKIP (needs state) | -

@@ -370,9 +370,9 @@ type Day struct {
 	Off   bool   `json:"off"`
 }
 
-// PublishedWeek returns the published shifts of a person from a date, and whether the next week is published.
-// It stays nil until the schedule unit sets it, so the phone shows "not published yet".
-var PublishedWeek func(ctx context.Context, tx pgx.Tx, user uuid.UUID, from time.Time) (days []Day, nextPublished bool, err error)
+// PublishedWeek returns the person's published shifts for the 7 days from today, and whether the next week is published.
+// The schedule package sets it; it stays nil only where that package is not built in.
+var PublishedWeek func(ctx context.Context, tx pgx.Tx, property, user uuid.UUID, now time.Time) (days []Day, nextPublished bool, err error)
 
 func (h *handler) week(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
@@ -388,7 +388,7 @@ func (h *handler) week(w http.ResponseWriter, r *http.Request) {
 		if PublishedWeek == nil {
 			return nil
 		}
-		days, next, err := PublishedWeek(r.Context(), tx, a.UserID, now)
+		days, next, err := PublishedWeek(r.Context(), tx, a.PropertyID, a.UserID, now)
 		if err == nil && len(days) > 0 {
 			out.Published, out.NextPublished, out.Days = true, next, days
 		}
@@ -401,11 +401,12 @@ func (h *handler) week(w http.ResponseWriter, r *http.Request) {
 
 // LeaveAsk is a request for a day off made on the phone.
 type LeaveAsk struct {
-	ID      uuid.UUID `json:"id"`
-	Day     string    `json:"day"`
-	HalfDay bool      `json:"halfDay"`
-	Reason  string    `json:"reason"`
-	State   string    `json:"state"`
+	ID            uuid.UUID `json:"id"`
+	Day           string    `json:"day"`
+	HalfDay       bool      `json:"halfDay"`
+	Reason        string    `json:"reason"`
+	State         string    `json:"state"`
+	DeclineReason string    `json:"declineReason"`
 }
 
 func (h *handler) leaveAsk(w http.ResponseWriter, r *http.Request) {
@@ -449,7 +450,7 @@ func (h *handler) leaveList(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []LeaveAsk{}
 	if !h.run(w, r, a, func(tx pgx.Tx, _ time.Time) error {
-		rows, err := tx.Query(r.Context(), `select id, first_day::text, half_day, note, case state when 'asked' then 'pending' else state end from schedule_leave
+		rows, err := tx.Query(r.Context(), `select id, first_day::text, half_day, note, case state when 'asked' then 'pending' else state end, decline_reason from schedule_leave
 			where user_id = $1 order by created_at desc limit 20`, a.UserID)
 		if err != nil {
 			return err
@@ -457,7 +458,7 @@ func (h *handler) leaveList(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var l LeaveAsk
-			if err := rows.Scan(&l.ID, &l.Day, &l.HalfDay, &l.Reason, &l.State); err != nil {
+			if err := rows.Scan(&l.ID, &l.Day, &l.HalfDay, &l.Reason, &l.State, &l.DeclineReason); err != nil {
 				return err
 			}
 			out = append(out, l)

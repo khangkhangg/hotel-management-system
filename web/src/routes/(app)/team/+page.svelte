@@ -69,7 +69,7 @@
 	const path = (i: Item, action: string) => `/api/team/items/${i.kind}/${i.id}/${action}`;
 	// An alert's subject is its check name, such as likely_no_show; it is shown as words.
 	const subject = (i: Item) => (i.kind === 'alert' ? i.subject.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : i.subject);
-	const itemName = (i: Item) => (i.kind === 'alert' ? subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
+	const itemName = (i: Item) => (i.kind === 'alert' ? i.text || subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
 
 	const assign = (i: Item, who: { id: string; name: string }) =>
 		run(async () => {
@@ -123,7 +123,8 @@
 		{ id: 'money', label: t('team.col.money'), value: (i: Item) => (i.money ? formatMoney(i.money, currency) : ''), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('team.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
 	];
-	const columns = $derived(showMoney ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
+	// a Money at stake column with nothing in it is only noise
+	const columnsFor = (g: Group) => (showMoney && g.items.some((i) => i.money) ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
 
 	const roomColumns = [
 		{ id: 'room', label: t('team.rooms.col.room'), value: (r: Room) => r.number, priority: 'main' as const },
@@ -179,7 +180,7 @@
 						{/snippet}
 					</DataTable>
 				{:else}
-					<EmptyState title={t('team.rooms.empty')} />
+					<p class="line">{t('team.rooms.empty')}</p>
 				{/if}
 			</Section>
 		{/if}
@@ -193,7 +194,7 @@
 				{@const all = canAssign && view === 'all' && !search.trim() ? bulk(g) : null}
 				{#if all}<Button variant="secondary" disabled={busy} onclick={() => assignAll(all.open, all.who)}>{t('team.assignAll', { n: all.open.length, name: all.who.name.split(' ')[0] })}</Button>{/if}
 			{/snippet}
-			<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columns} rowKey={(i) => i.kind + i.id}>
+			<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columnsFor(g)} rowKey={(i) => i.kind + i.id}>
 					{#snippet cell(i, column)}
 						{#if column.id === 'waiting'}
 							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{:else}<span class="nowrap">{column.value(i)}</span>{/if}
@@ -243,7 +244,9 @@
 
 <SidePanel title={t('team.panel.title')} open={!!someone} onclose={() => (someone = null)}>
 	{#if someone}
-		<p>{someone.pastTarget ? t('team.panel.past', { item: itemName(someone), wait: waitText(someone.waitingMinutes) }) : t('team.panel.waiting', { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
+		{@const sentence = someone.kind === 'alert' && someone.text}
+		{@const key = `team.panel.${sentence ? 'alert' + (someone.pastTarget ? 'Past' : 'Waiting') : someone.pastTarget ? 'past' : 'waiting'}`}
+		<p>{t(key, { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
 		{#if onShift.length}
 			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.filter((m) => m.role !== 'kitchen').map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />
 		{:else}

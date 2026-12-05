@@ -35,3 +35,27 @@ test('the Mine view does not offer to give out the whole list', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
 	expect(screen.queryByRole('button', { name: /Assign all/ })).toBeNull();
 });
+
+test('an alert row says who and what, in the sentence the server stored', async () => {
+	const alert = { ...task('x'), kind: 'alert', id: 'a1', subject: 'unassigned_arrival', text: 'Gina Grant arrives today and has no room number.', role: 'front_desk' };
+	get.mockResolvedValue({ ...now, groups: [{ role: 'front_desk', nobodyOnDuty: false, items: [alert] }] });
+	render(Page);
+	expect(await screen.findByText('Gina Grant arrives today and has no room number.')).toBeTruthy();
+});
+
+test('the Someone else panel reads well for an alert whose name is a sentence', async () => {
+	const alert = { ...task('x'), kind: 'alert', id: 'a1', subject: 'unassigned_arrival', text: 'Gina Grant arrives today and has no room number.', role: 'front_desk', waitingMinutes: 7 };
+	get.mockResolvedValue({ ...now, onShift: 2, groups: [{ role: 'front_desk', nobodyOnDuty: false, items: [alert] }], today: [{ id: 'b', name: 'Bao Tran', role: 'front_desk', status: 'on_shift' }] });
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /More for/ }));
+	await fireEvent.click(await screen.findByRole('menuitem', { name: 'Someone else' }));
+	expect(await screen.findByText('Gina Grant arrives today and has no room number. Waiting 7 min.')).toBeTruthy();
+});
+
+test('Money at stake is a column only for a group where something has money', async () => {
+	const refund = { ...task('x'), kind: 'refund', id: 'f1', role: 'manager', money: 4100 };
+	get.mockResolvedValue({ ...now, groups: [{ role: 'front_desk', nobodyOnDuty: false, items: [{ ...task('y'), kind: 'chat', id: 'c1', role: 'front_desk' }] }, { role: 'manager', nobodyOnDuty: false, items: [refund] }] });
+	render(Page);
+	await screen.findAllByRole('table');
+	expect(screen.getAllByRole('columnheader', { name: 'Money at stake' }).length).toBe(1);
+});

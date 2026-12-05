@@ -570,6 +570,12 @@ describe('Choice', () => {
 		expect(screen.getByRole('combobox', { name: 'Room type' })).toBeInTheDocument();
 	});
 
+	test('four options with long labels become a dropdown, because they would not fit side by side', () => {
+		const long = ['Bao Tran (Housekeeping)', 'Lan Vo (Front desk)', 'Tuan Le (Housekeeping)', 'Mai Pham (Manager)'].map((label, i) => ({ id: `p${i}`, label }));
+		render(Choice, { label: 'On shift', options: long, value: 'p0', onchange: vi.fn() });
+		expect(screen.getByRole('combobox', { name: 'On shift' })).toBeInTheDocument();
+	});
+
 	test('shows a single option as plain text, not a control', () => {
 		render(Choice, { label: 'Rate plan', options: [{ id: 'f', label: 'Flexible' }], value: 'f', onchange: vi.fn() });
 		expect(screen.getByText('Flexible')).toBeInTheDocument();

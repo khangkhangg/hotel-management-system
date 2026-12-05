@@ -40,7 +40,7 @@ test('a housekeeper clocks in and out on her phone in Vietnamese, and the leave 
 		await page.getByRole('dialog').getByRole('button', { name: 'Ra ca', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Vào ca', exact: true })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Tuần này' }).click();
+		await page.getByRole('button', { name: '7 ngày tới' }).click();
 		await expect(page.getByText('Quản lý chưa công bố lịch tuần.')).toBeVisible();
 		await page.getByRole('button', { name: 'Xin nghỉ' }).click();
 		await page.getByLabel('Lý do').fill('Việc gia đình');
