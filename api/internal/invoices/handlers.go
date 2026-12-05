@@ -1,6 +1,7 @@
 package invoices
 
 import (
+	"unicode/utf8"
 	"errors"
 	"net/http"
 	"strings"
@@ -234,7 +235,7 @@ func (h *handler) void(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
-	if in.Reason == "" || len(in.Reason) > 300 {
+	if in.Reason == "" || utf8.RuneCountInString(in.Reason) > 300 {
 		bad(w, "Give the reason for voiding, in 300 characters or fewer.")
 		return
 	}
@@ -296,7 +297,7 @@ func (h *handler) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.LegalName, in.TaxCode, in.Address = strings.TrimSpace(in.LegalName), strings.TrimSpace(in.TaxCode), strings.TrimSpace(in.Address)
-	if in.LegalName == "" || in.TaxCode == "" || in.Address == "" || len(in.LegalName) > 200 || len(in.TaxCode) > 40 || len(in.Address) > 300 || in.VATPercent < 0 || in.VATPercent > 100 {
+	if in.LegalName == "" || in.TaxCode == "" || in.Address == "" || utf8.RuneCountInString(in.LegalName) > 200 || len(in.TaxCode) > 40 || utf8.RuneCountInString(in.Address) > 300 || in.VATPercent < 0 || in.VATPercent > 100 {
 		bad(w, "Give the legal name, tax code and address, and a VAT rate from 0 to 100.")
 		return
 	}

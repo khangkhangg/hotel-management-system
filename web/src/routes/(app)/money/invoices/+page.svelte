@@ -171,9 +171,9 @@
 		{#if shown.status === 'refused'}
 			<p class="muted">{t('invoices.refusedAnswer', { reason: shown.refusedReason || '-' })}</p>
 			<form id="refused-form" class="form" onsubmit={sendAgain}>
-				<Field label={t('invoice.buyerName')} bind:value={buyer.name} autocomplete="organization" />
+				<Field label={t('invoice.buyerName')} bind:value={buyer.name} autocomplete="organization" maxlength={200} />
 				<Field label={t('invoice.buyerTaxCode')} bind:value={buyer.taxCode} inputmode="numeric" />
-				<Field label={t('invoice.buyerAddress')} bind:value={buyer.address} autocomplete="street-address" />
+				<Field label={t('invoice.buyerAddress')} bind:value={buyer.address} autocomplete="street-address" maxlength={300} />
 				<p class="muted">{t('invoices.sendEffect', { total: formatMoney(shown.total, shown.currency) })}</p>
 				{#if sendError}<p class="notice danger" role="alert">{sendError}</p>{/if}
 			</form>
@@ -210,6 +210,7 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+		overflow-wrap: anywhere;
 	}
 	.facts {
 		display: grid;

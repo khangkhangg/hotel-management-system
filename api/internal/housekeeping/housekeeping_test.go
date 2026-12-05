@@ -1,6 +1,7 @@
 package housekeeping_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/db/testdb"
 	"hotelpms/api/internal/housekeeping"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
@@ -361,4 +363,29 @@ func TestTheCalendarListsRoomBlocksUntilTheyAreClosed(t *testing.T) {
 	if n := len(read().Blocks); n != 0 {
 		t.Fatalf("a closed ticket still blocks: %d", n)
 	}
+}
+
+func TestAFixNoteIsCountedInCharactersNotBytes(t *testing.T) {
+	h := newHotel(t, 1)
+	r := h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Tap drips"}`, h.roomID("101"))).Want(t, 201)
+	id := idOf(t, r)
+	patch := func(n int) testkit.Reply {
+		return h.mgr.Do("PATCH", "/api/maintenance-tickets/"+id, &h.prop, fmt.Sprintf(`{"status":"in_progress","resolution":%q}`, strings.Repeat("é", n)))
+	}
+	patch(1001).Want(t, 400)
+	patch(1000).Want(t, 204) // 2000 bytes
+	// An old long note (kept by the NOT VALID cap) must not block a status change.
+	owner, err := pgx.Connect(context.Background(), testdb.MigratorURL(h.w.Pool))
+	must(t, err)
+	defer owner.Close(context.Background())
+	for _, q := range []string{
+		`select set_config('app.org_id', '` + h.w.OrgA.String() + `', false)`,
+		`alter table maintenance_ticket disable trigger maintenance_ticket_resolution_len`,
+		`update maintenance_ticket set resolution = repeat('é', 1500) where id = '` + id + `'`,
+		`alter table maintenance_ticket enable trigger maintenance_ticket_resolution_len`,
+	} {
+		_, err := owner.Exec(context.Background(), q)
+		must(t, err)
+	}
+	h.mgr.Do("PATCH", "/api/maintenance-tickets/"+id, &h.prop, fmt.Sprintf(`{"status":"done","resolution":%q}`, strings.Repeat("é", 1500))).Want(t, 204)
 }

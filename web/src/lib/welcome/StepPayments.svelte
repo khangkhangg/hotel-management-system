@@ -45,7 +45,7 @@
 		{#if x}
 			<Switch label={t(`welcome.payments.${k}`)} checked={x.enabled} on={t('welcome.payments.on')} off={t('welcome.payments.off')} onchange={(v) => (x.enabled = v)} />
 			{#if k === 'bank_transfer' && x.enabled}
-				<Field label={t('welcome.payments.bankDetails')} rows={3} bind:value={x.bankDetails} />
+				<Field label={t('welcome.payments.bankDetails')} rows={3} bind:value={x.bankDetails} maxlength={1000} />
 			{/if}
 		{/if}
 	{/each}

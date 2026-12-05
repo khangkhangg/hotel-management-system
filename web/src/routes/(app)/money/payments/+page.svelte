@@ -192,7 +192,7 @@
 		<Choice label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} value={takeStay} onchange={(id) => (takeStay = id)} />
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
 		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" />
-		<Field label={t('panel.note')} bind:value={takeNote} />
+		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
 		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}

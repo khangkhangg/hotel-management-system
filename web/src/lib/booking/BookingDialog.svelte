@@ -193,7 +193,7 @@
 			{/if}
 		</PanelSection>
 		<PanelSection title={t('booking.sectionGuest')}>
-			<Field label={t('booking.guestName')} autocomplete="off" bind:value={name} />
+			<Field label={t('booking.guestName')} autocomplete="off" bind:value={name} maxlength={200} />
 			<FormGrid>
 				<Field label={t('booking.email')} type="email" autocomplete="off" bind:value={email} />
 				<Field label={t('booking.phone')} type="tel" autocomplete="off" bind:value={phone} />

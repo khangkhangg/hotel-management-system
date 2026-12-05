@@ -40,7 +40,7 @@
 	<p>{t('earlyOut.runs', words(cost))}</p>
 	{#if sooner}
 		<p>{t('earlyOut.sooner', words(sooner))}</p>
-		<Field label={t('earlyOut.reason')} bind:value={reason} />
+		<Field label={t('earlyOut.reason')} bind:value={reason} maxlength={500} />
 	{/if}
 	{#snippet actions()}
 		<Button onclick={() => confirm('')}>{t('panel.checkOut')}</Button>

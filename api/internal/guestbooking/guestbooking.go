@@ -3,6 +3,7 @@
 package guestbooking
 
 import (
+	"unicode/utf8"
 	"context"
 	"encoding/json"
 	"errors"
@@ -197,7 +198,7 @@ func (h *handler) putType(w http.ResponseWriter, r *http.Request) {
 		HoldHours   int    `json:"holdHours"`
 		BankDetails string `json:"bankDetails"`
 	}
-	if !slices.Contains(kinds, kind) || !readJSON(w, r, &in) || in.HoldHours < 1 || in.HoldHours > 336 || len(in.BankDetails) > 1000 {
+	if !slices.Contains(kinds, kind) || !readJSON(w, r, &in) || in.HoldHours < 1 || in.HoldHours > 336 || utf8.RuneCountInString(in.BankDetails) > 1000 {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the payment type and its hours.")
 		return
 	}
@@ -905,7 +906,7 @@ func arrivalOK(s string) bool {
 
 func sane(in bookIn) bool {
 	a, err := netmail.ParseAddress(in.Guest.Email)
-	if err != nil || a.Address != in.Guest.Email || len(in.Guest.Email) > 200 || len(in.Guest.Phone) > 50 || len(in.Guest.Name) > 200 || len(in.Guest.Country) > 100 || len([]rune(in.Guest.Requests)) > 1000 || !arrivalOK(in.Guest.ArrivalTime) {
+	if err != nil || a.Address != in.Guest.Email || len(in.Guest.Email) > 200 || len(in.Guest.Phone) > 50 || utf8.RuneCountInString(in.Guest.Name) > 200 || len(in.Guest.Country) > 100 || len([]rune(in.Guest.Requests)) > 1000 || !arrivalOK(in.Guest.ArrivalTime) {
 		return false
 	}
 	if len(in.Key) > 64 || len(in.Promo) > 20 || !extrasOK(in) {

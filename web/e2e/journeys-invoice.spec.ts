@@ -55,6 +55,8 @@ test('O2-invoice: the front desk issues an invoice for a paid stay in 3 actions 
 	}
 });
 
+const longest = 'ệ'.repeat(300); // the 300-character cap, 900 bytes
+
 test('O2-void: a manager finds an invoice in Money and voids it with a reason; the desk cannot void', async ({ browser, baseURL }) => {
 	await sellerSet(browser, baseURL);
 	const lan = await personPage(browser, baseURL, 'lan@hotel.com', desk);
@@ -94,7 +96,7 @@ test('O2-void: a manager finds an invoice in Money and voids it with a reason; t
 		await panel.getByRole('button', { name: 'Void invoice' }).click();
 		const dialog = page.getByRole('dialog', { name: /^Void invoice/ });
 		await expect(dialog.getByRole('button', { name: 'Void invoice' })).toBeDisabled();
-		await dialog.getByLabel('Reason for voiding').fill('Wrong buyer');
+		await dialog.getByLabel('Reason for voiding').fill(longest);
 		await dialog.getByRole('button', { name: 'Void invoice' }).click();
 		await expect(panel.getByRole('button', { name: 'Issue invoice' })).toBeVisible();
 
@@ -102,7 +104,9 @@ test('O2-void: a manager finds an invoice in Money and voids it with a reason; t
 		await page.getByRole('button', { name: 'Voided', exact: true }).click();
 		await expect(page.getByRole('row', { name: /Journey Ovoid/ })).toContainText('Voided');
 		await page.getByRole('row', { name: /Journey Ovoid/ }).getByRole('button').first().click();
-		await expect(page.getByText('Voided: Wrong buyer')).toBeVisible();
+		await expect(page.getByText('Voided: ' + longest)).toBeVisible();
+		// The longest reason (300 characters, no spaces) must not push the detail or the page sideways.
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 	} finally {
 		await daniel.ctx.close();
 	}

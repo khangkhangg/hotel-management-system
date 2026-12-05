@@ -1,6 +1,7 @@
 package booking
 
 import (
+	"unicode/utf8"
 	"context"
 	"errors"
 	"net/http"
@@ -82,7 +83,7 @@ func (h *handler) checkOut(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.Reason = strings.TrimSpace(in.Reason); len(in.Reason) > 500 {
+	if in.Reason = strings.TrimSpace(in.Reason); utf8.RuneCountInString(in.Reason) > 500 {
 		fail(w, ErrBad)
 		return
 	}

@@ -107,7 +107,24 @@ describe('Field', () => {
 		await userEvent.type(input, '3');
 		expect(input.value).toBe('3');
 	});
+	test('a field with a limit sets maxlength and shows a live counter from 80 percent', async () => {
+		render(Field, { label: 'Fix note', value: '', maxlength: 100, rows: 3 });
+		const box = screen.getByLabelText('Fix note') as HTMLTextAreaElement;
+		expect(box).toHaveAttribute('maxlength', '100');
+		expect(screen.queryByText(/of 100/)).toBeNull();
+		await userEvent.click(box);
+		await userEvent.paste('é'.repeat(85));
+		const counter = screen.getByText('85 of 100');
+		expect(counter).toHaveAttribute('aria-live', 'polite');
+		expect(box.getAttribute('aria-describedby')).toContain(counter.id);
+	});
+
+	test('a field without a limit has no counter', () => {
+		render(Field, { label: 'Name', value: 'x' });
+		expect(screen.getByLabelText('Name')).not.toHaveAttribute('maxlength');
+	});
 });
+
 
 describe('StatusBadge and StatTile', () => {
 	test('a badge shows its word', () => {

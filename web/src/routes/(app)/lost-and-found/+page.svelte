@@ -162,9 +162,9 @@
 <SidePanel title={t('lost.new')} bind:open={adding} dirty={description !== '' || location !== ''} onclose={reset}>
 	<form id="lost-form" onsubmit={add}>
 		<FormGrid>
-			<Field label={t('lost.description')} bind:value={description} />
-			<Field label={t('lost.location')} bind:value={location} />
-			<Field label={t('lost.foundIn')} bind:value={foundIn} />
+			<Field label={t('lost.description')} bind:value={description} maxlength={300} />
+			<Field label={t('lost.location')} bind:value={location} maxlength={200} />
+			<Field label={t('lost.foundIn')} bind:value={foundIn} maxlength={200} />
 			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
 			<div class="file">
 				<label for="lost-photo">{t('lost.photo')}</label>
@@ -186,8 +186,8 @@
 	<SidePanel title={t('lost.handOverTitle', { item: item.description })} open={true} dirty={ownerName !== '' || ownerContact !== ''} onclose={() => (closing = null)}>
 		{#if notice}<p class="notice danger" role="alert">{notice}</p>{/if}
 		<FormGrid>
-			<Field label={t('lost.ownerName')} bind:value={ownerName} />
-			<Field label={t('lost.ownerContact')} bind:value={ownerContact} />
+			<Field label={t('lost.ownerName')} bind:value={ownerName} maxlength={200} />
+			<Field label={t('lost.ownerContact')} bind:value={ownerContact} maxlength={200} />
 			{#if closing.valuable}
 				<Checkbox label={t('lost.idChecked')} bind:checked={idChecked} />
 				<p class="hint">{t('lost.idRequired')}</p>
@@ -225,7 +225,7 @@
 	{@const item = policing}
 	<SidePanel title={t('lost.policeTitle', { item: item.description })} open={true} dirty={policeRecord !== ''} onclose={() => (policing = null)}>
 		{#if notice}<p class="notice danger" role="alert">{notice}</p>{/if}
-		<Field label={t('lost.policeRecord')} bind:value={policeRecord} />
+		<Field label={t('lost.policeRecord')} bind:value={policeRecord} maxlength={100} />
 		<p class="hint">{t('lost.policeHint')}</p>
 		{#snippet actions()}
 			<Button disabled={busy || !policeRecord.trim()} onclick={() => close(item, 'handed')}>{t('lost.policeSave')}</Button>

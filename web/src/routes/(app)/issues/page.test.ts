@@ -43,3 +43,13 @@ test('an escalated ticket row actions cell starts with its first button, with no
 	const actions = row.querySelector('td:last-child')!;
 	expect(actions.textContent!.trim()).toMatch(/^Stop selling tonight/);
 });
+
+test('the problem box stops at 1000 characters and counts near the end', async () => {
+	get.mockImplementation(async () => []);
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /report a problem/i }))[0]);
+	const box = screen.getByLabelText('Problem');
+	expect(box).toHaveAttribute('maxlength', '1000');
+	await fireEvent.input(box, { target: { value: 'é'.repeat(900) } });
+	expect(screen.getByText('900 of 1000')).toHaveAttribute('aria-live', 'polite');
+});

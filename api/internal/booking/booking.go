@@ -2,6 +2,7 @@
 package booking
 
 import (
+	"unicode/utf8"
 	"context"
 	"errors"
 	"sort"
@@ -158,7 +159,7 @@ type stay struct {
 // Run it inside db.WithOrg for orgID. Any error rolls the whole booking back.
 func Create(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, in CreateInput, now time.Time) (Reservation, error) {
 	in.Guest.Name = strings.TrimSpace(in.Guest.Name)
-	if in.Guest.Name == "" || len(in.Guest.Name) > 200 || len(in.Rooms) < 1 || len(in.Rooms) > 10 {
+	if in.Guest.Name == "" || utf8.RuneCountInString(in.Guest.Name) > 200 || len(in.Rooms) < 1 || len(in.Rooms) > 10 {
 		return Reservation{}, ErrBad
 	}
 	today, currency, err := HotelToday(ctx, tx, orgID, propertyID, now)

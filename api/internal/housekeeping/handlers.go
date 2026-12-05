@@ -445,11 +445,17 @@ func (h *handler) patchTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	tooLong := false
 	err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var before, was string
 		var roomID uuid.UUID
 		if err := tx.QueryRow(ctx, `select status, room_id, resolution from maintenance_ticket where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&before, &roomID, &was); err != nil {
 			return ErrNotFound
+		}
+		// Only new text is capped: an old long note must not block a status change.
+		if r := strings.TrimSpace(in.Resolution); r != was && utf8.RuneCountInString(r) > 1000 {
+			tooLong = true
+			return ErrBad
 		}
 		if before == "done" {
 			return newChanged(ctx, tx, a.OrgID, "room", roomID, "maintenance.", "already_closed", before, was)
@@ -472,6 +478,10 @@ func (h *handler) patchTicket(w http.ResponseWriter, r *http.Request) {
 		}
 		return audit.Record(ctx, tx, audit.Entry{Action: "maintenance." + in.Status, TargetType: "room", TargetID: roomID, Before: map[string]string{"status": before}, After: map[string]string{"status": in.Status}})
 	})
+	if tooLong {
+		bad(w, "That text is too long. Use at most 1000 characters.")
+		return
+	}
 	if !fail(w, err) {
 		w.WriteHeader(http.StatusNoContent)
 	}
