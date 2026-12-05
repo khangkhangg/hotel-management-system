@@ -46,3 +46,6 @@ Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-o
 Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
 # Progress, branch w7-s2 (section 2)
 - Pass 1 and pass 2 done for guests, guests/groups, group, rooms, reconfirm. Pass 2 found two more 20 px links (fixed). Nothing else worth fixing.
+
+# Progress, branch w8-s7 (section 7, setup)
+Pass 1 PARTIAL. Owner at 390: all 21 setup screens captured, no sideways overflow, one h1 each. Read by eye: setup, branding, channels, activity, booking-site. Fixed: checklist rows (status line on its own row, no bare "Set" beside Done), channels room calendar links folded per room type (62 rows before), booking-site button column the same width. Not done: 320/744/1280 reading, rtl/vi, manager role, every panel and dialog, /welcome, /install, team invites, second pass.

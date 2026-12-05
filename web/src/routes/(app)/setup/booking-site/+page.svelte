@@ -182,6 +182,7 @@
 	.card { display: flex; flex-direction: column; gap: var(--gap-related); max-inline-size: var(--page-width); margin-block-end: var(--gap-related); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); font: var(--font-body); }
 	.facts, .photos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 	.facts li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--gap-related); }
+	.facts li > :global(:last-child) { min-inline-size: 11rem; }
 	.facts li div { display: flex; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
 	.stack { display: flex; flex-direction: column; gap: var(--gap-related); }
 	.photo { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: var(--gap-related); inline-size: 100%; padding: var(--space-2); text-align: start; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: var(--font-body); cursor: pointer; }
