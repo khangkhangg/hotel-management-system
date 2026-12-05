@@ -49,3 +49,6 @@ Search comes first and has focus, then three tabs, then the table. Right for fro
 
 ## After
 Panel at 1280 in Neo: no merge suggestion for Ana, counter field with 3 rows, Book again alone in the footer. Tests: guests-loop.spec.ts (6), Go: TestSameNumberAloneIsNotASuggestedMerge, TestCareNeedsStopAt500Characters. Existing guests specs pass (17).
+
+## Pass 2 (Neo, 390 and 744, demo data)
+Found: stay code link in the panel was 20 px tall. FIXED (44 px, tested). Nothing else new: no sideways scroll, panel fits 390, count line and Load more read well. Still open and reported: table name buttons are 20 px tall at 744 and 1280 (the shared DataTable row-wide target broke many specs that click inside rows, so it was reverted); Phone column is dropped on tablet.

@@ -16,3 +16,6 @@ Hierarchy: title, one section per currency, tiles, then the compare table. Weake
 Element log: page header and note (ok); currency heading (ok); tiles Rooms, In house, Arriving, Leaving, Paid in with notes (ok, text 14 px+); compare region (tabindex 0, labelled, ok); property row header (FIX); numbers right aligned, tabular (ok); loading and error via LoadState (ok); no-access screen for front desk (ok, names who to ask).
 
 After: Neo 1280 unchanged layout. Test: group-page-loop.spec.ts; chain.spec.ts passes.
+
+## Pass 2
+Nothing new at 390 or 1280.

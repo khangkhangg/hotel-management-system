@@ -41,3 +41,6 @@ The top of the page is right for each role (Cleaning today, To clean, the plan f
 
 ## After
 Neo: front desk phone shows the attention rooms, then 3 floor lines with a chevron, search above. Tests: rooms-loop.spec.ts (5), rooms.test.ts (new case). Existing rooms, inspection and lost and found specs pass on a fresh demo server except three that need a fresh database each run (see the final report).
+
+## Pass 2 (Neo, front desk 744 and 390, manager 1280)
+No new finding after the fold: nothing under 44 px, no sideways scroll, chevron turns when a floor opens. Not walked and still open: inspection and sick panels, offline banner, the tablet rail label "Calendar" wraps to "Calenda r" (shell, not this section).

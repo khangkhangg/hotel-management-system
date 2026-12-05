@@ -76,6 +76,7 @@ test('adding a booking updates the count at once, and a booking can be taken out
 	await panel.getByLabel('Booking code to add').fill(code);
 	await panel.getByRole('button', { name: 'Add booking' }).click();
 	await expect(panel.getByText('1 of 5')).toBeVisible();
+	expect((await panel.locator('.stays a').first().boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
 	await panel.getByRole('button', { name: `Remove booking ${code}` }).click();
 	const ask = page.getByRole('dialog', { name: new RegExp(`Remove booking ${code}`) });
 	await ask.getByRole('button', { name: 'Remove booking' }).click();

@@ -264,6 +264,9 @@
 		font: var(--font-body);
 	}
 	.stays a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
 		font: var(--font-body-strong);
 	}

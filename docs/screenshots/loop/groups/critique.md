@@ -44,3 +44,6 @@ A plain list of parties with "0 of 5" on the right, and one primary button New g
 
 ## After
 Neo at 390: empty name, bad email and past departure each get their own message beside the field. Tests: groups-loop.spec.ts (5), Go TestGroupDetailCountsRoomsTakenAndANotFoundCodeSaysSo, TestRemovingALinkedBookingPutsItsRoomBackInTheHold. group-bookings.spec.ts updated (new wording, FileButton) and passes.
+
+## Pass 2
+Found: the booking code link in the panel was 20 px tall. FIXED (44 px, tested). Nothing else new in the form, the panel, the remove dialog or the list.

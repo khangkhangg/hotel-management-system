@@ -15,3 +15,6 @@ First impression: one question, one green button. Right. Weak: at 1280 the form 
 Element log: hotel name line (ok), heading (ok), stay line, nights, guest name (ok), arrival select with hotel time label and 18 times (ok, 44 px), Yes I am coming (ok), I need to change or cancel plus help line (ok), night arrival phone line (ok, tested), status lines done/already/cancelled (ok), offline alert and Try again (ok), invalid alert plus new next step (FIX).
 
 After: Neo invalid state shows both lines, no sideways scroll at 320 to 1280. reconfirm.spec.ts 8 pass.
+
+## Pass 2
+Nothing new. Not walked in a browser by hand: ar, de, fi renderings (reconfirm.spec.ts covers right to left).

@@ -85,4 +85,6 @@ test('contact links in the panel are 44 px tall', async ({ page }) => {
 	const panel = await openGuest(page, 'Ana Reyes');
 	const box = await panel.getByRole('link', { name: 'ana@example.com' }).boundingBox();
 	expect(box!.height).toBeGreaterThanOrEqual(43.5);
+	const stay = await panel.locator('.stays a').first().boundingBox();
+	expect(stay!.height).toBeGreaterThanOrEqual(43.5);
 });
