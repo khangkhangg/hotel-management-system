@@ -1109,6 +1109,7 @@
 	"yield.note": "Rules that change what the booking sites see. Your own booking page is not changed.",
 	"yield.new": "New rule",
 	"yield.kind": "Rule",
+	"yield.kindSection": "What the rule does",
 	"yield.roomType": "Room type",
 	"yield.allRooms": "All room types",
 	"yield.from": "From (optional)",

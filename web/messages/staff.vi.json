@@ -1060,6 +1060,7 @@
   "yield.note": "Những quy tắc thay đổi điều các trang đặt phòng nhìn thấy. Trang đặt phòng của bạn không bị đổi.",
   "yield.new": "Quy tắc mới",
   "yield.kind": "Quy tắc",
+  "yield.kindSection": "Quy tắc làm gì",
   "yield.roomType": "Loại phòng",
   "yield.allRooms": "Mọi loại phòng",
   "yield.from": "Từ (tùy chọn)",

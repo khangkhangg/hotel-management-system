@@ -1060,6 +1060,7 @@
   "yield.note": "Regras que mudam o que os sites de reservas veem. Sua própria página de reservas não muda.",
   "yield.new": "Nova regra",
   "yield.kind": "Regra",
+  "yield.kindSection": "O que a regra faz",
   "yield.roomType": "Tipo de quarto",
   "yield.allRooms": "Todos os tipos de quarto",
   "yield.from": "De (opcional)",

@@ -292,7 +292,7 @@
 
 <SidePanel title={editing ? t('yield.b.panelTitle', { name: describe(editing) }) : t('yield.new')} bind:open={panel} dirty={false} onclose={reset}>
 	<form id="yield-form" onsubmit={save}>
-		<PanelSection title={t('yield.kind')}>
+		<PanelSection title={t('yield.kindSection')}>
 			<Select label={t('yield.kind')} options={kinds.map((k) => ({ id: k, label: t(`yield.kind.${k}`) }))} bind:value={kind} />
 			<p class="muted">{t(`yield.help.${kind}`)}</p>
 			<FormGrid>

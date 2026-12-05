@@ -21,3 +21,11 @@ test('a rule with dates shows them as Dec 20, not as 2026-12-20', async () => {
 	render(Page);
 	expect(await screen.findByText(/From Dec 20 to Dec 28/)).toBeInTheDocument();
 });
+
+test('the new rule panel does not say Rule twice in a row', async () => {
+	get.mockImplementation(async (path: string) => (path.includes('board') ? { rules: [], suggestions: [] } : path.includes('room-types') ? [{ id: 't', name: 'Deluxe' }] : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: 'New rule' }))[0]);
+	await waitFor(() => expect(screen.getByLabelText('Rule')).toBeInTheDocument());
+	expect(screen.queryByRole('heading', { name: 'Rule' })).toBeNull();
+});
