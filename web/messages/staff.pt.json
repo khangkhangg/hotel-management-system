@@ -1,4 +1,9 @@
 {
+  "channels.roomLinksOpen": "Links dos quartos ({n})",
+  "cashFloat.section": "Dinheiro inicial",
+  "checkoutRules.section": "Horário e taxa",
+  "selfcheckin.section": "Configurações do check-in",
+  "arrival.section": "O que os hóspedes recebem",
   "app.name": "Hotel PMS",
   "signIn.title": "Entrar",
   "signIn.email": "E-mail",

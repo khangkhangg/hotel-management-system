@@ -1,4 +1,9 @@
 {
+  "channels.roomLinksOpen": "Liên kết từng phòng ({n})",
+  "cashFloat.section": "Tiền mặt ban đầu",
+  "checkoutRules.section": "Giờ và phí",
+  "selfcheckin.section": "Cài đặt nhận phòng",
+  "arrival.section": "Nội dung gửi khách",
   "app.name": "Hotel PMS",
   "signIn.title": "Đăng nhập",
   "signIn.email": "Email",

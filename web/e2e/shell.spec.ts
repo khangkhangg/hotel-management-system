@@ -6,10 +6,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 async function pickAction(scope: Page | Locator, name: string | RegExp) {
 	const page = 'page' in scope && typeof scope.page === 'function' ? scope.page() : (scope as Page);
 	const menus = scope.getByRole('button', { name: 'Actions' });
+	await menus.first().waitFor();
 	for (let i = 0, n = await menus.count(); i < n; i++) {
 		await menus.nth(i).click();
 		const item = page.getByRole('menuitem', { name });
-		if (await item.count()) return item.first().click();
+		if (await item.first().waitFor({ timeout: 1000 }).then(() => true, () => false)) return item.first().click();
 		await page.keyboard.press('Escape');
 	}
 	throw new Error(`no row menu has ${name}`);

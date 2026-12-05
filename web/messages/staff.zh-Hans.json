@@ -1,4 +1,9 @@
 {
+  "channels.roomLinksOpen": "房间链接（{n}）",
+  "cashFloat.section": "起始现金",
+  "checkoutRules.section": "时间和费用",
+  "selfcheckin.section": "入住设置",
+  "arrival.section": "告知客人的内容",
   "app.name": "Hotel PMS",
   "signIn.title": "登录",
   "signIn.email": "电子邮箱",
