@@ -233,7 +233,7 @@ func TestUndoPutsAnApprovedSuggestionBackAndTellsTheHandler(t *testing.T) {
 	if code, b := owner.call("POST", "/api/suggestions/"+id.String()+"/undo", nil); code != 200 {
 		t.Fatalf("%d %s", code, b)
 	}
-	if w.state(id) != "undone" || len(w.h.undone) != 1 || w.audited("suggestion.undone", id) != 1 {
+	if w.state(id) != "open" || len(w.h.undone) != 1 || w.audited("suggestion.undone", id) != 1 {
 		t.Fatalf("state %s, undone %v", w.state(id), w.h.undone)
 	}
 }

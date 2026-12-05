@@ -136,6 +136,10 @@ func move(ctx context.Context, tx pgx.Tx, a access.Actor, now time.Time, id uuid
 	if err != nil {
 		return s, err
 	}
+	verb := to
+	if from == "approved" && to == "open" {
+		verb = "undone" // undo puts the suggestion back on the list
+	}
 	mu.RLock()
 	h := handlers[s.Kind]
 	mu.RUnlock()
@@ -144,7 +148,7 @@ func move(ctx context.Context, tx pgx.Tx, a access.Actor, now time.Time, id uuid
 			return s, err
 		}
 	}
-	return s, audit.Record(ctx, tx, audit.Entry{Action: "suggestion." + to, TargetType: "suggestion", TargetID: id, TargetLabel: s.Title,
+	return s, audit.Record(ctx, tx, audit.Entry{Action: "suggestion." + verb, TargetType: "suggestion", TargetID: id, TargetLabel: s.Title,
 		Before: map[string]string{"state": from}, After: map[string]string{"state": to}})
 }
 
@@ -160,7 +164,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	route(http.MethodPost, "/api/suggestions/approve-safe", h.approveSafe)
 	route(http.MethodPost, "/api/suggestions/{id}/approve", h.act("open", "approved", Handler.Approved))
 	route(http.MethodPost, "/api/suggestions/{id}/reject", h.act("open", "rejected", nil))
-	route(http.MethodPost, "/api/suggestions/{id}/undo", h.act("approved", "undone", Handler.Undone))
+	route(http.MethodPost, "/api/suggestions/{id}/undo", h.act("approved", "open", Handler.Undone))
 }
 
 func (h *handler) scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
