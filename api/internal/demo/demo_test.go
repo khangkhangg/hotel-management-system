@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -135,19 +136,36 @@ func TestLoginGivesAShortSessionInTheDemoOrganizationOnly(t *testing.T) {
 	}
 }
 
-func TestLoginRefusesUnknownRolesAndLimitsEachAddress(t *testing.T) {
+func TestLoginRefusesUnknownRoles(t *testing.T) {
 	_, srv, _ := server(t, true)
 	if res, _ := call(srv, "POST", "/api/demo/login", `{"role":"admin"}`, ""); res.StatusCode != 400 {
 		t.Errorf("unknown role: %d, want 400", res.StatusCode)
 	}
-	var last int
-	for i := 0; i < 40; i++ {
-		res, _ := call(srv, "POST", "/api/demo/login", `{"role":"kitchen"}`, "")
-		if last = res.StatusCode; last == 429 {
-			return
+}
+
+// Picking a role has no password to guess, so a visitor clicking through the
+// six roles several times must never be stopped. Only a flood is refused, and
+// the refusal says how long to wait.
+func TestRoleSignInsAreNotThrottledLikePasswords(t *testing.T) {
+	_, srv, _ := server(t, true)
+	for i := 0; i < 60; i++ {
+		if res, _ := call(srv, "POST", "/api/demo/login", `{"role":"kitchen"}`, ""); res.StatusCode != 200 {
+			t.Fatalf("role sign-in %d refused with %d", i+1, res.StatusCode)
 		}
 	}
-	t.Errorf("40 logins from one address were never limited; last status %d", last)
+	var last *http.Response
+	for i := 0; i < 400; i++ {
+		last, _ = call(srv, "POST", "/api/demo/login", `{"role":"kitchen"}`, "")
+		if last.StatusCode == 429 {
+			break
+		}
+	}
+	if last.StatusCode != 429 {
+		t.Fatalf("a flood of 460 sign-ins was never refused; last %d", last.StatusCode)
+	}
+	if n, _ := strconv.Atoi(last.Header.Get("Retry-After")); n < 1 || n > 3600 {
+		t.Errorf("Retry-After %q, want 1 to 3600 seconds", last.Header.Get("Retry-After"))
+	}
 }
 
 func TestDemoLoginCannotUseTheNormalSignIn(t *testing.T) {
