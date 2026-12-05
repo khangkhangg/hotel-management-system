@@ -426,14 +426,19 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
+		flex-wrap: wrap;
+		column-gap: var(--gap-group);
 	}
 	.contact a {
 		display: inline-flex;
 		align-items: center;
-		min-block-size: var(--control-height);
+		min-block-size: var(--control-height-compact);
 		color: var(--color-action-ink);
+	}
+	@media not all and (min-width: 1024px) {
+		.contact a {
+			min-block-size: var(--control-height); /* a fingertip, not a pointer */
+		}
 	}
 	.stays,
 	.sub {

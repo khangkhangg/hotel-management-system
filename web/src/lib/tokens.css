@@ -104,6 +104,7 @@
 	--size-hidden: 1px;
 	--size-checkbox: 1.25rem;
 	--form-width: 26rem;
+	--tile-min-width: 14rem; /* a money tile: one column on a phone so a long figure fits */
 	--calendar-room-col: 7rem;
 	--calendar-day-col: 4.5rem;
 	--calendar-row-height: 2.75rem;

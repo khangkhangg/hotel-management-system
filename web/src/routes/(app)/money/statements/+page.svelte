@@ -217,7 +217,7 @@
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); /* one column on a phone: a figure such as 11,000,000 does not fit half a screen */
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-min-width)), 1fr)); /* one column on a phone: a figure such as 11,000,000 does not fit half a screen */
 		gap: var(--gap-group);
 	}
 	.filters {

@@ -269,7 +269,7 @@
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-min-width)), 1fr));
 		gap: var(--gap-group);
 	}
 	/* four tiles split two and two when the row cannot hold all four, never three and one */
