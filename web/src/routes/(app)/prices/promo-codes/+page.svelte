@@ -17,6 +17,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import HoverCard from '#lib/ui/HoverCard.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -231,18 +232,20 @@
 			.filter((c) => c.code.toLocaleLowerCase('en').includes(query.trim().toLocaleLowerCase('en')) && (status === 'all' || (status === 'ended' ? c.status === 'ended' : c.status === 'active')))
 			.toSorted((a, b) => (b.gain ?? 0) - (a.gain ?? 0))
 	);
+	// Extra nights and gain are a guess until a code has sold; with no history they are hidden, not shown as fact.
+	const hasActuals = $derived(board.codes.some((c) => c.used > 0));
 	const filtered = $derived(board.codes.length >= 10);
 
 	const suggestionColumns = [
 		{ id: 'name', label: t('promo.b.col.suggestion'), value: (s: Suggestion) => (s.kind === 'pause' ? t('promo.b.pause', { name: s.code }) : t('promo.b.start', { name: s.code })), priority: 'main' as const },
 		{ id: 'why', label: t('promo.b.col.why'), value: (s: Suggestion) => why(s), priority: 'detail' as const },
-		{ id: 'gain', label: t('promo.b.col.gain'), value: (s: Suggestion) => sign(s.kind === 'pause' ? s.gain : (s.preview?.gain ?? 0)), priority: 'status' as const, align: 'end' as const },
+		{ id: 'gain', label: t('promo.b.col.gain'), value: (s: Suggestion) => (s.kind === 'pause' ? sign(s.gain) : hasActuals ? t('promo.b.estimateValue', { value: sign(s.preview?.gain ?? 0) }) : t('promo.b.noEstimate')), priority: 'status' as const, align: 'end' as const },
 		{ id: 'action', label: t('promo.b.col.action'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	function why(s: Suggestion): string {
 		if (s.kind === 'pause') return t('promo.b.whyPause', { used: s.used, extra: s.extraNights });
 		const p = s.preview;
-		return p ? t('promo.b.whyStart', { share: p.quietShare, likely: p.extraLikely, low: p.extraLow, high: p.extraHigh }) : '';
+		return p ? t(hasActuals ? 'promo.b.whyStart' : 'promo.b.whyStartNoEst', { share: p.quietShare, likely: p.extraLikely, low: p.extraLow, high: p.extraHigh }) : '';
 	}
 
 	const columns = [
@@ -385,7 +388,12 @@
 				</PanelSection>
 			{/if}
 			<PanelSection title={t('promo.b.effectTitle')}>
-				{#if preview}
+				{#if preview && !hasActuals}
+					<p class="hint">{t('promo.b.noEstimateHint')}</p>
+				{:else if preview}
+					<HoverCard title={t('promo.b.estimate')} note={t('promo.b.assume')} lines={[{ label: t('promo.b.assumeTakeUp'), value: `${preview.extraLow}-${preview.extraHigh}` }]}>
+						{#snippet trigger(a)}<span class="hint" {...a} tabindex="0">{t('promo.b.estimate')}</span>{/snippet}
+					</HoverCard>
 					<dl class="preview">
 						<dt>{t('promo.b.given')}</dt><dd>{money(preview.discountGiven)}</dd>
 						<dt>{t('promo.b.col.extra')}</dt><dd>{t('promo.b.extraRange', { likely: preview.extraLikely, low: preview.extraLow, high: preview.extraHigh })}</dd>
