@@ -44,3 +44,11 @@ Not fully done: a 1280 Neo run of every role (two runs timed out), vi/es/zh on e
 | no-access (hk, kitchen, revenue) | /bookings said "You cannot open this page" | FIX name Bookings | nav.ts |
 | shell | rail name "Hotel Riverside..." cut | section 9 | SKIP |
 Same unset-bind class (bind:value on a record entry, may crash when the entry is missing) was not checked or fixed in meals (CloseMealPanel, MealsBlock, ServeView), extras and limits pages (other sections).
+
+## Follow-up 2 by-eye log (Neo, w8-s1.localhost:5811, demo data)
+- 1280, all six roles, 9 desk paths and 4-6 paths for other roles: no overflow, one h1, no raw keys; denied screens read "You cannot open <Page>".
+- vi, es, zh-Hans at 390 on today, inbox, messages, calendar, bookings, bookings/new, kiosk: no overflow, h1 translated, no raw keys.
+- 744 messages and calendar: no overflow; calendar filters stack (search, room type chips, source, status), day list readable.
+- Today Assign room picker: lists only free rooms, clean first, dirty marked (test: ReservationPanel.test.ts).
+- Field unset-bind crash fixed at the root (Field.svelte); CloseMealPanel, MealsBlock, ServeView, extras and limits could not be made to crash.
+- Not looked at in Neo this round: inbox offline state and server error states (covered by inbox-offline spec only).
