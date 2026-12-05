@@ -1168,6 +1168,7 @@
   "promo.changed": "优惠码已更改。",
   "promo.removed": "优惠码已移除。",
   "promo.badValue": "请输入大于零的数字作为折扣。",
+  "promo.badPercent": "折扣百分比须在 1 到 100 之间。",
   "yield.parity": "预订网站上的价格",
   "yield.parityNone": "预订网站显示的价格与您的预订页面相同。",
   "yield.parityNote": "预订网站收到的价格与您的预订页面不同的晚。网站上价格更低，可能会把预订从您自己的页面抢走。",

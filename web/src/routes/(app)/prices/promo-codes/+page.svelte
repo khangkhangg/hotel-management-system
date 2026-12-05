@@ -181,7 +181,7 @@
 	function check(): boolean {
 		errors = {
 			...(/^[A-Za-z0-9_-]{3,20}$/.test(name.trim()) ? {} : { name: t('promo.b.badCode') }),
-			...(amount() && (kind === 'amount' || Number(value) <= 100) ? {} : { value: t('promo.badValue') }),
+			...(amount() && (kind === 'amount' || Number(value) <= 100) ? {} : { value: t(kind === 'percent' && Number(value) > 100 ? 'promo.badPercent' : 'promo.badValue') }),
 			...(audience === 'seller' && !channelId ? { seller: t('promo.b.needSeller') } : {}),
 			...(expiresOn && startsOn && expiresOn < startsOn ? { expiresOn: t('promo.b.badDates') } : {})
 		};

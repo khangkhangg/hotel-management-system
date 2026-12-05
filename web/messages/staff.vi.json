@@ -1168,6 +1168,7 @@
   "promo.changed": "Đã đổi mã.",
   "promo.removed": "Đã xóa mã.",
   "promo.badValue": "Hãy nhập mức giảm là một số lớn hơn 0.",
+  "promo.badPercent": "Phần trăm giảm từ 1 đến 100.",
   "yield.parity": "Giá trên các trang đặt phòng",
   "yield.parityNone": "Các trang đặt phòng hiển thị cùng giá với trang đặt phòng của bạn.",
   "yield.parityNote": "Những đêm các trang đặt phòng được gửi mức giá khác với trang đặt phòng của bạn. Giá thấp hơn trên một trang có thể kéo khách đặt phòng rời khỏi trang của bạn.",

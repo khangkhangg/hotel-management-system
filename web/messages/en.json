@@ -1217,6 +1217,7 @@
 	"promo.changed": "The code is changed.",
 	"promo.removed": "The code is removed.",
 	"promo.badValue": "Give the discount as a number above zero.",
+	"promo.badPercent": "Percent off is from 1 to 100.",
 	"yield.parity": "Prices on the booking sites",
 	"yield.parityNone": "The booking sites show the same price as your booking page.",
 	"yield.parityNote": "Nights where the booking sites are sent a different price than your booking page. A lower price on a site can take bookings away from your own page.",

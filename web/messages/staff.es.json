@@ -1168,6 +1168,7 @@
   "promo.changed": "El código se cambió.",
   "promo.removed": "El código se quitó.",
   "promo.badValue": "Escribe el descuento como un número mayor que cero.",
+  "promo.badPercent": "El porcentaje de descuento va de 1 a 100.",
   "yield.parity": "Precios en los sitios de reservas",
   "yield.parityNone": "Los sitios de reservas muestran el mismo precio que tu página de reservas.",
   "yield.parityNote": "Noches en que los sitios de reservas reciben un precio distinto al de tu página de reservas. Un precio menor en un sitio puede quitar reservas a tu propia página.",
