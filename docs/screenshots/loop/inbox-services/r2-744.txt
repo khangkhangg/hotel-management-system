@@ -1,0 +1,23 @@
+H
+Expand menu
+Today
+Inbox
+6
+Calendar
+Guests
+More
+Search
+Demo
+Sun 2:03 AM
+On shift since 20:00
+3
+LV
+Account menu
+Inbox
+Messages
+Service requests
+Service requests
+What guests asked for from their stay page. Accepting puts the price on the guest's bill.
+No requests yet
+
+When a guest asks for a service from their stay page, it waits here until you accept or decline it.

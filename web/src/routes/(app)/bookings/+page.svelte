@@ -64,7 +64,7 @@
 	const tone = { confirmed: 'success', pending: 'warning', checked_in: 'info', checked_out: 'neutral', cancelled: 'danger', no_show: 'danger' } as const;
 	const columns = $derived([
 		{ id: 'code', label: t('bookings.col.code'), value: (r: Row) => r.code, priority: 'main' as const },
-		{ id: 'guest', label: t('bookings.col.guest'), value: (r: Row) => r.guestName, priority: 'main' as const },
+		{ id: 'guest', label: t('bookings.col.guest'), value: (r: Row) => r.guestName, priority: 'detail' as const },
 		{ id: 'stay', label: t('bookings.col.stay'), value: (r: Row) => `${formatDay(r.from)} - ${formatDay(r.to)}`, priority: 'detail' as const },
 		{ id: 'status', label: t('bookings.col.status'), value: (r: Row) => status(r.status), priority: 'status' as const },
 		{ id: 'rooms', label: t('bookings.col.rooms'), value: (r: Row) => String(r.rooms), priority: 'extra' as const, align: 'end' as const },
@@ -75,7 +75,7 @@
 <svelte:head><title>{t('bookings.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('bookings.title')} note={t('bookings.note')} />
-<SearchBox focus label={t('bookings.search')} bind:value={q} onsearch={() => load()} />
+<SearchBox label={t('bookings.search')} bind:value={q} onsearch={() => load()} />
 <Segmented
 	options={statusChips.map((id) => ({ id, label: id === 'all' ? t('bookings.status.all') : status(id) }))}
 	bind:value={chip}

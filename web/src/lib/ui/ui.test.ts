@@ -70,6 +70,16 @@ describe('Segmented', () => {
 		{ id: 'revenue', label: 'Revenue' },
 		{ id: 'owner', label: 'Owner' }
 	];
+	test('long labels or the chips flag lay the choices out as wrapping chips', () => {
+		const long = [{ id: 'a', label: 'Deluxe River View' }, { id: 'b', label: 'Riverside Suite' }, { id: 'c', label: 'Standard City View' }];
+		const { container, unmount } = render(Segmented, { options: long, value: 'a' });
+		expect(container.querySelector('.segmented.many')).not.toBeNull();
+		unmount();
+		const short = render(Segmented, { options, value: 'frontdesk' });
+		expect(short.container.querySelector('.segmented.many')).toBeNull();
+		short.unmount();
+		expect(render(Segmented, { options, value: 'frontdesk', chips: true }).container.querySelector('.segmented.chips')).not.toBeNull();
+	});
 	test('marks the chosen option and follows a click', async () => {
 		render(Segmented, { options, value: 'frontdesk' });
 		expect(screen.getByRole('button', { name: 'Front desk' })).toHaveAttribute('aria-pressed', 'true');

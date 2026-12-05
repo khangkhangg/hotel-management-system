@@ -390,7 +390,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-related);
-		max-inline-size: var(--page-width);
 	}
 	.items button {
 		inline-size: 100%;

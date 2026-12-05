@@ -192,6 +192,10 @@
 		background: var(--color-surface);
 	}
 	/* A hint takes its own line above the buttons, instead of being squeezed into a narrow column beside them. */
+	/* On a phone the buttons share the rows evenly instead of leaving one alone at the right. */
+	@media (width < 640px) {
+		footer :global(button) { flex: 1 1 40%; }
+	}
 	footer :global(small) {
 		flex: 1 1 100%;
 		min-inline-size: 0;

@@ -1,0 +1,80 @@
+Hotel Riverside Da Nang
+Search
+3
+LV
+Account menu
+Today
+Sun Dec 6. 3 still to arrive, 5 in the house.
+New booking
+Needs you now (4)
+Guest	Why	
+Actions
+Cy Dao
+No room yet.
+Owes ₫2,300,000.
+Waiting 44 min: "Can we check in early? Our flight lands at 9." Past target.
+Assign room
+Eli Tran
+Owes ₫3,450,000.
+Check in
+Jun Park
+Waiting 2 days: "We may arrive after midnight. Is that fine?" Past target.
+Reply
+Ivan Petrov
+Waiting 2 h: "Could you add a baby cot to the room?" Past target.
+Reply
+Arriving today (1)
+Guest	Room	Balance	Registration	
+Actions
+Dara Pham
+104
+Paid
+Check in
+Leaving today (1)
+
+Leaving today: 1 of 1 gone, 0 still here.
+
+In the house (5)
+Guest	Room	Leaves	Balance	
+Actions
+Fay Nguyen
+101
+Leaves Tue Dec 8
+Paid
+Hana Kim
+201
+Leaves Wed Dec 9
+₫3,375,000 due
+Take payment
+Kenji Mori
+112
+Leaves Wed Jan 20
+₫11,000,000 due
+Take payment
+Sophie Martin
+111
+Leaves Wed Jan 27
+₫22,000,000 due
+Take payment
+Park Ji-woo
+110
+Leaves Mon Feb 1
+₫16,874,500 due
+Take payment
+Open balances
+
+₫58,999,500
+from 6 guests
+Open Payments
+
+Needs attention
+
+Nothing needs attention. Last checked at 2:04 AM.
+
+Today
+6
+Inbox
+Calendar
+Guests
+More
+Today · Hotel PMS

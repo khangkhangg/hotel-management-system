@@ -1,0 +1,35 @@
+Main hotel
+Search
+2
+DT
+Account menu
+Today
+Sun Dec 6. 1 still to arrive, 0 in the house.
+New booking
+Needs you now (1)
+Guest	Why	
+Actions
+Ana Reyes
+No room yet.
+Owes ₫24,000.
+Assign room
+In the house (0)
+
+Nobody is in the house.
+
+Open balances
+
+₫24,000
+from 1 guest
+Open Payments
+
+Needs attention
+
+Nothing needs attention. Last checked at 2:01 AM.
+
+Today
+2
+Inbox
+Calendar
+Guests
+More
