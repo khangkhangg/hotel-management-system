@@ -621,6 +621,7 @@
 	"guest.service.error.cannot_ask": "یہ بکنگ اب خدمات نہیں مانگ سکتی۔",
 	"guest.service.error.bad_request": "تاریخ، وقت اور افراد کی تعداد دیکھیں۔",
 	"guest.mystay.title": "میرا قیام",
+	"guest.mystay.askDesk": "اپنے ہوٹل کے فرنٹ ڈیسک سے لنک دوبارہ بھیجنے کو کہیں۔",
 	"guest.error.policy_changed": "ہوٹل کی پالیسیاں بدل گئی ہیں۔ صفحہ دوبارہ لوڈ کریں، انہیں پھر پڑھیں اور تصدیق کے لیے نشان لگائیں۔",
 	"guest.error.policy_ack_needed": "نشان لگائیں کہ آپ نے ہوٹل کی پالیسیاں پڑھ لی ہیں۔",
 	"guest.requests": "خصوصی درخواستیں (اختیاری)",

@@ -630,6 +630,7 @@
 	"guest.service.error.cannot_ask": "لا يمكن لهذا الحجز طلب خدمات بعد الآن.",
 	"guest.service.error.bad_request": "تحقق من التاريخ والوقت وعدد الأشخاص.",
 	"guest.mystay.title": "إقامتي",
+	"guest.mystay.askDesk": "اطلب من استقبال فندقك إرسال الرابط إليك مرة أخرى.",
 	"guest.error.policy_changed": "تغيّرت سياسات الفندق. أعد تحميل الصفحة واقرأها مجددًا ثم ضع علامة للتأكيد.",
 	"guest.error.policy_ack_needed": "ضع علامة لتأكيد أنك قرأت سياسات الفندق.",
 	"guest.requests": "طلبات خاصة (اختياري)",

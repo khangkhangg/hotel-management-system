@@ -3,3 +3,4 @@
 - inbox/messages/services: done (neo + playwright)
 - calendar: done
 - bookings: done
+- bookings/new: done
