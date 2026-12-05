@@ -272,10 +272,10 @@ var methods = map[string]bool{"cash": true, "card_terminal": true, "bank_transfe
 
 // AddPayment records money taken by hand at the desk.
 func AddPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
-	return addPayment(ctx, tx, orgID, propertyID, folioID, by, "stay", method, amount, note, now)
+	return addPayment(ctx, tx, orgID, propertyID, folioID, by, "stay", method, amount, note, now, 0)
 }
 
-func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, purpose, method string, amount int64, note string, now time.Time) (uuid.UUID, error) {
+func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by uuid.UUID, purpose, method string, amount int64, note string, now time.Time, credit int64) (uuid.UUID, error) {
 	if !methods[method] || amount < 1 || utf8.RuneCountInString(note) > 500 {
 		return uuid.Nil, ErrBad
 	}
@@ -298,8 +298,11 @@ func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 			return uuid.Nil, err
 		}
 	}
-	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: method,
-		After: map[string]any{"paymentId": id, "method": method, "amount": amount, "purpose": purpose}})
+	after := map[string]any{"paymentId": id, "method": method, "amount": amount, "purpose": purpose}
+	if credit > 0 {
+		after["credit"] = credit
+	}
+	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: method, After: after})
 }
 
 // RefundLimit is how much the role may refund without approval at the property.
@@ -510,11 +513,16 @@ func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uu
 	if err != nil {
 		return 0, "", err
 	}
+	balance, err = balanceOf(ctx, tx, id)
+	return balance, currency, err
+}
+
+func balanceOf(ctx context.Context, tx pgx.Tx, folioID uuid.UUID) (balance int64, err error) {
 	err = tx.QueryRow(ctx,
 		`select coalesce((select sum(quantity * unit_price) from folio_line where folio_id = $1), 0)
 		      - coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
-		      + coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`, id).Scan(&balance)
-	return balance, currency, err
+		      + coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`, folioID).Scan(&balance)
+	return balance, err
 }
 
 // penaltyLines gives a cancelled or no-show booking the fee its rate plan asks for, and nothing else. A cancellation

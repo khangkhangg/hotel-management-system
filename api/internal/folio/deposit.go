@@ -34,7 +34,7 @@ func TakeDeposit(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationI
 	if err != nil {
 		return uuid.Nil, err
 	}
-	id, err := addPayment(ctx, tx, orgID, propertyID, folioID, by, "deposit", method, amount, note, now)
+	id, err := addPayment(ctx, tx, orgID, propertyID, folioID, by, "deposit", method, amount, note, now, 0)
 	if err != nil {
 		return uuid.Nil, err
 	}

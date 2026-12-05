@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
-	import { api, errorText } from '#lib/api.ts';
+	import { ApiError, api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { guestsText, sourceName, stayText } from './stayText.ts';
 	import { formatMoney, parseMoney, plainAmount } from './money.ts';
@@ -61,6 +61,7 @@
 	type CancelFee = { free: boolean; what: string; fee: number; paid: number; owed: number; refund: number };
 	let cancelFee = $state<CancelFee | 'failed' | null>(null);
 	let lateFee = $state<{ fee: number; cutoff: string } | null>(null);
+	let overPay = $state<{ balance: number; amount: number } | null>(null);
 	let waiveReason = $state('');
 	const canWaive = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 	async function waiveAndCheckOut() {
@@ -267,8 +268,8 @@
 		}
 	}
 
-	async function takePayment(event: SubmitEvent) {
-		event.preventDefault();
+	async function takePayment(event: SubmitEvent | null, acceptCredit = false) {
+		event?.preventDefault();
 		message = '';
 		const cents = parseMoney(amount, res?.currency ?? session.currency);
 		if (cents === null) {
@@ -276,13 +277,15 @@
 			return;
 		}
 		try {
-			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note });
+			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note, ...(acceptCredit ? { acceptCredit } : {}) });
+			overPay = null;
 			amount = note = '';
 			toasts.show(t('panel.paymentTaken'));
 			await load(id!);
 			onchange?.();
 		} catch (e) {
-			message = errorText(e);
+			if (e instanceof ApiError && e.code === 'over_balance') overPay = { balance: Number(e.detail.balance), amount: cents };
+			else message = errorText(e);
 		}
 	}
 
@@ -363,7 +366,7 @@
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
 			{#if res.policyVersion}<span>{t('panel.policyVersion', { version: res.policyVersion })}</span>{/if}
-			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : t('panel.paidInFull')}</strong>{/if}
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? `${t('panel.creditToReturn')} ${money(-folio.balance)}` : t('panel.paidInFull')}</strong>{/if}
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -475,7 +478,7 @@
 						<tr><th scope="row">{t('panel.total')}</th><td class="num">{money(folio.total)}</td></tr>
 						<tr><th scope="row">{t('panel.paid')}</th><td class="num">{money(folio.paid)}</td></tr>
 						{#if folio.refunded}<tr><th scope="row">{t('panel.refundedTotal')}</th><td class="num">{money(folio.refunded)}</td></tr>{/if}
-						<tr class="due"><th scope="row">{t('panel.balance')}</th><td class="num">{money(folio.balance)}</td></tr>
+						<tr class="due"><th scope="row">{t(folio.balance < 0 ? 'panel.creditToReturn' : 'panel.balance')}</th><td class="num">{money(Math.abs(folio.balance))}</td></tr>
 					</tfoot>
 				</table>
 			</PanelSection>
@@ -508,7 +511,7 @@
 
 			{#if folio.balance > 0}
 			<PanelSection title={t('panel.takePayment')}>
-				<form id="payment-form" class="take pay-form" onsubmit={takePayment}>
+				<form id="payment-form" class="take pay-form" onsubmit={(e) => takePayment(e)}>
 					<div class="method"><Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} /></div>
 					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
 					<Field label={t('panel.note')} bind:value={note} maxlength={500} />
@@ -621,6 +624,18 @@
 			>
 			{#if canWaive}<Button variant="secondary" disabled={!waiveReason.trim()} onclick={waiveAndCheckOut}>{t('lateFee.waive')}</Button>{/if}
 			<Button variant="secondary" onclick={() => (lateFee = null)}>{t('lateFee.keep')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+{#if overPay}
+	<Dialog title={t('panel.overTitle')} open={true} onclose={() => (overPay = null)}>
+		<p>{t('panel.balanceDue', { amount: money(overPay.balance) })}</p>
+		<p>{t('panel.overEntered', { amount: money(overPay.amount) })}</p>
+		<p>{t('error.over_balance', { amount: money(overPay.amount - overPay.balance) })}</p>
+		{#snippet actions()}
+			<Button onclick={() => void takePayment(null, true)}>{t('panel.recordCredit')}</Button>
+			<Button variant="secondary" onclick={() => (overPay = null)}>{t('panel.changeAmount')}</Button>
 		{/snippet}
 	</Dialog>
 {/if}

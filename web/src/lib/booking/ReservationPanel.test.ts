@@ -308,3 +308,23 @@ test('in Vietnamese the status chip, the stay summary and the source are Vietnam
 		applyLocale('en');
 	}
 });
+
+test('a payment above the bill asks once, shows both figures, and sends nothing more until Record as credit', async () => {
+	serve(stay('b', '102'), 24000);
+	post.mockRejectedValueOnce(new ApiError(409, 'over_balance', 'more', undefined, { balance: 24000, amount: 30000 }));
+	post.mockRejectedValueOnce(new ApiError(409, 'over_balance', 'more', undefined, { balance: 24000, amount: 30000 }));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	await fireEvent.input(await screen.findByLabelText('Amount'), { target: { value: '300' } });
+	await fireEvent.submit(document.getElementById('payment-form')!);
+	const dialog = await screen.findByRole('dialog', { name: 'Payment is more than the bill' });
+	expect(dialog).toHaveTextContent('$240.00');
+	expect(dialog).toHaveTextContent('$300.00');
+	expect(dialog).toHaveTextContent('$60.00');
+	expect(post).toHaveBeenCalledTimes(1);
+	await fireEvent.click(within(dialog).getByRole('button', { name: 'Change the amount' }));
+	expect(post).toHaveBeenCalledTimes(1);
+	await fireEvent.submit(document.getElementById('payment-form')!);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Record as credit' }));
+	await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
+	expect(post.mock.calls[2][1]).toMatchObject({ amount: 30000, acceptCredit: true });
+});
