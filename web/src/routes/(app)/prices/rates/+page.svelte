@@ -358,7 +358,7 @@
 					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
 				{/snippet}
 				{#if phone}
-					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t('ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
+					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t(wk.nights.length === 1 ? 'ratesScr.weekOne' : 'ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
 						{#each wk.nights as n (n.date)}
 							<li>
 								<button type="button" class="card" onclick={() => review(n.date)}>

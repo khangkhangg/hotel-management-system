@@ -2678,6 +2678,7 @@
   "ratesScr.emptyAction": "添加价格方案",
   "ratesScr.listTitle": "{type}，未来 {n} 晚",
   "ratesScr.weekOf": "自 {day} 起的一周，{n} 晚",
+  "ratesScr.weekOne": "自 {day} 起的一周，1 晚",
   "ratesScr.listLabel": "一种房型未来 30 晚",
   "ratesScr.night": "晚",
   "ratesScr.booked": "已订",

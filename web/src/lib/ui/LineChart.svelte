@@ -41,7 +41,7 @@
 			/>
 		{/each}
 		{#each xLabels as t, i}
-			<text x={x(i)} y={H - 8} text-anchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'} class="axis">{t}</text>
+			{#if i === 0 || i === xLabels.length - 1 || (W - left - right) / (xLabels.length - 1) > 14 * Math.max(...xLabels.map((l) => l.length))}<text x={x(i)} y={H - 8} text-anchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'} class="axis">{t}</text>{/if}
 		{/each}
 		{#each lines as l (l.id)}
 			{#each l.values as v, i}

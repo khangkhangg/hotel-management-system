@@ -187,3 +187,15 @@ test('on a phone the 30 nights fold into weeks and the review action stays in re
 	expect(document.querySelector('.stickybar a')).not.toBeNull();
 	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
+
+test('on a phone a week with one night reads 1 night, not 1 nights', async () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+	asRole('owner');
+	const days = Array.from({ length: 8 }, (_, i) => ({ date: `2026-12-${String(7 + i).padStart(2, '0')}`, price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }));
+	const sug = { date: '2026-12-08', ratePlanId: 'p', roomType: 'Deluxe', current: 10000, price: 9000, occupancy: 0.1, competitor: null, reasons: [], held: '', confidence: 'low', sold: 0, total: 4, floor: null, ceiling: null };
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [{ ...capped, ceiling: null, days }] : path.startsWith('/api/price-suggestions') ? [sug] : []));
+	render(Page);
+	await waitFor(() => expect(document.querySelectorAll('details.week').length).toBe(2));
+	expect(screen.getByText(/, 1 night$/)).toBeInTheDocument();
+	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+});

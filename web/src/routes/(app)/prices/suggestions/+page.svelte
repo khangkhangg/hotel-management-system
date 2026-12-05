@@ -159,7 +159,7 @@
 			{#snippet action()}<Button variant="secondary" disabled={busy} onclick={() => run(async () => { await api.post('/api/pricing/engine/run', {}); })}>{t('pe.checkNow')}</Button>{/snippet}
 		</EmptyState>
 	{:else}
-		<p class="more"><Button variant="quiet" href="/prices/suggestions/limits">{t('pe.limitsLink')}</Button></p>
+		<p class="more"><Button variant="secondary" href="/prices/suggestions/limits">{t('pe.limitsLink')}</Button></p>
 		<SearchBox label={t('pe.search')} bind:value={q} />
 		{#if pickedList.length}
 			<div class="bar" role="status">
@@ -173,7 +173,7 @@
 			{#if groups.safe.length === 0}
 				<p class="none">{t('pe.noneSafe')}</p>
 			{:else}
-				<DataTable label={t('pe.safeTitle', { n: groups.safe.length })} rows={groups.safe.slice(0, safeShown)} columns={safeColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
+				<DataTable labelled label={t('pe.safeTitle', { n: groups.safe.length })} rows={groups.safe.slice(0, safeShown)} columns={safeColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
 					{#snippet cell(s, column)}
 						{#if column.id === 'pick'}
 							<Checkbox hideLabel label={t('pe.select', { title: s.title })} bind:checked={() => !!picked[s.id], (v) => (picked[s.id] = v)} />
@@ -194,7 +194,7 @@
 			{#if groups.check.length === 0}
 				<p class="none">{t('pe.noneCheck')}</p>
 			{:else}
-				<DataTable label={t('pe.checkTitle', { n: groups.check.length })} rows={groups.check.slice(0, checkShown)} columns={checkColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
+				<DataTable labelled label={t('pe.checkTitle', { n: groups.check.length })} rows={groups.check.slice(0, checkShown)} columns={checkColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
 					{#snippet cell(s, column)}
 						{#if column.id === 'action'}
 							{#if canApprove}

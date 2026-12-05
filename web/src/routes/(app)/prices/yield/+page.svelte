@@ -385,9 +385,9 @@
 		color: var(--color-status-danger-fg);
 	}
 	.days {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--gap-related);
+		display: grid;
+		grid-template-columns: repeat(4, max-content);
+		gap: var(--gap-related) var(--gap-group);
 	}
 	.preview {
 		display: grid;

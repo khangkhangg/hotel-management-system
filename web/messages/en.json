@@ -2737,6 +2737,7 @@
 	"ratesScr.emptyAction": "Add a rate plan",
 	"ratesScr.listTitle": "{type}, next {n} nights",
 	"ratesScr.weekOf": "Week of {day}, {n} nights",
+	"ratesScr.weekOne": "Week of {day}, 1 night",
 	"ratesScr.listLabel": "Next 30 nights of one room type",
 	"ratesScr.night": "Night",
 	"ratesScr.booked": "Booked",
