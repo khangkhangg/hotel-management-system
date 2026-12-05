@@ -2639,6 +2639,7 @@
   "ratesScr.empty": "Hãy thêm gói giá, rồi đặt giá cho từng đêm.",
   "ratesScr.emptyAction": "Thêm gói giá",
   "ratesScr.listTitle": "{type}, {n} đêm tới",
+  "ratesScr.weekOf": "Tuần từ {day}, {n} đêm",
   "ratesScr.listLabel": "30 đêm tới của một loại phòng",
   "ratesScr.night": "Đêm",
   "ratesScr.booked": "Đã đặt",

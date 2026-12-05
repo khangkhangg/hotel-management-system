@@ -282,6 +282,17 @@
 	// The list view: the next 30 nights of one room type
 	type Night = { date: string; price: number | null; sold: number; total: number; sug?: Suggestion };
 	const listRow = $derived(rows.find((r) => r.roomType === listType));
+	// Phone: 30 nights fold into Monday weeks, the first two open.
+	const weeks = $derived.by(() => {
+		const out: { start: string; nights: Night[] }[] = [];
+		for (const n of nights) {
+			const start = addDays(n.date, -((new Date(`${n.date}T00:00:00Z`).getUTCDay() + 6) % 7));
+			const last = out[out.length - 1];
+			if (last?.start === start) last.nights.push(n);
+			else out.push({ start, nights: [n] });
+		}
+		return out;
+	});
 	const nights = $derived<Night[]>((listRow?.days ?? []).map((d) => ({ ...d, sug: listRow ? sugByKey.get(cellKey(listRow.ratePlanId, d.date)) : undefined })));
 	const suggestedText = (n: Night) => (n.sug ? `${money(n.sug.price)}, ${signedMoney(n.sug.price - n.sug.current, currency)}` : t('ratesScr.noChange'));
 	const columns = [
@@ -299,7 +310,7 @@
 
 <PageHeader title={t('ratesScr.title')} note={t('ratesScr.note')}>
 	{#snippet secondary()}
-		{#if liveSugs.length}
+		{#if liveSugs.length && !phone}
 			<Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button>
 		{/if}
 	{/snippet}
@@ -341,8 +352,8 @@
 					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
 				{/snippet}
 				{#if phone}
-					<ul class="cards">
-						{#each nights as n (n.date)}
+					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t('ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
+						{#each wk.nights as n (n.date)}
 							<li>
 								<button type="button" class="card" onclick={() => review(n.date)}>
 									<span class="l"><strong>{dayLabel(n.date)}, {t('ratesScr.bookedOf', { sold: n.sold, total: n.total })}</strong>
@@ -351,7 +362,8 @@
 								</button>
 							</li>
 						{/each}
-					</ul>
+					</ul></details>{/each}
+				{#if liveSugs.length}<div class="stickybar"><Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button></div>{/if}
 				{:else}
 					<DataTable label={t('ratesScr.listLabel')} rows={nights} {columns} rowKey={(n) => n.date} onopen={(n) => review(n.date)}>
 						{#snippet cell(n, column)}
@@ -558,6 +570,9 @@
 	.facts dt { color: var(--color-text-subtle); }
 	.why { margin: var(--gap-related) 0 0; padding-inline-start: var(--space-4); color: var(--color-text-muted); font: var(--font-body); }
 	.types { display: flex; flex-wrap: wrap; gap: var(--gap-related); }
+	.week { margin-block-end: var(--space-3); }
+	.week summary { min-block-size: var(--control-height); display: flex; align-items: center; font: var(--font-label); cursor: pointer; }
+	.stickybar { position: sticky; inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); display: flex; padding-block: var(--space-3); background: var(--color-page); }
 	.cards { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 	.cards li + li { border-block-start: var(--border-width) solid var(--color-divider); }
 	.card { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) var(--space-4); border: 0; background: transparent; color: var(--color-text); font: var(--font-body); text-align: start; cursor: pointer; }

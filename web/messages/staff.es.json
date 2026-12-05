@@ -2639,6 +2639,7 @@
   "ratesScr.empty": "Añade un plan de tarifa y fija un precio para cada noche.",
   "ratesScr.emptyAction": "Añadir un plan de tarifa",
   "ratesScr.listTitle": "{type}, próximas {n} noches",
+  "ratesScr.weekOf": "Semana del {day}, {n} noches",
   "ratesScr.listLabel": "Próximas 30 noches de un tipo de habitación",
   "ratesScr.night": "Noche",
   "ratesScr.booked": "Reservadas",
