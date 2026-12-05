@@ -4699,6 +4699,8 @@
   "admin.ownerEmail": "E-mail do proprietário",
   "admin.addOwner": "Adicionar proprietário",
   "admin.removeOwner": "Remover proprietário {email}",
+  "admin.removeAsk": "Remover {email} como proprietário?",
+  "admin.removeNow": "Remover",
   "admin.email": "E-mail",
   "admin.role": "Função",
   "admin.usersNote": "Todos com uma conta, em todas as organizações.",

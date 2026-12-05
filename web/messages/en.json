@@ -4883,6 +4883,8 @@
 	"admin.ownerEmail": "Owner email",
 	"admin.addOwner": "Add owner",
 	"admin.removeOwner": "Remove owner {email}",
+	"admin.removeAsk": "Remove {email} as an owner?",
+	"admin.removeNow": "Remove",
 	"admin.email": "Email",
 	"admin.role": "Role",
 	"admin.usersNote": "Everyone with an account, across all organizations.",

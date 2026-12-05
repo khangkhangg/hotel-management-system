@@ -4699,6 +4699,8 @@
   "admin.ownerEmail": "Email chủ khách sạn",
   "admin.addOwner": "Thêm chủ khách sạn",
   "admin.removeOwner": "Xóa chủ khách sạn {email}",
+  "admin.removeAsk": "Gỡ {email} khỏi vai trò chủ sở hữu?",
+  "admin.removeNow": "Gỡ",
   "admin.email": "Email",
   "admin.role": "Vai trò",
   "admin.usersNote": "Mọi người có tài khoản, trên mọi tổ chức.",
