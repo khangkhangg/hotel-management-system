@@ -18,7 +18,7 @@
 	const here = (href: string) => (href === '/admin' ? page.url.pathname === href || page.url.pathname.startsWith('/admin/organizations') : page.url.pathname.startsWith(href));
 
 	onMount(async () => {
-		onUnauthorized(() => void goto('/sign-in?expired=1'));
+		onUnauthorized(() => void goto(access === 'yes' ? '/sign-in?expired=1' : '/sign-in'));
 		try {
 			await api.get('/api/admin/me'); // the server decides; this page only shows or hides
 			access = 'yes';

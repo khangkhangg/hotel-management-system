@@ -70,6 +70,11 @@ class SessionStore {
 		return this.properties.find((p) => p.id === this.activeProperty)?.name ?? this.current?.organization.name ?? '';
 	}
 
+	/** Where to send someone whose request came back 401: the note only fits a person who was signed in. */
+	get signInPath(): string {
+		return this.current ? '/sign-in?expired=1' : '/sign-in';
+	}
+
 	async load() {
 		const me = await api.get<Me>('/api/me');
 		adoptLocale(me.user.locale);

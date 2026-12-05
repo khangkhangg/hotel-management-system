@@ -55,8 +55,9 @@
 		onUnauthorized(() => {
 			returnTo.set(location.pathname + location.search);
 			drafts.save(location.pathname);
+			const to = session.signInPath;
 			session.clear();
-			goto('/sign-in?expired=1');
+			goto(to);
 		});
 		session
 			.load()
