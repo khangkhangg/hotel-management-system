@@ -143,11 +143,11 @@
 				<tbody>
 					{#each inv.lines as line}
 						<tr>
-							<td>{line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d))}</td>
-							<td class="num">{line.quantity}</td>
-							<td class="num">{money(line.net)}</td>
-							<td class="num">{money(line.vat)}</td>
-							<td class="num">{money(line.amount)}</td>
+							<td class="desc">{line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d))}</td>
+							<td class="num" data-label={t('invoices.print.quantity')}>{line.quantity}</td>
+							<td class="num" data-label={t('invoices.print.net')}>{money(line.net)}</td>
+							<td class="num" data-label={t('invoices.print.vat')}>{money(line.vat)}</td>
+							<td class="num" data-label={t('invoices.col.total')}>{money(line.amount)}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -232,7 +232,7 @@
 	}
 	.facts {
 		display: grid;
-		grid-template-columns: var(--label-width) 1fr;
+		grid-template-columns: minmax(var(--label-width), max-content) 1fr;
 		gap: var(--space-1) var(--gap-group);
 		margin: 0;
 	}
@@ -269,6 +269,53 @@
 	.grand th,
 	.grand td {
 		font-weight: var(--font-weight-semibold);
+	}
+	/* On a phone each line is a small block, so no column is cut off; on paper it stays a table. */
+	@media screen and (width < 640px) {
+		.parties {
+			grid-template-columns: 1fr;
+		}
+		thead {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		table,
+		tbody,
+		tfoot {
+			display: block;
+		}
+		tbody tr {
+			display: grid;
+			gap: var(--space-1);
+			padding-block: var(--space-2);
+			border-block-end: var(--border-width) solid var(--color-divider);
+		}
+		tfoot tr {
+			display: flex;
+			justify-content: space-between;
+			gap: var(--gap-group);
+		}
+		tbody td,
+		tfoot th,
+		tfoot td {
+			padding: var(--space-1) 0;
+			border: 0;
+		}
+		td.desc {
+			font: var(--font-body-strong);
+		}
+		td.num[data-label] {
+			display: flex;
+			justify-content: space-between;
+			gap: var(--gap-group);
+			color: var(--color-text-muted);
+		}
+		td.num[data-label]::before {
+			content: attr(data-label);
+		}
 	}
 	@media print {
 		.scroll {

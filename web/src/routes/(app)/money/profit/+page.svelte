@@ -317,9 +317,7 @@
 	<form id="profit-form" onsubmit={save}>
 		{#if panel}
 		<PanelSection title={t('profit.sectionStaff')}>
-			<FormGrid>
-				<Field label={t('profit.targetField')} inputmode="decimal" bind:value={target} error={errors.target} />
-			</FormGrid>
+			<Field label={t('profit.targetField')} inputmode="decimal" bind:value={target} error={errors.target} />
 			{#each setup?.payRates ?? [] as p, i (p.userId)}
 				<Field label={t('profit.rateFor', { name: p.name })} inputmode="decimal" bind:value={rateText[i]} error={errors[`rate${i}`]} />
 			{/each}

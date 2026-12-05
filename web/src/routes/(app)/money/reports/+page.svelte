@@ -190,7 +190,7 @@
 	});
 	const nightColumns = [
 		{ id: 'date', label: t('reports.night'), value: (n: Night) => (n.to ? t('reports.nightRange', { from: formatDay(n.date), to: formatDay(n.to) }) : formatDay(n.date)), priority: 'main' as const },
-		{ id: 'booked', label: t('reports.booked'), value: (n: Night) => String(n.booked), align: 'end' as const },
+		{ id: 'booked', label: t('reports.booked'), value: (n: Night) => String(n.booked), priority: 'status' as const, align: 'end' as const },
 		{ id: 'pickup', label: t('reports.pickedUp'), value: (n: Night) => String(n.pickup), align: 'end' as const },
 		{ id: 'before', label: t('reports.pickedUpBefore'), value: (n: Night) => String(n.pickupBefore), align: 'end' as const }
 	];

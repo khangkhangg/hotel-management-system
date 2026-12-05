@@ -2606,6 +2606,7 @@
   "invoices.sellerLabel": "Người bán",
   "invoices.sellerNote": "Thông tin này được in trên mọi hóa đơn. Hóa đơn giữ thông tin lúc nó được xuất.",
   "invoices.sellerSave": "Lưu thông tin người bán",
+  "invoices.sellerWhy": "Điền tên pháp lý, mã số thuế và địa chỉ để lưu.",
   "invoices.sellerSaved": "Đã lưu thông tin người bán",
   "invoices.legalName": "Tên pháp lý",
   "invoices.taxCode": "Mã số thuế",

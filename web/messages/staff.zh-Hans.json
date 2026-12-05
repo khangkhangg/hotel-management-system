@@ -2606,6 +2606,7 @@
   "invoices.sellerLabel": "卖方",
   "invoices.sellerNote": "这些信息会印在每张发票上。发票会保留开具时使用的信息。",
   "invoices.sellerSave": "保存卖方信息",
+  "invoices.sellerWhy": "请填写法定名称、税号和地址后再保存。",
   "invoices.sellerSaved": "卖方信息已保存",
   "invoices.legalName": "法定名称",
   "invoices.taxCode": "税号",

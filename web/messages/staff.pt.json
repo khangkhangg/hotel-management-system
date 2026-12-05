@@ -2606,6 +2606,7 @@
   "invoices.sellerLabel": "Vendedor",
   "invoices.sellerNote": "Estes são impressos em toda fatura. Uma fatura guarda os dados com que foi emitida.",
   "invoices.sellerSave": "Salvar dados do vendedor",
+  "invoices.sellerWhy": "Preencha a razão social, o NIF e o endereço para guardar.",
   "invoices.sellerSaved": "Dados do vendedor salvos",
   "invoices.legalName": "Razão social",
   "invoices.taxCode": "Código fiscal",

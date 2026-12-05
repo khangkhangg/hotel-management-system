@@ -125,6 +125,9 @@ describe('no access', () => {
 		expect(screenName('/prices')).toBe('Prices');
 		expect(screenName('/setup/staff')).toBe('Setup');
 		expect(screenName('/prices/rates')).toBe('Prices');
+		// a manager can open Money, so the Profit page must not say Money is closed
+		expect(screenName('/money/profit')).toBe('Profit');
+		expect(screenName('/money/payouts')).toBe('Payouts');
 		expect(rolesFor('/prices')).toEqual(['owner', 'manager', 'revenue']);
 		expect(homeName('front_desk')).toBe('Today');
 		expect(homeName('revenue')).toBe('Prices');

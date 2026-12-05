@@ -224,7 +224,9 @@ export const screenName = (path: string): string | undefined => {
 	const longest = (list: { href: string; label: string }[]) => list.filter((x) => matches(x.href, path)).sort((a, b) => b.href.length - a.href.length)[0]?.label;
 	// a meals tab names itself, because the cook can open "Meals today" and not the Orders tab under it
 	const meals = tabs['/meals'].find((x) => x.href !== '/meals' && matches(x.href, path))?.label;
-	return meals ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
+	// a Money tab names itself too: the manager can open Money and not Profit
+	const money = tabs['/money'].find((x) => matches(x.href, path))?.label;
+	return meals ?? money ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
 };
 
 /** The roles that may open a path, in the order of `roles`. */

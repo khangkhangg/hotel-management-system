@@ -201,6 +201,7 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	</form>
 	{#snippet actions()}
+		{#if !seller.legalName.trim() || !seller.taxCode.trim() || !seller.address.trim()}<small class="muted">{t('invoices.sellerWhy')}</small>{/if}
 		<Button type="submit" form="seller-form" disabled={saving || !seller.legalName.trim() || !seller.taxCode.trim() || !seller.address.trim()}>{t('invoices.sellerSave')}</Button>
 	{/snippet}
 </SidePanel>

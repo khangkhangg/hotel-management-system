@@ -2665,6 +2665,7 @@
 	"invoices.sellerLabel": "Seller",
 	"invoices.sellerNote": "These are printed on every invoice. An invoice keeps the details it was issued with.",
 	"invoices.sellerSave": "Save seller details",
+	"invoices.sellerWhy": "Fill in the legal name, tax code and address to save.",
 	"invoices.sellerSaved": "Seller details saved",
 	"invoices.legalName": "Legal name",
 	"invoices.taxCode": "Tax code",
