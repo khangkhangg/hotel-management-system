@@ -171,7 +171,7 @@
 	<DataTable labelled label={t('groups.title')} rows={groups} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
 		{#snippet empty()}
 			<EmptyState title={t('groups.empty')} text={t('groups.emptyText')}>
-				{#snippet action()}{#if canEdit}<Button onclick={() => (creating = true)}>{t('groups.new')}</Button>{/if}{/snippet}
+				{#snippet action()}{#if canEdit}<Button onclick={openNew}>{t('groups.new')}</Button>{/if}{/snippet}
 			</EmptyState>
 		{/snippet}
 	</DataTable>

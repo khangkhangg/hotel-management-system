@@ -8,7 +8,7 @@
 
 	type Stay = { state: 'ask' | 'already' | 'cancelled'; hotel: string; phone: string; roomType: string; checkIn: string; checkOut: string; nights: number; guest: string };
 
-	const locale = pickLocale({ browser: typeof navigator === 'undefined' ? [] : navigator.languages, fallback: 'en' });
+	const locale = pickLocale({ url: page.url.searchParams.get('lang') ?? undefined, browser: typeof navigator === 'undefined' ? [] : navigator.languages, fallback: 'en' });
 	const t = (key: string, params: Record<string, string | number> = {}) => translate(locale, key, params);
 	const url = `/api/reconfirm/${page.params.org}/${page.params.token}`;
 	const kept = `hotel.reconfirm.${page.params.token?.slice(0, 16)}`;
