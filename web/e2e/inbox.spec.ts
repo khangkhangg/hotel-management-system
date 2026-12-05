@@ -232,7 +232,7 @@ test('Snooze is under More, and an item past its target shows it off with the re
 	const panel = page.getByRole('dialog', { name: /Waiting Guest/ });
 	await expect(panel.getByRole('button', { name: 'Snooze 30 minutes' })).toHaveCount(0);
 	await panel.getByRole('button', { name: 'More actions' }).click();
-	const item = panel.getByRole('menuitem', { name: /Snooze 30 minutes/ });
+	const item = panel.getByRole('menuitem', { name: /Snooze/ });
 	await expect(item).toHaveAttribute('aria-disabled', 'true');
 	await expect(item).toContainText('past its target');
 	await item.click({ force: true });

@@ -6,7 +6,7 @@
 	import GuestMeals, { type Meals } from '../GuestMeals.svelte';
 	import GuestVoice from '../GuestVoice.svelte';
 	import StatusChip from '../parts/StatusChip.svelte';
-	import { statusTone, type Request, type Service } from './mystay.ts';
+	import { statusTone, stayDay, type Request, type Service } from './mystay.ts';
 	import RoomCardSlot from './RoomCardSlot.svelte';
 	import type { Arrival } from '#lib/guest/arrival.ts';
 	import ServiceRequest from './ServiceRequest.svelte';
@@ -43,7 +43,7 @@
 {#if stay}
 	<section class="card stack" aria-labelledby="today">
 		<h2 id="today">{t('guest.mystay.today')}</h2>
-		<p>{t('guest.mystay.until', { from: stay.from, to: stay.to })}</p>
+		<p>{t('guest.mystay.until', { from: stayDay(stay.from, locale), to: stayDay(stay.to, locale) })}</p>
 		{#if stay.breakfast}<p>{t('guest.mystay.breakfast', { from: stay.breakfast.from, to: stay.breakfast.to })}</p>{/if}
 		<p>{t('guest.mystay.checkOut', { time: stay.checkOut })}</p>
 		{#if stay.address}<p class="muted" dir="auto">{stay.hotel}, {stay.address}</p>{/if}

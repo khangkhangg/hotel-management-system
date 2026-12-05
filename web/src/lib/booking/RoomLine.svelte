@@ -14,7 +14,9 @@
 	// A room added to a group can have its own dates; until it does, it follows the booking's.
 	const a = $derived(line.from || arrival);
 	const d = $derived(line.to || departure);
-	const plansOfType = $derived(plans.filter((p) => p.roomTypeId === line.roomType));
+	const nights = $derived(Math.round((Date.parse(d) - Date.parse(a)) / 86400000));
+	// A plan is offered only when the stay fits its minimum and maximum nights (a monthly plan is not offered for one night).
+	const plansOfType = $derived(plans.filter((p) => p.roomTypeId === line.roomType && !(nights > 0 && ((p.minNights ?? 0) > nights || (p.maxNights ?? 0) > 0 && p.maxNights! < nights))));
 	$effect(() => {
 		if (!line.roomType && types.length) line.roomType = types[0].id;
 	});

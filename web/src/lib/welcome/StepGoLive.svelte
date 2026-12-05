@@ -16,7 +16,7 @@
 		{#each skipped as id (id)}
 			<li>
 				<span>{t(`welcome.step.${id}`)}</span>
-				<Button variant="quiet" onclick={() => jump(id)}>{t('welcome.golive.fix')}</Button>
+				<Button variant="quiet" onclick={() => jump(id)}>{t('welcome.golive.fix')}<span class="visually-hidden">: {t(`welcome.step.${id}`)}</span></Button>
 			</li>
 		{/each}
 	</ul>

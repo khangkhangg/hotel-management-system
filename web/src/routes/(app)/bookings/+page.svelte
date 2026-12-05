@@ -4,6 +4,7 @@
 	import { t, status } from '#lib/i18n.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { PAGE, bookingsPath, statusChips, type StatusChip } from '#lib/booking/bookingList.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -90,7 +91,7 @@
 {#if loaded}
 	<DataTable label={t('bookings.title')} {rows} {columns} rowKey={(r) => r.id} onopen={(r) => (open = r.id)}>
 		{#snippet cell(r, c)}
-			{#if c.id === 'status'}<StatusBadge tone={tone[r.status as keyof typeof tone] ?? 'neutral'}>{c.value(r)}</StatusBadge>{:else}{c.value(r)}{/if}
+			{#if c.id === 'status'}<StatusBadge tone={tone[r.status as keyof typeof tone] ?? 'neutral'}>{c.value(r)}</StatusBadge>{#if (r.status === 'confirmed' || r.status === 'pending') && r.from < session.today} <StatusBadge tone="warning">{t('bookings.arrivalPassed')}</StatusBadge>{/if}{:else}{c.value(r)}{/if}
 		{/snippet}
 		{#snippet empty()}
 			{#if filtered}

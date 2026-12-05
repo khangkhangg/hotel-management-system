@@ -43,6 +43,14 @@ test('a stay with no room and nothing owed assigns the first clean room and chec
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
 
+test('the room choice for a stay with no room lists only rooms the server says are free', async () => {
+	serve(stay(null, null), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const pick = await screen.findByRole('combobox', { name: 'Room' });
+	await waitFor(() => expect(pick.textContent).toContain('102'));
+	expect(pick.textContent).not.toContain('101');
+});
+
 test('a stay with a room and a balance takes the payment, then checks in', async () => {
 	serve(stay('b', '102'), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });

@@ -61,3 +61,10 @@ test('a reply lost on the way says so and offers to try again', async () => {
 	expect(await screen.findByText('The reply was not sent. Check your connection. Your text is kept.')).toBeInTheDocument();
 	expect(screen.getByRole('button', { name: 'Try sending again' })).toBeInTheDocument();
 });
+
+test('the close controls sit below the message and the reply, not above them', async () => {
+	await write();
+	const reply = screen.getByLabelText('Your reply');
+	const why = screen.getByLabelText('Why close?');
+	expect(reply.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

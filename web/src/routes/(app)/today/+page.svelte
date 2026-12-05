@@ -121,7 +121,7 @@
 	const stayCols = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (s: Stay) => s.guestName, priority: 'main' as const },
 		{ id: 'room', label: t('arrivals.room'), value: (s: Stay) => roomOf(s)?.number ?? '', priority: 'detail' as const },
-		{ id: 'status', label: t('today.leaves'), value: (s: Stay) => s.to, priority: 'status' as const },
+		{ id: 'status', label: t('today.leaves'), value: (s: Stay) => s.to, priority: 'detail' as const },
 		{ id: 'balance', label: t('arrivals.balance'), value: owedText, priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];

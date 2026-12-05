@@ -172,7 +172,7 @@
 	<LoadState {loaded} {message} what={t('kiosk.loading')} onretry={load} />
 	{#if loaded}
 		{#if stale.length}
-			<Section title={t('kiosk.stale')}>
+			<Section title={t('kiosk.staleTitle')}>
 				{#each stale as p (p.userId)}
 					<div class="row">
 						<span>{p.name}<span class="muted"> · {whenText(p.since!)}</span></span>

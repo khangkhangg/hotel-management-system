@@ -5187,5 +5187,9 @@
   "rooms.numberLabel": "Número do quarto",
   "rooms.numberNeeded": "Digite o número do quarto.",
   "rooms.typeNeeded": "Dê um nome ao tipo de quarto.",
-  "rooms.foundNeeded": "Diga o que encontrou."
+  "rooms.foundNeeded": "Diga o que encontrou.",
+	"attention.noneMore": "Nenhuma outra decisão.",
+	"inbox.snooze": "Adiar",
+	"kiosk.staleTitle": "Ainda com ponto aberto após o fim do turno",
+	"bookings.arrivalPassed": "Chegada passada"
 }

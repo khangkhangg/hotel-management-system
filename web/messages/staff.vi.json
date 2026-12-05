@@ -5187,5 +5187,9 @@
   "rooms.numberLabel": "Số phòng",
   "rooms.numberNeeded": "Nhập số phòng.",
   "rooms.typeNeeded": "Đặt tên cho loại phòng.",
-  "rooms.foundNeeded": "Cho biết bạn tìm thấy gì."
+  "rooms.foundNeeded": "Cho biết bạn tìm thấy gì.",
+	"attention.noneMore": "Không còn quyết định nào khác.",
+	"inbox.snooze": "Tạm hoãn",
+	"kiosk.staleTitle": "Vẫn đang chấm công sau khi hết ca",
+	"bookings.arrivalPassed": "Đã quá ngày đến"
 }

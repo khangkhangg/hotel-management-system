@@ -177,10 +177,9 @@
 	const sendSaved = (x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/send-template`, { kind: sendKind }).then(() => (sendKind = '')), t('inbox.savedSent'));
 	const snoozeItems = $derived(
 		open
-			? [30, 60].map((m) => {
-					const past = late.has(workKey(open!));
-					return { label: t(`inbox.snooze${m}`), disabled: off || busy || !!lockedBy || past, hint: past ? t('inbox.snoozePast') : '', onclick: () => open && send(open, 'snooze', { minutes: m }, t('inbox.snoozed')) };
-				})
+			? late.has(workKey(open))
+				? [{ label: t('inbox.snooze'), disabled: true, hint: t('inbox.snoozePast'), onclick: () => {} }]
+				: [30, 60].map((m) => ({ label: t(`inbox.snooze${m}`), disabled: off || busy || !!lockedBy, hint: '', onclick: () => open && send(open, 'snooze', { minutes: m }, t('inbox.snoozed')) }))
 			: []
 	);
 	const createIssue =(x: Thread) => act(() => api.post(`/api/reservations/${x.reservationId}/issues`, { description: issue }).then(() => (issue = '')), t('inbox.issueCreated'));
@@ -239,7 +238,7 @@
 <SidePanel title={open ? titleOf(open) : ''} bind:open={panelOpen} onclose={() => (open = null)}>
 	{#snippet meta()}
 		{#if open}<span class="muted">{wait(open.at)}</span>{/if}
-	{/snippet}
+{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	{#if open && mine && notes[workKey(open)]?.note}<p class="notice" role="status">{t('inbox.givenNote', { note: notes[workKey(open)].note })}</p>{/if}
 
@@ -253,11 +252,7 @@
 			{:else}
 				<Button variant="secondary" disabled={off || busy} onclick={() => open && claim(open, 'claim', t('team.takenOver'))}>{t('inbox.take')}</Button>
 			{/if}
-				{#if open.kind !== 'alert'}
-				<MoreMenu label={t('inbox.more')} items={snoozeItems} below />
-				<Select label={t('inbox.closeWhy')} options={[{ id: '', label: t('inbox.closeReason') }, ...['phone', 'in_person', 'not_needed', 'spam'].map((r) => ({ id: r, label: t('inbox.closeReason.' + r) }))]} bind:value={closeWhy} />
-				<Button variant="secondary" disabled={off || busy || !!lockedBy || !closeWhy} onclick={() => open && send(open, 'close', { reason: closeWhy }, t('inbox.closed'))}>{t('inbox.closeItem')}</Button>
-				{/if}
+				
 				{#if canAssign && people.length > 0}
 					<Select label={t('inbox.giveTo')} options={[{ id: '', label: t('inbox.pickPerson') }, ...people.map((m) => ({ id: m.id, label: m.name }))]} bind:value={giveTo} />
 					<label class="area"><span>{t('inbox.giveNote')}</span><textarea rows="2" maxlength="300" bind:value={giveNote}></textarea></label>
@@ -336,6 +331,15 @@
 		</section>
 	{/if}
 
+		{#if open && open.kind !== 'alert'}
+		<section class="other" aria-label={t('inbox.closeItem')}>
+			<div class="row">
+				<MoreMenu label={t('inbox.more')} items={snoozeItems} below />
+				<Select label={t('inbox.closeWhy')} options={[{ id: '', label: t('inbox.closeReason') }, ...['phone', 'in_person', 'not_needed', 'spam'].map((r) => ({ id: r, label: t('inbox.closeReason.' + r) }))]} bind:value={closeWhy} />
+				<Button variant="secondary" disabled={off || busy || !!lockedBy || !closeWhy} onclick={() => open && send(open, 'close', { reason: closeWhy }, t('inbox.closed'))}>{t('inbox.closeItem')}</Button>
+							</div>
+		</section>
+	{/if}
 	{#snippet actions()}
 		{#if open?.kind === 'message'}
 			<Button type="submit" form="reply-form" disabled={off || busy || !!lockedBy || !reply.trim()}>{unsent === 'held' ? t('inbox.sendAnyway') : unsent === 'lost' ? t('inbox.sendAgain') : t('inbox.sendReply', { name: firstName(open.data.guest) })}</Button>

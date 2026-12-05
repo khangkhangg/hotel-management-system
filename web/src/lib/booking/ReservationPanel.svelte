@@ -162,7 +162,9 @@
 		const used = new Set(Object.values(pick));
 		for (const rr of r.rooms) {
 			if (rr.roomNumber || pick[rr.id]) continue;
-			const free = await api.get<{ id: string }[]>(`/api/reservations/${r.id}/free-rooms?reservationRoomId=${rr.id}`).catch(() => []);
+			let answered = true;
+			const free = await api.get<{ id: string }[]>(`/api/reservations/${r.id}/free-rooms?reservationRoomId=${rr.id}`).catch(() => ((answered = false), []));
+			if (answered) freeIds[rr.id] = new Set(free.map((x) => x.id));
 			const first = free.find((x) => !used.has(x.id));
 			// The desk may have chosen a room while the answer was on its way; their choice wins.
 			if (first && !pick[rr.id]) (pick[rr.id] = first.id), used.add(first.id);
@@ -323,6 +325,9 @@
 	// booking sites cancel their own bookings and keep any fee
 	const siteNames: Record<string, string> = { booking_com: 'Booking.com', agoda: 'Agoda', expedia: 'Expedia', google: 'Google' };
 	const site = $derived(siteNames[(res?.source ?? '').toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, '_')]);
+	// Rooms the server says are free for each unassigned room's nights; until it answers every room of the type is offered.
+	let freeIds = $state<Record<string, Set<string>>>({});
+	const assignRooms = (room: { id: string; roomTypeId: string }) => typeRooms(room.roomTypeId).filter((o) => !freeIds[room.id] || freeIds[room.id].has(o.id));
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${status(r.status)})` }));
 	const word = status;
 	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);
@@ -406,7 +411,7 @@
 					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
-							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...typeRooms(room.roomTypeId)]} bind:value={pick[room.id]} />
+							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
 							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
 						</div>
 						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
