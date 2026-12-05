@@ -22,3 +22,15 @@ test('name and email say what is wrong beside the field once the guest leaves it
 	await user.tab();
 	expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter a valid email');
 });
+
+test('confirming an empty form names each missing field and puts focus on the first', async () => {
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	b.quotes = full.quotes;
+	b.chosen = { typeId: 'deluxe', planId: 'p1' };
+	render(DetailsForm, { b });
+	const user = userEvent.setup();
+	await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
+	expect(screen.getByLabelText('Full name')).toHaveAccessibleDescription('Enter your name');
+	expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter your email');
+	expect(screen.getByLabelText('Full name')).toHaveFocus();
+});

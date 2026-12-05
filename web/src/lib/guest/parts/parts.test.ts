@@ -79,7 +79,7 @@ test('ConfirmBar names what is missing, and hides while a text field has focus',
 	b.touched = true;
 	await tick();
 	expect(screen.getByText('Tick the allergy consent')).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled(); // a click explains what is missing
 	field.focus();
 	await tick();
 	expect(container.querySelector('[data-part="confirm-bar"]')).toBeNull();

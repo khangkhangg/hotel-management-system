@@ -1,4 +1,5 @@
 // The state and actions of the booking page. Themes draw it and never change it.
+import { tick } from 'svelte';
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
 import { api, ApiError } from '#lib/api.ts';
@@ -225,7 +226,8 @@ export class Booking {
 		return key ? this.t(`guest.missing.${key}`) : '';
 	});
 	touched = $state(false); // the guest has started the form, so an off button may say why
-	why = $derived(this.touched ? this.missing : '');
+	tried = $state(false); // the guest pressed Confirm with something missing
+	why = $derived(this.touched || this.tried ? this.missing : '');
 	// A long stay is billed by the month.
 	limits = $derived(this.info.longStay && this.info.ratePlans.some((p) => p.monthly) ? this.info.longStay : undefined);
 	tooLong = $derived(!!this.limits && this.nights > this.limits.maxNights);
@@ -438,6 +440,12 @@ export class Booking {
 	book = async (event?: Event) => {
 		event?.preventDefault();
 		if (this.preview || !this.chosen) return;
+		if (this.missing) {
+			this.tried = true;
+			await tick();
+			document.querySelector<HTMLElement>('#guest-form [aria-invalid="true"]')?.focus();
+			return;
+		}
 		this.error = '';
 		this.offline = false;
 		this.busy = true;

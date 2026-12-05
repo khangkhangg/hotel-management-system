@@ -462,6 +462,8 @@ func TestAGuestAddsExtrasAndTheyAreInTheTotal(t *testing.T) {
 	if m.Total != 20000+2500 {
 		t.Fatalf("total %d", m.Total)
 	}
+	// The confirmation page reads the status, so it must show the extras the guest paid for.
+	h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200, fmt.Sprintf(`"total":%d`, m.Total))
 	h.w.Anon("POST", "/api/public/a1/bookings", with(off, "2026-12-20", "2026-12-22")).Want(t, 404)
 	h.w.Anon("POST", "/api/public/a1/bookings", with(uuid.NewString(), "2026-12-20", "2026-12-22")).Want(t, 404)
 	if got := h.row(t, `select count(*)::text from reservation`); got != "1" {

@@ -251,6 +251,13 @@ func (h *handler) thread(w http.ResponseWriter, r *http.Request) {
 			out.Pinned = append(out.Pinned, it)
 		}
 	}
+	// What the guest typed on the booking form leads the pinned notes; it has no author account, so it is not a stored note.
+	var asked string
+	if err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select guest_requests from reservation where id = $1 and property_id = $2`, res, a.PropertyID).Scan(&asked)
+	}); err == nil && strings.TrimSpace(asked) != "" {
+		out.Pinned = append([]item{{Type: "note", Author: "Guest", Body: &asked, Pinned: true}}, out.Pinned...)
+	}
 	httpx.JSON(w, http.StatusOK, out)
 }
 
