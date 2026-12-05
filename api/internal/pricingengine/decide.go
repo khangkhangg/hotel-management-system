@@ -98,7 +98,7 @@ func Decide(in Input) (Result, bool) {
 		}
 		if in.DaysAhead <= 3 && in.Taken*2 <= in.Total && pickup <= 0 {
 			signals++
-			add("Last-minute gap", pct(in.Current, -5, st), suggest.Reason{Label: "Lead time", Value: fmt.Sprintf("%d days out", in.DaysAhead), Note: fmt.Sprintf("%d of %d rooms still free", in.Total-in.Taken, in.Total)})
+			add("Last-minute gap", pct(in.Current, -5, st), suggest.Reason{Label: "Lead time", Value: leadTime(in.DaysAhead), Note: fmt.Sprintf("%d of %d rooms still free", in.Total-in.Taken, in.Total)})
 		}
 		if in.Rival != nil && *in.Rival > 0 {
 			gap := (*in.Rival - in.Current) * 3 / 10
@@ -158,4 +158,14 @@ func Decide(in Input) (Result, bool) {
 		r.Reasons = append(r.Reasons, suggest.Reason{Label: "Limit", Value: r.Limit, Note: "wanted " + m(r.Wanted)})
 	}
 	return r, true
+}
+
+func leadTime(days int) string {
+	switch days {
+	case 0:
+		return "tonight"
+	case 1:
+		return "1 day out"
+	}
+	return fmt.Sprintf("%d days out", days)
 }
