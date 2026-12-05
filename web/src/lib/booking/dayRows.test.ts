@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { dayRows, freeRooms } from './dayRows.ts';
+import { dayRows, freeRooms, roomRanges } from './dayRows.ts';
 import type { Room, Stay } from './types.ts';
 
 const room = (number: string) => ({ id: 'r' + number, number, status: 'clean', roomTypeId: 't', roomTypeName: 'Deluxe' }) as Room;
@@ -45,4 +45,16 @@ test('stays on other days, cancelled stays and unassigned bookings leave no row'
 test('free rooms have no stay on that night; a room that is leaving is free', () => {
 	const stays = [stay({ roomId: 'r101', to: day }), stay({ id: 'b', roomId: 'r102' })];
 	expect(freeRooms(rooms, stays, day)).toEqual(['101', '103']);
+});
+
+test('a room that is out of order or blocked that night is not offered as free', () => {
+	const blocked = [room('101'), room('102'), { ...room('103'), status: 'out_of_order' } as Room];
+	const blocks = [{ id: 'b', roomId: 'r102', from: day, to: '2026-11-27', reason: 'leak' }];
+	expect(freeRooms(blocked, [], day, blocks)).toEqual(['101']);
+});
+
+test('free room numbers fold into ranges so 50 rooms do not make a wall of numbers', () => {
+	expect(roomRanges(['107', '108', '109', '110', '115', '202', '204'])).toBe('107-110, 115, 202, 204');
+	expect(roomRanges(['101', '102'])).toBe('101, 102');
+	expect(roomRanges([])).toBe('');
 });

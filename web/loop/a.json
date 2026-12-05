@@ -1,0 +1,5 @@
+[{"screen":"inbox","state":"panel-message","path":"/inbox","email":"lan@hotel.com","widths":[390,744,1280],"steps":[{"click":"Jun Park"}]},
+{"screen":"inbox","state":"panel-alert","path":"/inbox","email":"lan@hotel.com","widths":[390,1280],"steps":[{"click":"Eli Tran arrives today"}]},
+{"screen":"inbox","state":"panel-message-more","path":"/inbox","email":"lan@hotel.com","widths":[1280],"steps":[{"click":"Jun Park"},{"clickRole":["button","More"]}]},
+{"screen":"inbox","state":"filter-reviews-empty","path":"/inbox","email":"lan@hotel.com","widths":[390,1280],"steps":[{"click":"Reviews 0"}]},
+{"screen":"inbox","state":"mine-empty","path":"/inbox","email":"lan@hotel.com","widths":[390],"steps":[{"click":"Mine 0"}]}]

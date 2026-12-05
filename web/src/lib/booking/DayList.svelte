@@ -5,16 +5,16 @@
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { addDays, formatDay, weekday } from './dates.ts';
-	import { dayRows, freeRooms } from './dayRows.ts';
+	import { dayRows, freeRooms, roomRanges } from './dayRows.ts';
 	import { formatMoney } from './money.ts';
-	import type { Room, Stay } from './types.ts';
+	import type { Block, Room, Stay } from './types.ts';
 
-	type Props = { day: string; today: string; rooms: Room[]; stays: Stay[]; loaded: boolean; onpick: (stay: Stay) => void; onday: (day: string) => void };
-	let { day, today, rooms, stays, loaded, onpick, onday }: Props = $props();
+	type Props = { day: string; today: string; rooms: Room[]; stays: Stay[]; blocks?: Block[]; loaded: boolean; onpick: (stay: Stay) => void; onday: (day: string) => void };
+	let { day, today, rooms, stays, blocks = [], loaded, onpick, onday }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const rows = $derived(dayRows(rooms, stays, day));
-	const free = $derived(freeRooms(rooms, stays, day));
+	const free = $derived(freeRooms(rooms, stays, day, blocks));
 </script>
 
 <section class="day" aria-label={t('dayList.label')}>
@@ -49,7 +49,7 @@
 	{/if}
 
 	{#if loaded}
-		<p class="muted">{free.length ? t('dayList.free', { rooms: free.join(', ') }) : t('dayList.noneFree')}</p>
+		<p class="muted">{free.length ? t('dayList.free', { rooms: roomRanges(free) }) : t('dayList.noneFree')}</p>
 	{/if}
 </section>
 

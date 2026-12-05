@@ -218,11 +218,12 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(r.Context(),
 			`select r.id, r.code, r.status, g.id, g.name, to_char(min(lower(rr.stay)), 'YYYY-MM-DD'), to_char(max(upper(rr.stay)), 'YYYY-MM-DD'),
 			        count(rr.id), stay_total(r.id), r.currency, r.source_channel, count(*) over ()
-			 from reservation r join guest g on g.id = r.guest_id join reservation_room rr on rr.reservation_id = r.id
+			 from reservation r join guest g on g.id = r.guest_id join reservation_room rr on rr.reservation_id = r.id, (select (now() at time zone time_zone)::date d from property where id = $1) t
 			 where r.property_id = $1 and ($2 = '' or r.status = $2)
 			   and ($3::date is null or $4::date is null or exists (select 1 from reservation_room x where x.reservation_id = r.id and x.stay && daterange($3, $4, '[)')))
 			   and ($5 = '%%' or r.code ilike $5 or g.name ilike $5 or ($7 and g.phone ilike $5))
-			 group by r.id, g.id order by min(lower(rr.stay)), r.created_at, r.id limit $6 offset $8`,
+			 group by r.id, g.id, t.d
+			 order by max(upper(rr.stay)) <= t.d, case when max(upper(rr.stay)) > t.d then min(lower(rr.stay)) end, min(lower(rr.stay)) desc, r.created_at, r.id limit $6 offset $8`,
 			a.PropertyID, q.Get("status"), from, to, search, limit, access.Can(a.Role, access.GuestContactView), offset)
 		if err != nil {
 			return err

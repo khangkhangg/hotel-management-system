@@ -1,0 +1,8 @@
+[
+{"screen":"today","state":"desk","path":"/today","email":"lan@hotel.com","widths":[320,390,744,1280]},
+{"screen":"today","state":"owner","path":"/today","email":"owner@hotel.com","widths":[390,744,1280]},
+{"screen":"today","state":"manager","path":"/today","email":"mai@hotel.com","widths":[390,744,1280]},
+{"screen":"today","state":"revenue","path":"/today","email":"rita@hotel.com","widths":[390,1280]},
+{"screen":"today","state":"housekeeping","path":"/today","email":"tuan@hotel.com","widths":[390,744,1280]},
+{"screen":"today","state":"kitchen","path":"/today","email":"kitchen@hotel.com","widths":[390,1280]}
+]

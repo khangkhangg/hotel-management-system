@@ -1,0 +1,102 @@
+M
+Expand menu
+Today
+Inbox
+11
+Calendar
+Guests
+More
+Search
+Sat 10:14 PM
+On shift since 16:07
+8
+LV
+Account menu
+Today
+Sat Dec 5. 4 still to arrive, 5 in the house.
+New booking
+Needs you now (5)
+Guest	Why	
+Actions
+
+Cy Dao	
+No room yet.
+Owes ₫24,000.
+Waiting 47 min: "Can we check in early? Our flight lands at 9." Past target.
+	
+Assign room
+
+Ana Reyes	
+No room yet.
+Owes ₫24,000.
+	
+Assign room
+
+Eli Tran	
+Owes ₫36,000.
+	
+Check in
+
+Jun Park	
+Waiting 2 days: "We may arrive after midnight. Is that fine?" Past target.
+	
+Reply
+
+Ivan Petrov	
+Waiting 2 h: "Could you add a baby cot to the room?" Past target.
+	
+Reply
+Arriving today (1)
+Guest	Room	Balance	Registration	
+Actions
+
+Dara Pham	104	Paid		
+Check in
+Leaving today (40)
+
+Leaving today: 40 of 40 gone, 0 still here.
+
+In the house (5)
+Guest	Room	Leaves	Balance	
+Actions
+
+Fay Nguyen	101	Leaves Mon Dec 7	Paid	
+Hana Kim	201	Leaves Tue Dec 8	₫45,000 due	
+Take payment
+
+Kenji Mori	160	Leaves Tue Jan 19	₫11,000,000 due	
+Take payment
+
+Sophie Martin	159	Leaves Tue Jan 26	₫22,000,000 due	
+Take payment
+
+Park Ji-woo	158	Leaves Sun Jan 31	₫16,874,500 due	
+Take payment
+Open balances
+
+₫50,003,500
+from 7 guests
+Open Payments
+
+Needs attention
+
+For your information
+Cy Dao has not arrived by 22:00 and has not paid.
+
+Contact the guest
+Snooze 3 hours
+Dismiss
+
+For your information
+Ana Reyes has not arrived by 22:00 and has not paid.
+
+Contact the guest
+Snooze 3 hours
+Dismiss
+
+For your information
+Eli Tran has not arrived by 22:00 and has not paid.
+
+Contact the guest
+Snooze 3 hours
+Dismiss

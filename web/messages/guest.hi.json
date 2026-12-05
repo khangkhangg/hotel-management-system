@@ -621,6 +621,7 @@
 	"guest.service.error.cannot_ask": "यह बुकिंग अब सेवाएँ नहीं माँग सकती।",
 	"guest.service.error.bad_request": "तारीख़, समय और लोगों की संख्या जाँचें।",
 	"guest.mystay.title": "मेरा प्रवास",
+	"guest.mystay.askDesk": "अपने होटल के फ़्रंट डेस्क से लिंक दोबारा भेजने के लिए कहें।",
 	"guest.error.policy_changed": "होटल की नीतियाँ बदल गई हैं। पेज को फिर से लोड करें, उन्हें दोबारा पढ़ें और पुष्टि के लिए टिक करें।",
 	"guest.error.policy_ack_needed": "टिक करें कि आपने होटल की नीतियाँ पढ़ ली हैं।",
 	"guest.requests": "विशेष अनुरोध (वैकल्पिक)",

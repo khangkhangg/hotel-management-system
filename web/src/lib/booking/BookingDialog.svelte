@@ -10,6 +10,8 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { addDays, daysBetween } from './dates.ts';
+	import { tooManyGuests } from './capacity.ts';
+	import { emailLooksWrong } from './emailCheck.ts';
 	import { createStay } from './walkin.ts';
 	import { formatMoney } from './money.ts';
 	import RoomLine from './RoomLine.svelte';
@@ -137,13 +139,17 @@
 		});
 	});
 
+	const crowded = $derived(lines.map((l) => tooManyGuests(l, types)).find(Boolean));
 	const allAvailable = $derived(lines.length > 0 && lines.every((l) => l.quote?.available));
 	const nightsText = (n: number) => (n === 1 ? '1 night' : `${n} nights`);
 
 	const save = (event: SubmitEvent) => (event.preventDefault(), create(false));
 
 	// "Book and check in" is for a guest at the desk now: book, give a ready room, check in (docs/journeys.md F5).
+	let emailTouched = $state(false);
+	const emailError = $derived(emailTouched && emailLooksWrong(email) ? t('booking.emailWrong') : '');
 	async function create(checkIn: boolean) {
+		if (emailLooksWrong(email)) return void (emailTouched = true);
 		saving = true;
 		message = '';
 		try {
@@ -175,7 +181,7 @@
 </script>
 
 <SidePanel title={t('booking.new')} bind:open>
-	<form id="booking-form" onsubmit={save}>
+	<form id="booking-form" onsubmit={save} novalidate>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<PanelSection title={t('booking.sectionStay')}>
 			<FormGrid>
@@ -195,7 +201,7 @@
 		<PanelSection title={t('booking.sectionGuest')}>
 			<Field label={t('booking.guestName')} autocomplete="off" bind:value={name} maxlength={200} />
 			<FormGrid>
-				<Field label={t('booking.email')} type="email" autocomplete="off" bind:value={email} />
+				<Field label={t('booking.email')} type="email" autocomplete="off" bind:value={email} error={emailError} onblur={() => (emailTouched = true)} />
 				<Field label={t('booking.phone')} type="tel" autocomplete="off" bind:value={phone} />
 			</FormGrid>
 			{#if offered}
@@ -208,7 +214,7 @@
 				<p class="quote" aria-live="polite">
 					{#if lines.length > 1}{t('booking.roomN', { n: i + 1 })}: {/if}
 					{#if l.quote}
-						{nightsText(l.quote.nights)}, {formatMoney(l.quote.total, l.quote.currency)}. {l.quote.available ? t('booking.available') : t('booking.full')}
+						{nightsText(l.quote.nights)}, {formatMoney(l.quote.total, l.quote.currency)}. {l.quote.available ? t('booking.available') : tooManyGuests(l, types) ? t('booking.tooMany', tooManyGuests(l, types)!) : t('booking.full')}
 					{:else if l.error}
 						{l.error}
 					{:else}
@@ -244,7 +250,7 @@
 		{/if}
 	</form>
 	{#snippet actions()}
-		{#if name.trim() === ''}<small>{t('booking.needName')}</small>{:else if !allAvailable}<small>{t('booking.needRoom')}</small>{/if}
+		{#if name.trim() === ''}<small>{t('booking.needName')}</small>{:else if crowded}<small>{t('booking.tooMany', crowded)}</small>{:else if !allAvailable}<small>{t('booking.needRoom')}</small>{/if}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 		<!-- A guest at the desk now is the common case, so then Book and check in is the main button and a plain booking is quieter. -->
 		<Button type="submit" form="booking-form" variant={canWalkIn ? 'secondary' : 'primary'} disabled={saving || (selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>

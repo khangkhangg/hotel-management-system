@@ -196,6 +196,9 @@
 		padding-block: var(--space-2);
 		text-align: center;
 	}
+	.sidebar:not(.expanded) {
+		padding-inline: var(--space-1);
+	}
 	.sidebar:not(.expanded) .label {
 		font: var(--font-label);
 		hyphens: auto;

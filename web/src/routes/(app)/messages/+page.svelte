@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
-	import { countOf, fields, insertField, languageName, rowState, type Automatic, type Rule, type Sent, type Template, type TemplateDetail } from '#lib/messages/messages.ts';
+	import { countOf, lockedCount, fields, insertField, languageName, rowState, type Automatic, type Rule, type Sent, type Template, type TemplateDetail } from '#lib/messages/messages.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
@@ -200,7 +200,7 @@
 		{#if auto && !auto.canEdit}<p class="hint">{t('msgs.readOnly')}</p>{/if}
 
 		{#if tab === 'automatic'}
-			<p class="hint">{t('msgs.languages', { list: names(auto.languages) })}</p>
+			<p class="hint">{t('msgs.languages', { list: names(auto.languages) })}</p>{#if !auto.canEdit && lockedCount(auto.items) > 0}<p class="hint">{t('msgs.lock.viewAll', { n: lockedCount(auto.items) })}</p>{/if}
 			<ul class="rows" aria-label={t('msgs.tab.automatic', { n: auto.items.length })}>
 				{#each auto.items as r (r.kind)}
 					{@const state = rowState(r)}
@@ -222,8 +222,8 @@
 							{/if}
 							<Button variant="secondary" onclick={() => openRule(r)}>{auto.canEdit ? t('msgs.edit') : t('msgs.view')}</Button>
 						</div>
-						{#if state === 'locked'}
-							<p class="reason" role="note">{auto.canEdit ? t('msgs.lock', { list: names(r.missing) }) : t('msgs.lock.view', { list: names(r.missing) })}</p>
+						{#if state === 'locked' && auto.canEdit}
+							<p class="reason" role="note">{t('msgs.lock', { list: names(r.missing) })}</p>
 						{/if}
 					</li>
 				{/each}
@@ -371,6 +371,7 @@
 		background: var(--color-surface);
 	}
 	.what {
+		flex: 1 1 60%;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-1);

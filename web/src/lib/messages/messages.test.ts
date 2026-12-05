@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { countOf, insertField, languageName, rowState, type Rule } from './messages.ts';
+import en from '../../../messages/en.json' with { type: 'json' };
+import { lockedCount, countOf, insertField, languageName, rowState, type Rule } from './messages.ts';
 
 const rule = (r: Partial<Rule>): Rule => ({ kind: 'room_ready', enabled: false, always: false, locked: false, missing: [], days: 0, timed: false, channel: 'email', sent: 0, bounced: 0, filledIn: 0, reviews: 0, waiting: 0, ...r });
 
@@ -27,4 +28,17 @@ describe('messages', () => {
 		expect(countOf(rule({ kind: 'waiting_list', waiting: 0 }))).toEqual({ key: 'msgs.count.waiting', n: 0 });
 		expect(countOf(rule({ kind: 'room_ready' }))).toBeNull();
 	});
+});
+
+
+test('every message kind the server sends has a name and a timing line, so no raw key shows', () => {
+	const words = en as Record<string, string>;
+	for (const k of ['booking_confirmation', 'checkin_invite', 'reconfirm', 'room_ready', 'review_request', 'waiting_list', 'arrival_info']) {
+		expect(words[`msgs.kind.${k}`], k).toBeTruthy();
+		expect(words[`msgs.when.${k}`], k).toBeTruthy();
+	}
+});
+
+test('read-only staff get one count of locked messages instead of the same line on every row', () => {
+	expect(lockedCount([rule({ locked: true, missing: ['vi'] }), rule({ enabled: true }), rule({ locked: true, missing: ['ru'] })])).toBe(2);
 });

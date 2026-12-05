@@ -1,0 +1,30 @@
+Main hotel
+Search
+On shift since 16:07
+8
+LV
+Account menu
+Inbox
+Messages
+Service requests
+Inbox
+Everything that waits for an answer: guest messages, reviews, requests for new dates and alerts. The one waiting longest comes first.
+All 11
+Mine 0
+Not taken 11
+All kinds 11
+Messages 3
+Reviews 0
+Date requests 0
+Alerts 8
+Nothing is waiting
+
+Guest messages, new reviews and requests for new dates appear here until someone answers them.
+
+Go to Today
+Today
+Inbox
+9+
+Calendar
+Guests
+More

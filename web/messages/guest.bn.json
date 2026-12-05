@@ -621,6 +621,7 @@
 	"guest.service.error.cannot_ask": "এই বুকিং আর সেবা চাইতে পারবে না।",
 	"guest.service.error.bad_request": "তারিখ, সময় ও মানুষের সংখ্যা দেখে নিন।",
 	"guest.mystay.title": "আমার থাকা",
+	"guest.mystay.askDesk": "আপনার হোটেলের রিসেপশনকে লিংকটি আবার পাঠাতে বলুন।",
 	"guest.error.policy_changed": "হোটেলের নীতি বদলেছে। পাতাটি আবার লোড করুন, নীতিগুলো আবার পড়ুন এবং নিশ্চিত করতে টিক দিন।",
 	"guest.error.policy_ack_needed": "আপনি হোটেলের নীতি পড়েছেন, তা বোঝাতে টিক দিন।",
 	"guest.requests": "বিশেষ অনুরোধ (ঐচ্ছিক)",

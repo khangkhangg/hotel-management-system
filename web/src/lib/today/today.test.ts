@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildToday, formatWait, leavingRows, leavingToday } from './today.ts';
+import { buildToday, formatWait, leavingRows, leavingShown, leavingToday } from './today.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -97,4 +97,10 @@ test('two rooms of one booking that leave today get different list keys', () => 
 	const room2 = stay('A', { id: 's2', to: today, status: 'checked_in', roomId: 'room102' });
 	const rows = leavingRows({ rooms, stays: [room1, room2] }, today, '12:00');
 	expect(rows.map((r) => r.key)).toEqual(['s1', 's2']);
+});
+
+test('the leaving list hides guests who left and owe nothing, so 40 history rows do not bury the page', () => {
+	const row = (key: string, gone: boolean, owed: number) => ({ key, id: key, guest: key, room: '', leaveAt: '12:00', gone, owed });
+	const rows = [row('a', false, 0), row('b', true, 0), row('c', true, 900)];
+	expect(leavingShown(rows).map((r) => r.key)).toEqual(['a', 'c']);
 });

@@ -12,6 +12,12 @@ body {
 	font: var(--font-body);
 }
 
+/* A plain text link takes the hotel's ink colour, not the browser's default blue. Links with their own class keep it. */
+:where(a:not([class])) {
+	color: var(--color-action-ink);
+	text-underline-offset: var(--space-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

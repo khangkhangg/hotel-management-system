@@ -101,7 +101,9 @@
 
 <main id="main" class="page">
 	{#if missing}
+		<h1>{t('guest.mystay.title')}</h1>
 		<StatusChip tone="error" text={t('manage.invalid')} />
+		<p class="muted" dir="auto">{t('guest.mystay.askDesk')}</p>
 	{:else if info}
 		<header class="head">
 			<p class="muted" dir="auto">{info.hotel}</p>

@@ -126,6 +126,11 @@
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: var(--border-width-strong);
 	}
+	@media (width < 1024px) {
+		.open {
+			min-block-size: var(--control-height);
+		}
+	}
 	tr[data-marked='true'] td {
 		background: var(--color-row-marked);
 	}
@@ -134,7 +139,8 @@
 			background: var(--color-button-quiet-bg-hover);
 		}
 	}
-	@media (min-width: 640px) {
+	/* 36 px in a table only on a desktop; tablet is touch and keeps 44 px (design-system.md 2). */
+	@media (min-width: 1024px) {
 		td :global(.button.button) {
 			min-block-size: var(--control-height-compact);
 			block-size: var(--control-height-compact);

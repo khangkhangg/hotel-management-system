@@ -94,7 +94,7 @@
 		{/snippet}
 		{#snippet empty()}
 			{#if filtered}
-				<EmptyState title={t('bookings.noMatchTitle')} text={t('bookings.noMatch')}>
+				<EmptyState title={t('bookings.noMatchTitle')} text={q ? t('bookings.noMatchFor', { q }) : t('bookings.noMatch')}>
 					{#snippet action()}<Button variant="secondary" onclick={clear}>{t('bookings.clear')}</Button>{/snippet}
 				</EmptyState>
 			{:else}

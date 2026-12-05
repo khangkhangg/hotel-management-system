@@ -621,6 +621,7 @@
 	"guest.service.error.cannot_ask": "Cette réservation ne peut plus demander de services.",
 	"guest.service.error.bad_request": "Vérifiez la date, l'heure et le nombre de personnes.",
 	"guest.mystay.title": "Mon séjour",
+	"guest.mystay.askDesk": "Demandez à la réception de votre hôtel de vous renvoyer le lien.",
 	"guest.error.policy_changed": "Les politiques de l'hôtel ont changé. Rechargez la page, relisez-les et cochez pour confirmer.",
 	"guest.error.policy_ack_needed": "Cochez pour indiquer que vous avez lu les politiques de l'hôtel.",
 	"guest.requests": "Demandes particulières (facultatif)",

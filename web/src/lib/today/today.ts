@@ -1,3 +1,4 @@
+import { t } from '#lib/i18n.ts';
 import { session } from '#lib/session.svelte.ts';
 import type { CalendarData, Room, Stay } from '#lib/booking/types.ts';
 
@@ -80,9 +81,9 @@ export function buildToday(data: CalendarData, waiting: Waiting[], today: string
 
 // How long a guest has waited, in the unit a person would say it in.
 export function formatWait(minutes: number): string {
-	if (minutes < 60) return `${minutes} min`;
-	if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
-	return `${Math.round(minutes / 1440)} days`;
+	if (minutes < 60) return t('wait.minutes', { n: minutes });
+	if (minutes < 48 * 60) return t('wait.hours', { n: Math.round(minutes / 60) });
+	return t('wait.days', { n: Math.round(minutes / 1440) });
 }
 
 /** Who leaves today: how many are gone and how many are still here (the desk board's Leaving line). */
@@ -99,3 +100,6 @@ export const leavingRows = (data: CalendarData, today: string, leaveAt: string) 
 		// key is the room stay, because one booking with two rooms gives two rows with the same reservation id.
 		.map((s) => ({ key: s.id, id: s.reservationId,guest: s.guestName, room: data.rooms.find((r) => r.id === s.roomId)?.number ?? '', leaveAt, gone: s.status === 'checked_out', owed: s.balance ?? 0 }))
 		.sort((x, y) => Number(x.gone) - Number(y.gone) || x.room.localeCompare(y.room));
+
+/** Guests who left and owe nothing are already counted in the line above the list; only the rest need a row. */
+export const leavingShown = <T extends { gone: boolean; owed: number }>(rows: T[]) => rows.filter((r) => !r.gone || r.owed > 0);
