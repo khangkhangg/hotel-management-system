@@ -32,6 +32,7 @@ func (h *handler) mountGroups(mux *http.ServeMux) {
 	}))
 	mux.HandleFunc("/api/group-bookings/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(access.ReservationsView, h.getGroup)}))
 	mux.HandleFunc("/api/group-bookings/{id}/link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.linkGroupStay)}))
+	mux.HandleFunc("/api/group-bookings/{id}/link/{code}", httpx.Methods(map[string]http.HandlerFunc{http.MethodDelete: wrap(access.ReservationsEdit, h.unlinkGroupStay)}))
 	mux.HandleFunc("/api/group-bookings/{id}/rooming-list", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.uploadRoomingList)}))
 	mux.HandleFunc("/api/group-bookings/{id}/release", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.releaseGroup)}))
 }
@@ -159,9 +160,10 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 	var revenue int64
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency,
-			coalesce((select max(h.rooms) from group_hold_night h where h.group_id = g.id), 0)
+			coalesce((select max(h.rooms) from group_hold_night h where h.group_id = g.id), 0),
+			(select count(*) from group_booking_stay s join reservation_room x on x.reservation_id = s.reservation_id where s.group_id = g.id and x.active)
 			from group_booking g join property p on p.id = g.property_id where g.id = $1 and g.property_id = $2`, id, a.PropertyID).
-			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency, &g.Held); err != nil {
+			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency, &g.Held, &g.RoomsTaken); err != nil {
 			return errNoGuest
 		}
 		rows, err := tx.Query(r.Context(), `select r.code, gu.name, r.status, r.total, r.currency from group_booking_stay s join reservation r on r.id = s.reservation_id join guest gu on gu.id = r.guest_id where s.group_id = $1 order by r.code`, id)
@@ -220,7 +222,7 @@ func (h *handler) linkGroupStay(w http.ResponseWriter, r *http.Request) {
 		}
 		var res uuid.UUID
 		if err := tx.QueryRow(r.Context(), `select id from reservation where upper(code) = upper(btrim($1)) and property_id = $2`, in.Code, a.PropertyID).Scan(&res); err != nil {
-			return errNoGuest
+			return errNoBooking
 		}
 		tag, err := tx.Exec(r.Context(), `insert into group_booking_stay (group_id, organization_id, reservation_id, linked_at) values ($1, $2, $3, $4) on conflict (reservation_id) do nothing`, id, a.OrgID, res, h.Clock())
 		if err != nil {
@@ -261,8 +263,51 @@ func (h *handler) releaseGroup(w http.ResponseWriter, r *http.Request) {
 	groupWrite(w, err)
 }
 
+// unlinkGroupStay takes a booking out of a group, for a code linked by mistake. The rooms the booking had taken from the hold go back to it.
+func (h *handler) unlinkGroupStay(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `delete from group_booking_stay s using reservation r, group_booking g
+			where s.group_id = $1 and g.id = s.group_id and g.property_id = $2 and r.id = s.reservation_id and upper(r.code) = upper(btrim($3))`, id, a.PropertyID, r.PathValue("code"))
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errNoGuest
+		}
+		// An open group holds its rooms minus the stays that cover each night, so the held count is worked out again from what is still linked.
+		_, err = tx.Exec(r.Context(), `with want as (
+				select h.group_id, h.room_type_id, h.date, h.rooms as old,
+					greatest(0, g.rooms - (select count(*) from group_booking_stay s join reservation_room x on x.reservation_id = s.reservation_id and x.active
+						where s.group_id = g.id and x.room_type_id = h.room_type_id and h.date <@ x.stay)) as now
+				from group_hold_night h join group_booking g on g.id = h.group_id where h.group_id = $1 and g.status = 'open'),
+			moved as (update group_hold_night h set rooms = w.now from want w
+				where h.group_id = w.group_id and h.room_type_id = w.room_type_id and h.date = w.date and w.now <> w.old
+				returning h.room_type_id, h.date, w.now - w.old as delta)
+			update inventory i set blocked = i.blocked + m.delta from moved m where i.room_type_id = m.room_type_id and i.date = m.date`, id)
+		return err
+	})
+	if err != nil {
+		groupWrite(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+var errNoBooking = errors.New("no booking has this code")
+
 func groupWrite(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, errNoBooking):
+		httpx.Error(w, http.StatusNotFound, "not_found", "No booking has this code.")
 	case errors.Is(err, errAlreadyLinked):
 		httpx.Error(w, http.StatusConflict, "already_linked", "This booking is already in a group.")
 	case errors.Is(err, errGroupReleased):

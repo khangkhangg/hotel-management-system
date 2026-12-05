@@ -5085,5 +5085,16 @@
   "guests.sameEmail": "邮箱相同",
   "guests.otherActions": "其他操作",
   "guests.countOne": "显示 {n} 位客人",
-  "guests.countMany": "显示 {n} 位客人"
+  "guests.countMany": "显示 {n} 位客人",
+  "groups.errName": "请给团队起个名字。",
+  "groups.errEmail": "请输入类似 name@example.com 的邮箱。",
+  "groups.errArrival": "请选择抵达日期。",
+  "groups.errDates": "离店日期必须晚于抵达日期。",
+  "groups.errRooms": "请输入 1 到 500 间房。",
+  "groups.remove": "移出",
+  "groups.removeBooking": "移出预订 {code}",
+  "groups.removeTitle": "将预订 {code} 移出此团队？",
+  "groups.removeBody": "预订保持不变，只是离开团队，房间回到为团队保留的房间中。",
+  "groups.removeConfirm": "移出预订",
+  "groups.state": "状态"
 }

@@ -5085,5 +5085,16 @@
 	"guests.sameEmail": "Same email",
 	"guests.otherActions": "Other actions",
 	"guests.countOne": "Showing {n} guest",
-	"guests.countMany": "Showing {n} guests"
+	"guests.countMany": "Showing {n} guests",
+	"groups.errName": "Give the group a name.",
+	"groups.errEmail": "Enter an email like name@example.com.",
+	"groups.errArrival": "Choose the arrival date.",
+	"groups.errDates": "Departure must be after arrival.",
+	"groups.errRooms": "Enter 1 to 500 rooms.",
+	"groups.remove": "Remove",
+	"groups.removeBooking": "Remove booking {code}",
+	"groups.removeTitle": "Remove booking {code} from this group?",
+	"groups.removeBody": "The booking stays as it is. It only leaves the group, and the room goes back to the rooms held for the group.",
+	"groups.removeConfirm": "Remove booking",
+	"groups.state": "Status"
 }

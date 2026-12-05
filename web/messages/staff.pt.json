@@ -5085,5 +5085,16 @@
   "guests.sameEmail": "Mesmo e-mail",
   "guests.otherActions": "Outras ações",
   "guests.countOne": "Mostrando {n} hóspede",
-  "guests.countMany": "Mostrando {n} hóspedes"
+  "guests.countMany": "Mostrando {n} hóspedes",
+  "groups.errName": "Dê um nome ao grupo.",
+  "groups.errEmail": "Digite um e-mail como nome@example.com.",
+  "groups.errArrival": "Escolha a data de chegada.",
+  "groups.errDates": "A saída deve ser depois da chegada.",
+  "groups.errRooms": "Digite de 1 a 500 quartos.",
+  "groups.remove": "Remover",
+  "groups.removeBooking": "Remover a reserva {code}",
+  "groups.removeTitle": "Remover a reserva {code} deste grupo?",
+  "groups.removeBody": "A reserva continua como está. Só sai do grupo e o quarto volta aos quartos reservados para o grupo.",
+  "groups.removeConfirm": "Remover reserva",
+  "groups.state": "Situação"
 }

@@ -5085,5 +5085,16 @@
   "guests.sameEmail": "Trùng email",
   "guests.otherActions": "Thao tác khác",
   "guests.countOne": "Hiển thị {n} khách",
-  "guests.countMany": "Hiển thị {n} khách"
+  "guests.countMany": "Hiển thị {n} khách",
+  "groups.errName": "Hãy đặt tên cho nhóm.",
+  "groups.errEmail": "Nhập email dạng ten@example.com.",
+  "groups.errArrival": "Chọn ngày đến.",
+  "groups.errDates": "Ngày đi phải sau ngày đến.",
+  "groups.errRooms": "Nhập từ 1 đến 500 phòng.",
+  "groups.remove": "Gỡ",
+  "groups.removeBooking": "Gỡ đặt phòng {code}",
+  "groups.removeTitle": "Gỡ đặt phòng {code} khỏi nhóm này?",
+  "groups.removeBody": "Đặt phòng vẫn giữ nguyên. Nó chỉ rời nhóm và phòng quay về số phòng giữ cho nhóm.",
+  "groups.removeConfirm": "Gỡ đặt phòng",
+  "groups.state": "Trạng thái"
 }
