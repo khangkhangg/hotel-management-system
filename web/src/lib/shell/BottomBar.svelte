@@ -170,7 +170,15 @@
 		padding-inline: var(--space-2);
 		font: var(--font-body);
 	}
+	/* the badge sits on the icon's corner, so a long count does not add a row under it */
+	a:has(.count) {
+		position: relative;
+	}
 	.count {
+		position: absolute;
+		inset-block-start: var(--space-1);
+		inset-inline-start: calc(50% + var(--space-3));
+		white-space: nowrap;
 		font: var(--font-caption);
 		color: var(--color-action-ink);
 	}
