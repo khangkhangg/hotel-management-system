@@ -144,7 +144,7 @@
 				</li>
 			{/each}
 		</ul>
-		<p><Button variant="quiet" onclick={() => (planOpen = true)}>{t('today.planOpen')}</Button></p>
+		<p><Button variant="secondary" onclick={() => (planOpen = true)}>{t('today.planOpen')}</Button></p>
 	</section>
 {/if}
 
@@ -190,7 +190,7 @@
 			{#if shift.unheld.length}<li><strong>{t('today.unheld', { list: shift.unheld.join(', ') })}</strong></li>{/if}
 		</ul>
 	{/if}
-	<p><Button variant="quiet" href="/rooms">{t('today.openRooms')}</Button></p>
+	<p><Button variant="secondary" href="/rooms">{t('today.openRooms')}</Button></p>
 </Section>
 
 <Section title={t('today.issuesTitle', { count: issues.length })}>
@@ -203,7 +203,7 @@
 			{/each}
 		</ul>
 	{/if}
-	<p><Button variant="quiet" href="/issues">{t('today.openIssues')}</Button></p>
+	<p><Button variant="secondary" href="/issues">{t('today.openIssues')}</Button></p>
 </Section>
 
 <SidePanel title={t('today.planTitle')} bind:open={planOpen}>

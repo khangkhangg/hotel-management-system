@@ -56,7 +56,7 @@
 		<p class="muted">{t('welcome.prices.note', { currency })}</p>
 		<FormGrid>
 			{#each types as ty (ty.id)}
-				<Field label={t('welcome.prices.perNight', { name: ty.name })} inputmode="decimal" bind:value={prices[ty.id]} unit={currency} />
+				<Field label={t('welcome.prices.perNight', { name: ty.name })} inputmode="decimal" bind:value={() => prices[ty.id] ?? '', (v) => (prices[ty.id] = v)} unit={currency} />
 			{/each}
 		</FormGrid>
 	{/if}

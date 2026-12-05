@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askTotal, slotTimes, statusTone, stayTokenKey } from './mystay.ts';
+import { askTotal, slotTimes, statusTone, stayDay, stayTokenKey } from './mystay.ts';
 
 describe('slotTimes', () => {
 	it('lists every half hour inside the opening hours, ends included', () => {
@@ -41,5 +41,12 @@ describe('statusTone', () => {
 describe('stayTokenKey', () => {
 	it('keeps one saved sign-in for each room code', () => {
 		expect(stayTokenKey('abc')).toBe('guest-stay-token-abc');
+	});
+});
+
+describe('stayDay', () => {
+	it('writes a stay date as a short date in the guest language, not as 2026-12-06', () => {
+		expect(stayDay('2026-12-06', 'en')).toBe('Sun, Dec 6, 2026');
+		expect(stayDay('2026-12-06', 'vi')).not.toContain('2026-12-06');
 	});
 });

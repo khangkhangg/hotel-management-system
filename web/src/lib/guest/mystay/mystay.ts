@@ -31,3 +31,6 @@ export const askTotal = (price: number, unit: string, people: number) => (unit =
 export const statusTone = (status: Request['status']): 'info' | 'warning' => (status === 'declined' ? 'warning' : 'info');
 
 export const stayTokenKey = (code: string) => `guest-stay-token-${code}`;
+
+/** A stay date as a short date in the guest's language. */
+export const stayDay = (date: string, locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));

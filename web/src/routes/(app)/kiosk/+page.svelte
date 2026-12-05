@@ -172,10 +172,10 @@
 	<LoadState {loaded} {message} what={t('kiosk.loading')} onretry={load} />
 	{#if loaded}
 		{#if stale.length}
-			<Section title={t('kiosk.stale', { name: stale[0].name, when: whenText(stale[0].since!) })}>
+			<Section title={t('kiosk.staleTitle')}>
 				{#each stale as p (p.userId)}
 					<div class="row">
-						<span>{p.name}</span>
+						<span>{p.name}<span class="muted"> · {whenText(p.since!)}</span></span>
 						<Button variant="secondary" onclick={() => openFix(p)}>{t('kiosk.fix')}<span class="visually-hidden"> {p.name}</span></Button>
 					</div>
 				{/each}

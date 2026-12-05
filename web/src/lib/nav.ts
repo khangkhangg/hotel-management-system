@@ -224,6 +224,8 @@ export const screenName = (path: string): string | undefined => {
 	const longest = (list: { href: string; label: string }[]) => list.filter((x) => matches(x.href, path)).sort((a, b) => b.href.length - a.href.length)[0]?.label;
 	// a meals tab names itself, because the cook can open "Meals today" and not the Orders tab under it
 	const meals = tabs['/meals'].find((x) => x.href !== '/meals' && matches(x.href, path))?.label;
+	// Bookings has no menu item of its own (it opens from the Calendar and the search), so it names itself.
+	if (matches('/bookings', path)) return t('bookings.title');
 	return meals ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
 };
 

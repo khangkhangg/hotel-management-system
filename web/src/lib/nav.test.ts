@@ -123,6 +123,8 @@ describe('widths', () => {
 describe('no access', () => {
 	test('a screen is named from the menus or its tab, and the roles that open it are listed in order', () => {
 		expect(screenName('/prices')).toBe('Prices');
+		expect(screenName('/bookings')).toBe('Bookings');
+		expect(screenName('/bookings/new')).toBe('Bookings');
 		expect(screenName('/setup/staff')).toBe('Setup');
 		expect(screenName('/prices/rates')).toBe('Prices');
 		expect(rolesFor('/prices')).toEqual(['owner', 'manager', 'revenue']);

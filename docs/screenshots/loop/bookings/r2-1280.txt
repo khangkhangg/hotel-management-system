@@ -1,0 +1,91 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Inbox
+6
+Calendar
+Guests
+Hotel
+Rooms
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Money and setup
+Money
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 2:04 AM
+On shift since 20:00
+3
+LV
+Account menu
+Bookings
+Every booking at this hotel. Search by guest name, code or phone.
+All
+Confirmed
+Checked in
+Checked out
+Cancelled
+Stay from
+Stay until
+Code	Guest	Stay	Status	Rooms	Total
+XMSMDVG4	Kenji Mori	Oct 22 - Jan 20	
+Checked in	1	₫33,000,000
+4FHANFUE	Sophie Martin	Oct 29 - Jan 27	
+Checked in	1	₫33,000,000
+3B62VE44	Park Ji-woo	Nov 3 - Feb 1	
+Checked in	1	₫24,000,000
+SRC-BKG10	Imported guest	Nov 3 - Dec 10	
+Confirmed	1	₫70,500,000
+SRC-WEB11	Imported guest	Nov 9 - Dec 9	
+Confirmed	1	₫54,500,000
+SRC-BKG11	Imported guest	Nov 9 - Dec 16	
+Confirmed	1	₫70,500,000
+SRC-BKG12	Imported guest	Nov 14 - Dec 21	
+Confirmed	1	₫70,500,000
+SRC-WEB12	Imported guest	Nov 14 - Dec 14	
+Confirmed	1	₫54,500,000
+SRC-WEB13	Imported guest	Nov 19 - Dec 19	
+Confirmed	1	₫54,500,000
+SRC-AGO13	Imported guest	Nov 19 - Dec 10	
+Confirmed	1	₫36,500,000
+SRC-BKG13	Imported guest	Nov 19 - Dec 26	
+Confirmed	1	₫70,500,000
+SRC-WEB20	Imported guest	Dec 3 - Jan 2	
+Confirmed	1	₫58,000,000
+SRC-ACM20	Imported guest	Dec 3 - Dec 15	
+Confirmed	1	₫21,500,000
+SRC-SGT20	Imported guest	Dec 3 - Dec 12	
+Confirmed	1	₫10,750,000
+SRC-BKG20	Imported guest	Dec 3 - Jan 9	
+Confirmed	1	₫62,500,000
+SRC-DSK20	Imported guest	Dec 3 - Dec 20	
+Confirmed	1	₫30,250,000
+SRC-AGO20	Imported guest	Dec 3 - Dec 24	
+Confirmed	1	₫32,250,000
+VLZRSBDY	Cy Dao	Dec 6 - Dec 8	
+Confirmed	1	₫2,300,000
+KXWZ94LB	Dara Pham	Dec 6 - Dec 8	
+Confirmed	1	₫2,300,000
+5E3KKR65	Eli Tran	Dec 6 - Dec 9	
+Confirmed	1	₫3,450,000
+9R7DDX4C	Fay Nguyen	Dec 6 - Dec 8	
+Checked in	1	₫2,300,000
+N5ASFK7Y	Hana Kim	Dec 6 - Dec 9	
+Checked in	1	₫6,750,000
+YQ6M3SCX	Noor Haddad	Dec 6 - Dec 7	
+No show	1	₫1,150,000
+AH46XVB2	Liam Chen	Dec 6 - Dec 7	
+Checked out	1	₫1,150,000
+P684RWHE	Pia Novak	Dec 6 - Dec 7	
+Checked out	1	₫1,150,000
+
+Showing 25 of 176 bookings
+
+Show 25 more

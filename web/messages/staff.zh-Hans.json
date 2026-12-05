@@ -5187,5 +5187,9 @@
   "rooms.numberLabel": "房间号",
   "rooms.numberNeeded": "请输入房间号。",
   "rooms.typeNeeded": "请给房型起个名字。",
-  "rooms.foundNeeded": "请说明找到了什么。"
+  "rooms.foundNeeded": "请说明找到了什么。",
+	"attention.noneMore": "没有其他待决事项。",
+	"inbox.snooze": "稍后提醒",
+	"kiosk.staleTitle": "班次结束后仍未下班打卡",
+	"bookings.arrivalPassed": "已过入住日"
 }

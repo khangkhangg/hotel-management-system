@@ -1,0 +1,61 @@
+Hotel Riverside Da Nang
+Search
+3
+LV
+Account menu
+Desk kiosk
+Tap your name, enter your PIN and clock in or out. The confirmation clears after 5 s so the next person starts fresh.
+Still clocked in after the shift ended
+Bao Tran· Sat, Dec 5 17:48
+Fix as manager
+Bao Tran
+Pick your name
+
+10 people on the desk team
+
+BT
+Bao Tran
+Housekeeping
+Clocked in 17:48
+DT
+Daniel Tran
+Front desk
+Not clocked in
+HD
+Hoa Dang
+Housekeeping
+Not clocked in
+K
+Kitchen
+Kitchen
+Not clocked in
+LV
+Lan Vo
+Front desk
+Clocked in 20:00
+MP
+Mai Pham
+Manager
+Clocked in 22:00
+MH
+Minh Hoang
+Front desk
+Not clocked in
+NV
+Nhi Vu
+Housekeeping
+Not clocked in
+RH
+Rita Ho
+Revenue
+Not clocked in
+TL
+Tuan Le
+Housekeeping
+Clocked in 21:00
+Today
+6
+Inbox
+Calendar
+Guests
+More

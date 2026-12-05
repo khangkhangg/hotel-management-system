@@ -4,6 +4,7 @@
 	import { t, status } from '#lib/i18n.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { PAGE, bookingsPath, statusChips, type StatusChip } from '#lib/booking/bookingList.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -64,7 +65,7 @@
 	const tone = { confirmed: 'success', pending: 'warning', checked_in: 'info', checked_out: 'neutral', cancelled: 'danger', no_show: 'danger' } as const;
 	const columns = $derived([
 		{ id: 'code', label: t('bookings.col.code'), value: (r: Row) => r.code, priority: 'main' as const },
-		{ id: 'guest', label: t('bookings.col.guest'), value: (r: Row) => r.guestName, priority: 'main' as const },
+		{ id: 'guest', label: t('bookings.col.guest'), value: (r: Row) => r.guestName, priority: 'detail' as const },
 		{ id: 'stay', label: t('bookings.col.stay'), value: (r: Row) => `${formatDay(r.from)} - ${formatDay(r.to)}`, priority: 'detail' as const },
 		{ id: 'status', label: t('bookings.col.status'), value: (r: Row) => status(r.status), priority: 'status' as const },
 		{ id: 'rooms', label: t('bookings.col.rooms'), value: (r: Row) => String(r.rooms), priority: 'extra' as const, align: 'end' as const },
@@ -75,7 +76,7 @@
 <svelte:head><title>{t('bookings.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('bookings.title')} note={t('bookings.note')} />
-<SearchBox focus label={t('bookings.search')} bind:value={q} onsearch={() => load()} />
+<SearchBox label={t('bookings.search')} bind:value={q} onsearch={() => load()} />
 <Segmented
 	options={statusChips.map((id) => ({ id, label: id === 'all' ? t('bookings.status.all') : status(id) }))}
 	bind:value={chip}
@@ -90,7 +91,7 @@
 {#if loaded}
 	<DataTable label={t('bookings.title')} {rows} {columns} rowKey={(r) => r.id} onopen={(r) => (open = r.id)}>
 		{#snippet cell(r, c)}
-			{#if c.id === 'status'}<StatusBadge tone={tone[r.status as keyof typeof tone] ?? 'neutral'}>{c.value(r)}</StatusBadge>{:else}{c.value(r)}{/if}
+			{#if c.id === 'status'}<StatusBadge tone={tone[r.status as keyof typeof tone] ?? 'neutral'}>{c.value(r)}</StatusBadge>{#if (r.status === 'confirmed' || r.status === 'pending') && r.from < session.today} <StatusBadge tone="warning">{t('bookings.arrivalPassed')}</StatusBadge>{/if}{:else}{c.value(r)}{/if}
 		{/snippet}
 		{#snippet empty()}
 			{#if filtered}

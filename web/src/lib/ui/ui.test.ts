@@ -8,6 +8,7 @@ import Dialog from './Dialog.svelte';
 import Select from './Select.svelte';
 import Button from './Button.svelte';
 import Field from './Field.svelte';
+import FieldUnsetHarness from './FieldUnsetHarness.svelte';
 import HoverCard from './HoverCard.svelte';
 import Icon, { iconNames } from './Icon.svelte';
 import PageHeader from './PageHeader.svelte';
@@ -70,6 +71,16 @@ describe('Segmented', () => {
 		{ id: 'revenue', label: 'Revenue' },
 		{ id: 'owner', label: 'Owner' }
 	];
+	test('long labels or the chips flag lay the choices out as wrapping chips', () => {
+		const long = [{ id: 'a', label: 'Deluxe River View' }, { id: 'b', label: 'Riverside Suite' }, { id: 'c', label: 'Standard City View' }];
+		const { container, unmount } = render(Segmented, { options: long, value: 'a' });
+		expect(container.querySelector('.segmented.many')).not.toBeNull();
+		unmount();
+		const short = render(Segmented, { options, value: 'frontdesk' });
+		expect(short.container.querySelector('.segmented.many')).toBeNull();
+		short.unmount();
+		expect(render(Segmented, { options, value: 'frontdesk', chips: true }).container.querySelector('.segmented.chips')).not.toBeNull();
+	});
 	test('marks the chosen option and follows a click', async () => {
 		render(Segmented, { options, value: 'frontdesk' });
 		expect(screen.getByRole('button', { name: 'Front desk' })).toHaveAttribute('aria-pressed', 'true');
@@ -617,4 +628,14 @@ describe('OccupancyBars', () => {
 test('a search box asked to take focus has it on load, so typing finds a guest at once', () => {
 	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
 	expect(screen.getByRole('searchbox', { name: 'Search guests' })).toHaveFocus();
+});
+
+describe('Field bound to a value that is not set yet', () => {
+	test('shows an empty box and takes typing, instead of throwing props_invalid_value', async () => {
+		render(FieldUnsetHarness);
+		const box = screen.getByLabelText('Price') as HTMLInputElement;
+		expect(box.value).toBe('');
+		await userEvent.type(box, '12');
+		expect(box.value).toBe('12');
+	});
 });

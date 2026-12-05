@@ -1,0 +1,87 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Inbox
+6
+Calendar
+Guests
+Hotel
+Rooms
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Money and setup
+Money
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 2:04 AM
+On shift since 20:00
+3
+LV
+Account menu
+Inbox
+Messages
+Service requests
+Messages
+What the hotel sends by itself, and the words your team uses.
+Automatic 7
+Templates 7
+Sent
+
+Owners and managers change these. You can read them.
+
+Texts needed in: English, Vietnamese, Russian.
+
+4 messages stay off until a manager checks their text.
+
+Booking confirmation
+Right after booking
+No sends yet
+Email
+Always on
+View
+Online check-in invite
+2 days before arrival
+No sends yet
+0 filled in
+Email
+Off
+View
+Reconfirm
+3 days before arrival, high cancel risk only
+No sends yet
+Email
+On
+View
+Room ready
+When the room is marked clean on arrival day
+No sends yet
+Booking page chat
+Off
+View
+Review request
+The day after check-out
+No sends yet
+0 left a review
+Booking page chat
+Off
+View
+Waiting list
+When a room frees for the dates asked
+No sends yet
+0 waiting for a room
+Email
+On
+View
+Arrival information
+On arrival day, once the guest is booked in
+No sends yet
+Email
+Off
+View

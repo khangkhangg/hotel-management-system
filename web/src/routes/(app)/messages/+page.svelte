@@ -197,10 +197,11 @@
 {#if loaded && auto}
 	<div class="stack">
 		<Segmented options={sections} bind:value={tab} />
-		{#if auto && !auto.canEdit}<p class="hint">{t('msgs.readOnly')}</p>{/if}
-
 		{#if tab === 'automatic'}
-			<p class="hint">{t('msgs.languages', { list: names(auto.languages) })}</p>{#if !auto.canEdit && lockedCount(auto.items) > 0}<p class="hint">{t('msgs.lock.viewAll', { n: lockedCount(auto.items) })}</p>{/if}
+			<div class="hints">
+				{#if !auto.canEdit}<p class="hint">{t('msgs.readOnly')}</p>{/if}
+				<p class="hint">{t('msgs.languages', { list: names(auto.languages) })}</p>{#if !auto.canEdit && lockedCount(auto.items) > 0}<p class="hint">{t('msgs.lock.viewAll', { n: lockedCount(auto.items) })}</p>{/if}
+			</div>
 			<ul class="rows" aria-label={t('msgs.tab.automatic', { n: auto.items.length })}>
 				{#each auto.items as r (r.kind)}
 					{@const state = rowState(r)}
@@ -349,7 +350,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-group);
-		max-inline-size: var(--page-width);
 	}
 	.rows {
 		list-style: none;
@@ -435,4 +435,5 @@
 		font: var(--font-label);
 		cursor: pointer;
 	}
+	.hints { display: flex; flex-direction: column; gap: var(--space-1); }
 </style>

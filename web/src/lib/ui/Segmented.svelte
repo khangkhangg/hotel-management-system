@@ -1,7 +1,7 @@
 <script lang="ts">
 	type Option = { id: string; label: string };
-	type Props = { options: Option[]; value?: string; onchange?: (id: string) => void; tabs?: boolean };
-	let { options, value = $bindable(), onchange, tabs = false }: Props = $props();
+	type Props = { options: Option[]; value?: string; onchange?: (id: string) => void; tabs?: boolean; chips?: boolean };
+	let { options, value = $bindable(), onchange, tabs = false, chips = false }: Props = $props();
 
 	const index = $derived(options.findIndex((o) => o.id === value));
 
@@ -11,7 +11,7 @@
 	}
 </script>
 
-<div class="segmented" role={tabs ? 'tablist' : undefined} class:none={index < 0} style="--count: {options.length}; --index: {index}">
+<div class="segmented" class:chips class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : undefined} class:none={index < 0} style="--count: {options.length}; --index: {index}">
 	<span class="thumb"></span>
 	{#each options as option (option.id)}
 		<button type="button" role={tabs ? 'tab' : undefined} aria-pressed={tabs ? undefined : option.id === value} aria-selected={tabs ? option.id === value : undefined} onclick={() => pick(option.id)}>{option.label}</button>
@@ -84,5 +84,19 @@
 			min-block-size: var(--control-height);
 			min-inline-size: var(--control-height);
 		}
+	}
+
+	/* Chips: no label breaks mid-word. Always with chips, and on a phone when four choices or long labels would not fit one row. */
+	.chips,
+	.many { --chip: 1; }
+	.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+	.chips .thumb { display: none; }
+	.chips button { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-3); }
+	.chips button[aria-pressed='true'], .chips button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
+	@media (width < 640px) {
+		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+		.many .thumb { display: none; }
+		.many button { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-3); }
+		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
 	}
 </style>

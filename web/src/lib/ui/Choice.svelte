@@ -3,8 +3,8 @@
 	import Select from './Select.svelte';
 
 	type Option = { id: string; label: string };
-	type Props = { label: string; options: Option[]; value: string; onchange: (id: string) => void };
-	let { label, options, value, onchange }: Props = $props();
+	type Props = { label: string; options: Option[]; value: string; onchange: (id: string) => void; chips?: boolean };
+	let { label, options, value, onchange, chips = false }: Props = $props();
 	const labelId = $props.id();
 </script>
 
@@ -17,7 +17,7 @@
 		{#if options.length === 1}
 			<span class="fact">{options[0].label}</span>
 		{:else}
-			<Segmented {options} {value} {onchange} />
+			<Segmented {options} {value} {onchange} {chips} />
 		{/if}
 	</div>
 {/if}

@@ -49,3 +49,11 @@ test('a search with no match names the problem and Clear filters brings the list
 	await fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
 	expect(await screen.findByText('Showing 2 of 2 bookings')).toBeInTheDocument();
 });
+
+test('a confirmed booking whose first night has passed says the arrival is late', async () => {
+	const [late, ok] = rows(0, 2);
+	list.mockResolvedValue({ items: [{ ...late, from: '2026-11-03' }, ok], total: 2 });
+	render(Page);
+	await screen.findByText('Showing 2 of 2 bookings');
+	expect(screen.getAllByText('Arrival passed')).toHaveLength(1);
+});

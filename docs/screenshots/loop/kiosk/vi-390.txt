@@ -1,0 +1,61 @@
+Hotel Riverside Da Nang
+Tìm kiếm
+3
+LV
+Menu tài khoản
+Kiosk quầy lễ tân
+Chạm vào tên bạn, nhập mã PIN rồi vào ca hoặc ra ca. Màn hình xác nhận tự xóa sau 5 giây để người tiếp theo bắt đầu mới.
+Vẫn đang chấm công sau giờ kết thúc ca: {name}, {when}
+Bao Tran· Thứ 7, 5 thg 12 17:48
+Sửa bằng quyền quản lý
+Bao Tran
+Chọn tên của bạn
+
+Nhóm lễ tân, 10
+
+BT
+Bao Tran
+Buồng phòng
+Đã vào ca lúc 17:48
+DT
+Daniel Tran
+Lễ tân
+Chưa vào ca
+HD
+Hoa Dang
+Buồng phòng
+Chưa vào ca
+K
+Kitchen
+Bếp
+Chưa vào ca
+LV
+Lan Vo
+Lễ tân
+Đã vào ca lúc 20:00
+MP
+Mai Pham
+Quản lý
+Đã vào ca lúc 22:00
+MH
+Minh Hoang
+Lễ tân
+Chưa vào ca
+NV
+Nhi Vu
+Buồng phòng
+Chưa vào ca
+RH
+Rita Ho
+Doanh thu
+Chưa vào ca
+TL
+Tuan Le
+Buồng phòng
+Đã vào ca lúc 21:00
+Hôm nay
+6
+Hộp thư
+Lịch
+Khách
+Thêm
