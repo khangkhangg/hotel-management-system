@@ -5080,5 +5080,10 @@
   "form.tooLong": "Dùng tối đa {max} ký tự.",
   "form.tooBig": "Số tiền này quá lớn.",
   "today.nightOver": "{booked} trên {total}, đặt quá số phòng",
-  "calendar.newNotes": "Ghi chú mới của đội"
+  "calendar.newNotes": "Ghi chú mới của đội",
+  "guests.sameName": "Trùng tên",
+  "guests.sameEmail": "Trùng email",
+  "guests.otherActions": "Thao tác khác",
+  "guests.countOne": "Hiển thị {n} khách",
+  "guests.countMany": "Hiển thị {n} khách"
 }

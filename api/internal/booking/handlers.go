@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 	"time"
 
 	"github.com/google/uuid"
@@ -503,7 +504,8 @@ func (h *handler) getGuest(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		// Another guest with the same name or phone may be the same person. Only the name goes out.
-		same, err = nameRows(r.Context(), tx, `select id, name from guest where id <> $1 and (lower(btrim(name)) = lower(btrim($2)) or (btrim(phone) <> '' and phone = $3)) order by name limit 5`, id, g.Name, phone)
+		// A shared phone number alone is not a sign of one person (families, agencies), so a suggestion needs the same name or email.
+		same, err = nameRows(r.Context(), tx, `select id, name, case when lower(btrim(name)) = lower(btrim($2)) then 'name' else 'email' end from guest where id <> $1 and (lower(btrim(name)) = lower(btrim($2)) or (btrim($3) <> '' and lower(btrim(coalesce(email, ''))) = lower(btrim($3)))) order by name limit 5`, id, g.Name, email)
 		if err != nil || !contact {
 			return err
 		}
@@ -555,6 +557,10 @@ func (h *handler) patchGuest(w http.ResponseWriter, r *http.Request) {
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
+	if in.CareNeeds != nil && utf8.RuneCountInString(*in.CareNeeds) > 500 {
+		bad(w, "bad_request", "Care needs can be up to 500 characters.")
+		return
+	}
 	if in.Name != nil {
 		n := strings.TrimSpace(*in.Name)
 		if n == "" || len(n) > 200 {
@@ -578,8 +584,9 @@ func (h *handler) patchGuest(w http.ResponseWriter, r *http.Request) {
 }
 
 type nameRow struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	ID     uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Reason string    `json:"reason"` // why this guest is suggested: name or email
 }
 
 // lastMerge is a merge into the guest that can still be undone.
@@ -605,7 +612,7 @@ func nameRows(ctx context.Context, tx pgx.Tx, q string, args ...any) ([]nameRow,
 	out := []nameRow{}
 	for rows.Next() {
 		var n nameRow
-		if err := rows.Scan(&n.ID, &n.Name); err != nil {
+		if err := rows.Scan(&n.ID, &n.Name, &n.Reason); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

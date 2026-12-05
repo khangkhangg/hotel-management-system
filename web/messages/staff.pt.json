@@ -5080,5 +5080,10 @@
   "form.tooLong": "Use {max} caracteres ou menos.",
   "form.tooBig": "Esse valor é grande demais.",
   "today.nightOver": "{booked} de {total}, overbooking",
-  "calendar.newNotes": "Novas notas da equipe"
+  "calendar.newNotes": "Novas notas da equipe",
+  "guests.sameName": "Mesmo nome",
+  "guests.sameEmail": "Mesmo e-mail",
+  "guests.otherActions": "Outras ações",
+  "guests.countOne": "Mostrando {n} hóspede",
+  "guests.countMany": "Mostrando {n} hóspedes"
 }

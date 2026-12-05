@@ -40,7 +40,7 @@
 		guest: Guest;
 		stays: Stay[];
 		notes: Note[];
-		possibleSame: { id: string; name: string }[];
+		possibleSame: { id: string; name: string; reason: string }[];
 		lastMerge: { name: string; mergedAt: string } | null;
 	} | null>(null);
 	let filter = $state('all');
@@ -290,6 +290,7 @@
 			{/if}
 		{/snippet}
 	</DataTable>
+		{#if loaded && guests.length}<p class="muted">{t(guests.length === 1 ? 'guests.countOne' : 'guests.countMany', { n: String(guests.length) })}</p>{/if}
 		{#if hasMore}<p><Button variant="secondary" onclick={loadMore}>{t('guests.loadMore')}</Button></p>{/if}
 {/if}
 
@@ -317,14 +318,14 @@
 			<PanelSection title={t('guests.possibleSame')}>
 				<ul class="sub">
 					{#each profile.possibleSame as g (g.id)}
-						<li>{g.name} <Button variant="secondary" onclick={() => startMerge(g.id, g.name)}>{t('guests.merge')}</Button></li>
+						<li>{g.name} <span class="muted">{t(g.reason === 'email' ? 'guests.sameEmail' : 'guests.sameName')}</span> <Button variant="secondary" onclick={() => startMerge(g.id, g.name)}>{t('guests.merge')}</Button></li>
 					{/each}
 				</ul>
 			</PanelSection>
 		{/if}
 		{#if canContact}
 			<PanelSection title={t('guests.care')}>
-				<Field label={t('guests.careNeeds')} bind:value={careNeeds} />
+				<Field label={t('guests.careNeeds')} bind:value={careNeeds} maxlength={500} />
 				<Switch label={t('guests.consent')} checked={consent} on={t('guests.consentOn')} off={t('guests.consentOff')} onchange={(v) => (consent = v)} />
 				{#if canBook}<Button variant="secondary" onclick={saveCare}>{t('guests.careSave')}</Button>{/if}
 				{#if canBook && profile.guest.careNeeds}<Button variant="secondary" onclick={tellHousekeeping}>{t('guests.careTask')}</Button>{/if}
@@ -339,7 +340,7 @@
 					{/each}
 				</ul>
 				{#if canBook}
-					<Field label={t('guests.noteAdd')} bind:value={noteText} />
+					<Field label={t('guests.noteAdd')} bind:value={noteText} rows={3} maxlength={2000} />
 					<Button variant="secondary" disabled={!noteText.trim()} onclick={addNote}>{t('guests.noteSave')}</Button>
 				{/if}
 			</PanelSection>
@@ -361,11 +362,15 @@
 			{/if}
 		</PanelSection>
 	{/if}
+	{#if canManage && profile}
+		<PanelSection title={t('guests.otherActions')}>
+			<div class="other">
+				<Button variant="secondary" onclick={() => startMerge()}>{t('guests.merge')}</Button>
+				<Button variant="secondary" disabled={!forgetOn} onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
+			</div>
+		</PanelSection>
+	{/if}
 	{#snippet actions()}
-		{#if canManage && profile}
-			<Button variant="secondary" onclick={() => startMerge()}>{t('guests.merge')}</Button>
-			<Button variant="secondary" disabled={!forgetOn} onclick={() => (forgetting = true)}>{t('guests.forget')}</Button>
-		{/if}
 		{#if canBook && profile}<Button onclick={() => goto(`/calendar?guest=${profile!.guest.id}`)}>{t('guests.bookAgain')}</Button>{/if}
 	{/snippet}
 </SidePanel>
@@ -425,6 +430,9 @@
 		gap: var(--space-1);
 	}
 	.contact a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
 	}
 	.stays,
@@ -450,5 +458,14 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+	.muted,
+	.sub li {
+		overflow-wrap: anywhere;
+	}
+	.other {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
 	}
 </style>

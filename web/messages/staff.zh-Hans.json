@@ -5080,5 +5080,10 @@
   "form.tooLong": "最多 {max} 个字符。",
   "form.tooBig": "金额过大。",
   "today.nightOver": "{booked} / {total}，超售",
-  "calendar.newNotes": "团队新备注"
+  "calendar.newNotes": "团队新备注",
+  "guests.sameName": "姓名相同",
+  "guests.sameEmail": "邮箱相同",
+  "guests.otherActions": "其他操作",
+  "guests.countOne": "显示 {n} 位客人",
+  "guests.countMany": "显示 {n} 位客人"
 }

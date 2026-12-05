@@ -2549,7 +2549,7 @@
 	"registration.status.received": "Received from the guest",
 	"registration.status.verified": "Checked by the desk",
 	"registrations.export": "Export registrations",
-	"registrations.exportNote": "The arrivals of the last 30 days, for the local registration of foreign guests.",
+	"registrations.exportNote": "Export registrations lists the arrivals of the last 30 days, for the local registration of foreign guests.",
 	"today.registration": "Registration",
 	"invoice.title": "Invoice",
 	"invoice.issue": "Issue invoice",
@@ -5080,5 +5080,10 @@
 	"form.tooLong": "Use {max} characters or fewer.",
 	"form.tooBig": "That amount is too large.",
 	"today.nightOver": "{booked} of {total}, overbooked",
-	"calendar.newNotes": "New team notes"
+	"calendar.newNotes": "New team notes",
+	"guests.sameName": "Same name",
+	"guests.sameEmail": "Same email",
+	"guests.otherActions": "Other actions",
+	"guests.countOne": "Showing {n} guest",
+	"guests.countMany": "Showing {n} guests"
 }
