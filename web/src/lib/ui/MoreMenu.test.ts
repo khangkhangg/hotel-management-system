@@ -49,3 +49,8 @@ test('a click outside closes the menu', async () => {
 	await fireEvent.click(document.body);
 	expect(screen.queryByRole('menuitem')).toBeNull();
 });
+
+test('a menu with no actions shows no button, so it cannot open an empty box', () => {
+	render(MoreMenu, { label: 'More actions', items: [] });
+	expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+});
