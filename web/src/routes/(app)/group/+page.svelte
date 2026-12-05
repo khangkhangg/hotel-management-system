@@ -91,7 +91,7 @@
 	.scroll {
 		overflow-x: auto;
 		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-card);
 		background: var(--color-surface);
 	}
 	table {
@@ -111,6 +111,12 @@
 	}
 	tbody tr + tr {
 		border-block-start: var(--border-width) solid var(--color-border);
+	}
+	/* the property name stays in view while the numbers scroll */
+	th:first-child {
+		position: sticky;
+		inset-inline-start: 0;
+		background: var(--color-surface);
 	}
 	.num {
 		text-align: end;
