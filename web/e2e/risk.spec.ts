@@ -128,3 +128,11 @@ test('phone: nothing scrolls sideways at 320 and 390', async ({ page }) => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	}
 });
+
+test('likely cancellations wrap on a phone instead of widening the page', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const likely = { reservationId: 'res-2', code: 'SUN-9999', guest: 'Bartholomew Wolfeschlegelsteinhausenbergerdorff', arrival: '2026-12-08', score: 70, level: 'high', reasons: [] };
+		await open(page, [], [likely]);
+		await expect(page.getByRole('button', { name: /SUN-9999/ })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+	});

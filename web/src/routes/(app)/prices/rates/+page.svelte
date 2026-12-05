@@ -35,6 +35,7 @@
 	let sugs = $state<Suggestion[]>([]);
 	// Nights whose price the owner set by hand: a suggestion for them is not offered again.
 	let own = $state(new Set<string>());
+	let queued = $state(0);
 	const liveSugs = $derived(sugs.filter((s) => s.price !== s.current && !own.has(cellKey(s.ratePlanId, s.date)))); // a night that would not change is not a suggestion
 	let from = $state(session.today);
 	let loaded = $state(false);
@@ -75,12 +76,15 @@
 		try {
 			message = '';
 			const span = daysBetween(session.today, from) + WINDOW;
-			const [r, s] = await Promise.all([
+			const [r, s, q] = await Promise.all([
 				api.get<Row[]>(`/api/price-grid?from=${from}&to=${addDays(from, WINDOW)}`),
-				api.get<Suggestion[]>(`/api/price-suggestions?days=${Math.min(120, Math.max(1, span))}`).catch(() => [] as Suggestion[])
+				api.get<Suggestion[]>(`/api/price-suggestions?days=${Math.min(120, Math.max(1, span))}`).catch(() => [] as Suggestion[]),
+				// the same open list as the Suggestions page and the menu badge
+				api.get<unknown[]>('/api/suggestions').then((l) => l.length, () => 0)
 			]);
 			rows = r;
 			sugs = s;
+			queued = q;
 			if (!roomTypes.includes(listType)) listType = roomTypes[0] ?? '';
 			typePrice = Object.fromEntries(roomTypes.map((x) => [x, '']));
 			loaded = true;
@@ -312,6 +316,8 @@
 	{#snippet secondary()}
 		{#if liveSugs.length && !phone}
 			<Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button>
+		{:else if queued && !phone}
+			<Button variant="secondary" href="/prices/suggestions">{t(queued === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: queued })}</Button>
 		{/if}
 	{/snippet}
 	{#snippet primary()}

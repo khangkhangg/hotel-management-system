@@ -61,17 +61,22 @@
 		if (takeFor) takeAmount = plainAmount(takeFor.balance ?? 0, takeFor.currency);
 	});
 
+	let paying = false; // a second press while the first is saving would record the money twice
 	async function takePayment() {
 		const cents = takeFor && parseMoney(takeAmount, takeFor.currency);
 		if (!takeFor || cents == null) return void (takeError = t('panel.badAmount'));
+		if (paying) return;
+		paying = true;
 		try {
 			const folio = await api.get<{ folioId: string }>(`/api/reservations/${takeFor.reservationId}/folio`);
-			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote });
+			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote }, crypto.randomUUID());
 			taking = false;
 			toasts.show(t('panel.paymentTaken'));
 			await load();
 		} catch (e) {
 			takeError = errorText(e);
+		} finally {
+			paying = false;
 		}
 	}
 	// A bank transfer the hotel is waiting for. It starts as the balance, due tomorrow, and a payment whose note holds the reference settles it.

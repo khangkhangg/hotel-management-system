@@ -87,7 +87,7 @@ test('a range longer than 14 nights sets every night in it, past the nights show
 
 test('after the owner sets a price the suggestion for that night is not offered again', async () => {
 	const suggestion = { date: '2026-12-10', ratePlanId: 'p', ratePlanName: 'Flexible', roomType: 'Deluxe', current: 10000, price: 11000, occupancy: 0.75, competitor: null, reasons: [], held: '', confidence: 'low', sold: 3, total: 4, floor: null, ceiling: null };
-	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : path.startsWith('/api/price-suggestions') ? [suggestion] : []));
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : path.startsWith('/api/price-suggestions') ? [suggestion] : path === '/api/suggestions' ? (put.mock.calls.length ? [] : [suggestion]) : []));
 	put.mockReset();
 	await openSetRates();
 	expect(await screen.findByRole('link', { name: 'Review 1 suggestion' })).toBeInTheDocument();

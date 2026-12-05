@@ -27,8 +27,8 @@ export async function menuCounts(role: Role, get: <T>(path: string) => Promise<T
 		const waiting = items.filter((i) => inView(i, owners, '', 'waiting')).length;
 		if (waiting) out.inbox = { text: String(waiting) };
 	}
-	const needPerson = prices?.filter((s) => s.risk !== 'safe').length;
-	if (needPerson) out.prices = { text: String(needPerson) };
+	// every open suggestion, the same number the Suggestions page and the Rates link show
+	if (prices?.length) out.prices = { text: String(prices.length) };
 	const late = leads ? team?.rooms?.filter((r) => r.lateMinutes > 0).length : 0;
 	if (late) out.team = { text: late === 1 ? t('menu.roomLate') : t('menu.roomsLate', { n: late }), danger: true };
 	return out;

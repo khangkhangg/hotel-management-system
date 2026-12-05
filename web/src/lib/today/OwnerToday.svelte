@@ -131,7 +131,7 @@
 		{#if taken !== null}
 			<li><span class="muted">{t('today.takenTile')}</span><strong>{formatMoney(taken, session.currency)}</strong><span class="muted">{t('today.toCollect', { amount: formatMoney(toCollect, session.currency) })}</span></li>
 		{/if}
-		<li><span class="muted">{t('today.tonight')}</span><strong>{t('today.nightCount', { booked: tonight?.booked ?? 0, total: tonight?.total ?? 0 })}</strong><span class="muted">{t('today.tonightNote', { percent: tonight?.percent ?? 0, booked: lastNight.booked, total: lastNight.total })}</span></li>
+		<li><span class="muted">{t('today.tonight')}</span><strong>{t(tonight && tonight.booked > tonight.total ? 'today.nightOver' : 'today.nightCount', { booked: tonight?.booked ?? 0, total: tonight?.total ?? 0 })}</strong><span class="muted">{t('today.tonightNote', { percent: tonight?.percent ?? 0, booked: lastNight.booked, total: lastNight.total })}</span></li>
 		<li><span class="muted">{t('today.arrivalsTile')}</span><strong>{t('today.nightCount', { booked: arrived, total: arriving.length })}</strong></li>
 		{#if month}
 			<li><span class="muted">{t('today.monthTile', { month: monthName })}</span><strong>{formatMoney(month.now.revenue, session.currency)}</strong>

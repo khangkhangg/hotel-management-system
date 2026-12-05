@@ -27,3 +27,13 @@ test('a role with one group gets its screens without a group control', () => {
 	expect(nav.queryAllByRole('tab').filter((x) => x.closest('.segmented'))).toEqual([]);
 	expect(nav.getAllByRole('tab').map((a) => a.textContent)).toEqual(['Channels', 'Sync log', 'Chain plans']);
 });
+
+test('six tabs on a phone wrap as links instead of one wide segmented strip', () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+	const tabs = tabsFor('owner', '/money');
+	render(TabBar, { tabs, groups: [], value: 'payments', label: 'Money' });
+	const all = within(screen.getByRole('navigation', { name: 'Money' })).getAllByRole('tab');
+	expect(all).toHaveLength(tabs.length);
+	expect(all.filter((x) => x.closest('.segmented'))).toEqual([]);
+	vi.unstubAllGlobals();
+});

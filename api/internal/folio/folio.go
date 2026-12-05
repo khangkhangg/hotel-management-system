@@ -457,6 +457,9 @@ func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUI
 	if _, err := tx.Exec(ctx, `update refund set status = $2, approved_by = $3, decided_at = $4 where id = $1`, refundID, next, by, now); err != nil {
 		return err
 	}
+	if err := closeRefundAlert(ctx, tx, refundID, by, now); err != nil {
+		return err
+	}
 	if approve {
 		if err := refreshPayment(ctx, tx, paymentID); err != nil {
 			return err
@@ -488,6 +491,9 @@ func Withdraw(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID
 		return ErrNotYours
 	}
 	if _, err := tx.Exec(ctx, `update refund set status = 'withdrawn', decided_at = $2 where id = $1`, refundID, now); err != nil {
+		return err
+	}
+	if err := closeRefundAlert(ctx, tx, refundID, by, now); err != nil {
 		return err
 	}
 	return audit.Record(ctx, tx, audit.Entry{Action: "refund.withdrawn", TargetType: "payment", TargetID: paymentID, After: map[string]any{"refundId": refundID, "amount": amount}})
@@ -623,5 +629,12 @@ func penaltyLines(ctx context.Context, tx pgx.Tx, orgID, folioID, reservationID 
 	}
 	_, err = tx.Exec(ctx, `insert into folio_line (id, organization_id, folio_id, kind, description, unit_price, auto, created_at) values ($1, $2, $3, 'adjustment', $4, $5, true, $6)`,
 		ids.New(), orgID, folioID, what, total, now)
+	return err
+}
+
+// closeRefundAlert ends the "refund waiting" alert now, so the team page does not wait for the next alert check.
+func closeRefundAlert(ctx context.Context, tx pgx.Tx, refundID, by uuid.UUID, now time.Time) error {
+	_, err := tx.Exec(ctx, `update alert set status = 'closed', close_reason = 'resolved', closed_by = $2, closed_at = $3, snoozed_until = null
+		where check_kind = 'refund_waiting' and subject_id = $1 and status in ('open', 'snoozed')`, refundID, by, now)
 	return err
 }

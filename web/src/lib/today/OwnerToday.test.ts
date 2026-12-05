@@ -65,3 +65,17 @@ test('a refund waiting for any role is listed with a one click approve, and only
 	expect(screen.queryByRole('button', { name: /Open refund/ })).toBeNull();
 	expect(screen.queryByText(/Nothing needs you/)).toBeNull();
 });
+
+test('more stays than rooms tonight reads as overbooked, with the percent held at 100', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/team/now') return { groups: [], today: [] };
+		if (path.startsWith('/api/calendar')) return { rooms, stays: ['a', 'b', 'c'].map((n) => ({ ...stay('2026-11-26', '2026-11-28', 'checked_in'), reservationId: n })) };
+		if (path === '/api/end-of-day') return { total: 0 };
+		if (path.startsWith('/api/payments')) return { pendingRefunds: [] };
+		if (path.startsWith('/api/reports/summary')) return { now: { revenue: 0 }, before: { revenue: 0 } };
+		return [];
+	});
+	render(OwnerToday, { today: '2026-11-27' });
+	expect(await screen.findByText('3 of 2, overbooked', { selector: 'strong' })).toBeInTheDocument();
+	expect(screen.getByText(/^100%/)).toBeInTheDocument();
+});

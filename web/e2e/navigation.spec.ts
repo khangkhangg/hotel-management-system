@@ -119,3 +119,34 @@ test('Money tabs follow the role: front desk has three, owner has six', async ({
 	await page.goto('/money');
 	await expect(bar.getByRole('tab')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
 });
+
+test('the bare Money address opens the first tab with its content', async ({ page }) => {
+	await signIn(page, 'owner');
+	await page.goto('/money');
+	await expect(page).toHaveURL('/money/payments');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('a count badge on the phone bottom bar does not make the bar taller', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const open = async (count: number) => {
+		await page.route(/\/api\/suggestions$/, (r) => r.fulfill({ json: Array.from({ length: count }, () => ({ risk: 'check' })) }));
+		await signIn(page, 'owner');
+		await page.goto('/today');
+		return (await page.getByRole('navigation', { name: 'Main, bottom bar' }).boundingBox())!.height;
+	};
+	const plain = await open(0);
+	await page.unrouteAll();
+	expect(await open(12)).toBe(plain);
+});
+
+for (const width of [390, 320]) {
+	test(`the Money tabs fit a ${width} px phone without a sideways strip`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page, 'owner');
+		await page.goto('/money/payments');
+		const bar = page.getByRole('navigation', { name: 'Money' });
+		await expect(bar.getByRole('tab')).toHaveCount(tabsFor('owner', '/money').length);
+		expect(await bar.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+	});
+}

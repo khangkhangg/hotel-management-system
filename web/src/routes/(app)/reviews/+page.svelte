@@ -111,7 +111,7 @@
 				{#if r.reportedReason}<p class="muted" role="status">{t('reviews.reported')}</p>{/if}
 					<p class="muted">{formatWhen(r.createdAt)}</p>
 					{#if r.comment}<p>{r.comment}</p>{/if}
-					<Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} />
+					<Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} maxlength={1000} />
 								{#if bad(r)}<p class="notice danger" role="alert">{t('reviews.blocked', { text: bad(r) })}</p>{/if}
 			{#if r.replyState === 'sent'}<p class="muted" role="status">{t('reviews.sent', { source: t(`reviews.source.${r.source}`) })}. {t('reviews.sentNote', { source: t(`reviews.source.${r.source}`) })}</p>{/if}
 			<div class="row">

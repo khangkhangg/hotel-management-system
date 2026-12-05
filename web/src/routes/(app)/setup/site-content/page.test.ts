@@ -93,3 +93,10 @@ test('a policy is edited in the panel and the acceptance setting is saved', asyn
 	await fireEvent.click(await screen.findByRole('switch', { name: 'Guests must tick that they read the hotel policies' }));
 	expect(put).toHaveBeenCalledWith('/api/site/policy-ack', { required: false });
 });
+
+test('the tagline field stops at the length the server accepts and counts', async () => {
+	get.mockResolvedValue(site);
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Edit English' }));
+	expect(await screen.findByLabelText('One-line tagline')).toHaveAttribute('maxlength', '120');
+});

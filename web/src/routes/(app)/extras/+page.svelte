@@ -410,7 +410,7 @@
 <SidePanel title={editing ? t('extras.editTitle', { name: editing.name }) : t('extras.addTitle')} bind:open={panel} dirty={name.trim() !== '' || price.trim() !== ''}>
 	{#if panel}<form id="extra-form" class="stack" onsubmit={saveExtra}>
 		{#if !editing}
-			<Field label={t('extras.name')} bind:value={name} />
+			<Field label={t('extras.name')} bind:value={name} maxlength={100} />
 			<Select label={t('extras.kind')} options={kinds.map((k) => ({ id: k, label: t(`extras.kind.${k}`) }))} bind:value={kind} />
 			<Select label={t('extras.unit')} options={units.map((u) => ({ id: u, label: t(`extras.unit.${u}`) }))} bind:value={unit} />
 		{/if}

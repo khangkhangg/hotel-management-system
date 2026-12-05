@@ -261,7 +261,7 @@
 	<SidePanel title={t('siteContent.panelTitle', { language: language(locale)?.name ?? locale })} bind:open={textOpen}>
 		<form id="text-form" class="stack" onsubmit={saveTexts}>
 			{#if isDraft}<p class="muted" role="note">{t('siteContent.draftNote')}</p>{/if}
-			<Field label={t('siteContent.tagline')} bind:value={draft.tagline} />
+			<Field label={t('siteContent.tagline')} bind:value={draft.tagline} maxlength={120} />
 			<label class="area">
 				<span>{t('siteContent.description')}</span>
 				<textarea rows="6" bind:value={draft.description} dir={language(locale)?.dir}></textarea>
