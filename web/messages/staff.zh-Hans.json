@@ -1629,6 +1629,8 @@
   "panel.enterAmount": "请输入金额以收款。",
   "booking.needName": "请输入客人姓名以创建预订。",
   "booking.needRoom": "请选择有空房的日期以创建预订。",
+  "booking.emailWrong": "请检查邮箱地址。需要包含 @ 和域名，例如 name@example.com。",
+  "booking.tooMany": "{name} 最多可住 {max} 位客人。",
   "rates.needPrice": "请输入价格以保存。",
   "yield.d.auto_close.one": "剩余房间少于 1 间时关闭销售",
   "yield.d.sell_limit.one": "售出 1 间房后停止销售",

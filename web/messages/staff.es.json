@@ -1629,6 +1629,8 @@
   "panel.enterAmount": "Escribe un importe para cobrar un pago.",
   "booking.needName": "Escribe el nombre del huésped para crear la reserva.",
   "booking.needRoom": "Elige fechas con una habitación libre para crear la reserva.",
+  "booking.emailWrong": "Revise el correo. Necesita una @ y un dominio, como nombre@example.com.",
+  "booking.tooMany": "{name} admite hasta {max} huéspedes.",
   "rates.needPrice": "Escribe un precio por noche para guardar.",
   "yield.d.auto_close.one": "Cerrar ventas cuando quede menos de 1 habitación",
   "yield.d.sell_limit.one": "Dejar de vender tras ocuparse 1 habitación",

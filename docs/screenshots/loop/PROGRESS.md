@@ -2,3 +2,4 @@
 - today: done (see today/critique.md). Second pass pending.
 - inbox/messages/services: done (neo + playwright)
 - calendar: done
+- bookings: done

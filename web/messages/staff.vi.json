@@ -1629,6 +1629,8 @@
   "panel.enterAmount": "Hãy nhập số tiền để thu tiền.",
   "booking.needName": "Hãy nhập tên khách để tạo đặt phòng.",
   "booking.needRoom": "Hãy chọn ngày còn phòng trống để tạo đặt phòng.",
+  "booking.emailWrong": "Kiểm tra địa chỉ email. Cần có @ và tên miền, ví dụ ten@example.com.",
+  "booking.tooMany": "{name} chứa tối đa {max} khách.",
   "rates.needPrice": "Hãy nhập giá mỗi đêm để lưu.",
   "yield.d.auto_close.one": "Đóng bán khi còn ít hơn 1 phòng",
   "yield.d.sell_limit.one": "Ngừng bán sau khi 1 phòng được đặt",

@@ -1678,6 +1678,8 @@
 	"panel.enterAmount": "Enter an amount to take a payment.",
 	"booking.needName": "Enter the guest name to create the booking.",
 	"booking.needRoom": "Choose dates with a room free to create the booking.",
+	"booking.emailWrong": "Check the email address. It needs an @ and a domain, like name@example.com.",
+	"booking.tooMany": "{name} sleeps up to {max} guests.",
 	"rates.needPrice": "Enter a price per night to save.",
 	"yield.d.auto_close.one": "Close sales when fewer than 1 room is left",
 	"yield.d.sell_limit.one": "Stop selling after 1 room is taken",
