@@ -3373,6 +3373,7 @@
 	"schedule.timeOffWhat": "time off",
 	"schedule.title": "Schedule",
 	"schedule.toFix": "To fix ({n})",
+	"schedule.showAllFixes": "Show all {n}",
 	"schedule.total": "Total",
 	"schedule.totalDay": "Total, {day}",
 	"schedule.usualShift": "{team}, usual shift {span}",

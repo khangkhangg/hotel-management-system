@@ -3310,6 +3310,7 @@
   "schedule.timeOffWhat": "folga",
   "schedule.title": "Escala",
   "schedule.toFix": "A corrigir ({n})",
+  "schedule.showAllFixes": "Ver as {n}",
   "schedule.total": "Total",
   "schedule.totalDay": "Total, {day}",
   "schedule.usualShift": "{team}, turno habitual {span}",

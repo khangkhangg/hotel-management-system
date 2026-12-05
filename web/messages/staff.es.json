@@ -3310,6 +3310,7 @@
   "schedule.timeOffWhat": "ausencias",
   "schedule.title": "Horario",
   "schedule.toFix": "Por corregir ({n})",
+  "schedule.showAllFixes": "Ver las {n}",
   "schedule.total": "Total",
   "schedule.totalDay": "Total, {day}",
   "schedule.usualShift": "{team}, turno habitual {span}",

@@ -3310,6 +3310,7 @@
   "schedule.timeOffWhat": "请假",
   "schedule.title": "排班",
   "schedule.toFix": "待处理（{n}）",
+  "schedule.showAllFixes": "显示全部 {n} 项",
   "schedule.total": "合计",
   "schedule.totalDay": "合计，{day}",
   "schedule.usualShift": "{team}，常规班次 {span}",

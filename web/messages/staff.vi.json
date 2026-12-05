@@ -3310,6 +3310,7 @@
   "schedule.timeOffWhat": "nghỉ phép",
   "schedule.title": "Lịch ca",
   "schedule.toFix": "Cần sửa ({n})",
+  "schedule.showAllFixes": "Xem cả {n}",
   "schedule.total": "Tổng cộng",
   "schedule.totalDay": "Tổng cộng, {day}",
   "schedule.usualShift": "{team}, ca thường lệ {span}",
