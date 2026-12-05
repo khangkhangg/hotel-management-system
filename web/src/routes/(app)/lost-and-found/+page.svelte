@@ -181,17 +181,17 @@
 	<form id="lost-form" onsubmit={add}>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<FormGrid>
-			<Field label={t('lost.description')} bind:value={description} maxlength={300} rows={3} error={descError} />
+			<div class="wide"><Field label={t('lost.description')} bind:value={description} maxlength={300} rows={3} error={descError} /></div>
 			<Field label={t('lost.location')} bind:value={location} maxlength={200} />
 			<Field label={t('lost.foundIn')} bind:value={foundIn} maxlength={200} />
-			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
-			<div class="file">
+			<div class="wide"><Field label={t('lost.foundOn')} type="date" bind:value={foundOn} /></div>
+			<div class="file wide">
 					<FileButton label={t('lost.photoAdd')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
 					<span id="lost-photo-help" class="hint">{photo ? photo.name : t('lost.photoHelp')}</span>
 				</div>
-			<Checkbox label={t('lost.valuable')} bind:checked={valuable} />
+			<div class="wide"><Checkbox label={t('lost.valuable')} bind:checked={valuable} />
 			<p class="hint">{t('lost.valuableHint')}</p>
-			{#if valuable && location.trim() === ''}<p class="hint">{t('lost.safeHint')}</p>{/if}
+			{#if valuable && location.trim() === ''}<p class="hint">{t('lost.safeHint')}</p>{/if}</div>
 		</FormGrid>
 	</form>
 	{#snippet actions()}

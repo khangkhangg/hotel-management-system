@@ -42,3 +42,12 @@ test('an alert row says who and what, in the sentence the server stored', async 
 	render(Page);
 	expect(await screen.findByText('Gina Grant arrives today and has no room number.')).toBeTruthy();
 });
+
+test('the Someone else panel reads well for an alert whose name is a sentence', async () => {
+	const alert = { ...task('x'), kind: 'alert', id: 'a1', subject: 'unassigned_arrival', text: 'Gina Grant arrives today and has no room number.', role: 'front_desk', waitingMinutes: 7 };
+	get.mockResolvedValue({ ...now, onShift: 2, groups: [{ role: 'front_desk', nobodyOnDuty: false, items: [alert] }], today: [{ id: 'b', name: 'Bao Tran', role: 'front_desk', status: 'on_shift' }] });
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /More for/ }));
+	await fireEvent.click(await screen.findByRole('menuitem', { name: 'Someone else' }));
+	expect(await screen.findByText('Gina Grant arrives today and has no room number. Waiting 7 min.')).toBeTruthy();
+});

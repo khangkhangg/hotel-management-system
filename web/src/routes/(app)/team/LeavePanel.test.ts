@@ -31,3 +31,11 @@ test('a declined request shows why it was declined', async () => {
 	render(LeavePanel, { id: 'l1', ondone: () => {} });
 	expect(await screen.findByText('Two people are off')).toBeTruthy();
 });
+
+test('a request on a day with no shift does not say approving removes a shift', async () => {
+	get.mockResolvedValue(effect('asked'));
+	render(LeavePanel, { id: 'l1', ondone: () => {} });
+	await screen.findByRole('button', { name: 'Approve' });
+	expect(screen.queryByText(/removes the shift/)).toBeNull();
+	expect(screen.getByText('Approving records the days off. No shift changes.')).toBeTruthy();
+});

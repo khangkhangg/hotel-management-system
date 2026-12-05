@@ -256,7 +256,7 @@
 <SidePanel title={t('issues.closeTitle', { room: closing?.roomNumber ?? '' })} bind:open={closeOpen}>
 	<form id="close-form" class="stack" onsubmit={close}>
 			{#if closeNotice}<p class="notice danger" role="alert">{closeNotice}</p>{/if}
-		<Field label={t('issues.resolution')} bind:value={resolution} maxlength={1000} />
+		<Field label={t('issues.resolution')} bind:value={resolution} maxlength={1000} rows={4} />
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (closeOpen = false)}>{t('common.cancel')}</Button>

@@ -243,7 +243,9 @@
 
 <SidePanel title={t('team.panel.title')} open={!!someone} onclose={() => (someone = null)}>
 	{#if someone}
-		<p>{someone.pastTarget ? t('team.panel.past', { item: itemName(someone), wait: waitText(someone.waitingMinutes) }) : t('team.panel.waiting', { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
+		{@const sentence = someone.kind === 'alert' && someone.text}
+		{@const key = `team.panel.${sentence ? 'alert' + (someone.pastTarget ? 'Past' : 'Waiting') : someone.pastTarget ? 'past' : 'waiting'}`}
+		<p>{t(key, { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
 		{#if onShift.length}
 			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.filter((m) => m.role !== 'kitchen').map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />
 		{:else}

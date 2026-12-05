@@ -496,7 +496,7 @@
 					{@const f = week.fixes.find((x) => x.day === d && x.kind !== 'extra')}
 					<button type="button" aria-pressed={day === d} onclick={() => (day = d)}>
 						<span>{dayShort(d)}</span><strong>{weekDay(d).split(' ')[1]}</strong>
-						{#if f}<span class="flag"><span class="dot {tone(f)}"></span>{t('schedule.keyShort')}</span>{/if}
+						{#if f}<span class="flag"><span class="dot {tone(f)}"></span><span class="flagtext">{t('schedule.keyShort')}</span></span>{/if}
 					</button>
 				{/each}
 			</div>
@@ -1074,6 +1074,17 @@
 	.strip button[aria-pressed='true'] {
 		background: var(--color-surface);
 		color: var(--color-text);
+	}
+	/* seven days will not fit a word each at 320, so the word stays for screen readers and the dot is still there */
+	@media (width < 360px) {
+		.flagtext {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 	.flag {
 		display: inline-flex;

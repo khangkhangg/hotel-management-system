@@ -108,10 +108,7 @@
 				{/if}
 			</dl>
 		</PanelSection>
-		{#if fx.leave.state === 'asked'}
-		<Field label={t('schedule.declineReason', { name: firstName(fx.leave.name) })} bind:value={reason} error={reasonError} maxlength={300} />
-	{/if}
-	{#if fx.leave.state === 'declined' && fx.leave.declineReason}
+		{#if fx.leave.state === 'declined' && fx.leave.declineReason}
 		<PanelSection title={t('schedule.declinedWhy')}><p>{fx.leave.declineReason}</p></PanelSection>
 	{/if}
 	{#if fx.leave.state === 'asked' && fx.covers.length}
@@ -122,10 +119,13 @@
 				{/if}
 			</PanelSection>
 		{/if}
+	{#if fx.leave.state === 'asked'}
+		<Field label={t('schedule.declineReason', { name: firstName(fx.leave.name) })} bind:value={reason} error={reasonError} maxlength={300} />
+	{/if}
 	{/if}
 	{#snippet actions()}
 		{#if fx?.leave.state === 'asked'}
-			<p class="quiet hint">{best ? t('schedule.approveHint', { name: best.name }) : t('schedule.approveNoCover')}</p>
+			<p class="quiet hint">{best ? t('schedule.approveHint', { name: best.name }) : t(fx.days.length ? 'schedule.approveNoCover' : 'schedule.approveNoShift')}</p>
 			<Button variant="secondary" disabled={busy} onclick={() => decide('decline')}>{t('schedule.decline')}</Button>
 			<Button disabled={busy} onclick={() => decide('approve')}>{best ? t('schedule.approveWith', { name: best.name }) : t('schedule.approve')}</Button>
 		{/if}
