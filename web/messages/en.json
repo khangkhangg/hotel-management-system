@@ -1939,6 +1939,8 @@
 	"statements.billed": "Billed in {month}",
 	"statements.billOne": "1 bill",
 	"statements.bills": "{n} bills",
+	"statements.lateBillOne": "1 late bill",
+	"statements.lateBills": "{n} late bills",
 	"statements.ofBilled": "{n}% of billed",
 	"statements.deposits": "Deposits held",
 	"statements.depositsNote": "Held, not money taken",

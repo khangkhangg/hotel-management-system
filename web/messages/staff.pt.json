@@ -1890,6 +1890,8 @@
   "statements.billed": "Faturado em {month}",
   "statements.billOne": "1 fatura",
   "statements.bills": "{n} faturas",
+  "statements.lateBillOne": "1 fatura em atraso",
+  "statements.lateBills": "{n} faturas em atraso",
   "statements.ofBilled": "{n}% do faturado",
   "statements.deposits": "Cauções retidas",
   "statements.depositsNote": "Retidas, dinheiro não recebido",

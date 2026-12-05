@@ -1890,6 +1890,8 @@
   "statements.billed": "Đã lập hóa đơn tháng {month}",
   "statements.billOne": "1 hóa đơn",
   "statements.bills": "{n} hóa đơn",
+  "statements.lateBillOne": "1 hóa đơn trễ",
+  "statements.lateBills": "{n} hóa đơn trễ",
   "statements.ofBilled": "{n}% số tiền đã lập hóa đơn",
   "statements.deposits": "Tiền cọc đang giữ",
   "statements.depositsNote": "Đang giữ, chưa thu tiền",

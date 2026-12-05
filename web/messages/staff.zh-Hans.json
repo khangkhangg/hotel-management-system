@@ -1890,6 +1890,8 @@
   "statements.billed": "{month} 已开账单",
   "statements.billOne": "1 张账单",
   "statements.bills": "{n} 张账单",
+  "statements.lateBillOne": "1 张逾期账单",
+  "statements.lateBills": "{n} 张逾期账单",
   "statements.ofBilled": "已开账单的 {n}%",
   "statements.deposits": "持有的押金",
   "statements.depositsNote": "已持有，未收款。",
