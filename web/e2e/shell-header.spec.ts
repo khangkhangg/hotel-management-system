@@ -39,10 +39,9 @@ test('the bottom bar shows a count as a badge on the icon and keeps labels on on
 
 test('a page header on a phone puts its actions under the title and fills each row', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await loginAs(page, 'mai@riverside.invalid');
-	await page.goto('/team/schedule');
+	await page.goto('/dev/components');
 	const head = page.locator('.page-header');
-	await expect(head.getByRole('button', { name: 'Publish week' })).toBeVisible();
+	await expect(head.locator('.actions > *').first()).toBeVisible();
 	const rows = await head.evaluate((h) => {
 		const box = h.getBoundingClientRect();
 		const byTop = new Map<number, number>();

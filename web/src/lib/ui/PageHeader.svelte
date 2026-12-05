@@ -41,4 +41,16 @@
 		flex-wrap: wrap;
 		gap: var(--gap-related);
 	}
+	/* On a phone the actions take their own full row under the text, and each row of buttons fills the width. */
+	@media (width < 640px) {
+		.page-header {
+			gap: var(--gap-related);
+		}
+		.actions {
+			flex-basis: 100%;
+		}
+		.actions > :global(.button:not(.icon-only)) {
+			flex: 1 1 auto;
+		}
+	}
 </style>
