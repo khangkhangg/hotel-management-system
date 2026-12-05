@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { session } from '#lib/session.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -17,14 +17,14 @@
 	let loaded = $state(false);
 
 	// 0 is a real float (no cash in the tin), which parseMoney refuses as "not a positive amount".
-	const minor = $derived(amount.trim() === '0' ? 0 : parseMoney(amount, currency));
+	const minor = $derived(/^0([.,]0+)?$/.test(amount.trim()) ? 0 : parseLive(amount, currency));
 
 	async function load() {
 		try {
 			message = '';
 			const r = await api.get<{ amount: number; currency: string }>('/api/cash-float');
 			currency = r.currency;
-			amount = plainAmount(r.amount, r.currency);
+			amount = groupedAmount(r.amount, r.currency);
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -62,7 +62,7 @@
 	<Section title={t('cashFloat.section')}>
 		<form class="stack" onsubmit={save}>
 			<div class="short">
-				<Field label={t('cashFloat.label', { currency })} inputmode="decimal" bind:value={amount} error={minor === null ? t('cashFloat.bad') : undefined} />
+				<Field label={t('cashFloat.label', { currency })} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={amount} error={minor === null ? t('cashFloat.bad') : undefined} />
 			</div>
 			<p class="muted">{t('cashFloat.help')}</p>
 			<div class="row"><Button type="submit" disabled={busy || minor === null}>{t('common.save')}</Button></div>

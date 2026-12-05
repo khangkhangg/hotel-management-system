@@ -31,3 +31,17 @@ test('no float at all can be saved as zero, and a word cannot', async () => {
 	expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 	expect(screen.getByText('Enter an amount of 0 or more.')).toBeInTheDocument();
 });
+
+test('the float is grouped while typed, shows the currency sign, and saves the number', async () => {
+	get.mockResolvedValue({ amount: 450000, currency: 'VND' });
+	put.mockClear();
+	render(Page);
+	const box = (await screen.findByLabelText('Starting cash (VND)')) as HTMLInputElement;
+	expect(box.value).toBe('450,000');
+	expect(box).toHaveAttribute('inputmode', 'decimal');
+	expect(box.closest('.control')).toHaveTextContent('₫');
+	await fireEvent.input(box, { target: { value: '1234567' } });
+	expect(box.value).toBe('1,234,567');
+	await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+	expect(put).toHaveBeenCalledWith('/api/cash-float', { amount: 1234567 });
+});

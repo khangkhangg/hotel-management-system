@@ -5198,5 +5198,9 @@
 	"rooms.numberLabel": "Room number",
 	"rooms.numberNeeded": "Enter a room number.",
 	"rooms.typeNeeded": "Name the room type.",
-	"rooms.foundNeeded": "Say what you found."
+	"rooms.foundNeeded": "Say what you found.",
+	"unit.days": "days",
+	"unit.hours": "hours",
+	"unit.nights": "nights",
+	"unit.percent": "%"
 }

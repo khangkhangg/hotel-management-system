@@ -121,7 +121,7 @@
 <form class="stack" onsubmit={save}>
 			<Select label={t('rules.country')} {options} bind:value={country} />
 			<div class="short"><Field label={t('rules.region')} bind:value={region} /></div>
-			<div class="short"><Field label={t('rules.vat')} inputmode="numeric" bind:value={vat} error={vatNumber === null ? t('rules.vatBad') : undefined} /></div>
+			<div class="short"><Field label={t('rules.vat')} inputmode="numeric" unit={t('unit.percent')} bind:value={vat} error={vatNumber === null ? t('rules.vatBad') : undefined} /></div>
 			<div><Button type="submit" disabled={busy || country === '' || vatNumber === null}>{t('rules.save')}</Button></div>
 		</form>
 {/if}

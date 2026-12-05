@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { session } from '#lib/session.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -18,7 +18,7 @@
 	let loaded = $state(false);
 
 	// parseMoney refuses 0 because prices must be positive, but 0 is a valid late fee (no fee).
-	const feeMinor = $derived(parseMoney(fee, currency) ?? (fee.trim() !== '' && Number(fee.replace(',', '.')) === 0 ? 0 : null));
+	const feeMinor = $derived(parseLive(fee, currency) ?? (fee.trim() !== '' && Number(fee.replace(/,/g, '')) === 0 ? 0 : null));
 
 	async function load() {
 		try {
@@ -26,7 +26,7 @@
 			const r = await api.get<{ cutoff: string; fee: number; currency: string }>('/api/checkout-rules');
 			cutoff = r.cutoff;
 			currency = r.currency;
-			fee = plainAmount(r.fee, r.currency);
+			fee = groupedAmount(r.fee, r.currency);
 			loaded = true;
 		} catch (e) {
 			message = errorText(e);
@@ -66,7 +66,7 @@
 			<div class="short">
 				<Field
 					label={t('checkoutRules.fee', { currency })}
-					inputmode="decimal"
+					inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)}
 					bind:value={fee}
 					error={feeMinor === null || feeMinor < 0 ? t('checkoutRules.feeBad') : undefined}
 				/>

@@ -161,9 +161,9 @@
 	<form id="chain-form" onsubmit={create}>
 		<FormGrid>
 			<Field label={t('chain.name')} bind:value={name} />
-			<Field label={t('chain.days')} inputmode="numeric" bind:value={days} />
+			<Field label={t('chain.days')} inputmode="numeric" unit={t('unit.days')} bind:value={days} />
 			<Select label={t('chain.latePenalty')} options={penalties.map((p) => ({ id: p, label: t(`chain.penalty.${p}`, { percent: ' ' }) }))} bind:value={penalty} />
-			{#if penalty === 'percent'}<Field label={t('chain.percent')} inputmode="numeric" bind:value={percent} />{/if}
+			{#if penalty === 'percent'}<Field label={t('chain.percent')} inputmode="numeric" unit={t('unit.percent')} bind:value={percent} />{/if}
 			<Field label={t('chain.meal')} bind:value={meal} />
 		</FormGrid>
 	</form>

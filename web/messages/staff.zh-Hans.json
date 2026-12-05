@@ -5198,5 +5198,9 @@
   "rooms.numberLabel": "房间号",
   "rooms.numberNeeded": "请输入房间号。",
   "rooms.typeNeeded": "请给房型起个名字。",
-  "rooms.foundNeeded": "请说明找到了什么。"
+  "rooms.foundNeeded": "请说明找到了什么。",
+	"unit.days": "天",
+	"unit.hours": "小时",
+	"unit.nights": "晚",
+	"unit.percent": "%"
 }

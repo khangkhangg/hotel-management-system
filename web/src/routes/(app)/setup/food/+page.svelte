@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -43,7 +43,7 @@
 			const [b, s] = await Promise.all([api.get<Budget>('/api/meals/budget'), api.get<{ values: Kitchen }>('/api/meals/settings')]);
 			budget = b;
 			kitchen = s.values;
-			draft = { period: b.period, amount: b.amount === null ? '' : plainAmount(b.amount, currency), hours: String(b.answerHours), ownerStandIn: b.ownerStandIn,
+			draft = { period: b.period, amount: b.amount === null ? '' : groupedAmount(b.amount, currency), hours: String(b.answerHours), ownerStandIn: b.ownerStandIn,
 				managerStandIn: b.managerStandIn, names: s.values.kitchenNames.join(', '), seesCost: s.values.kitchenSeesCost };
 		} catch (e) {
 			message = errorText(e);
@@ -67,7 +67,7 @@
 	}
 
 	// undefined is a value that cannot be used, and an empty field is null
-	const amountOf = (text: string) => (text.trim() === '' ? null : (parseMoney(text, currency) ?? undefined));
+	const amountOf = (text: string) => (text.trim() === '' ? null : (parseLive(text, currency) ?? undefined));
 	const countOf = (text: string) => (text.trim() === '' ? null : /^\d+$/.test(text.trim()) ? Number(text) : undefined);
 
 	const hours = $derived(countOf(draft.hours));
@@ -100,7 +100,7 @@
 	let form = $state({ approver: '', weekLimit: '', monthLimit: '', weekPortions: '', monthPortions: '', percent: '' });
 	let before = $state('');
 	function open(r: Rule) {
-		const amount = (n: number | null) => (n === null ? '' : plainAmount(n, currency));
+		const amount = (n: number | null) => (n === null ? '' : groupedAmount(n, currency));
 		editing = r;
 		form = { approver: r.approver, weekLimit: amount(r.weekLimit), monthLimit: amount(r.monthLimit), weekPortions: String(r.weekPortions ?? ''),
 			monthPortions: String(r.monthPortions ?? ''), percent: String(r.percent ?? '') };
@@ -145,7 +145,7 @@
 		{/if}
 		{#if isOwner}
 			<FormGrid>
-				<Field label={t('food.amount', { currency })} inputmode="decimal" bind:value={draft.amount} error={amountOf(draft.amount) === undefined ? t('food.bad') : undefined} />
+				<Field label={t('food.amount', { currency })} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={draft.amount} error={amountOf(draft.amount) === undefined ? t('food.bad') : undefined} />
 				<div class="lines" role="group" aria-label={t('food.period')}>
 					<span>{t('food.period')}</span>
 					<Segmented options={options(['week', 'month'], 'food.periods')} bind:value={draft.period} />
@@ -180,7 +180,7 @@
 		<Section title={t('food.waiting')}>
 			{#if isOwner}
 				<FormGrid>
-					<Field label={t('food.hours')} inputmode="numeric" bind:value={draft.hours} error={!hours || hours > 720 ? t('food.bad') : undefined} />
+					<Field label={t('food.hours')} inputmode="numeric" unit={t('unit.hours')} bind:value={draft.hours} error={!hours || hours > 720 ? t('food.bad') : undefined} />
 					<Select label={t('food.ownerStandIn')} options={people} bind:value={draft.ownerStandIn} />
 					<Select label={t('food.managerStandIn')} options={people} bind:value={draft.managerStandIn} />
 				</FormGrid>
@@ -221,12 +221,12 @@
 				<Field label={t('food.monthPortions')} inputmode="numeric" bind:value={form.monthPortions} />
 			{/if}
 			{#if hasMoney(editing.kind)}
-				<Field label={t('food.weekAmount', { currency })} inputmode="decimal" bind:value={form.weekLimit} />
-				<Field label={t('food.monthAmount', { currency })} inputmode="decimal" bind:value={form.monthLimit} />
+				<Field label={t('food.weekAmount', { currency })} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={form.weekLimit} />
+				<Field label={t('food.monthAmount', { currency })} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={form.monthLimit} />
 				<p class="muted">{t('food.emptyOff')}</p>
 			{/if}
 			{#if hasPercent(editing.kind)}
-				<Field label={t(`food.percentLabel.${editing.kind}`)} inputmode="numeric" bind:value={form.percent} />
+				<Field label={t(`food.percentLabel.${editing.kind}`)} inputmode="numeric" unit={t('unit.percent')} bind:value={form.percent} />
 			{/if}
 			{#if !ruleValid}<p class="notice danger" role="alert">{t('food.bad')}</p>{/if}
 		</form>

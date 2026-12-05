@@ -5198,5 +5198,9 @@
   "rooms.numberLabel": "Número de habitación",
   "rooms.numberNeeded": "Escriba el número de habitación.",
   "rooms.typeNeeded": "Ponga nombre al tipo de habitación.",
-  "rooms.foundNeeded": "Diga qué encontró."
+  "rooms.foundNeeded": "Diga qué encontró.",
+	"unit.days": "días",
+	"unit.hours": "horas",
+	"unit.nights": "noches",
+	"unit.percent": "%"
 }

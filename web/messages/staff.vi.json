@@ -5198,5 +5198,9 @@
   "rooms.numberLabel": "Số phòng",
   "rooms.numberNeeded": "Nhập số phòng.",
   "rooms.typeNeeded": "Đặt tên cho loại phòng.",
-  "rooms.foundNeeded": "Cho biết bạn tìm thấy gì."
+  "rooms.foundNeeded": "Cho biết bạn tìm thấy gì.",
+	"unit.days": "ngày",
+	"unit.hours": "giờ",
+	"unit.nights": "đêm",
+	"unit.percent": "%"
 }
