@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dateFormat } from '#lib/format.ts';
 	import { goto } from '$app/navigation';
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
@@ -13,6 +13,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import OverPaid from '#lib/ui/OverPaid.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
@@ -70,6 +71,11 @@
 	let amount = $state('');
 	let note = $state('');
 	let error = $state('');
+	let over = $state<number | null>(null); // the amount a payment went above the bill
+	$effect(() => {
+		amount;
+		over = null;
+	});
 	let waiving = $state(false);
 	let reason = $state('');
 	const methods = ['cash', 'card_terminal', 'bank_transfer', 'other'].map((id) => ({ id, label: t(`statements.method.${id}`) }));
@@ -98,6 +104,7 @@
 
 	let sending = false; // a second press while the first is saving would post the money twice
 	async function send(path: string, body: unknown, done: string) {
+		over = null;
 		if (sending) return;
 		sending = true;
 		try {
@@ -106,15 +113,16 @@
 			toasts.show(done);
 			await load();
 		} catch (e) {
-			error = errorText(e);
+			if (e instanceof ApiError && e.code === 'over_balance') over = Number(e.detail.amount) - Number(e.detail.balance);
+			else error = errorText(e);
 		} finally {
 			sending = false;
 		}
 	}
-	function take() {
+	function take(accept = false) {
 		const cents = parseMoney(amount, data.currency);
 		if (!chosen || cents == null) return void (error = t('panel.badAmount'));
-		send(`/api/folios/${chosen.folioId}/payments`, { method, amount: cents, note }, t('panel.paymentTaken'));
+		send(`/api/folios/${chosen.folioId}/payments`, { method, amount: cents, note, ...(accept ? { acceptCredit: true } : {}) }, t('panel.paymentTaken'));
 	}
 	const issue = (b: Bill, withoutReading: boolean) => send(`/api/billing-periods/${b.id}/statement`, withoutReading ? { withoutReading } : {}, t(b.status === 'draft' ? 'statements.issued' : 'statements.updated'));
 </script>
@@ -135,7 +143,7 @@
 		<SearchBox label={t('statements.search')} bind:value={search} />
 	</div>
 	<Section title={t('statements.list')}>
-		<DataTable flush label={t('statements.list')} {rows} {columns} rowKey={(b) => b.id} onopen={(b) => goto(`/calendar?reservation=${b.reservationId}`)}>
+		<DataTable flush labelled label={t('statements.list')} {rows} {columns} rowKey={(b) => b.id} onopen={(b) => goto(`/calendar?reservation=${b.reservationId}`)}>
 			{#snippet cell(b, column)}
 				{#if column.id === 'status'}
 					<StatusBadge tone={tones[b.status]}>{status(b)}</StatusBadge>
@@ -172,6 +180,7 @@
 			<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
 			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" />
 			<Field label={t('panel.note')} bind:value={note} />
+			{#if over != null}<OverPaid extra={money(over)} onaccept={() => take(true)} />{/if}
 			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 		</form>
 	{/if}

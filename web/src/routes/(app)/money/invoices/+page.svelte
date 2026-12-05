@@ -131,8 +131,7 @@
 	{#snippet primary()}{#if canConfigure}<Button variant="secondary" onclick={openSeller}>{t('invoices.seller')}</Button>{/if}{/snippet}
 </PageHeader>
 
-<SearchBox label={t('invoices.search')} bind:value={q} onsearch={(v) => (term = v.trim())} />
-<Segmented
+<div class="filters"><Segmented
 	options={[
 		{ id: '', label: t('invoices.status.all') },
 		{ id: 'issued', label: t('invoices.status.issued') },
@@ -142,7 +141,9 @@
 	]}
 	bind:value={status}
 />
-<FilterChips {chips} onremove={(id) => (id === 'q' ? ((q = ''), (term = '')) : (status = ''))} onclear={() => ((q = ''), (term = ''), (status = ''))} />
+	<SearchBox label={t('invoices.search')} bind:value={q} onsearch={(v) => (term = v.trim())} /></div>
+
+	<FilterChips {chips} onremove={(id) => (id === 'q' ? ((q = ''), (term = '')) : (status = ''))} onclear={() => ((q = ''), (term = ''), (status = ''))} />
 
 <LoadState {loaded} {message} what={t('invoices.title')} onretry={load} />
 
@@ -207,6 +208,11 @@
 <style>
 	p {
 		margin: 0;
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
 	}
 	.muted {
 		color: var(--color-text-muted);

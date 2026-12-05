@@ -162,7 +162,7 @@
 	</div>
 
 	<Section title={t('endOfDay.byPerson')}>
-		<DataTable flush label={t('endOfDay.byPerson')} rows={data.byPerson} columns={personColumns} rowKey={(p) => p.name}>
+		<DataTable flush labelled label={t('endOfDay.byPerson')} rows={data.byPerson} columns={personColumns} rowKey={(p) => p.name}>
 			{#snippet cell(p, column)}{column.value(p)}{/snippet}
 			{#snippet empty()}<p class="muted">{t('endOfDay.none')}</p>{/snippet}
 		</DataTable>
@@ -291,7 +291,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-group);
-		max-inline-size: var(--field-min);
+		max-inline-size: 24rem;
 	}
 	.actions {
 		display: flex;
@@ -355,8 +355,10 @@
 	}
 
 	.muted a {
-		display: inline-block;
-		padding-block: var(--space-3);
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
+		color: var(--color-action-ink);
 	}
 	.short {
 		color: var(--color-status-danger-fg);

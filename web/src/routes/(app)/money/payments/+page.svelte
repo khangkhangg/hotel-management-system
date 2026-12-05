@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { dateFormat } from '#lib/format.ts';
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
@@ -17,6 +17,7 @@
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import OverPaid from '#lib/ui/OverPaid.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -62,20 +63,26 @@
 		if (takeFor) takeAmount = plainAmount(takeFor.balance ?? 0, takeFor.currency);
 	});
 
+	let over = $state<number | null>(null); // the amount a payment went above the bill
+	$effect(() => {
+		takeAmount;
+		over = null;
+	});
 	let paying = false; // a second press while the first is saving would record the money twice
-	async function takePayment() {
+	async function takePayment(acceptCredit = false) {
 		const cents = takeFor && parseMoney(takeAmount, takeFor.currency);
 		if (!takeFor || cents == null) return void (takeError = t('panel.badAmount'));
 		if (paying) return;
 		paying = true;
 		try {
 			const folio = await api.get<{ folioId: string }>(`/api/reservations/${takeFor.reservationId}/folio`);
-			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote }, crypto.randomUUID());
+			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote, ...(acceptCredit ? { acceptCredit: true } : {}) }, crypto.randomUUID());
 			taking = false;
 			toasts.show(t('panel.paymentTaken'));
 			await load();
 		} catch (e) {
-			takeError = errorText(e);
+			if (e instanceof ApiError && e.code === 'over_balance') over = Number(e.detail.amount) - Number(e.detail.balance);
+			else takeError = errorText(e);
 		} finally {
 			paying = false;
 		}
@@ -199,6 +206,7 @@
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
 		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" />
 		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
+		{#if over != null}<OverPaid extra={formatMoney(over, takeFor?.currency ?? currency)} onaccept={() => takePayment(true)} />{/if}
 		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
@@ -253,14 +261,12 @@
 
 {#if loaded}<div class="tiles">
 		{#if owed && isToday}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
-	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} />
-	{#each Object.entries(data.totals) as [method, amount] (method)}
+	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} /></div>
+<div class="tiles">{#each Object.entries(data.totals) as [method, amount] (method)}
 		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={isToday ? t('payments.today') : range} />
 	{/each}
-</div>{/if}
-
-{#if isToday && owed && owed.guests}<p class="muted"><a href="/today">{t('payments.seeWhoOwes')}</a></p>{/if}
-{#if isToday && monthly && owed}<p class="muted"><a href="/money/statements">{t('payments.monthly', { amount: formatMoney(monthly, owed.currency) })}</a></p>{/if}
+</div>
+<div class="links">{#if isToday && owed && owed.guests}<a href="/today">{t('payments.seeWhoOwes')}</a>{/if}{#if isToday && monthly && owed}<a href="/money/statements">{t('payments.monthly', { amount: formatMoney(monthly, owed.currency) })}</a>{/if}</div>{/if}
 
 {#if loaded}
 	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}
@@ -303,10 +309,19 @@
 		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
 		gap: var(--gap-related);
 	}
-	.muted a {
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related) var(--gap-group);
+	}
+	.links:empty {
+		display: none;
+	}
+	.links a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
-		display: inline-block;
-		padding-block: var(--space-3);
 	}
 	.take {
 		display: flex;

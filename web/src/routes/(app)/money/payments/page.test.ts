@@ -81,3 +81,22 @@ test('a partly refunded payment says how much was given back, and a stay is pick
 	await fireEvent.click(screen.getByRole('button', { name: 'Take payment' }));
 	expect(await screen.findByRole('combobox', { name: 'Stay' })).toBeInTheDocument();
 });
+
+test('a payment above the bill says by how much and offers the credit, not a raw placeholder', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'front_desk', viewAs: '' }] } as never;
+	session.activeProperty = 'p';
+	session.properties = [{ id: 'p', name: 'P', currency: 'USD', today: '2026-11-25', timeZone: 'UTC', longStay: false }] as never;
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/calendar')
+			? { stays: [{ id: 's1', reservationId: 's1', code: 'AB12', guestName: 'Ines', balance: 1000, currency: 'USD' }] }
+			: path === '/api/expected-transfers' ? [] : path.startsWith('/api/reservations') ? { folioId: 'f1' } : { payments: [], pendingRefunds: [], totals: {} }
+	);
+	const { ApiError } = await import('#lib/api.ts');
+	post.mockRejectedValueOnce(new ApiError(409, 'over_balance', 'x', undefined, { balance: 1000, amount: 5000 }));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take payment' }));
+	await fireEvent.click(document.querySelector('button[form="take-form"]') as HTMLElement);
+	expect(await screen.findByText('This payment is $40.00 more than the bill. Record the extra as credit?')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Credit to return' }));
+	await waitFor(() => expect(post).toHaveBeenLastCalledWith(expect.stringContaining('/payments'), expect.objectContaining({ acceptCredit: true }), expect.anything()));
+});
