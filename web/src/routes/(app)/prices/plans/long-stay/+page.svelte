@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
+	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { addDays } from '#lib/booking/dates.ts';
 	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
@@ -159,6 +160,7 @@
 			await api.put(`/api/long-stay-plans/${id}`, { roomTypeId: form.roomType, name: form.name.trim(), model: form.model, ...terms, includes: form.model === 'all_in' ? form.includes : '' });
 			saved = JSON.stringify(form);
 			await goto('/prices/plans');
+			toasts.show(t('longStay.saved'));
 		} catch (e) {
 			problem = errorText(e);
 		} finally {

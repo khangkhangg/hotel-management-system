@@ -14,6 +14,10 @@
 		align-items: end;
 		gap: var(--gap-related);
 	}
+	/* an error line under one field must not push its neighbour's input out of line */
+	.grid:has(:global([aria-invalid='true'])) {
+		align-items: start;
+	}
 	.grid > :global(.wide) {
 		grid-column: 1 / -1;
 	}

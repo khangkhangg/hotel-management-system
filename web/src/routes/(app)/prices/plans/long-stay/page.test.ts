@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { expect, test, vi, beforeEach } from 'vitest';
 import Page from './+page.svelte';
 import { session } from '#lib/session.svelte.ts';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 
 const { get, put, goto } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), goto: vi.fn() }));
 vi.mock('#lib/api.ts', () => ({ api: { get, put }, errorText: (e: unknown) => (e as Error).message }));
@@ -62,6 +63,7 @@ test('Save sends the terms in the smallest unit and keeps what was typed when re
 	expect(screen.getByRole('textbox', { name: 'Monthly rent (USD)' })).toHaveValue('1400');
 	await fireEvent.click(save);
 	await waitFor(() => expect(goto).toHaveBeenCalledWith('/prices/plans'));
+	expect(toasts.items.map((x) => x.message)).toContain('Saved.');
 	expect(put).toHaveBeenLastCalledWith('/api/long-stay-plans/new', {
 		roomTypeId: 't', name: 'Monthly', model: 'all_in', monthlyRent: 140000, deposit: 50000, depositMonths: 0,
 		cleaningFee: 6000, cleanEveryDays: 7, cleanVisitPrice: 0, dueDays: 0, includes: '', monthlyExtras: []

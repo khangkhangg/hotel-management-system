@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { daysOf, maskOf, signed } from '#lib/pricing/promoYield.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -189,7 +190,7 @@
 
 	const daysText = (m: number) => (m === 0 ? '' : days7.filter((_, i) => m & (1 << i)).map((d) => t(`promo.b.day.${d}`)).join(', '));
 	const describe = (r: Rule) => t(r.value === 1 && r.kind !== 'min_stay' ? `yield.d.${r.kind}.one` : `yield.d.${r.kind}`, { value: r.value, percent: r.percent });
-	const where = (r: Rule) => [r.roomTypeId ? (roomTypes.find((x) => x.id === r.roomTypeId)?.name ?? '') : t('yield.allRooms'), daysText(r.weekdays), r.from || r.to ? t('yield.window', { from: r.from || '...', to: r.to || '...' }) : ''].filter(Boolean).join(', ');
+	const where = (r: Rule) => [r.roomTypeId ? (roomTypes.find((x) => x.id === r.roomTypeId)?.name ?? '') : t('yield.allRooms'), daysText(r.weekdays), r.from || r.to ? t('yield.window', { from: r.from ? formatDay(r.from) : '...', to: r.to ? formatDay(r.to) : '...' }) : ''].filter(Boolean).join(', ');
 	const resultText = (r: Rule & { result: Result }) => (r.kind === 'min_stay' ? t('yield.b.coversStays', { n: r.result.nights }) : t('yield.b.closedNights', { n: r.result.nights }));
 	const movedText = (x: Result) => t('yield.b.moved', { moved: x.moved, direct: x.soldDirect, empty: x.empty });
 

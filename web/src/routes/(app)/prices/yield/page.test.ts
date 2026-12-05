@@ -14,3 +14,10 @@ test('a new rule with no booking-site history says there is nothing to compare, 
 	await waitFor(() => expect(screen.getByText('No booking-site sales in the last 90 days, so there is nothing to compare yet.')).toBeInTheDocument());
 	expect(screen.queryByText(/^Net/)).toBeNull();
 });
+
+test('a rule with dates shows them as Dec 20, not as 2026-12-20', async () => {
+	const rule = { id: 'r', kind: 'auto_close', roomTypeId: null, from: '2026-12-20', to: '2026-12-28', value: 2, percent: 0, active: true, weekdays: 127 };
+	get.mockImplementation(async (path: string) => (path.includes('board') ? { rules: [{ ...rule, result: { nights: 0, moved: 0, soldDirect: 0, empty: 0, net: 0 } }], suggestions: [] } : path.includes('room-types') ? [{ id: 't', name: 'Deluxe' }] : []));
+	render(Page);
+	expect(await screen.findByText(/From Dec 20 to Dec 28/)).toBeInTheDocument();
+});

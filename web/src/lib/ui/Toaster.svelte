@@ -72,6 +72,7 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 		max-inline-size: min(var(--form-width), calc(100vw - var(--space-4) * 2));
+		overflow-wrap: anywhere;
 		pointer-events: none;
 	}
 	@media (min-width: 640px) {

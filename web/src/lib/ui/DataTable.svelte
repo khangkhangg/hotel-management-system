@@ -96,6 +96,7 @@
 		text-align: start;
 	}
 	td {
+		overflow-wrap: anywhere; /* one long unbroken name must not push the row's buttons out */
 		block-size: var(--row-height);
 		padding: var(--space-2) var(--space-3);
 		border-block-end: var(--border-width) solid var(--color-divider);
