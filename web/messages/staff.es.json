@@ -3594,6 +3594,7 @@
   "plan.applied": "Plan aplicado. {names} tienen sus habitaciones.",
   "plan.appliedToast": "Plan aplicado. {names} tienen sus habitaciones.",
   "plan.apply": "Aplicar plan",
+  "plan.openSchedule": "Abrir el horario",
   "plan.nobody": "Nadie está de turno en limpieza, así que aún no hay plan.",
   "plan.noRisk": "Todas las llegadas están listas a tiempo.",
   "plan.noneToPlan": "Ninguna habitación con llegada hoy necesita plan.",

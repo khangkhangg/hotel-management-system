@@ -86,3 +86,14 @@ test('a segmented control does not stretch across a wide screen', async ({ page 
 	const box = await page.locator('.segmented').first().boundingBox();
 	expect(box!.width).toBeLessThanOrEqual(3 * 14 * 16 + 1);
 });
+
+test('a housekeeper marked off sick no longer offers the sick button', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/rooms');
+	await page.getByRole('button', { name: 'By person' }).click();
+	await page.getByRole('button', { name: 'Mark Bao Tran off sick' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Mark off sick' }).click();
+	await expect(page.getByText('Bao Tran is marked off sick.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mark Bao Tran off sick' })).toHaveCount(0);
+	await api(page, 'DELETE', `/api/team/sick/${(await api<{ off: { id: string; name: string }[] }>(page, 'GET', '/api/team/plan')).body.off.find((o) => o.name === 'Bao Tran')!.id}`);
+});

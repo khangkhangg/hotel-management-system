@@ -47,3 +47,16 @@ Neo at 390: empty name, bad email and past departure each get their own message 
 
 ## Pass 2
 Found: the booking code link in the panel was 20 px tall. FIXED (44 px, tested). Nothing else new in the form, the panel, the remove dialog or the list.
+
+## Round 2 (w8-s2), Neo 390/320, front desk, vi
+| Element | Finding | Verdict |
+| --- | --- | --- |
+| Header New group + empty state New group | two buttons for one job | FIX: header button only when groups exist |
+| New group panel | errors stayed after the field was fixed | FIX |
+| Status badge in panel | stretched the panel width | FIX |
+| Linked booking row | code, guest, amount and Remove on different baselines | FIX: centred, Remove at the end |
+| List row "1 of 5" | no label on a phone | FIX: labelled |
+| Dates line | English "to" inside vi | FIX: common.dayRange in en, vi, es, pt, zh |
+| Remove booking dialog | names the booking and the effect | ok |
+| Add booking disabled until a code is typed | no reason line | SKIP: the label above is the reason |
+Not covered: rooming list upload with a real file, release rooms confirm at 320, ar/de.

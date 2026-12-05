@@ -470,7 +470,7 @@
 		<section class="stack-tight" aria-label={t('rooms.personCount', { name: p.name, n: p.lines.length })}>
 			<div class="person">
 				<h2>{t('rooms.personCount', { name: p.name, n: p.lines.length })}</h2>
-					{#if p.id}<Button variant="quiet" onclick={() => ((sickFor = p), (sickOpen = true))}>{t('rooms.markSickFor', { name: p.name })}</Button>{/if}
+					{#if p.id && !plan?.off.some((o) => o.id === p.id)}<Button variant="quiet" onclick={() => ((sickFor = p), (sickOpen = true))}>{t('rooms.markSickFor', { name: p.name })}</Button>{/if}
 				{#if open}<Select label={t('rooms.moveAllFrom', { name: p.name })} hideLabel options={[{ id: '', label: t('rooms.moveAllTo') }, ...housekeepers.filter((h) => h.id !== p.id)]} value="" onchange={(id) => moveAll(p.id, id)} />{/if}
 			</div>
 			{#if p.lines.length}{@render roomTable(p.lines, p.name, true)}{:else}<p class="muted">{t('rooms.noneForPerson')}</p>{/if}
@@ -789,6 +789,12 @@
 	.head strong,
 	.main strong {
 		font: var(--font-heading);
+	}
+	.peek,
+	.head,
+	.main {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 	}
 	.line {
 		color: var(--color-text-muted);

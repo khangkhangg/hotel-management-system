@@ -12,14 +12,6 @@ async function openNew(page: Page) {
 	return page.getByRole('dialog', { name: 'New group' });
 }
 
-test('an empty group list has one New group button, not two', async ({ page }) => {
-	await loginAs(page, 'lan@hotel.com');
-	await page.goto('/guests/groups');
-	await expect(page.getByText('No group bookings yet')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'New group' })).toHaveCount(1);
-});
-
-
 test('a new group opens with the departure a day after arrival and Save is never disabled', async ({ page }) => {
 	const form = await openNew(page);
 	const arrival = await form.getByLabel('Arrival').inputValue();

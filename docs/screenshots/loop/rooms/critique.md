@@ -44,3 +44,21 @@ Neo: front desk phone shows the attention rooms, then 3 floor lines with a chevr
 
 ## Pass 2 (Neo, front desk 744 and 390, manager 1280)
 No new finding after the fold: nothing under 44 px, no sideways scroll, chevron turns when a floor opens. Not walked and still open: inspection and sick panels, offline banner, the tablet rail label "Calendar" wraps to "Calenda r" (shell, not this section).
+
+## Round 2 (w8-s2), Neo at 390/320/1280, manager, front desk, housekeeping, vi
+Impression: rows were the loudest fault (five controls wrapping on two lines), then the segmented control stretched over 1000 px and an empty "Today's plan" card.
+| Element | Finding | Verdict | Commit |
+| --- | --- | --- | --- |
+| Manager row actions (1280) | five controls wrap in two lines | FIX: main action, Details, More (service, inspect, report) | rooms desktop row |
+| More menu on a table row | opened above the button | FIX: below | same |
+| By room / By person | stretched across the page | FIX: width cap in Segmented | same |
+| Today's plan card | empty card, no next step | FIX: hidden when idle; link "Open the schedule" when nobody is on shift | plan card |
+| Inspection panel | native Choose File; fixed-it rows not tied to their point | FIX: FileButton, indent | plan card |
+| Found something panel | native file input | FIX: FileButton | plan card |
+| Add room type amenities | one tall column on a phone | FIX: columns | plan card |
+| Room type row buttons (phone) | indented from the name | FIX | first commit |
+| Sick panel | ok; button stayed after marking sick | FIX: hidden for a person who is off | sick button commit |
+| Offline banner | two lines (page and bar), consistent | ok | |
+| vi at 320/744/1280 | no overflow, no raw keys | ok | |
+| Long unbroken 60-char names | wrapped in DataTable cell and room cards | FIX (css), only partly verified | final commit |
+Not covered: ar (staff app offers vi, es, zh-Hans, pt only), de, tooltips on rooms, 1000-char notes outside guests.

@@ -3594,6 +3594,7 @@
   "plan.applied": "计划已应用。{names} 已领到各自的房间。",
   "plan.appliedToast": "计划已应用。{names} 已领到各自的房间。",
   "plan.apply": "应用计划",
+  "plan.openSchedule": "打开排班表",
   "plan.nobody": "还没有人值班负责客房，因此还没有计划。",
   "plan.noRisk": "每位抵达的客人都能按时入住。",
   "plan.noneToPlan": "今天没有需要安排的到店房间。",

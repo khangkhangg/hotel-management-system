@@ -52,3 +52,6 @@ Panel at 1280 in Neo: no merge suggestion for Ana, counter field with 3 rows, Bo
 
 ## Pass 2 (Neo, 390 and 744, demo data)
 Found: stay code link in the panel was 20 px tall. FIXED (44 px, tested). Nothing else new: no sideways scroll, panel fits 390, count line and Load more read well. Still open and reported: table name buttons are 20 px tall at 744 and 1280 (the shared DataTable row-wide target broke many specs that click inside rows, so it was reverted); Phone column is dropped on tablet.
+
+## Round 2 (w8-s2)
+Search box no longer grabs focus on touch (ring and keyboard on arrival); Stays and Email carry labels on a phone; tab "Arriving in 30 days" wrapped, now "Next 30 days"; stay dates use the localised range (vi showed "to"). Name button is 36 px only on desktop, the whole row opens (checked in DataTable). Not covered: panel states for front desk after round 1, 1000-char note (guests-loop covers 2000 limit), de.

@@ -51,3 +51,4 @@ Pass 2 (not done, see final report): Stop selling tonight confirm, decline reaso
 Pass 1 of round 2 only (short). Screenshots are docs/screenshots/loop/<screen>/r2-*.png.
 Fixed: rooms manager row (one line, rest behind More, menu opens below), Segmented no longer stretches on wide screens, SearchBox skips autofocus on touch, guests table labelled on a phone, tab name "Next 30 days", inspection panel "Fixed it myself" indented under its point, room-type row buttons aligned on a phone.
 Not done: groups panels, reconfirm, ar/vi/de, 320 and 744 of every state, sick panel, Add room found-in-search, Today's plan empty card (w7-staff), file input styling.
+Round 2 continued (w8-s2): pass 1 for rooms, guests, groups, group, reconfirm in Neo; second pass partial (guests, rooms at 390 re-looked after fixes). Third pass not done.

@@ -3594,6 +3594,7 @@
   "plan.applied": "Đã áp dụng kế hoạch. {names} đã có phòng.",
   "plan.appliedToast": "Đã áp dụng kế hoạch. {names} đã có phòng.",
   "plan.apply": "Áp dụng kế hoạch",
+  "plan.openSchedule": "Mở lịch làm việc",
   "plan.nobody": "Không có ai trong ca buồng phòng nên chưa có kế hoạch.",
   "plan.noRisk": "Mọi khách đến đều có phòng sẵn sàng đúng giờ.",
   "plan.noneToPlan": "Hôm nay không có phòng nào có khách đến cần lên kế hoạch.",
