@@ -46,3 +46,9 @@ Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-o
 Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
 # Progress, branch w7-s2 (section 2)
 - Pass 1 and pass 2 done for guests, guests/groups, group, rooms, reconfirm. Pass 2 found two more 20 px links (fixed). Nothing else worth fixing.
+
+# Progress, branch w8-s6 (section 6, round 2: house and people)
+- Pass 3 (round 2 pass 1) done for issues, lost-and-found, shift, team, team/schedule, team/time-off, reviews, risk at 320/390/744/1280 as owner and mai, vi and RTL at 390 and 1280 as owner; panels at 390 in the `panels` folder. Data was seeded through the API; reviews and risk used mocked lists (see critique.md in each folder, "Round 2").
+- Pass 4 (second look over the fixed screens): panels and screens re-shot after the fixes, nothing new worth fixing except what is listed as SKIP in the critiques.
+- Fixed: alert rows carry guest and room; phone rows in every DataTable with a button give the name a full line; room search in Report a problem; leave decline needs a reason (migration 0975) and the person sees it; leave panel no longer contradicts itself on a day with no shift; staff phone week was always "not published" (nothing set duty.PublishedWeek), now shows the published shifts and is called Next 7 days; Someone else panel; Log an item panel; risk stay panel spacing; schedule days and spans follow the staff language; tab bar fits at 320; 44 px leave chips on a tablet; Money at stake column only where there is money.
+- Not done: 7 day tabs on /team/schedule are 37 px wide at 320 (seven in 288 px), alert sentence is English only on the server, Clean next panel (no rooms at risk in demo data), Booking.com import with a real file, auto-closed shift state, risk cancel dialog.

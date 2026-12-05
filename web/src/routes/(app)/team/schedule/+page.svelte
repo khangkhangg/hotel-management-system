@@ -1080,11 +1080,11 @@
 		color: var(--color-text);
 	}
 	/* seven days will not fit a word each at 320, so the word stays for screen readers and the dot is still there */
-	@media (width < 360px) {
+	@media (width < 640px) {
 		.flagtext {
 			position: absolute;
-			inline-size: 1px;
-			block-size: 1px;
+			inline-size: 0;
+			block-size: 0;
 			overflow: hidden;
 			clip-path: inset(50%);
 			white-space: nowrap;
