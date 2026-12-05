@@ -226,7 +226,7 @@
 	<Field label={t('groups.contactEmail')} type="email" bind:value={form.contactEmail} maxlength={200} error={fieldErrors.contactEmail} />
 	<Field label={t('groups.arrival')} type="date" bind:value={form.arrival} error={fieldErrors.arrival} />
 	<Field label={t('groups.departure')} type="date" bind:value={form.departure} error={fieldErrors.departure} />
-	<Field label={t('groups.roomsBlocked')} type="number" bind:value={form.rooms} error={fieldErrors.rooms} />
+	<Field label={t('groups.roomsBlocked')} inputmode="numeric" format={(v) => v.replace(/\D/g, '')} bind:value={form.rooms} error={fieldErrors.rooms} />
 		<Select label={t('groups.holdType')} options={[{ id: '', label: t('groups.holdNone') }, ...types.map((x) => ({ id: x.id, label: x.name }))]} bind:value={form.roomTypeId} />
 	<Field label={t('groups.releaseDate')} type="date" bind:value={form.releaseOn} />
 	{#if error}<p class="error" role="alert">{error}</p>{/if}

@@ -104,3 +104,19 @@ test('a field error goes away when the field is fixed', async ({ page }) => {
 	await form.getByLabel('Group name').fill('Fixed name');
 	await expect(form.getByText('Give the group a name.')).toBeHidden();
 });
+
+test('count fields take digits only and ask a phone for the number keypad', async ({ page }) => {
+	const form = await openNew(page);
+	const rooms = form.getByLabel('Rooms in the block');
+	await expect(rooms).toHaveAttribute('inputmode', 'numeric');
+	await rooms.fill('');
+	await rooms.pressSequentially('a1b2');
+	await expect(rooms).toHaveValue('12');
+	await page.keyboard.press('Escape');
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/rooms');
+	await page.getByRole('button', { name: 'Add room type' }).click();
+	const size = page.getByRole('dialog', { name: 'Add room type' }).getByLabel('Size in square metres');
+	await size.pressSequentially('3x2');
+	await expect(size).toHaveValue('32');
+});
