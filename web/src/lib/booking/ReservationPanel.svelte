@@ -327,7 +327,11 @@
 	const site = $derived(siteNames[(res?.source ?? '').toLocaleLowerCase('en').replace(/[^a-z0-9]+/g, '_')]);
 	// Rooms the server says are free for each unassigned room's nights; until it answers every room of the type is offered.
 	let freeIds = $state<Record<string, Set<string>>>({});
-	const assignRooms = (room: { id: string; roomTypeId: string }) => typeRooms(room.roomTypeId).filter((o) => !freeIds[room.id] || freeIds[room.id].has(o.id));
+	// Clean rooms are listed first; the others keep their status in the label.
+	const assignRooms = (room: { id: string; roomTypeId: string }) =>
+		typeRooms(room.roomTypeId)
+			.filter((o) => !freeIds[room.id] || freeIds[room.id].has(o.id))
+			.sort((a, b) => Number(rooms.find((r) => r.id === a.id)?.status !== 'clean') - Number(rooms.find((r) => r.id === b.id)?.status !== 'clean'));
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${status(r.status)})` }));
 	const word = status;
 	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);

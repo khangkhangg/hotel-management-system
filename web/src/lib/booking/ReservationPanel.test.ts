@@ -51,6 +51,20 @@ test('the room choice for a stay with no room lists only rooms the server says a
 	expect(pick.textContent).not.toContain('101');
 });
 
+test('clean rooms come first in the room choice and a dirty one says so', async () => {
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/rooms') return [{ ...rooms[0], status: 'dirty' }, rooms[1]];
+		if (path.includes('/free-rooms')) return [{ id: 'a', number: '101' }, { id: 'b', number: '102' }];
+		return base(path);
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	const pick = await screen.findByRole('combobox', { name: 'Room' });
+	await waitFor(() => expect(pick.textContent).toContain('101'));
+	expect(pick.textContent).toMatch(/102 \(Clean\).*101 \(Dirty\)/);
+});
+
 test('a stay with a room and a balance takes the payment, then checks in', async () => {
 	serve(stay('b', '102'), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
