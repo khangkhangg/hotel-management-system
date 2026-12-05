@@ -54,3 +54,13 @@
 		{#if b.info.legal.phone}<p class="muted"><bdi>{b.info.legal.phone}</bdi></p>{/if}
 	{/if}
 {/snippet}
+
+<style>
+	/* Beside the form the summary stays in view while the guest fills it in. */
+	@media (min-width: 1024px) {
+		aside {
+			position: sticky;
+			inset-block-start: var(--space-4);
+		}
+	}
+</style>

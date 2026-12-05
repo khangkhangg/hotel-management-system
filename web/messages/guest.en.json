@@ -684,5 +684,7 @@
 	"guest.extra.name.spa_massage_60_minutes": "Spa massage, 60 minutes",
 	"guest.extra.name.hoi_an_old_town_tour": "Hoi An old town tour",
 	"guest.extra.name.late_check_out_until_4_pm": "Late check-out until 4 pm",
-	"guest.extra.name.breakfast_buffet": "Breakfast buffet"
+	"guest.extra.name.breakfast_buffet": "Breakfast buffet",
+	"guest.totalForNights": "total for {count} nights",
+	"guest.done.next": "Next step: manage your booking to check in online and add extras."
 }

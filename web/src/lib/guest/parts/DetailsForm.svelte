@@ -66,6 +66,7 @@
 		<a class="policy" href={`/book/${b.slug}/terms?lang=${b.locale}`} target="_blank" rel="noopener">{b.t('guest.policyLink')}</a>
 		<label class="choice"><input type="checkbox" bind:checked={b.policiesRead} aria-invalid={b.tried && !b.policiesRead ? 'true' : undefined} /><span>{b.t('guest.policyAck')}</span></label>
 	{/if}
+	{#if b.terms}<p class="muted" data-part="trust">{b.t(b.terms.key, b.terms.params)}</p>{/if}
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 	{#if !narrow.current}
 		{#if b.why}<p class="muted" role="status" data-part="why">{b.why}</p>{/if}

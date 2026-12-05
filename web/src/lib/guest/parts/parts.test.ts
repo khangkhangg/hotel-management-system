@@ -9,6 +9,7 @@ import ConfirmBar from './ConfirmBar.svelte';
 import RateList from './RateList.svelte';
 import StaySummary from './StaySummary.svelte';
 import Confirmation from './Confirmation.svelte';
+import DetailsForm from './DetailsForm.svelte';
 import Gallery from './about/Gallery.svelte';
 import StatusChip from './StatusChip.svelte';
 import Stepper from './Stepper.svelte';
@@ -149,4 +150,30 @@ test('Confirmation adds no landmark regions, and its stay and check-in blocks ar
 	render(Confirmation, { b });
 	expect(screen.queryAllByRole('region')).toHaveLength(0);
 	for (const name of ['Your stay', 'At check-in']) expect(screen.getByRole('group', { name })).toBeInTheDocument();
+});
+
+test('RateList tells the price per night and the total for the stay', () => {
+	const b = booking();
+	b.to = '2026-12-04';
+	b.quotes = full.quotes; // a new date clears the quotes
+	const text = render(RateList, { b, card: b.cards[0] }).container.textContent!;
+	expect(text).toContain('total for 2 nights');
+	expect(text).toContain('per night');
+});
+
+test('the details form repeats the cancel rule next to the Confirm button', () => {
+	const b = booking();
+	b.chosen = { typeId: b.cards[0].type.id, planId: b.cards[0].plans[0].plan.id };
+	b.step = 'details';
+	const { container } = render(DetailsForm, { b });
+	expect(container.querySelector('[data-part="trust"]')?.textContent).toContain('No charge if you cancel');
+});
+
+test('Confirmation shows the code large and one next step: manage the booking and check in online', () => {
+	const b = booking();
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed', room: 'Deluxe', from: '2026-12-17', to: '2026-12-18' };
+	const { container } = render(Confirmation, { b });
+	expect(container.querySelector('[data-part="code"]')?.textContent).toBe('ABC123');
+	expect(container.querySelector('a[href="/book/a1/manage"]')?.textContent).toContain('Manage');
+	expect(container.textContent).toContain('check in online');
 });

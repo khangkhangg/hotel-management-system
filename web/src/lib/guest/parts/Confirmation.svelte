@@ -16,7 +16,7 @@
 	<section class="card" data-part="confirmation">
 		<h2>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</h2>
 		<div class="row">
-		<p>{b.t('guest.done.code')}: <strong><bdi>{made.code}</bdi></strong></p>
+		<p>{b.t('guest.done.code')}: <strong data-part="code"><bdi>{made.code}</bdi></strong></p>
 			<Button variant="secondary" onclick={() => b.copy()}>{b.t('guest.copy')}</Button>
 			<span role="status">{#if b.copied}{b.t('guest.copied')}{/if}</span>
 		</div>
@@ -91,12 +91,16 @@
 			{/if}
 		{/if}
 		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
-		<div class="row"><Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button>
-		<Button variant="secondary" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button></div>
+		{#if !cancelled}<p>{b.t('guest.done.next')}</p>{/if}
+		<div class="row"><Button href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
+		<Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></div>
 	</section>
 {/if}
 
 <style>
+	[data-part='code'] {
+		font-size: var(--font-size-xl);
+	}
 	.visually-hidden {
 		position: absolute;
 		inline-size: var(--size-hidden);

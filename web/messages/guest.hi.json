@@ -684,5 +684,7 @@
 	"guest.extra.name.spa_massage_60_minutes": "स्पा मसाज, 60 मिनट",
 	"guest.extra.name.hoi_an_old_town_tour": "होई एन पुराने शहर का दौरा",
 	"guest.extra.name.late_check_out_until_4_pm": "शाम 4 बजे तक देर से चेक-आउट",
-	"guest.extra.name.breakfast_buffet": "नाश्ते का बुफ़े"
+	"guest.extra.name.breakfast_buffet": "नाश्ते का बुफ़े",
+	"guest.totalForNights": "{count} रातों का कुल",
+	"guest.done.next": "अगला कदम: ऑनलाइन चेक-इन करने और अतिरिक्त सेवाएँ जोड़ने के लिए अपनी बुकिंग खोलें।"
 }

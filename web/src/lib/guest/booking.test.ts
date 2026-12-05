@@ -11,6 +11,7 @@ const params = vi.hoisted(() => ({ slug: 'a1' }) as { slug: string; code?: strin
 const capture = vi.hoisted(() => vi.fn(() => ({})));
 vi.mock('$app/state', () => ({ page: { params, url: new URL('http://x/book/a1') } }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() })); // book() moves to the booking's own address
 vi.mock('#lib/booking/attribution.ts', () => ({ captureAttribution: capture }));
 
 const plan = { roomTypeId: 't', freeCancelUntilDays: 2, lateCancelPenalty: 'first_night', lateCancelPercent: 0 };

@@ -684,5 +684,7 @@
 	"guest.extra.name.spa_massage_60_minutes": "Massage spa, 60 minutes",
 	"guest.extra.name.hoi_an_old_town_tour": "Visite de la vieille ville de Hoi An",
 	"guest.extra.name.late_check_out_until_4_pm": "Départ tardif jusqu’à 16 h",
-	"guest.extra.name.breakfast_buffet": "Petit-déjeuner buffet"
+	"guest.extra.name.breakfast_buffet": "Petit-déjeuner buffet",
+	"guest.totalForNights": "total pour {count} nuits",
+	"guest.done.next": "Étape suivante : ouvrez votre réservation pour faire l’enregistrement en ligne et ajouter des extras."
 }

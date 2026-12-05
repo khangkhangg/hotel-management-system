@@ -693,5 +693,7 @@
 	"guest.extra.name.spa_massage_60_minutes": "مساج سبا، 60 دقيقة",
 	"guest.extra.name.hoi_an_old_town_tour": "جولة في مدينة هوي آن القديمة",
 	"guest.extra.name.late_check_out_until_4_pm": "تسجيل مغادرة متأخر حتى الساعة 4 مساءً",
-	"guest.extra.name.breakfast_buffet": "بوفيه الإفطار"
+	"guest.extra.name.breakfast_buffet": "بوفيه الإفطار",
+	"guest.totalForNights": "الإجمالي لـ {count} ليالٍ",
+	"guest.done.next": "الخطوة التالية: افتح حجزك لتسجيل الوصول عبر الإنترنت وإضافة خدمات."
 }

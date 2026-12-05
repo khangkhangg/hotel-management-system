@@ -87,7 +87,7 @@
 			.then((m) => (meals = m))
 			.catch(() => undefined);
 
-	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD');
+	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD', locale);
 
 	const load = () =>
 		api
@@ -262,7 +262,7 @@
 								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
 							{/each}
 						</ul>
-						{#if services.length}<ServiceRequest token={token!} slug={slug!} {services} currency={view.currency} {t} onsent={() => { panel = ''; message = t('guest.service.sent'); }} />{/if}
+						{#if services.length}<ServiceRequest token={token!} slug={slug!} {services} currency={view.currency} {locale} {t} onsent={() => { panel = ''; message = t('guest.service.sent'); }} />{/if}
 					</SidePanel>
 				{/if}
 			{/if}

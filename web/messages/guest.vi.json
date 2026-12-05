@@ -684,5 +684,7 @@
 	"guest.extra.name.spa_massage_60_minutes": "Massage spa, 60 phút",
 	"guest.extra.name.hoi_an_old_town_tour": "Tour phố cổ Hội An",
 	"guest.extra.name.late_check_out_until_4_pm": "Trả phòng muộn đến 16 giờ",
-	"guest.extra.name.breakfast_buffet": "Buffet sáng"
+	"guest.extra.name.breakfast_buffet": "Buffet sáng",
+	"guest.totalForNights": "tổng cho {count} đêm",
+	"guest.done.next": "Bước tiếp theo: mở đặt phòng để làm thủ tục nhận phòng trực tuyến và thêm dịch vụ."
 }

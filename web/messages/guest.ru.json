@@ -689,5 +689,7 @@
 	"guest.extra.name.spa_massage_60_minutes": "Спа-массаж, 60 минут",
 	"guest.extra.name.hoi_an_old_town_tour": "Экскурсия по старому городу Хойан",
 	"guest.extra.name.late_check_out_until_4_pm": "Поздний выезд до 16:00",
-	"guest.extra.name.breakfast_buffet": "Шведский завтрак"
+	"guest.extra.name.breakfast_buffet": "Шведский завтрак",
+	"guest.totalForNights": "итого за {count} ночей",
+	"guest.done.next": "Следующий шаг: откройте бронь, чтобы пройти онлайн-регистрацию и добавить услуги."
 }
