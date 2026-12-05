@@ -815,6 +815,7 @@
 	"invoicing.title": "E-invoicing",
 	"invoicing.note": "Choose how the legal tax invoice is made for this property, connect it and test it.",
 	"invoicing.how": "How invoices are made",
+	"invoicing.noConnect": "{name} invoices",
 	"invoicing.connect": "Connect {name}",
 	"invoicing.manualNote": "Nothing to connect. Staff type the provider number and series when they issue an invoice.",
 	"invoicing.saved": "Saved.",

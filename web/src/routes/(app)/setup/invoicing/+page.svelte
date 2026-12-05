@@ -119,7 +119,7 @@
 	</Section>
 
 	{#if current}
-		<Section title={t('invoicing.connect', { name: current.name })}>
+		<Section title={current.fields.length ? t('invoicing.connect', { name: current.name }) : t('invoicing.noConnect', { name: current.name })}>
 			{#if current.fields.length === 0}
 				<p class="muted">{t('invoicing.manualNote')}</p>
 			{/if}
