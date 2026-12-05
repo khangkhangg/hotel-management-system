@@ -134,6 +134,15 @@
 			background: var(--color-button-quiet-bg-hover);
 		}
 	}
+	/* Design system, Screen sizes: the name that opens a row is a control, 44px below 1024px and 36px above */
+	.open {
+		min-block-size: var(--control-height-compact);
+	}
+	@media not all and (min-width: 1024px) {
+		.open {
+			min-block-size: var(--control-height);
+		}
+	}
 	@media (min-width: 1024px) {
 		td :global(.button.button) {
 			min-block-size: var(--control-height-compact);
