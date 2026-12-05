@@ -19,3 +19,20 @@ Tabs Now / Schedule / Time off (front desk sees Now only) | ok. Title, summary l
 
 ## After
 Neo 744: Assign all 23 to Lan in header, no small controls, waiting column on one line.
+
+## Round 2 (w8-s6)
+First impression: Rooms at risk and Needs front desk read as two stacked cards; the eye goes to the big empty box.
+Weaknesses before this round: alert rows said only "Unassigned arrival" with no guest; on a phone the name, wait and button fought for one line ("0 min" touching the text); the empty "No room is at risk" was a heavy dashed box; the Someone else panel showed four names squeezed into one segmented bar and a sentence ending "... number. has waited 7 min."
+FIXED: alert rows carry the stored sentence (guest and what is wrong); phone rows give the name a full line; empty rooms is one quiet line; the panel uses a dropdown for four long names and reads "Waiting 7 min."; tab bar fits at 320.
+ELEMENT LOG (round 2)
+Tabs Now / Schedule / Time off | switch | clipped at 320 | FIX min width | -
+Title Team now + summary | counts | ok | - | -
+All / Mine | filter | ok | - | -
+Rooms at risk section + note | housekeeping | empty is one line now | FIX | -
+Clean next button + panel | not seen (no rooms at risk in demo) | SKIP | -
+Search waiting items | filter | ok | - | -
+Needs front desk table: Item, Waiting, Suggested, Money at stake, actions | queue | item now has the guest | FIX | workitems Text
+Assign to <name> | action | ok | - | -
+More for ... menu, Someone else | menu opens, closes with Esc | ok | - | -
+Someone else panel | pick a person | FIX | -
+Today's team table | who is on | ok | - | -

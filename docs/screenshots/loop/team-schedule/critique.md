@@ -19,3 +19,17 @@ Tabs Now / Schedule / Time off | ok. Title, draft note with hours | ok. Prev / n
 
 ## After
 744 re-read: chips collapsed, headings clean, Leave asked inside its cell, bars 44 px high.
+
+## Round 2 (w8-s6)
+First impression at 1280: a real planner, the "To fix (10)" pills are big and red but they are the point of the page.
+Weaknesses: at 320 the seven day tabs each said "Short" and the words touched. FIXED: under 360 px only the dot shows and the word is kept for screen readers. Tabs fit at 320.
+ELEMENT LOG (round 2)
+Tabs | switch | fit at 320 | FIX | -
+Week arrows, Add shift, Publish changes (disabled when nothing to publish; the reason is the status line right under) | actions | ok | SKIP | -
+Status chip + text | state | ok | - | -
+To fix pills + Show all | problems | ok | - | -
+Week/Day, legend | view | ok | - | -
+Grid, totals | week | ok at 1280; no sideways scroll at 320/390/744 | - | -
+Day strip + day card | phone | FIX at 320 | -
+Add shift panel | form | ok | - | -
+Publish dialog, gap popover | opened in tests of round 1 | SKIP | -

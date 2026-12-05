@@ -370,9 +370,9 @@ type Day struct {
 	Off   bool   `json:"off"`
 }
 
-// PublishedWeek returns the published shifts of a person from a date, and whether the next week is published.
-// It stays nil until the schedule unit sets it, so the phone shows "not published yet".
-var PublishedWeek func(ctx context.Context, tx pgx.Tx, user uuid.UUID, from time.Time) (days []Day, nextPublished bool, err error)
+// PublishedWeek returns the person's published shifts for the 7 days from today, and whether the next week is published.
+// The schedule package sets it; it stays nil only where that package is not built in.
+var PublishedWeek func(ctx context.Context, tx pgx.Tx, property, user uuid.UUID, now time.Time) (days []Day, nextPublished bool, err error)
 
 func (h *handler) week(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
@@ -388,7 +388,7 @@ func (h *handler) week(w http.ResponseWriter, r *http.Request) {
 		if PublishedWeek == nil {
 			return nil
 		}
-		days, next, err := PublishedWeek(r.Context(), tx, a.UserID, now)
+		days, next, err := PublishedWeek(r.Context(), tx, a.PropertyID, a.UserID, now)
 		if err == nil && len(days) > 0 {
 			out.Published, out.NextPublished, out.Days = true, next, days
 		}

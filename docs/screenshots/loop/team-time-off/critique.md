@@ -16,3 +16,12 @@ Tabs | ok. Title and count line | ok. Leave requests card, table Person, Days, S
 
 ## After
 744 and 1280 re-measured: name target 44 px at 744.
+
+## Round 2 (w8-s6)
+First impression: a plain list; the whole row opens a panel. Fine.
+Weaknesses: (1) declining had no reason, so the person asking never learns why. FIXED: Decline asks for a reason (up to 300 characters), the API refuses without one, the person sees it on /shift. Migration 0975. (2) A day with no shift said "Approving removes the shift. The day then shows as short." under "No shifts are planned on these days". FIXED: it now says approving records the days off and no shift changes.
+ELEMENT LOG (round 2)
+Leave requests table (name, days, state) | list | ok | - | -
+Row click panel: Effect, Request, Why <cover>, reason field, Decline, Approve | decide | reason field last; error text in red under the field | FIX | LeavePanel test
+Swaps table: Decline, Approve, "Waits on <name>" | decide | seen at 390 | - | -
+Empty state | no requests | nested card in card (design pattern) | SKIP | -

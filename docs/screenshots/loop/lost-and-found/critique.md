@@ -19,3 +19,22 @@ Title, note | ok. Log an item button | ok. Search box | ok, no clear button seen
 
 ## After
 Neo 390: rows now 3 lines with Show more, badges and buttons visible; no sideways scroll at 390, 744, 1280. Hand over panel title wraps at 390.
+
+## Round 2 (w8-s6), with 3 logged items
+First impression: calm list with a search box; fine on a desktop.
+Weakness found: on a phone the title was squeezed into a 130 px column between the badge and the Hand over button (6 lines for the passport holder). The Log an item panel was broken: two columns with a half-width description, a lone Valuable checkbox and help text beside the photo button.
+ELEMENT LOG (round 2)
+Header + note | purpose | ok | - | -
+Log an item button | opens panel | ok | - | -
+Search items | filter list | ok at all widths | - | -
+Row: description | name | now full width on a phone | FIX | DataTable phone grid
+Row badge On the shelf | status | ok | - | -
+Row Hand over | opens panel | ok | - | -
+Row location | detail | ok | - | -
+Log an item panel: What is it | description 300 | was half width | FIX class wide | -
+Kept in, Found in | two short fields side by side | ok | - | -
+Found on | date | FIX wide | -
+Add a photo + help text | file | FIX wide | -
+Valuable + hint | checkbox | FIX wide | -
+Hand over panel: Given back to, Their contact, Checked their ID, Mark thrown away, Mark returned | close an item | ok; Mark returned is disabled until the form is complete, the reason is the "Required for valuables" hint | SKIP | -
+Police record panel, discard confirm | not opened this round | SKIP | -

@@ -18,3 +18,13 @@ Title and note | ok. Queue cards: heading with code and guest, score line, check
 
 ## After
 744 and 1280 re-run: no overflow; lists read with short dates.
+
+## Round 2 (w8-s6), mocked 2 risky bookings, 1 likely cancellation, 1 hint, 1 waiting
+First impression: four stacked cards, clear.
+FIXED: the Likely cancellations line was centred bold like a call to action; it now reads from the left. The stay panel's headings Why / Evidence / What each choice does had a large blank gap under them; they now use the shared PanelSection.
+ELEMENT LOG (round 2)
+Review queue cards + Check <guest>'s booking | open panel | long name wraps inside the button | - | -
+Stay panel: Why, Evidence, What each choice does, Keep, Ask to confirm, Cancel stay | decide | FIX spacing | -
+Ask panel: message, Also send by email, notes, Back, Send | ask | ok | - | -
+Cancel dialog | confirm cancel with refunds | not opened this round | SKIP | -
+Likely cancellations, Overbooking hints, Waiting list | information | FIX left alignment | -

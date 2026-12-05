@@ -20,3 +20,14 @@ Title and note | ok. Import from Booking.com | ok. Cards: name, score, hidden ma
 
 ## After
 390, 744, 1280: no sideways scroll, Show more on long comments, panels read.
+
+## Round 2 (w8-s6), mocked 5 reviews (long name, 8-sentence comment, 120-char unbroken string, hidden and reported, Booking.com reply)
+First impression: a column of cards, the reply boxes are the biggest thing on each card; that is the job (reply), so acceptable.
+Weaknesses: rating is text only ("5 out of 5"); reply box repeats on every card; the gap under Show more. All taste, SKIP.
+ELEMENT LOG (round 2)
+Import from Booking.com + panel (explain text, Choose a CSV file, Import reviews disabled until a file is chosen) | import | ok; a real file not tried | SKIP | -
+Review card: name + rating, date, comment, Show more | read | long name wraps, unbroken text wraps | - | -
+Reply field, Publish reply / Update reply / Send reply | reply | ok | - | -
+Hide, Report | moderate | ok | - | -
+Report panel: three reasons (Abuse, Private data, Not about the stay), explanation, Report review | report | ok at 390 | - | -
+Reported, being checked line | state | ok | - | -

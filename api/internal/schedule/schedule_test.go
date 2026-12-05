@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/duty"
 	"hotelpms/api/internal/schedule"
 	"hotelpms/api/internal/testkit"
 )
@@ -324,4 +325,30 @@ func TestDecliningLeaveNeedsAReasonAndTheListKeepsIt(t *testing.T) {
 	h.mgr.Do("POST", path, &h.w.A1, `{"reason":"`+strings.Repeat("x", 301)+`"}`).Want(t, http.StatusBadRequest)
 	h.mgr.Do("POST", path, &h.w.A1, `{"reason":"  Two people are already off that day  "}`).Want(t, http.StatusOK, `"declineReason":"Two people are already off that day"`)
 	h.mgr.Do("GET", "/api/schedule/leave", &h.w.A1, "").Want(t, http.StatusOK, `"declineReason":"Two people are already off that day"`)
+}
+
+// The phone's week comes from the published copy: before publishing nothing, after it the person's own shifts.
+func TestPhoneWeekShowsOnlyPublishedShifts(t *testing.T) {
+	h := newHotel(t)
+	h.shift(t, h.tuan, "2026-11-25", 7, 15, schedule.Housekeeping)
+	h.shift(t, h.tuan, "2026-12-01", 8, 16, schedule.Housekeeping)
+	read := func() (days []duty.Day, next bool) {
+		testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) (err error) {
+			days, next, err = duty.PublishedWeek(testkit.Ctx, tx, h.w.A1, h.tuan.ID, h.w.Now)
+			return err
+		}))
+		return
+	}
+	if days, next := read(); len(days) != 0 || next {
+		t.Fatalf("a draft reached the phone: %+v %v", days, next)
+	}
+	h.mgr.Do("POST", "/api/schedule/publish?start=2026-11-23", &h.w.A1, "").Want(t, http.StatusOK)
+	days, next := read()
+	if next || len(days) != 7 || days[0].Date != "2026-11-23" || !days[0].Off || days[2].Start != "07:00" || days[2].End != "15:00" {
+		t.Fatalf("this week %+v next %v", days, next)
+	}
+	h.mgr.Do("POST", "/api/schedule/publish?start="+week, &h.w.A1, "").Want(t, http.StatusOK)
+	if days, next = read(); !next || days[6].Date != "2026-11-29" {
+		t.Fatalf("next week %+v %v", days, next)
+	}
 }
