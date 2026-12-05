@@ -3082,6 +3082,8 @@
 	"team.takeOver": "Take over",
 	"team.release": "Release",
 	"team.assigned": "Assigned to {name}.",
+	"team.assignAll": "Assign all {n} to {name}",
+	"team.assignedMany": "{n} items given to {name}",
 	"team.released": "Released.",
 	"team.takenOver": "You have it now.",
 	"team.taken": "Someone else already has this item.",

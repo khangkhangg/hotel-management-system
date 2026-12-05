@@ -80,6 +80,18 @@
 			});
 			someone = null;
 		});
+	// When one person is suggested for every unowned item of a group, one button gives them all out.
+	const bulk = (g: Group) => {
+		const open = g.items.filter((i) => !i.owner);
+		const who = open[0]?.suggested;
+		return who && open.length >= 3 && open.every((i) => i.suggested?.id === who.id) ? { open, who } : null;
+	};
+	const assignAll = (open: Item[], who: { id: string; name: string }) =>
+		run(async () => {
+			for (const i of open) await api.post(path(i, 'assign'), { userId: who.id });
+			const vars = { n: open.length, name: who.name.split(' ')[0] };
+			toasts.show(t('team.assignedMany', vars), { undo: { label: t('common.undo'), run: () => void run(async () => void (await Promise.all(open.map((i) => api.post(path(i, 'release'), {}))))) } });
+		});
 	const claimMine = (i: Item) => assign(i, { id: me, name: session.current?.user.name ?? '' });
 	const release = (i: Item) => run(async () => { await api.post(path(i, 'release'), {}); toasts.show(t('team.released')); });
 	const takeOver = (i: Item) => run(async () => { await api.post(path(i, 'take-over'), {}); toasts.show(t('team.takenOver')); });
@@ -177,10 +189,14 @@
 		{/if}
 		{#each data.groups as g (g.role)}
 			<Section title={`${t(groupKey(g.role))} (${waitingIn(g)})`} note={g.nobodyOnDuty && data.onShift > 0 ? t('team.noSuggestion') : ''}>
-				<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columns} rowKey={(i) => i.kind + i.id}>
+				{#snippet actions()}
+				{@const all = canAssign && view === 'all' && !search.trim() ? bulk(g) : null}
+				{#if all}<Button variant="secondary" disabled={busy} onclick={() => assignAll(all.open, all.who)}>{t('team.assignAll', { n: all.open.length, name: all.who.name.split(' ')[0] })}</Button>{/if}
+			{/snippet}
+			<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columns} rowKey={(i) => i.kind + i.id}>
 					{#snippet cell(i, column)}
 						{#if column.id === 'waiting'}
-							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{:else}{column.value(i)}{/if}
+							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{:else}<span class="nowrap">{column.value(i)}</span>{/if}
 						{:else if column.id === 'suggested'}
 							{#if i.owner}
 								{t('team.hasIt', { name: i.owner.name })}
@@ -252,6 +268,9 @@
 </SidePanel>
 
 <style>
+	.nowrap {
+		white-space: nowrap;
+	}
 	.who {
 		display: block;
 		font: var(--font-body-strong);

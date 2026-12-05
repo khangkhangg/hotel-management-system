@@ -3019,6 +3019,8 @@
   "team.takeOver": "Nhận lại",
   "team.release": "Thả ra",
   "team.assigned": "Đã giao cho {name}.",
+  "team.assignAll": "Giao cả {n} việc cho {name}",
+  "team.assignedMany": "Đã giao {n} việc cho {name}",
   "team.released": "Đã thả ra.",
   "team.takenOver": "Bạn đang giữ mục này.",
   "team.taken": "Người khác đã nhận mục này.",

@@ -3019,6 +3019,8 @@
   "team.takeOver": "接管",
   "team.release": "释放",
   "team.assigned": "已分配给 {name}。",
+  "team.assignAll": "全部 {n} 项分给 {name}",
+  "team.assignedMany": "已将 {n} 项分给 {name}",
   "team.released": "已释放。",
   "team.takenOver": "现在由您负责。",
   "team.taken": "已有其他人接手此项。",

@@ -3019,6 +3019,8 @@
   "team.takeOver": "Assumir",
   "team.release": "Liberar",
   "team.assigned": "Atribuído a {name}.",
+  "team.assignAll": "Atribuir as {n} a {name}",
+  "team.assignedMany": "{n} tarefas atribuídas a {name}",
   "team.released": "Liberado.",
   "team.takenOver": "Agora é seu.",
   "team.taken": "Outra pessoa já está com este item.",
