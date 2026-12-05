@@ -15,3 +15,7 @@ Three biggest weaknesses: see FIX / SKIP lines below.
 
 ## After
 Re-shot after the tab fix: no horizontal overflow at 390, 744, 1280. Tooltips and popups not all opened; RTL and long-language not re-run (see PROGRESS.md).
+
+## Round 2
+Fixed: empty state no longer repeats its title; lead time reads tonight / 1 day out. Read at 1280 with 8 open: header summary, Limits and rival prices link, search, Inside your limits (empty text), Needs a person table (What, Now, Suggested, Effect, Confidence, Reason, Limit, Approve), confidence badge, limit badge. Approve then Undo works and the night returns to the list.
+SKIP (w7-staff owns count and effect sign): the Effect column mixes k and m units (-4k next to -0.06m).

@@ -14,3 +14,6 @@ Three biggest weaknesses: see FIX / SKIP lines below.
 
 ## After
 Re-shot after the tab fix: no horizontal overflow at 390, 744, 1280. Tooltips and popups not all opened; RTL and long-language not re-run (see PROGRESS.md).
+
+## Round 2
+Verified in Neo: a floor above the ceiling shows 'The lowest price must be below the highest price.' on the ceiling field; valid limits save with a toast.

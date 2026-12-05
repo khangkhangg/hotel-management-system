@@ -14,3 +14,7 @@ Three biggest weaknesses: see FIX / SKIP lines below.
 
 ## After
 Re-shot after the tab fix: no horizontal overflow at 390, 744, 1280. Tooltips and popups not all opened; RTL and long-language not re-run (see PROGRESS.md).
+
+## Round 2
+Fixed: the New rule panel with no booking-site history says 'No booking-site sales in the last 90 days, so there is nothing to compare yet.' instead of 'Closed 0 nights ... Net 0'. Panel read at 1280: Rule select (Auto close), description, Room type, Close when fewer than N rooms left, When (from/to, weekdays), Status switch, Effect before you save, Add rule.
+Not opened: rule edit panel with an existing rule, minimum-stay rule type.

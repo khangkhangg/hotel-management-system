@@ -15,3 +15,6 @@ Three biggest weaknesses: see FIX / SKIP lines below.
 
 ## After
 Re-shot after the tab fix: no horizontal overflow at 390, 744, 1280. Tooltips and popups not all opened; RTL and long-language not re-run (see PROGRESS.md).
+
+## Round 2
+Fixed: trend columns read 'Week of Nov 30'; one period shows 'Needs 2 periods' instead of 0%; empty cells read 'No sales yet', 'No limit set', 'No dates set'; Period and Compare with controls have visible labels. Sources screen got the same labels.

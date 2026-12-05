@@ -27,3 +27,8 @@ Three biggest weaknesses: see FIX / SKIP lines below.
 
 ## After
 Re-shot after the tab fix: no horizontal overflow at 390, 744, 1280. Tooltips and popups not all opened; RTL and long-language not re-run (see PROGRESS.md).
+
+## Round 2 (Neo on w7-s3.localhost:5803, widths verified by clientWidth)
+Fixed: reason typed by an Owner turns the red limit block into 'Outside your limits. Saved with your reason.'; phone list folds into Monday weeks (first two open) and the Review action sits in a sticky bar above the bottom bar; header Review button hidden on phone so it is not shown twice; Undo returns the suggestion to the open list (Go test red then green, Neo: list 6 to 7 after Undo).
+Element log: grid cells (price, booked, suggestion dot) ok; Grid/List toggle ok; Select Fridays and Saturdays ok; night panel sections Booked, Suggested and why, Limits, Effect, Price, Minimum stay, Closed, reason (owner/manager), Cancel, Save ok; toast 'Price changed' ok; Set rates panel (desktop) not re-opened in round 2.
+Owner question: plan-level limits (not built, per lead).

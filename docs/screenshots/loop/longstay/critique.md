@@ -13,3 +13,7 @@ Three biggest weaknesses: see FIX / SKIP lines below.
 
 ## After
 Re-shot after the tab fix: no horizontal overflow at 390, 744, 1280. Tooltips and popups not all opened; RTL and long-language not re-run (see PROGRESS.md).
+
+## Round 2
+Read at 1280 and 320 vi. Sections Plan (Name, Room type, All-in/Itemized), Rent (Monthly rent, Included), Money (Deposit Amount/Months toggle, Cleaning fee, Days between cleans with Every N days/On request), Terms (Rent due days, hotel rules line, Change hotel rules link), Guest sees preview (empty until rent typed), footer 'Enter a name.' + Cancel + Save plan (disabled with a reason, good). 'Pack default' hints under each field.
+SKIP: Deposit toggle and Cleaning fee label sit on slightly different baselines (taste). Not saved with a real plan in this pass.
