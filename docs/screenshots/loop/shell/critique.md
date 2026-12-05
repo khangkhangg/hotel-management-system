@@ -27,3 +27,22 @@ Today Approve/Reject | refund buttons | 36 px on desktop is the compact token on
 Today refund card (phone) | refunds | amount sits on top of the guest name | SKIP here, section 1 | -
 RTL header | mirrored | hotel name ellipsis cuts the start of an English name; staff app has no RTL language | SKIP | -
 signed-out note | expiry message | showed for first-time visitors on any URL | FIX | auth: the signed-out note follows a mark kept in the browser
+
+## Per-width element log (round 2, measured in Neo)
+width | element | result
+320 | header | 56 px, one row, no overflow, all 6 roles
+320 | bottom bar | 5 items, labels one line (en, vi); housekeeping "Menu", others "More"
+320 | search box | hint now fits (no "Press /")
+390 | header, bar, More sheet | ok; sheet 560 px high, groups then account rows once, rows 44 px
+390 | avatar menu | 44 px rows, language select, view as list with check
+390 | bell panel | opens under header, one status line
+390 | RTL (dir=rtl) | header, bar and sheet mirror, no overflow
+744 | rail | 71 x 58 items, More/Menu button, labels fit in vi, es, pt, zh-Hans
+744 | header | 64 px, Demo chip, clock, language, bell, avatar
+1280 | sidebar | all groups, scrolls inside its own box, hotel name truncates with ellipsis
+1280 | header | search box wide, Demo chip, on-shift chip, bell badge
+1280 | icon buttons | all 25 header and nav controls have a name; no title tooltips exist, so nothing to read on hover
+390 Today refunds | buttons now on their own row, amount no longer on top of the name | FIX, Today only (RefundsWaiting.svelte)
+390 Today Team link | 44 px now | FIX, Today only
+1280 Approve/Reject | 36 px compact buttons | SKIP, design-system rule 2 sets 36 px in tables on desktop only
+Revenue Rates tab | under 44 px | not reproducible on a later look at 320, 390, 744 | SKIP

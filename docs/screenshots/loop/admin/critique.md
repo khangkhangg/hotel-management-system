@@ -19,3 +19,9 @@ Reseed button | reset demo | ok | ok | -
 org form Name/Plan/active | edit | ok; checkbox row is 44 px | ok | -
 Add owner form | add | ok | ok | -
 read-only banner | explain | bold grey box, ok | ok | -
+
+## Round 2 additions
+744 | Organizations table fits, tabs in the bar next to the title, no overflow, no small targets | ok
+1440 | organization page: forms full width, tables aligned, status badges, Add owner row short | ok; Owner email box narrow beside Add owner (taste, SKIP)
+Remove owner | one click on a bare minus icon deleted the owner with no question | FIX: dialog "Remove <email> as an owner?" with Keep it as it is and Remove; spec added
+Checkbox row | visual box 20 px, row 44 px | ok

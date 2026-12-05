@@ -16,3 +16,16 @@ Forgot your password / Start a new hotel | links | centered text buttons, 44 px 
 Try the demo + dialog | sample hotel | six Try as role buttons | ok | -
 expired note | status | wrongly shown to new visitors | FIX | auth: signed-out note follows a mark kept in the browser
 invite with bad token | explain dead link | "This invite has expired / Ask your manager for a new one." says expired for a token that never existed | SKIP, server returns one code for both | -
+
+## Round 2 additions (Neo, 390 unless noted)
+element | finding | FIX/SKIP
+/sign-up | card with 4 fields, time zone defaults to the browser zone, currency USD, one green button | ok
+/sign-up and /reset | plain card with text "Hotel PMS", no logo band like sign-in | SKIP, taste
+/reset | one email field, Send the link, Back to sign in; no overflow, no small targets | ok
+/reset/not-a-real-token | shows the new password form before the token is checked, error only on save | SKIP, server checks on save
+/install | steps per device, Back to the app link, no overflow | ok
+/sign-in/code opened directly | sends the person back to /sign-in (no pending sign-in) | ok
+/invite/<good token> | "Join Sample Hotel, Signing up as Owner with <email>", name and password, Create account; no overflow (account not created) | ok
+organization picker | needs a user in two organizations through the password and code steps | not looked at
+Invite user sheet (from Staff, as owner) | full height phone sheet, Email, Role, Cancel, Send invite | ok
+Staff list phone rows | action buttons stack in a column beside the name | SKIP here, section 7
