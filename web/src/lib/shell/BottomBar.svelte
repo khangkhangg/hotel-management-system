@@ -57,6 +57,12 @@
 	<button type="button" class="backdrop" aria-label={t('nav.close')} onclick={() => (open = false)}></button>
 	<div class="sheet" role="dialog" aria-label={moreLabel || t('nav.more')}>
 			<p class="by">{t('shell.byOperator')}</p>
+		{#each more as group (group.id)}
+			<h2>{group.label}</h2>
+			<ul>
+				{#each group.items as item (item.id)}
+					<li><a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></a></li>
+				{/each}
 		{#if user && onsignout}
 			<div class="account">
 				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
@@ -66,12 +72,6 @@
 				<Button variant="quiet" block onclick={onsignout}>{t('shell.signOut')}</Button>
 			</div>
 		{/if}
-		{#each more as group (group.id)}
-			<h2>{group.label}</h2>
-			<ul>
-				{#each group.items as item (item.id)}
-					<li><a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></a></li>
-				{/each}
 			</ul>
 		{/each}
 	</div>
@@ -159,9 +159,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-tight);
-		padding-block-end: var(--gap-group);
-		margin-block-end: var(--gap-group);
-		border-block-end: var(--border-width) solid var(--color-divider);
+		padding-block-start: var(--gap-group);
+		margin-block-start: var(--gap-group);
+		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 	.who {
 		display: flex;
