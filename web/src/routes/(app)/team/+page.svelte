@@ -123,7 +123,8 @@
 		{ id: 'money', label: t('team.col.money'), value: (i: Item) => (i.money ? formatMoney(i.money, currency) : ''), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('team.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
 	];
-	const columns = $derived(showMoney ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
+	// a Money at stake column with nothing in it is only noise
+	const columnsFor = (g: Group) => (showMoney && g.items.some((i) => i.money) ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
 
 	const roomColumns = [
 		{ id: 'room', label: t('team.rooms.col.room'), value: (r: Room) => r.number, priority: 'main' as const },
@@ -193,7 +194,7 @@
 				{@const all = canAssign && view === 'all' && !search.trim() ? bulk(g) : null}
 				{#if all}<Button variant="secondary" disabled={busy} onclick={() => assignAll(all.open, all.who)}>{t('team.assignAll', { n: all.open.length, name: all.who.name.split(' ')[0] })}</Button>{/if}
 			{/snippet}
-			<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columns} rowKey={(i) => i.kind + i.id}>
+			<DataTable label={t(groupKey(g.role))} rows={rows(g)} columns={columnsFor(g)} rowKey={(i) => i.kind + i.id}>
 					{#snippet cell(i, column)}
 						{#if column.id === 'waiting'}
 							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{:else}<span class="nowrap">{column.value(i)}</span>{/if}

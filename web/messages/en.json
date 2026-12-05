@@ -3404,6 +3404,7 @@
 	"schedule.removeShift": "Remove shift",
 	"schedule.replaces": "Shift it replaces",
 	"schedule.request": "Request",
+	"schedule.span": "{from} to {to}",
 	"schedule.role": "Role",
 	"schedule.saveHint": "Saves to the draft. Staff see it after you publish the week.",
 	"schedule.saveShift": "Save shift",

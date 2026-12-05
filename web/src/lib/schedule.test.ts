@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { clock, hours, mondayOf, nextMonday, place, span, weekDay } from './schedule.ts';
+import { loadLocale, setLocale } from './i18n.ts';
+import { clock, hours, mondayOf, nextMonday, dayParts, place, span, weekDay } from './schedule.ts';
 
 describe('schedule', () => {
 	test('minutes read as hours, with a half when there is one', () => {
@@ -33,4 +34,17 @@ describe('schedule', () => {
 	test('days read the way the hotel says them', () => {
 		expect(weekDay('2026-11-30')).toBe('Mon 30 Nov');
 	});
+});
+
+test('days and spans follow the staff language', async () => {
+	await loadLocale('vi');
+	setLocale('vi');
+	try {
+		expect(weekDay('2026-11-30')).not.toContain('Mon');
+		expect(weekDay('2026-11-30')).toContain('30');
+		expect(span(420, 900)).toBe('07 đến 15');
+		expect(dayParts('2026-11-30').number).toBe('30');
+	} finally {
+		setLocale('en');
+	}
 });

@@ -3341,6 +3341,7 @@
   "schedule.removeShift": "Xóa ca",
   "schedule.replaces": "Ca được thay thế",
   "schedule.request": "Yêu cầu",
+  "schedule.span": "{from} đến {to}",
   "schedule.role": "Vai trò",
   "schedule.saveHint": "Lưu vào bản nháp. Nhân viên thấy sau khi bạn đăng lịch tuần.",
   "schedule.saveShift": "Lưu ca",

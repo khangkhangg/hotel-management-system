@@ -51,3 +51,11 @@ test('the Someone else panel reads well for an alert whose name is a sentence', 
 	await fireEvent.click(await screen.findByRole('menuitem', { name: 'Someone else' }));
 	expect(await screen.findByText('Gina Grant arrives today and has no room number. Waiting 7 min.')).toBeTruthy();
 });
+
+test('Money at stake is a column only for a group where something has money', async () => {
+	const refund = { ...task('x'), kind: 'refund', id: 'f1', role: 'manager', money: 4100 };
+	get.mockResolvedValue({ ...now, groups: [{ role: 'front_desk', nobodyOnDuty: false, items: [{ ...task('y'), kind: 'chat', id: 'c1', role: 'front_desk' }] }, { role: 'manager', nobodyOnDuty: false, items: [refund] }] });
+	render(Page);
+	await screen.findAllByRole('table');
+	expect(screen.getAllByRole('columnheader', { name: 'Money at stake' }).length).toBe(1);
+});

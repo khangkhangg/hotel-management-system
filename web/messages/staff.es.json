@@ -3341,6 +3341,7 @@
   "schedule.removeShift": "Quitar turno",
   "schedule.replaces": "Turno que reemplaza",
   "schedule.request": "Solicitud",
+  "schedule.span": "{from} a {to}",
   "schedule.role": "Rol",
   "schedule.saveHint": "Se guarda en el borrador. El personal lo ve cuando publiques la semana.",
   "schedule.saveShift": "Guardar turno",

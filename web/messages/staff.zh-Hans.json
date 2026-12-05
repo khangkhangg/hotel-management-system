@@ -3341,6 +3341,7 @@
   "schedule.removeShift": "移除班次",
   "schedule.replaces": "它所取代的班次",
   "schedule.request": "请求",
+  "schedule.span": "{from} 至 {to}",
   "schedule.role": "角色",
   "schedule.saveHint": "保存到草稿。发布本周后员工才会看到。",
   "schedule.saveShift": "保存班次",

@@ -3341,6 +3341,7 @@
   "schedule.removeShift": "Remover turno",
   "schedule.replaces": "Ele substitui",
   "schedule.request": "Pedido",
+  "schedule.span": "{from} às {to}",
   "schedule.role": "Função",
   "schedule.saveHint": "Salva no rascunho. A equipe vê depois que você publicar a semana.",
   "schedule.saveShift": "Salvar turno",
