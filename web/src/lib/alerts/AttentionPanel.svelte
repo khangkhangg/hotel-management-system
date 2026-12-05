@@ -74,7 +74,7 @@
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
 	{#if loaded && shown.length === 0}
-		<p class="muted">{t('attention.none')}{lastRun ? ` ${t('attention.checked', { time: time(lastRun) })}` : ''}</p>
+		<p class="muted">{t(title ? 'attention.noneMore' : 'attention.none')}{lastRun ? ` ${t('attention.checked', { time: time(lastRun) })}` : ''}</p>
 	{:else}
 		<ul>
 			{#each shown as a (a.id)}

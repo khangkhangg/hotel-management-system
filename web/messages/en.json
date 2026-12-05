@@ -594,6 +594,7 @@
 	"attention.needsAction": "Needs action",
 	"attention.info": "For your information",
 	"attention.none": "Nothing needs attention.",
+	"attention.noneMore": "No other decisions.",
 	"attention.checked": "Last checked at {time}.",
 	"attention.snooze": "Snooze 3 hours",
 	"attention.dismiss": "Dismiss",

@@ -1,0 +1,95 @@
+Hotel Riverside Da Nang
+Search
+1
+MP
+Account menu
+Today
+Sun Dec 6. 3 still to arrive, 5 in the house.
+New booking
+Refunds waiting (1)
+Guest	Amount	Reason	
+Actions
+Pia Novak (P684RWHE)
+₫9,000
+guest unhappy with the room
+Approve ₫9,000
+Pia Novak
+Reject
+Pia Novak
+Decisions
+
+Nothing needs attention. Last checked at 2:14 AM.
+
+Stuck today (1)
+Guest	Why	
+Actions
+Cy Dao
+No room yet. Room 102 is dirty.
+Send to Tuan Le
+Assign room
+Suggested for you (3)
+Room 102 has no cleaner. Tuan Le has the fewest rooms.
+Give to Tuan Le
+Room 105 has no cleaner. Hoa Dang has the fewest rooms.
+Give to Hoa Dang
+Room 106 has no cleaner. Bao Tran has the fewest rooms.
+Give to Bao Tran
+
+See the plan
+
+Arriving and leaving (3)
+Guest	Room	Status
+Cy Dao
+No room yet
+Arriving
+Dara Pham
+104
+Arriving
+Eli Tran
+103
+Arriving
+Rooms and people on shift (4)
+Tuan Le
+No rooms yet
+Hoa Dang
+No rooms yet
+Bao Tran
+No rooms yet
+Nhi Vu
+No rooms yet
+Nobody holds: 102, 105, 106
+
+Open Rooms
+
+Complaints and open issues (2)
+Room 202: Water leaking under the bathroom sink.
+24 h
+Room 104: Bedside lamp flickers.
+24 h
+
+Open Issues
+
+Working today (4)
+Person	Role	Since	Status
+Bao Tran
+Housekeeping
+Since 17:48
+On shift
+Lan Vo
+Front desk
+Since 20:00
+On shift
+Tuan Le
+Housekeeping
+Since 21:00
+On shift
+Mai Pham
+Manager
+Since 22:00
+On shift
+Today
+6
+Inbox
+Rooms
+Team
+More
