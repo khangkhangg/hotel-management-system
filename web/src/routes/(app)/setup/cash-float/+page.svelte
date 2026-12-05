@@ -59,7 +59,7 @@
 {#if ok}<p class="notice success" role="status">{t('cashFloat.saved')}</p>{/if}
 
 {#if loaded}
-	<Section title={t('cashFloat.title')}>
+	<Section title={t('cashFloat.section')}>
 		<form class="stack" onsubmit={save}>
 			<div class="short">
 				<Field label={t('cashFloat.label', { currency })} inputmode="decimal" bind:value={amount} error={minor === null ? t('cashFloat.bad') : undefined} />

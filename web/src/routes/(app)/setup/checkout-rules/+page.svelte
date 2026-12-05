@@ -60,7 +60,7 @@
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
 {#if loaded}
-	<Section title={t('checkoutRules.title')}>
+	<Section title={t('checkoutRules.section')}>
 		<form class="stack" onsubmit={save}>
 			<div class="short"><Field label={t('checkoutRules.cutoff')} type="time" bind:value={cutoff} /></div>
 			<div class="short">

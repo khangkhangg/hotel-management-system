@@ -60,7 +60,7 @@
 <LoadState {loaded} {message} what={t('arrival.title')} onretry={load} />
 {#if loaded}
 	<div class="stack">
-		<Section title={t('arrival.title')} note={t('arrival.intro')}>
+		<Section title={t('arrival.section')} note={t('arrival.intro')}>
 			<form class="stack" onsubmit={(e) => { e.preventDefault(); saveSettings(); }}>
 				<Select label={t('arrival.rule')} options={rules} bind:value={s.releaseRule} />
 				<label class="area">
