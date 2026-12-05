@@ -7,6 +7,8 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import ClampText from '#lib/ui/ClampText.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -51,6 +53,8 @@
 	let ownerContact = $state('');
 	let marked = $state('');
 	let message = $state('');
+	let descError = $state('');
+	let ownerError = $state('');
 	let loaded = $state(false);
 	let busy = $state(false);
 	let notice = $state('');
@@ -94,10 +98,13 @@
 	});
 	const tooLong = (v: string, max: number) => (v.length > max ? t('form.tooLong', { max }) : undefined);
 	const badAdd = $derived(!!tooLong(description, 300) || !!tooLong(location, 200) || !!tooLong(foundIn, 200));
+	const short = (v: string) => (v.length > 40 ? v.slice(0, 40) + '…' : v);
 	const reset = () => ((description = location = foundIn = foundOn = ''), (valuable = false), (photo = null));
 
 	const add = (event: SubmitEvent) => {
 		event.preventDefault();
+		descError = description.trim() === '' ? t('lost.descriptionNeeded') : '';
+		if (descError) return;
 		return run(async () => {
 			if (photo && photo.size > maxPhoto) throw new Error(t('lost.photoBig'));
 			const made = await api.post<{ id: string }>('/api/lost-items', { description, location, foundIn, foundOn, valuable });
@@ -107,12 +114,15 @@
 		}, t('lost.added'));
 	};
 
-	const close = (i: Item, status: 'returned' | 'discarded' | 'handed') =>
-		run(async () => {
+	const close = (i: Item, status: 'returned' | 'discarded' | 'handed') => {
+		ownerError = status === 'returned' && ownerName.trim() === '' ? t('lost.ownerNeeded') : '';
+		if (ownerError) return;
+		return run(async () => {
 			await api.put(`/api/lost-items/${i.id}`, { ...i, status, ownerName, ownerContact, policeRecord: status === 'handed' ? policeRecord.trim() : i.policeRecord, idChecked });
 			marked = i.id;
 			closing = deciding = policing = null;
 		}, t(`lost.done.${status}`));
+	};
 
 	// Who the guest is stays with the desk and the managers; housekeeping sees the item only.
 	const columns = $derived([
@@ -147,13 +157,15 @@
 			{#if i.status === 'stored' && canEdit && passed(i)}
 				<Button variant="secondary" disabled={busy} onclick={() => (deciding = i)}>{t('lost.decide')}</Button>
 			{:else if i.status === 'stored' && canEdit}
-				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerName = ''), (ownerContact = ''), (idChecked = false))}>{t('lost.handOver')}</Button>
+				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerError = ''), (ownerName = ''), (ownerContact = ''), (idChecked = false))}>{t('lost.handOver')}</Button>
 			{/if}
 		{:else if column.id === 'photo'}
 			{#if i.hasPhoto}<TicketPhoto id={i.id} path="lost-items" label={t('lost.photoOf', { item: i.description })} />{/if}
 		{:else if column.id === 'item'}
-			<strong>{i.description}</strong>
-		{:else}
+			<strong><ClampText text={i.description} /></strong>
+		{:else if column.id === 'place'}
+			<ClampText text={column.value(i)} />
+			{:else}
 			{column.value(i)}
 		{/if}
 	{/snippet}
@@ -169,15 +181,14 @@
 	<form id="lost-form" onsubmit={add}>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<FormGrid>
-			<Field label={t('lost.description')} bind:value={description} maxlength={300} />
+			<Field label={t('lost.description')} bind:value={description} maxlength={300} rows={3} error={descError} />
 			<Field label={t('lost.location')} bind:value={location} maxlength={200} />
 			<Field label={t('lost.foundIn')} bind:value={foundIn} maxlength={200} />
 			<Field label={t('lost.foundOn')} type="date" bind:value={foundOn} />
 			<div class="file">
-				<label for="lost-photo">{t('lost.photo')}</label>
-				<input id="lost-photo" type="file" accept="image/*" capture="environment" aria-describedby="lost-photo-help" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
-				<span id="lost-photo-help" class="hint">{t('lost.photoHelp')}</span>
-			</div>
+					<FileButton label={t('lost.photoAdd')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
+					<span id="lost-photo-help" class="hint">{photo ? photo.name : t('lost.photoHelp')}</span>
+				</div>
 			<Checkbox label={t('lost.valuable')} bind:checked={valuable} />
 			<p class="hint">{t('lost.valuableHint')}</p>
 			{#if valuable && location.trim() === ''}<p class="hint">{t('lost.safeHint')}</p>{/if}
@@ -190,10 +201,10 @@
 
 {#if closing}
 	{@const item = closing}
-	<SidePanel title={t('lost.handOverTitle', { item: item.description })} open={true} dirty={ownerName !== '' || ownerContact !== ''} onclose={() => (closing = null)}>
+	<SidePanel title={t('lost.handOverTitle', { item: short(item.description) })} open={true} dirty={ownerName !== '' || ownerContact !== ''} onclose={() => (closing = null)}>
 		{#if notice}<p class="notice danger" role="alert">{notice}</p>{/if}
 		<FormGrid>
-			<Field label={t('lost.ownerName')} bind:value={ownerName} maxlength={200} />
+			<Field label={t('lost.ownerName')} bind:value={ownerName} maxlength={200} error={ownerError} />
 			<Field label={t('lost.ownerContact')} bind:value={ownerContact} maxlength={200} />
 			{#if closing.valuable}
 				<Checkbox label={t('lost.idChecked')} bind:checked={idChecked} />
@@ -206,7 +217,7 @@
 		{/snippet}
 	</SidePanel>
 	{#if discarding}
-		<Dialog title={t('lost.discardTitle', { item: item.description })} open={true} onclose={() => (discarding = false)}>
+		<Dialog title={t('lost.discardTitle', { item: short(item.description) })} open={true} onclose={() => (discarding = false)}>
 			<p>{t('lost.discardBody')}</p>
 			{#snippet actions()}
 				<Button variant="secondary" disabled={busy} onclick={() => { discarding = false; close(item, 'discarded'); }}>{t('lost.discardConfirm')}</Button>
@@ -218,7 +229,7 @@
 
 {#if deciding}
 	{@const item = deciding}
-	<Dialog title={t('lost.decideTitle', { item: item.description })} open={true} onclose={() => (deciding = null)}>
+	<Dialog title={t('lost.decideTitle', { item: short(item.description) })} open={true} onclose={() => (deciding = null)}>
 		<p>{t('lost.decideBody')}</p>
 		{#snippet actions()}
 			<Button variant="quiet" onclick={() => (deciding = null)}>{t('lost.notNow')}</Button>
@@ -230,7 +241,7 @@
 
 {#if policing}
 	{@const item = policing}
-	<SidePanel title={t('lost.policeTitle', { item: item.description })} open={true} dirty={policeRecord !== ''} onclose={() => (policing = null)}>
+	<SidePanel title={t('lost.policeTitle', { item: short(item.description) })} open={true} dirty={policeRecord !== ''} onclose={() => (policing = null)}>
 		{#if notice}<p class="notice danger" role="alert">{notice}</p>{/if}
 		<Field label={t('lost.policeRecord')} bind:value={policeRecord} maxlength={100} />
 		<p class="hint">{t('lost.policeHint')}</p>

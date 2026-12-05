@@ -74,6 +74,7 @@
 	}
 	h2 {
 		margin: 0;
+		overflow-wrap: anywhere;
 		font: var(--font-heading);
 	}
 	.body {
