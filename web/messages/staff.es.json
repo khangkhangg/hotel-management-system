@@ -2121,6 +2121,8 @@
   "endOfDay.waitingOne": "1 reembolso aún espera a un gerente.",
   "endOfDay.waitingMany": "{n} reembolsos aún esperan a un gerente.",
   "endOfDay.close": "Cerrar día",
+  "endOfDay.closeEffectOne": "Al cerrar se bloquea 1 pago del {day}.",
+  "endOfDay.closeEffect": "Al cerrar se bloquean {n} pagos del {day}.",
   "endOfDay.closedDone": "Día cerrado.",
   "endOfDay.closedTitle": "Día cerrado",
   "endOfDay.closedBy": "Cerrado por {name} a las {time}.",

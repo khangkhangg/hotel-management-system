@@ -2121,6 +2121,8 @@
   "endOfDay.waitingOne": "仍有 1 笔退款在等待经理处理。",
   "endOfDay.waitingMany": "仍有 {n} 笔退款在等待经理处理。",
   "endOfDay.close": "关闭当天",
+  "endOfDay.closeEffectOne": "结账会锁定 {day} 的 1 笔付款。",
+  "endOfDay.closeEffect": "结账会锁定 {day} 的 {n} 笔付款。",
   "endOfDay.closedDone": "当天已关闭。",
   "endOfDay.closedTitle": "当天已关闭",
   "endOfDay.closedBy": "{name} 于 {time} 关闭。",

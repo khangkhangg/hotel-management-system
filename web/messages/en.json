@@ -2170,6 +2170,8 @@
 	"endOfDay.waitingOne": "1 refund is still waiting for a manager.",
 	"endOfDay.waitingMany": "{n} refunds are still waiting for a manager.",
 	"endOfDay.close": "Close day",
+	"endOfDay.closeEffectOne": "Closing locks 1 payment dated {day}.",
+	"endOfDay.closeEffect": "Closing locks {n} payments dated {day}.",
 	"endOfDay.closedDone": "Day closed.",
 	"endOfDay.closedTitle": "Day closed",
 	"endOfDay.closedBy": "Closed by {name} at {time}.",

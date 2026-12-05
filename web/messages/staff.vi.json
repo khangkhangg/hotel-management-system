@@ -2121,6 +2121,8 @@
   "endOfDay.waitingOne": "1 khoản hoàn tiền vẫn đang chờ quản lý.",
   "endOfDay.waitingMany": "{n} khoản hoàn tiền vẫn đang chờ quản lý.",
   "endOfDay.close": "Chốt ngày",
+  "endOfDay.closeEffectOne": "Đóng ngày sẽ khóa 1 khoản thanh toán của {day}.",
+  "endOfDay.closeEffect": "Đóng ngày sẽ khóa {n} khoản thanh toán của {day}.",
   "endOfDay.closedDone": "Đã chốt ngày.",
   "endOfDay.closedTitle": "Ngày đã chốt",
   "endOfDay.closedBy": "{name} đã chốt lúc {time}.",

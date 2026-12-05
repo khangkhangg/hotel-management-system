@@ -1,3 +1,4 @@
 # Progress (w7-s4)
 
 - Payments: pass 1 done, committed.
+- Statements: pass 1 done, committed.

@@ -60,6 +60,7 @@
 		if (!text) return null;
 		return /^0+([.,]0+)?$/.test(text) ? 0 : parseMoney(text, data?.currency ?? session.currency);
 	});
+	const closedGap = $derived(data?.close ? data.close.counted - data.close.expected : 0);
 	const difference = $derived(data && countedAmount !== null ? countedAmount - data.expectedCash : null);
 	const money = (n: number) => formatMoney(n, data?.currency ?? session.currency);
 	// Why the Close day button is off, in words, so it is never disabled for an unstated reason.
@@ -182,7 +183,7 @@
 		<div class="tiles">
 			<StatTile label={t('endOfDay.expected')} value={money(data.expectedCash)} note={t('endOfDay.expectedNote')} />
 			{#if data.close}
-				<StatTile label={t('endOfDay.counted')} value={money(data.close.counted)} note={t('endOfDay.closedCounted', { counted: money(data.close.counted), expected: money(data.close.expected) })} />
+				<StatTile label={t('endOfDay.counted')} value={money(data.close.counted)} note={closedGap === 0 ? t('endOfDay.matches') : closedGap < 0 ? t('endOfDay.short', { amount: money(-closedGap) }) : t('endOfDay.over', { amount: money(closedGap) })} />
 			{/if}
 		</div>
 
@@ -210,6 +211,7 @@
 					</p>
 					{#if difference !== 0}<Field label={t('endOfDay.differenceNote')} bind:value={note} maxlength={500} />{/if}
 				{/if}
+				<p class="muted">{data.paymentCount === 1 ? t('endOfDay.closeEffectOne', { day: formatDay(day) }) : t('endOfDay.closeEffect', { n: data.paymentCount, day: formatDay(day) })}</p>
 				<div class="actions">
 					<Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button>
 					{#if closeWhy}<p class="muted">{closeWhy}</p>{/if}
@@ -267,11 +269,11 @@
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: var(--gap-group);
 	}
 	/* four tiles split two and two when the row cannot hold all four, never three and one */
-	@media (width < 1024px) {
+	@media (640px <= width < 1024px) {
 		.tiles[data-four='true'] {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -350,6 +352,11 @@
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
+	}
+
+	.muted a {
+		display: inline-block;
+		padding-block: var(--space-3);
 	}
 	.short {
 		color: var(--color-status-danger-fg);
