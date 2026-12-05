@@ -446,6 +446,12 @@ describe('DataTable', () => {
 		expect(screen.getAllByText('80.00').pop()!.closest('td')).not.toHaveAttribute('data-label');
 	});
 
+	test('a labelled table leaves the row action without a name, so the button is not announced twice', () => {
+		const withActions = [...columns, { id: 'actions', label: 'Actions', value: () => '', hideLabel: true }];
+		const { container } = render(Table, { ...base, columns: withActions, labelled: true });
+		expect(container.querySelector('td[data-action="true"]')).not.toHaveAttribute('data-label');
+	});
+
 	test('a sortable column is a button that says which way it sorts', async () => {
 		const onsort = vi.fn();
 		render(Table, { ...base, sortBy: 'name', sortDir: 'asc', onsort });

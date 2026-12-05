@@ -304,7 +304,7 @@
 					<Button variant="secondary" disabled={busy} onclick={() => toggle(c)}>{c.active ? t('sales.switchOff') : t('sales.switchOn')}<span class="visually-hidden"> {c.name}</span></Button>
 					<Button variant="quiet" disabled={busy} onclick={() => (removing = c)}>{t('sales.remove')}<span class="visually-hidden"> {c.name}</span></Button>
 				{:else}
-					{#if column.id === 'commission'}<span class="phone-label">{column.label} </span>{/if}
+					{#if column.id === 'commission' || column.id === 'share'}<span class="phone-label">{column.label} </span>{/if}
 					{column.value(c)}
 				{/if}
 			{/snippet}
@@ -313,7 +313,7 @@
 	</Section>
 	{#if report && report.sources.length}
 		<Section title={t('sales.trendTitle')} note={t('sales.trendNote')}>
-			<DataTable label={t('sales.trendTitle')} rows={report.sources} columns={trendColumns} rowKey={(x) => x.key} />
+			<DataTable labelled label={t('sales.trendTitle')} rows={report.sources} columns={trendColumns} rowKey={(x) => x.key} />
 			{#if report.periods.length > 1}<LineChart label={t('sales.trendTitle')} lines={trendLines} xLabels={report.periods.map(periodLabel)} format={(v) => `${v}m`} />{/if}
 		</Section>
 	{/if}

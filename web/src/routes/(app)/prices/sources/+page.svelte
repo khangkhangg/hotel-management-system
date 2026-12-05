@@ -137,7 +137,7 @@
 		</div>
 
 		<Section title={t('sources.tableTitle', { n: report.sources.length })} note={t('sources.tableNote')}>
-			<DataTable label={t('sources.tableTitle', { n: report.sources.length })} rows={rows} columns={tableColumns} rowKey={(s) => s.key} marked="total" onopen={(s) => !isTotal(s) && (open = s)}>
+			<DataTable labelled label={t('sources.tableTitle', { n: report.sources.length })} rows={rows} columns={tableColumns} rowKey={(s) => s.key} marked="total" onopen={(s) => !isTotal(s) && (open = s)}>
 				{#snippet cell(s, column)}
 					{#if column.id === 'actions'}
 						{#if !isTotal(s)}<Button variant="quiet" onclick={() => (open = s)}>{t('sources.details')}<span class="visually-hidden"> {s.label}</span></Button>{/if}
@@ -161,7 +161,7 @@
 				{#if all}
 					<Field label={t('sources.search')} type="search" bind:value={search} />
 				{/if}
-				<DataTable
+				<DataTable labelled
 					label={t('sources.campaignTitle', { n: report.campaigns.length })}
 					rows={visible}
 					columns={[
