@@ -175,6 +175,7 @@
 			{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		</form>
 		{#snippet actions()}
+			{#if !ready}<small class="muted">{t(manual ? 'invoice.needsFields' : 'invoices.needsName')}</small>{/if}
 			<Button type="submit" form="fix-form" disabled={!ready || saving}>{t('invoices.fixSend')}</Button>
 		{/snippet}
 	</SidePanel>

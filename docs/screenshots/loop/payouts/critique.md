@@ -45,3 +45,6 @@ page.test.ts "days are written as dates the person reads, and the import button 
 | Table rows | list | unlabelled on phone | FIX labelled | |
 | Import report panel | add a provider file | ok; raw CSV column names in the help are the spec | SKIP | |
 Not done: import with a real file.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Import with a 2-row fake CSV worked (toast, rows, late line). Export builds a text/csv blob named payouts-FROM-to-TO.csv with a header row and 2 data rows.

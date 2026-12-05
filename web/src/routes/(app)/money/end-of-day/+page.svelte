@@ -2,7 +2,7 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -62,7 +62,8 @@
 	});
 	const closedGap = $derived(data?.close ? data.close.counted - data.close.expected : 0);
 	const difference = $derived(data && countedAmount !== null ? countedAmount - data.expectedCash : null);
-	const money = (n: number) => formatMoney(n, data?.currency ?? session.currency);
+	const cur = $derived(data?.currency ?? session.currency);
+	const money = (n: number) => formatMoney(n, cur);
 	// Why the Close day button is off, in words, so it is never disabled for an unstated reason.
 	const closeWhy = $derived(
 		day > session.today ? t('endOfDay.whyDayOpen') : countedAmount === null ? t('endOfDay.whyCounted') : difference !== 0 && !note.trim() ? t('endOfDay.whyNote') : ''
@@ -109,7 +110,7 @@
 	let shiftMessage = $state('');
 	const shiftAmount = $derived.by(() => {
 		const text = shiftCash.trim();
-		return /^\d+$/.test(text) ? Number(text) : null;
+		return /^\d[\d,]*$/.test(text) ? Number(text.replaceAll(',', '')) : null;
 	});
 	async function loadShifts() {
 		try {
@@ -204,7 +205,7 @@
 					e.preventDefault();
 					if (canClose && countedAmount !== null) void send('/api/end-of-day/close', { day, counted: countedAmount, note: note.trim() }, t('endOfDay.closedDone'));
 				}}>
-				<Field label={t('endOfDay.counted')} inputmode="decimal" bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
+				<Field label={t('endOfDay.counted')} inputmode="decimal" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
 				{#if difference !== null}
 					<p class:short={difference < 0} class:over={difference > 0} role="status">
 						{difference === 0 ? t('endOfDay.matches') : difference < 0 ? t('endOfDay.short', { amount: money(-difference) }) : t('endOfDay.over', { amount: money(difference) })}
@@ -224,7 +225,7 @@
 	<Section title={t('endOfDay.shiftTitle')} note={t('endOfDay.shiftNote')}>
 		<form class="count" onsubmit={saveShift}>
 			<Field label={t('endOfDay.shiftStart')} placeholder="06:00" bind:value={shift} />
-			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" bind:value={shiftCash} />
+			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={shiftCash} />
 			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} maxlength={500} />
 			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
 			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())}>{t('endOfDay.shiftSave')}</Button></div>
@@ -262,6 +263,7 @@
 		{#if message}<p class="short" role="alert">{message}</p>{/if}
 	</form>
 	{#snippet actions()}
+		{#if !reason.trim()}<small>{t('endOfDay.reopenWhy')}</small>{/if}
 		<Button type="submit" form="reopen-form" disabled={busy || !reason.trim()}>{t('endOfDay.reopenSend')}</Button>
 	{/snippet}
 </SidePanel>

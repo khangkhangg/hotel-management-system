@@ -100,3 +100,15 @@ test('a payment above the bill says by how much and offers the credit, not a raw
 	await fireEvent.click(screen.getByRole('button', { name: 'Credit to return' }));
 	await waitFor(() => expect(post).toHaveBeenLastCalledWith(expect.stringContaining('/payments'), expect.objectContaining({ acceptCredit: true }), expect.anything()));
 });
+
+test('a long day shows the first twelve payments and a button for the rest', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' } as never;
+	session.activeProperty = 'p';
+	const payments = Array.from({ length: 15 }, (_, i) => ({ id: `p${i}`, reservationId: `s${i}`, code: `C${i}`, guestName: `Guest ${i}`, method: 'cash', amount: 1000, refunded: 0, status: 'done', currency: 'USD', createdAt: '2026-12-06T09:00:00Z', takenBy: 'Lan' }));
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/payments') ? { payments, pendingRefunds: [], totals: {} } : path === '/api/expected-transfers' ? [] : { stays: [] }));
+	render(Page);
+	expect(await screen.findByText('Guest 11')).toBeInTheDocument();
+	expect(screen.queryByText('Guest 12')).not.toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+	expect(screen.getByText('Guest 14')).toBeInTheDocument();
+});

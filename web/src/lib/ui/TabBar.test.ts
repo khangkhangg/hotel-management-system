@@ -37,3 +37,16 @@ test('six tabs on a phone wrap as links instead of one wide segmented strip', ()
 	expect(all.filter((x) => x.closest('.segmented'))).toEqual([]);
 	vi.unstubAllGlobals();
 });
+
+test('four tabs wrap as links only on a very narrow phone, where the strip would scroll', () => {
+	const stub = (narrow: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('639') || narrow, addEventListener: () => {}, removeEventListener: () => {} }));
+	const tabs = [1, 2, 3, 4].map((n) => ({ id: `t${n}`, label: `Tab ${n}`, href: `/t${n}` }));
+	stub(false);
+	const wide = render(TabBar, { tabs, groups: [], value: 't1', label: 'Money' });
+	expect(within(wide.container).getAllByRole('tab').filter((x) => x.closest('.segmented'))).toHaveLength(4);
+	wide.unmount();
+	stub(true);
+	const narrow = render(TabBar, { tabs, groups: [], value: 't1', label: 'Money' });
+	expect(within(narrow.container).getAllByRole('tab').filter((x) => x.closest('.segmented'))).toEqual([]);
+	vi.unstubAllGlobals();
+});

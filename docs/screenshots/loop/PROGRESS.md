@@ -51,3 +51,5 @@ Pass 2 (not done, see final report): Stop selling tonight confirm, decline reaso
 - Pass 1 done on payments, statements, end-of-day, invoices, payouts, profit, reports as owner at 320 390 744 1280; desk, manager, revenue, housekeeping, kitchen no-access or action views; vi at 320 and 390; rtl (dir flipped by script) at 390 and 744.
 - Pass 2 done: fresh screenshots after the fixes at all four widths; no horizontal overflow; no control under 44 px at 320 or 390 except the keyboard-only chart dots.
 - Pass 3 not needed beyond the checks above; second pass found the tab link width and the tablet orphan tiles, third look found nothing more worth fixing.
+- Neo pass: looked in BrowserOS Neo only. Refund Approve/Reject/Withdraw, invoice issue/void/fix, payouts import, CSV exports, Reports Day/Year/Compare, panels instead of dialogs, grouped amount fields, folded long lists, four-tab strip under 360 px.
+- Not done in Neo: statements waive-fee and meters (need the daily job), session-expiry and offline states, vi/es/zh and forced rtl re-look, manager role, widths 744 and 1024 on every screen.

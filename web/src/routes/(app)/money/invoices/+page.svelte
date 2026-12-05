@@ -197,7 +197,7 @@
 		<Field label={t('invoices.legalName')} bind:value={seller.legalName} autocomplete="organization" />
 		<Field label={t('invoices.taxCode')} bind:value={seller.taxCode} inputmode="numeric" />
 		<Field label={t('invoices.address')} bind:value={seller.address} autocomplete="street-address" />
-		<Field label={t('invoices.vatPercent')} bind:value={seller.vatPercent} inputmode="numeric" />
+		<Field label={t('invoices.vatPercent')} bind:value={seller.vatPercent} inputmode="numeric" unit="%" />
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	</form>
 	{#snippet actions()}

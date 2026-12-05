@@ -55,3 +55,9 @@ Strong top: three plain questions in one blue band, then four figures with what 
 | Food tab | food reports | ok (empty state) | ok | |
 | No access (front desk) | role | ok | ok | |
 Not done: ADR vs RevPAR on a monthly stay (needs live data, not reproduced), CSV downloads, Compare previous at all widths beyond 390.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Day, Year, Compare Previous and Last year checked at 744 and 1280: no overflow, headlines change.
+- Bug 2 (ADR against RevPAR): with 21.7% against 50% occupancy and equal revenue, ADR is 2.3 times and RevPAR is equal, which is consistent. Not a defect.
+- Trend axis shows Dec at both ends (last year and this year): not fixed, needs a year on the first label.
+- Food tab and weekly CSV opened, not stress tested.

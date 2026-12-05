@@ -2,9 +2,8 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
-	import Dialog from '#lib/ui/Dialog.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
@@ -47,6 +46,7 @@
 	let taking = $state(false);
 	let takeStay = $state('');
 	let takeMethod = $state('cash');
+	let shown = $state(12);
 	let takeAmount = $state('');
 	let takeNote = $state('');
 	let takeError = $state('');
@@ -60,7 +60,7 @@
 	}
 	// The amount starts as what the chosen stay still owes.
 	$effect(() => {
-		if (takeFor) takeAmount = plainAmount(takeFor.balance ?? 0, takeFor.currency);
+		if (takeFor) takeAmount = groupedAmount(takeFor.balance ?? 0, takeFor.currency);
 	});
 
 	let over = $state<number | null>(null); // the amount a payment went above the bill
@@ -106,7 +106,7 @@
 	}
 
 	$effect(() => {
-		if (expectFor) expectAmount = plainAmount(expectFor.balance ?? 0, expectFor.currency);
+		if (expectFor) expectAmount = groupedAmount(expectFor.balance ?? 0, expectFor.currency);
 	});
 
 	async function addTransfer() {
@@ -200,22 +200,22 @@
 </PageHeader>
 {#if !connection.online}<p class="muted">{t('payments.offline')}</p>{/if}
 
-<Dialog title={t('panel.takePayment')} bind:open={taking}>
+<SidePanel title={t('panel.takePayment')} bind:open={taking}>
 	<form id="take-form" class="take" onsubmit={(e) => (e.preventDefault(), takePayment())}>
 		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={takeStay} />
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
-		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" />
+		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" unit={currencySymbol(takeFor?.currency ?? session.currency)} format={(v) => liveAmount(v, takeFor?.currency ?? session.currency)} />
 		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
-		{#if over != null}<OverPaid extra={formatMoney(over, takeFor?.currency ?? currency)} onaccept={() => takePayment(true)} />{/if}
+		{#if over != null}<OverPaid extra={formatMoney(over, takeFor?.currency ?? session.currency)} onaccept={() => takePayment(true)} />{/if}
 		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
-</Dialog>
+</SidePanel>
 
 <SidePanel title={t('payments.expectTitle')} bind:open={expecting} dirty={expectRef !== ''}>
 	<form id="expect-form" class="take" onsubmit={(e) => (e.preventDefault(), addTransfer())}>
 		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={expectStay} />
-		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" />
+		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" unit={currencySymbol(expectFor?.currency ?? session.currency)} format={(v) => liveAmount(v, expectFor?.currency ?? session.currency)} />
 		<Field label={t('payments.reference')} bind:value={expectRef} />
 		<Field label={t('payments.due')} type="date" bind:value={expectDue} />
 		{#if expectFor && expectCents !== null && expectRef.trim()}<p class="muted">{t('payments.expectEffect', { reference: expectRef.trim(), amount: formatMoney(expectCents, expectFor.currency), guest: expectFor.guestName, due: expectDue ? formatDay(expectDue) : '' })}</p>{/if}
@@ -281,7 +281,7 @@
 	{/if}
 
 	<Section title={isToday ? t('payments.list') : t('payments.listRange', { range })}>
-		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
+		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments.slice(0, shown)} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
 			{#snippet cell(p, column)}
 				{#if column.id === 'status'}
 					<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{column.value(p)}</StatusBadge>
@@ -295,6 +295,7 @@
 				</EmptyState>
 			{/snippet}
 		</DataTable>
+		{#if data.payments.length > shown}<div><Button variant="secondary" onclick={() => (shown += 25)}>{t('payouts.more')}</Button></div>{/if}
 	</Section>
 {/if}
 

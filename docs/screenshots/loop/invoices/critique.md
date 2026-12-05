@@ -51,3 +51,8 @@ Seeded seller details and two invoices through the UI for the screenshots.
 | Print page facts | labels | "Provider number" wrapped in a 4 rem column | FIX max-content | |
 | Print at 1280 | | ok | ok | |
 Not done: Fix invoice save, Void, refused state, CSV.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Seller details, Issue (provider number and series), Void (reason), Fix invoice all done through the UI with fake data. The void reason and fix panels now say why the button is disabled.
+- VAT field shows the % sign.
+- Open question: the panel buttons Open print view and Fix invoice go to the same page; harmless, left.

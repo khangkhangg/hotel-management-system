@@ -23,3 +23,9 @@ Added costs through the UI to see a full page.
 | Tiles | totals | 2 + 1 at 744 | FIX | |
 | Profit by month | forecast | ok | ok | |
 Not done: Export, fixed-costs add and remove.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Costs panel: money fields grouped with the sign, percent fields with the % sign. The 11 pay-rate fields fold under one line with a count.
+- Months that need staff hours: the row no longer repeats the words, one line with a count sits under the table.
+- Table rows on a phone are shorter (less padding).
+- Forecast timing: /api/profit/forecast took 0.1 s (1 month), 0.2 s (6) and 0.34 s (24) on a quiet database, so the 13 s seen earlier was contention from other agents. No EXPLAIN run, nothing to fix.

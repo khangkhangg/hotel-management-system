@@ -63,3 +63,9 @@ First impression (2 s): the two big tiles lead; the phone page was a long stack 
 | No access (housekeeping, kitchen, revenue) | role | names the role list and a way out | ok | |
 | Tooltips / hover cards | | none on this screen | n/a | |
 Not done: refund Approve end-to-end (needs a second manager session; panel and buttons seen), long-language 1000 char note.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Scroll to bottom at 390: list ends cleanly above the bottom bar. Fixed: 15-row list now shows 12 and a Show more button.
+- Refund Approve, Reject, Withdraw (front desk request, owner decision) all worked end to end; the empty Refunds card keeps its sentence.
+- Take payment moved from a dialog to the side panel. Amount shows grouped thousands with the currency sign, decimal keypad, live regrouping (checked key by key in Neo).
+- Front desk 4-tab strip scrolled with a scrollbar at 390 and 320: tab width lowered, and four tabs now wrap as links under 360 px.

@@ -9,15 +9,18 @@
 	const group = $derived(groups.find((g) => g.tabs.some((x) => x.id === value)));
 	// More than 4 tabs do not fit one phone row, so they wrap as links like the screens of a group
 	let phone = $state(false);
+	let narrow = $state(false); // under 360 px even four tabs would scroll
 	$effect(() => {
 		const q = window.matchMedia?.('(max-width: 639px)');
-		if (!q) return;
-		const sync = () => (phone = q.matches);
+		const n = window.matchMedia?.('(max-width: 359px)');
+		if (!q || !n) return;
+		const sync = () => ((phone = q.matches), (narrow = n.matches));
 		sync();
 		q.addEventListener('change', sync);
-		return () => q.removeEventListener('change', sync);
+		n.addEventListener('change', sync);
+		return () => (q.removeEventListener('change', sync), n.removeEventListener('change', sync));
 	});
-	const flat = $derived(!groups.length && !(phone && tabs.length > 4));
+	const flat = $derived(!groups.length && !(phone && tabs.length > (narrow ? 3 : 4)));
 
 	let bar: HTMLElement | undefined = $state();
 	// The open tab is brought into view, so on a phone it is never hidden past the edge.
@@ -54,7 +57,7 @@
 		max-inline-size: 100%;
 	}
 	.tabbar :global(.segmented) {
-		min-inline-size: calc(var(--tabs) * 5.5rem);
+		min-inline-size: calc(var(--tabs) * var(--control-height) * 1.8);
 		inline-size: 100%;
 	}
 	/* Groups and their screens wrap, so nothing scrolls sideways */

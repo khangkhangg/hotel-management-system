@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
@@ -11,6 +11,7 @@
 	import Choice from '#lib/ui/Choice.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import OverPaid from '#lib/ui/OverPaid.svelte';
@@ -83,7 +84,7 @@
 	function openTake(b: Bill) {
 		chosen = b;
 		method = 'cash';
-		amount = plainAmount(b.owed, data.currency);
+		amount = groupedAmount(b.owed, data.currency);
 		note = b.reference;
 		error = '';
 		taking = true;
@@ -173,27 +174,27 @@
 	</Section>
 {/if}
 
-<Dialog title={t('panel.takePayment')} bind:open={taking}>
+<SidePanel title={t('panel.takePayment')} bind:open={taking}>
 	{#if chosen}
 		<form id="bill-pay" class="stack" onsubmit={(e) => (e.preventDefault(), take())}>
 			<p class="muted">{billName(chosen)}</p>
 			<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
-			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" />
+			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" unit={currencySymbol(data.currency)} format={(v) => liveAmount(v, data.currency)} />
 			<Field label={t('panel.note')} bind:value={note} />
 			{#if over != null}<OverPaid extra={money(over)} onaccept={() => take(true)} />{/if}
 			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 		</form>
 	{/if}
 	{#snippet actions()}<Button type="submit" form="bill-pay">{t('panel.takePayment')}</Button>{/snippet}
-</Dialog>
+</SidePanel>
 
-<Dialog title={waiveTitle} bind:open={waiving}>
+<SidePanel title={waiveTitle} bind:open={waiving}>
 	<form id="bill-waive" class="stack" onsubmit={(e) => (e.preventDefault(), waive())}>
 		<Field label={t('billFee.reason')} bind:value={reason} />
 		{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 	</form>
 	{#snippet actions()}<Button type="submit" form="bill-waive" disabled={!reason.trim()}>{t(data.canWaive ? 'billFee.waiveShort' : 'billFee.send')}</Button>{/snippet}
-</Dialog>
+</SidePanel>
 
 <Dialog title={chosen ? billName(chosen) : ''} bind:open={checking}>
 	{#if chosen && !chosen.cancelled}

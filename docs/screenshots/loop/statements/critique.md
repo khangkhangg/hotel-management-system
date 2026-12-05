@@ -44,3 +44,7 @@ First impression: three big tiles, filter, table. On a phone each bill row was 1
 | Take payment dialog | pay a bill | same overpay raw text as Payments | FIX shared OverPaid notice | statements page |
 | Empty / error | states | ok | ok | |
 Not done: bill detail panel with metersMissing, waive fee flow.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Take payment and the waive form now open in the side panel; amount grouped with sign. Overpay notice and Credit to return checked.
+- Not reachable from the demo through the UI: the waive-fee button and the meters flow need a bill that has a late-fee line, which only the daily job posts. Covered by vitest and the Playwright statements spec instead.

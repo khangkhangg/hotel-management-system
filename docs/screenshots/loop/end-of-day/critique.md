@@ -53,3 +53,8 @@ First impression: tiles then a form that looked broken: fields 160 px wide, hint
 | Shift counts form | count the tin | same narrow width | FIX | |
 | Toast "Day closed." | feedback | ok | ok | |
 Not done: shift list with data.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Counted cash and Cash in the tin: grouped thousands with the sign, regroup while typing (123,456 then 1,234,567). Shift total parser accepts the commas.
+- Reopen day panel: the disabled button now has the reason line next to it.
+- Tiles stack one per row on a phone, long but readable; left as is.

@@ -180,7 +180,7 @@
 			display: grid;
 			grid-template-columns: 1fr auto auto;
 			align-items: center;
-			padding: var(--space-2) var(--space-3);
+			padding: var(--space-1) var(--space-3);
 			border-block-end: var(--border-width) solid var(--color-divider);
 		}
 		td {
@@ -210,14 +210,11 @@
 			display: none;
 		}
 		/* labelled: a phone row has no header, so each value names itself */
-	@media (width < 640px) {
 		td[data-label]::before {
 			content: attr(data-label) ': ';
 			color: var(--color-text-muted);
 		}
-	}
-
-	td[data-priority='detail'] {
+		td[data-priority='detail'] {
 			grid-column: 1 / -1;
 			color: var(--color-text-muted);
 		}
