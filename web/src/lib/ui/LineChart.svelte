@@ -47,7 +47,7 @@
 			{#each l.values as v, i}
 				<!-- a point is a button with a 24 px target around a small dot -->
 				<g class="point" class:on={picked?.[0] === l.id && picked[1] === i}>
-					<circle class="hit" role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" cx={x(i)} cy={y(v)} r="22" fill="transparent" onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])} />
+					<circle class="hit" role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" cx={x(i)} cy={y(v)} r="23" fill="transparent" onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])} />
 					<circle cx={x(i)} cy={y(v)} r="3" class="dot" stroke={stroke(l)} pointer-events="none" />
 				</g>
 			{/each}

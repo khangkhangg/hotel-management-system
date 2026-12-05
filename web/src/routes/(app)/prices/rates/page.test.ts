@@ -183,7 +183,7 @@ test('on a phone the 30 nights fold into weeks and the review action stays in re
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [{ ...capped, ceiling: null, days }] : path.startsWith('/api/price-suggestions') ? [sug] : []));
 	render(Page);
 	await waitFor(() => expect(document.querySelectorAll('details.week').length).toBe(2));
-	expect(screen.getAllByRole('link', { name: /Review 1 suggestion/ }).length).toBe(1);
+	expect(screen.getAllByRole('link', { name: /Check 1 suggested price/ }).length).toBe(1);
 	expect(document.querySelector('.stickybar a')).not.toBeNull();
 	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });

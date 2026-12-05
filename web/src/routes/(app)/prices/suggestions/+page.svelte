@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
-	import { fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from '#lib/prices/suggestions.ts';
+	import { byRoom, fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from '#lib/prices/suggestions.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -12,6 +12,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -34,7 +35,9 @@
 	let safeShown = $state(PAGE);
 	let checkShown = $state(PAGE);
 
-	const found = $derived(match(items, q));
+	let room = $state('');
+	const rooms = $derived(byRoom(match(items, q)));
+	const found = $derived(byRoom(match(items, q), room).list);
 	const groups = $derived(split(found));
 	const all = $derived(split(items));
 	const pickedList = $derived(groups.safe.filter((s) => picked[s.id]));
@@ -52,7 +55,12 @@
 	}
 
 	$effect(() => {
-		void load();
+		// The Rates button says "Check n suggested prices" while the morning queue is empty; arriving from it works them out once
+		void load().then(() => {
+			if (items.length || !new URLSearchParams(location.search).has('check')) return;
+			history.replaceState(null, '', location.pathname);
+			void run(async () => { await api.post('/api/pricing/engine/run', {}); });
+		});
 	});
 
 	// One change, then the list as it is now. A failure (someone decided first) is shown and the list reloads.
@@ -161,6 +169,7 @@
 	{:else}
 		<p class="more"><Button variant="secondary" href="/prices/suggestions/limits">{t('pe.limitsLink')}</Button></p>
 		<SearchBox label={t('pe.search')} bind:value={q} />
+		{#if rooms.length > 1}<Select label={t('pe.room')} bind:value={room} options={[{ id: '', label: t('pe.roomAll', { n: rooms.reduce((a, g) => a + g.n, 0) }) }, ...rooms.map((g) => ({ id: g.id, label: `${g.id} (${g.n})` }))]} />{/if}
 		{#if pickedList.length}
 			<div class="bar" role="status">
 				<span>{t('pe.selected', { n: pickedList.length })}</span>

@@ -65,7 +65,16 @@
 	let setClosed = $state(false);
 	let setMin = $state('');
 
-	const shown = $derived(narrow ? 7 : 14);
+	let gridW = $state(0);
+	let scrollEl = $state<HTMLElement>();
+	$effect(() => {
+		if (!scrollEl) return;
+		const measure = () => (gridW = scrollEl!.clientWidth);
+		measure();
+		addEventListener('resize', measure);
+		return () => removeEventListener('resize', measure);
+	});
+	const shown = $derived(gridW ? Math.max(3, Math.min(14, Math.floor((gridW - 160) / 96))) : narrow ? 7 : 14); // as many nights as fit without the grid scrolling sideways
 	const days = $derived(rangeDays(from, shown));
 	const listMode = $derived(phone || view === 'list');
 	const step = $derived(listMode ? WINDOW : shown);
@@ -312,12 +321,16 @@
 <svelte:head><title>{t('ratesScr.title')} · {t('app.name')}</title></svelte:head>
 <svelte:window onpointerup={() => (dragging = false)} />
 
+{#snippet reviewLink()}
+	<!-- The suggestions page lists the morning queue. Until it has run, the button says so and runs it, so the count never differs from the page. -->
+	{#if queued}<Button variant="secondary" href="/prices/suggestions">{t(queued === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: queued })}</Button>
+	{:else}<Button variant="secondary" href="/prices/suggestions?check=1">{t(liveSugs.length === 1 ? 'ratesScr.check.one' : 'ratesScr.check.many', { n: liveSugs.length })}</Button>{/if}
+{/snippet}
+
 <PageHeader title={t('ratesScr.title')} note={t('ratesScr.note')}>
 	{#snippet secondary()}
-		{#if liveSugs.length && !phone}
-			<Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button>
-		{:else if queued && !phone}
-			<Button variant="secondary" href="/prices/suggestions">{t(queued === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: queued })}</Button>
+		{#if !phone && (queued || liveSugs.length)}
+			{@render reviewLink()}
 		{/if}
 	{/snippet}
 	{#snippet primary()}
@@ -369,7 +382,7 @@
 							</li>
 						{/each}
 					</ul></details>{/each}
-				{#if liveSugs.length}<div class="stickybar"><Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button></div>{/if}
+				{#if queued || liveSugs.length}<div class="stickybar">{@render reviewLink()}</div>{/if}
 				{:else}
 					<DataTable label={t('ratesScr.listLabel')} rows={nights} {columns} rowKey={(n) => n.date} onopen={(n) => review(n.date)}>
 						{#snippet cell(n, column)}
@@ -399,7 +412,7 @@
 						<Button variant="quiet" onclick={() => (selected = new Set())}>{t('ratesScr.clear')}</Button>
 					</div>
 				{/if}
-				<div class="scroll" tabindex="-1">
+				<div class="scroll" tabindex="-1" bind:this={scrollEl}>
 					<table aria-label={t('ratesScr.gridLabel')}>
 						<thead>
 							<tr>

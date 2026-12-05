@@ -46,3 +46,15 @@ export function reasonLine(s: Sug): string {
 	const r = s.reason[0];
 	return r ? (r.note ? `${r.value} (${r.note})` : r.value) : '';
 }
+
+
+/** The room type and plan a suggestion is about: its title without the night. */
+const roomOf = (s: Sug) => s.title.replace(/, [^,]*$/, '');
+
+/** The room types and plans that have suggestions, most first, and the list narrowed to one of them. */
+export function byRoom(list: Sug[], pick = ''): { id: string; n: number }[] & { list: Sug[] } {
+	const counts = new Map<string, number>();
+	for (const s of list) counts.set(roomOf(s), (counts.get(roomOf(s)) ?? 0) + 1);
+	const groups = [...counts].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n);
+	return Object.assign(groups, { list: pick ? list.filter((s) => roomOf(s) === pick) : list });
+}
