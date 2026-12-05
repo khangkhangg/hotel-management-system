@@ -17,13 +17,14 @@
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; status: string; currency: string; createdAt: string; takenBy: string };
+	type Pay = { id: string; reservationId: string; code: string; guestName: string; method: string; amount: number; refunded: number; status: string; currency: string; createdAt: string; takenBy: string };
 	type Waiting = { id: string; reservationId: string; code: string; guestName: string; amount: number; reason: string; mine: boolean; currency: string; method: string };
 	type Transfer = { id: string; reservationId: string; amount: number; reference: string; due: string; status: string };
 	let transfers = $state<Transfer[]>([]);
@@ -172,8 +173,8 @@
 	const paymentColumns = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (p: Pay) => p.guestName, priority: 'main' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (p: Pay) => formatMoney(p.amount, p.currency), priority: 'status' as const, align: 'end' as const },
-		{ id: 'method', label: t('panel.method'), value: (p: Pay) => `${methodWords[p.method] ?? p.method} · ${p.code}`, priority: 'detail' as const },
-		{ id: 'by', label: t('payments.takenBy'), value: (p: Pay) => p.takenBy, priority: 'detail' as const },
+		{ id: 'method', label: t('panel.method'), value: (p: Pay) => `${methodWords[p.method] ?? p.method} · ${p.code}${p.refunded ? ` · ${t('payments.refundedPart', { amount: formatMoney(p.refunded, p.currency) })}` : ''}`, priority: 'detail' as const },
+		{ id: 'by', label: t('payments.takenBy'), value: (p: Pay) => p.takenBy, priority: 'extra' as const },
 		{ id: 'time', label: t('payments.time'), value: (p: Pay) => time(p.createdAt), priority: 'extra' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (p: Pay) => word(p.status), priority: 'extra' as const }
 	];
@@ -189,7 +190,7 @@
 
 <Dialog title={t('panel.takePayment')} bind:open={taking}>
 	<form id="take-form" class="take" onsubmit={(e) => (e.preventDefault(), takePayment())}>
-		<Choice label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} value={takeStay} onchange={(id) => (takeStay = id)} />
+		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={takeStay} />
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
 		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" />
 		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
@@ -200,7 +201,7 @@
 
 <SidePanel title={t('payments.expectTitle')} bind:open={expecting} dirty={expectRef !== ''}>
 	<form id="expect-form" class="take" onsubmit={(e) => (e.preventDefault(), addTransfer())}>
-		<Choice label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} value={expectStay} onchange={(id) => (expectStay = id)} />
+		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={expectStay} />
 		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" />
 		<Field label={t('payments.reference')} bind:value={expectRef} />
 		<Field label={t('payments.due')} type="date" bind:value={expectDue} />
@@ -299,6 +300,8 @@
 	}
 	.muted a {
 		color: var(--color-action-ink);
+		display: inline-block;
+		padding-block: var(--space-3);
 	}
 	.take {
 		display: flex;

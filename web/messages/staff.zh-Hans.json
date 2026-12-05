@@ -1612,6 +1612,7 @@
   "activity.count": "已显示 {n} 条",
   "activity.moreBelow": "向下加载更多较早的记录。",
   "payments.vsYesterday": "昨天 {amount}",
+  "payments.refundedPart": "已退款 {amount}",
   "common.undo": "撤销",
   "conflict.byAt": "{name} 在 {time} 更改了此项。",
   "conflict.by": "{name} 刚刚在您之前更改了此项。",

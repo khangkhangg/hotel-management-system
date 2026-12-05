@@ -1612,6 +1612,7 @@
   "activity.count": "{n} itens exibidos",
   "activity.moreBelow": "Carregue mais abaixo para ver os mais antigos.",
   "payments.vsYesterday": "ontem {amount}",
+  "payments.refundedPart": "reembolsado {amount}",
   "common.undo": "Desfazer",
   "conflict.byAt": "{name} alterou isto às {time}.",
   "conflict.by": "{name} alterou isto pouco antes de você.",

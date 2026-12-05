@@ -45,7 +45,9 @@
 			</thead>
 			<tbody>
 				{#each rows as row (rowKey(row))}
-					<tr data-marked={marked === rowKey(row) ? 'true' : undefined}>
+					<!-- A tap anywhere on the row opens it (design system List 3); the name button stays for the keyboard. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+				<tr data-marked={marked === rowKey(row) ? 'true' : undefined} data-openable={onopen ? 'true' : undefined} onclick={(e) => onopen && !(e.target as Element).closest('button, a, input, select, textarea') && onopen(row)}>
 						{#each columns as column (column.id)}
 							<td data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'}>
 								{#if column.priority === 'main' && onopen}
@@ -134,7 +136,11 @@
 			background: var(--color-button-quiet-bg-hover);
 		}
 	}
-	@media (min-width: 640px) {
+	tr[data-openable='true'] {
+		cursor: pointer;
+	}
+
+	@media (min-width: 1024px) {
 		td :global(.button.button) {
 			min-block-size: var(--control-height-compact);
 			block-size: var(--control-height-compact);

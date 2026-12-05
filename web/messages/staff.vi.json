@@ -1612,6 +1612,7 @@
   "activity.count": "Hiển thị {n} mục",
   "activity.moreBelow": "Tải thêm bên dưới để xem các mục cũ hơn.",
   "payments.vsYesterday": "hôm qua {amount}",
+  "payments.refundedPart": "đã hoàn {amount}",
   "common.undo": "Hoàn tác",
   "conflict.byAt": "{name} đã đổi mục này lúc {time}.",
   "conflict.by": "{name} vừa đổi mục này trước bạn.",

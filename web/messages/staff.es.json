@@ -1612,6 +1612,7 @@
   "activity.count": "{n} entradas mostradas",
   "activity.moreBelow": "Carga más abajo para ver las más antiguas.",
   "payments.vsYesterday": "ayer {amount}",
+  "payments.refundedPart": "reembolsado {amount}",
   "common.undo": "Deshacer",
   "conflict.byAt": "{name} cambió esto a las {time}.",
   "conflict.by": "{name} cambió esto justo antes que tú.",
