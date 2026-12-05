@@ -690,6 +690,8 @@
 	"extras.hint": "Enter a name and a base price to save.",
 	"extras.cost": "Cost to you",
 	"extras.margin": "Margin {pct}%",
+	"extras.costNotSet": "Not set",
+	"extras.marginNone": "Cost not set, so no margin.",
 	"extras.sectionSellers": "Prices by seller",
 	"extras.sellersNote": "Leave a price blank to use the base price.",
 	"extras.notSoldHere": "Not sold here",

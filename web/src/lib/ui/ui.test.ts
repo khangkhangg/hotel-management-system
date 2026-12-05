@@ -434,6 +434,12 @@ describe('DataTable', () => {
 		expect(screen.getByRole('columnheader', { name: 'Status' })).not.toHaveAttribute('aria-sort');
 	});
 
+	test('a cell of a hidden-label column is marked as the row action, so a phone keeps it on the first line', () => {
+		const withActions = [...columns, { id: 'actions', label: 'Actions', value: () => '', hideLabel: true }];
+		const { container } = render(Table, { ...base, columns: withActions });
+		expect(container.querySelectorAll('td[data-action]')).toHaveLength(2);
+	});
+
 	test('a header with a hidden label is still named for screen readers', () => {
 		const withActions = [...columns, { id: 'actions', label: 'Actions', value: () => '', hideLabel: true }];
 		render(Table, { ...base, columns: withActions });

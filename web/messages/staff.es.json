@@ -663,6 +663,8 @@
   "extras.hint": "Escribe un nombre y un precio base para guardar.",
   "extras.cost": "Costo para ti",
   "extras.margin": "Margen {pct}%",
+  "extras.costNotSet": "Sin indicar",
+  "extras.marginNone": "Sin coste indicado, por eso no hay margen.",
   "extras.sectionSellers": "Precios por vendedor",
   "extras.sellersNote": "Deja un precio vacío para usar el precio base.",
   "extras.notSoldHere": "No se vende aquí",

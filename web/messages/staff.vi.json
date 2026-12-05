@@ -663,6 +663,8 @@
   "extras.hint": "Nhập tên và giá gốc để lưu.",
   "extras.cost": "Chi phí cho bạn",
   "extras.margin": "Biên lợi nhuận {pct}%",
+  "extras.costNotSet": "Chưa nhập",
+  "extras.marginNone": "Chưa nhập chi phí nên chưa có biên lợi nhuận.",
   "extras.sectionSellers": "Giá theo người bán",
   "extras.sellersNote": "Để trống giá để dùng giá gốc.",
   "extras.notSoldHere": "Không bán ở đây",

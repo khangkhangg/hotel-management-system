@@ -663,6 +663,8 @@
   "extras.hint": "输入名称和基础价格即可保存。",
   "extras.cost": "您的成本",
   "extras.margin": "利润率 {pct}%",
+  "extras.costNotSet": "未设置",
+  "extras.marginNone": "未设置成本，因此没有利润率。",
   "extras.sectionSellers": "按卖家定价",
   "extras.sellersNote": "价格留空则使用基础价格。",
   "extras.notSoldHere": "此处不销售",

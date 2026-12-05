@@ -49,7 +49,7 @@ test('a waiting room is ticked in 1 tap and served rooms are folded', async () =
 
 test('a room with a guest not asked about allergies is served only after a confirm', async () => {
 	const risky = { ...waiting, conflicts: [], allergies: [], notAsked: 2 };
-	render(ServeView, { meal: { ...meal, serving: [risky, done] }, onchange: vi.fn() });
+	render(ServeView, { meal: Object.assign({}, meal, { serving: [risky, done] }), onchange: vi.fn() });
 	await fireEvent.click(screen.getByRole('button', { name: 'Served 2 205' }));
 	expect(api.post).not.toHaveBeenCalled();
 	expect(screen.getByText('2 guests not asked about allergies. Ask them before you serve.')).toBeInTheDocument();
