@@ -7,7 +7,7 @@
 	const long = $derived(text.length > 160);
 </script>
 
-<span class="clamp" class:cut={long && !open} style:--lines={lines}>{text}</span>
+<span class="clamp" class:cut={long && !open} style:-webkit-line-clamp={long && !open ? lines : undefined}>{text}</span>
 {#if long}<button type="button" class="more" aria-expanded={open} onclick={() => (open = !open)}>{open ? t('common.showLess') : t('common.showMore')}</button>{/if}
 
 <style>
@@ -18,8 +18,6 @@
 	.cut {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: var(--lines);
-		line-clamp: var(--lines);
 		overflow: hidden;
 	}
 	.more {
@@ -29,7 +27,7 @@
 		border: 0;
 		background: none;
 		font: var(--font-label);
-		color: var(--color-link, var(--color-text));
+		color: var(--color-text);
 		text-decoration: underline;
 		cursor: pointer;
 	}
