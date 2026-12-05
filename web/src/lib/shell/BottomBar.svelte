@@ -63,6 +63,8 @@
 				{#each group.items as item (item.id)}
 					<li><a href={item.href} aria-current={current(item.href) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></a></li>
 				{/each}
+			</ul>
+		{/each}
 		{#if user && onsignout}
 			<div class="account">
 				<p class="who"><strong>{user}</strong> <span>{role}</span></p>
@@ -72,8 +74,6 @@
 				<Button variant="quiet" block onclick={onsignout}>{t('shell.signOut')}</Button>
 			</div>
 		{/if}
-			</ul>
-		{/each}
 	</div>
 {/if}
 

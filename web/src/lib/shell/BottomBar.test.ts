@@ -7,11 +7,12 @@ vi.mock('$app/state', () => ({ page: { url: new URL('http://x/today') } }));
 
 test('the owner sheet starts with the nav groups, then the account rows', async () => {
 	session.current = { user: { id: 'u', name: 'Linh Nguyen', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'owner' }], viewAs: '' };
-	render(BottomBar, { items: [], more: [{ id: 'hotel', label: 'Hotel', items: [] }], user: 'Linh Nguyen', role: 'Owner', onsignout: vi.fn() });
+	render(BottomBar, { items: [], more: [{ id: 'hotel', label: 'Hotel', items: [] }, { id: 'people', label: 'People', items: [] }], user: 'Linh Nguyen', role: 'Owner', onsignout: vi.fn() });
 	await fireEvent.click(screen.getByRole('button', { name: 'More' }));
 	const sheet = screen.getByRole('dialog', { name: 'More' });
 	expect(sheet).toHaveTextContent(/View as.*Language.*Help and shortcuts.*Sign out/s);
 	expect(sheet.querySelector('h2')!.compareDocumentPosition(sheet.querySelector('.account')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(sheet.querySelectorAll('.account')).toHaveLength(1);
 });
 
 test('a count sits on the icon as a badge, not under the label', () => {
