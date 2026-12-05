@@ -569,9 +569,9 @@
 	<form id="type-form" class="stack" onsubmit={addType}>
 		<Field label={t('rooms.typeName')} bind:value={typeName} error={typeError || undefined} />
 		<Field label={t('rooms.bedType')} placeholder={t('rooms.bedTypeHint')} bind:value={beds} />
-		<Field label={t('rooms.sizeM2')} inputmode="numeric" unit="m²" bind:value={size} />
-		<Field label={t('rooms.baseGuests')} inputmode="numeric" bind:value={base} />
-		<Field label={t('rooms.maxGuests')} inputmode="numeric" bind:value={max} />
+		<Field label={t('rooms.sizeM2')} inputmode="numeric" format={(v) => v.replace(/\D/g, '')} unit="m²" bind:value={size} />
+		<Field label={t('rooms.baseGuests')} inputmode="numeric" format={(v) => v.replace(/\D/g, '')} bind:value={base} />
+		<Field label={t('rooms.maxGuests')} inputmode="numeric" format={(v) => v.replace(/\D/g, '')} bind:value={max} />
 		<fieldset class="amenities">
 			<legend>{t('rooms.amenities')}</legend>
 			{#each amenityList as a (a)}<Checkbox label={amenityLabel(a)} bind:checked={amenityOn[a]} />{/each}
@@ -604,7 +604,7 @@
 	<form id="room-form" class="stack" onsubmit={addRoom}>
 		<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={roomType} onchange={(id) => (roomType = id)} />
 		<Field label={t('rooms.numberLabel')} bind:value={number} error={numberError || undefined} />
-		<Field label={t('rooms.floorLabel')} inputmode="numeric" bind:value={floor} />
+		<Field label={t('rooms.floorLabel')} inputmode="numeric" format={(v) => v.replace(/\D/g, '')} bind:value={floor} />
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (roomOpen = false)}>{t('common.cancel')}</Button>
