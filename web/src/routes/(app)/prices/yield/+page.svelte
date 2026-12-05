@@ -242,7 +242,7 @@
 		</Section>
 	{/if}
 
-	<Section title={t('yield.b.inForce', { n: board.rules.length })} note={t('yield.b.last90')}>
+	<Section title={t('yield.b.inForce', { n: board.rules.length })}>
 		{#if board.rules.length >= 10}<SearchBox label={t('yield.b.search')} bind:value={query} />{/if}
 		<DataTable label={t('yield.rules')} rows={shown} {columns} rowKey={(r) => r.id} {marked}>
 			{#snippet cell(r, column)}

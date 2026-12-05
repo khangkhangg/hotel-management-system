@@ -1,0 +1,222 @@
+Main hotel
+by Miu Hotel Management
+Collapse menu
+Prices
+Channels
+Reports
+Hotel
+Today
+Shift and desk
+My shift
+Sat 10:10 PM
+RH
+Account menu
+Rates
+Rate plans
+Suggestions
+Yield rules
+Promo codes
+Rates
+Prices for each room type by night. Select nights to change them.
+Review 44 suggestions
+Set rates
+View
+Grid
+List
+Select Fridays and Saturdays
+14 nights, Sat Dec 5 to Fri Dec 18
+Previous 14 nights
+Next 14 nights
+Room type	
+Sat
+Dec 5
+Today
+	
+Sun
+Dec 6
+	
+Mon
+Dec 7
+	
+Tue
+Dec 8
+	
+Wed
+Dec 9
+	
+Thu
+Dec 10
+	
+Fri
+Dec 11
+	
+Sat
+Dec 12
+	
+Sun
+Dec 13
+	
+Mon
+Dec 14
+	
+Tue
+Dec 15
+	
+Wed
+Dec 16
+	
+Thu
+Dec 17
+	
+Fri
+Dec 18
+
+
+Deluxe
+Flexible · 60 rooms
+	
+Deluxe, Dec 5: ₫12,000, 1 of 60 sold, new suggestion
+₫12,000
+1 of 60
+new
+	
+Deluxe, Dec 6: ₫12,000, 1 of 60 sold, new suggestion
+₫12,000
+1 of 60
+new
+	
+Deluxe, Dec 7: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 8: ₫12,000, 1 of 60 sold, new suggestion
+₫12,000
+1 of 60
+new
+	
+Deluxe, Dec 9: ₫12,000, 1 of 60 sold, new suggestion
+₫12,000
+1 of 60
+new
+	
+Deluxe, Dec 10: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 11: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 12: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 13: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 14: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 15: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 16: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 17: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+	
+Deluxe, Dec 18: ₫12,000, 0 of 60 sold, new suggestion
+₫12,000
+0 of 60
+new
+
+
+Suite
+Flexible · 2 rooms
+	
+Suite, Dec 5: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 6: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 7: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 8: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 9: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 10: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 11: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 12: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 13: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 14: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 15: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 16: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 17: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+	
+Suite, Dec 18: ₫30,000, 0 of 2 sold, new suggestion
+₫30,000
+0 of 2
+new
+
+Each cell shows the price, then the rooms booked of that type. A dot and "new" marks a suggested price that waits for you. Click a night, drag across nights or Shift-click a range to select them.
