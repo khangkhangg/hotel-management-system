@@ -1287,6 +1287,7 @@
   "payouts.import": "导入报告",
   "payouts.importHelp": "CSV 文件，包含列：reference、forDate、expectedOn、amount 和 fee。如有，可添加 kind（payout 或 commission）和 paidOn。日期格式如 2026-11-23，金额单位为 {currency}，不带千位分隔符。",
   "payouts.file": "报告文件",
+  "payouts.importWhy": "请填写服务商并选择文件后再导入。",
   "payouts.badLine": "文件第 {line} 行无法读取。",
   "payouts.read": "已读取 {n} 行。",
   "payouts.importAdd": "导入",

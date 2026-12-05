@@ -1287,6 +1287,7 @@
   "payouts.import": "Nhập báo cáo",
   "payouts.importHelp": "Tệp CSV có các cột reference, forDate, expectedOn, amount và fee. Thêm kind (payout hoặc commission) và paidOn nếu bạn có. Ngày như 2026-11-23, số tiền tính bằng {currency} và không có dấu phân cách hàng nghìn.",
   "payouts.file": "Tệp báo cáo",
+  "payouts.importWhy": "Nhập nhà cung cấp và chọn tệp để nhập.",
   "payouts.badLine": "Không đọc được dòng {line} của tệp.",
   "payouts.read": "Đã đọc {n} dòng từ tệp.",
   "payouts.importAdd": "Nhập",

@@ -1287,6 +1287,7 @@
   "payouts.import": "Importar relatório",
   "payouts.importHelp": "Um arquivo CSV com as colunas reference, forDate, expectedOn, amount e fee. Acrescente kind (payout ou commission) e paidOn se tiver. Datas como 2026-11-23, valores em {currency} sem separador de milhar.",
   "payouts.file": "Arquivo do relatório",
+  "payouts.importWhy": "Digite o provedor e escolha um arquivo para importar.",
   "payouts.badLine": "A linha {line} do arquivo não pode ser lida.",
   "payouts.read": "{n} linhas lidas do arquivo.",
   "payouts.importAdd": "Importar",

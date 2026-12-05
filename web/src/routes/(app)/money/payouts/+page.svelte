@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { payoutsCsv } from '#lib/booking/payoutsCsv.ts';
 	import { t } from '#lib/i18n.ts';
@@ -86,7 +87,7 @@
 	// The list pages at 25 rows; the totals always cover every row.
 	let shown = $state(25);
 	const columns = [
-		{ id: 'date', label: t('payouts.date'), value: (r: Row) => r.date, priority: 'main' as const },
+		{ id: 'date', label: t('payouts.date'), value: (r: Row) => formatDay(r.date), priority: 'main' as const },
 		{ id: 'provider', label: t('payouts.provider'), value: (r: Row) => `${r.provider} · ${r.payments === 1 ? t('payments.countOne') : t('payments.count', { n: r.payments })}`, priority: 'detail' as const },
 		{ id: 'gross', label: t('payouts.gross'), value: (r: Row) => formatMoney(r.gross, r.currency), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'refunds', label: t('payouts.refunds'), value: (r: Row) => formatMoney(r.refunds, r.currency), priority: 'extra' as const, align: 'end' as const },
@@ -98,8 +99,8 @@
 	const billColumns = [
 		{ id: 'provider', label: t('payouts.channel'), value: (b: Bill) => b.provider, priority: 'main' as const },
 		{ id: 'ref', label: t('payouts.reference'), value: (b: Bill) => b.reference, priority: 'detail' as const },
-		{ id: 'due', label: t('payouts.dueOn'), value: (b: Bill) => b.dueOn, priority: 'extra' as const },
-		{ id: 'amount', label: t('payouts.amount'), value: (b: Bill) => formatMoney(b.amount, b.currency), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'due', label: t('payouts.dueOn'), value: (b: Bill) => formatDay(b.dueOn), priority: 'extra' as const },
+		{ id: 'amount', label: t('payouts.amount'), value: (b: Bill) => formatMoney(b.amount, b.currency), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'state', label: t('payouts.state'), value: (b: Bill) => (b.paidOn ? t('payouts.paidOn', { date: b.paidOn }) : b.late ? t('payouts.late') : t('payouts.notDue')), priority: 'status' as const, align: 'end' as const }
 	];
 	const currency = $derived(rows[0]?.currency ?? session.currency);
@@ -125,6 +126,7 @@
 		{#if importError}<p class="notice danger" role="alert">{importError}</p>{/if}
 	</form>
 	{#snippet actions()}
+		{#if !report?.lines || !provider.trim()}<small class="muted">{t('payouts.importWhy')}</small>{/if}
 		<Button type="submit" form="import-form" disabled={!report?.lines || !provider.trim()}>{t('payouts.importAdd')}</Button>
 	{/snippet}
 </SidePanel>
