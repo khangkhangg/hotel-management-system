@@ -22,3 +22,10 @@ Nothing new at 390 or 1280.
 
 ## Round 2 (w8-s2), owner at 390, manager (no access) at 320/744/1280 in vi
 Heading "All properties, VND" repeated the page title: now "Total in VND" (en). Comparison table scrolls in its own box on a phone, property name stays in view: ok. Not covered: 744 and 1280 as owner by eye, a chain with more than one property.
+
+## ELEMENT LOG (round 2)
+- Title and note | context | ok | - |
+- Section heading "All properties, VND" | repeated the title | FIX "Total in VND" | - |
+- Tiles (rooms, in house, arriving, leaving, paid in) | totals | ok | - |
+- Compare properties table in its scroll box, sticky first column | compare | ok | - |
+- No-access for manager in vi | explain | ok at 320/744/1280 | - |

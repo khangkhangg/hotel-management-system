@@ -62,3 +62,33 @@ Impression: rows were the loudest fault (five controls wrapping on two lines), t
 | vi at 320/744/1280 | no overflow, no raw keys | ok | |
 | Long unbroken 60-char names | wrapped in DataTable cell and room cards | FIX (css), only partly verified | final commit |
 Not covered: ar (staff app offers vi, es, zh-Hans, pt only), de, tooltips on rooms, 1000-char notes outside guests.
+
+## ELEMENT LOG (round 2, Neo looks; element | for | finding | verdict | commit)
+- Page header Rooms + note | title | ok | - |
+- Add room type (manager) | open type panel | ok | - |
+- Add room (manager) | open room panel | ok | - |
+- Found something (desk, housekeeping) | log a lost item | ok | - |
+- Today's plan card | who cleans what | empty card said nothing | FIX hidden when idle, link to schedule when nobody is on shift | plan card
+- Plan: Back at work / Apply plan | undo sick, apply | ok | - |
+- By room / By person | switch view | stretched 1000 px | FIX | segmented cap
+- To clean heading + table (desk widths) | rooms to do | five controls on two lines | FIX main action, Details, More | first rooms commit
+- Row: main action (Mark clean, Inspect room, Start) | do the job | ok | - |
+- Row: Details | open the room panel | ok | - |
+- Row: More menu (service, inspect, dirty, report) | the rest | opened above, covered content | FIX below | first rooms commit
+- Row: assign select (manager) | give a room to a person | ok | - |
+- Phone card (peek + main action) | same on a phone | ok, card opens the panel | - |
+- Other rooms heading, Find a room | search | ok at 320/390/744/1280 | - |
+- Floor fold | group clean rooms | ok | - |
+- Room panel (status badge, type, other actions, footer action) | details | ok | - |
+- Inspection panel: points, Fixed it myself, photo, note, footer | pass or send back | native file input, flat list | FIX FileButton, indent | plan card
+- Found something panel: what, kept in, valuable, photo, hint | log item | native file input | FIX FileButton | plan card
+- Sick panel: Off from time field, help, footer | mark off sick | ok; button stayed after saving | FIX | sick commit
+- By person: person heading, Mark off sick, Move all, empty line | spread work | ok | - |
+- Room types list: name, facts, Edit, Set prices | edit types | buttons indented on a phone | FIX | first rooms commit
+- Add / edit room type panel: name, bed, size, base, max, amenities, footer | create | amenities one tall column | FIX columns | plan card
+- Add room panel: type chooser, number, floor | create | ok | - |
+- Offline banner and bar | state | two notes, consistent | SKIP |
+- Toasts (sick, status) | feedback | overlap bottom bar at 390 only for 4 s | SKIP |
+- No-access (revenue, kitchen) | explain | ok, one button | - |
+- Tooltips: none exist on this screen | - | - | - |
+- 1440 table and forced RTL (manager) | layout | mirrors, no overflow | ok | - |

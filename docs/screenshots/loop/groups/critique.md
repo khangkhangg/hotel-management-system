@@ -60,3 +60,16 @@ Found: the booking code link in the panel was 20 px tall. FIXED (44 px, tested).
 | Remove booking dialog | names the booking and the effect | ok |
 | Add booking disabled until a code is typed | no reason line | SKIP: the label above is the reason |
 Not covered: rooming list upload with a real file, release rooms confirm at 320, ar/de.
+
+## ELEMENT LOG (round 2)
+- Header title and note, Guests link | context | ok | - |
+- New group (header, only when groups exist) | open form | duplicated the empty-state button | FIX | groups commit
+- Empty state: title, text, New group | first run | button skipped the form defaults | FIX openNew | last groups commit
+- List: name, dates, rooms taken, status | find a party | "Rooms" unlabelled on a phone, English "to" in vi | FIX | groups commit
+- New group panel: name, contact, email, arrival, departure, rooms, hold type, release date, Save | create | errors stayed after the fix; departure empty from the empty state | FIX | both
+- Group panel: details, status badge, revenue, bookings, add code, Add booking, Rooming list file, note, result lines, Release rooms | manage | badge stretched; rows misaligned | FIX | groups commit
+- Rooming list upload (real CSV, 3 lines) | bulk add | "2 bookings added" and "Line 3, ZZZZZZZZ: no booking has this code" | ok | - |
+- Remove booking dialog | confirm | ok | - |
+- Release rooms dialog at 320 | confirm | ok | - |
+- Add booking (disabled until typed) | link by code | no reason line | SKIP |
+- Revenue and Reconfirm tabs: no-access page | explain | ok | - |
