@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay, weekday } from '#lib/booking/dates.ts';
+	import { liveQuantity, parseQuantity } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -13,6 +14,7 @@
 	let served = $state<Record<string, string>>({});
 	let walkIns = $state('');
 	let leftOver = $state('');
+	const whole = (v: string) => liveQuantity(v).split('.')[0];
 	let saving = $state(false);
 	let failed = $state('');
 
@@ -34,9 +36,9 @@
 				date: meal.date,
 				slot: meal.slot,
 				kind,
-				walkIns: Number(walkIns) || 0,
-				leftOver: leftOver === '' ? null : Number(leftOver),
-				dishes: kind === 'counted' ? dishes.map((d) => ({ dishId: d.id, served: Number(served[d.id]) })) : []
+				walkIns: (parseQuantity(walkIns) ?? 0) || 0,
+				leftOver: leftOver === '' ? null : parseQuantity(leftOver),
+				dishes: kind === 'counted' ? dishes.map((d) => ({ dishId: d.id, served: (parseQuantity(served[d.id]) ?? 0) })) : []
 			});
 			open = false;
 			onclosed();
@@ -52,10 +54,10 @@
 	<p>{weekday(meal.date)}, {formatDay(meal.date)}. {t('meals.close.booked', { n: meal.total })}</p>
 	{#if failed}<p class="failed" role="alert">{failed}</p>{/if}
 	{#each dishes.filter((d) => d.id in served) as d (d.id)}
-		<Field type="number" inputmode="numeric" label={t('meals.close.dish', { dish: d.name, n: d.included + d.ordered })} placeholder="0" bind:value={served[d.id]} />
+		<Field inputmode="numeric" format={whole} label={t('meals.close.dish', { dish: d.name, n: d.included + d.ordered })} placeholder="0" bind:value={served[d.id]} />
 	{/each}
-	<Field type="number" inputmode="numeric" label={t('meals.close.walkIns')} placeholder="0" bind:value={walkIns} />
-	<Field type="number" inputmode="numeric" label={t('meals.close.leftOver')} placeholder="0" bind:value={leftOver} />
+	<Field inputmode="numeric" format={whole} label={t('meals.close.walkIns')} placeholder="0" bind:value={walkIns} />
+	<Field inputmode="numeric" format={whole} label={t('meals.close.leftOver')} placeholder="0" bind:value={leftOver} />
 	<p>{t('meals.close.help')}</p>
 	{#snippet actions()}
 		<Button variant="secondary" disabled={saving} onclick={() => close('as_booked')}>{t('meals.close.asBooked')}</Button>

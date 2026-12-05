@@ -2,7 +2,7 @@
 	import RecordPurchase from '#lib/meals/RecordPurchase.svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { formatMoney, liveQuantity, parseQuantity } from '#lib/booking/money.ts';
 	import { when } from '#lib/meals/approvals.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -67,7 +67,7 @@
 		load();
 	}
 	function onShelf(line: Line, text: string) {
-		const n = Math.round(Number(text.replace(',', '.')) * 1000);
+		const n = Math.round((parseQuantity(text) ?? 0) * 1000);
 		if (n > 0) shelf[line.key] = n;
 		else delete shelf[line.key];
 		load();
@@ -211,7 +211,8 @@
 							inputmode="decimal"
 							placeholder="0"
 							aria-label={t('meals.buy.shelfFor', { name: l.name, unit: t(l.unit === 'each' ? 'meals.amount.each' : `meals.unit.${l.unit}`) })}
-							value={shelf[l.key] ? shelf[l.key] / 1000 : ''}
+							value={shelf[l.key] ? liveQuantity(String(shelf[l.key] / 1000)) : ''}
+							oninput={(e) => (e.currentTarget.value = liveQuantity(e.currentTarget.value))}
 							onchange={(e) => onShelf(l, e.currentTarget.value)}
 						/>
 					</label>

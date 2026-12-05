@@ -15,7 +15,7 @@ test('an unknown currency code still shows the amount and the code', () => {
 	expect(formatMoney(1234, 'XXX')).toContain('12.34');
 });
 
-import { groupedAmount, parseMoney } from './money.ts';
+import { groupedAmount, liveQuantity, parseMoney, parseQuantity } from './money.ts';
 
 test('typed amounts become minor units, by the currency', () => {
 	expect(parseMoney('12.50', 'USD')).toBe(1250);
@@ -55,4 +55,13 @@ test('groupedAmount shows an amount with thousands separators and no symbol, and
 test('the page language, not the staff language, sets the number format', () => {
 	expect(formatMoney(150000, 'VND', 'vi')).toContain('150.000');
 	expect(formatMoney(150000, 'VND', 'en')).toContain('150,000');
+});
+
+test('quantities group thousands as you type and read back', () => {
+	expect(liveQuantity('1234567')).toBe('1,234,567');
+	expect(liveQuantity('1234.5')).toBe('1,234.5');
+	expect(liveQuantity('12.3456')).toBe('12.345');
+	expect(liveQuantity('abc')).toBe('');
+	expect(parseQuantity('1,234.5')).toBe(1234.5);
+	expect(parseQuantity('')).toBeNull();
 });
