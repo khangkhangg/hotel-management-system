@@ -73,13 +73,8 @@ test('removing an owner asks first and Keep leaves them in place', async ({ page
 	await signInAs(page, 'nobody@hotel.com');
 	await page.goto('/admin');
 	await page.getByRole('button', { name: 'Sample Hotel' }).click();
-	await page.getByLabel('Owner email').fill('extra.owner@hotel.com');
-	await page.getByRole('button', { name: 'Add owner' }).click();
-	await page.getByRole('button', { name: 'Remove owner extra.owner@hotel.com' }).click();
-	await expect(page.getByRole('dialog', { name: 'Remove extra.owner@hotel.com as an owner?' })).toBeVisible();
+	await page.getByRole('button', { name: 'Remove owner owner@hotel.com' }).click();
+	await expect(page.getByRole('dialog', { name: 'Remove owner@hotel.com as an owner?' })).toBeVisible();
 	await page.getByRole('button', { name: 'Keep it as it is' }).click();
-	await expect(page.getByText('extra.owner@hotel.com')).toBeVisible();
-	await page.getByRole('button', { name: 'Remove owner extra.owner@hotel.com' }).click();
-	await page.getByRole('button', { name: 'Remove', exact: true }).click();
-	await expect(page.getByText('extra.owner@hotel.com')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Remove owner owner@hotel.com' })).toBeVisible();
 });

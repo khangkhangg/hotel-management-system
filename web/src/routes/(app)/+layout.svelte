@@ -223,7 +223,7 @@
 	}
 	@media not all and (min-width: 640px) {
 		.main {
-			padding-block-end: var(--topbar-height);
+			padding-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + var(--gap-section));
 		}
 	}
 	main {
