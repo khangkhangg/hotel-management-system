@@ -41,7 +41,7 @@
 	let message = $state('');
 	let busy = $state(false);
 	let overrideReason = $state('');
-	const canOverride = $derived(session.role === 'owner' || session.role === 'manager'); // the server holds the same rule
+	const canOverride = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager'); // the server holds the same rule
 	const reasonBad = $derived(overrideReason.trim() === '' || overrideReason.length > 300);
 	let view = $state<'grid' | 'list'>('grid');
 	let listType = $state(new URLSearchParams(location.search).get('type') ?? ''); // "Set prices" on a room type arrives with it
@@ -201,7 +201,7 @@
 
 	async function saveSet(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || badPrice || badMin || badRange || outside || !anySet) return;
+		if (busy || badPrice || badMin || badRange || (outside && (!canOverride || reasonBad)) || !anySet) return;
 		busy = true;
 		message = '';
 		try {
@@ -238,6 +238,7 @@
 	const nCents = $derived(parseMoney(nightPrice, currency));
 	const nEffect = $derived(nDay && nCents !== null ? leftEffect(nDay, nCents) : null);
 	const nTooBig = $derived(nCents !== null && nCents > 1e11); // the server refuses a price above 100 billion
+	const nPast = $derived(!!nDay && nDay.date < session.today);
 	const nOutside = $derived(nRow && nCents !== null
 		? nRow.ceiling !== null && nCents > nRow.ceiling ? { kind: 'max', limit: nRow.ceiling }
 		: nRow.floor !== null && nCents < nRow.floor ? { kind: 'min', limit: nRow.floor } : null
@@ -262,7 +263,7 @@
 
 	async function saveNight(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || !nRow || !nDay || nCents === null || nTooBig || nOutside || badNightMin) return;
+		if (busy || !nRow || !nDay || nCents === null || nTooBig || nPast || (nOutside && (!canOverride || reasonBad)) || badNightMin) return;
 		busy = true;
 		message = '';
 		try {
@@ -281,6 +282,17 @@
 	// The list view: the next 30 nights of one room type
 	type Night = { date: string; price: number | null; sold: number; total: number; sug?: Suggestion };
 	const listRow = $derived(rows.find((r) => r.roomType === listType));
+	// Phone: 30 nights fold into Monday weeks, the first two open.
+	const weeks = $derived.by(() => {
+		const out: { start: string; nights: Night[] }[] = [];
+		for (const n of nights) {
+			const start = addDays(n.date, -((new Date(`${n.date}T00:00:00Z`).getUTCDay() + 6) % 7));
+			const last = out[out.length - 1];
+			if (last?.start === start) last.nights.push(n);
+			else out.push({ start, nights: [n] });
+		}
+		return out;
+	});
 	const nights = $derived<Night[]>((listRow?.days ?? []).map((d) => ({ ...d, sug: listRow ? sugByKey.get(cellKey(listRow.ratePlanId, d.date)) : undefined })));
 	const suggestedText = (n: Night) => (n.sug ? `${money(n.sug.price)}, ${signedMoney(n.sug.price - n.sug.current, currency)}` : t('ratesScr.noChange'));
 	const columns = [
@@ -298,7 +310,7 @@
 
 <PageHeader title={t('ratesScr.title')} note={t('ratesScr.note')}>
 	{#snippet secondary()}
-		{#if liveSugs.length}
+		{#if liveSugs.length && !phone}
 			<Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button>
 		{/if}
 	{/snippet}
@@ -340,8 +352,8 @@
 					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
 				{/snippet}
 				{#if phone}
-					<ul class="cards">
-						{#each nights as n (n.date)}
+					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t('ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
+						{#each wk.nights as n (n.date)}
 							<li>
 								<button type="button" class="card" onclick={() => review(n.date)}>
 									<span class="l"><strong>{dayLabel(n.date)}, {t('ratesScr.bookedOf', { sold: n.sold, total: n.total })}</strong>
@@ -350,7 +362,8 @@
 								</button>
 							</li>
 						{/each}
-					</ul>
+					</ul></details>{/each}
+				{#if liveSugs.length}<div class="stickybar"><Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button></div>{/if}
 				{:else}
 					<DataTable label={t('ratesScr.listLabel')} rows={nights} {columns} rowKey={(n) => n.date} onopen={(n) => review(n.date)}>
 						{#snippet cell(n, column)}
@@ -449,7 +462,7 @@
 			<Checkbox label={t('rates.closedLabel')} bind:checked={setClosed} />
 			{#if badPrice}<p class="notice danger" role="alert">{t('priceGrid.badAmount')}</p>{/if}
 			{#if outside}
-				<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>
+				{#if canOverride && !reasonBad}<p class="muted" role="status">{t('priceGrid.override.note')}</p>{:else}<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>{/if}
 				{#if canOverride}{@render reasonField()}{/if}
 			{/if}
 		</PanelSection>
@@ -505,8 +518,9 @@
 				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
 				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
+				{#if nPast}<p class="notice danger" role="alert">{t('error.past_night')}</p>{/if}
 				{#if nOutside}
-					<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>
+					{#if canOverride && !reasonBad}<p class="muted" role="status">{t('priceGrid.override.note')}</p>{:else}<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>{/if}
 					{#if canOverride}{@render reasonField()}{/if}
 				{:else if nEffect}
 					<p class="muted" role="status">{nEffect.left === 0 ? t('ratesScr.effectNone') : t('ratesScr.effectLine', { delta: signedMoney(nEffect.delta, currency), left: nEffect.left })}</p>
@@ -517,7 +531,7 @@
 	{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (nightOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="night-form" disabled={busy || nCents === null || nTooBig || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
+		<Button type="submit" form="night-form" disabled={busy || nCents === null || nTooBig || nPast || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -556,6 +570,9 @@
 	.facts dt { color: var(--color-text-subtle); }
 	.why { margin: var(--gap-related) 0 0; padding-inline-start: var(--space-4); color: var(--color-text-muted); font: var(--font-body); }
 	.types { display: flex; flex-wrap: wrap; gap: var(--gap-related); }
+	.week { margin-block-end: var(--space-3); }
+	.week summary { min-block-size: var(--control-height); display: flex; align-items: center; font: var(--font-label); cursor: pointer; }
+	.stickybar { position: sticky; inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); display: flex; padding-block: var(--space-3); background: var(--color-page); }
 	.cards { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 	.cards li + li { border-block-start: var(--border-width) solid var(--color-divider); }
 	.card { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) var(--space-4); border: 0; background: transparent; color: var(--color-text); font: var(--font-body); text-align: start; cursor: pointer; }

@@ -226,7 +226,7 @@
 		{ id: 'kept', label: t('sales.col.kept'), value: (l: Line) => money(l.quote.kept), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'vs', label: t('sales.col.vsSite'), value: (l: Line) => vsSite(l.quote), priority: 'extra' as const, align: 'end' as const }
 	];
-	const when = (c: Channel) => [c.validFrom && `${c.validFrom} →`, c.validTo].filter(Boolean).join(' ') || '–';
+	const when = (c: Channel) => [c.validFrom && `${c.validFrom} →`, c.validTo].filter(Boolean).join(' ') || t('sales.noDates');
 	const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 	const sold = (c: Channel) => report?.sources.find((x) => x.key === slug(c.name));
 	// Paused is a switch the hotel turned; not updating is a booking site whose last price push failed.
@@ -238,12 +238,13 @@
 	const compares: CompareId[] = ['off', 'previous', 'last_year'];
 	const trendLines = $derived<ChartLine[]>((report?.sources ?? []).map((x, i) => ({ id: x.key, label: x.label, values: x.series.map((p) => Math.round(p.revenue / 1_000_000)), tone: i === 0 ? 'main' : 'quiet' })));
 	const rise = (x: Source) => {
+		if ((report?.periods.length ?? 0) < 2) return t('sales.noTrend');
 		const a = x.series[0]?.revenue ?? 0, b = x.series[x.series.length - 1]?.revenue ?? 0;
 		return a ? `${signed(Math.round(((b - a) / a) * 100))}%` : '';
 	};
 	const trendColumns = $derived([
 		{ id: 'source', label: t('sales.col.seller'), value: (x: Source) => x.label, priority: 'main' as const },
-		...(report?.periods ?? []).map((k, i) => ({ id: `p${i}`, label: periodLabel(k), value: (x: Source) => millions(x.series[i].revenue), priority: 'detail' as const, align: 'end' as const })),
+		...(report?.periods ?? []).map((k, i) => ({ id: `p${i}`, label: k.length === 10 ? t('sales.weekOf', { day: periodLabel(k) }) : periodLabel(k), value: (x: Source) => millions(x.series[i].revenue), priority: 'detail' as const, align: 'end' as const })),
 		{ id: 'rise', label: t('sales.col.change'), value: rise, priority: 'status' as const, align: 'end' as const }
 	]);
 	const columns = [
@@ -251,10 +252,10 @@
 		{ id: 'kind', label: t('sales.col.kind'), value: (c: Channel) => t(`sales.kind.${c.kind}`), priority: 'detail' as const },
 		{ id: 'rule', label: t('sales.col.rule'), value: ruleText, priority: 'detail' as const },
 		{ id: 'commission', label: t('sales.col.commission'), value: (c: Channel) => percent.format(c.commissionBp / 10000), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'revenue', label: t('sales.col.revenue'), value: (c: Channel) => (sold(c) ? millions(sold(c)!.revenue) : '-'), priority: 'status' as const, align: 'end' as const },
-		{ id: 'share', label: t('sales.col.share'), value: (c: Channel) => (sold(c) ? pct(sold(c)!.share) : '-'), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'revenue', label: t('sales.col.revenue'), value: (c: Channel) => (sold(c) ? millions(sold(c)!.revenue) : t('sales.noSalesYet')), priority: 'status' as const, align: 'end' as const },
+		{ id: 'share', label: t('sales.col.share'), value: (c: Channel) => (sold(c) ? pct(sold(c)!.share) : t('sales.noSalesYet')), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'nights', label: t('sales.col.nights'), value: (c: Channel) => String(sold(c)?.nights ?? 0), priority: 'extra' as const, align: 'end' as const },
-		{ id: 'allotment', label: t('sales.col.allotment'), value: (c: Channel) => (c.allotmentPerNight ?? '–').toString(), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'allotment', label: t('sales.col.allotment'), value: (c: Channel) => c.allotmentPerNight === null ? t('sales.noLimit') : String(c.allotmentPerNight), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'valid', label: t('sales.col.valid'), value: when, priority: 'extra' as const },
 		{ id: 'status', label: t('sales.col.status'), value: (c: Channel) => t(`sales.status.${linkOf(c)}`), priority: 'status' as const },
 		{ id: 'actions', label: t('sales.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
@@ -290,8 +291,8 @@
 
 	<Section title={t('sales.periodTitle')} note={t('sales.periodNote')}>
 			<div class="controls">
-				<div role="group" aria-label={t('sales.period')}><Segmented options={periods.map((p) => ({ id: p, label: t(`sources.p.${p}`) }))} value={period} onchange={(id) => (period = id as PeriodId)} /></div>
-				<div role="group" aria-label={t('sales.compare')}><Segmented options={compares.map((c) => ({ id: c, label: t(`sources.c.${c}`) }))} value={compare} onchange={(id) => (compare = id as CompareId)} /></div>
+				<div role="group" aria-label={t('sales.period')} class="control"><span class="label" aria-hidden="true">{t('sales.period')}</span><Segmented options={periods.map((p) => ({ id: p, label: t(`sources.p.${p}`) }))} value={period} onchange={(id) => (period = id as PeriodId)} /></div>
+				<div role="group" aria-label={t('sales.compare')} class="control"><span class="label" aria-hidden="true">{t('sales.compare')}</span><Segmented options={compares.map((c) => ({ id: c, label: t(`sources.c.${c}`) }))} value={compare} onchange={(id) => (compare = id as CompareId)} /></div>
 			</div>
 		</Section>
 		<Section title={t('sales.listTitle')}>
@@ -395,6 +396,8 @@
 </SidePanel>
 
 <style>
+	.control { display: flex; flex-direction: column; gap: var(--gap-tight); }
+	.label { font: var(--font-label); color: var(--color-text-subtle); }
 	#sales-form {
 		display: flex;
 		flex-direction: column;

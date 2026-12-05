@@ -117,6 +117,7 @@
 		<div class="not-phone"><Segmented options={[{ id: 'nightly', label: t('rate-plans.nightly') }, { id: 'long', label: t('rate-plans.longStay') }]} bind:value={kind} /></div>
 		<Select label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} bind:value={roomType} />
 		<Field label={t('rate-plans.name')} bind:value={name} />
+		{#if name.trim() === ''}<p class="muted">{t('rate-plans.nameNeeded')}</p>{/if}
 		{#if kind === 'nightly'}
 			<Field label={t('rate-plans.freeDays')} inputmode="numeric" bind:value={freeDays} />
 			<Select label={t('rate-plans.latePenalty')} options={penalties} bind:value={penalty} />

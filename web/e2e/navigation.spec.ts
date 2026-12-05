@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { itemsFor, roles, tabsFor } from '../src/lib/nav.ts';
+import { itemsFor, roles } from '../src/lib/nav.ts';
 
 const login: Record<string, string> = {
 	owner: 'owner@hotel.com',
@@ -97,8 +97,9 @@ test('Prices tabs switch screens and mark the open one',async ({ page }) => {
 	await signIn(page, 'owner');
 	await page.goto('/prices');
 	const bar = page.getByRole('navigation', { name: 'Prices' });
-	await expect(bar.getByRole('tab')).toHaveText(tabsFor('owner', '/prices').map((t) => t.label));
-	for (const [label, url] of [['Rates', '/prices/rates'], ['Rate plans', '/prices/plans'], ['Suggestions', '/prices/suggestions'], ['Yield rules', '/prices/yield'], ['Promo codes', '/prices/promo-codes']]) {
+	await expect(bar.getByRole('tab')).toHaveText(['Set prices', 'Automatic', 'Results', 'Rates', 'Rate plans', 'Promo codes']); // groups, then the screens of the open group
+	for (const [group, label, url] of [['Set prices', 'Rates', '/prices/rates'], ['Set prices', 'Rate plans', '/prices/plans'], ['Automatic', 'Suggestions', '/prices/suggestions'], ['Automatic', 'Yield rules', '/prices/yield'], ['Set prices', 'Promo codes', '/prices/promo-codes'], ['Results', 'Channels and sales', '/prices/sales'], ['Results', 'Revenue sources', '/prices/sources']]) {
+		if (!(await bar.getByRole('tab', { name: label }).count())) await bar.getByRole('tab', { name: group }).click();
 		await bar.getByRole('tab', { name: label }).click();
 		await expect(page).toHaveURL(url);
 		await expect(bar.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');

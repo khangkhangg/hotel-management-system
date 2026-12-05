@@ -242,7 +242,7 @@
 		</Section>
 	{/if}
 
-	<Section title={t('yield.b.inForce', { n: board.rules.length })} note={t('yield.b.last90')}>
+	<Section title={t('yield.b.inForce', { n: board.rules.length })}>
 		{#if board.rules.length >= 10}<SearchBox label={t('yield.b.search')} bind:value={query} />{/if}
 		<DataTable label={t('yield.rules')} rows={shown} {columns} rowKey={(r) => r.id} {marked}>
 			{#snippet cell(r, column)}
@@ -331,6 +331,8 @@
 			{#if result && kind === 'min_stay'}
 				<p class="line">{t('yield.b.upside', { amount: sign(result.net) })}</p>
 				<p class="hint">{t('yield.b.downside')}</p>
+			{:else if result && result.nights === 0}
+				<p class="hint">{t('yield.b.noHistory')}</p>
 			{:else if result}
 				<p class="line">{t('yield.b.resultLine', { n: result.nights, moved: result.moved, direct: result.soldDirect, empty: result.empty })}</p>
 				<p class="line">{t('yield.b.netLine', { net: sign(result.net) })}</p>

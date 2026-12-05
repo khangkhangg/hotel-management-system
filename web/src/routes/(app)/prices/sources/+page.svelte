@@ -104,10 +104,10 @@
 
 <Section title={t('sources.periodTitle')}>
 	<div class="controls">
-		<div role="group" aria-label={t('sources.period')}>
+		<div role="group" aria-label={t('sources.period')} class="control"><span class="label" aria-hidden="true">{t('sources.period')}</span>
 			<Segmented options={periods.map((p) => ({ id: p, label: t(`sources.p.${p}`) }))} value={period} onchange={(id) => (period = id as PeriodId)} />
 		</div>
-		<div role="group" aria-label={t('sources.compare')}>
+		<div role="group" aria-label={t('sources.compare')} class="control"><span class="label" aria-hidden="true">{t('sources.compare')}</span>
 			<Segmented options={compares.map((c) => ({ id: c, label: t(`sources.c.${c}`) }))} value={compare} onchange={(id) => (compare = id as CompareId)} />
 		</div>
 	</div>
@@ -198,6 +198,8 @@
 </SidePanel>
 
 <style>
+	.control { display: flex; flex-direction: column; gap: var(--gap-tight); }
+	.label { font: var(--font-label); color: var(--color-text-subtle); }
 	.controls {
 		display: flex;
 		flex-wrap: wrap;

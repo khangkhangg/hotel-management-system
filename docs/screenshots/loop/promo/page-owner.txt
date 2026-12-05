@@ -1,0 +1,57 @@
+Main hotel
+by Miu Hotel Management
+Collapse menu
+Today
+Calendar
+Prices
+Reports
+Hotel
+Overview
+All properties
+Inbox
+Rooms
+Guests
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Reviews and risk
+Reviews
+Review queue
+Money and setup
+Money
+Channels
+Setup
+Shift and desk
+My shift
+Desk kiosk
+Sat 10:11 PM
+LN
+Account menu
+Set prices
+Automatic
+Results
+Rates
+Rate plans
+Promo codes
+Promo codes
+Codes a guest types on your booking page to take money off a stay. A code costs you the discount, so this page shows what each one earns.
+New code
+Suggested (1)
+Suggestion	Why	Gain	
+Action
+
+Start MIDWEEK10	100 percent of the rooms are empty on these days. About 201 extra nights, 140 to 261.	+₫3,517,500	
+Review
+MIDWEEK10
+Your codes (0)
+
+Extra nights are nights the system thinks would not have sold without the code.
+
+No promo codes yet
+
+A code takes money off a stay when a guest types it on your booking page.
+
+New code

@@ -12,7 +12,7 @@ test('a manager creates a promo code, sees its effect, pauses and removes it', a
 	await page.getByRole('button', { name: 'New code' }).first().click();
 	await page.getByLabel('Code', { exact: true }).fill('E2E10');
 	await expect(page.getByText('Effect before you save')).toBeVisible();
-	await expect(page.getByText('Worst case', { exact: true })).toBeVisible(); // the effect is worked out as soon as the code is valid
+	await expect(page.getByText(/show after one of your codes has been used/)).toBeVisible(); // the effect is worked out as soon as the code is valid
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.getByRole('button', { name: 'Create code' }).click();
 

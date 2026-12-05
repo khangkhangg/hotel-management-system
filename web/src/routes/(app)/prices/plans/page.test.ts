@@ -65,3 +65,13 @@ test('New rate plan is not greyed out when there is no room type yet: it points 
 	const empty = await screen.findByRole('link', { name: 'Add a room type first' });
 	expect(empty).toHaveAttribute('href', '/rooms');
 });
+
+test('Create plan is disabled only while the name is empty, and says so', async () => {
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Studio' }] : path === '/api/rate-plans' ? [] : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: 'New rate plan' }))[0]);
+	expect(screen.getByRole('button', { name: 'Create plan' })).toBeDisabled();
+	expect(screen.getByText('Give the plan a name to create it.')).toBeInTheDocument();
+	await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Flexible' } });
+	expect(screen.queryByText('Give the plan a name to create it.')).toBeNull();
+});

@@ -141,6 +141,8 @@ export const tabs: Record<'/prices' | '/money' | '/setup' | '/team' | '/inbox' |
 };
 
 // Setup has too many screens for one row of tabs, so they are grouped by job
+// Prices has 7 tabs, too many for one row on a phone: set, automatic, results.
+const priceGroups = { set: ['rates', 'plans', 'promo'], auto: ['suggestions', 'yield'], results: ['sales', 'sources'] };
 const setupGroups = {
 	hotel: ['checklist', 'rules', 'staff', 'activity'],
 	daily: ['checkout-rules', 'cash-float', 'food', 'long-stay'],
@@ -164,9 +166,10 @@ export function tabsFor(role: Role, path: string, longStay = false): Tab[] {
 
 /** The tabs of a Setup path by group, without the groups the role has no screen in. Other screens have none. */
 export function groupsFor(role: Role, path: string): { id: string; tabs: Tab[] }[] {
-	if (screenOf(path) !== '/setup') return [];
+	const groups = { '/setup': setupGroups, '/prices': priceGroups }[screenOf(path) as string];
+	if (!groups) return [];
 	const own = tabsFor(role, path);
-	return Object.entries(setupGroups)
+	return Object.entries(groups)
 		.map(([id, ids]) => ({ id, tabs: own.filter((t) => ids.includes(t.id)) }))
 		.filter((g) => g.tabs.length);
 }

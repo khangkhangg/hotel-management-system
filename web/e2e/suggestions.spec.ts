@@ -83,6 +83,6 @@ test('the page says what belongs here when nothing waits', async ({ page }) => {
 	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.route('**/api/suggestions', (route) => route.fulfill({ json: [] }));
 	await page.goto('/prices/suggestions');
-	await expect(page.getByText('New ones appear each morning')).toBeVisible();
+	await expect(page.getByText('New suggestions appear each morning')).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

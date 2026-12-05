@@ -11,7 +11,7 @@ test('a manager adds a yield rule, sees what it would have done, changes it and 
 
 	await page.getByRole('button', { name: 'New rule' }).first().click();
 	await page.getByLabel('Close when fewer than this many rooms are left').fill('2');
-	await expect(page.getByText(/Closed 0 nights/)).toBeVisible(); // the replay of the last 90 days, before saving
+	await expect(page.getByText(/nothing to compare yet/)).toBeVisible(); // the replay of the last 90 days, before saving
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.getByRole('button', { name: 'Add rule' }).click();
 

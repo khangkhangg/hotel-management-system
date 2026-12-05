@@ -172,6 +172,13 @@ func TestApplyChangesTheRateAndUndoPutsItBack(t *testing.T) {
 	if p := h.price(t, iso(11)); p != 1850000 {
 		t.Fatalf("after undo %d", p)
 	}
+	var state string
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.Pool, h.org, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select state from suggestion where id = $1`, sid).Scan(&state)
+	}))
+	if state != "open" {
+		t.Fatalf("after undo the suggestion is %q, want open", state)
+	}
 }
 
 func TestApplyRefusesWhenSomeoneChangedThePriceSince(t *testing.T) {

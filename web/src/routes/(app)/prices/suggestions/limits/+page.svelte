@@ -28,6 +28,7 @@
 	let cName = $state('');
 	let cPrice = $state('');
 	let message = $state('');
+	let limitErr = $state<Record<string, string>>({});
 	let busy = $state(false);
 	let loaded = $state(false);
 
@@ -72,6 +73,11 @@
 		const l = limits[rt.id];
 		const floor = l.floor.trim() ? parseMoney(l.floor, currency) : null;
 		const ceiling = l.ceiling.trim() ? parseMoney(l.ceiling, currency) : null;
+		limitErr = {};
+		if (floor !== null && ceiling !== null && floor >= ceiling) {
+			limitErr = { [rt.id]: t('pricing.floorAboveCeiling') };
+			return;
+		}
 		if ((l.floor.trim() && !floor) || (l.ceiling.trim() && !ceiling)) {
 			message = t('pricing.badAmount');
 			return;
@@ -110,7 +116,7 @@
 				<strong>{rt.name}</strong>
 				<FormGrid>
 					<Field label={t('pricing.floor')} inputmode="decimal" bind:value={limits[rt.id].floor} />
-					<Field label={t('pricing.ceiling')} inputmode="decimal" bind:value={limits[rt.id].ceiling} />
+					<Field label={t('pricing.ceiling')} inputmode="decimal" bind:value={limits[rt.id].ceiling} error={limitErr[rt.id]} />
 				</FormGrid>
 				<div><Button variant="secondary" disabled={busy} onclick={() => saveLimit(rt)}>{t('common.save')}</Button></div>
 			</div>

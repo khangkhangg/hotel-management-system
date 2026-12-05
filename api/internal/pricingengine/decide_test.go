@@ -70,3 +70,23 @@ func TestDecide(t *testing.T) {
 		}
 	}
 }
+
+func TestLeadTimeReadsAsPlainWords(t *testing.T) {
+	for days, want := range map[int]string{0: "tonight", 1: "1 day out", 3: "3 days out"} {
+		in := base()
+		in.DaysAhead, in.Taken, in.Current, in.Floor = days, 2, 1200000, p(1000000)
+		r, ok := pricingengine.Decide(in)
+		if !ok {
+			t.Fatalf("%d days: no suggestion", days)
+		}
+		got := ""
+		for _, x := range r.Reasons {
+			if x.Label == "Lead time" {
+				got = x.Value
+			}
+		}
+		if got != want {
+			t.Errorf("%d days: lead time %q, want %q", days, got, want)
+		}
+	}
+}

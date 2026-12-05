@@ -319,8 +319,12 @@ describe('setup groups', () => {
 		expect(grouped('revenue')).toEqual([['connections', ['Channels', 'Sync log', 'Chain plans']]]);
 		expect(grouped('front_desk')).toEqual([]);
 	});
+	test('prices tabs are grouped so a phone never scrolls them sideways', () => {
+		expect(groupsFor('owner', '/prices/rates').map((g) => g.id)).toEqual(['set', 'auto', 'results']);
+		expect(groupsFor('revenue', '/prices/rates').map((g) => g.id)).toEqual(['set', 'auto']);
+	});
 	test('other screens keep one row of tabs', () => {
-		expect(groupsFor('owner', '/prices/rates')).toEqual([]);
+		expect(groupsFor('owner', '/money/reports')).toEqual([]);
 	});
 });
 
