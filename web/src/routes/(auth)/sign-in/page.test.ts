@@ -86,3 +86,12 @@ test('a refused demo start says how long to wait', async () => {
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Kitchen' }));
 	expect(await screen.findByRole('alert')).toHaveTextContent(/10 minutes/);
 });
+
+test('while a demo role starts, the dialog says so instead of going quiet', async () => {
+	api.get.mockResolvedValue(roles);
+	api.post.mockReturnValue(new Promise(() => {}));
+	render(SignIn);
+	await openDemo();
+	await fireEvent.click(await screen.findByRole('button', { name: 'Try as Kitchen' }));
+	expect(await screen.findByRole('status')).toHaveTextContent('Starting the demo');
+});

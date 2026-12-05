@@ -149,7 +149,8 @@
 	<Dialog bind:open={demoOpen} title={t('signIn.demoTitle')} wide closeLabel={t('common.close')}>
 		<p class="note">{t('signIn.demoNote')}</p>
 		<p class="note">{t('shell.demoBanner')}</p>
-		{#if demoError}<p class="notice danger" role="alert">{demoError}</p>{/if}
+		{#if starting}<p class="note" role="status">{t('signIn.demoStarting')}</p>{/if}
+				{#if demoError}<p class="notice danger" role="alert">{demoError}</p>{/if}
 		<ul class="roles">
 			{#each roles as r (r.role)}
 				<li class="role">
