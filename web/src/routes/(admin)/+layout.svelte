@@ -97,10 +97,28 @@
 		gap: var(--gap-section);
 		padding: var(--pad-page-compact);
 	}
+	/* a phone: name and back link share the first row, the tabs get their own row and scroll if they must */
+	.brand {
+		flex: 1 1 0;
+	}
+	nav {
+		order: 3;
+		flex: 1 0 100%;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
 	@media (min-width: 640px) {
 		.bar,
 		main {
 			padding-inline: var(--pad-page);
+		}
+		.brand {
+			flex: none;
+		}
+		nav {
+			order: 0;
+			flex: 1;
+			overflow-x: visible;
 		}
 	}
 </style>

@@ -3,8 +3,10 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import { below } from '#lib/guest/narrow.ts';
 	import { connection } from './connection.svelte.ts';
 
+	const phone = below(640);
 	let open = $state(false);
 	const n = $derived(connection.kept.length);
 	const refused = $derived(connection.refused);
@@ -13,7 +15,7 @@
 
 {#if !connection.online || refused.length}
 	<button type="button" class="chip" onclick={() => (open = true)}>
-		<StatusBadge tone="warning">{label}</StatusBadge>
+		<StatusBadge tone="warning"><span class:visually-hidden={phone.current}>{label}</span></StatusBadge>
 	</button>
 	<Dialog title={refused.length ? t('offline.refusedTitle', { n: n + refused.length }) : t('offline.sheetTitle', { n })} bind:open onclose={() => (connection.refused = [])}>
 		{#if n || refused.length}
@@ -47,6 +49,11 @@
 		min-block-size: var(--control-height);
 		display: inline-flex;
 		align-items: center;
+	}
+	/* on a phone the amber dot is enough: the banner at the bottom says what is wrong */
+	.chip {
+		min-inline-size: var(--control-height);
+		justify-content: center;
 	}
 	.chip:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);

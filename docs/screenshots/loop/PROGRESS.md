@@ -39,3 +39,5 @@ Suites: vitest 223 files / 1285 tests pass (3 unhandled rejections in guest/book
 - Payouts: pass 1 done, committed.
 - Reports: pass 1 done, committed. Bug 2 (month ADR) not reproduced locally.
 - profit (pass 1): tiles one column, 'Needs staff hours', edit-costs panel no sideways scroll at 390. Second pass pending.
+Pass 2 (partial). Fixed: demo throttle, phone header, bottom nav, demo starting status, refused wait message, code step redirect, admin phone header and labelled cards, error page home, offline dot at 320.
+Open: owner More sheet order (recommend groups first, needs a test change), /dev/components and invite read as text only.

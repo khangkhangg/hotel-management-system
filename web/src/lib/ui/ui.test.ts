@@ -418,6 +418,12 @@ describe('DataTable', () => {
 		expect(screen.getByText('Ben Ho')).toBeInTheDocument();
 	});
 
+	test('every cell carries its column label, so the phone card can name each value', () => {
+		render(Table, base);
+		const cells = screen.getAllByRole('cell');
+		expect(cells.map((c) => c.getAttribute('data-label'))).toEqual(['Guest', 'Status', 'Total', 'Guest', 'Status', 'Total']);
+	});
+
 	test('opening a row is one button in its main cell', async () => {
 		const onopen = vi.fn();
 		render(Table, { ...base, onopen });

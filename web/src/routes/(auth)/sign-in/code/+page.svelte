@@ -19,7 +19,10 @@
 	// a code was just sent, so the next one waits
 	let wait = $state(60);
 	onMount(() => {
-		email = pendingEmail.get() ?? email;
+		const pending = pendingEmail.get();
+		// opened with no sign-in under way (a bookmark, a back button): there is no code to wait for
+		if (!pending) void goto('/sign-in');
+		email = pending ?? email;
 		const timer = setInterval(() => wait > 0 && wait--, 1000);
 		return () => clearInterval(timer);
 	});

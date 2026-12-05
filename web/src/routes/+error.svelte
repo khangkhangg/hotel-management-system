@@ -15,6 +15,7 @@
 		<Button href="/">{t('error.page.home')}</Button>
 	{:else}
 		<Button onclick={() => location.reload()}>{t('common.retry')}</Button>
+		<Button variant="quiet" href="/">{t('error.page.home')}</Button>
 	{/if}
 </main>
 
