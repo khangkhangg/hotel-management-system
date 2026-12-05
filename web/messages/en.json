@@ -5078,6 +5078,7 @@
 	"bookings.col.total": "Total",
 	"bookings.loaded": "{shown} of {total} bookings shown",
 	"priceGrid.override.reason": "Why is this price outside the limits?",
+	"priceGrid.override.note": "Outside your limits. Saved with your reason.",
 	"error.past_night": "That night has already passed, so its price cannot change.",
 	"error.reason_required": "Say why this price is outside the limits.",
 	"suggestions.pastLeftOut": "{n} nights have passed and were left out. Approve the rest again.",

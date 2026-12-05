@@ -5078,6 +5078,7 @@
   "bookings.col.total": "Total",
   "bookings.loaded": "{shown} de {total} reservas mostradas",
   "priceGrid.override.reason": "¿Por qué este precio está fuera de los límites?",
+  "priceGrid.override.note": "Fuera de tus límites. Se guarda con tu motivo.",
   "error.past_night": "Esa noche ya pasó, así que su precio no puede cambiar.",
   "error.reason_required": "Indique por qué este precio está fuera de los límites.",
   "suggestions.pastLeftOut": "{n} noches ya pasaron y se dejaron fuera. Apruebe el resto de nuevo.",

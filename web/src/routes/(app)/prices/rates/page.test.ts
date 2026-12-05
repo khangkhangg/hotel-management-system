@@ -165,3 +165,12 @@ test('a night that has passed cannot be saved and says why before Save', async (
 	expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
 	session.properties = [];
 });
+
+test('once an owner types a reason the red limit block becomes a neutral note', async () => {
+	asRole('owner');
+	await typeAboveCeiling();
+	expect(screen.getByRole('alert')).toHaveTextContent('The maximum for Deluxe');
+	await fireEvent.input(screen.getByLabelText('Why is this price outside the limits?'), { target: { value: 'Concert night' } });
+	expect(screen.queryByRole('alert')).toBeNull();
+	expect(screen.getByText('Outside your limits. Saved with your reason.')).toBeInTheDocument();
+});

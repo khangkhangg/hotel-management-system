@@ -5078,6 +5078,7 @@
   "bookings.col.total": "合计",
   "bookings.loaded": "已显示 {shown} / {total} 个预订",
   "priceGrid.override.reason": "为什么这个价格超出了限制？",
+  "priceGrid.override.note": "超出你的限制。将连同你的理由一起保存。",
   "error.past_night": "这一晚已经过去，价格无法更改。",
   "error.reason_required": "请说明这个价格为何超出限制。",
   "suggestions.pastLeftOut": "有 {n} 晚已经过去，已被移除。请重新批准其余部分。",

@@ -450,7 +450,7 @@
 			<Checkbox label={t('rates.closedLabel')} bind:checked={setClosed} />
 			{#if badPrice}<p class="notice danger" role="alert">{t('priceGrid.badAmount')}</p>{/if}
 			{#if outside}
-				<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>
+				{#if canOverride && !reasonBad}<p class="muted" role="status">{t('priceGrid.override.note')}</p>{:else}<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>{/if}
 				{#if canOverride}{@render reasonField()}{/if}
 			{/if}
 		</PanelSection>
@@ -508,7 +508,7 @@
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
 				{#if nPast}<p class="notice danger" role="alert">{t('error.past_night')}</p>{/if}
 				{#if nOutside}
-					<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>
+					{#if canOverride && !reasonBad}<p class="muted" role="status">{t('priceGrid.override.note')}</p>{:else}<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>{/if}
 					{#if canOverride}{@render reasonField()}{/if}
 				{:else if nEffect}
 					<p class="muted" role="status">{nEffect.left === 0 ? t('ratesScr.effectNone') : t('ratesScr.effectLine', { delta: signedMoney(nEffect.delta, currency), left: nEffect.left })}</p>
