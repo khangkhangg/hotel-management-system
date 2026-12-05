@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { session } from '#lib/session.svelte.ts';
 import { expect, test, vi } from 'vitest';
 import { ApiError } from '#lib/api.ts';
 import Page from './+page.svelte';
@@ -122,4 +123,35 @@ test('arriving from a room type opens the prices with that type selected', async
 	await waitFor(() => expect(screen.getByRole('button', { name: 'Suite' })).toHaveAttribute('aria-pressed', 'true'));
 	history.pushState({}, '', '/');
 	localStorage.removeItem('rates.view');
+});
+
+function asRole(role: string, viewAs = '') {
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role }], viewAs } as never;
+}
+const capped = { ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', floor: null, ceiling: 12000, days: [{ date: '2026-12-10', price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }] };
+async function typeAboveCeiling() {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [capped] : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /Deluxe/ }));
+	await fireEvent.input(screen.getByLabelText('Price for this night'), { target: { value: '150' } });
+}
+
+test('an owner can save a price above the ceiling with a typed reason', async () => {
+	asRole('owner');
+	put.mockReset();
+	put.mockResolvedValue({});
+	await typeAboveCeiling();
+	await fireEvent.input(screen.getByLabelText('Why is this price outside the limits?'), { target: { value: 'Concert night' } });
+	await fireEvent.submit(document.getElementById('night-form')!);
+	await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+	expect(put.mock.calls[0][1].override).toEqual({ reason: 'Concert night' });
+});
+
+test('revenue gets no override box, even when an owner views as revenue', async () => {
+	for (const [role, viewAs] of [['revenue', ''], ['owner', 'revenue']]) {
+		asRole(role, viewAs);
+		await typeAboveCeiling();
+		expect(screen.queryByLabelText('Why is this price outside the limits?')).toBeNull();
+		cleanup();
+	}
 });

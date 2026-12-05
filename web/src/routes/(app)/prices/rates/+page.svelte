@@ -41,7 +41,7 @@
 	let message = $state('');
 	let busy = $state(false);
 	let overrideReason = $state('');
-	const canOverride = $derived(session.role === 'owner' || session.role === 'manager'); // the server holds the same rule
+	const canOverride = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager'); // the server holds the same rule
 	const reasonBad = $derived(overrideReason.trim() === '' || overrideReason.length > 300);
 	let view = $state<'grid' | 'list'>('grid');
 	let listType = $state(new URLSearchParams(location.search).get('type') ?? ''); // "Set prices" on a room type arrives with it
@@ -201,7 +201,7 @@
 
 	async function saveSet(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || badPrice || badMin || badRange || outside || !anySet) return;
+		if (busy || badPrice || badMin || badRange || (outside && (!canOverride || reasonBad)) || !anySet) return;
 		busy = true;
 		message = '';
 		try {
@@ -262,7 +262,7 @@
 
 	async function saveNight(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || !nRow || !nDay || nCents === null || nTooBig || nOutside || badNightMin) return;
+		if (busy || !nRow || !nDay || nCents === null || nTooBig || (nOutside && (!canOverride || reasonBad)) || badNightMin) return;
 		busy = true;
 		message = '';
 		try {
