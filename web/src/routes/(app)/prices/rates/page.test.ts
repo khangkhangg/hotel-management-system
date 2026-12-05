@@ -155,3 +155,13 @@ test('revenue gets no override box, even when an owner views as revenue', async 
 		cleanup();
 	}
 });
+
+test('a night that has passed cannot be saved and says why before Save', async () => {
+	asRole('owner');
+	session.properties = [{ id: 'p1', name: 'P', currency: 'VND', today: '2026-12-11', timeZone: 'UTC' }];
+	session.activeProperty = 'p1';
+	await typeAboveCeiling(); // the capped night is 2026-12-10, one day before "today"
+	expect(screen.getByText('That night has already passed, so its price cannot change.')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
+	session.properties = [];
+});
