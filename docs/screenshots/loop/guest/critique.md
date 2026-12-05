@@ -33,3 +33,14 @@ Seen in Neo: retreat ar 320, 4 themes vi 744 (elegant, simple, busy, tech), tech
 - modern at 320 | wide search bar is drawn for a moment before the page hydrates and overflows to 365 px | SKIP: first paint only, settles at once; clipping the bar would cut its dropdown
 - real confirmation in classic at 1280 | plain narrow card, bold sub-headings at body size | SKIP: fits the classic theme
 Neo became unresponsive after about 40 calls (every run timed out), so the date picker, tooltips, menus, offers, PIN kiosk, reconfirm, email templates, booking/[code] and stay/[code] with a real code, and widths 744 and 1280 for vi and ar were not looked at.
+
+## Pass 4 (Neo, tab 89, fresh E2E_DEMO=1 API, real booking R4Y8UTU3 made in the UI with a fake guest)
+Element log, one line per screen element group (finding | fix or skip):
+- rooms list, 7 themes, vi and ar at 744 and 1280, en/vi/ar at 320 | no overflow, no target under 44 px | ok
+- real confirmation / booking/[code], 7 themes at 320 en, 744 vi and ar; classic at 390 and 1280; ar read at 390 | RTL right, no overflow | ok
+- booking/[code] URL for the made booking | renders the confirmation with the hotel header | ok
+- date dialog "Show rooms" on a phone | button filled half the width of a two-column form | FIX: spans the row under 640 px (test first)
+- online check-in dialog (manage) | document photo was the browser's raw "Choose File" control | FIX: app FileButton, input stays hidden and labelled (vitest test first, journeys-registration passes)
+- stay/[code] | with a fresh room code the page says the link is not valid, because no booking is in that room; plain "My stay" error with no hotel name | SKIP: error state, no hotel known
+- manage while loading, retreat/busy no-cover heroes, tech language select | fixed in earlier commits, tests added
+- not reachable in this data: offers (the demo hotel has none), PIN kiosk (kiosk is off), sold-out dates, extra-guest cap, promo notice, offline, reconfirm, email templates page, hover help text. Native date pickers and the language menu are the browser's own.

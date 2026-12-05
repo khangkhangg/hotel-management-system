@@ -75,3 +75,14 @@ test.describe('no-cover heroes, tech language select and manage loading', () => 
 		await expect(page.locator('[role="status"][aria-busy="true"] p')).toBeVisible();
 	});
 });
+
+test('the Show rooms button spans the whole date form on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/book/main-hotel');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: /Change$/ }).click();
+	const dialog = page.locator('main');
+	const button = page.locator('dialog button[type="submit"]');
+	const [b, f] = [await button.boundingBox(), await page.locator('dialog form').boundingBox()];
+	expect(b!.width).toBeGreaterThan(f!.width - 4);
+});

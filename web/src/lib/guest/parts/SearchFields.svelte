@@ -48,6 +48,11 @@
 		align-items: end;
 		gap: var(--gap-related);
 	}
+	@media (max-width: 639px) {
+		form > :global(button[type='submit']) {
+			grid-column: 1 / -1;
+		}
+	}
 	.seller {
 		margin-block-end: var(--space-3);
 	}
