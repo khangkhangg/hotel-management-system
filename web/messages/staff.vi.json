@@ -5202,5 +5202,8 @@
 	"unit.days": "ngày",
 	"unit.hours": "giờ",
 	"unit.nights": "đêm",
-	"unit.percent": "%"
+	"unit.percent": "%",
+	"roomqr.search": "Tìm phòng",
+	"roomqr.showAll": "Hiện cả {n} phòng",
+	"roomqr.none": "Không có phòng nào khớp."
 }

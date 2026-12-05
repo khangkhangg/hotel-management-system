@@ -21,7 +21,7 @@ test('F38: the cash in the tin is set in Setup and saved', async ({ page }) => {
 	const posted: unknown[] = [];
 	await open(page, posted);
 	const box = page.getByLabel('Starting cash (VND)');
-	await expect(box).toHaveValue('20000000');
+	await expect(box).toHaveValue('20,000,000');
 	await box.fill('25000000');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('The float is saved.')).toBeVisible();

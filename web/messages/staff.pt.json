@@ -5202,5 +5202,8 @@
 	"unit.days": "dias",
 	"unit.hours": "horas",
 	"unit.nights": "noites",
-	"unit.percent": "%"
+	"unit.percent": "%",
+	"roomqr.search": "Procurar um quarto",
+	"roomqr.showAll": "Mostrar os {n} quartos",
+	"roomqr.none": "Nenhum quarto corresponde."
 }

@@ -5202,5 +5202,8 @@
 	"unit.days": "天",
 	"unit.hours": "小时",
 	"unit.nights": "晚",
-	"unit.percent": "%"
+	"unit.percent": "%",
+	"roomqr.search": "查找房间",
+	"roomqr.showAll": "显示全部 {n} 间房",
+	"roomqr.none": "没有匹配的房间。"
 }

@@ -5202,5 +5202,8 @@
 	"unit.days": "days",
 	"unit.hours": "hours",
 	"unit.nights": "nights",
-	"unit.percent": "%"
+	"unit.percent": "%",
+	"roomqr.search": "Find a room",
+	"roomqr.showAll": "Show all {n} rooms",
+	"roomqr.none": "No room matches."
 }
