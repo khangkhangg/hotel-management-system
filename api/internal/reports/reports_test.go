@@ -40,6 +40,11 @@ func TestReservationsExportAsCSVForPeopleWhoSeeReportsAndNeverRunAsFormulas(t *t
 	if len(rows) != 2 || rows[0][0] != "code" {
 		t.Fatalf("%q", rows)
 	}
+	for _, h := range rows[0] { // the Revenue role may download this: no way to reach a guest
+		if strings.Contains(strings.ToLower(h), "mail") || strings.Contains(strings.ToLower(h), "phone") {
+			t.Fatalf("export has a contact column %q", h)
+		}
+	}
 	var guest, total string
 	for i, h := range rows[0] {
 		switch h {

@@ -24,6 +24,8 @@
 	const top = 28;
 	const bottom = 28;
 	const n = $derived(points.length + forecast.length);
+	// A name needs about 34 pixels; when the points are closer than that, only every second, third... name is drawn.
+	const every = $derived(Math.max(1, Math.ceil(34 / ((width - left - right) / Math.max(1, n - 1)))));
 	const x = (i: number) => left + (n <= 1 ? 0 : (i * (W - left - right)) / (n - 1));
 	const values = $derived([
 		...points.map((p) => p.value),
@@ -77,15 +79,15 @@
 			<text class="end" x={x(n - 1) + 8} y={endY.a - 2}>{t('forecast.endForecast')}<tspan x={x(n - 1) + 8} dy="1.2em">{format(f.value)}</tspan></text>
 			{#if hasAll && f.all !== undefined}<text class="end" x={x(n - 1) + 8} y={endY.b - 2}>{t('forecast.endAll')}<tspan x={x(n - 1) + 8} dy="1.2em">{format(f.all)}</tspan></text>{/if}
 			{#each forecast as fc, i (i)}
-				{#if fc.note}<text class="small" x={x(points.length + i)} y={top - 12} text-anchor="middle">{fc.note}</text>{/if}
+				{#if fc.note && width >= 640}<text class="small" x={x(points.length + i)} y={top - 12} text-anchor="middle">{fc.note}</text>{/if}
 			{/each}
 		{/if}
 		{#each points as p, i (i)}
-			<text class="small" x={x(i)} y={H - 8} text-anchor="middle">{p.label}</text>
+			{#if i % every === 0}<text class="small" x={x(i)} y={H - 8} text-anchor="middle">{p.label}</text>{/if}
 			<circle class="dot" class:picked={picked === `a${i}`} cx={x(i)} cy={y(p.value)} r={p.partial ? 5 : 4} role="button" tabindex="0" aria-label="{p.label} {format(p.value)}" onclick={() => onpick(`a${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`a${i}`))} />
 		{/each}
 		{#each forecast as fc, i (i)}
-			<text class="small" x={x(points.length + i)} y={H - 8} text-anchor="middle">{fc.label}</text>
+			{#if (points.length + i) % every === 0}<text class="small" x={x(points.length + i)} y={H - 8} text-anchor="middle">{fc.label}</text>{/if}
 			<circle class="dot ghost" class:picked={picked === `f${i}`} cx={x(points.length + i)} cy={y(fc.value)} r="4" role="button" tabindex="0" aria-label="{fc.label} {t('forecast.forecastWord')} {format(fc.value)}" onclick={() => onpick(`f${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`f${i}`))} />
 		{/each}
 	</svg>

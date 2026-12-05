@@ -1,0 +1,25 @@
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import { expect, test, vi } from 'vitest';
+import { session } from '#lib/session.svelte.ts';
+import Page from './+page.svelte';
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post: vi.fn() } }));
+
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+
+const n = (revenue: number, sold: number) => ({ revenue, rooms: revenue, extras: 0, sold, available: 62, occupancy: 22.6, adr: 12000, revpar: 2710 });
+const week = { from: '2026-11-28', to: '2026-12-05', occupancy: 72.6, adr: 693429, revpar: 503295, sold: 0, available: 0, revenue: 0 };
+
+test('a one day report says "same day", not "same 1 days"', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' } as never;
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/reports/summary') ? { currency: 'VND', period: 'month', from: '2026-12-05', to: '2026-12-05', compareFrom: '2025-12-05', compareTo: '2025-12-05', now: n(27000000, 24), before: n(30000000, 45) }
+		: path.startsWith('/api/reports/trend') ? { points: [], lastYear: [] }
+		: path === '/api/forecast' ? { enough: false, months: [], changes: [], holidays: [] }
+		: { currency: 'VND', thisWeek: week, lastWeek: week, nights: [], pickup: 0, pickupBefore: 0 });
+	render(Page);
+	expect(await screen.findByText(/for the same day\./)).toBeInTheDocument();
+	expect(screen.queryByText(/1 days/)).toBeNull();
+});

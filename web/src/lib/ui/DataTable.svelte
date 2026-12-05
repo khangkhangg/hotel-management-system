@@ -15,9 +15,9 @@
 		marked?: string;
 		empty?: Snippet;
 		cell?: Snippet<[T, Column]>;
-		flush?: boolean;
+		flush?: boolean; labelled?: boolean;
 	};
-	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false }: Props = $props();
+	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false, labelled = false }: Props = $props();
 </script>
 
 {#if rows.length === 0}
@@ -49,7 +49,7 @@
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 				<tr data-marked={marked === rowKey(row) ? 'true' : undefined} data-openable={onopen ? 'true' : undefined} onclick={(e) => onopen && !(e.target as Element).closest('button, a, input, select, textarea') && onopen(row)}>
 						{#each columns as column (column.id)}
-							<td data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'}>
+							<td data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'} data-label={labelled && column.priority !== 'main' ? column.label : undefined}>
 								{#if column.priority === 'main' && onopen}
 									<button type="button" class="open" onclick={() => onopen(row)}>{column.value(row)}</button>
 								{:else if cell}
@@ -184,7 +184,15 @@
 			grid-column: 2;
 			grid-row: 1;
 		}
-		td[data-priority='detail'] {
+		/* labelled: a phone row has no header, so each value names itself */
+	@media (width < 640px) {
+		td[data-label]::before {
+			content: attr(data-label) ': ';
+			color: var(--color-text-muted);
+		}
+	}
+
+	td[data-priority='detail'] {
 			grid-column: 1 / -1;
 			color: var(--color-text-muted);
 		}

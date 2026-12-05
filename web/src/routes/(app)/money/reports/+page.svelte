@@ -2,6 +2,7 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
+	import { foldQuietNights, type Night } from '#lib/money/nights.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -79,7 +80,8 @@
 		if (!s?.before) return t('forecast.aheadNone');
 		const pct = pctChange(s.now.revenue, s.before.revenue);
 		const args = { now: money(s.now.revenue), before: money(s.before.revenue), days, pct: Math.abs(pct ?? 0) };
-		const head = pct === null || pct === 0 ? t('forecast.aheadFlat', args) : pct > 0 ? t('forecast.aheadUp', args) : t('forecast.aheadDown', args);
+		const one = days === 1 ? 'One' : '';
+		const head = pct === null || pct === 0 ? t(`forecast.aheadFlat${one}`, args) : pct > 0 ? t(`forecast.aheadUp${one}`, args) : t(`forecast.aheadDown${one}`, args);
 		const price = pctChange(s.now.adr, s.before.adr);
 		const pts = Math.round(s.now.occupancy - s.before.occupancy);
 		const parts = [
@@ -172,7 +174,6 @@
 
 	// ---- exports (the old record downloads stay)
 	type WeekPeriod = { from: string; to: string; occupancy: number; adr: number; revpar: number };
-	type Night = { date: string; booked: number; pickup: number; pickupBefore: number };
 	type Weekly = { currency: string; thisWeek: WeekPeriod; lastWeek: WeekPeriod; nights: Night[]; pickup: number; pickupBefore: number };
 	let weekly = $state<Weekly | null>(null);
 	let weeklyMessage = $state('');
@@ -189,7 +190,7 @@
 		void loadWeekly();
 	});
 	const nightColumns = [
-		{ id: 'date', label: t('reports.night'), value: (n: Night) => formatDay(n.date), priority: 'main' as const },
+		{ id: 'date', label: t('reports.night'), value: (n: Night) => (n.to ? t('reports.nightRange', { from: formatDay(n.date), to: formatDay(n.to) }) : formatDay(n.date)), priority: 'main' as const },
 		{ id: 'booked', label: t('reports.booked'), value: (n: Night) => t('reports.bookedN', { n: n.booked }), align: 'end' as const },
 		{ id: 'pickup', label: t('reports.pickedUp'), value: (n: Night) => t('reports.pickedUpN', { n: n.pickup }), align: 'end' as const },
 		{ id: 'before', label: t('reports.pickedUpBefore'), value: (n: Night) => t('reports.pickedUpBeforeN', { n: n.pickupBefore }), align: 'end' as const }
@@ -235,12 +236,12 @@
 	const metrics = (['revenue', 'occupancy', 'adr'] as const).map((id) => ({ id, label: t(`forecast.m${id === 'adr' ? 'Adr' : id === 'revenue' ? 'Revenue' : 'Occupancy'}`) }));
 	const nextColumns = $derived([
 		{ id: 'month', label: t('forecast.colMonth'), value: (m: (typeof nextRows)[number]) => monthName(m.month), priority: 'main' as const },
-		{ id: 'forecast', label: t('forecast.colForecast'), value: (m: (typeof nextRows)[number]) => money(m.forecast), align: 'end' as const },
+		{ id: 'forecast', label: t('forecast.colForecast'), value: (m: (typeof nextRows)[number]) => money(m.forecast), align: 'end' as const, priority: 'status' as const },
 		{ id: 'range', label: t('forecast.colRange'), value: (m: (typeof nextRows)[number]) => range(m), align: 'end' as const },
 		{ id: 'last', label: t('forecast.colLastYear'), value: (m: (typeof nextRows)[number]) => (m.lastYear ? money(m.lastYear) : '-'), align: 'end' as const, priority: 'detail' as const },
-		{ id: 'booked', label: t('forecast.colBooked'), value: (m: (typeof nextRows)[number]) => `${Math.round(m.bookedPct)}%`, align: 'end' as const },
-		{ id: 'pace', label: t('forecast.colPace'), value: (m: (typeof nextRows)[number]) => (m.pace ? signedPct(Math.round(m.pace)) : '-'), align: 'end' as const, priority: 'detail' as const },
-		{ id: 'occ', label: t('forecast.colOccupancy'), value: (m: (typeof nextRows)[number]) => (m.occupancy ? `${Math.round(m.occupancy)}%` : '-'), align: 'end' as const, priority: 'detail' as const }
+		{ id: 'booked', label: t('forecast.colBooked'), value: (m: (typeof nextRows)[number]) => `${Math.round(m.bookedPct)}%`, align: 'end' as const, priority: 'extra' as const },
+		{ id: 'pace', label: t('forecast.colPace'), value: (m: (typeof nextRows)[number]) => (m.pace ? signedPct(Math.round(m.pace)) : '-'), align: 'end' as const, priority: 'extra' as const },
+		{ id: 'occ', label: t('forecast.colOccupancy'), value: (m: (typeof nextRows)[number]) => (m.occupancy ? `${Math.round(m.occupancy)}%` : '-'), align: 'end' as const, priority: 'extra' as const }
 	]);
 	const changeColumns = $derived([
 		{ id: 'title', label: t('forecast.colChange'), value: (c: Change) => c.title, priority: 'main' as const },
@@ -331,7 +332,7 @@
 
 		<Section title={t('forecast.nextTitle')} note={holidayNote}>
 			{#if outlook.enough}
-				<DataTable flush label={t('forecast.nextTitle')} rows={nextRows} columns={nextColumns} rowKey={(m) => m.month} />
+				<DataTable flush labelled label={t('forecast.nextTitle')} rows={nextRows} columns={nextColumns} rowKey={(m) => m.month} />
 			{:else}
 				<p class="muted">{t('forecast.noForecast')}</p>
 			{/if}
@@ -350,7 +351,7 @@
 					<StatTile label={t('reports.revpar')} value={wmoney(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.revpar) })} />
 					<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />
 				</div>
-				<DataTable flush label={t('reports.nights')} rows={w.nights} columns={nightColumns} rowKey={(n) => n.date} />
+				<DataTable flush label={t('reports.nights')} rows={foldQuietNights(w.nights)} columns={nightColumns} rowKey={(n) => n.date} />
 				{#if canExport}<div><Button variant="secondary" disabled={busy} onclick={() => save('/api/reports/weekly.csv', `weekly-numbers-${w.thisWeek.to}.csv`)}>{t('reports.downloadWeekly')}</Button></div>{/if}
 			</Section>
 		{/if}

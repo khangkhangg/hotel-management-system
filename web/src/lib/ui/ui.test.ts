@@ -439,6 +439,13 @@ describe('DataTable', () => {
 		expect(onopen).not.toHaveBeenCalled();
 	});
 
+	test('a labelled table puts the column name on each value, for the phone layout that drops the header', () => {
+		render(Table, { ...base, labelled: true });
+		expect(screen.getByText('120.00').closest('td')).toHaveAttribute('data-label', 'Total');
+		render(Table, base);
+		expect(screen.getAllByText('80.00').pop()!.closest('td')).not.toHaveAttribute('data-label');
+	});
+
 	test('a sortable column is a button that says which way it sorts', async () => {
 		const onsort = vi.fn();
 		render(Table, { ...base, sortBy: 'name', sortDir: 'asc', onsort });
