@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { tick } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createBooking } from '../../booking.svelte.ts';
-import { dong, full, type Fixture } from '../fixtures.ts';
+import { dong, full, sparse, type Fixture } from '../fixtures.ts';
 import theme from './index.ts';
 
 vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1'), data: {} } }));
@@ -63,4 +63,11 @@ test('a price over 9 characters steps down a size', () => {
 	expect([...container.querySelectorAll('.price')].map((p) => p.classList.contains('long'))).toEqual([true, true]);
 	const usd = render(theme.Home, { b: booking() });
 	expect(usd.container.querySelector('.price.long')).toBeNull();
+});
+
+test('a room with no photo has no photo block, only its text', () => {
+	const { container } = render(theme.Home, { b: booking(sparse) });
+	const rooms = [...container.querySelectorAll('[data-part="room"]')];
+	expect(rooms.length).toBeGreaterThan(0);
+	for (const r of rooms) expect(r.querySelector('.photo')).toBeNull();
 });

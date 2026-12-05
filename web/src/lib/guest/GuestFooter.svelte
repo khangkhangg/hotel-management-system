@@ -5,7 +5,7 @@
 	const owner = $derived(name || legal?.name || '');
 </script>
 
-{#if legal?.name || credit || slug}
+{#if legal?.name || credit || owner || (slug && manage)}
 	<footer class="legal" data-part="legal">
 		{#if legal?.name}
 			<div class="who">

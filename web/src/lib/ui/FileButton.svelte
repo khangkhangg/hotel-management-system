@@ -11,7 +11,7 @@
 <input
 	bind:this={input}
 	type="file"
-	{accept} {capture}
+	{accept} {capture} aria-label={label}
 	hidden
 	onchange={(event) => {
 		const file = event.currentTarget.files?.[0];

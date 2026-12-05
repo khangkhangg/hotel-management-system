@@ -2,6 +2,7 @@
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import { genericForm, photoUrl, type Registration, type RegistrationForm } from './registration.ts';
 
 	// The same fields for the desk and for the guest, so each passes its own words. The form says which fields the hotel's country asks for.
@@ -14,9 +15,7 @@
 	// A needed field carries a star; the note under the form says what it means.
 	const label = (key: string) => t(`reg.${key}`) + (form.required.includes(key) ? ' *' : '');
 
-	async function pick(event: Event) {
-		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		if (!file) return;
+	async function pick(file: File) {
 		const url = await photoUrl(file);
 		if (url) value.documentPhoto = url;
 		else onerror(t('reg.photoBad'));
@@ -39,8 +38,7 @@
 	{#if show('arrivalTime')}<Field autocomplete={shared ? 'off' : undefined} label={label('arrivalTime')} type="time" bind:value={value.arrivalTime} />{/if}
 	{#if show('requests')}<div class="wide"><Field autocomplete={shared ? 'off' : undefined} label={label('requests')} bind:value={value.requests} /></div>{/if}
 	<div class="wide photo">
-		<label for="reg-photo">{t('reg.photo')}</label>
-		<input id="reg-photo" type="file" accept="image/png,image/jpeg" capture={shared ? 'environment' : undefined} onchange={pick} />
+		<FileButton label={t('reg.photo')} accept="image/png,image/jpeg" capture={shared ? 'environment' : undefined} onfile={pick} />
 		{#if value.documentPhoto}<small>{t('reg.photoKept')}</small>{/if}
 	</div>
 	{#if show('signedName')}<div class="wide"><Field autocomplete={shared ? 'off' : undefined} label={label('signedName')} bind:value={value.signedName} /></div>{/if}
@@ -52,10 +50,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-tight);
-	}
-	label {
-		font: var(--font-label);
-		color: var(--color-text-subtle);
 	}
 	small,
 	.note {

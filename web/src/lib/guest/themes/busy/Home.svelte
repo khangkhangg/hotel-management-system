@@ -230,6 +230,12 @@
 		background: linear-gradient(to top, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.6) 70%, rgb(0 0 0 / 0));
 		text-align: center;
 	}
+	.hero.bare {
+		min-block-size: 0;
+	}
+	.bare .title {
+		padding-block-start: 48px;
+	}
 	.bare .top,
 	.bare .title {
 		background: none;

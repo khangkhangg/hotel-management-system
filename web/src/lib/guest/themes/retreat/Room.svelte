@@ -33,14 +33,10 @@
 </script>
 
 <li class="room" data-part="room">
-	<div class="band">
-		<div class="arch">
-			{#if photos[0]}
-				<RoomPhotos {b} {photos} />
-			{:else}
-				<span aria-hidden="true">{type.name}</span>
-			{/if}
-		</div>
+	<div class="band" class:bare={!photos[0]}>
+		{#if photos[0]}
+			<div class="arch"><RoomPhotos {b} {photos} /></div>
+		{/if}
 		<div class="about">
 			<h2>{type.name}</h2>
 			{#if language}
@@ -174,6 +170,10 @@
 		.room:nth-child(even) .band {
 			flex-direction: row-reverse;
 		}
+		.band.bare {
+			justify-content: center;
+		}
+
 		.arch {
 			flex: 0 1 560px;
 		}
