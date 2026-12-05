@@ -30,4 +30,4 @@
 <PageHeader title={t('admin.navUsers')} note={t('admin.usersNote')} />
 {#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 <SearchBox landmark={t('admin.navUsers')} label={t('admin.search')} onsearch={(v) => load(v.trim())} />
-<DataTable label={t('admin.navUsers')} rows={users} {columns} rowKey={(u) => u.id} />
+<DataTable labelled label={t('admin.navUsers')} rows={users} {columns} rowKey={(u) => u.id} />

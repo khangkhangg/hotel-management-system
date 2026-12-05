@@ -52,7 +52,7 @@
 		</dl>
 	</Section>
 	<Section title={t('admin.sweepers')} note={t('admin.sweepersNote')}>
-		<DataTable label={t('admin.sweepers')} rows={health.sweepers} {columns} rowKey={(s) => s.name} />
+		<DataTable labelled label={t('admin.sweepers')} rows={health.sweepers} {columns} rowKey={(s) => s.name} />
 	</Section>
 {/if}
 <Section title={t('admin.demo')} note={t('admin.demoNote')}>

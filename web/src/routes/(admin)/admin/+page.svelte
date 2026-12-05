@@ -32,7 +32,7 @@
 <PageHeader title={t('admin.navOrganizations')} note={t('admin.orgsNote')} />
 {#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 <SearchBox landmark={t('admin.navOrganizations')} label={t('admin.search')} onsearch={(v) => (q = v)} />
-<DataTable label={t('admin.navOrganizations')} rows={shown} {columns} rowKey={(o) => o.id} onopen={(o) => goto(`/admin/organizations/${o.id}`)}>
+<DataTable labelled label={t('admin.navOrganizations')} rows={shown} {columns} rowKey={(o) => o.id} onopen={(o) => goto(`/admin/organizations/${o.id}`)}>
 	{#snippet empty()}{t('admin.emptyOrgs')}{/snippet}
 	{#snippet cell(o, c)}
 		{#if c.id === 'status'}

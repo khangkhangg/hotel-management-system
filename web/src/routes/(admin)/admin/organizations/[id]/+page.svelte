@@ -74,11 +74,11 @@
 	</Section>
 
 	<Section title={t('admin.properties')} note={t('admin.propertiesNote')}>
-		<DataTable label={t('admin.properties')} rows={org.properties} columns={propertyColumns} rowKey={(p) => p.id} />
+		<DataTable labelled label={t('admin.properties')} rows={org.properties} columns={propertyColumns} rowKey={(p) => p.id} />
 	</Section>
 
 	<Section title={t('admin.owners')} note={t('admin.ownersNote')}>
-		<DataTable label={t('admin.owners')} rows={org.members} columns={memberColumns} rowKey={(m) => m.userId + m.propertyId}>
+		<DataTable labelled label={t('admin.owners')} rows={org.members} columns={memberColumns} rowKey={(m) => m.userId + m.propertyId}>
 			{#snippet cell(m, c)}
 				{#if c.id === 'actions'}
 					{#if isOwner(m)}
