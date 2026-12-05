@@ -168,7 +168,7 @@
 	}
 	.cover.bare {
 		aspect-ratio: auto;
-		block-size: 200px;
+		block-size: 80px;
 	}
 	.cover img {
 		display: block;
@@ -379,7 +379,7 @@
 			block-size: 720px;
 		}
 		.cover.bare {
-			block-size: 320px;
+			block-size: 160px;
 		}
 		.cover.notched {
 			--tab: 120px;

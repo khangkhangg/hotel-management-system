@@ -138,6 +138,12 @@
 	background: transparent;
 	color: inherit;
 }
+@media (min-width: 360px) {
+	:root[data-theme='tech'] [data-part='header'] select {
+		min-inline-size: 96px;
+		max-inline-size: 140px;
+	}
+}
 :root[data-theme='tech'] [data-part='header'] option {
 	background: var(--palette-surface);
 }

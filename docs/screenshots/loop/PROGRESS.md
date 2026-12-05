@@ -46,3 +46,6 @@ Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-o
 Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
 # Progress, branch w7-s2 (section 2)
 - Pass 1 and pass 2 done for guests, guests/groups, group, rooms, reconfirm. Pass 2 found two more 20 px links (fixed). Nothing else worth fixing.
+
+## Section 8, guest pages (w8-s8)
+Pass 1 (Playwright shots) and pass 2 (Neo, partial) done. Pass 3 not done. See docs/screenshots/loop/guest/critique.md for the log and for what was not covered.

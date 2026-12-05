@@ -12,3 +12,15 @@ ELEMENT LOG (findings only)
 - booking/[code] and stay/[code] error states | no hotel header | SKIP: error pages, no hotel known
 
 Not covered this pass: every theme at 744, kiosk and manage in the 6 non-classic themes, long hotel names, offers, email templates, offline. Left for pass 2.
+
+## Pass 2 (Neo, host w8-s8.localhost:5818, CDP width override, clientWidth checked)
+- retreat cover with no photo | 200 px (320 on desktop) empty water-coloured block | FIX: 80 px / 160 px
+- busy hero with no photo | full-screen empty teal block at 744 | FIX: hero no longer forced to screen height when there is no cover
+- tech header language select | "Tiếng Việt" cut to "Tiếng Vi" | FIX: min width 96 px, max 140 px
+- tech nights pill | "1 đêm" wrapped to 2 lines at 390 | FIX: nowrap
+- manage page while loading | blank 50vh white card, text hidden | FIX: visible "loading" line, 96 px card
+- ar (RTL) retreat 320, manage 390 | read, direction and alignment correct; "1 king bed" number order is English-first inside Arabic text | SKIP: text comes from room data
+- kiosk (modern, busy, tech at 744) | off state "Please go to the desk" fine | ok
+Seen in Neo: retreat ar 320, 4 themes vi 744 (elegant, simple, busy, tech), tech vi 390, busy ar 390, manage ar 390, kiosk 3 themes 744.
+- confirmation phone link (all themes) | 15 px tall target when a hotel has a phone, failed the 44 px theme checks at 320 | FIX: 44 px link in Confirmation.svelte
+- tech nights nowrap | tried, caused sideways scroll at 320 | reverted; language select wider only from 360 px

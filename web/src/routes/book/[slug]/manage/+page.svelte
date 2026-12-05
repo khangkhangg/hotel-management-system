@@ -216,7 +216,7 @@
 		<Button href={`/book/${slug}/manage`}>{t('manage.newLink')}</Button>
 	{:else if !view}
 		<!-- Holds the booking's place while it loads, so the page does not flash empty. -->
-		<div class="card loading" role="status" aria-busy="true"><span class="visually-hidden">{t('guest.loadingBooking')}</span></div>
+		<div class="card loading" role="status" aria-busy="true"><p class="muted">{t('guest.loadingBooking')}</p></div>
 	{:else if view}
 		{#if view.arrival}<ArrivalCard arrival={view.arrival} {t} />{/if}
 		<section class="card stack">
@@ -314,7 +314,7 @@
 		font: var(--font-body);
 	}
 	.loading {
-		min-block-size: 50vh;
+		min-block-size: 96px;
 		background: var(--color-surface-muted);
 	}
 	.stack {

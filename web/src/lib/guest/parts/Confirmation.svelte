@@ -98,6 +98,11 @@
 {/if}
 
 <style>
+	.stack a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
+	}
 	[data-part='code'] {
 		font-size: var(--font-size-xl);
 	}
