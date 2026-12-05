@@ -151,7 +151,8 @@
 	{#snippet actions()}
 		<!-- before the first opening there is nothing to total -->
 		{#if rows.length}
-			<Button variant="quiet" onclick={() => ((open = false), closed())}>{t(saved ? 'common.close' : 'common.cancel')}</Button>
+			{#if !saved && !buyer}<span class="why">{t('meals.record.needBuyer')}</span>{/if}
+		<Button variant="quiet" onclick={() => ((open = false), closed())}>{t(saved ? 'common.close' : 'common.cancel')}</Button>
 			<Button disabled={saving || (!saved && !ready)} onclick={save}>
 				{saved ? t('meals.record.photoAgain') : t('meals.record.save', { total: money(total) })}
 			</Button>
@@ -160,6 +161,10 @@
 </SidePanel>
 
 <style>
+	.why {
+		color: var(--color-text-muted);
+		margin-inline-end: auto;
+	}
 	h3,
 	p {
 		margin: 0;

@@ -31,6 +31,7 @@ test('the list shows what to buy with its cost and what it covers', async () => 
 	render(Page);
 	expect(await screen.findByText('Nov 30 to Dec 3. Covers 50 of 50 portions.')).toBeInTheDocument();
 	expect(screen.getByText('Expected total $114.00')).toBeInTheDocument();
+	expect(screen.getByText('Buy is rounded up to whole packs, so it can be more than Need.')).toBeInTheDocument();
 	expect(screen.getByText('500 g')).toBeInTheDocument();
 	expect(screen.getByText('380 g')).toBeInTheDocument();
 	expect(screen.getByText('Not food')).toBeInTheDocument();
