@@ -45,9 +45,9 @@ test('a result shows the dates the way every other screen does, and the status',
 	expect(screen.getByText('Confirmed')).toBeInTheDocument();
 });
 
-test('the box says that the slash key opens it', () => {
+test('the box names what it searches', () => {
 	render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
-	expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search guest, code or phone. Press /');
+	expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search guest, code or phone');
 });
 
 test('on a narrow header the search is a button that opens the box, and choosing a result closes it again', async () => {

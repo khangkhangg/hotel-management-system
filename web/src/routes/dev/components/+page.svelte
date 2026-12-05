@@ -33,7 +33,7 @@
 
 <main data-brand-scope style:--brand={brand}>
 	<PageHeader title="Components" note="Every shared component, with the tokens from tokens.css">
-		{#snippet secondary()}<Button variant="secondary">Export tokens</Button>{/snippet}
+		{#snippet secondary()}<Button variant="quiet" icon="left" iconOnly>Previous</Button><Button variant="quiet" icon="right" iconOnly>Next</Button><Button variant="secondary">Export tokens</Button>{/snippet}
 		{#snippet primary()}<Button icon="plus">New booking</Button>{/snippet}
 	</PageHeader>
 

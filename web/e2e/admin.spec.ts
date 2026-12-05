@@ -37,12 +37,14 @@ test('users and system pages show their data', async ({ page }) => {
 	await signInAs(page, 'nobody@hotel.com');
 	await page.goto('/admin/users');
 	await expect(page.getByText('owner@hotel.com')).toBeVisible();
+	await expect(page.getByText('Active').first()).toBeVisible();
+	await expect(page.getByText('active', { exact: true })).toHaveCount(0);
 	await page.goto('/admin/system');
 	await expect(page.getByText('Migrations', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Reseed the demo hotel' })).toBeVisible();
 });
 
-for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]] as const) {
+for (const [name, width, height] of [['phone', 390, 844], ['tablet', 744, 1024], ['desktop', 1440, 900]] as const) {
 	test(`admin pages at ${width}px have no sideways scroll, pass axe and read right to left`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await signInAs(page, 'nobody@hotel.com');
@@ -66,3 +68,13 @@ for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]
 		await page.screenshot({ path: `../docs/screenshots/admin/organization-${name}-${width}.png`, fullPage: true });
 	});
 }
+
+test('removing an owner asks first and Keep leaves them in place', async ({ page }) => {
+	await signInAs(page, 'nobody@hotel.com');
+	await page.goto('/admin');
+	await page.getByRole('button', { name: 'Sample Hotel' }).click();
+	await page.getByRole('button', { name: 'Remove owner owner@hotel.com' }).click();
+	await expect(page.getByRole('dialog', { name: 'Remove owner@hotel.com as an owner?' })).toBeVisible();
+	await page.getByRole('button', { name: 'Keep it as it is' }).click();
+	await expect(page.getByRole('button', { name: 'Remove owner owner@hotel.com' })).toBeVisible();
+});

@@ -70,9 +70,15 @@ class SessionStore {
 		return this.properties.find((p) => p.id === this.activeProperty)?.name ?? this.current?.organization.name ?? '';
 	}
 
+	/** Where to send someone whose request came back 401: the note only fits a person who was signed in here before (a reload keeps the mark). */
+	get signInPath(): string {
+		return remembered('hadSession') ? '/sign-in?expired=1' : '/sign-in';
+	}
+
 	async load() {
 		const me = await api.get<Me>('/api/me');
 		adoptLocale(me.user.locale);
+		remember('hadSession', '1');
 		const properties = await api.get<Property[]>('/api/properties');
 		const saved = remembered(`property:${me.user.id}`);
 		this.current = me;
@@ -90,6 +96,12 @@ class SessionStore {
 	async setViewAs(role: Role | '') {
 		await api.post('/api/view-as', { role });
 		if (this.current) this.current.viewAs = role;
+	}
+
+	/** The person chose to sign out, so the next sign-in page shows no expiry note. */
+	leave() {
+		remember('hadSession', '');
+		this.clear();
 	}
 
 	clear() {

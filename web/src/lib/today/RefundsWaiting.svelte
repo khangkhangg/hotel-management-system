@@ -67,7 +67,7 @@
 {#if waiting.length}
 	<Section title={`${t('payments.waiting')} (${waiting.length})`}>
 		{#if message && !opened}<p class="notice danger" role="alert">{message}</p>{/if}
-		<DataTable flush label={t('payments.waiting')} rows={waiting} {columns} rowKey={(r) => r.id} onopen={(r) => { message = ''; opened = r; }}>
+		<div class="refunds"><DataTable flush label={t('payments.waiting')} rows={waiting} {columns} rowKey={(r) => r.id} onopen={(r) => { message = ''; opened = r; }}>
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
 					<span class="row-actions">
@@ -78,10 +78,20 @@
 					{column.value(r)}
 				{/if}
 			{/snippet}
-		</DataTable>
+		</DataTable></div>
 	</Section>
 {/if}
 
 {#if opened}
 	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action) => decide(opened!, action)} />
 {/if}
+
+<style>
+	/* Two buttons need the whole row on a phone, so the name and the amount keep their room. */
+	@media (width < 640px) {
+		.refunds :global(td[data-action]) {
+			grid-column: 1 / -1;
+			grid-row: auto;
+		}
+	}
+</style>

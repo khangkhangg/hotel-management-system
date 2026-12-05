@@ -6,6 +6,8 @@
 	import { roleName } from '#lib/nav.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -20,6 +22,7 @@
 	let plan = $state('');
 	let active = $state(true);
 	let ownerEmail = $state('');
+	let removing = $state<Member | null>(null);
 	let error = $state('');
 	let saved = $state(false);
 
@@ -54,7 +57,7 @@
 	const memberColumns = [
 		{ id: 'email', label: t('admin.email'), value: (m: Member) => m.email, priority: 'main' as const },
 		{ id: 'role', label: t('admin.role'), value: (m: Member) => roleName(m.role) },
-		{ id: 'status', label: t('admin.status'), value: (m: Member) => m.status, priority: 'status' as const },
+		{ id: 'status', label: t('admin.status'), value: (m: Member) => t(m.status === 'active' ? 'admin.active' : 'admin.inactive'), priority: 'status' as const },
 		{ id: 'actions', label: t('admin.actions'), value: () => '', hideLabel: true, align: 'end' as const }
 	];
 </script>
@@ -82,8 +85,10 @@
 			{#snippet cell(m, c)}
 				{#if c.id === 'actions'}
 					{#if isOwner(m)}
-						<Button variant="quiet" icon="minus" iconOnly onclick={() => change(() => api.delete<Org>(`${path}/owners/${m.userId}`))}>{t('admin.removeOwner', { email: m.email })}</Button>
+						<Button variant="quiet" icon="minus" iconOnly onclick={() => (removing = m)}>{t('admin.removeOwner', { email: m.email })}</Button>
 					{/if}
+				{:else if c.id === 'status'}
+					<StatusBadge tone={m.status === 'active' ? 'success' : 'neutral'}>{c.value(m)}</StatusBadge>
 				{:else}
 					{c.value(m)}
 				{/if}
@@ -97,6 +102,14 @@
 {:else if error}
 	<p class="notice danger" role="alert">{error}</p>
 {/if}
+
+<Dialog title={t('admin.removeAsk', { email: removing?.email ?? '' })} open={!!removing} onclose={() => (removing = null)} closeLabel={t('common.close')}>
+	<p>{removing?.email}</p>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (removing = null)}>{t('admin.keep')}</Button>
+		<Button onclick={() => { const m = removing!; removing = null; void change(() => api.delete<Org>(`${path}/owners/${m.userId}`)); }}>{t('admin.removeNow')}</Button>
+	{/snippet}
+</Dialog>
 
 <style>
 	.banner {

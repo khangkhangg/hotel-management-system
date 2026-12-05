@@ -55,8 +55,9 @@
 		onUnauthorized(() => {
 			returnTo.set(location.pathname + location.search);
 			drafts.save(location.pathname);
+			const to = session.signInPath;
 			session.clear();
-			goto('/sign-in?expired=1');
+			goto(to);
 		});
 		session
 			.load()
@@ -151,7 +152,7 @@
 	</main>
 {:else if ready && role}
 	<div class="shell">
-		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} />
+		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} moreLabel={role ? moreLabel(role) : ''} />
 		<div class="main">
 			<TopBar onsignout={requestSignOut} {demo} viewing={session.viewingAs ? roleLabels[session.viewingAs] : ''} onback={() => session.setViewAs('')} />
 			<main id="main">
@@ -222,7 +223,7 @@
 	}
 	@media not all and (min-width: 640px) {
 		.main {
-			padding-block-end: var(--topbar-height);
+			padding-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + var(--gap-section));
 		}
 	}
 	main {

@@ -1,31 +1,13 @@
-# Loop progress (w7-s9, section 9)
+# Section 9 round 2 progress
 
-Pass 1.
-- Done: demo sign-in throttle (API, committed). Shell header and bottom nav (phone) with tests.
-- Next: web message for a refused demo sign-in with wait time, then sign-in, sign-up, reset, invite, admin pages, install, dev/components, 404 and error pages.
+Pass 1, partly done. Looked at with Neo: sign-in, unknown URL, /dev/components, invite with a bad token, Today shell as owner at 320, 390, 744, 1280 in en, and rail labels in vi, es, pt, zh-Hans.
+Fixed: More sheet shows nav groups first, account rows once after them.
+Open: signed-out visitors who never had a session see the "signed out after a long time" note on any URL. Not looked at yet: admin screens, install, ar RTL, other roles, tooltips, element log.
 
-## w7-s3 (Prices), pass 1 of at least 2
-Done: override save, revenue box, tab groups, promo percent message, lead-time grammar, past night, limits floor/ceiling, yield duplicate note. Second pass NOT done: element logs for plans, long-stay, sources, yield rule panel, suggestions list are thin; RTL/long-language not run.
+## Round 2 update
+Pass 1 done for shell (6 roles), admin (4 screens at 390), sign-in, invite bad token, unknown URL. Pass 2 and pass 3 not run: Neo was slow while Playwright ran. Not looked at: install, sign-up, reset good token, code step, organization picker, tooltips beyond the avatar and bell menus.
 
-## w7-s3 (Prices), round 2
-Done: lead rulings 1 to 5, 7, 8 (6 listed as owner question); plans, long-stay, yield panel, sources, suggestions list read in Neo; vi at 320 and RTL at 390 measured on all 9 screens (no overflow); RTL segmented thumb fixed; Playwright prices-grid, rates, suggestions, yield, pricing, promo, sales-channels, sources, navigation pass.
-Second full pass: one fresh pass done on rates, plans, long-stay, yield panel, sources, suggestions, promo panel; a final pass finding nothing was NOT reached (see report).
-# Progress
-- meals-today: done (commit above). Pass 1.
-- meals-dishes: done
-- meals-buy: done
-- meals-orders: server fix written, go test running
-- extras: fixes written; need full unit runs and commit
-- Pass 1 complete for all 5 screens (meals-today, meals-dishes, meals-buy, meals-orders, extras).
-- Pass 2 (partial): Room offers and Seller packages tabs seen at 390 (empty states, no overflow, 0 small controls). Not done: RTL, vi/long language, 320, Close meal and Meal times panels with data, History, Print, row menus.
-# Loop progress (w7-s1)
-- today: done (see today/critique.md). Second pass pending.
-- inbox/messages/services: done (neo + playwright)
-- calendar: done
-- bookings: done
-- bookings/new: done
-- stay/[code]: done (room code state; token state not reachable)
-- kiosk, welcome: done. Remaining: suites, second pass
+Round 2, later: pass 1 now also covers sign-up, reset, install, invite good token, admin at 744 and 1440, Today refund card, owner removal confirm. Pass 2 and 3 notes at the end of this file.
 
 ## Second pass (partial)
 Not done in full. Left for the next round: Today manager "Decisions: Nothing needs attention" under a refund; Inbox snooze menu repeats its reason; Revenue "Why" popover and calendar hover cards not opened with a pointer; Calendar filters panel on phone; room picker lists occupied rooms; Playwright journeys-front-desk spec did not run (web server start timed out on my ports, only the "Open balances" text changed there); stay page with a real booking token; kiosk PIN flow.
@@ -62,3 +44,7 @@ Pass 1 (Playwright shots) and pass 2 (Neo, partial) done. Pass 3 not done. See d
 # Progress, branch w8-s5 (round 2, section 5, kitchen and extras)
 - Pass 1 done for meals, meals/dishes, meals/buy, meals/orders, extras at 390, 744, 1280, 320, vi, RTL. Fixed: Buy tab cut off, 25 px row buttons, extras duplicate tiles and raw channel key, wrapped numbers, empty boxes, "None of these". Pass 2: re-shot all five at four widths, nothing new.
 - Neo pass (the owner wants Neo only): all five screens swept in Neo at 320, 390, 744, 1280 for every role with access, plus vi, RTL, long text, offline, Serve anyway, Part served, Close meal, History, Print. Fixes: money boxes group thousands, Extras tab one line, Close meal help. Pass 2 and 3: sweeps repeated after the edits, clean.
+## Round 2 final
+Pass 1 done for the listed screens. Pass 2 (fresh looks) was done only for the shell after the fixes: header, bar, More sheet at 320 and 390, Today bottom edge, schedule header; nothing new found beyond the items below. Pass 3 not run.
+Fixed late: end of every phone page clears the bottom bar by 24 px plus safe area (layout padding, spec at 320 and 390 on 6 pages); PageHeader actions fill the row on a phone; owner removal asks first.
+Left for other sections: Today "Leaves Wed Jan 27" wraps mid date next to Take payment (section 1); Staff row actions stack beside the name (section 7); schedule arrows still sit with the buttons, not the title (section 6); number format in inputs not checked on admin, auth, install (no money or quantity inputs there).

@@ -160,6 +160,7 @@
 
 <style>
 	.line { margin: 0; }
+	.line a { display: inline-flex; align-items: center; min-block-size: var(--control-height); }
 	.waiting:empty { display: none; }
 	.muted { color: var(--color-text-muted); font: var(--font-caption); }
 	.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-related, var(--space-3)); }

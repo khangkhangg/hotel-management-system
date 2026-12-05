@@ -36,3 +36,20 @@ test('the bottom bar shows a count as a badge on the icon and keeps labels on on
 	expect(new Set(tops).size).toBe(1);
 	await expect(nav).toBeVisible();
 });
+
+test('a page header on a phone puts its actions under the title and fills each row', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/dev/components');
+	const head = page.locator('.page-header');
+	await expect(head.locator('.actions > *').first()).toBeVisible();
+	const rows = await head.evaluate((h) => {
+		const box = h.getBoundingClientRect();
+		const byTop = new Map<number, number>();
+		for (const b of h.querySelectorAll('.actions > button, .actions > a')) {
+			const r = b.getBoundingClientRect();
+			byTop.set(Math.round(r.top), Math.max(byTop.get(Math.round(r.top)) ?? 0, r.right));
+		}
+		return { right: box.right, ends: [...byTop.values()] };
+	});
+	for (const end of rows.ends) expect(Math.abs(end - rows.right)).toBeLessThanOrEqual(1);
+});

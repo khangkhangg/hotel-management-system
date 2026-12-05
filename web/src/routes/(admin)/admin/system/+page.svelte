@@ -43,7 +43,7 @@
 {#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 {#if done}<p class="notice" role="status">{done}</p>{/if}
 {#if health}
-	<Section title={t('admin.version')}>
+	<Section title={t('admin.versionTitle')}>
 		<dl class="facts">
 			<dt>{t('admin.version')}</dt>
 			<dd>{health.version}</dd>

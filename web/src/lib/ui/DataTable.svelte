@@ -237,6 +237,12 @@
 			grid-column: 1 / -1;
 			color: var(--color-text-muted);
 		}
+		td[data-priority='detail'][data-align] {
+			text-align: start;
+		}
+		td[data-priority='detail'][data-label]::before {
+			content: attr(data-label) ': ';
+		}
 		td[data-priority='detail']::before {
 			content: attr(data-label);
 			color: var(--color-text-subtle);
