@@ -1,0 +1,78 @@
+Main hotel
+Search
+LN
+Account menu
+Inbox
+Messages
+Service requests
+Inbox
+Everything that waits for an answer: guest messages, reviews, requests for new dates and alerts. The one waiting longest comes first.
+All 14
+Mine 0
+Not taken 14
+All 14
+Messages 3
+Reviews 2
+Date requests 0
+Alerts 9
+Jun Park · H9KWKUM6
+Waiting 2 days
+We may arrive after midnight. Is that fine?
+Message
+Quinn Ward
+Waiting 3 h
+2 out of 5: The room was not ready when we arrived.
+Review
+Ivan Petrov · BFLQHYJ5
+Waiting 2 h
+Could you add a baby cot to the room?
+Message
+Liam Chen
+Waiting 1 h
+5 out of 5: Clean room, friendly desk, easy check-in.
+Review
+Cy Dao · 35R6955A
+Waiting 54 min
+Can we check in early? Our flight lands at 9.
+Message
+A refund of ₫9,000 waits for approval: guest unhappy with the room.
+Waiting 14 min
+Review the refund
+Alert
+Cy Dao arrives today and has no room number.
+Waiting 14 min
+Assign room 107
+Alert
+Ana Reyes arrives today and has no room number.
+Waiting 14 min
+Assign room 107
+Alert
+Cy Dao arrives today with ₫24,000 still to pay.
+Waiting 14 min
+Take payment at check-in
+Alert
+Ana Reyes arrives today with ₫24,000 still to pay.
+Waiting 14 min
+Take payment at check-in
+Alert
+Eli Tran arrives today with ₫36,000 still to pay.
+Waiting 14 min
+Take payment at check-in
+Alert
+Cy Dao has not arrived by 22:00 and has not paid.
+Waiting 14 min
+Contact the guest
+Alert
+Ana Reyes has not arrived by 22:00 and has not paid.
+Waiting 14 min
+Contact the guest
+Alert
+Eli Tran has not arrived by 22:00 and has not paid.
+Waiting 14 min
+Contact the guest
+Alert
+Today
+Calendar
+Prices
+Reports
+More

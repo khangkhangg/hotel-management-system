@@ -1,0 +1,120 @@
+Main hotel
+by Miu Hotel Management
+Collapse menu
+Today
+Inbox
+11
+Calendar
+Guests
+Hotel
+Rooms
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Money and setup
+Money
+Shift and desk
+My shift
+Desk kiosk
+Sat 10:23 PM
+On shift since 16:07
+8
+LV
+Account menu
+Inbox
+Messages
+Service requests
+Inbox
+Everything that waits for an answer: guest messages, reviews, requests for new dates and alerts. The one waiting longest comes first.
+All 11
+Mine 0
+Not taken 11
+All kinds 11
+Messages 3
+Reviews 0
+Date requests 0
+Alerts 8
+Jun Park · H9KWKUM6
+Waiting 2 days
+We may arrive after midnight. Is that fine?
+Message
+Ivan Petrov · BFLQHYJ5
+Waiting 2 h
+Could you add a baby cot to the room?
+Message
+Cy Dao · 35R6955A
+Waiting 55 min
+Can we check in early? Our flight lands at 9.
+Message
+Cy Dao arrives today and has no room number.
+Waiting 15 min
+Assign room 107
+Alert
+Ana Reyes arrives today and has no room number.
+Waiting 15 min
+Assign room 107
+Alert
+Cy Dao arrives today with ₫24,000 still to pay.
+Waiting 15 min
+Take payment at check-in
+Alert
+Ana Reyes arrives today with ₫24,000 still to pay.
+Waiting 15 min
+Take payment at check-in
+Alert
+Eli Tran arrives today with ₫36,000 still to pay.
+Waiting 15 min
+Take payment at check-in
+Alert
+Cy Dao has not arrived by 22:00 and has not paid.
+Waiting 15 min
+Contact the guest
+Alert
+Ana Reyes has not arrived by 22:00 and has not paid.
+Waiting 15 min
+Contact the guest
+Alert
+Eli Tran has not arrived by 22:00 and has not paid.
+Waiting 15 min
+Contact the guest
+Alert
+Jun Park · H9KWKUM6
+Waiting 2 days
+Close
+Take
+More actions
+Why close?
+Choose a reason
+Answered by phone
+Answered in person
+Not needed
+Spam
+Close item
+Guest
+
+We may arrive after midnight. Is that fine?
+
+Reply templates
+Thank you for your message
+Early check-in
+Sorry, we are on it
+Your reply
+The guest gets your reply by email.
+Other actions
+Send a saved message
+Choose a message
+Booking confirmation
+Room ready
+Review request
+Email to the guest
+Sends the checked words of your hotel in the guest's language. It shows in the Sent list of Messages.
+What is wrong in the room?
+Makes a maintenance ticket for the room of this stay, with the booking H9KWKUM6 on it.
+Create issue
+Offer refund
+Open booking
+Opens the booking at its payments, where you choose what to refund.
+Send reply to Jun

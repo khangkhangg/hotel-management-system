@@ -295,7 +295,7 @@
 			<div class="templates" role="group" aria-label={t('inbox.templates')}>
 				<span class="muted">{t('inbox.templates')}</span>
 				<div class="row">{#each open.kind === 'message' ? ['received', 'early', 'sorry'] : ['reviewThanks', 'reviewSorry'] as id (id)}
-					<Button type="button" variant="quiet" onclick={() => fill(id)}>{t(`inbox.template.${id}`)}</Button>
+					<Button type="button" variant="secondary" onclick={() => fill(id)}>{t(`inbox.template.${id}`)}</Button>
 				{/each}</div>
 			</div>
 			<label class="area"><span>{t('inbox.reply')}</span><textarea rows="4" maxlength={open.kind === 'review' ? 1000 : 2000} bind:value={reply}></textarea></label>

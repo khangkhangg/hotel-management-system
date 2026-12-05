@@ -56,3 +56,6 @@ export const countOf = (r: Rule) =>
 				: null;
 
 export const rowState =(r: Rule): 'always' | 'on' | 'off' | 'locked' => (r.always ? 'always' : r.enabled ? 'on' : r.locked ? 'locked' : 'off');
+
+/** How many messages wait for a manager to check their text. */
+export const lockedCount = (rules: Rule[]) => rules.filter((r) => rowState(r) === 'locked').length;

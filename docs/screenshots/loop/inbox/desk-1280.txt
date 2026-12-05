@@ -1,0 +1,83 @@
+Main hotel
+by Miu Hotel Management
+Collapse menu
+Today
+Inbox
+11
+Calendar
+Guests
+Hotel
+Rooms
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Money and setup
+Money
+Shift and desk
+My shift
+Desk kiosk
+Sat 10:22 PM
+On shift since 16:07
+8
+LV
+Account menu
+Inbox
+Messages
+Service requests
+Inbox
+Everything that waits for an answer: guest messages, reviews, requests for new dates and alerts. The one waiting longest comes first.
+All 11
+Mine 0
+Not taken 11
+All 11
+Messages 3
+Reviews 0
+Date requests 0
+Alerts 8
+Jun Park · H9KWKUM6
+Waiting 2 days
+We may arrive after midnight. Is that fine?
+Message
+Ivan Petrov · BFLQHYJ5
+Waiting 2 h
+Could you add a baby cot to the room?
+Message
+Cy Dao · 35R6955A
+Waiting 54 min
+Can we check in early? Our flight lands at 9.
+Message
+Cy Dao arrives today and has no room number.
+Waiting 14 min
+Assign room 107
+Alert
+Ana Reyes arrives today and has no room number.
+Waiting 14 min
+Assign room 107
+Alert
+Cy Dao arrives today with ₫24,000 still to pay.
+Waiting 14 min
+Take payment at check-in
+Alert
+Ana Reyes arrives today with ₫24,000 still to pay.
+Waiting 14 min
+Take payment at check-in
+Alert
+Eli Tran arrives today with ₫36,000 still to pay.
+Waiting 14 min
+Take payment at check-in
+Alert
+Cy Dao has not arrived by 22:00 and has not paid.
+Waiting 14 min
+Contact the guest
+Alert
+Ana Reyes has not arrived by 22:00 and has not paid.
+Waiting 14 min
+Contact the guest
+Alert
+Eli Tran has not arrived by 22:00 and has not paid.
+Waiting 14 min
+Contact the guest
+Alert

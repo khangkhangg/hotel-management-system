@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -74,7 +75,9 @@
 <LoadState {loaded} {message} what={t('requests.title')} onretry={load} />
 {#if ok}<p class="notice success" role="status">{ok}</p>{/if}
 
-{#if loaded && !message}
+{#if loaded && !message && groups.every((g) => g.rows.length === 0)}
+	<EmptyState title={t('requests.emptyTitle')} text={t('requests.emptyText')} />
+{:else if loaded && !message}
 	{#each groups as g (g.id)}
 		<Section title={t(`requests.group.${g.id}`)}>
 			{#if g.rows.length === 0}

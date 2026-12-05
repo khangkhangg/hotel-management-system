@@ -1,0 +1,95 @@
+Main hotel
+Search
+LN
+Account menu
+Today
+Sat Dec 5.
+Refunds waiting (1)
+Guest	Amount	Reason	
+Actions
+Pia Novak (LAJPW6JP)
+₫9,000
+guest unhappy with the room
+Approve ₫9,000
+Pia Novak
+Reject
+Pia Novak
+
+Front desk has 6 waiting, 3 past target. Open Team now
+
+Taken today
+₫126,000
+₫50,003,500 still to collect
+Tonight
+27 of 64
+42%, last night 59 of 64
+Arrivals today
+2 of 6
+December so far
+₫133,520,495
+Next 14 nights
+27 of 64
+Sat 5
+Last year 47
+23 of 64
+Sun 6
+Last year 47
+19 of 64
+Mon 7
+Last year 47
+19 of 64
+Tue 8
+Last year 47
+24 of 64
+Wed 9
+Last year 47
+20 of 64
+Thu 10
+Last year 47
+20 of 64
+Fri 11
+Last year 47
+20 of 64
+Sat 12
+Last year 47
+20 of 64
+Sun 13
+Last year 47
+25 of 64
+Mon 14
+Last year 47
+24 of 64
+Tue 15
+Last year 47
+23 of 64
+Wed 16
+Last year 47
+22 of 64
+Thu 17
+Last year 47
+22 of 64
+Fri 18
+Last year 47
+Working today (4)
+Person	Role	Since	Status
+Bao Tran
+Housekeeping
+Since 13:55
+On shift
+Lan Vo
+Front desk
+Since 16:07
+On shift
+Tuan Le
+Housekeeping
+Since 17:07
+On shift
+Mai Pham
+Manager
+Since 18:07
+On shift
+Today
+Calendar
+Prices
+Reports
+More

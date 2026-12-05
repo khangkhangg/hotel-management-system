@@ -1,0 +1,90 @@
+M
+Expand menu
+Today
+Inbox
+6
+Rooms
+Team
+More
+Search
+Sat 10:08 PM
+On shift since 18:07
+1
+MP
+Account menu
+Today
+Sat Dec 5. 4 still to arrive, 5 in the house.
+New booking
+Refunds waiting (1)
+Guest	Amount	Reason	
+Actions
+
+Pia Novak (LAJPW6JP)	₫9,000	guest unhappy with the room	
+Approve ₫9,000
+Pia Novak
+Reject
+Pia Novak
+Decisions
+
+Nothing needs attention. Last checked at 10:08 PM.
+
+Stuck today (2)
+Guest	Why	
+Actions
+
+Cy Dao	No room yet. Room 102 is dirty.	
+Send to Tuan Le
+Assign room
+
+Ana Reyes	No room yet. Room 105 is dirty.	
+Send to Tuan Le
+Assign room
+Suggested for you (3)
+See the plan
+Room 102 has no cleaner. Tuan Le has the fewest rooms.
+Give to Tuan Le
+Room 105 has no cleaner. Hoa Dang has the fewest rooms.
+Give to Hoa Dang
+Room 106 has no cleaner. Bao Tran has the fewest rooms.
+Give to Bao Tran
+Arriving and leaving (4)
+Guest	Room	Status
+Ana Reyes	No room yet	
+Arriving
+Cy Dao	No room yet	
+Arriving
+Dara Pham	104	
+Arriving
+Eli Tran	103	
+Arriving
+Rooms and people on shift (4)
+Tuan Le
+No rooms yet
+Hoa Dang
+No rooms yet
+Bao Tran
+No rooms yet
+Nhi Vu
+No rooms yet
+Nobody holds: 102, 105, 106
+
+Open Rooms
+
+Complaints and open issues (2)
+Room 202: Water leaking under the bathroom sink.
+24 h
+Room 104: Bedside lamp flickers.
+24 h
+
+Open Issues
+
+Working today (4)
+Person	Role	Since	Status
+Bao Tran	Housekeeping	Since 13:55	
+On shift
+Lan Vo	Front desk	Since 16:07	
+On shift
+Tuan Le	Housekeeping	Since 17:07	
+On shift
+Mai Pham	Manager	Since 18:07	
+On shift
