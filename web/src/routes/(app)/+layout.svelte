@@ -6,7 +6,7 @@
 	import { api, ApiError, onUnauthorized, errorText } from '#lib/api.ts';
 	import { drafts, returnTo } from '#lib/draft.ts';
 	import { t } from '#lib/i18n.ts';
-	import { allowed, homeFor, homeName, itemsFor, moreGrouped, moreLabel, roleLabels, rolesFor, screenName, tabAt, tabsFor, groupsFor } from '#lib/nav.ts';
+	import { accessName, allowed, homeFor, homeName, itemsFor, moreGrouped, moreLabel, roleLabels, rolesFor, screenName, tabAt, tabsFor, groupsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { opensWizard, type Progress } from '#lib/welcome/steps.ts';
 	import BottomBar from '#lib/shell/BottomBar.svelte';
@@ -42,7 +42,7 @@
 	const expanded = $derived(desktop.current ? !collapsed : overlayOpen);
 	const path = $derived(page.url.pathname);
 	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
-	const noAccess = $derived({ screen: screenName(path) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
+	const noAccess = $derived({ screen: (role ? accessName(role, path) : screenName(path)) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
 	const tabset = $derived(role ? tabsFor(role, path, session.longStay) : []);
 	const groups = $derived(role ? groupsFor(role, path) : []);

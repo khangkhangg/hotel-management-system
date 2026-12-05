@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, landingAfterViewAs, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
+import { accessName, allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, landingAfterViewAs, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 const more = (role: Role) => moreFor(role).map((i) => i.label);
@@ -117,6 +117,13 @@ describe('widths', () => {
 		expect(currentHref('/money/reports', hrefs)).toBe('/money/reports');
 		expect(currentHref('/money/payments', hrefs)).toBe('/money');
 		expect(currentHref('/', hrefs)).toBe('/');
+	});
+});
+
+describe('a tab the role cannot open', () => {
+	test('is named by the tab when the role can open the screen, so the page never says Prices is closed to someone who sees Prices', () => {
+		expect(accessName('revenue', '/prices/sales')).toBe('Channels and sales');
+		expect(accessName('front_desk', '/prices/sales')).toBe('Prices');
 	});
 });
 

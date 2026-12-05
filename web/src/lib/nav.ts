@@ -227,6 +227,9 @@ export const screenName = (path: string): string | undefined => {
 	return meals ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
 };
 
+/** What a no-access page calls the screen: a role that can open the screen but not this tab is told about the tab. */
+export const accessName = (role: Role, path: string): string | undefined => { const tab = tabAt(path); return tab && tabsFor(role, path).length ? tab.label : screenName(path); };
+
 /** The roles that may open a path, in the order of `roles`. */
 export const rolesFor = (path: string): Role[] => roles.filter((r) => allowed(r, path));
 
