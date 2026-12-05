@@ -144,6 +144,7 @@
 	/* 36 px in a table only on a desktop; tablet is touch and keeps 44 px (design-system.md 2). */
 	tr[data-openable='true'] {
 		cursor: pointer;
+	}
 	/* Design system, Screen sizes: the name that opens a row is a control, 44px below 1024px and 36px above */
 	.open {
 		min-block-size: var(--control-height-compact);
