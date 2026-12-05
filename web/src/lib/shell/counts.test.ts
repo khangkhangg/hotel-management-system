@@ -8,8 +8,8 @@ const get = vi.fn(async (path: string): Promise<unknown> => {
 	return [];
 }) as <T>(path: string) => Promise<T>;
 
-test('the manager menu counts what waits in the inbox, prices that need a person and late rooms', async () => {
-	expect(await menuCounts('manager', get)).toEqual({ inbox: { text: '1' }, prices: { text: '1' }, team: { text: '1 room late', danger: true } });
+test('the manager menu counts what waits in the inbox, open price suggestions and late rooms', async () => {
+	expect(await menuCounts('manager', get)).toEqual({ inbox: { text: '1' }, prices: { text: '2' }, team: { text: '1 room late', danger: true } });
 });
 
 test('the owner gets no inbox count, and a source that fails leaves its count out', async () => {
