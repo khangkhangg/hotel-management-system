@@ -12,8 +12,9 @@ for (const width of [390, 1280]) {
 			await page.getByRole('button', { name: 'Log an item' }).first().click();
 			const panel = page.getByRole('dialog');
 			await panel.getByLabel('What is it').fill('x'.repeat(301));
-			await expect(panel.getByText('Use 300 characters or fewer.')).toBeVisible();
-			await expect(panel.getByRole('button', { name: 'Log item' })).toBeDisabled();
+			// The field stops at 300 characters and a counter says so.
+			await expect(panel.getByLabel('What is it')).toHaveValue('x'.repeat(300));
+			await expect(panel.getByText('300 of 300')).toBeVisible();
 			await panel.getByLabel('What is it').fill('Black umbrella');
 			await expect(panel.getByRole('button', { name: 'Log item' })).toBeEnabled();
 			// columns: the date and the place carry different headers, and the date starts on the hotel's own day
