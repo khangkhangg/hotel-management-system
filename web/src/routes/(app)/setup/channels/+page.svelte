@@ -373,9 +373,12 @@
 		border-radius: var(--radius-md);
 	}
 	.partner {
-		padding: var(--space-3);
+		padding: 0 var(--space-3) var(--space-3);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-md);
+	}
+	summary {
+		padding-block: var(--space-3);
 	}
 	.partner summary {
 		cursor: pointer;
