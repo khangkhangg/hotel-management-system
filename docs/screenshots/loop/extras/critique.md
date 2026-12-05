@@ -54,3 +54,19 @@ Effect before you save, sold lines keep price, per-seller price fields with "Not
 
 ## After
 Neo at 390: rows 97 and 69 px, 0 controls under 44 px, nudge text fixed, no overflow. Edit panel at 1280 shows "Cost not set, so no margin."
+
+## Round 2 (w8-s5), look-first pass
+Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extras. Roles: owner, manager, front desk, kitchen where they have access. Widths 390, 744, 1280, 320; vi and RTL on the main screens. No sideways page scroll at any width.
+
+### Element log (round 2)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| page tab bar (Today, Orders, Dishes, Buy) | switches Meals screens | at 390 and 320 the 4th tab (Buy) was cut off at the edge, 21 px wide links at 320 | FIX | TabBar: 5 rem per tab, wrap as links at 320, links 44 px wide |
+| two stat tiles (Revenue, You keep) | totals | repeated the header sentence, empty space at 1280 | FIX | tiles removed |
+| nudge "acme_travel guests buy extras..." | where to push extras | raw channel key shown | FIX | key reads "Acme travel" |
+| nudge button "Offer ... to guests" | | led to the reports page, no place to make an offer | FIX | button cut |
+| Extras table headers and "Not set" cost | | "Base price", "Other prices" and "Not set" broke into two lines at 1280 | FIX | DataTable: end-aligned cells stay on one line from 640 px |
+| row menu (three dots) | switch on or off | opens above the row, shows its item, closes with Esc, not clipped at 390 | OK | |
+| Add extra panel | create an extra | fine, Esc asks to discard, margin shows 56% with cost | OK | |
+| tab labels at 390 | | "Packages and extras" wraps to two lines | SKIP | text fits, no clipping |
+| prices typed as 450000 | | no thousands separators in the box | SKIP | needs a shared money input, listed in the report |

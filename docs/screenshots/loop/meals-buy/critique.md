@@ -49,3 +49,14 @@ Total, covers line ("Covers 48 of 48 portions"), grade badges, Share, held lines
 
 ## After
 Neo at 390: note shows under the total, no overflow, controls at least 44 px. vitest buy, record purchase, tokens green.
+
+## Round 2 (w8-s5), look-first pass
+Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extras. Roles: owner, manager, front desk, kitchen where they have access. Widths 390, 744, 1280, 320; vi and RTL on the main screens. No sideways page scroll at any width.
+
+### Element log (round 2)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| page tab bar (Today, Orders, Dishes, Buy) | switches Meals screens | at 390 and 320 the 4th tab (Buy) was cut off at the edge, 21 px wide links at 320 | FIX | TabBar: 5 rem per tab, wrap as links at 320, links 44 px wide |
+| "On shelf" box | stock already held | empty box, no hint | FIX | placeholder 0 |
+| Need column on a phone | what the kitchen needs | hidden under 640 px, Buy shows the rounded pack | SKIP | design choice, the line under the total explains rounding |
+| Print / Share / Record purchase | list actions | fine, wrap tidily at 390 | OK | |

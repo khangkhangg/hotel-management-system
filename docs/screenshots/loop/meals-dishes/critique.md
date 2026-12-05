@@ -50,3 +50,14 @@ Cost per portion per ingredient with price per kg, grade badge, the effect line 
 
 ## After
 Neo at 390: Save dish bottom at 836, above the bottom bar; footer reads "0 ingredients, 0 a portion Add a name to save." vitest dishes 10 tests and tokens test green.
+
+## Round 2 (w8-s5), look-first pass
+Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extras. Roles: owner, manager, front desk, kitchen where they have access. Widths 390, 744, 1280, 320; vi and RTL on the main screens. No sideways page scroll at any width.
+
+### Element log (round 2)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| page tab bar (Today, Orders, Dishes, Buy) | switches Meals screens | at 390 and 320 the 4th tab (Buy) was cut off at the edge, 21 px wide links at 320 | FIX | TabBar: 5 rem per tab, wrap as links at 320, links 44 px wide |
+| allergen label "None of these" in list and form | says the dish has no allergens | read like a menu option | FIX | now "No allergens" (en) |
+| dish list rows | open the dish page | name buttons 20 px wide on tablet | FIX | DataTable row opener 44 px wide under 1024 px |
+| dish form page | edit ingredients and allergens | fine at 1280; native file text and details arrow kept as design system parts | OK | |

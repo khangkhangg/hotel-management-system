@@ -46,3 +46,6 @@ Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-o
 Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
 # Progress, branch w7-s2 (section 2)
 - Pass 1 and pass 2 done for guests, guests/groups, group, rooms, reconfirm. Pass 2 found two more 20 px links (fixed). Nothing else worth fixing.
+
+# Progress, branch w8-s5 (round 2, section 5, kitchen and extras)
+- Pass 1 done for meals, meals/dishes, meals/buy, meals/orders, extras at 390, 744, 1280, 320, vi, RTL. Fixed: Buy tab cut off, 25 px row buttons, extras duplicate tiles and raw channel key, wrapped numbers, empty boxes, "None of these". Pass 2: re-shot all five at four widths, nothing new.
