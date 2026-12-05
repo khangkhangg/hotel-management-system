@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { api, ApiError, onUnauthorized } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
@@ -18,7 +19,7 @@
 	const here = (href: string) => (href === '/admin' ? page.url.pathname === href || page.url.pathname.startsWith('/admin/organizations') : page.url.pathname.startsWith(href));
 
 	onMount(async () => {
-		onUnauthorized(() => void goto(access === 'yes' ? '/sign-in?expired=1' : '/sign-in'));
+		onUnauthorized(() => void goto(access === 'yes' ? '/sign-in?expired=1' : session.signInPath));
 		try {
 			await api.get('/api/admin/me'); // the server decides; this page only shows or hides
 			access = 'yes';

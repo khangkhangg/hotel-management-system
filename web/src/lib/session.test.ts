@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 
-test('the signed-out note is only for someone who had a session', () => {
-	session.current = null;
+test('the signed-out note is only for someone who was signed in here before', () => {
+	localStorage.removeItem('hadSession');
 	expect(session.signInPath).toBe('/sign-in');
-	session.current = { user: { id: 'u' } } as never;
+	localStorage.setItem('hadSession', '1');
 	expect(session.signInPath).toBe('/sign-in?expired=1');
-	session.current = null;
+	localStorage.removeItem('hadSession');
 });

@@ -444,6 +444,7 @@ for (const width of [1280, 390]) {
 test('a session that ended sends the person to sign-in with a note, and keeps the screen to come back to', async ({ page }) => {
 	await loginAs(page, 'owner@hotel.com');
 	await page.goto('/setup/staff');
+	await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible(); // the session has loaded, so the page knows it was signed in
 	await page.request.get('/api/test/expire-session?email=owner@hotel.com');
 	await page.reload();
 	await expect(page).toHaveURL(/\/sign-in\?expired=1/);
