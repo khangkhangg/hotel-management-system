@@ -54,7 +54,7 @@
 		max-inline-size: 100%;
 	}
 	.tabbar :global(.segmented) {
-		min-inline-size: calc(var(--tabs) * 6.5rem);
+		min-inline-size: calc(var(--tabs) * 5.5rem);
 		inline-size: 100%;
 	}
 	/* Groups and their screens wrap, so nothing scrolls sideways */

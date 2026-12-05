@@ -121,7 +121,7 @@
 		}
 	}
 
-	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
+	const methodWords: Record<string, string> = Object.fromEntries(['cash', 'card_terminal', 'bank_transfer', 'other'].map((m) => [m, t(`statements.method.${m}`)]));
 	const methodChoices = Object.entries(methodWords).map(([id, label]) => ({ id, label }));
 	const currency = $derived(data.payments[0]?.currency ?? session.currency);
 	const count = $derived(t(data.payments.length === 1 ? 'payments.countOne' : 'payments.count', { n: data.payments.length }));
@@ -309,6 +309,10 @@
 		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
 		gap: var(--gap-related);
 	}
+	.row-actions {
+		display: inline-flex;
+		gap: var(--gap-related);
+	}
 	.links {
 		display: flex;
 		flex-wrap: wrap;
@@ -332,5 +336,11 @@
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
+	}
+	/* two tiles to a row on a tablet: an odd last tile takes the whole row, never sits alone */
+	@media (640px <= width < 1024px) {
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

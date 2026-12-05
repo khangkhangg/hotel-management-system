@@ -1,4 +1,4 @@
-import { render } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import TrendChart from './TrendChart.svelte';
 
@@ -34,4 +34,15 @@ test('on a wide screen every month keeps its name', () => {
 	withWidth(900);
 	const { container } = render(TrendChart, props);
 	expect([...container.querySelectorAll('text.small')].filter((n) => months.includes(n.textContent ?? '')).length).toBe(props.points.length + props.forecast.length);
+});
+
+test('a tap anywhere on the plot picks the nearest point, since a finger is wider than the gap', async () => {
+	withWidth(340);
+	const onpick = vi.fn();
+	const { container } = render(TrendChart, { ...props, onpick });
+	const plot = container.querySelector('svg > rect') as SVGRectElement;
+	await fireEvent.click(plot, { clientX: 0 });
+	expect(onpick).toHaveBeenLastCalledWith('a0');
+	await fireEvent.click(plot, { clientX: 340 });
+	expect(onpick).toHaveBeenLastCalledWith('f3');
 });

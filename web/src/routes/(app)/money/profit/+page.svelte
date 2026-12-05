@@ -429,4 +429,10 @@
 	p {
 		margin: 0;
 	}
+	/* two tiles to a row on a tablet: an odd last tile takes the whole row, never sits alone */
+	@media (640px <= width < 1024px) {
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
+	}
 </style>

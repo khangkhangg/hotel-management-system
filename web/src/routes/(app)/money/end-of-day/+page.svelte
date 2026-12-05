@@ -32,7 +32,7 @@
 		close: { closedAt: string; closedBy: string; expected: number; counted: number; note: string } | null;
 	};
 
-	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
+	const methodWords: Record<string, string> = Object.fromEntries(['cash', 'card_terminal', 'bank_transfer', 'other'].map((m) => [m, t(`statements.method.${m}`)]));
 	const canReopen = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 	let reopening = $state(false);
 	let reason = $state('');
@@ -365,5 +365,11 @@
 	}
 	p {
 		margin: 0;
+	}
+	/* two tiles to a row on a tablet: an odd last tile takes the whole row, never sits alone */
+	@media (640px <= width < 1024px) {
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>
