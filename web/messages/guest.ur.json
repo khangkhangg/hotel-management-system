@@ -676,5 +676,6 @@
 	"guest.notFound.action": "ہوم پیج پر جائیں",
 	"guest.outage.title": "بکنگ پیج جواب نہیں دے رہا",
 	"guest.outage.body": "براہ کرم ایک منٹ بعد دوبارہ کوشش کریں۔",
-	"guest.outage.retry": "دوبارہ کوشش کریں"
+	"guest.outage.retry": "دوبارہ کوشش کریں",
+	"reconfirm.invalidNext": "جس ہوٹل نے آپ کو یہ ای میل بھیجی ہے اس سے رابطہ کریں، وہ آپ کا قیام کنفرم کر دیں گے۔"
 }

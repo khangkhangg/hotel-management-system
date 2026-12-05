@@ -676,5 +676,6 @@
 	"guest.notFound.action": "Aller à l'accueil",
 	"guest.outage.title": "La page de réservation ne répond pas",
 	"guest.outage.body": "Veuillez réessayer dans une minute.",
-	"guest.outage.retry": "Réessayer"
+	"guest.outage.retry": "Réessayer",
+	"reconfirm.invalidNext": "Contactez l'hôtel qui vous a envoyé cet e-mail, il confirmera votre séjour."
 }

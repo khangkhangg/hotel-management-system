@@ -676,5 +676,6 @@
 	"guest.notFound.action": "Go to the home page",
 	"guest.outage.title": "The booking page is not answering",
 	"guest.outage.body": "Please try again in a minute.",
-	"guest.outage.retry": "Try again"
+	"guest.outage.retry": "Try again",
+	"reconfirm.invalidNext": "Contact the hotel that sent you this email, and they will confirm your stay."
 }

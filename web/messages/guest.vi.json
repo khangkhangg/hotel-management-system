@@ -676,5 +676,6 @@
 	"guest.notFound.action": "Về trang chủ",
 	"guest.outage.title": "Trang đặt phòng chưa phản hồi",
 	"guest.outage.body": "Vui lòng thử lại sau một phút.",
-	"guest.outage.retry": "Thử lại"
+	"guest.outage.retry": "Thử lại",
+	"reconfirm.invalidNext": "Hãy liên hệ khách sạn đã gửi email này cho bạn, họ sẽ xác nhận việc lưu trú của bạn."
 }

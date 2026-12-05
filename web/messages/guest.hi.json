@@ -676,5 +676,6 @@
 	"guest.notFound.action": "होम पेज पर जाएं",
 	"guest.outage.title": "बुकिंग पेज जवाब नहीं दे रहा",
 	"guest.outage.body": "कृपया एक मिनट बाद फिर कोशिश करें।",
-	"guest.outage.retry": "फिर कोशिश करें"
+	"guest.outage.retry": "फिर कोशिश करें",
+	"reconfirm.invalidNext": "जिस होटल ने आपको यह ईमेल भेजा है, उससे संपर्क करें। वे आपका ठहरना पक्का कर देंगे।"
 }

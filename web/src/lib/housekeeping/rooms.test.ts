@@ -18,6 +18,13 @@ test('a finished task no longer hides its room from To clean', () => {
 	expect(r.others).toEqual([]);
 });
 
+test('a clean room whose task is done is listed once when the list is read only', () => {
+	const rooms = [room('301', 'clean'), room('302', 'clean')];
+	const r = splitRooms(rooms, [task('id301', 'done')], true);
+	expect(r.others.map((x) => x.number)).toEqual(['302']);
+	expect(splitRooms(rooms, [task('id301', 'done')]).others.map((x) => x.number)).toEqual(['301', '302']);
+});
+
 test('with no tasks every room is in exactly one list, ordered by floor then number', () => {
 	const rooms = [room('201', 'clean'), room('102', 'clean'), room('101', 'dirty')];
 	rooms[0].floor = 2;

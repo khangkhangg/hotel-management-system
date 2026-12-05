@@ -5096,5 +5096,13 @@
   "groups.removeTitle": "将预订 {code} 移出此团队？",
   "groups.removeBody": "预订保持不变，只是离开团队，房间回到为团队保留的房间中。",
   "groups.removeConfirm": "移出预订",
-  "groups.state": "状态"
+  "groups.state": "状态",
+  "rooms.find": "查找房间",
+  "rooms.noMatch": "没有与“{q}”匹配的房间。",
+  "rooms.cleanFold": "{floor} 楼：{n} 间干净房",
+  "rooms.cleanFoldOne": "{floor} 楼：1 间干净房",
+  "rooms.numberLabel": "房间号",
+  "rooms.numberNeeded": "请输入房间号。",
+  "rooms.typeNeeded": "请给房型起个名字。",
+  "rooms.foundNeeded": "请说明找到了什么。"
 }

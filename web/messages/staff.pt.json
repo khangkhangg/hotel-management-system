@@ -5096,5 +5096,13 @@
   "groups.removeTitle": "Remover a reserva {code} deste grupo?",
   "groups.removeBody": "A reserva continua como está. Só sai do grupo e o quarto volta aos quartos reservados para o grupo.",
   "groups.removeConfirm": "Remover reserva",
-  "groups.state": "Situação"
+  "groups.state": "Situação",
+  "rooms.find": "Procurar um quarto",
+  "rooms.noMatch": "Nenhum quarto corresponde a \"{q}\".",
+  "rooms.cleanFold": "Andar {floor}: {n} quartos limpos",
+  "rooms.cleanFoldOne": "Andar {floor}: 1 quarto limpo",
+  "rooms.numberLabel": "Número do quarto",
+  "rooms.numberNeeded": "Digite o número do quarto.",
+  "rooms.typeNeeded": "Dê um nome ao tipo de quarto.",
+  "rooms.foundNeeded": "Diga o que encontrou."
 }

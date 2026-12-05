@@ -676,5 +676,6 @@
 	"guest.notFound.action": "前往首页",
 	"guest.outage.title": "预订页面没有响应",
 	"guest.outage.body": "请一分钟后再试。",
-	"guest.outage.retry": "重试"
+	"guest.outage.retry": "重试",
+	"reconfirm.invalidNext": "请联系给您发送此邮件的酒店，他们会为您确认入住。"
 }

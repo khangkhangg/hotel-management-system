@@ -676,5 +676,6 @@
 	"guest.notFound.action": "হোম পেজে যান",
 	"guest.outage.title": "বুকিং পেজ সাড়া দিচ্ছে না",
 	"guest.outage.body": "অনুগ্রহ করে এক মিনিট পরে আবার চেষ্টা করুন।",
-	"guest.outage.retry": "আবার চেষ্টা করুন"
+	"guest.outage.retry": "আবার চেষ্টা করুন",
+	"reconfirm.invalidNext": "যে হোটেল আপনাকে এই ইমেল পাঠিয়েছে, তাদের সঙ্গে যোগাযোগ করুন। তারা আপনার থাকা নিশ্চিত করবে।"
 }

@@ -5096,5 +5096,13 @@
   "groups.removeTitle": "Gỡ đặt phòng {code} khỏi nhóm này?",
   "groups.removeBody": "Đặt phòng vẫn giữ nguyên. Nó chỉ rời nhóm và phòng quay về số phòng giữ cho nhóm.",
   "groups.removeConfirm": "Gỡ đặt phòng",
-  "groups.state": "Trạng thái"
+  "groups.state": "Trạng thái",
+  "rooms.find": "Tìm phòng",
+  "rooms.noMatch": "Không có phòng nào khớp \"{q}\".",
+  "rooms.cleanFold": "Tầng {floor}: {n} phòng sạch",
+  "rooms.cleanFoldOne": "Tầng {floor}: 1 phòng sạch",
+  "rooms.numberLabel": "Số phòng",
+  "rooms.numberNeeded": "Nhập số phòng.",
+  "rooms.typeNeeded": "Đặt tên cho loại phòng.",
+  "rooms.foundNeeded": "Cho biết bạn tìm thấy gì."
 }

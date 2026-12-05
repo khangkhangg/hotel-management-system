@@ -33,6 +33,8 @@ test('done, then already: the first answer is kept and the page says so on a sec
 test('invalid: a link that does not exist', async ({ page }) => {
 	await page.goto('/reconfirm/00000000-0000-0000-0000-000000000000/' + '0'.repeat(64));
 	await expect(page.getByRole('alert')).toContainText('not valid');
+	// a guest who cannot answer is told whom to ask
+	await expect(page.getByText('Contact the hotel that sent you this email')).toBeVisible();
 });
 
 test('cancelled booking: nothing to confirm', async ({ page }) => {
@@ -74,4 +76,11 @@ test('night arrival: after 23:00 the page tells the guest to call the hotel when
 	await page.getByLabel(/When do you think you will arrive/).selectOption('23:00');
 	await expect(page.getByText('Night arrival. Call +84 28 3822 0000 when you land.')).toBeVisible();
 	expect(await noSideScroll(page)).toBe(true);
+});
+
+test('on a wide screen the answer stays in one form-width column', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto(await link(page));
+	const box = await page.getByRole('button', { name: 'Yes, I am coming' }).boundingBox();
+	expect(box!.width).toBeLessThanOrEqual(416);
 });

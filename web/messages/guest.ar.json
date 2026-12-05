@@ -685,5 +685,6 @@
 	"guest.notFound.action": "الذهاب إلى الصفحة الرئيسية",
 	"guest.outage.title": "صفحة الحجز لا تستجيب",
 	"guest.outage.body": "يرجى المحاولة مرة أخرى بعد دقيقة.",
-	"guest.outage.retry": "إعادة المحاولة"
+	"guest.outage.retry": "إعادة المحاولة",
+	"reconfirm.invalidNext": "تواصل مع الفندق الذي أرسل لك هذه الرسالة وسيؤكد إقامتك."
 }
