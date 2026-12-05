@@ -36,7 +36,7 @@ func TestPaymentsThroughAProviderAreSummedPerDayWithRefundsAndTheNetToExpect(t *
 	var view struct{ FolioID string }
 	testkit.Must(t, json.Unmarshal([]byte(desk.Do("GET", "/api/reservations/"+res+"/folio", &prop, "").Want(t, 200).Body), &view))
 	online := idOf(t, desk.Do("POST", "/api/folios/"+view.FolioID+"/payments", &prop, `{"method":"card_terminal","amount":20000}`).Want(t, 201))
-	desk.Do("POST", "/api/folios/"+view.FolioID+"/payments", &prop, `{"method":"cash","amount":5000}`).Want(t, 201) // no provider, so not part of a payout
+	desk.Do("POST", "/api/folios/"+view.FolioID+"/payments", &prop, `{"method":"cash","amount":5000,"acceptCredit":true}`).Want(t, 201) // no provider, so not part of a payout
 	testkit.Must(t, db.WithOrg(testkit.Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
 		_, err := tx.Exec(testkit.Ctx, `update payment set provider = 'stripe' where id = $1`, uuid.MustParse(online))
 		return err

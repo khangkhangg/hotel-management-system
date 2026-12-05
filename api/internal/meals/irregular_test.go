@@ -17,7 +17,7 @@ import (
 func longStayHotel(t *testing.T) *mealHotel {
 	t.Helper()
 	h := newMealHotel(t)
-	h.owner.Do("PUT", "/api/rates", &h.w.A1, `{"ratePlanId":"`+h.flexible+`","from":"2026-10-01","to":"2027-02-01","price":8000}`).Want(t, 200)
+	h.owner.Do("PUT", "/api/rates", &h.w.A1, `{"ratePlanId":"`+h.flexible+`","from":"2026-11-23","to":"2027-02-01","price":8000}`).Want(t, 200)
 	plan := decode[struct{ RatePlanID string }](t, h.owner.Do("PUT", "/api/long-stay-plans/new", &h.w.A1,
 		`{"roomTypeId":"`+h.kind+`","name":"Monthly","model":"all_in","monthlyRent":2400000,"deposit":50000,"depositMonths":0,"cleaningFee":6000,"cleanEveryDays":7,"cleanVisitPrice":0,"dueDays":0,"includes":"Wifi and water"}`).Want(t, 201)).RatePlanID
 	h.stay = h.book(t, plan, "2026-11-23", "2027-01-18", 2, 0, "")
