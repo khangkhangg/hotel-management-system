@@ -337,7 +337,7 @@ for (const [email, name, cells, last] of bars) {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/');
 		const bottom = page.getByRole('navigation', { name: 'Main, bottom bar' });
-		await expect(bottom.getByRole('link').locator('> span:not(.count)').filter({ hasText: /\S/ })).toHaveText(cells); // a link may also carry its waiting count
+		await expect(bottom.getByRole('link').locator('> span:not(.glyph)').filter({ hasText: /\S/ })).toHaveText(cells); // the icon and its waiting count sit in .glyph
 		await expect(bottom.getByRole('button', { name: last, exact: true })).toBeVisible();
 		await expect(page.locator('.topbar .where')).toBeVisible();
 	});

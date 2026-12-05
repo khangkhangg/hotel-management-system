@@ -42,12 +42,13 @@ test('H4: a broken lamp is reported from the room in 3 actions, and the room sho
 		await countActs(page);
 		await page.goto('/rooms');
 		await resetActs(page);
+		await page.getByPlaceholder(/Find a room/).fill('104'); // typing is not a click; clean rooms are folded by floor
 		await page.getByRole('button', { name: /^104\b/ }).click(); // the room opens, the other actions wait in it
 		await page.getByRole('dialog', { name: 'Room 104' }).getByRole('button', { name: 'Report problem' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Report a problem' });
 		await dialog.getByLabel('Problem').fill('Bedside lamp broken');
 		// The phone camera fills this input; typing a file in is not a click, so the budget stays 3 (a real tap on it would be a fourth).
-		await dialog.getByLabel(/^Photo/).setInputFiles({ name: 'lamp.png', mimeType: 'image/png', buffer: Buffer.from(onePixelPng, 'base64') });
+		await dialog.locator('input[type=file]').setInputFiles({ name: 'lamp.png', mimeType: 'image/png', buffer: Buffer.from(onePixelPng, 'base64') });
 		await dialog.getByRole('button', { name: 'Report problem' }).click();
 		await expect(page.getByText('Problem reported.')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Bedside lamp broken/ })).toBeVisible();

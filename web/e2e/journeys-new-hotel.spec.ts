@@ -47,7 +47,7 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 		await page.getByRole('button', { name: 'Create room type' }).click();
 		await expect(page.getByText('Room type Standard added.')).toBeVisible(); // the dialog is closed before the next click
 		await page.getByRole('button', { name: 'Add room', exact: true }).first().click();
-		await page.getByRole('textbox', { name: 'Room', exact: true }).fill('101');
+		await page.getByRole('textbox', { name: 'Room number', exact: true }).fill('101');
 		await page.getByRole('button', { name: 'Create room' }).click();
 		await expect(page.getByRole('row', { name: /101/ })).toBeVisible();
 		await toChecklist();
