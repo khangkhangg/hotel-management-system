@@ -100,6 +100,7 @@ test('each calendar link has a Copy button that confirms and puts the link on th
 	await page.request.get('/api/test/login?email=mai@hotel.com');
 	await page.goto('/channels');
 	await page.getByRole('button', { name: /^(Make link|Make a new link)$/ }).first().click();
+	await page.getByRole('button', { name: 'Replace link' }).click({ timeout: 1500 }).catch(() => {}); // a link that already works asks first
 	await page.getByRole('button', { name: /^Copy the calendar link for / }).first().click();
 	await expect(page.getByText(/Copied the calendar link for /)).toBeVisible();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/api\/ical\/.+\.ics$/);
