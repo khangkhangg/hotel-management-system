@@ -26,7 +26,7 @@ test('R4: a night is closed for sale from its panel in 3 actions and the grid sa
 	const { ctx, page } = await rita(browser, baseURL);
 	try {
 		await page.goto('/prices/rates');
-		const night = () => page.getByRole('button', { name: /^Deluxe, / }).nth(6); // the last of the 7 nights a tablet shows
+		const night = () => page.getByRole('button', { name: /^Deluxe, / }).last(); // the last night the grid shows (as many as fit)
 		const set = async (closed: boolean) => {
 			await night().click();
 			const box = page.locator('#night-form').getByLabel('Closed for sale');
@@ -82,7 +82,7 @@ test('R6: a minimum stay of 2 nights is set on one night in 3 actions', async ({
 	try {
 		await countActs(page);
 		await page.goto('/prices/rates');
-		const night = () => page.getByRole('button', { name: /^Deluxe, / }).nth(4);
+		const night = () => page.getByRole('button', { name: /^Deluxe, / }).nth(2);
 		const box = () => page.getByLabel('Minimum stay (nights)', { exact: true });
 		const set = async (n: string) => {
 			await night().click();
