@@ -37,3 +37,17 @@ test('six tabs on a phone wrap as links instead of one wide segmented strip', ()
 	expect(all.filter((x) => x.closest('.segmented'))).toEqual([]);
 	vi.unstubAllGlobals();
 });
+
+test('four tabs stay one strip on a phone and wrap as links on a 320 px screen', () => {
+	const tabs = ['Today', 'Orders', 'Dishes', 'Buy'].map((label, i) => ({ id: String(i), label, href: `/meals/${i}` }));
+	const media = (narrow: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: narrow || q.includes('639'), addEventListener: () => {}, removeEventListener: () => {} }));
+	const inStrip = () => screen.getAllByRole('tab').filter((x) => x.closest('.segmented')).length;
+	media(false);
+	const first = render(TabBar, { tabs, groups: [], value: '0', label: 'Meals' });
+	expect(inStrip()).toBe(4);
+	first.unmount();
+	media(true);
+	render(TabBar, { tabs, groups: [], value: '0', label: 'Meals' });
+	expect(inStrip()).toBe(0);
+	vi.unstubAllGlobals();
+});
