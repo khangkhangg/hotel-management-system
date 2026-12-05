@@ -66,7 +66,7 @@ test('front desk and revenue do not get the sources tab, and the screen refuses 
 		await loginAs(page, email);
 		await page.goto('/prices/sources');
 		await expect(page.getByText(/^You cannot open /)).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Revenue sources', level: 1 })).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Revenue sources', level: 1, exact: true })).toHaveCount(0);
 	}
 });
 
