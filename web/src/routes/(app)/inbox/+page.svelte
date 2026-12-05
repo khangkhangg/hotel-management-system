@@ -193,7 +193,7 @@
 			: i.kind === 'review'
 				? `${t('reviews.rating', { rating: i.data.rating })}${i.data.comment ? ': ' + i.data.comment : ''}`
 				: i.kind === 'request'
-					? `${formatDay(i.data.oldFrom)} to ${formatDay(i.data.oldTo)} → ${formatDay(i.data.from)} to ${formatDay(i.data.to)}`
+					? `${t('common.dayRange', { from: formatDay(i.data.oldFrom), to: formatDay(i.data.oldTo) })} → ${t('common.dayRange', { from: formatDay(i.data.from), to: formatDay(i.data.to) })}`
 					: i.data.action?.label ?? '';
 </script>
 
@@ -272,8 +272,8 @@
 		<p>{open.data.comment || '—'}</p>
 	{:else if open?.kind === 'request'}
 		<dl class="facts">
-			<dt>{t('inbox.request.now')}</dt><dd>{formatDay(open.data.oldFrom)} to {formatDay(open.data.oldTo)}</dd>
-			<dt>{t('inbox.request.asked')}</dt><dd>{formatDay(open.data.from)} to {formatDay(open.data.to)}</dd>
+			<dt>{t('inbox.request.now')}</dt><dd>{t('common.dayRange', { from: formatDay(open.data.oldFrom), to: formatDay(open.data.oldTo) })}</dd>
+			<dt>{t('inbox.request.asked')}</dt><dd>{t('common.dayRange', { from: formatDay(open.data.from), to: formatDay(open.data.to) })}</dd>
 			{#if open.data.note}<dt>{t('inbox.request.note')}</dt><dd>{open.data.note}</dd>{/if}
 		</dl>
 		<p class="muted">{t('inbox.request.effect')}</p>

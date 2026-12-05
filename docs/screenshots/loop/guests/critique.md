@@ -52,3 +52,17 @@ Panel at 1280 in Neo: no merge suggestion for Ana, counter field with 3 rows, Bo
 
 ## Pass 2 (Neo, 390 and 744, demo data)
 Found: stay code link in the panel was 20 px tall. FIXED (44 px, tested). Nothing else new: no sideways scroll, panel fits 390, count line and Load more read well. Still open and reported: table name buttons are 20 px tall at 744 and 1280 (the shared DataTable row-wide target broke many specs that click inside rows, so it was reverted); Phone column is dropped on tablet.
+
+## Round 2 (w8-s2)
+Search box no longer grabs focus on touch (ring and keyboard on arrival); Stays and Email carry labels on a phone; tab "Arriving in 30 days" wrapped, now "Next 30 days"; stay dates use the localised range (vi showed "to"). Name button is 36 px only on desktop, the whole row opens (checked in DataTable). Not covered: panel states for front desk after round 1, 1000-char note (guests-loop covers 2000 limit), de.
+
+## ELEMENT LOG (round 2)
+- Header, Group bookings, Export registrations, intro line | actions | ok | - |
+- Search box (focus on load) | find a guest | ring and keyboard on touch | FIX | first commit |
+- Tabs All, Here today, Next 30 days | filter | label wrapped | FIX | first commit |
+- Table: name button, Stays, Email, Phone, Registrations | list | Stays unlabelled on a phone | FIX labelled | first commits |
+- Showing N guests, Load more | paging | ok | - |
+- Panel: contact links, care needs, consent switch, Save care, registration line, notes, add note, stays, other actions, Book again | guest | 1000-char note wraps inside the panel at 390 | ok | - |
+- Stay dates | per stay | English "to" in vi | FIX | groups commit |
+- Forget guest / Merge dialogs | irreversible | seen in round 1, ok | - |
+- No-access (kitchen) | explain | ok | - |

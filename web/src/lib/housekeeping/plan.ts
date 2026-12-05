@@ -5,3 +5,6 @@ export type Plan = { asOf: string; applied: boolean; cleaners: number; lanes: La
 // Rooms whose guest arrives before the room is ready, the latest first.
 export const atRisk = (p: Plan) =>
 	p.lanes.flatMap((l) => l.rooms.filter((r) => r.lateMinutes > 0).map((r) => ({ ...r, cleaner: l.name }))).sort((a, b) => b.lateMinutes - a.lateMinutes);
+
+// Cleaners are on shift and nothing needs planning: the card has nothing to say.
+export const planIdle = (p: Plan) => p.cleaners > 0 && !p.lanes.length && !p.noCleaner.length && !p.off.length && !p.atLimit.length;

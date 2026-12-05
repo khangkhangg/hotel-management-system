@@ -19,11 +19,12 @@
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import { goto } from '$app/navigation';
 	import { allDone, hotelClock, splitRooms } from '#lib/housekeeping/rooms.ts';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import PlanBlock from '#lib/housekeeping/PlanBlock.svelte';
-	import type { Plan } from '#lib/housekeeping/plan.ts';
+	import { planIdle, type Plan } from '#lib/housekeeping/plan.ts';
 	import OfflineBanner from '#lib/housekeeping/OfflineBanner.svelte';
 	import MeterReads from '#lib/housekeeping/MeterReads.svelte';
 	import { offline, registerWorker } from '#lib/housekeeping/offline.svelte.ts';
@@ -216,10 +217,11 @@
 	const taskLine = (x: Task): Line => ({ id: x.id, roomId: x.roomId, number: x.roomNumber, type: x.roomType, floor: x.floor, arrival: x.arrivalToday, mine: x.assignedTo === me, roomStatus: x.roomStatus, status: statusWord(x.status), tone: taskTones[x.status] ?? 'neutral', task: x });
 	const roomLine = (r: Room): Line => ({ id: r.id, roomId: r.id, number: r.number, type: types.find((x) => x.id === r.roomTypeId)?.name ?? '', floor: r.floor, arrival: false, mine: false, status: statusWord(r.status), tone: tones[r.status as keyof typeof tones] ?? 'neutral' });
 	// The phone and tablet keep one main button per room; the rest waits behind More.
-	function moreItems(r: Line, assignable: boolean) {
+	// wide: the table has its own assign column, so the menu leaves the assign items out.
+	function moreItems(r: Line, assignable: boolean, wide = false) {
 		const items: { label: string; onclick: () => void }[] = [];
 		if (isDesk) return items;
-		if (assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t(byPerson ? 'rooms.moveAction' : 'rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
+		if (!wide && assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t(byPerson ? 'rooms.moveAction' : 'rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
 		if (r.task || r.status === 'Dirty' || r.status === 'Inspect') for (const h of ['', 'dnd', 'refused']) if (h !== holdOf(r.roomId)) items.push({ label: holdWord(h), onclick: () => setHold(r, h) });
 		if (r.status === 'Dirty') items.push({ label: t('rooms.inspect'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect') });
 		if (r.status === 'Clean') items.push({ label: t('rooms.dirty'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty') });
@@ -376,7 +378,7 @@
 <OfflineBanner />
 <MeterReads />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} rows={5} shape="table" />
-{#if plan && rooms.length}<PlanBlock {plan} onchange={load} />{/if}
+{#if plan && rooms.length && !planIdle(plan)}<PlanBlock {plan} onchange={load} />{/if}
 {#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
 {#if canSetUp && housekeepers.length}
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
@@ -446,10 +448,9 @@
 				<span class="assignee">{#if byPerson}<Select label={t('rooms.moveRoom', { room: r.number })} hideLabel options={[{ id: '', label: t('rooms.moveTo') }, ...housekeepers.filter((h) => h.id !== r.task!.assignedTo)]} value="" onchange={(id) => assign(r.task!, id)} />{:else}<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} />{/if}</span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
-					<span class="deskonly">{@render mainAction(r)}</span>
+					<span class="deskonly">{@render mainAction(r, !isDesk)}</span>
 					<span class="deskonly"><Button variant="quiet" onclick={() => open(r)}>{t('rooms.details')}<span class="visually-hidden"> {r.number}</span></Button></span>
-					<span class="deskonly">{#if !isDesk && (r.task || r.status === 'Dirty' || r.status === 'Inspect')}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
-					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button></span>
+					<span class="deskonly">{#if isDesk}<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>{:else}<MoreMenu below label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable, true)} />{/if}</span>
 					<span class="phoneonly">{@render mainAction(r, true)}<MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
 				</span>
 			{:else}
@@ -469,7 +470,7 @@
 		<section class="stack-tight" aria-label={t('rooms.personCount', { name: p.name, n: p.lines.length })}>
 			<div class="person">
 				<h2>{t('rooms.personCount', { name: p.name, n: p.lines.length })}</h2>
-					{#if p.id}<Button variant="quiet" onclick={() => ((sickFor = p), (sickOpen = true))}>{t('rooms.markSickFor', { name: p.name })}</Button>{/if}
+					{#if p.id && !plan?.off.some((o) => o.id === p.id)}<Button variant="quiet" onclick={() => ((sickFor = p), (sickOpen = true))}>{t('rooms.markSickFor', { name: p.name })}</Button>{/if}
 				{#if open}<Select label={t('rooms.moveAllFrom', { name: p.name })} hideLabel options={[{ id: '', label: t('rooms.moveAllTo') }, ...housekeepers.filter((h) => h.id !== p.id)]} value="" onchange={(id) => moveAll(p.id, id)} />{/if}
 			</div>
 			{#if p.lines.length}{@render roomTable(p.lines, p.name, true)}{:else}<p class="muted">{t('rooms.noneForPerson')}</p>{/if}
@@ -588,9 +589,8 @@
 		<Field label={t('lost.location')} bind:value={foundWhere} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
 		<div class="file">
-			<label for="found-photo">{t('lost.photo')}</label>
-			<input id="found-photo" type="file" accept="image/*" capture="environment" aria-describedby="found-photo-help" onchange={(e) => (foundPhoto = e.currentTarget.files?.[0] ?? null)} />
-			<span id="found-photo-help" class="muted">{t('lost.photoHelp')}</span>
+			<FileButton label={foundPhoto ? foundPhoto.name : t('lost.photo')} accept="image/*" capture="environment" onfile={(f) => (foundPhoto = f)} />
+			<span class="muted">{t('lost.photoHelp')}</span>
 		</div>
 		<p class="muted">{t('lost.valuableHint')}</p>
 	</form>
@@ -617,13 +617,14 @@
 		{#if previous.length}<p class="notice">{t('inspect.sentBackBy', { who: previous[0].inspector, time: hotelClock(previous[0].at, session.timeZone || 'UTC'), items: previous[0].failed.map((i) => t(`inspect.item.${i}`)).join(', ') })}</p>{/if}
 		<p class="muted">{t('inspect.note')}</p>
 		{#each items as item (item)}
-			<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-			{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} />{/if}
+			<div class="point">
+				<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
+				{#if !ok[item]}<div class="fixedit"><Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} /></div>{/if}
+			</div>
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
-				<label for="inspect-photo">{t('inspect.photo')}</label>
-				<input id="inspect-photo" type="file" accept="image/*" capture="environment" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
+				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
 			</div>
 		{/if}
 		{#if missing.length}<p class="muted">{t('inspect.addsMinutes', { n: extraMinutes })}</p>{/if}
@@ -660,19 +661,30 @@
 		padding: var(--space-3) var(--space-4);
 	}
 	.typeactions {
+		margin-inline-start: calc(-1 * var(--space-3)); /* the quiet buttons keep their text under the name */
 		display: flex;
 		gap: var(--gap-related);
 	}
 	@media (min-width: 640px) {
+		.typeactions {
+			margin-inline-start: 0;
+		}
 		.typerow {
 			flex-direction: row;
 			align-items: center;
 			justify-content: space-between;
 		}
 	}
+	.point {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.fixedit {
+		padding-inline-start: var(--space-6);
+	}
 	.amenities {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
 		gap: var(--gap-related);
 		margin: 0;
 		padding: 0;
@@ -778,6 +790,12 @@
 	.main strong {
 		font: var(--font-heading);
 	}
+	.peek,
+	.head,
+	.main {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
 	.line {
 		color: var(--color-text-muted);
 	}
@@ -841,6 +859,10 @@
 			flex: none;
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);
+		}
+		.actions :global(.menu .button) {
+			min-block-size: var(--control-height-compact);
+			min-inline-size: var(--control-height-compact);
 		}
 		.deskonly {
 			display: contents;

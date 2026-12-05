@@ -46,3 +46,10 @@ Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-o
 Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
 # Progress, branch w7-s2 (section 2)
 - Pass 1 and pass 2 done for guests, guests/groups, group, rooms, reconfirm. Pass 2 found two more 20 px links (fixed). Nothing else worth fixing.
+
+# Round 2, branch w8-s2 (section 2: guests, groups, group, rooms, reconfirm)
+Pass 1 of round 2 only (short). Screenshots are docs/screenshots/loop/<screen>/r2-*.png.
+Fixed: rooms manager row (one line, rest behind More, menu opens below), Segmented no longer stretches on wide screens, SearchBox skips autofocus on touch, guests table labelled on a phone, tab name "Next 30 days", inspection panel "Fixed it myself" indented under its point, room-type row buttons aligned on a phone.
+Not done: groups panels, reconfirm, ar/vi/de, 320 and 744 of every state, sick panel, Add room found-in-search, Today's plan empty card (w7-staff), file input styling.
+Round 2 continued (w8-s2): pass 1 for rooms, guests, groups, group, reconfirm in Neo; second pass partial (guests, rooms at 390 re-looked after fixes). Third pass not done.
+Round 2 part 2 (w8-s2): Neo looks for housekeeping 744, kitchen no-access, guest note 1000 chars, rooming CSV, release dialog 320, reconfirm ar, forced rtl at 1440. Element logs written. Second pass over rooms and groups after the fixes was partial; third pass not done.

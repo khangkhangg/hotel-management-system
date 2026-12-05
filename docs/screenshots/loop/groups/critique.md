@@ -47,3 +47,29 @@ Neo at 390: empty name, bad email and past departure each get their own message 
 
 ## Pass 2
 Found: the booking code link in the panel was 20 px tall. FIXED (44 px, tested). Nothing else new in the form, the panel, the remove dialog or the list.
+
+## Round 2 (w8-s2), Neo 390/320, front desk, vi
+| Element | Finding | Verdict |
+| --- | --- | --- |
+| Header New group + empty state New group | two buttons for one job | FIX: header button only when groups exist |
+| New group panel | errors stayed after the field was fixed | FIX |
+| Status badge in panel | stretched the panel width | FIX |
+| Linked booking row | code, guest, amount and Remove on different baselines | FIX: centred, Remove at the end |
+| List row "1 of 5" | no label on a phone | FIX: labelled |
+| Dates line | English "to" inside vi | FIX: common.dayRange in en, vi, es, pt, zh |
+| Remove booking dialog | names the booking and the effect | ok |
+| Add booking disabled until a code is typed | no reason line | SKIP: the label above is the reason |
+Not covered: rooming list upload with a real file, release rooms confirm at 320, ar/de.
+
+## ELEMENT LOG (round 2)
+- Header title and note, Guests link | context | ok | - |
+- New group (header, only when groups exist) | open form | duplicated the empty-state button | FIX | groups commit
+- Empty state: title, text, New group | first run | button skipped the form defaults | FIX openNew | last groups commit
+- List: name, dates, rooms taken, status | find a party | "Rooms" unlabelled on a phone, English "to" in vi | FIX | groups commit
+- New group panel: name, contact, email, arrival, departure, rooms, hold type, release date, Save | create | errors stayed after the fix; departure empty from the empty state | FIX | both
+- Group panel: details, status badge, revenue, bookings, add code, Add booking, Rooming list file, note, result lines, Release rooms | manage | badge stretched; rows misaligned | FIX | groups commit
+- Rooming list upload (real CSV, 3 lines) | bulk add | "2 bookings added" and "Line 3, ZZZZZZZZ: no booking has this code" | ok | - |
+- Remove booking dialog | confirm | ok | - |
+- Release rooms dialog at 320 | confirm | ok | - |
+- Add booking (disabled until typed) | link by code | no reason line | SKIP |
+- Revenue and Reconfirm tabs: no-access page | explain | ok | - |

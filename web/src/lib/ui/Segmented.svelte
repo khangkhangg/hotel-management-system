@@ -22,6 +22,7 @@
 	.segmented {
 		position: relative;
 		display: inline-grid;
+		max-inline-size: calc(var(--count) * var(--form-width) / 2); /* a wide screen does not spread the choices across the page */
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 		box-sizing: border-box;
 		min-block-size: var(--control-height);

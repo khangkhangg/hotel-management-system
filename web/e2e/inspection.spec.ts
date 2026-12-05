@@ -29,7 +29,7 @@ test('inspection: fixed it myself keeps the problem and passes the room, send ba
 	for (const item of ['Bed made, linen fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) await sheet.getByLabel(item).check();
 	await expect(sheet.getByText('adds 15 min')).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Send back to cleaning (1 to fix)' })).toBeVisible();
-	await sheet.getByLabel('Photo of the problem').setInputFiles({ name: 'tiles.png', mimeType: 'image/png', buffer: png });
+	await sheet.locator('input[type=file]').setInputFiles({ name: 'tiles.png', mimeType: 'image/png', buffer: png });
 	await sheet.getByLabel('Fixed it myself').check();
 	await expect(sheet.getByText('adds 15 min')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Pass inspection' }).click();

@@ -96,3 +96,11 @@ test('a released group is marked Released in the list', async ({ page }) => {
 	await panel.getByRole('button', { name: 'Close' }).click();
 	await expect(page.getByRole('row', { name: new RegExp(name) }).getByText('Released', { exact: true })).toBeVisible();
 });
+
+test('a field error goes away when the field is fixed', async ({ page }) => {
+	const form = await openNew(page);
+	await form.getByRole('button', { name: 'Save group' }).click();
+	await expect(form.getByText('Give the group a name.')).toBeVisible();
+	await form.getByLabel('Group name').fill('Fixed name');
+	await expect(form.getByText('Give the group a name.')).toBeHidden();
+});

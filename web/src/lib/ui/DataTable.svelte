@@ -108,7 +108,13 @@
 		font-variant-numeric: tabular-nums;
 	}
 	th button,
+	td {
+		overflow-wrap: anywhere; /* a long name wraps in its cell, it does not widen the page */
+	}
 	.open {
+		overflow-wrap: anywhere;
+		max-inline-size: 100%;
+		text-align: start;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--gap-tight);
@@ -207,7 +213,7 @@
 		}
 		/* labelled: a phone row has no header, so each value names itself */
 	@media (width < 640px) {
-		td[data-label]::before {
+		td[data-label][data-priority]::before {
 			content: attr(data-label) ': ';
 			color: var(--color-text-muted);
 		}

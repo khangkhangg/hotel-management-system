@@ -277,7 +277,7 @@
 <LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 
 {#if loaded}
-	<DataTable label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
+	<DataTable labelled label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
 		{#snippet empty()}
 			{#if searched}
 				<EmptyState title={t('guests.noMatchTitle')} text={t('guests.noMatch', { q: searched })}>
@@ -353,7 +353,7 @@
 					{#each profile.stays as s (s.id)}
 						<li>
 							<a href="/calendar?reservation={s.id}">{s.code}</a>
-							<span>{formatDay(s.from)} to {formatDay(s.to)}</span>
+							<span>{t('common.dayRange', { from: formatDay(s.from), to: formatDay(s.to) })}</span>
 							<StatusBadge tone={s.status === 'checked_out' ? 'neutral' : 'info'}>{word(s.status)}</StatusBadge>
 							<span class="muted">{formatMoney(s.total, s.currency)}</span>
 						</li>
