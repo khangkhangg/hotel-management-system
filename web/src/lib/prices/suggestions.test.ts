@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from './suggestions.ts';
+import { byRoom, fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from './suggestions.ts';
 
 const s = (o: Partial<Sug>): Sug => ({ id: 'x', kind: 'price', title: 'Deluxe, Fri 4 Dec', target: '', change: {}, reason: [], expectedEffect: 0, risk: 'safe', confidence: 'high', state: 'open', ...o });
 
@@ -41,5 +41,14 @@ describe('lists', () => {
 	it('writes the first reason on one line', () => {
 		expect(reasonLine(s({ reason: [{ label: 'Recent bookings', value: '14 in the last 7 days', note: 'usually 9' }] }))).toBe('14 in the last 7 days (usually 9)');
 		expect(reasonLine(s({}))).toBe('');
+	});
+});
+
+describe('byRoom', () => {
+	it('counts the suggestions of each room type and plan, most first, and filters by one', () => {
+		const a = s({ id: 'a', title: 'Deluxe (Flexible), Fri 4 Dec' }), b = s({ id: 'b', title: 'Deluxe (Flexible), Sat 5 Dec' }), c = s({ id: 'c', title: 'Suite (Flexible), Fri 4 Dec' });
+		expect(byRoom([c, a, b]).map((g) => [g.id, g.n])).toEqual([['Deluxe (Flexible)', 2], ['Suite (Flexible)', 1]]);
+		expect(byRoom([c, a, b], 'Suite (Flexible)').list).toEqual([c]);
+		expect(byRoom([c, a, b], '').list).toHaveLength(3);
 	});
 });

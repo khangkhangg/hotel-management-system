@@ -91,5 +91,5 @@ export const api = {
 /** Words for an error: the screen's own copy for a known code, else the server's message. */
 export function errorText(e: unknown): string {
 	if (e instanceof ApiError) return has(`error.${e.code}`) ? t(`error.${e.code}`) : e.message;
-	return t('error.unknown');
+	return t(e instanceof TypeError ? 'error.network' : 'error.unknown');
 }

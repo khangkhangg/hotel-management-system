@@ -83,7 +83,7 @@
 
 	const tableColumns = $derived([
 		{ id: 'source', label: t('sources.col.source'), value: (s: Source) => s.label, priority: 'main' as const },
-		{ id: 'revenue', label: t('sources.col.revenue'), value: (s: Source) => millions(s.revenue), priority: 'status' as const, align: 'end' as const },
+		{ id: 'revenue', label: t('sources.col.revenue'), value: (s: Source) => millions(s.revenue), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'share', label: t('sources.col.share'), value: (s: Source) => pct(s.share), priority: 'detail' as const, align: 'end' as const },
 		...columns.map((p, i) => ({ id: `p${i}`, label: periodLabel(p), value: (s: Source) => per(s, i), priority: 'extra' as const, align: 'end' as const })),
 		{ id: 'change', label: t('sources.col.change'), value: change, priority: 'extra' as const, align: 'end' as const },
@@ -137,7 +137,7 @@
 		</div>
 
 		<Section title={t('sources.tableTitle', { n: report.sources.length })} note={t('sources.tableNote')}>
-			<DataTable label={t('sources.tableTitle', { n: report.sources.length })} rows={rows} columns={tableColumns} rowKey={(s) => s.key} marked="total" onopen={(s) => !isTotal(s) && (open = s)}>
+			<DataTable labelled label={t('sources.tableTitle', { n: report.sources.length })} rows={rows} columns={tableColumns} rowKey={(s) => s.key} marked="total" onopen={(s) => !isTotal(s) && (open = s)}>
 				{#snippet cell(s, column)}
 					{#if column.id === 'actions'}
 						{#if !isTotal(s)}<Button variant="quiet" onclick={() => (open = s)}>{t('sources.details')}<span class="visually-hidden"> {s.label}</span></Button>{/if}
@@ -161,12 +161,12 @@
 				{#if all}
 					<Field label={t('sources.search')} type="search" bind:value={search} />
 				{/if}
-				<DataTable
+				<DataTable labelled
 					label={t('sources.campaignTitle', { n: report.campaigns.length })}
 					rows={visible}
 					columns={[
 						{ id: 'label', label: t('sources.col.link'), value: (c) => c.label, priority: 'main' },
-						{ id: 'revenue', label: t('sources.col.revenue'), value: (c) => millions(c.revenue), priority: 'status', align: 'end' },
+						{ id: 'revenue', label: t('sources.col.revenue'), value: (c) => millions(c.revenue), priority: 'detail', align: 'end' },
 						{ id: 'bookings', label: t('sources.col.bookings'), value: (c) => String(c.bookings), priority: 'detail', align: 'end' },
 						{ id: 'nights', label: t('sources.col.nights'), value: (c) => String(c.nights), priority: 'extra', align: 'end' }
 					]}

@@ -35,3 +35,13 @@ test('once a code has been used the gain is labelled as an estimate', async () =
 	await screen.findByText('Start MIDWEEK10');
 	expect(screen.getAllByText(/estimate/i).length).toBeGreaterThan(0);
 });
+
+test('an amount off groups thousands as you type', async () => {
+	get.mockImplementation(async (path: string) => (path.includes('board') ? { codes: [], suggestions: [], pastGuests: 0 } : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: 'New code' }))[0]);
+	await fireEvent.click((await screen.findAllByText('Amount off'))[0]);
+	const value = await screen.findByLabelText(/^Amount off \(/);
+	await fireEvent.input(value, { target: { value: '150000' } });
+	expect(value).toHaveValue('150,000');
+});

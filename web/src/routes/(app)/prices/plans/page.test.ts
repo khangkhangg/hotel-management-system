@@ -75,3 +75,10 @@ test('Create plan is disabled only while the name is empty, and says so', async 
 	await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Flexible' } });
 	expect(screen.queryByText('Give the plan a name to create it.')).toBeNull();
 });
+
+test('a plan name and meal plan stop at 60 characters, so one long name cannot break the list', async () => {
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'New rate plan' }));
+	expect(screen.getByLabelText('Name')).toHaveAttribute('maxlength', '60');
+	expect(screen.getByLabelText('Meal plan')).toHaveAttribute('maxlength', '60');
+});

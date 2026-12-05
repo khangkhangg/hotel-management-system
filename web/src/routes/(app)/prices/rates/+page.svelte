@@ -65,7 +65,16 @@
 	let setClosed = $state(false);
 	let setMin = $state('');
 
-	const shown = $derived(narrow ? 7 : 14);
+	let gridW = $state(0);
+	let scrollEl = $state<HTMLElement>();
+	$effect(() => {
+		if (!scrollEl) return;
+		const measure = () => (gridW = scrollEl!.clientWidth);
+		measure();
+		addEventListener('resize', measure);
+		return () => removeEventListener('resize', measure);
+	});
+	const shown = $derived(gridW ? Math.max(3, Math.min(14, Math.floor((gridW - 160) / 96))) : narrow ? 7 : 14); // as many nights as fit without the grid scrolling sideways
 	const days = $derived(rangeDays(from, shown));
 	const listMode = $derived(phone || view === 'list');
 	const step = $derived(listMode ? WINDOW : shown);
@@ -312,12 +321,16 @@
 <svelte:head><title>{t('ratesScr.title')} · {t('app.name')}</title></svelte:head>
 <svelte:window onpointerup={() => (dragging = false)} />
 
+{#snippet reviewLink()}
+	<!-- The suggestions page lists the morning queue. Until it has run, the button says so and runs it, so the count never differs from the page. -->
+	{#if queued}<Button variant="secondary" href="/prices/suggestions">{t(queued === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: queued })}</Button>
+	{:else}<Button variant="secondary" href="/prices/suggestions?check=1">{t(liveSugs.length === 1 ? 'ratesScr.check.one' : 'ratesScr.check.many', { n: liveSugs.length })}</Button>{/if}
+{/snippet}
+
 <PageHeader title={t('ratesScr.title')} note={t('ratesScr.note')}>
 	{#snippet secondary()}
-		{#if liveSugs.length && !phone}
-			<Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button>
-		{:else if queued && !phone}
-			<Button variant="secondary" href="/prices/suggestions">{t(queued === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: queued })}</Button>
+		{#if !phone && (queued || liveSugs.length)}
+			{@render reviewLink()}
 		{/if}
 	{/snippet}
 	{#snippet primary()}
@@ -354,11 +367,11 @@
 		{#if listMode}
 			<Section title={t('ratesScr.listTitle', { type: listType, n: nights.length })}>
 				{#snippet actions()}
-					<Button variant="quiet" icon="left" onclick={() => move(-step)}>{t('ratesScr.earlier')}</Button>
-					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
+					<Button variant="quiet" icon="left" iconOnly={phone} onclick={() => move(-step)}>{t('ratesScr.earlier')}</Button>
+					<Button variant="quiet" icon="right" iconOnly={phone} onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
 				{/snippet}
 				{#if phone}
-					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t('ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
+					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t(wk.nights.length === 1 ? 'ratesScr.weekOne' : 'ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
 						{#each wk.nights as n (n.date)}
 							<li>
 								<button type="button" class="card" onclick={() => review(n.date)}>
@@ -369,7 +382,7 @@
 							</li>
 						{/each}
 					</ul></details>{/each}
-				{#if liveSugs.length}<div class="stickybar"><Button variant="secondary" href="/prices/suggestions">{t(liveSugs.length === 1 ? 'ratesScr.review.one' : 'ratesScr.review.many', { n: liveSugs.length })}</Button></div>{/if}
+				{#if queued || liveSugs.length}<div class="stickybar">{@render reviewLink()}</div>{/if}
 				{:else}
 					<DataTable label={t('ratesScr.listLabel')} rows={nights} {columns} rowKey={(n) => n.date} onopen={(n) => review(n.date)}>
 						{#snippet cell(n, column)}
@@ -389,8 +402,8 @@
 		{:else}
 			<Section title={t('ratesScr.gridTitle', { from: dayLabel(days[0]), to: dayLabel(days[days.length - 1]), n: days.length })}>
 				{#snippet actions()}
-					<Button variant="quiet" icon="left" onclick={() => move(-step)}>{t('ratesScr.earlierDays', { n: step })}</Button>
-					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.laterDays', { n: step })}</Button>
+					<Button variant="quiet" icon="left" iconOnly={phone} onclick={() => move(-step)}>{t('ratesScr.earlierDays', { n: step })}</Button>
+					<Button variant="quiet" icon="right" iconOnly={phone} onclick={() => move(step)}>{t('ratesScr.laterDays', { n: step })}</Button>
 				{/snippet}
 				{#if selected.size}
 					<div class="bar">
@@ -399,7 +412,7 @@
 						<Button variant="quiet" onclick={() => (selected = new Set())}>{t('ratesScr.clear')}</Button>
 					</div>
 				{/if}
-				<div class="scroll" tabindex="-1">
+				<div class="scroll" tabindex="-1" bind:this={scrollEl}>
 					<table aria-label={t('ratesScr.gridLabel')}>
 						<thead>
 							<tr>
@@ -578,6 +591,10 @@
 	.types { display: flex; flex-wrap: wrap; gap: var(--gap-related); }
 	.week { margin-block-end: var(--space-3); }
 	.week summary { min-block-size: var(--control-height); display: flex; align-items: center; font: var(--font-label); cursor: pointer; }
+	/* a folded week must look openable: a chevron that turns down when open */
+	.week summary::before { content: ''; inline-size: var(--space-2); block-size: var(--space-2); margin-inline-end: var(--space-3); border-inline-end: var(--border-width-strong) solid currentColor; border-block-end: var(--border-width-strong) solid currentColor; transform: rotate(-45deg); }
+	.week summary:dir(rtl)::before { transform: rotate(135deg); }
+	.week[open] summary::before { transform: rotate(45deg); }
 	.stickybar { position: sticky; inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); display: flex; padding-block: var(--space-3); background: var(--color-page); }
 	.cards { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 	.cards li + li { border-block-start: var(--border-width) solid var(--color-divider); }

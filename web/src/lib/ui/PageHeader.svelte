@@ -40,6 +40,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+		max-inline-size: 100%;
+	}
+	/* a long translated label wraps inside the phone width instead of pushing the page wider */
+	.actions :global(.button) {
+		max-inline-size: 100%;
+		white-space: normal;
+		text-align: center;
 	}
 	/* on a phone the buttons share the rows evenly, so no row ends in a gap */
 	@media (width < 640px) {

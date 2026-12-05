@@ -5,7 +5,9 @@
 	type Props = { label: string; lines: Line[]; xLabels: string[]; format: (v: number) => string };
 	let { label, lines, xLabels, format }: Props = $props();
 
-	const W = 900, H = 240, left = 8, right = 190, top = 12, bottom = 28;
+	let box = $state(0); // shortcut: drawn at the real width so text keeps its size, not scaled down on a phone
+	const H = 240, left = 8, top = 12, bottom = 28;
+	const W = $derived(Math.max(box, 280)), right = $derived(Math.min(190, Math.round(W * 0.42)));
 	let picked = $state<[string, number] | null>(null);
 
 	const max = $derived(Math.max(1, ...lines.flatMap((l) => l.values)));
@@ -24,7 +26,7 @@
 	const readout = $derived(picked ? lines.find((l) => l.id === picked![0]) : undefined);
 </script>
 
-<div class="chart">
+<div class="chart" bind:clientWidth={box}>
 	<svg viewBox="0 0 {W} {H}" width="100%" role="group" aria-label={label}>
 		{#each grid as g}
 			<line x1={left} x2={W - right} y1={y(g)} y2={y(g)} stroke="var(--color-divider)" />
@@ -39,13 +41,13 @@
 			/>
 		{/each}
 		{#each xLabels as t, i}
-			<text x={x(i)} y={H - 8} text-anchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'} class="axis">{t}</text>
+			{#if i === 0 || i === xLabels.length - 1 || (W - left - right) / (xLabels.length - 1) > 14 * Math.max(...xLabels.map((l) => l.length))}<text x={x(i)} y={H - 8} text-anchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'} class="axis">{t}</text>{/if}
 		{/each}
 		{#each lines as l (l.id)}
 			{#each l.values as v, i}
 				<!-- a point is a button with a 24 px target around a small dot -->
 				<g class="point" class:on={picked?.[0] === l.id && picked[1] === i}>
-					<circle class="hit" role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" cx={x(i)} cy={y(v)} r="12" fill="transparent" onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])} />
+					<circle class="hit" role="button" tabindex="0" aria-label="{l.label}, {xLabels[i]}, {format(v)}" cx={x(i)} cy={y(v)} r="23" fill="transparent" onclick={() => (picked = [l.id, i])} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (picked = [l.id, i])} />
 					<circle cx={x(i)} cy={y(v)} r="3" class="dot" stroke={stroke(l)} pointer-events="none" />
 				</g>
 			{/each}

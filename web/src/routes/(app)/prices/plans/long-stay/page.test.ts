@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { expect, test, vi, beforeEach } from 'vitest';
 import Page from './+page.svelte';
 import { session } from '#lib/session.svelte.ts';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 
 const { get, put, goto } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), goto: vi.fn() }));
 vi.mock('#lib/api.ts', () => ({ api: { get, put }, errorText: (e: unknown) => (e as Error).message }));
@@ -59,9 +60,10 @@ test('Save sends the terms in the smallest unit and keeps what was typed when re
 	await type('Monthly rent (USD)', '1400');
 	await fireEvent.click(save);
 	await screen.findByText('That name is already used.');
-	expect(screen.getByRole('textbox', { name: 'Monthly rent (USD)' })).toHaveValue('1400');
+	expect(screen.getByRole('textbox', { name: 'Monthly rent (USD)' })).toHaveValue('1,400');
 	await fireEvent.click(save);
 	await waitFor(() => expect(goto).toHaveBeenCalledWith('/prices/plans'));
+	expect(toasts.items.map((x) => x.message)).toContain('Saved.');
 	expect(put).toHaveBeenLastCalledWith('/api/long-stay-plans/new', {
 		roomTypeId: 't', name: 'Monthly', model: 'all_in', monthlyRent: 140000, deposit: 50000, depositMonths: 0,
 		cleaningFee: 6000, cleanEveryDays: 7, cleanVisitPrice: 0, dueDays: 0, includes: '', monthlyExtras: []
@@ -103,4 +105,14 @@ test('itemized bills start from their own defaults', async () => {
 	expect(screen.getByRole('textbox', { name: 'Price per visit (USD)' })).toHaveValue('15.00');
 	await type('Monthly rent (USD)', '1500');
 	await waitFor(() => expect(screen.getByRole('region', { name: 'Guest sees' })).toHaveTextContent('Rent $1,500.00 for 30 nights, against $2,100.00 for 30 nights at $70.00'));
+});
+
+test('money fields group thousands as you type and keep the typed amount when saving', async () => {
+	render(Page);
+	const rent = await screen.findByRole('textbox', { name: 'Monthly rent (USD)' });
+	await fireEvent.input(rent, { target: { value: '1400000' } });
+	expect(rent).toHaveValue('1,400,000');
+	const dep = screen.getByRole('textbox', { name: 'Deposit (USD)' });
+	await fireEvent.input(dep, { target: { value: '12000' } });
+	expect(dep).toHaveValue('12,000');
 });

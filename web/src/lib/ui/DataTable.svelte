@@ -49,7 +49,7 @@
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 				<tr data-marked={marked === rowKey(row) ? 'true' : undefined} data-openable={onopen ? 'true' : undefined} onclick={(e) => onopen && !(e.target as Element).closest('button, a, input, select, textarea') && onopen(row)}>
 						{#each columns as column (column.id)}
-				<td data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'} data-action={column.hideLabel ? 'true' : undefined} data-label={labelled && column.priority !== 'main' ? column.label : undefined}>
+				<td data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'} data-action={column.hideLabel ? 'true' : undefined} data-label={labelled && column.priority !== 'main' && !column.hideLabel ? column.label : undefined}>
 								{#if column.priority === 'main' && onopen}
 									<button type="button" class="open" onclick={() => onopen(row)}>{column.value(row)}</button>
 								{:else if cell}
@@ -96,6 +96,7 @@
 		text-align: start;
 	}
 	td {
+		overflow-wrap: anywhere; /* one long unbroken name must not push the row's buttons out */
 		block-size: var(--row-height);
 		padding: var(--space-2) var(--space-3);
 		border-block-end: var(--border-width) solid var(--color-divider);
@@ -221,6 +222,11 @@
 		}
 		/* labelled: a phone row has no header, so each value names itself */
 	@media (width < 640px) {
+		td[data-label][data-priority='detail'] {
+			display: flex;
+			justify-content: space-between;
+			gap: var(--space-3);
+		}
 		td[data-label][data-priority]::before {
 			content: attr(data-label) ': ';
 			color: var(--color-text-muted);

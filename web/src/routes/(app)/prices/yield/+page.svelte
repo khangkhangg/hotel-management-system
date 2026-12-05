@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { daysOf, maskOf, signed } from '#lib/pricing/promoYield.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -189,7 +190,7 @@
 
 	const daysText = (m: number) => (m === 0 ? '' : days7.filter((_, i) => m & (1 << i)).map((d) => t(`promo.b.day.${d}`)).join(', '));
 	const describe = (r: Rule) => t(r.value === 1 && r.kind !== 'min_stay' ? `yield.d.${r.kind}.one` : `yield.d.${r.kind}`, { value: r.value, percent: r.percent });
-	const where = (r: Rule) => [r.roomTypeId ? (roomTypes.find((x) => x.id === r.roomTypeId)?.name ?? '') : t('yield.allRooms'), daysText(r.weekdays), r.from || r.to ? t('yield.window', { from: r.from || '...', to: r.to || '...' }) : ''].filter(Boolean).join(', ');
+	const where = (r: Rule) => [r.roomTypeId ? (roomTypes.find((x) => x.id === r.roomTypeId)?.name ?? '') : t('yield.allRooms'), daysText(r.weekdays), r.from || r.to ? t('yield.window', { from: r.from ? formatDay(r.from) : '...', to: r.to ? formatDay(r.to) : '...' }) : ''].filter(Boolean).join(', ');
 	const resultText = (r: Rule & { result: Result }) => (r.kind === 'min_stay' ? t('yield.b.coversStays', { n: r.result.nights }) : t('yield.b.closedNights', { n: r.result.nights }));
 	const movedText = (x: Result) => t('yield.b.moved', { moved: x.moved, direct: x.soldDirect, empty: x.empty });
 
@@ -291,13 +292,13 @@
 
 <SidePanel title={editing ? t('yield.b.panelTitle', { name: describe(editing) }) : t('yield.new')} bind:open={panel} dirty={false} onclose={reset}>
 	<form id="yield-form" onsubmit={save}>
-		<PanelSection title={t('yield.kind')}>
+		<PanelSection title={t('yield.kindSection')}>
 			<Select label={t('yield.kind')} options={kinds.map((k) => ({ id: k, label: t(`yield.kind.${k}`) }))} bind:value={kind} />
 			<p class="muted">{t(`yield.help.${kind}`)}</p>
 			<FormGrid>
 				<Select label={t('yield.roomType')} options={[{ id: '', label: t('yield.allRooms') }, ...roomTypes.map((r) => ({ id: r.id, label: r.name }))]} bind:value={roomTypeId} />
 				<Field label={t(`yield.value.${kind}`)} inputmode="numeric" bind:value error={errors.value} />
-				{#if kind === 'rate_adjust'}<Field label={t('yield.percent')} inputmode="numeric" bind:value={percent} error={errors.percent} />{/if}
+				{#if kind === 'rate_adjust'}<Field label={t('yield.percent')} inputmode="numeric" unit="%" bind:value={percent} error={errors.percent} />{/if}
 			</FormGrid>
 		</PanelSection>
 		<PanelSection title={t('yield.col.when')}>
@@ -385,9 +386,9 @@
 		color: var(--color-status-danger-fg);
 	}
 	.days {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--gap-related);
+		display: grid;
+		grid-template-columns: repeat(4, max-content);
+		gap: var(--gap-related) var(--gap-group);
 	}
 	.preview {
 		display: grid;

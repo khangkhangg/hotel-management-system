@@ -44,7 +44,7 @@
 	const columns = [
 		{ id: 'name', label: t('rate-plans.name'), value: (p: RatePlan) => p.name, priority: 'main' as const },
 		{ id: 'room', label: t('booking.roomType'), value: (p: RatePlan) => types.find((x) => x.id === p.roomTypeId)?.name ?? '', priority: 'detail' as const },
-		{ id: 'cancel', label: t('rate-plans.cancellation'), value: cancellation, priority: 'extra' as const },
+		{ id: 'cancel', label: t('rate-plans.cancellation'), value: cancellation, priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 
@@ -116,12 +116,12 @@
 	<form id="plan-form" class="stack" onsubmit={save}>
 		<div class="not-phone"><Segmented options={[{ id: 'nightly', label: t('rate-plans.nightly') }, { id: 'long', label: t('rate-plans.longStay') }]} bind:value={kind} /></div>
 		<Select label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} bind:value={roomType} />
-		<Field label={t('rate-plans.name')} bind:value={name} />
+		<Field label={t('rate-plans.name')} bind:value={name} maxlength={60} />
 		{#if name.trim() === ''}<p class="muted">{t('rate-plans.nameNeeded')}</p>{/if}
 		{#if kind === 'nightly'}
 			<Field label={t('rate-plans.freeDays')} inputmode="numeric" bind:value={freeDays} />
 			<Select label={t('rate-plans.latePenalty')} options={penalties} bind:value={penalty} />
-			<Field label={t('rate-plans.mealPlan')} bind:value={meal} />
+			<Field label={t('rate-plans.mealPlan')} bind:value={meal} maxlength={60} />
 		{/if}
 	</form>
 	{#snippet actions()}

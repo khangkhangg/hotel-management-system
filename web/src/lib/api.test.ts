@@ -127,6 +127,7 @@ describe('api', () => {
 		expect(errorText(new ApiError(401, 'invalid_credentials', 'server words'))).toBe('The email or password is not right.');
 		expect(errorText(new ApiError(400, 'something_new', 'server words'))).toBe('server words');
 		expect(errorText(new Error('boom'))).toBe('Something failed on our side. Try again.');
+		expect(errorText(new TypeError('Failed to fetch'))).toBe('No connection. Check your internet and try again.');
 	});
 });
 

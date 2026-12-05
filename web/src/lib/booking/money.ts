@@ -27,6 +27,11 @@ export function parseMoney(text: string, currency: string): number | null {
 	return amount > 0 ? amount : null;
 }
 
+/** Reads a field that liveAmount groups: its commas are always thousands, so 1,500 is 1500 even where the currency has decimals. */
+export function parseLive(text: string, currency: string): number | null {
+	return parseMoney(text.replace(/^\d{1,3}(,\d{3})+(?=\.|$)/, (m) => m.replace(/,/g, '')), currency);
+}
+
 /** An amount with thousands separators and no symbol, for a price field: 1500000 VND is "1,500,000". */
 export function groupedAmount(amount: number, currency: string): string {
 	const digits = zeroDecimal.has(currency) ? 0 : 2;
