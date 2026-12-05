@@ -108,6 +108,19 @@ func record(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, e audit.Entry) erro
 // NormalizeEmail lowercases and trims an address, so one person is one guest however it is typed.
 func NormalizeEmail(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
 
+// HotelZone is the hotel's time zone, or UTC when it is not set or unknown.
+func HotelZone(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID) (*time.Location, error) {
+	var zone string
+	if err := tx.QueryRow(ctx, `select time_zone from property where id = $1`, propertyID).Scan(&zone); err != nil {
+		return nil, err
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		loc = time.UTC
+	}
+	return loc, nil
+}
+
 // HotelToday is the date now in the property's time zone.
 func HotelToday(ctx context.Context, tx pgx.Tx, orgID, propertyID uuid.UUID, now time.Time) (today time.Time, currency string, err error) {
 	var zone string

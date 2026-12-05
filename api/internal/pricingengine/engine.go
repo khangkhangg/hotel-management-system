@@ -40,6 +40,10 @@ func Run(ctx context.Context, tx pgx.Tx, org, property uuid.UUID, now time.Time)
 	if err != nil {
 		return 0, err
 	}
+	loc, err := booking.HotelZone(ctx, tx, property)
+	if err != nil {
+		return 0, err
+	}
 	if _, err := tx.Exec(ctx, `update suggestion set state = 'expired' where property_id = $1 and kind = 'price' and state = 'open' and change ? 'ratePlanId'`, property); err != nil {
 		return 0, err
 	}
@@ -200,10 +204,7 @@ where t.property_id = $1 and i.date >= $2::date - 28 and i.date < $2::date and i
 			title += " (" + c.planName + ")"
 		}
 		title += ", " + c.date.Format("Mon 2 Jan")
-		expires := c.date.AddDate(0, 0, 1)
-		if lim := now.Add(36 * time.Hour); lim.Before(expires) {
-			expires = lim
-		}
+		expires := nightExpires(c.date, loc, now)
 		change := map[string]any{"ratePlanId": c.plan, "date": ds, "from": c.price, "to": res.Price, "wanted": res.Wanted, "parts": res.Parts, "limit": res.Limit, "left": c.total - c.taken}
 		if _, err := suggest.Add(ctx, tx, org, suggest.Input{PropertyID: property, Kind: "price", Target: c.roomName + " " + ds, Title: title, Change: change,
 			Reason: res.Reasons, ExpectedEffect: res.Effect, Risk: res.Risk, Confidence: res.Confidence, ExpiresAt: expires}); err != nil {
@@ -269,4 +270,13 @@ func RunSweeper(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 			}
 		}
 	}
+}
+
+// nightExpires is when a suggestion for a night stops being offered: the hotel's own midnight after the night, and never later than 36 hours from now.
+func nightExpires(night time.Time, loc *time.Location, now time.Time) time.Time {
+	end := time.Date(night.Year(), night.Month(), night.Day()+1, 0, 0, 0, 0, loc)
+	if lim := now.Add(36 * time.Hour); lim.Before(end) {
+		return lim
+	}
+	return end
 }

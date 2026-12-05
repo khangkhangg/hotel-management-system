@@ -220,3 +220,20 @@ func TestRolesAndOrganizations(t *testing.T) {
 		t.Fatalf("row level security leaked %d rows to org B", n)
 	}
 }
+
+func TestApprovingASuggestionForANightThatHasPassedSaysSo(t *testing.T) {
+	h, owner := world(t)
+	owner.Do("POST", "/api/pricing/engine/run", &h.prop, "").Want(t, 200)
+	var sid string
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.Pool, h.org, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(testkit.Ctx, `update suggestion set expires_at = now() + interval '5 years'`); err != nil {
+			return err
+		}
+		return tx.QueryRow(testkit.Ctx, `select id::text from suggestion where title='Deluxe, Fri 4 Dec' and state='open'`).Scan(&sid)
+	}))
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.Pool, h.org, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update property set time_zone = 'Pacific/Kiritimati' where id = $1`, h.prop) // far east, so 4 Dec is over in the hotel whatever the hour here
+		return err
+	}))
+	owner.Do("POST", "/api/suggestions/"+sid+"/approve", &h.prop, "").Want(t, 409, "past_night")
+}

@@ -5064,5 +5064,10 @@
   "bookings.col.rooms": "Habitaciones",
   "bookings.col.status": "Estado",
   "bookings.col.total": "Total",
-  "bookings.loaded": "{shown} de {total} reservas mostradas"
+  "bookings.loaded": "{shown} de {total} reservas mostradas",
+  "priceGrid.override.reason": "¿Por qué este precio está fuera de los límites?",
+  "error.past_night": "Esa noche ya pasó, así que su precio no puede cambiar.",
+  "error.reason_required": "Indique por qué este precio está fuera de los límites.",
+  "suggestions.pastLeftOut": "{n} noches ya pasaron y se dejaron fuera. Apruebe el resto de nuevo.",
+  "suggestions.pastLeftOutOne": "1 noche ya pasó y se dejó fuera. Apruebe el resto de nuevo."
 }

@@ -40,6 +40,9 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let busy = $state(false);
+	let overrideReason = $state('');
+	const canOverride = $derived(session.role === 'owner' || session.role === 'manager'); // the server holds the same rule
+	const reasonBad = $derived(overrideReason.trim() === '' || overrideReason.length > 300);
 	let view = $state<'grid' | 'list'>('grid');
 	let listType = $state(new URLSearchParams(location.search).get('type') ?? ''); // "Set prices" on a room type arrives with it
 	let narrow = $state(false); // tablet: 7 nights
@@ -213,7 +216,7 @@
 				const price = typeCents[row.roomType] ?? day?.price ?? null;
 				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}), ...(day ? { expected: seen(day) } : {}) }];
 			});
-			for (let i = 0; i < list.length; i += 400) await api.put('/api/price-grid', { changes: list.slice(i, i + 400) });
+			for (let i = 0; i < list.length; i += 400) await api.put('/api/price-grid', { changes: list.slice(i, i + 400), ...(outside && canOverride ? { override: { reason: overrideReason.trim() } } : {}) });
 			own = new Set([...own, ...list.map((c) => cellKey(c.ratePlanId, c.date))]);
 			const n = rangeNights || selDates.length;
 			toasts.show(t('ratesScr.saved', { nights: t(n === 1 ? 'ratesScr.nights.one' : 'ratesScr.nights.many', { n }) }));
@@ -262,7 +265,7 @@
 		busy = true;
 		message = '';
 		try {
-			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed, minStay: Number(nightMin), expected: seen(nDay) }] });
+			await api.put('/api/price-grid', { changes: [{ ratePlanId: nRow.ratePlanId, date: nDay.date, price: nCents, closed: nightClosed, minStay: Number(nightMin), expected: seen(nDay) }], ...(nOutside && canOverride ? { override: { reason: overrideReason.trim() } } : {}) });
 			own = new Set([...own, cellKey(nRow!.ratePlanId, nDay.date)]);
 			toasts.show(t('ratesScr.nightSaved', { day: dayLabel(nDay.date) }));
 			nightOpen = false;
@@ -414,6 +417,11 @@
 	{/if}
 </div>
 
+{#snippet reasonField()}
+	<Field label={t('priceGrid.override.reason')} rows={2} bind:value={overrideReason} />
+	<small class="muted">{overrideReason.length}/300</small>
+{/snippet}
+
 <SidePanel title={t('ratesScr.setTitle')} bind:open={setOpen} dirty={Object.values(typePrice).some((v) => v.trim() !== '') || setClosed || setMin.trim() !== ''}>
 	{#snippet meta()}{t(selDates.length === 1 ? 'ratesScr.selectedOne' : 'ratesScr.selected', { n: selDates.length })}{/snippet}
 	<form id="set-form" onsubmit={saveSet}>
@@ -441,6 +449,7 @@
 			{#if badPrice}<p class="notice danger" role="alert">{t('priceGrid.badAmount')}</p>{/if}
 			{#if outside}
 				<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>
+				{#if canOverride}{@render reasonField()}{/if}
 			{/if}
 		</PanelSection>
 		{#if limitLines.length}
@@ -453,7 +462,7 @@
 	{#snippet actions()}
 		{#if !anySet}<small>{t('ratesScr.needChange')}</small>{/if}
 		<Button variant="quiet" onclick={() => (setOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="set-form" disabled={busy || !anySet || badPrice || badMin || !!outside}>{t('ratesScr.saveSet')}</Button>
+		<Button type="submit" form="set-form" disabled={busy || !anySet || badPrice || badMin || (!!outside && (!canOverride || reasonBad))}>{t('ratesScr.saveSet')}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -497,6 +506,7 @@
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
 				{#if nOutside}
 					<p class="notice danger" role="alert">{t(nOutside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: nRow.roomType, limit: money(nOutside.limit!) })}</p>
+					{#if canOverride}{@render reasonField()}{/if}
 				{:else if nEffect}
 					<p class="muted" role="status">{nEffect.left === 0 ? t('ratesScr.effectNone') : t('ratesScr.effectLine', { delta: signedMoney(nEffect.delta, currency), left: nEffect.left })}</p>
 				{/if}
@@ -506,7 +516,7 @@
 	{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (nightOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="night-form" disabled={busy || nCents === null || !!nOutside || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
+		<Button type="submit" form="night-form" disabled={busy || nCents === null || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
 	{/snippet}
 </SidePanel>
 

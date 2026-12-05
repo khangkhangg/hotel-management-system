@@ -5064,5 +5064,10 @@
   "bookings.col.rooms": "Phòng",
   "bookings.col.status": "Trạng thái",
   "bookings.col.total": "Tổng",
-  "bookings.loaded": "Đã hiện {shown} trên {total} đặt phòng"
+  "bookings.loaded": "Đã hiện {shown} trên {total} đặt phòng",
+  "priceGrid.override.reason": "Vì sao giá này nằm ngoài giới hạn?",
+  "error.past_night": "Đêm này đã qua nên không thể đổi giá.",
+  "error.reason_required": "Hãy nêu lý do giá này nằm ngoài giới hạn.",
+  "suggestions.pastLeftOut": "{n} đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại.",
+  "suggestions.pastLeftOutOne": "1 đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại."
 }

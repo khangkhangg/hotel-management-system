@@ -105,6 +105,8 @@ var (
 	errNeedsPerson = errors.New("suggest: needs a person")
 	// ErrStale is what an engine returns when the world moved since it wrote the suggestion.
 	ErrStale = errors.New("suggest: stale")
+	// ErrPast is what an engine returns when the night has already passed in the hotel's time zone.
+	ErrPast = errors.New("suggest: past night")
 )
 
 // move changes a suggestion from one state to another and asks its handler (if any) to follow.
@@ -180,6 +182,8 @@ func fail(w http.ResponseWriter, err error) bool {
 		httpx.Error(w, http.StatusConflict, "expired", "This suggestion has expired.")
 	case errors.Is(err, errNeedsPerson):
 		httpx.Error(w, http.StatusForbidden, "needs_person", "Only an owner or manager can approve a change outside your limits.")
+	case errors.Is(err, ErrPast):
+		httpx.Error(w, http.StatusConflict, "past_night", "That night has already passed, so its price cannot change.")
 	case errors.Is(err, ErrStale):
 		httpx.Error(w, http.StatusConflict, "stale", "The price or the limits changed since this was suggested. Refresh the list.")
 	case errors.Is(err, errDecided):

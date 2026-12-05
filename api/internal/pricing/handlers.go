@@ -51,9 +51,64 @@ func scope(w http.ResponseWriter, r *http.Request) (access.Actor, bool) {
 }
 
 var errBad = errors.New("pricing: bad input")
-var errOutside = errors.New("pricing: the price is outside the limits")
+
+const pastMessage = "That night has already passed, so its price cannot change."
+
+// refusal is a request the handler turns down with its own status, code and message (and an optional extra body).
+type refusal struct {
+	status    int
+	code, msg string
+	extra     map[string]any
+}
+
+func (e *refusal) Error() string { return e.msg }
+
+type override struct {
+	Reason string `json:"reason"`
+}
+
+func thousands(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+// limitDecision says whether a price may be saved. It returns the override reason when the price is outside the limits and the person may override.
+func limitDecision(price int64, l limit, ov *override, role access.Role) (*string, error) {
+	edge, at := "Floor", int64(0)
+	switch {
+	case l.floor != nil && price < *l.floor:
+		at = *l.floor
+	case l.ceiling != nil && price > *l.ceiling:
+		edge, at = "Ceiling", *l.ceiling
+	default:
+		return nil, nil
+	}
+	switch reason := ""; {
+	case ov == nil:
+		return nil, &refusal{http.StatusBadRequest, "outside_limits", edge + " is " + thousands(at) + ", you entered " + thousands(price) + ".", nil}
+	case !access.Can(role, access.RatesApprove):
+		return nil, &refusal{http.StatusForbidden, "forbidden", "Only an owner or manager can save a price outside the limits.", nil}
+	default:
+		reason = strings.TrimSpace(ov.Reason)
+		if n := utf8.RuneCountInString(reason); n == 0 || n > 300 {
+			return nil, &refusal{http.StatusBadRequest, "reason_required", "Say why this price is outside the limits.", nil}
+		}
+		return &reason, nil
+	}
+}
+
+func auditAfter(changes any, reason *string, price int64) any {
+	if reason == nil {
+		return changes
+	}
+	return map[string]any{"changes": changes, "limit": "overridden", "price": price, "reason": *reason}
+}
 
 func fail(w http.ResponseWriter, err error) {
+	var rf *refusal
 	var c *changed
 	switch {
 	case errors.As(err, &c):
@@ -62,8 +117,12 @@ func fail(w http.ResponseWriter, err error) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
 	case errors.Is(err, errBad):
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the details and try again.")
-	case errors.Is(err, errOutside):
-		httpx.Error(w, http.StatusBadRequest, "outside_limits", "That price is outside the floor and ceiling you set.")
+	case errors.As(err, &rf):
+		if rf.extra != nil {
+			httpx.Conflict(w, rf.code, rf.msg, rf.extra)
+		} else {
+			httpx.Error(w, rf.status, rf.code, rf.msg)
+		}
 	default:
 		httpx.InternalError(w, err)
 	}
@@ -222,6 +281,19 @@ func (h *handler) apply(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		today, _, err := booking.HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, now)
+		if err != nil {
+			return err
+		}
+		var past []string
+		for _, c := range in.Changes {
+			if d, e := time.Parse("2006-01-02", c.Date); e == nil && d.Before(today) {
+				past = append(past, c.Date)
+			}
+		}
+		if len(past) > 0 {
+			return &refusal{http.StatusConflict, "past_night", pastMessage, map[string]any{"dates": past}}
+		}
 		for _, c := range in.Changes {
 			if _, e := time.Parse("2006-01-02", c.Date); e != nil || c.Price < 1 || c.Price > 1e11 {
 				return errBad
@@ -230,10 +302,10 @@ func (h *handler) apply(w http.ResponseWriter, r *http.Request) {
 			if err := tx.QueryRow(r.Context(), `select room_type_id from rate_plan where id = $1 and property_id = $2`, c.RatePlanID, a.PropertyID).Scan(&rt); err != nil {
 				return err
 			}
-			if l, ok := limits[rt]; ok && ((l.floor != nil && c.Price < *l.floor) || (l.ceiling != nil && c.Price > *l.ceiling)) {
-				return errOutside
+			if _, err := limitDecision(c.Price, limits[rt], nil, a.Role); err != nil {
+				return err
 			}
-			tag, err := tx.Exec(r.Context(), `update rate set price = $3 where rate_plan_id = $1 and date = $2`, c.RatePlanID, c.Date, c.Price)
+			tag, err := tx.Exec(r.Context(), `update rate set price = $3, limit_override_reason = null where rate_plan_id = $1 and date = $2`, c.RatePlanID, c.Date, c.Price)
 			if err != nil {
 				return err
 			}
