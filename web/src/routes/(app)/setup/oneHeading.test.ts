@@ -16,7 +16,7 @@ test.each([
 	['Check-out rules', CheckoutRules],
 	['Self check-in', Kiosk]
 ])('%s is a heading once: the card under the page title has its own words', async (name, Page) => {
-	render(Page);
+	render(Page as typeof Arrival);
 	await screen.findByRole('heading', { level: 1, name });
 	await new Promise((r) => setTimeout(r, 50));
 	expect(screen.getAllByRole('heading', { name })).toHaveLength(1);
