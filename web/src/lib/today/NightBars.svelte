@@ -12,8 +12,8 @@
 	<ol class="bars" aria-label={title}>
 		{#each nights as n, i (n.date)}
 			<li>
-				<span class="bar" aria-hidden="true"><span class="fill" style:block-size="{n.percent}%"></span></span>
-				<span class="count">{t('today.nightCount', { booked: n.booked, total: n.total })}</span>
+				<span class="bar" aria-hidden="true"><span class="fill" class:over={n.booked > n.total} style:block-size="{n.percent}%"></span></span>
+				<span class="count">{t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}</span>
 				<span class="day">{weekday(n.date)} {Number(n.date.slice(8))}</span>
 				{#if lastYear?.[i]?.total}<span class="day">{t('today.lastYear', { n: lastYear[i].booked })}</span>{/if}
 			</li>
@@ -26,6 +26,7 @@
 	li { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-inline-size: 0; }
 	.bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: var(--control-height-tall); background: var(--color-surface-sunken); border-radius: var(--radius-control); overflow: hidden; }
 	.fill { inline-size: 100%; background: var(--color-action); }
+	.fill.over { background: var(--color-status-danger-dot); }
 	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; hyphens: auto; /* a long word in another language breaks at a syllable, not anywhere */ }
 	@media (width < 640px) {
 		.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--space-3); }

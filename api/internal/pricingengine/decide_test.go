@@ -30,11 +30,11 @@ func TestDecide(t *testing.T) {
 		{"nothing special means no suggestion", func(i *pricingengine.Input) {}, 0, "", "", "", 0},
 		{"a slow night close in is cut", func(i *pricingengine.Input) {
 			i.DaysAhead, i.Taken, i.Current, i.Floor = 2, 3, 1200000, p(1000000)
-		}, 1140000, "safe", "medium", "", 1140000},
+		}, 1140000, "safe", "medium", "", -420000},
 		{"the ceiling holds the price and a person decides", func(i *pricingengine.Input) { hot(i); i.Ceiling = p(1900000) }, 1900000, "check", "low", "Above ceiling", 150000},
 		{"the floor holds a cut", func(i *pricingengine.Input) {
 			i.DaysAhead, i.Taken, i.Current, i.Floor = 2, 3, 1200000, p(1190000)
-		}, 1190000, "check", "low", "Below floor", 1190000},
+		}, 1190000, "check", "low", "Below floor", -70000},
 		{"no limits set needs a person", func(i *pricingengine.Input) { hot(i); i.Floor, i.Ceiling = nil, nil }, 1980000, "check", "high", "No floor or ceiling", 390000},
 		{"a sold out night is left alone", func(i *pricingengine.Input) { hot(i); i.Taken = 10 }, 0, "", "", "", 0},
 		{"more than 15 percent in one night needs a person", func(i *pricingengine.Input) {

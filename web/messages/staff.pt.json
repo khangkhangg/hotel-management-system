@@ -1567,7 +1567,7 @@
   "lost.handOver": "Entregar",
   "lost.handOverTitle": "Entregar {item}",
   "lost.col.item": "Item",
-  "lost.col.where": "Encontrado em",
+  "lost.col.where": "Data do achado",
   "lost.col.owner": "Entregue a",
   "lost.col.status": "Situação",
   "lost.col.actions": "Ações",
@@ -3369,7 +3369,7 @@
   "pe.insideLimits": "Dentro dos seus limites.",
   "pe.base": "Base {amount}",
   "pe.effectRise": "{effect} se {left} quartos restantes x {step}. Se você ficar com {keep}: até {less} menos.",
-  "pe.effectCut": "{effect} de quartos que ficariam vazios ao preço de hoje.",
+  "pe.effectCut": "{effect} nos quartos ainda livres, com o preço mais baixo.",
   "pe.applyPrice": "Aplicar {to}",
   "shell.byOperator": "pela Miu Hotel Management",
   "shell.account": "Menu da conta",
@@ -5070,5 +5070,10 @@
   "error.past_night": "Essa noite já passou, então o preço não pode mudar.",
   "error.reason_required": "Diga por que este preço está fora dos limites.",
   "suggestions.pastLeftOut": "{n} noites já passaram e ficaram de fora. Aprove o resto de novo.",
-  "suggestions.pastLeftOutOne": "1 noite já passou e ficou de fora. Aprove o resto de novo."
+  "suggestions.pastLeftOutOne": "1 noite já passou e ficou de fora. Aprove o resto de novo.",
+  "form.tooLong": "Use {max} caracteres ou menos.",
+  "form.tooBig": "Esse valor é grande demais.",
+  "error.bad_request": "Confira os dados e tente de novo.",
+  "today.nightOver": "{booked} de {total}, overbooking",
+  "calendar.newNotes": "Novas notas da equipe"
 }

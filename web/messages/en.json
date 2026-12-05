@@ -1616,7 +1616,7 @@
 	"lost.handOver": "Hand over",
 	"lost.handOverTitle": "Hand over {item}",
 	"lost.col.item": "Item",
-	"lost.col.where": "Found on",
+	"lost.col.where": "Date found",
 	"lost.col.owner": "Given back to",
 	"lost.col.status": "Status",
 	"lost.col.actions": "Actions",
@@ -3432,7 +3432,7 @@
 	"pe.insideLimits": "Inside your limits.",
 	"pe.base": "Base {amount}",
 	"pe.effectRise": "{effect} ({left} rooms left x {step}). If you keep {keep}: up to {less} less.",
-	"pe.effectCut": "{effect} from rooms that would stay empty at today's price.",
+	"pe.effectCut": "{effect} on the rooms still free, at the lower price.",
 	"pe.applyPrice": "Apply {to}",
 	"shell.byOperator": "by Miu Hotel Management",
 	"shell.account": "Account menu",
@@ -5070,5 +5070,10 @@
 	"error.past_night": "That night has already passed, so its price cannot change.",
 	"error.reason_required": "Say why this price is outside the limits.",
 	"suggestions.pastLeftOut": "{n} nights have passed and were left out. Approve the rest again.",
-	"suggestions.pastLeftOutOne": "1 night has passed and was left out. Approve the rest again."
+	"suggestions.pastLeftOutOne": "1 night has passed and was left out. Approve the rest again.",
+	"form.tooLong": "Use {max} characters or fewer.",
+	"form.tooBig": "That amount is too large.",
+	"error.bad_request": "Check the details and try again.",
+	"today.nightOver": "{booked} of {total}, overbooked",
+	"calendar.newNotes": "New team notes"
 }

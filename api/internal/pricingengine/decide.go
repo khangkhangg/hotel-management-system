@@ -153,11 +153,7 @@ func Decide(in Input) (Result, bool) {
 	if r.Price == in.Current {
 		return Result{}, false
 	}
-	if r.Price > in.Current {
-		r.Effect = left * (r.Price - in.Current)
-	} else {
-		r.Effect = max(1, left/5) * r.Price
-	}
+	r.Effect = left * (r.Price - in.Current)
 	if r.Price != r.Wanted {
 		r.Reasons = append(r.Reasons, suggest.Reason{Label: "Limit", Value: r.Limit, Note: "wanted " + m(r.Wanted)})
 	}

@@ -79,6 +79,12 @@ test('room types and prices is not done until a plan has a price, and the guest 
 	expect(await rowOf('Room types and prices')).toHaveTextContent('Not done');
 });
 
+test('hotel rules count as done when only a VAT rate is set', async () => {
+	mock({ '/api/rules': { country: '', vatPercent: 8 } });
+	render(Page);
+	expect(await rowOf('Hotel rules: country and VAT')).toHaveTextContent('Done');
+});
+
 test('every guest step is done once it is filled in', async () => {
 	const night = { days: [{ price: 10000 }] };
 	mock({

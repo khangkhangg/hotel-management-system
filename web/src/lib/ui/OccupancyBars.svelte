@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatDay, weekday } from '#lib/booking/dates.ts';
 	import type { Night } from '#lib/booking/occupancy.ts';
+	import { t } from '#lib/i18n.ts';
 
 	// One bar per night, as tall as the share of rooms held. Friday and Saturday are marked, because that is where a gap costs most.
 	let { nights, label }: { nights: Night[]; label: string } = $props();
@@ -9,7 +10,7 @@
 
 <ul class="bars" aria-label={label}>
 	{#each nights as n (n.date)}
-		<li aria-label={`${weekday(n.date)} ${formatDay(n.date)}: ${n.percent} percent, ${n.booked} of ${n.total} rooms`} data-weekend={weekend(n.date) ? 'true' : undefined}>
+		<li aria-label={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`} data-weekend={weekend(n.date) ? 'true' : undefined} data-over={n.booked > n.total ? 'true' : undefined}>
 			<span class="track" aria-hidden="true"><span class="bar" style="--pct: {n.percent}"></span></span>
 			<span class="day" aria-hidden="true">{weekday(n.date).slice(0, 1)}</span>
 			<span class="num" aria-hidden="true">{n.date.slice(8)}</span>
@@ -48,6 +49,7 @@
 		background: var(--color-surface-muted);
 		overflow: hidden;
 	}
+	li[data-over='true'] .bar { background: var(--color-status-danger-dot); }
 	.bar {
 		display: block;
 		inline-size: 100%;

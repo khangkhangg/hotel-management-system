@@ -1567,7 +1567,7 @@
   "lost.handOver": "交还",
   "lost.handOverTitle": "交还 {item}",
   "lost.col.item": "物品",
-  "lost.col.where": "发现于",
+  "lost.col.where": "发现日期",
   "lost.col.owner": "交还给",
   "lost.col.status": "状态",
   "lost.col.actions": "操作",
@@ -3369,7 +3369,7 @@
   "pe.insideLimits": "在您的限值之内。",
   "pe.base": "基础价 {amount}",
   "pe.effectRise": "{effect}，剩余 {left} 间房 x {step}。如果您保持 {keep}：最多少 {less}。",
-  "pe.effectCut": "{effect}，来自按今日价格仍会空置的房间。",
+  "pe.effectCut": "{effect}，针对仍空着的房间，按较低价格计算。",
   "pe.applyPrice": "应用 {to}",
   "shell.byOperator": "由 Miu Hotel Management 运营",
   "shell.account": "账号菜单",
@@ -5070,5 +5070,10 @@
   "error.past_night": "这一晚已经过去，价格无法更改。",
   "error.reason_required": "请说明这个价格为何超出限制。",
   "suggestions.pastLeftOut": "有 {n} 晚已经过去，已被移除。请重新批准其余部分。",
-  "suggestions.pastLeftOutOne": "有 1 晚已经过去，已被移除。请重新批准其余部分。"
+  "suggestions.pastLeftOutOne": "有 1 晚已经过去，已被移除。请重新批准其余部分。",
+  "form.tooLong": "最多 {max} 个字符。",
+  "form.tooBig": "金额过大。",
+  "error.bad_request": "请检查信息后重试。",
+  "today.nightOver": "{booked} / {total}，超售",
+  "calendar.newNotes": "团队新备注"
 }

@@ -219,7 +219,7 @@
 											{#if live(s) && !p.cutLeft && s.status !== 'checked_in'}<span class="grip start" data-edge="start" aria-hidden="true"></span>{/if}
 											{#if p.cutLeft}<span class="more" role="img" aria-label={t('calendar.continuesBefore')}><Icon name="left" /></span>{/if}
 											<span class="name">{s.guestName}</span>
-											{#if unread.includes(s.reservationId)}<span class="dot" role="img" aria-label="New team notes"></span>{/if}
+											{#if unread.includes(s.reservationId)}<span class="dot" role="img" aria-label={t('calendar.newNotes')}></span>{/if}
 											{#if p.cutRight}<span class="more" role="img" aria-label={t('calendar.continuesAfter')}><Icon name="right" /></span>{/if}
 											{#if live(s) && !p.cutRight}<span class="grip end" data-edge="end" aria-hidden="true"></span>{/if}
 										</button>

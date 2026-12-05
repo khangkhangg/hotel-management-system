@@ -1567,7 +1567,7 @@
   "lost.handOver": "Bàn giao",
   "lost.handOverTitle": "Bàn giao {item}",
   "lost.col.item": "Món đồ",
-  "lost.col.where": "Tìm thấy ở",
+  "lost.col.where": "Ngày tìm thấy",
   "lost.col.owner": "Đã trả cho",
   "lost.col.status": "Trạng thái",
   "lost.col.actions": "Thao tác",
@@ -3369,7 +3369,7 @@
   "pe.insideLimits": "Trong giới hạn của bạn.",
   "pe.base": "Giá gốc {amount}",
   "pe.effectRise": "{effect} (còn {left} phòng x {step}). Nếu bạn giữ {keep}: ít hơn tối đa {less}.",
-  "pe.effectCut": "{effect} từ những phòng sẽ bị trống ở giá hiện nay.",
+  "pe.effectCut": "{effect} trên các phòng còn trống, với giá thấp hơn.",
   "pe.applyPrice": "Áp dụng {to}",
   "shell.byOperator": "bởi Miu Hotel Management",
   "shell.account": "Menu tài khoản",
@@ -5070,5 +5070,10 @@
   "error.past_night": "Đêm này đã qua nên không thể đổi giá.",
   "error.reason_required": "Hãy nêu lý do giá này nằm ngoài giới hạn.",
   "suggestions.pastLeftOut": "{n} đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại.",
-  "suggestions.pastLeftOutOne": "1 đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại."
+  "suggestions.pastLeftOutOne": "1 đêm đã qua và được bỏ ra. Hãy duyệt lại phần còn lại.",
+  "form.tooLong": "Dùng tối đa {max} ký tự.",
+  "form.tooBig": "Số tiền này quá lớn.",
+  "error.bad_request": "Kiểm tra lại thông tin rồi thử lại.",
+  "today.nightOver": "{booked} trên {total}, đặt quá số phòng",
+  "calendar.newNotes": "Ghi chú mới của đội"
 }

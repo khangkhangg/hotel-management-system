@@ -189,6 +189,7 @@
 <SidePanel title={t('issues.new')} bind:open>
 	<form id="ticket-form" class="stack" onsubmit={create}>
 		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))} bind:value={room} />
+		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<Field label={t('issues.problem')} bind:value={description} maxlength={1000} />
 		<div class="file">
 			<label for="issue-photo">{t('issues.photo')}</label>
@@ -203,7 +204,7 @@
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="ticket-form" disabled={description.trim() === ''}>{t('issues.create')}</Button>
+		<Button type="submit" form="ticket-form" disabled={description.trim() === '' || description.length > 1000}>{t('issues.create')}</Button>
 	{/snippet}
 </SidePanel>
 

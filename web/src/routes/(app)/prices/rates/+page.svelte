@@ -237,6 +237,7 @@
 	const nHotel = $derived(nDay ? hotelTotals(rows, nDay.date) : null);
 	const nCents = $derived(parseMoney(nightPrice, currency));
 	const nEffect = $derived(nDay && nCents !== null ? leftEffect(nDay, nCents) : null);
+	const nTooBig = $derived(nCents !== null && nCents > 1e11); // the server refuses a price above 100 billion
 	const nOutside = $derived(nRow && nCents !== null
 		? nRow.ceiling !== null && nCents > nRow.ceiling ? { kind: 'max', limit: nRow.ceiling }
 		: nRow.floor !== null && nCents < nRow.floor ? { kind: 'min', limit: nRow.floor } : null
@@ -261,7 +262,7 @@
 
 	async function saveNight(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || !nRow || !nDay || nCents === null || nOutside || badNightMin) return;
+		if (busy || !nRow || !nDay || nCents === null || nTooBig || nOutside || badNightMin) return;
 		busy = true;
 		message = '';
 		try {
@@ -500,7 +501,7 @@
 				{/if}
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
-				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={nightPrice} />
+				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={nightPrice} error={nTooBig ? t('form.tooBig') : undefined} />
 				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
 				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
@@ -516,7 +517,7 @@
 	{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (nightOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="night-form" disabled={busy || nCents === null || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
+		<Button type="submit" form="night-form" disabled={busy || nCents === null || nTooBig || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
 	{/snippet}
 </SidePanel>
 
