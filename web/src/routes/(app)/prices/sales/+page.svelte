@@ -291,8 +291,8 @@
 
 	<Section title={t('sales.periodTitle')} note={t('sales.periodNote')}>
 			<div class="controls">
-				<div role="group" aria-label={t('sales.period')}><Segmented options={periods.map((p) => ({ id: p, label: t(`sources.p.${p}`) }))} value={period} onchange={(id) => (period = id as PeriodId)} /></div>
-				<div role="group" aria-label={t('sales.compare')}><Segmented options={compares.map((c) => ({ id: c, label: t(`sources.c.${c}`) }))} value={compare} onchange={(id) => (compare = id as CompareId)} /></div>
+				<div role="group" aria-label={t('sales.period')} class="control"><span class="label" aria-hidden="true">{t('sales.period')}</span><Segmented options={periods.map((p) => ({ id: p, label: t(`sources.p.${p}`) }))} value={period} onchange={(id) => (period = id as PeriodId)} /></div>
+				<div role="group" aria-label={t('sales.compare')} class="control"><span class="label" aria-hidden="true">{t('sales.compare')}</span><Segmented options={compares.map((c) => ({ id: c, label: t(`sources.c.${c}`) }))} value={compare} onchange={(id) => (compare = id as CompareId)} /></div>
 			</div>
 		</Section>
 		<Section title={t('sales.listTitle')}>
@@ -396,6 +396,8 @@
 </SidePanel>
 
 <style>
+	.control { display: flex; flex-direction: column; gap: var(--gap-tight); }
+	.label { font: var(--font-label); color: var(--color-text-subtle); }
 	#sales-form {
 		display: flex;
 		flex-direction: column;

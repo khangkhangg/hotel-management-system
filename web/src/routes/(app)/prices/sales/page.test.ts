@@ -19,3 +19,10 @@ test('empty cells say why instead of a dash, and one period shows no trend', asy
 	expect(screen.getByText('No limit set')).toBeInTheDocument();
 	expect(screen.getByText('No dates set')).toBeInTheDocument();
 });
+
+test('the period and compare controls carry visible labels', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/sources') ? report : path.startsWith('/api/sales-channels') ? [channel] : path.startsWith('/api/channels/status') ? { state: 'ok', message: '', fix: '' } : []));
+	render(Page);
+	expect(await screen.findByText('Compare with')).toBeVisible();
+	expect(screen.getByText('Period')).toBeVisible();
+});

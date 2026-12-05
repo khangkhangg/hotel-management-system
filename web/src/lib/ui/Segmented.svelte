@@ -44,6 +44,10 @@
 		transform: translateX(calc(max(var(--index), 0) * 100%));
 		transition: transform var(--duration-screen) var(--ease-standard);
 	}
+	/* Right to left: the segments run from the right, so the thumb moves left. */
+	:global([dir='rtl']) .thumb {
+		transform: translateX(calc(max(var(--index), 0) * -100%));
+	}
 	button {
 		position: relative;
 		min-block-size: var(--control-height-compact);
