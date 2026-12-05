@@ -4590,6 +4590,7 @@
   "signIn.demoNote": "选择一个角色，浏览示例酒店。您在此做的任何操作都不会保留。",
   "signIn.demoTry": "以{role}身份体验",
   "signIn.demoFailed": "演示未能启动。请重试。",
+  "signIn.demoSlowed": "此地址进入演示的次数过多。请等待 {minutes} 分钟后重试。",
   "selfcheckin.on": "开启：客人可以入住",
   "selfcheckin.off": "关闭：客人需到前台",
   "admin.title": "平台管理",

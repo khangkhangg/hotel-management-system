@@ -70,8 +70,8 @@
 		demoError = '';
 		try {
 			await goto(await startDemo(role));
-		} catch {
-			demoError = t('signIn.demoFailed');
+		} catch (e) {
+			demoError = e instanceof ApiError && e.status === 429 && e.retryAfter ? t('signIn.demoSlowed', { minutes: Math.ceil(e.retryAfter / 60) }) : t('signIn.demoFailed');
 		} finally {
 			starting = false;
 		}
