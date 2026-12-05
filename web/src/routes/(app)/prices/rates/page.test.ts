@@ -183,6 +183,8 @@ test('on a phone the 30 nights fold into weeks and the review action stays in re
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [{ ...capped, ceiling: null, days }] : path.startsWith('/api/price-suggestions') ? [sug] : []));
 	render(Page);
 	await waitFor(() => expect(document.querySelectorAll('details.week').length).toBe(2));
+	// the two paging arrows share one row on a phone, so they are icons with a hidden name
+	expect(screen.getByRole('button', { name: 'Previous 30 nights' }).querySelector('.visually-hidden')).not.toBeNull();
 	expect(screen.getAllByRole('link', { name: /Check 1 suggested price/ }).length).toBe(1);
 	expect(document.querySelector('.stickybar a')).not.toBeNull();
 	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));

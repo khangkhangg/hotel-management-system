@@ -44,7 +44,13 @@
 		margin: var(--space-1) 0 0;
 		color: var(--color-text-muted);
 	}
+	/* the title takes what the actions leave, so short actions such as paging arrows sit on the title's row, at its end */
+	header > div:not(.actions) {
+		flex: 1 1 12rem;
+		min-inline-size: 0;
+	}
 	.actions {
+		margin-inline-start: auto;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);

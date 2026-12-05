@@ -367,8 +367,8 @@
 		{#if listMode}
 			<Section title={t('ratesScr.listTitle', { type: listType, n: nights.length })}>
 				{#snippet actions()}
-					<Button variant="quiet" icon="left" onclick={() => move(-step)}>{t('ratesScr.earlier')}</Button>
-					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
+					<Button variant="quiet" icon="left" iconOnly={phone} onclick={() => move(-step)}>{t('ratesScr.earlier')}</Button>
+					<Button variant="quiet" icon="right" iconOnly={phone} onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
 				{/snippet}
 				{#if phone}
 					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t(wk.nights.length === 1 ? 'ratesScr.weekOne' : 'ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
@@ -402,8 +402,8 @@
 		{:else}
 			<Section title={t('ratesScr.gridTitle', { from: dayLabel(days[0]), to: dayLabel(days[days.length - 1]), n: days.length })}>
 				{#snippet actions()}
-					<Button variant="quiet" icon="left" onclick={() => move(-step)}>{t('ratesScr.earlierDays', { n: step })}</Button>
-					<Button variant="quiet" icon="right" onclick={() => move(step)}>{t('ratesScr.laterDays', { n: step })}</Button>
+					<Button variant="quiet" icon="left" iconOnly={phone} onclick={() => move(-step)}>{t('ratesScr.earlierDays', { n: step })}</Button>
+					<Button variant="quiet" icon="right" iconOnly={phone} onclick={() => move(step)}>{t('ratesScr.laterDays', { n: step })}</Button>
 				{/snippet}
 				{#if selected.size}
 					<div class="bar">
