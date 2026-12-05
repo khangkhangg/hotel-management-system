@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
-	import { clockTime, earlyMinutes, hoursText, isVietnamese, textFor, type Leave, type Me, type Staff } from '#lib/duty/duty.ts';
+	import { t as tt } from '#lib/i18n.ts';
+	import { clockTime, earlyMinutes, hoursText, type Leave, type Me, type Staff } from '#lib/duty/duty.ts';
 	import { pending } from '#lib/duty/pending.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -42,7 +43,6 @@
 	let leaveError = $state('');
 	let unsaved = $state(false);
 
-	const tt = $derived(textFor(isVietnamese(staff.languages) ? 'vi' : 'en'));
 	const tz = $derived(me?.timeZone ?? 'Asia/Ho_Chi_Minh');
 	const today = $derived(me?.today ?? session.today);
 	const shift = $derived(me?.shift ?? null);
