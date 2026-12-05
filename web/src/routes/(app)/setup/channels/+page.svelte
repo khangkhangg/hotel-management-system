@@ -6,6 +6,7 @@
 	import ChannelRow from '#lib/prices/ChannelRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import IcalImport from './IcalImport.svelte';
@@ -46,6 +47,14 @@
 	let loaded = $state(false);
 	let ok = $state('');
 	let busy = $state(false);
+	// A new link stops the old one, so replacing a working link asks first.
+	let replacing = $state<{ body: { roomTypeId: string } | { roomId: string }; name: string } | null>(null);
+	let replaceOpen = $state(false);
+	function askLink(body: { roomTypeId: string } | { roomId: string }, name: string, has: string) {
+		if (!has) return makeLink(body);
+		replacing = { body, name };
+		replaceOpen = true;
+	}
 
 	const profile = $derived(profiles.find((p) => p.id === provider));
 	let picked = $state<string | null>(null);
@@ -208,6 +217,14 @@
 <PageHeader title={t('channels.title')} note={t('channels.note')} />
 <LoadState {loaded} message={anyOpen ? '' : message} what={t('channels.title')} onretry={load} />
 {#if ok && !anyOpen}<p class="notice success" role="status">{ok}</p>{/if}
+<Dialog title={t('channels.replace.title', { name: replacing?.name ?? '' })} bind:open={replaceOpen}>
+	<p class="muted">{t('channels.replace.help')}</p>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (replaceOpen = false)}>{t('common.cancel')}</Button>
+		<Button onclick={() => { replaceOpen = false; if (replacing) makeLink(replacing.body); }}>{t('channels.replace.confirm')}</Button>
+	{/snippet}
+</Dialog>
+
 {#if loaded}<p class="muted">{t('channels.stepsDone', { n: stepsDone })}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 
@@ -253,7 +270,7 @@
 				<strong>{l.name}</strong>
 				{#if l.token}<code class="link" id="ical-{l.roomTypeId}">{`${location.origin}/api/ical/${l.token}.ics`}</code>{/if}
 				{#if l.token}<div><Button variant="secondary" onclick={() => copyLink(l)}>{t('channels.copy')}<span class="visually-hidden"> {t('channels.copyFor', { name: l.name })}</span></Button></div>{/if}
-				<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomTypeId: l.roomTypeId })}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
+				<div><Button variant="secondary" disabled={busy} onclick={() => askLink({ roomTypeId: l.roomTypeId }, l.name, l.token)}>{l.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
 			</div>
 			{#if l.rooms.length > 1}
 				<details>
@@ -263,7 +280,7 @@
 						<div class="feed">
 							<strong>{t('channels.roomNumber', { number: room.number })}</strong>
 							{#if room.token}<code class="link">{`${location.origin}/api/ical/${room.token}.ics`}</code>{/if}
-							<div><Button variant="secondary" disabled={busy} onclick={() => makeLink({ roomId: room.roomId })}>{room.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
+							<div><Button variant="secondary" disabled={busy} onclick={() => askLink({ roomId: room.roomId }, t('channels.roomNumber', { number: room.number }), room.token)}>{room.token ? t('channels.newLink') : t('channels.makeLink')}</Button></div>
 						</div>
 					{/each}
 				</details>

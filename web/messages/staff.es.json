@@ -1,4 +1,7 @@
 {
+  "channels.replace.title": "¿Sustituir el enlace de {name}?",
+  "channels.replace.help": "El enlace anterior deja de funcionar. Pega el nuevo en cada sitio de reservas que lo lea.",
+  "channels.replace.confirm": "Sustituir enlace",
   "channels.roomLinksOpen": "Enlaces de habitaciones ({n})",
   "cashFloat.section": "Efectivo inicial",
   "checkoutRules.section": "Hora y tarifa",

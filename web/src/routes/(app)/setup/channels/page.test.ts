@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get, put: vi.fn(), post: vi.fn() }, errorText: (e: unknown) => String(e) }));
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get, put: vi.fn(), post }, errorText: (e: unknown) => String(e) }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 const rooms = [{ roomId: 'a', number: '101', token: '' }, { roomId: 'b', number: '102', token: '' }];
@@ -17,4 +18,22 @@ test('the per-room calendar links sit in a folded list, so many rooms do not pus
 	render(Page);
 	const summary = await screen.findByText('Room links (2)');
 	expect(summary.closest('details')).not.toHaveAttribute('open');
+});
+
+test('a new link replaces one that works, so it asks first, and a first link does not', async () => {
+	get.mockImplementation(async (p: string) => {
+		if (p === '/api/channel/ical') return [{ roomTypeId: 't', name: 'Deluxe', token: 'abc', rooms: [] }, { roomTypeId: 'u', name: 'Suite', token: '', rooms: [] }];
+		if (p === '/api/channel') return { connection: null, maps: [] };
+		return [];
+	});
+	post.mockResolvedValue(undefined);
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Make link' }));
+	expect(post).toHaveBeenCalledWith('/api/channel/ical', { roomTypeId: 'u' });
+	post.mockClear();
+	await fireEvent.click(screen.getByRole('button', { name: 'Make a new link' }));
+	expect(post).not.toHaveBeenCalled();
+	const dialog = await screen.findByRole('dialog', { name: 'Replace the link for Deluxe?' });
+	await fireEvent.click(within(dialog).getByRole('button', { name: 'Replace link' }));
+	expect(post).toHaveBeenCalledWith('/api/channel/ical', { roomTypeId: 't' });
 });
