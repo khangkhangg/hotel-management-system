@@ -74,14 +74,16 @@
 		</Section>
 		<Section title={t('arrival.rooms')} note={t('arrival.roomsNote')}>
 			{#each rooms as r (r.id)}
+				<details class="fold">
+					<summary><span>{t('arrival.room', { number: r.number })}</span>{#if r.pin || r.wifiName || r.wifiPassword || r.note}<span class="muted">{t('setup.set.yes')}</span>{/if}</summary>
 				<form class="room" onsubmit={(e) => { e.preventDefault(); saveRoom(r); }}>
-					<h3>{t('arrival.room', { number: r.number })}</h3>
 					<Field label={t('arrival.pin')} bind:value={r.pin} autocomplete="off" reveal />
 					<Field label={t('arrival.roomWifiName')} bind:value={r.wifiName} />
 					<Field label={t('arrival.roomWifiPassword')} bind:value={r.wifiPassword} autocomplete="off" reveal />
 					<Field label={t('arrival.note')} bind:value={r.note} />
 					<div class="row"><Button type="submit" variant="secondary" disabled={busy === r.id}>{t('arrival.save')}</Button></div>
 				</form>
+				</details>
 			{/each}
 		</Section>
 		{#if note}<p class="muted" role="status">{note}</p>{/if}
@@ -95,6 +97,8 @@
 	.area { display: flex; flex-direction: column; gap: var(--gap-tight); font: var(--font-label); }
 	.area textarea { font: var(--font-body); padding: var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); max-inline-size: var(--form-width); }
 	.room { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--form-width) / 2), 1fr)); gap: var(--space-4); align-items: end; padding-block: var(--space-4); border-block-end: var(--border-width) solid var(--color-border); }
-	.room h3 { grid-column: 1 / -1; margin: 0; font: var(--font-heading); }
+	.fold { border-block-end: var(--border-width) solid var(--color-border); }
+	.fold summary { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); min-block-size: var(--control-height); font: var(--font-heading); cursor: pointer; }
+	.fold .room { border-block-end: 0; padding-block-start: 0; }
 	.room .row { align-self: end; }
 </style>
