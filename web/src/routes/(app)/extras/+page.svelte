@@ -20,7 +20,6 @@
 	import Section from '#lib/ui/Section.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
-	import StatTile from '#lib/ui/StatTile.svelte';
 
 	type Price = { channelId: string; channelName: string; price: number | null; sold: boolean };
 	type Extra = { id: string; name: string; kind: string; unit: string; price: number; active: boolean; cost?: number; marginPct?: number; prices: Price[] };
@@ -338,16 +337,9 @@
 		{/snippet}
 	</Section>
 
-	{#if ov}
-		<div class="tiles">
-			<StatTile label={t('extras.col.revenue')} value={short(ov.revenue)} note={ov.lastYearRevenue ? t(ov.revenue >= ov.lastYearRevenue ? 'extras.up' : 'extras.down', { amount: short(Math.abs(ov.revenue - ov.lastYearRevenue)), pct: Math.round((Math.abs(ov.revenue - ov.lastYearRevenue) * 100) / ov.lastYearRevenue) }) : ''} />
-			<StatTile label={t('extras.col.keep')} value={ov.kept === null ? t('extras.unknown') : short(ov.kept)} note={ov.kept === null ? t('extras.unknownWhy') : `${ov.keptPct}%`} />
-		</div>
-	{/if}
 	{#if focus}
 		<div class="focus" role="status">
 			<p>{t('extras.focus', { low: sourceName(focus.source), lowPct: focus.ratePct, best: sourceName(focus.bestSource), bestPct: focus.bestRatePct })}</p>
-			<Button variant="quiet" href="/money/reports">{t('extras.focusAction', { extra: focus.extraName, low: sourceName(focus.source) })}</Button>
 		</div>
 	{/if}
 
@@ -485,11 +477,6 @@
 	}
 	.error {
 		color: var(--color-status-danger-fg);
-	}
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
-		gap: var(--gap-related);
 	}
 	.focus {
 		display: flex;

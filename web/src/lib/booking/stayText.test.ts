@@ -18,6 +18,7 @@ describe('stay summary in English', () => {
 	test('a source reads as a name, an unknown one stays as typed', () => {
 		expect(sourceName('direct')).toBe('Direct');
 		expect(sourceName('walk_in')).toBe('Walk-in');
+		expect(sourceName('acme_travel')).toBe('Acme travel');
 		expect(sourceName('Texas Comptroller')).toBe('Texas Comptroller');
 	});
 });

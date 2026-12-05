@@ -53,7 +53,9 @@ test('the nudge names the sources and keeps the extra as it is written', async (
 	});
 	render(Page);
 	expect(await screen.findByText('Direct guests buy extras on 5% of stays, Booking page guests on 11%.')).toBeInTheDocument();
-	expect(screen.getByRole('link', { name: 'Offer Hoi An old town tour to Direct guests' })).toBeInTheDocument();
+	// the button was cut: it led to the reports page, where no offer can be made
+	expect(screen.queryByRole('link', { name: /Offer Hoi An/ })).toBeNull();
+	expect(screen.queryByText('Revenue')).toBeNull();
 });
 
 test('an extra with no cost says so and shows no margin', async () => {
@@ -77,7 +79,6 @@ test('a sale of unknown cost shows what was kept as unknown, not as a number', a
 	});
 	render(Page);
 	expect(await screen.findByText(/What you kept is unknown, because an ingredient had no price\./)).toBeInTheDocument();
-	expect(screen.getByText('Unknown')).toBeInTheDocument();
 });
 
 test('the extra name field stops at 100 characters', async () => {
@@ -85,4 +86,13 @@ test('the extra name field stops at 100 characters', async () => {
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Add extra' }));
 	expect(await screen.findByLabelText('Name')).toHaveAttribute('maxlength', '100');
+});
+
+test('a blank cost shows no margin in the panel, because 100% would be a false claim', async () => {
+	get.mockImplementation(async (url: string) => (url === '/api/extras/overview' ? { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] } : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Add extra' }));
+	await fireEvent.input(await screen.findByLabelText('Price'), { target: { value: '100' } });
+	expect(screen.getByText('Cost not set, so no margin.')).toBeInTheDocument();
+	expect(screen.queryByText('Margin 100%')).toBeNull();
 });
