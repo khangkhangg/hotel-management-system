@@ -425,6 +425,27 @@ describe('DataTable', () => {
 		expect(onopen).toHaveBeenCalledWith(rows[0]);
 	});
 
+	test('a click anywhere on a row opens it, once, and a button inside the row keeps its own job', async () => {
+		const onopen = vi.fn();
+		const cell = createRawSnippet<[Row, { id: string }]>((row, column) => ({
+			render: () => `<span>${column().id === 'status' ? `<button type="button">Act on ${row().name}</button>` : column().id === 'name' ? row().name : row().total}</span>`
+		}));
+		render(Table, { ...base, onopen, cell });
+		await userEvent.click(screen.getByText('80.00'));
+		expect(onopen).toHaveBeenCalledTimes(1);
+		expect(onopen).toHaveBeenCalledWith(rows[1]);
+		onopen.mockClear();
+		await userEvent.click(screen.getByRole('button', { name: 'Act on Anna Lee' }));
+		expect(onopen).not.toHaveBeenCalled();
+	});
+
+	test('a labelled table puts the column name on each value, for the phone layout that drops the header', () => {
+		render(Table, { ...base, labelled: true });
+		expect(screen.getByText('120.00').closest('td')).toHaveAttribute('data-label', 'Total');
+		render(Table, base);
+		expect(screen.getAllByText('80.00').pop()!.closest('td')).not.toHaveAttribute('data-label');
+	});
+
 	test('a sortable column is a button that says which way it sorts', async () => {
 		const onsort = vi.fn();
 		render(Table, { ...base, sortBy: 'name', sortDir: 'asc', onsort });

@@ -218,3 +218,25 @@ func TestCashCountDifferenceNeedsReason(t *testing.T) {
 		t.Fatalf("audit entries for close and reopen: %d, want 2", n)
 	}
 }
+
+func TestPaymentListSaysHowMuchWasRefunded(t *testing.T) {
+	h := newHotel(t)
+	f := h.folio(h.desk, h.reservation())
+	h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":5000}`).Want(t, 201)
+	p := idOf(t, h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":3000}`).Want(t, 201))
+	h.desk.Do("POST", "/api/payments/"+p+"/refunds", &h.prop, `{"amount":400,"reason":"unhappy"}`).Want(t, 201)
+	day := today(h)
+	var list struct {
+		Payments []struct {
+			Amount, Refunded int64
+		}
+	}
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/payments?from="+day+"&to="+h.w.Now.Add(24*time.Hour).Format("2006-01-02"), &h.prop, "").Want(t, 200).Body), &list))
+	var got []int64
+	for _, x := range list.Payments {
+		got = append(got, x.Refunded)
+	}
+	if len(got) != 2 || got[0]+got[1] != 400 {
+		t.Fatalf("refunded per payment = %v, want 400 on one of two payments", got)
+	}
+}

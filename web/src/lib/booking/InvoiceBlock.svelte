@@ -50,7 +50,12 @@
 		buyerName = guestName;
 		buyerTaxCode = buyerAddress = externalNumber = externalSeries = '';
 		try {
-			const s = await api.get<{ vatPercent: number; provider: string }>('/api/invoice-settings');
+			const s = await api.get<{ vatPercent: number; provider: string; legalName?: string; taxCode?: string; address?: string }>('/api/invoice-settings');
+			// The invoice cannot be made without these, so say so before the form opens, and who can set them.
+			if (!s.legalName?.trim() || !s.taxCode?.trim() || !s.address?.trim()) {
+				message = t(session.effectiveRole === 'owner' ? 'invoice.sellerMissingOwner' : 'invoice.sellerMissing');
+				return;
+			}
 			vatPercent = s.vatPercent;
 			manual = s.provider === 'manual';
 			issuing = true;

@@ -118,7 +118,7 @@
 	const forecastColumns = [
 		{ id: 'month', label: t('profit.col.month'), value: (m: Month) => m.month, priority: 'main' as const },
 		{ id: 'revenue', label: t('profit.row.revenue'), value: (m: Month) => money(m.revenue), priority: 'status' as const, align: 'end' as const },
-		{ id: 'profit', label: t('profit.row.profit'), value: (m: Month) => (m.hasStaff ? money(m.profit) : t('profit.noData')), priority: 'detail' as const, align: 'end' as const }
+		{ id: 'profit', label: t('profit.row.profit'), value: (m: Month) => (m.hasStaff ? money(m.profit) : t('profit.needsStaff')), priority: 'detail' as const, align: 'end' as const }
 	];
 
 	// the setup form: text as people type it
@@ -337,7 +337,7 @@
 					<Field label={t('profit.fixedName')} bind:value={f.name} error={errors[`fname${i}`]} />
 					<Field label={t('profit.fixedMonthly')} inputmode="decimal" bind:value={f.monthly} error={errors[`fmonthly${i}`]} />
 				</FormGrid>
-				<div><Button variant="quiet" onclick={() => fixedRows.splice(i, 1)}>{t('profit.fixedRemove', { name: f.name || String(i + 1) })}</Button></div>
+				<div><Button variant="quiet" onclick={() => fixedRows.splice(i, 1)}>{t('profit.fixedRemoveShort')}<span class="visually-hidden"> {f.name || String(i + 1)}</span></Button></div>
 			{/each}
 			<div><Button variant="secondary" onclick={() => fixedRows.push({ name: '', monthly: '' })}>{t('profit.fixedAdd')}</Button></div>
 		</PanelSection>
@@ -373,7 +373,7 @@
 	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: var(--gap-group);
 	}
 	.bar {

@@ -47,6 +47,7 @@
 
 	const money = (n: number) => formatMoney(n, data.currency);
 	const month = (day: string) => dateFormat({ month: 'long', timeZone: 'UTC' }).format(new Date(day));
+	const lateCount = $derived(data.rows.filter((b) => b.status === 'late').length);
 	const rows = $derived(data.rows.filter((b) => (filter === 'all' || b.status === filter) && `${b.guest} ${b.room} ${b.reference}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
 	const status = (b: Bill) => (b.status === 'late' ? t(b.daysLate === 1 ? 'statements.lateOne' : 'statements.lateDays', { n: b.daysLate }) : t(`statements.${b.status}`));
 	const billName = (b: Bill) => (b.cancelled ? t('statements.cancelledOf', { guest: b.guest }) : t('statements.billOf', { guest: b.guest, month: month(b.from) }));
@@ -57,7 +58,7 @@
 		{ id: 'room', label: t('statements.room'), value: (b: Bill) => b.room || t('statements.noRoom'), priority: 'detail' as const },
 		{ id: 'bill', label: t('statements.bill'), value: (b: Bill) => (b.cancelled ? t('statements.cancelFee') : month(b.from)), priority: 'extra' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (b: Bill) => money(b.status === 'paid' ? b.total : b.owed), priority: 'detail' as const, align: 'end' as const },
-		{ id: 'due', label: t('statements.due'), value: (b: Bill) => (b.dueOn ? formatDay(b.dueOn) : ''), priority: 'detail' as const },
+		{ id: 'due', label: t('statements.due'), value: (b: Bill) => (b.dueOn ? formatDay(b.dueOn).replace(' ', ' ') : ''), priority: 'extra' as const },
 		{ id: 'status', label: t('arrivals.status'), value: status, priority: 'status' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
@@ -126,7 +127,7 @@
 {#if loaded}
 	<div class="tiles">
 		<StatTile label={t('statements.billed', { month: month(session.today) })} value={money(data.billed.amount)} note={t(data.billed.count === 1 ? 'statements.billOne' : 'statements.bills', { n: data.billed.count })} />
-		<StatTile label={t('statements.late')} value={money(data.late)} note={data.billed.amount ? t('statements.ofBilled', { n: Math.round((data.late / data.billed.amount) * 100) }) : ''} />
+		<StatTile label={t('statements.late')} value={money(data.late)} note={lateCount === 1 ? t('statements.lateBillOne') : t('statements.lateBills', { n: lateCount })} />
 		{#if data.deposits != null}<StatTile label={t('statements.deposits')} value={money(data.deposits)} note={t('statements.depositsNote')} />{/if}
 	</div>
 	<div class="filters">
@@ -216,7 +217,7 @@
 <style>
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); /* one column on a phone: a figure such as 11,000,000 does not fit half a screen */
 		gap: var(--gap-group);
 	}
 	.filters {

@@ -129,6 +129,7 @@
 					{#if inv.buyerAddress}<p>{inv.buyerAddress}</p>{/if}
 				</section>
 			</div>
+			<div class="scroll">
 			<table>
 				<thead>
 					<tr>
@@ -158,6 +159,7 @@
 					<tr class="grand"><th scope="row" colspan="4">{t('invoices.col.total')}</th><td class="num">{money(inv.total)}</td></tr>
 				</tfoot>
 			</table>
+			</div>
 		</article>
 
 	<SidePanel title={t('invoices.fix')} bind:open={fixing}>
@@ -245,6 +247,11 @@
 		grid-template-columns: 1fr 1fr;
 		gap: var(--gap-section);
 	}
+	/* A wide table scrolls in its own box on a phone; the page does not. */
+	.scroll {
+		overflow-x: auto;
+	}
+
 	table {
 		inline-size: 100%;
 		border-collapse: collapse;
@@ -264,6 +271,10 @@
 		font-weight: var(--font-weight-semibold);
 	}
 	@media print {
+		.scroll {
+			overflow: visible;
+		}
+
 		/* The shell's own rules are more specific than these, so only !important wins on paper. */
 		:global(.sidebar, .topbar, .bottom, .tabbar, .toaster, .banner) {
 			display: none !important;

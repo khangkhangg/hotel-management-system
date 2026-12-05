@@ -69,3 +69,15 @@ test('with no payments yet, the totals use the property currency, not dollars', 
 	await screen.findAllByText('₫0');
 	expect(screen.queryByText('$0.00')).toBeNull();
 });
+
+test('a partly refunded payment says how much was given back, and a stay is picked from a list', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'front_desk' }], viewAs: '' };
+	session.activeProperty = 'p';
+	const paid = { id: 'p1', reservationId: 's1', code: 'AB12', guestName: 'Ines', method: 'cash', amount: 24000, refunded: 3000, status: 'partly_refunded', currency: 'USD', createdAt: '2026-12-05T10:00:00Z', takenBy: 'Lan' };
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/calendar') ? { stays: [{ id: 's1', reservationId: 's1', code: 'AB12', guestName: 'Ines', balance: 500, currency: 'USD' }] } : path.startsWith('/api/payments') ? { payments: [paid], pendingRefunds: [], totals: { cash: 24000 } } : path === '/api/expected-transfers' ? [] : { stays: [] });
+	render(Page);
+	expect(await screen.findByText(/Cash · AB12 · refunded/)).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Take payment' }));
+	expect(await screen.findByRole('combobox', { name: 'Stay' })).toBeInTheDocument();
+});

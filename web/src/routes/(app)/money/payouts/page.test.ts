@@ -73,3 +73,14 @@ test('a manager imports a settlement report from a file', async () => {
 	await fireEvent.submit(document.getElementById('import-form')!);
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payouts/import', { provider: 'stripe', currency: 'USD', lines: [{ reference: 'po_1', kind: '', forDate: '2026-11-23', expectedOn: '2026-11-25', paidOn: null, amount: 17000, fee: 1000 }] }));
 });
+
+test('days are written as dates the person reads, and the import button says what it waits for', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'manager' }], viewAs: '' };
+	session.activeProperty = 'p';
+	feed([settled]);
+	render(Page);
+	expect(await screen.findByText('Nov 23')).toBeInTheDocument();
+	expect(screen.queryByText('2026-11-23')).toBeNull();
+	await fireEvent.click(screen.getByRole('button', { name: 'Import report' }));
+	expect(await screen.findByText('Type the provider and choose a file to import.')).toBeInTheDocument();
+});

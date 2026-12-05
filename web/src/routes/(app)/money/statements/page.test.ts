@@ -25,7 +25,7 @@ test('the desk takes what a late bill still owes, with its reference', async () 
 	show('front_desk', null);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Take payment from Hugo Tran' }));
 	expect(screen.getByText('Late, 24 days')).toBeInTheDocument();
-	expect(screen.getByText('22% of billed')).toBeInTheDocument();
+	expect(screen.getByText('1 late bill')).toBeInTheDocument();
 	expect(screen.queryByText('Deposits held')).not.toBeInTheDocument();
 	const dialog = within(screen.getByRole('dialog', { name: 'Take payment' }));
 	await fireEvent.click(dialog.getByRole('button', { name: 'Take payment' }));
