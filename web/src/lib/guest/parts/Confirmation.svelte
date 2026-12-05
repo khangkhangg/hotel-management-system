@@ -5,7 +5,7 @@
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { bankFields } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
-	import { guestDay, guestTime, hoursLeft } from '../monthly.ts';
+	import { guestDay, guestTime, hoursLeft, plainDates } from '../monthly.ts';
 
 	let { b }: { b: Booking } = $props();
 	const made = $derived(b.made!);
@@ -16,7 +16,7 @@
 	<section class="card" data-part="confirmation">
 		<h2>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</h2>
 		<div class="row">
-		<p>{b.t('guest.done.code')}: <strong><bdi>{made.code}</bdi></strong></p>
+		<p>{b.t('guest.done.code')}: <strong data-part="code"><bdi>{made.code}</bdi></strong></p>
 			<Button variant="secondary" onclick={() => b.copy()}>{b.t('guest.copy')}</Button>
 			<span role="status">{#if b.copied}{b.t('guest.copied')}{/if}</span>
 		</div>
@@ -60,8 +60,9 @@
 		{#if !cancelled}
 			<div class="stack" role="group" aria-label={b.t('guest.stay.title')}>
 				<h3>{b.t('guest.stay.title')}</h3>
-				<p><strong>{made.room || b.typeName}</strong></p>
+				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
+				{#if made.lines && made.lines.length > 1}<ul class="plain">{#each made.lines as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
 				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}
@@ -90,12 +91,16 @@
 			{/if}
 		{/if}
 		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
-		<div class="row"><Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button>
-		<Button variant="secondary" href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button></div>
+		{#if !cancelled}<p>{b.t('guest.done.next')}</p>{/if}
+		<div class="row"><Button href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
+		<Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></div>
 	</section>
 {/if}
 
 <style>
+	[data-part='code'] {
+		font-size: var(--font-size-xl);
+	}
 	.visually-hidden {
 		position: absolute;
 		inline-size: var(--size-hidden);

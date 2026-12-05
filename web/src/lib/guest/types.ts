@@ -61,4 +61,4 @@ export type Info = {
 
 export type Quote = { total: number; currency: string; soldOut: boolean; free: number; rooms: number; lines: { description: string; amount: number }[]; monthly?: Monthly; offers?: Offer[] };
 
-export type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string; monthly?: Monthly; room?: string; from?: string; to?: string; requests?: string; arrivalTime?: string; paymentKind?: string };
+export type Made = { code: string; total?: number; currency: string; status: string; checkoutUrl?: string; bankDetails?: string; holdUntil?: string; card?: string; monthly?: Monthly; room?: string; from?: string; to?: string; requests?: string; arrivalTime?: string; paymentKind?: string; rooms?: number; lines?: { description: string; amount: number }[] };

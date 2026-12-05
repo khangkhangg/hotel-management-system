@@ -8,8 +8,8 @@
 	import StatusChip from '../parts/StatusChip.svelte';
 	import { askTotal, slotTimes, type Service } from './mystay.ts';
 
-	type Props = { token: string; slug: string; services: Service[]; currency: string; t: (key: string, params?: Record<string, string | number>) => string; onsent: () => void };
-	let { token, slug, services, currency, t, onsent }: Props = $props();
+	type Props = { token: string; slug: string; services: Service[]; currency: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string; onsent: () => void };
+	let { token, slug, services, currency, locale, t, onsent }: Props = $props();
 
 	let picked = $state<Service | null>(null);
 	let date = $state('');
@@ -19,7 +19,7 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	const money = (n: number) => formatMoney(n, currency);
+	const money = (n: number) => formatMoney(n, currency, locale);
 	const price = (s: Service) => (s.price === 0 ? t('guest.service.free') : s.unit === 'per_person' ? t('guest.service.price.person', { price: money(s.price) }) : money(s.price));
 	const times = $derived(picked ? slotTimes(picked.openFrom, picked.openTo) : []);
 	const count = $derived(Math.max(1, Math.floor(Number(people)) || 1));

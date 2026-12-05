@@ -51,3 +51,8 @@ test('groupedAmount shows an amount with thousands separators and no symbol, and
 	expect(parseMoney(groupedAmount(1500000, 'USD'), 'USD')).toBe(1500000);
 	expect(parseMoney(groupedAmount(2500000, 'VND'), 'VND')).toBe(2500000);
 });
+
+test('the page language, not the staff language, sets the number format', () => {
+	expect(formatMoney(150000, 'VND', 'vi')).toContain('150.000');
+	expect(formatMoney(150000, 'VND', 'en')).toContain('150,000');
+});

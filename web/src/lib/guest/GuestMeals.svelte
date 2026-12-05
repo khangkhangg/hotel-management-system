@@ -19,7 +19,7 @@
 	type Props = { token: string; data: Meals; locale: string; t: (key: string, params?: Record<string, string | number>) => string; onchange: () => void };
 	let { token, data, locale, t, onchange }: Props = $props();
 
-	const money = (n: number) => formatMoney(n, data.currency);
+	const money = (n: number) => formatMoney(n, data.currency, locale);
 	const list = (lines: Lines) => lines.map((d) => `${d.name} ${d.portions}`).join(', ');
 	const meal = (slot: string) => t(`manage.meals.slot.${slot}`);
 

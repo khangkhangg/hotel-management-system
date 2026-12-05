@@ -11,6 +11,7 @@ const params = vi.hoisted(() => ({ slug: 'a1' }) as { slug: string; code?: strin
 const capture = vi.hoisted(() => vi.fn(() => ({})));
 vi.mock('$app/state', () => ({ page: { params, url: new URL('http://x/book/a1') } }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() })); // book() moves to the booking's own address
 vi.mock('#lib/booking/attribution.ts', () => ({ captureAttribution: capture }));
 
 const plan = { roomTypeId: 't', freeCancelUntilDays: 2, lateCancelPenalty: 'first_night', lateCancelPercent: 0 };
@@ -161,7 +162,7 @@ test('a hotel text in another language than the guest chose gets a note', () => 
 test('a party above every room type shows how to book more rooms and asks nothing', async () => {
 	const big = { ...info, roomTypes: [{ id: 't', name: 'Deluxe', maxGuests: 3 }] } as unknown as Info;
 	const b = createBooking(() => big, 'a1', { preview: false });
-	[b.from, b.to, b.adults, b.rooms] = ['2026-12-02', '2026-12-03', '7', '1'];
+	[b.from, b.to, b.adults, b.children, b.rooms] = ['2026-12-02', '2026-12-03', '3', '4', '1'];
 	await b.search();
 	expect(b.error).toBe('No single room sleeps 7 guests. Try two or more rooms.');
 	expect(post).not.toHaveBeenCalled();
@@ -236,4 +237,32 @@ test('an error code the page has no text for shows the generic text', async () =
 	const b = ready();
 	await b.search();
 	expect(b.error).toBe('Something went wrong. Check your details and try again.');
+});
+
+test('a phone number needs 7 to 15 digits, and an empty one is allowed', () => {
+	const b = createBooking(() => info, 'a1', { preview: false });
+	expect(b.phoneBad).toBe(false);
+	b.phone = '12';
+	expect(b.phoneBad).toBe(true);
+	b.phone = '+84 912 345 678';
+	expect(b.phoneBad).toBe(false);
+	b.phone = '1'.repeat(16);
+	expect(b.phoneBad).toBe(true);
+});
+
+test('adults stop at what the largest room sleeps, with a note', () => {
+	const big = { ...info, roomTypes: [{ id: 't', name: 'Deluxe', maxGuests: 3 }] } as unknown as Info;
+	const b = createBooking(() => big, 'a1', { preview: false });
+	b.adults = '14';
+	expect(b.adults).toBe('3');
+	expect(b.adultsCapped).toBe(true);
+	b.adults = '2';
+	expect(b.adultsCapped).toBe(false);
+});
+
+test('an extra the hotel named in English reads in the guest language when we have it', () => {
+	const b = createBooking(() => info, 'a1', { preview: false });
+	b.locale = 'zh-Hans';
+	expect(b.extraName('Airport transfer')).not.toBe('Airport transfer');
+	expect(b.extraName('Own extra of the hotel')).toBe('Own extra of the hotel');
 });

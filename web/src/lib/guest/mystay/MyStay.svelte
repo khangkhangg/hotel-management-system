@@ -36,7 +36,7 @@
 		loadMeals();
 	});
 
-	const money = (n: number) => formatMoney(n, stay?.currency ?? 'USD');
+	const money = (n: number) => formatMoney(n, stay?.currency ?? 'USD', locale);
 	const when = (r: Request) => (r.date ? t('guest.service.when', { date: new Date(r.date + 'T00:00:00').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }), time: r.time }) : '');
 </script>
 
@@ -62,7 +62,7 @@
 		<section class="stack" aria-labelledby="services">
 			<h2 id="services">{t('guest.mystay.services')}</h2>
 			{#if sent}<StatusChip tone="info" text={t('guest.service.sent')} />{/if}
-			<ServiceRequest {token} {slug} services={stay.services} currency={stay.currency} {t} onsent={() => ((sent = true), load())} />
+			<ServiceRequest {token} {slug} services={stay.services} currency={stay.currency} {locale} {t} onsent={() => ((sent = true), load())} />
 		</section>
 	{/if}
 

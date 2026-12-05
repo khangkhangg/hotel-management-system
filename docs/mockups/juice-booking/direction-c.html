@@ -1,0 +1,2905 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riverside Da Nang — Direct Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Noto+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f7f9f1;
+      --surface: #ffffff;
+      --hero-fallback: #b9c1b6;
+
+      --ink: #302c25;
+      --ink-strong: #111111;
+      --ink-body: #333333;
+      --muted: #6e6a61;
+      --muted-chevron: #888888;
+      --muted-footer: #999999;
+
+      --border-checkbox: #dddddd;
+      --border-radio: #cccccc;
+      --border-row: #eeeeee;
+      --border-field: #e9ebe5;
+      --border-rule: #e5e7e0;
+      --border-manage: #e6e8e0;
+      --border-footer: #d5d1c8;
+
+      --sage-checked: #97b9a6;
+      --sage-selected: #8ba997;
+      --sage-focus: #7fa38c;
+      --sage-tint: #f2f7f4;
+
+      --footer-bg: #352e24;
+      --footer-text: #f2f2e6;
+      --footer-circle: #eeeeee;
+
+      --radius-card: 16px;
+      --radius-control: 8px;
+      --touch: 44px;
+
+      --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-ar: "Noto Sans Arabic", "DM Sans", sans-serif;
+    }
+
+    html[dir="rtl"] {
+      font-family: var(--font-ar);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      padding-bottom: 92px; /* space for mobile sticky bar */
+    }
+
+    @media (min-width: 960px) {
+      body {
+        padding-bottom: 0;
+      }
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--ink-strong);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Layout container */
+    .shell {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding-inline: 16px;
+    }
+
+    @media (min-width: 760px) {
+      .shell {
+        padding-inline: 23px;
+      }
+    }
+
+    /* Header */
+    .site-header {
+      padding: 14px 0;
+      animation: fadeIn 300ms ease-out both;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    .wordmark {
+      font-size: 20px;
+      line-height: 24px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--touch);
+    }
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px 20px;
+      flex-wrap: wrap;
+    }
+
+    .header-link {
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--ink);
+      text-decoration: none;
+      min-height: var(--touch);
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .header-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      height: 1px;
+      background-color: var(--ink);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 180ms ease;
+    }
+
+    html[dir="rtl"] .header-link::after {
+      transform-origin: right;
+    }
+
+    .header-link:hover::after,
+    .header-link:focus-visible::after {
+      transform: scaleX(1);
+    }
+
+    .header-contact-desktop {
+      display: none;
+    }
+
+    @media (min-width: 760px) {
+      .header-contact-desktop {
+        display: inline-flex;
+      }
+    }
+
+    /* Select wrapper */
+    .select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .select-wrap select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border-field);
+      border-radius: var(--radius-control);
+      min-height: var(--touch);
+      padding: 0 36px 0 14px;
+      font-size: 14px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 150ms ease;
+    }
+
+    html[dir="rtl"] .select-wrap select {
+      padding: 0 14px 0 36px;
+    }
+
+    .select-wrap select:focus {
+      outline: none;
+      border-color: var(--sage-focus);
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 12px;
+      pointer-events: none;
+      color: var(--muted-chevron);
+      width: 16px;
+      height: 16px;
+    }
+
+    html[dir="rtl"] .select-chevron {
+      right: auto;
+      left: 12px;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background-color: var(--hero-fallback);
+      height: 240px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 760px) {
+      .hero {
+        height: 300px;
+        margin-bottom: 23px;
+      }
+    }
+
+    .hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.03);
+      animation: heroSettle 1100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(48, 44, 37, 0.08) 0%, rgba(48, 44, 37, 0.56) 100%);
+    }
+
+    .hero-content {
+      position: absolute;
+      inset-inline: 20px;
+      bottom: 22px;
+      color: #ffffff;
+    }
+
+    @media (min-width: 760px) {
+      .hero-content {
+        inset-inline: 40px;
+        bottom: 36px;
+      }
+    }
+
+    .hero-kicker {
+      font-size: 13px;
+      line-height: 18px;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.9);
+      margin: 0 0 6px 0;
+    }
+
+    .hero-title {
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 500;
+      letter-spacing: -0.9px;
+      margin: 0 0 8px 0;
+      animation: riseText 700ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+    }
+
+    @media (min-width: 760px) {
+      .hero-title {
+        font-size: 44px;
+        line-height: 50px;
+        letter-spacing: -1.1px;
+      }
+    }
+
+    .hero-sub {
+      font-size: 15px;
+      line-height: 22px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.94);
+      margin: 0;
+      max-width: 540px;
+      animation: fadeIn 450ms ease 300ms both;
+    }
+
+    /* Main Grid */
+    .booking-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .booking-grid {
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: 23px;
+      }
+    }
+
+    .flow-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 760px) {
+      .flow-column {
+        gap: 23px;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background-color: var(--surface);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      border: 1px solid var(--border-field);
+    }
+
+    @media (min-width: 760px) {
+      .card {
+        padding: 32px;
+      }
+    }
+
+    .step-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .step-num {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .section-title {
+      font-size: 24px;
+      line-height: 30px;
+      font-weight: 500;
+      letter-spacing: -0.48px;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    @media (min-width: 760px) {
+      .section-title {
+        font-size: 28px;
+        line-height: 36px;
+        letter-spacing: -0.56px;
+      }
+    }
+
+    /* Form Controls */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 20px;
+      }
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .form-grid-3 {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 16px;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .field-optional {
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .input,
+    .select-full,
+    .textarea {
+      width: 100%;
+      min-height: var(--touch);
+      background-color: var(--surface);
+      border: 1px solid var(--border-field);
+      border-radius: var(--radius-control);
+      padding: 10px 14px;
+      font-size: 16px;
+      line-height: 22px;
+      color: var(--ink-strong);
+      transition: border-color 150ms ease;
+    }
+
+    .textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .input::placeholder,
+    .textarea::placeholder {
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    .input:focus,
+    .select-full:focus,
+    .textarea:focus {
+      outline: none;
+      border-color: var(--sage-focus);
+    }
+
+    .input.is-invalid {
+      border-color: #b54d42;
+    }
+
+    .field-error {
+      font-size: 13px;
+      color: #9e3d33;
+      margin-top: -2px;
+      display: none;
+    }
+
+    .field-error.visible {
+      display: block;
+    }
+
+    .select-wrap.full {
+      width: 100%;
+    }
+
+    .select-wrap.full select {
+      width: 100%;
+      font-size: 16px;
+    }
+
+    .stay-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-rule);
+      font-size: 14px;
+      color: var(--ink-body);
+    }
+
+    .cancel-rule-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .cancel-rule-inline svg {
+      color: var(--sage-selected);
+      flex-shrink: 0;
+    }
+
+    /* Room Cards */
+    .room-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .room-option {
+      border: 1px solid var(--border-row);
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: var(--surface);
+      transition: border-color 160ms ease, background-color 160ms ease;
+      cursor: pointer;
+    }
+
+    .room-option:hover {
+      border-color: var(--sage-checked);
+    }
+
+    .room-option.is-selected {
+      border-color: var(--sage-selected);
+      background-color: var(--sage-tint);
+    }
+
+    .room-option-inner {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 640px) {
+      .room-option-inner {
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+    }
+
+    .room-photo-wrap {
+      position: relative;
+      background-color: var(--hero-fallback);
+      aspect-ratio: 16 / 10;
+    }
+
+    @media (min-width: 640px) {
+      .room-photo-wrap {
+        aspect-ratio: auto;
+        height: 100%;
+        min-height: 210px;
+      }
+    }
+
+    .room-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .room-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    @media (min-width: 760px) {
+      .room-body {
+        padding: 20px;
+      }
+    }
+
+    .room-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .room-name {
+      font-size: 18px;
+      line-height: 24px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 4px 0;
+    }
+
+    .room-specs {
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .room-radio {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-radio);
+      background-color: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: border-color 150ms ease;
+    }
+
+    .room-option.is-selected .room-radio {
+      border-color: var(--ink);
+    }
+
+    .room-radio-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--ink-strong);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+
+    .room-option.is-selected .room-radio-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .room-inclusions {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--ink-body);
+    }
+
+    .room-inclusions li::before {
+      content: "— ";
+      color: var(--muted);
+    }
+
+    .room-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .room-cancel {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink-body);
+      max-width: 280px;
+    }
+
+    .room-pricing {
+      text-align: end;
+      margin-inline-start: auto;
+    }
+
+    .room-nightly {
+      font-size: 18px;
+      line-height: 24px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .room-nightly span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .room-total-sub {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Extras (Add-ons) */
+    .addon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .addon-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      padding: 14px 18px;
+      border: 1px solid var(--border-row);
+      border-radius: var(--radius-control);
+      background-color: var(--surface);
+      cursor: pointer;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .addon-row:hover {
+      border-color: var(--sage-checked);
+    }
+
+    .addon-row.is-checked {
+      border-color: var(--sage-checked);
+      background-color: var(--sage-tint);
+    }
+
+    .addon-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .addon-title {
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .addon-desc {
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--ink-body);
+    }
+
+    .addon-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .addon-price {
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .checkbox-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border-checkbox);
+      background-color: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      transition: background-color 120ms ease, border-color 120ms ease;
+      flex-shrink: 0;
+    }
+
+    .addon-row.is-checked .checkbox-box {
+      background-color: var(--sage-checked);
+      border-color: var(--sage-checked);
+    }
+
+    .checkbox-box svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .addon-row.is-checked .checkbox-box svg {
+      opacity: 1;
+    }
+
+    /* Promo code */
+    .promo-block {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .promo-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .promo-row .input {
+      flex: 1;
+      text-transform: uppercase;
+    }
+
+    .btn-secondary {
+      min-height: var(--touch);
+      padding: 0 18px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--ink);
+      background-color: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .promo-feedback {
+      font-size: 13px;
+      line-height: 18px;
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .promo-feedback.is-success {
+      color: #2f6b4b;
+    }
+
+    .promo-feedback.is-error {
+      color: #9e3d33;
+    }
+
+    /* Payment methods */
+    .payment-methods {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 600px) {
+      .payment-methods {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .pay-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px;
+      min-height: 64px;
+      border: 1px solid var(--border-row);
+      border-radius: var(--radius-control);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .pay-option:hover {
+      border-color: var(--sage-selected);
+    }
+
+    .pay-option.is-selected {
+      border-color: var(--sage-selected);
+      background-color: var(--sage-tint);
+    }
+
+    .pay-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-radio);
+      background-color: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .pay-option.is-selected .pay-radio {
+      border-color: var(--ink);
+    }
+
+    .pay-radio-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--ink-strong);
+      opacity: 0;
+    }
+
+    .pay-option.is-selected .pay-radio-dot {
+      opacity: 1;
+    }
+
+    .pay-title {
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .pay-sub {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card-fields {
+      padding-top: 16px;
+      border-top: 1px solid var(--border-rule);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-fields.is-hidden {
+      display: none;
+    }
+
+    .hotel-pay-note {
+      padding: 14px 16px;
+      border-radius: var(--radius-control);
+      background-color: var(--paper);
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--ink-body);
+    }
+
+    .hotel-pay-note.is-hidden {
+      display: none;
+    }
+
+    .secure-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      font-size: 13px;
+      line-height: 19px;
+      color: var(--muted);
+    }
+
+    .secure-note svg {
+      flex-shrink: 0;
+      color: var(--ink);
+    }
+
+    /* Policies Card */
+    .policy-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .policy-list {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 28px;
+      }
+    }
+
+    .policy-item-title {
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 4px 0;
+    }
+
+    .policy-item-text {
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--ink-body);
+      margin: 0;
+    }
+
+    /* Desktop Sticky Summary Sidebar */
+    .summary-sidebar {
+      display: none;
+    }
+
+    @media (min-width: 960px) {
+      .summary-sidebar {
+        display: block;
+        position: sticky;
+        top: 23px;
+      }
+    }
+
+    .summary-room-thumb {
+      width: 100%;
+      height: 160px;
+      border-radius: 10px;
+      object-fit: cover;
+      background-color: var(--hero-fallback);
+      margin-bottom: 16px;
+    }
+
+    .summary-room-name {
+      font-size: 18px;
+      line-height: 24px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 4px 0;
+    }
+
+    .summary-dates {
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--muted);
+      margin: 0 0 18px 0;
+    }
+
+    .price-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border-rule);
+      border-bottom: 1px solid var(--border-rule);
+      margin-bottom: 16px;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--ink-body);
+    }
+
+    .price-row.is-discount {
+      color: #2f6b4b;
+    }
+
+    .price-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .price-total-label {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .price-total-value {
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .taxes-note {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--muted);
+      margin: 0 0 18px 0;
+    }
+
+    /* Primary Button */
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: var(--radius-control);
+      background-color: var(--ink);
+      color: #ffffff;
+      font-size: 15px;
+      line-height: 21px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 150ms ease, transform 120ms ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #443f36;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    /* Mobile Sticky Bottom Bar */
+    .mobile-sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background-color: var(--surface);
+      border-top: 1px solid var(--border-rule);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (min-width: 960px) {
+      .mobile-sticky-bar {
+        display: none;
+      }
+    }
+
+    .mobile-sticky-bar.is-hidden {
+      display: none;
+    }
+
+    .sticky-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .sticky-room {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sticky-total {
+      font-size: 18px;
+      line-height: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sticky-taxes {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--muted);
+    }
+
+    .mobile-sticky-bar .btn-primary {
+      width: auto;
+      min-width: 148px;
+      padding-inline: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Confirmation Screen */
+    .confirmation-view {
+      display: none;
+      padding: 28px 0 48px;
+    }
+
+    .confirmation-view.is-visible {
+      display: block;
+      animation: fadeIn 350ms ease both;
+    }
+
+    .booking-view.is-hidden {
+      display: none;
+    }
+
+    .confirm-hero {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 32px;
+    }
+
+    .confirm-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: var(--sage-checked);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .confirm-title {
+      font-size: 32px;
+      line-height: 40px;
+      font-weight: 500;
+      letter-spacing: -0.7px;
+      color: var(--ink);
+      margin: 0 0 14px 0;
+      animation: riseText 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (min-width: 760px) {
+      .confirm-title {
+        font-size: 44px;
+        line-height: 52px;
+        letter-spacing: -0.88px;
+      }
+    }
+
+    .confirm-code {
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0 0 12px 0;
+      animation: riseText 500ms ease 200ms both;
+    }
+
+    @media (min-width: 760px) {
+      .confirm-code {
+        font-size: 26px;
+        line-height: 32px;
+      }
+    }
+
+    .confirm-note {
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .confirm-card {
+      max-width: 720px;
+      margin: 0 auto 24px;
+    }
+
+    .confirm-details-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-rule);
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 600px) {
+      .confirm-details-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .confirm-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .confirm-val {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .confirm-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .confirm-actions .btn-primary,
+    .confirm-actions .btn-secondary {
+      flex: 1 1 200px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .checkin-drawer {
+      display: none;
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: var(--radius-control);
+      background-color: var(--sage-tint);
+      border: 1px solid var(--sage-checked);
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--ink);
+    }
+
+    .checkin-drawer.is-open {
+      display: block;
+    }
+
+    /* Footer */
+    .site-footer {
+      background-color: var(--footer-bg);
+      color: var(--footer-text);
+      margin-top: 48px;
+      padding: 48px 0 36px;
+    }
+
+    @media (min-width: 760px) {
+      .site-footer {
+        margin-top: 64px;
+        padding: 64px 0 48px;
+      }
+    }
+
+    .footer-cols {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border-footer);
+    }
+
+    @media (min-width: 760px) {
+      .footer-cols {
+        grid-template-columns: 1.4fr 1fr 1.2fr;
+        gap: 40px;
+      }
+    }
+
+    .footer-heading {
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 500;
+      margin: 0 0 14px 0;
+      color: var(--footer-text);
+    }
+
+    .footer-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 21px;
+    }
+
+    .footer-list a {
+      text-decoration: none;
+      color: var(--footer-text);
+    }
+
+    .footer-list a:hover {
+      text-decoration: underline;
+    }
+
+    .footer-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 32px;
+    }
+
+    .footer-wordmark {
+      font-size: 32px;
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -1.1px;
+      color: var(--footer-text);
+    }
+
+    @media (min-width: 760px) {
+      .footer-wordmark {
+        font-size: 56px;
+        letter-spacing: -1.7px;
+      }
+    }
+
+    .back-to-top {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--footer-circle);
+      background: transparent;
+      color: var(--footer-circle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .back-to-top:hover {
+      background-color: var(--footer-circle);
+      color: var(--footer-bg);
+    }
+
+    .footer-legal {
+      margin-top: 24px;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--muted-footer);
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes heroSettle {
+      from { transform: scale(1.04); }
+      to { transform: scale(1); }
+    }
+
+    @keyframes riseText {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 150ms !important;
+        scroll-behavior: auto !important;
+      }
+      .hero-img {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="shell header-inner">
+      <a href="#top" class="wordmark">Riverside Da Nang</a>
+      <div class="header-tools">
+        <a href="tel:+84236668678" class="header-link header-contact-desktop">+84 236 668 678</a>
+        <a href="/cdn-cgi/l/email-protection#751d1019191a35071c031007061c111011141b141b125b161a18" class="header-link header-contact-desktop"><span class="__cf_email__" data-cfemail="0c64696060634c7e657a697e7f656869686d626d626b226f6361">[email&#160;protected]</span></a>
+        <div class="select-wrap">
+          <label for="lang-select" class="sr-only">Language</label>
+          <select id="lang-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="zh">中文</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="ar">العربية</option>
+          </select>
+          <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Hero -->
+    <section class="hero" aria-label="Riverside Da Nang terrace view">
+      <img
+        class="hero-img"
+        src="https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/0.jpg"
+        alt="Wide riverside view from the Riverside Da Nang hotel terrace in soft morning daylight, with cream wicker lounge chairs along a timber deck overlooking the calm river"
+        data-img="0"
+      />
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="hero-kicker" data-i18n="heroKicker">3-star riverside boutique hotel · Da Nang, Vietnam</p>
+        <h1 class="hero-title" data-i18n="heroTitle">Book your stay</h1>
+        <p class="hero-sub" data-i18n="heroSub">Direct rates with taxes included and free cancellation up to 2 days before arrival.</p>
+      </div>
+    </section>
+
+    <!-- Booking Flow View -->
+    <div class="booking-view" id="booking-view">
+      <div class="booking-grid">
+        <div class="flow-column">
+          <!-- Step 1: Dates and Guests -->
+          <section class="card" aria-labelledby="step1-heading">
+            <div class="step-header">
+              <h2 class="section-title" id="step1-heading" data-i18n="step1Title">Dates and guests</h2>
+              <span class="step-num" data-i18n="step1Num">Step 1 of 4</span>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label class="field-label" for="checkin-date" data-i18n="checkIn">Check-in date</label>
+                <input class="input" type="date" id="checkin-date" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="checkout-date" data-i18n="checkOut">Check-out date</label>
+                <input class="input" type="date" id="checkout-date" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="guests-select" data-i18n="guests">Guests</label>
+                <div class="select-wrap full">
+                  <select id="guests-select" class="select-full">
+                    <option value="1" data-i18n="guest1">1 guest</option>
+                    <option value="2" selected data-i18n="guest2">2 guests</option>
+                    <option value="3" data-i18n="guest3">3 guests</option>
+                    <option value="4" data-i18n="guest4">4 guests</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="stay-pill-row">
+              <span id="nights-badge">2 nights</span>
+              <span class="cancel-rule-inline">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="8.5 12.5 11 15 15.5 9.5"></polyline>
+                </svg>
+                <span data-i18n="cancelRule">No charge if you cancel 2 or more days before arrival</span>
+              </span>
+            </div>
+          </section>
+
+          <!-- Step 2: Choose a Room -->
+          <section class="card" aria-labelledby="step2-heading">
+            <div class="step-header">
+              <h2 class="section-title" id="step2-heading" data-i18n="step2Title">Choose a room</h2>
+              <span class="step-num" data-i18n="step2Num">Step 2 of 4</span>
+            </div>
+
+            <div class="room-list" role="radiogroup" aria-label="Room types">
+              <!-- Room 1 -->
+              <article class="room-option is-selected" data-room-id="deluxe" data-rate="1150000" tabindex="0" role="radio" aria-checked="true">
+                <div class="room-option-inner">
+                  <div class="room-photo-wrap">
+                    <img
+                      class="room-photo"
+                      src="https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/1.jpg"
+                      alt="Warm naturally lit Riverside Deluxe bedroom with timber-framed double bed, crisp white bedding, patterned runner and herringbone wood floor"
+                      data-img="1"
+                    />
+                  </div>
+                  <div class="room-body">
+                    <div>
+                      <div class="room-top">
+                        <div>
+                          <h3 class="room-name" data-i18n="room1Name">Riverside Deluxe Double</h3>
+                          <p class="room-specs" data-i18n="room1Specs">28 m² · 1 Queen bed · River view balcony</p>
+                        </div>
+                        <span class="room-radio" aria-hidden="true"><span class="room-radio-dot"></span></span>
+                      </div>
+                      <ul class="room-inclusions">
+                        <li data-i18n="incBreakfast">Breakfast for 2</li>
+                        <li data-i18n="incWifi">High-speed Wi-Fi</li>
+                        <li data-i18n="incHousekeeping">Daily housekeeping</li>
+                      </ul>
+                    </div>
+                    <div class="room-bottom">
+                      <span class="room-cancel" data-i18n="cancelRule">No charge if you cancel 2 or more days before arrival</span>
+                      <div class="room-pricing">
+                        <div class="room-nightly">1,150,000 ₫ <span data-i18n="perNight">/ night</span></div>
+                        <div class="room-total-sub" data-room-total="deluxe">2,300,000 ₫ total</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Room 2 -->
+              <article class="room-option" data-room-id="terrace" data-rate="980000" tabindex="0" role="radio" aria-checked="false">
+                <div class="room-option-inner">
+                  <div class="room-photo-wrap">
+                    <img
+                      class="room-photo"
+                      src="https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/2.jpg"
+                      alt="Bright Garden Terrace Twin room overlooking the leafy riverside terrace with cream wicker loungers"
+                      data-img="2"
+                    />
+                  </div>
+                  <div class="room-body">
+                    <div>
+                      <div class="room-top">
+                        <div>
+                          <h3 class="room-name" data-i18n="room2Name">Garden Terrace Twin</h3>
+                          <p class="room-specs" data-i18n="room2Specs">26 m² · 2 Single beds · Courtyard terrace</p>
+                        </div>
+                        <span class="room-radio" aria-hidden="true"><span class="room-radio-dot"></span></span>
+                      </div>
+                      <ul class="room-inclusions">
+                        <li data-i18n="incBreakfast">Breakfast for 2</li>
+                        <li data-i18n="incWifi">High-speed Wi-Fi</li>
+                        <li data-i18n="incParking">Parking space</li>
+                      </ul>
+                    </div>
+                    <div class="room-bottom">
+                      <span class="room-cancel" data-i18n="cancelRule">No charge if you cancel 2 or more days before arrival</span>
+                      <div class="room-pricing">
+                        <div class="room-nightly">980,000 ₫ <span data-i18n="perNight">/ night</span></div>
+                        <div class="room-total-sub" data-room-total="terrace">1,960,000 ₫ total</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Room 3 -->
+              <article class="room-option" data-room-id="suite" data-rate="1550000" tabindex="0" role="radio" aria-checked="false">
+                <div class="room-option-inner">
+                  <div class="room-photo-wrap">
+                    <img
+                      class="room-photo"
+                      src="https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/3.jpg"
+                      alt="Spacious Han River Corner Suite with timber bedroom, dark armchair, herringbone floor and wide river view"
+                      data-img="4"
+                    />
+                  </div>
+                  <div class="room-body">
+                    <div>
+                      <div class="room-top">
+                        <div>
+                          <h3 class="room-name" data-i18n="room3Name">Han River Corner Suite</h3>
+                          <p class="room-specs" data-i18n="room3Specs">42 m² · 1 King bed · Panoramic river terrace</p>
+                        </div>
+                        <span class="room-radio" aria-hidden="true"><span class="room-radio-dot"></span></span>
+                      </div>
+                      <ul class="room-inclusions">
+                        <li data-i18n="incBreakfast">Breakfast for 2</li>
+                        <li data-i18n="incWifi">High-speed Wi-Fi</li>
+                        <li data-i18n="incWelcomeDrink">Welcome tea & fruit</li>
+                      </ul>
+                    </div>
+                    <div class="room-bottom">
+                      <span class="room-cancel" data-i18n="cancelRule">No charge if you cancel 2 or more days before arrival</span>
+                      <div class="room-pricing">
+                        <div class="room-nightly">1,550,000 ₫ <span data-i18n="perNight">/ night</span></div>
+                        <div class="room-total-sub" data-room-total="suite">3,100,000 ₫ total</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Optional Extras & Promo Code -->
+          <section class="card" aria-labelledby="extras-heading">
+            <div class="step-header">
+              <h2 class="section-title" id="extras-heading" data-i18n="extrasTitle">Optional extras</h2>
+            </div>
+
+            <div class="addon-list">
+              <label class="addon-row" data-addon="airport" data-price="320000">
+                <input type="checkbox" class="sr-only addon-input" value="airport" />
+                <div class="addon-info">
+                  <span class="addon-title" data-i18n="extraAirport">Airport pickup</span>
+                  <span class="addon-desc" data-i18n="extraAirportDesc">Private car from Da Nang International Airport (one way)</span>
+                </div>
+                <div class="addon-right">
+                  <span class="addon-price">320,000 ₫</span>
+                  <span class="checkbox-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 13 10 18 19 7"></polyline>
+                    </svg>
+                  </span>
+                </div>
+              </label>
+
+              <label class="addon-row" data-addon="lateout" data-price="250000">
+                <input type="checkbox" class="sr-only addon-input" value="lateout" />
+                <div class="addon-info">
+                  <span class="addon-title" data-i18n="extraLateOut">Late check-out</span>
+                  <span class="addon-desc" data-i18n="extraLateOutDesc">Keep your room until 16:00 on departure day</span>
+                </div>
+                <div class="addon-right">
+                  <span class="addon-price">250,000 ₫</span>
+                  <span class="checkbox-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 13 10 18 19 7"></polyline>
+                    </svg>
+                  </span>
+                </div>
+              </label>
+
+              <label class="addon-row" data-addon="breakfast" data-price="180000">
+                <input type="checkbox" class="sr-only addon-input" value="breakfast" />
+                <div class="addon-info">
+                  <span class="addon-title" data-i18n="extraBreakfast">Extra breakfast</span>
+                  <span class="addon-desc" data-i18n="extraBreakfastDesc">Daily riverfront breakfast for one additional guest</span>
+                </div>
+                <div class="addon-right">
+                  <span class="addon-price">180,000 ₫</span>
+                  <span class="checkbox-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="5 13 10 18 19 7"></polyline>
+                    </svg>
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            <div class="promo-block">
+              <label class="field-label" for="promo-input" data-i18n="promoLabel">Promo code</label>
+              <div class="promo-row">
+                <input class="input" type="text" id="promo-input" placeholder="RIVERSIDE10" autocomplete="off" />
+                <button type="button" class="btn-secondary" id="apply-promo-btn" data-i18n="promoApply">Apply</button>
+              </div>
+              <div class="promo-feedback" id="promo-feedback" data-i18n="promoHint">Try RIVERSIDE10 for 10% off your room rate.</div>
+            </div>
+          </section>
+
+          <!-- Step 3: Your Details -->
+          <section class="card" aria-labelledby="step3-heading">
+            <div class="step-header">
+              <h2 class="section-title" id="step3-heading" data-i18n="step3Title">Your details</h2>
+              <span class="step-num" data-i18n="step3Num">Step 3 of 4</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" for="guest-name" data-i18n="fullName">Full name</label>
+                <input class="input" type="text" id="guest-name" autocomplete="name" placeholder="Nguyen Minh Anh" required />
+                <span class="field-error" id="err-name" data-i18n="errName">Please enter your full name.</span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="guest-email" data-i18n="email">Email address</label>
+                <input class="input" type="email" id="guest-email" autocomplete="email" placeholder="name@example.com" required />
+                <span class="field-error" id="err-email" data-i18n="errEmail">Please enter a valid email address.</span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="guest-phone" data-i18n="phone">Phone number</label>
+                <input class="input" type="tel" id="guest-phone" autocomplete="tel" placeholder="+84 90 123 4567" required />
+                <span class="field-error" id="err-phone" data-i18n="errPhone">Please enter your phone number.</span>
+              </div>
+              <div class="field">
+                <label class="field-label" for="guest-allergies">
+                  <span data-i18n="allergies">Allergies or dietary note</span>
+                  <span class="field-optional" data-i18n="optional">(optional)</span>
+                </label>
+                <input class="input" type="text" id="guest-allergies" placeholder="Vegetarian, nut allergy" />
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
+              <label class="field-label" for="guest-requests">
+                <span data-i18n="specialRequests">Special requests</span>
+                <span class="field-optional" data-i18n="optional">(optional)</span>
+              </label>
+              <textarea class="textarea" id="guest-requests" placeholder="Quiet high floor, early arrival around 13:00"></textarea>
+            </div>
+          </section>
+
+          <!-- Step 4: Payment -->
+          <section class="card" aria-labelledby="step4-heading">
+            <div class="step-header">
+              <h2 class="section-title" id="step4-heading" data-i18n="step4Title">Payment</h2>
+              <span class="step-num" data-i18n="step4Num">Step 4 of 4</span>
+            </div>
+
+            <div class="payment-methods" role="radiogroup" aria-label="Payment method">
+              <div class="pay-option is-selected" data-pay="hotel" tabindex="0" role="radio" aria-checked="true">
+                <span class="pay-radio" aria-hidden="true"><span class="pay-radio-dot"></span></span>
+                <div>
+                  <div class="pay-title" data-i18n="payHotel">Pay at the hotel</div>
+                  <div class="pay-sub" data-i18n="payHotelSub">No prepayment today. Settle in VND or by card at check-in.</div>
+                </div>
+              </div>
+              <div class="pay-option" data-pay="card" tabindex="0" role="radio" aria-checked="false">
+                <span class="pay-radio" aria-hidden="true"><span class="pay-radio-dot"></span></span>
+                <div>
+                  <div class="pay-title" data-i18n="payCard">Pay by card</div>
+                  <div class="pay-sub" data-i18n="payCardSub">Visa, Mastercard, or JCB processed securely.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hotel-pay-note" id="hotel-pay-note" data-i18n="payHotelNote">
+              Your room is held with no deposit. Free cancellation applies up to 2 days before arrival.
+            </div>
+
+            <div class="card-fields is-hidden" id="card-fields">
+              <div class="field">
+                <label class="field-label" for="card-number" data-i18n="cardNumber">Card number</label>
+                <input class="input" type="text" id="card-number" inputmode="numeric" placeholder="1234 1234 1234 1234" autocomplete="cc-number" />
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="card-expiry" data-i18n="cardExpiry">Expiry date</label>
+                  <input class="input" type="text" id="card-expiry" inputmode="numeric" placeholder="MM / YY" autocomplete="cc-exp" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="card-cvc" data-i18n="cardCvc">Security code</label>
+                  <input class="input" type="text" id="card-cvc" inputmode="numeric" placeholder="CVC" autocomplete="cc-csc" />
+                </div>
+              </div>
+            </div>
+
+            <div class="secure-note">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+              </svg>
+              <span data-i18n="secureNote">Encrypted direct booking. Riverside Da Nang does not store card details.</span>
+            </div>
+          </section>
+
+          <!-- Hotel Policies -->
+          <section class="card" aria-labelledby="policies-heading">
+            <div class="step-header">
+              <h2 class="section-title" id="policies-heading" data-i18n="policiesTitle">Hotel policies</h2>
+            </div>
+            <div class="policy-list">
+              <div>
+                <h3 class="policy-item-title" data-i18n="polCancelTitle">Cancellation</h3>
+                <p class="policy-item-text" data-i18n="polCancelText">No charge if you cancel 2 or more days before arrival. Within 48 hours of arrival, the first night is charged.</p>
+              </div>
+              <div>
+                <h3 class="policy-item-title" data-i18n="polTimeTitle">Check-in and check-out</h3>
+                <p class="policy-item-text" data-i18n="polTimeText">Check-in from 14:00. Check-out until 12:00. Front desk is open 24 hours.</p>
+              </div>
+              <div>
+                <h3 class="policy-item-title" data-i18n="polChildrenTitle">Children and extra beds</h3>
+                <p class="policy-item-text" data-i18n="polChildrenText">Children under 6 stay free using existing bedding. Baby cots are available on request.</p>
+              </div>
+              <div>
+                <h3 class="policy-item-title" data-i18n="polHouseTitle">House rules</h3>
+                <p class="policy-item-text" data-i18n="polHouseText">All guest rooms are non-smoking. Quiet hours are observed from 22:00 to 07:00.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Desktop Sticky Stay Summary -->
+        <aside class="summary-sidebar" aria-label="Stay summary">
+          <div class="card">
+            <img
+              id="summary-photo"
+              class="summary-room-thumb"
+              src="https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/4.jpg"
+              alt="Selected room at Riverside Da Nang"
+              data-img="1"
+            />
+            <h2 class="summary-room-name" id="summary-room-name">Riverside Deluxe Double</h2>
+            <p class="summary-dates" id="summary-dates">2 nights · 2 guests</p>
+
+            <div class="price-rows" id="summary-price-rows">
+              <div class="price-row">
+                <span id="summary-room-calc">1,150,000 ₫ × 2 nights</span>
+                <span id="summary-room-subtotal">2,300,000 ₫</span>
+              </div>
+            </div>
+
+            <div class="price-total-row">
+              <span class="price-total-label" data-i18n="totalLabel">Total</span>
+              <span class="price-total-value" id="summary-total">2,300,000 ₫</span>
+            </div>
+            <p class="taxes-note" data-i18n="taxesIncluded">All taxes and service charges included</p>
+
+            <button type="button" class="btn-primary" id="desktop-confirm-btn" data-i18n="confirmBooking">Confirm booking</button>
+
+            <div class="cancel-rule-inline" style="margin-top: 14px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="8.5 12.5 11 15 15.5 9.5"></polyline>
+              </svg>
+              <span data-i18n="cancelRule">No charge if you cancel 2 or more days before arrival</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Confirmation Screen -->
+    <section class="confirmation-view" id="confirmation-view" aria-live="polite">
+      <div class="confirm-hero">
+        <div class="confirm-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="5 13 10 18 19 7"></polyline>
+          </svg>
+        </div>
+        <h2 class="confirm-title" data-i18n="confirmTitle">Booking confirmed</h2>
+        <p class="confirm-code"><span data-i18n="bookingCodePrefix">Booking code:</span> <strong id="confirm-code-val">RD-9F3K2L</strong></p>
+        <p class="confirm-note" id="confirm-email-note">A confirmation email has been sent to your address.</p>
+      </div>
+
+      <div class="card confirm-card">
+        <div class="confirm-details-grid">
+          <div>
+            <div class="confirm-label" data-i18n="confirmGuestLabel">Guest</div>
+            <div class="confirm-val" id="confirm-guest-val">—</div>
+          </div>
+          <div>
+            <div class="confirm-label" data-i18n="confirmRoomLabel">Room</div>
+            <div class="confirm-val" id="confirm-room-val">Riverside Deluxe Double</div>
+          </div>
+          <div>
+            <div class="confirm-label" data-i18n="confirmDatesLabel">Stay</div>
+            <div class="confirm-val" id="confirm-dates-val">2 nights · 2 guests</div>
+          </div>
+          <div>
+            <div class="confirm-label" data-i18n="confirmPayLabel">Payment</div>
+            <div class="confirm-val" id="confirm-pay-val">Pay at the hotel</div>
+          </div>
+        </div>
+
+        <div class="price-total-row">
+          <span class="price-total-label" data-i18n="totalLabel">Total</span>
+          <span class="price-total-value" id="confirm-total-val">2,300,000 ₫</span>
+        </div>
+        <p class="taxes-note" data-i18n="taxesIncluded">All taxes and service charges included</p>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn-primary" id="online-checkin-btn" data-i18n="onlineCheckin">Online check-in</button>
+          <button type="button" class="btn-secondary" id="manage-booking-btn" data-i18n="manageBooking">Manage booking</button>
+        </div>
+
+        <div class="checkin-drawer" id="checkin-drawer">
+          <strong data-i18n="checkinReadyTitle">Online check-in is open</strong>
+          <p style="margin: 6px 0 0;" data-i18n="checkinReadyText">Your pre-arrival registration for code RD-9F3K2L is ready. Present your passport or ID at our front desk on arrival for a 1-minute key handoff.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Sticky Bottom Total Bar -->
+  <div class="mobile-sticky-bar" id="mobile-sticky-bar" role="region" aria-label="Stay total">
+    <div class="sticky-meta">
+      <div class="sticky-room" id="mobile-sticky-room">Riverside Deluxe · 2 nights</div>
+      <div class="sticky-total" id="mobile-sticky-total">2,300,000 ₫</div>
+      <div class="sticky-taxes" data-i18n="taxesShort">Taxes included</div>
+    </div>
+    <button type="button" class="btn-primary" id="mobile-confirm-btn" data-i18n="confirmBooking">Confirm booking</button>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-cols">
+        <div>
+          <h3 class="footer-heading" data-i18n="footerContact">Contact</h3>
+          <ul class="footer-list">
+            <li><a href="tel:+84236668678">+84 236 668 678</a></li>
+            <li><a href="/cdn-cgi/l/email-protection#fd9598919192bd8f948b988f8e949998999c939c939ad39e9290"><span class="__cf_email__" data-cfemail="9af2fff6f6f5dae8f3ecffe8e9f3fefffefbf4fbf4fdb4f9f5f7">[email&#160;protected]</span></a></li>
+            <li>123 Nguyen Van Troi Street, Da Nang, Vietnam</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-heading" data-i18n="footerPolicies">Policies</h3>
+          <ul class="footer-list">
+            <li><a href="#policies-heading" data-i18n="polCancelTitle">Cancellation</a></li>
+            <li><a href="#policies-heading" data-i18n="polTimeTitle">Check-in and check-out</a></li>
+            <li><a href="#policies-heading" data-i18n="polHouseTitle">House rules</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-heading" data-i18n="footerDirect">Direct booking</h3>
+          <ul class="footer-list">
+            <li data-i18n="footerDirect1">Best available VND rate</li>
+            <li data-i18n="footerDirect2">No hidden booking fees</li>
+            <li data-i18n="footerDirect3">24-hour riverside front desk</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-brand-row">
+        <span class="footer-wordmark">Riverside Da Nang</span>
+        <button type="button" class="back-to-top" id="back-to-top" aria-label="Back to top">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="6 11 12 5 18 11"></polyline>
+          </svg>
+        </button>
+      </div>
+      <p class="footer-legal">© 2026 Riverside Da Nang. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+    (function () {
+      const i18n = {
+        en: {
+          heroKicker: "3-star riverside boutique hotel · Da Nang, Vietnam",
+          heroTitle: "Book your stay",
+          heroSub: "Direct rates with taxes included and free cancellation up to 2 days before arrival.",
+          step1Title: "Dates and guests",
+          step1Num: "Step 1 of 4",
+          checkIn: "Check-in date",
+          checkOut: "Check-out date",
+          guests: "Guests",
+          guest1: "1 guest",
+          guest2: "2 guests",
+          guest3: "3 guests",
+          guest4: "4 guests",
+          cancelRule: "No charge if you cancel 2 or more days before arrival",
+          step2Title: "Choose a room",
+          step2Num: "Step 2 of 4",
+          room1Name: "Riverside Deluxe Double",
+          room1Specs: "28 m² · 1 Queen bed · River view balcony",
+          room2Name: "Garden Terrace Twin",
+          room2Specs: "26 m² · 2 Single beds · Courtyard terrace",
+          room3Name: "Han River Corner Suite",
+          room3Specs: "42 m² · 1 King bed · Panoramic river terrace",
+          incBreakfast: "Breakfast for 2",
+          incWifi: "High-speed Wi-Fi",
+          incHousekeeping: "Daily housekeeping",
+          incParking: "Parking space",
+          incWelcomeDrink: "Welcome tea & fruit",
+          perNight: "/ night",
+          extrasTitle: "Optional extras",
+          extraAirport: "Airport pickup",
+          extraAirportDesc: "Private car from Da Nang International Airport (one way)",
+          extraLateOut: "Late check-out",
+          extraLateOutDesc: "Keep your room until 16:00 on departure day",
+          extraBreakfast: "Extra breakfast",
+          extraBreakfastDesc: "Daily riverfront breakfast for one additional guest",
+          promoLabel: "Promo code",
+          promoApply: "Apply",
+          promoHint: "Try RIVERSIDE10 for 10% off your room rate.",
+          promoApplied: "Code RIVERSIDE10 applied (10% off room rate).",
+          promoInvalid: "Promo code not recognized. Try RIVERSIDE10.",
+          step3Title: "Your details",
+          step3Num: "Step 3 of 4",
+          fullName: "Full name",
+          email: "Email address",
+          phone: "Phone number",
+          allergies: "Allergies or dietary note",
+          specialRequests: "Special requests",
+          optional: "(optional)",
+          errName: "Please enter your full name.",
+          errEmail: "Please enter a valid email address.",
+          errPhone: "Please enter your phone number.",
+          step4Title: "Payment",
+          step4Num: "Step 4 of 4",
+          payHotel: "Pay at the hotel",
+          payHotelSub: "No prepayment today. Settle in VND or by card at check-in.",
+          payCard: "Pay by card",
+          payCardSub: "Visa, Mastercard, or JCB processed securely.",
+          payHotelNote: "Your room is held with no deposit. Free cancellation applies up to 2 days before arrival.",
+          cardNumber: "Card number",
+          cardExpiry: "Expiry date",
+          cardCvc: "Security code",
+          secureNote: "Encrypted direct booking. Riverside Da Nang does not store card details.",
+          policiesTitle: "Hotel policies",
+          polCancelTitle: "Cancellation",
+          polCancelText: "No charge if you cancel 2 or more days before arrival. Within 48 hours of arrival, the first night is charged.",
+          polTimeTitle: "Check-in and check-out",
+          polTimeText: "Check-in from 14:00. Check-out until 12:00. Front desk is open 24 hours.",
+          polChildrenTitle: "Children and extra beds",
+          polChildrenText: "Children under 6 stay free using existing bedding. Baby cots are available on request.",
+          polHouseTitle: "House rules",
+          polHouseText: "All guest rooms are non-smoking. Quiet hours are observed from 22:00 to 07:00.",
+          totalLabel: "Total",
+          taxesIncluded: "All taxes and service charges included",
+          taxesShort: "Taxes included",
+          confirmBooking: "Confirm booking",
+          confirmTitle: "Booking confirmed",
+          bookingCodePrefix: "Booking code:",
+          confirmGuestLabel: "Guest",
+          confirmRoomLabel: "Room",
+          confirmDatesLabel: "Stay",
+          confirmPayLabel: "Payment",
+          onlineCheckin: "Online check-in",
+          manageBooking: "Manage booking",
+          checkinReadyTitle: "Online check-in is open",
+          checkinReadyText: "Your pre-arrival registration is ready. Present your passport or ID at our front desk on arrival for a 1-minute key handoff.",
+          footerContact: "Contact",
+          footerPolicies: "Policies",
+          footerDirect: "Direct booking",
+          footerDirect1: "Best available VND rate",
+          footerDirect2: "No hidden booking fees",
+          footerDirect3: "24-hour riverside front desk",
+          nightWord: "night",
+          nightsWord: "nights",
+          totalWord: "total",
+          discountLabel: "Promo discount (10%)"
+        },
+        vi: {
+          heroKicker: "Khách sạn boutique 3 sao ven sông · Đà Nẵng, Việt Nam",
+          heroTitle: "Đặt phòng trực tiếp",
+          heroSub: "Giá trực tiếp đã bao gồm thuế phí và miễn phí hủy trước ngày nhận phòng từ 2 ngày.",
+          step1Title: "Ngày lưu trú và số khách",
+          step1Num: "Bước 1 / 4",
+          checkIn: "Ngày nhận phòng",
+          checkOut: "Ngày trả phòng",
+          guests: "Số khách",
+          guest1: "1 khách",
+          guest2: "2 khách",
+          guest3: "3 khách",
+          guest4: "4 khách",
+          cancelRule: "Miễn phí nếu hủy trước ngày nhận phòng từ 2 ngày trở lên",
+          step2Title: "Chọn hạng phòng",
+          step2Num: "Bước 2 / 4",
+          room1Name: "Phòng Deluxe Hướng Sông",
+          room1Specs: "28 m² · 1 Giường Queen · Ban công nhìn ra sông",
+          room2Name: "Phòng Twin Sân Vườn",
+          room2Specs: "26 m² · 2 Giường đơn · Sân hiên thoáng mát",
+          room3Name: "Suite Góc Sông Hàn",
+          room3Specs: "42 m² · 1 Giường King · Ban công toàn cảnh sông",
+          incBreakfast: "Bữa sáng cho 2 khách",
+          incWifi: "Wi-Fi tốc độ cao",
+          incHousekeeping: "Dọn phòng hằng ngày",
+          incParking: "Chỗ đỗ xe miễn phí",
+          incWelcomeDrink: "Trà & trái cây chào mừng",
+          perNight: "/ đêm",
+          extrasTitle: "Dịch vụ thêm",
+          extraAirport: "Đón sân bay",
+          extraAirportDesc: "Xe riêng đón từ Sân bay Quốc tế Đà Nẵng (một chiều)",
+          extraLateOut: "Trả phòng muộn",
+          extraLateOutDesc: "Giữ phòng đến 16:00 vào ngày trả phòng",
+          extraBreakfast: "Bữa sáng thêm",
+          extraBreakfastDesc: "Bữa sáng ven sông mỗi ngày cho thêm 1 khách",
+          promoLabel: "Mã ưu đãi",
+          promoApply: "Áp dụng",
+          promoHint: "Nhập RIVERSIDE10 để giảm 10% tiền phòng.",
+          promoApplied: "Đã áp dụng mã RIVERSIDE10 (giảm 10% tiền phòng).",
+          promoInvalid: "Mã ưu đãi không hợp lệ. Hãy thử RIVERSIDE10.",
+          step3Title: "Thông tin của bạn",
+          step3Num: "Bước 3 / 4",
+          fullName: "Họ và tên",
+          email: "Email",
+          phone: "Số điện thoại",
+          allergies: "Dị ứng hoặc lưu ý ăn uống",
+          specialRequests: "Yêu cầu đặc biệt",
+          optional: "(không bắt buộc)",
+          errName: "Vui lòng nhập họ và tên.",
+          errEmail: "Vui lòng nhập địa chỉ email hợp lệ.",
+          errPhone: "Vui lòng nhập số điện thoại.",
+          step4Title: "Thanh toán",
+          step4Num: "Bước 4 / 4",
+          payHotel: "Thanh toán tại khách sạn",
+          payHotelSub: "Không cần trả trước hôm nay. Thanh toán bằng VND hoặc thẻ khi nhận phòng.",
+          payCard: "Thanh toán bằng thẻ",
+          payCardSub: "Hỗ trợ Visa, Mastercard hoặc JCB bảo mật.",
+          payHotelNote: "Phòng được giữ không cần đặt cọc. Miễn phí hủy trước 2 ngày.",
+          cardNumber: "Số thẻ",
+          cardExpiry: "Ngày hết hạn",
+          cardCvc: "Mã bảo mật",
+          secureNote: "Đặt phòng trực tiếp được mã hóa. Riverside Da Nang không lưu thông tin thẻ.",
+          policiesTitle: "Chính sách khách sạn",
+          polCancelTitle: "Chính sách hủy phòng",
+          polCancelText: "Miễn phí nếu hủy trước ngày nhận phòng từ 2 ngày trở lên. Hủy trong vòng 48 giờ tính phí đêm đầu tiên.",
+          polTimeTitle: "Nhận và trả phòng",
+          polTimeText: "Nhận phòng từ 14:00. Trả phòng trước 12:00. Lễ tân phục vụ 24/7.",
+          polChildrenTitle: "Trẻ em và giường phụ",
+          polChildrenText: "Trẻ dưới 6 tuổi miễn phí khi dùng chung giường có sẵn. Có nôi em bé theo yêu cầu.",
+          polHouseTitle: "Nội quy",
+          polHouseText: "Tất cả phòng đều không hút thuốc. Giờ yên tĩnh từ 22:00 đến 07:00.",
+          totalLabel: "Tổng cộng",
+          taxesIncluded: "Đã bao gồm tất cả thuế và phí dịch vụ",
+          taxesShort: "Đã gồm thuế phí",
+          confirmBooking: "Xác nhận đặt phòng",
+          confirmTitle: "Đặt phòng thành công",
+          bookingCodePrefix: "Mã đặt phòng:",
+          confirmGuestLabel: "Khách",
+          confirmRoomLabel: "Phòng",
+          confirmDatesLabel: "Lưu trú",
+          confirmPayLabel: "Thanh toán",
+          onlineCheckin: "Làm thủ tục trực tuyến",
+          manageBooking: "Quản lý đặt phòng",
+          checkinReadyTitle: "Đã mở thủ tục trực tuyến",
+          checkinReadyText: "Hồ sơ nhận phòng của bạn đã sẵn sàng. Vui lòng xuất trình giấy tờ tùy thân tại quầy lễ tân khi đến.",
+          footerContact: "Liên hệ",
+          footerPolicies: "Chính sách",
+          footerDirect: "Đặt phòng trực tiếp",
+          footerDirect1: "Giá VND tốt nhất",
+          footerDirect2: "Không phí ẩn",
+          footerDirect3: "Lễ tân ven sông 24 giờ",
+          nightWord: "đêm",
+          nightsWord: "đêm",
+          totalWord: "tổng",
+          discountLabel: "Ưu đãi mã giảm giá (10%)"
+        },
+        zh: {
+          heroKicker: "三星级河畔精品酒店 · 越南岘港",
+          heroTitle: "直接预订客房",
+          heroSub: "官网直订含税价，入住前2天及以上免费取消。",
+          step1Title: "入住日期与人数",
+          step1Num: "第 1 / 4 步",
+          checkIn: "入住日期",
+          checkOut: "退房日期",
+          guests: "入住人数",
+          guest1: "1 位客人",
+          guest2: "2 位客人",
+          guest3: "3 位客人",
+          guest4: "4 位客人",
+          cancelRule: "入住前2天及以上取消不收取任何费用",
+          step2Title: "选择房型",
+          step2Num: "第 2 / 4 步",
+          room1Name: "河景豪华大床房",
+          room1Specs: "28 m² · 1张大床 · 河景阳台",
+          room2Name: "花园露台双床房",
+          room2Specs: "26 m² · 2张单人床 · 庭院露台",
+          room3Name: "汉江转角套房",
+          room3Specs: "42 m² · 1张特大床 · 全景河畔露台",
+          incBreakfast: "双人早餐",
+          incWifi: "高速 Wi-Fi",
+          incHousekeeping: "每日客房清洁",
+          incParking: "免费停车位",
+          incWelcomeDrink: "欢迎茶点与水果",
+          perNight: "/ 晚",
+          extrasTitle: "可选增值服务",
+          extraAirport: "机场接机",
+          extraAirportDesc: "岘港国际机场专车接机（单程）",
+          extraLateOut: "延迟退房",
+          extraLateOutDesc: "退房当日延长至 16:00 退房",
+          extraBreakfast: "加订早餐",
+          extraBreakfastDesc: "额外增加一位客人的每日河畔早餐",
+          promoLabel: "优惠码",
+          promoApply: "使用",
+          promoHint: "输入 RIVERSIDE10 享房费 9 折优惠。",
+          promoApplied: "已使用优惠码 RIVERSIDE10（房费 9 折）。",
+          promoInvalid: "优惠码无效，请尝试 RIVERSIDE10。",
+          step3Title: "住客信息",
+          step3Num: "第 3 / 4 步",
+          fullName: "姓名",
+          email: "电子邮箱",
+          phone: "联系电话",
+          allergies: "过敏或饮食备注",
+          specialRequests: "特殊要求",
+          optional: "（选填）",
+          errName: "请输入您的姓名。",
+          errEmail: "请输入有效的电子邮箱。",
+          errPhone: "请输入您的联系电话。",
+          step4Title: "支付方式",
+          step4Num: "第 4 / 4 步",
+          payHotel: "到店支付",
+          payHotelSub: "今日无需预付，入住时以越南盾或刷卡结算。",
+          payCard: "银行卡支付",
+          payCardSub: "支持 Visa、Mastercard 或 JCB 安全支付。",
+          payHotelNote: "无需押金即可保留房间，入住前2天及以上可免费取消。",
+          cardNumber: "卡号",
+          cardExpiry: "有效期",
+          cardCvc: "安全码",
+          secureNote: "加密直订，Riverside Da Nang 不存储您的银行卡信息。",
+          policiesTitle: "酒店政策",
+          polCancelTitle: "取消政策",
+          polCancelText: "入住前2天及以上取消免费；入住前48小时内取消收取首晚房费。",
+          polTimeTitle: "入住与退房",
+          polTimeText: "14:00 后入住，12:00 前退房，24小时前台服务。",
+          polChildrenTitle: "儿童与加床",
+          polChildrenText: "6岁以下儿童使用现有床铺免费入住，可应要求提供婴儿床。",
+          polHouseTitle: "入住须知",
+          polHouseText: "所有客房均禁止吸烟，22:00 至 07:00 为安静时段。",
+          totalLabel: "总计",
+          taxesIncluded: "已含所有税费及服务费",
+          taxesShort: "已含税费",
+          confirmBooking: "确认预订",
+          confirmTitle: "预订已确认",
+          bookingCodePrefix: "预订编号：",
+          confirmGuestLabel: "住客",
+          confirmRoomLabel: "房型",
+          confirmDatesLabel: "行程",
+          confirmPayLabel: "支付方式",
+          onlineCheckin: "在线办理入住",
+          manageBooking: "管理预订",
+          checkinReadyTitle: "在线入住已开启",
+          checkinReadyText: "您的预登记已完成，抵达前台出示护照或身份证件即可快速领取房卡。",
+          footerContact: "联系我们",
+          footerPolicies: "酒店政策",
+          footerDirect: "官网直订",
+          footerDirect1: "最优越南盾房价",
+          footerDirect2: "无隐藏预订费",
+          footerDirect3: "24小时河畔前台",
+          nightWord: "晚",
+          nightsWord: "晚",
+          totalWord: "总计",
+          discountLabel: "优惠码折扣 (10%)"
+        },
+        es: {
+          heroKicker: "Hotel boutique 3 estrellas junto al río · Da Nang, Vietnam",
+          heroTitle: "Reserva tu estancia",
+          heroSub: "Tarifas directas con impuestos incluidos y cancelación gratuita hasta 2 días antes de la llegada.",
+          step1Title: "Fechas y huéspedes",
+          step1Num: "Paso 1 de 4",
+          checkIn: "Fecha de llegada",
+          checkOut: "Fecha de salida",
+          guests: "Huéspedes",
+          guest1: "1 huésped",
+          guest2: "2 huéspedes",
+          guest3: "3 huéspedes",
+          guest4: "4 huéspedes",
+          cancelRule: "Sin cargo si cancelas 2 o más días antes de la llegada",
+          step2Title: "Elige una habitación",
+          step2Num: "Paso 2 de 4",
+          room1Name: "Deluxe Doble Vista al Río",
+          room1Specs: "28 m² · 1 cama Queen · Balcón al río",
+          room2Name: "Terraza Jardín Twin",
+          room2Specs: "26 m² · 2 camas individuales · Terraza al patio",
+          room3Name: "Suite Esquina Río Han",
+          room3Specs: "42 m² · 1 cama King · Terraza panorámica al río",
+          incBreakfast: "Desayuno para 2",
+          incWifi: "Wi-Fi de alta velocidad",
+          incHousekeeping: "Limpieza diaria",
+          incParking: "Estacionamiento",
+          incWelcomeDrink: "Té y fruta de bienvenida",
+          perNight: "/ noche",
+          extrasTitle: "Extras opcionales",
+          extraAirport: "Recogida en el aeropuerto",
+          extraAirportDesc: "Coche privado desde el Aeropuerto Internacional de Da Nang",
+          extraLateOut: "Salida tardía",
+          extraLateOutDesc: "Mantén tu habitación hasta las 16:00",
+          extraBreakfast: "Desayuno adicional",
+          extraBreakfastDesc: "Desayuno diario junto al río para un huésped extra",
+          promoLabel: "Código promocional",
+          promoApply: "Aplicar",
+          promoHint: "Usa RIVERSIDE10 para un 10% de descuento en la habitación.",
+          promoApplied: "Código RIVERSIDE10 aplicado (10% de descuento).",
+          promoInvalid: "Código no válido. Prueba RIVERSIDE10.",
+          step3Title: "Tus datos",
+          step3Num: "Paso 3 de 4",
+          fullName: "Nombre completo",
+          email: "Correo electrónico",
+          phone: "Teléfono",
+          allergies: "Alergias o dieta",
+          specialRequests: "Peticiones especiales",
+          optional: "(opcional)",
+          errName: "Introduce tu nombre completo.",
+          errEmail: "Introduce un correo electrónico válido.",
+          errPhone: "Introduce tu número de teléfono.",
+          step4Title: "Pago",
+          step4Num: "Paso 4 de 4",
+          payHotel: "Pagar en el hotel",
+          payHotelSub: "Sin pago por adelantado hoy. Paga en VND o con tarjeta al llegar.",
+          payCard: "Pagar con tarjeta",
+          payCardSub: "Visa, Mastercard o JCB procesados de forma segura.",
+          payHotelNote: "Tu habitación se reserva sin depósito. Cancelación gratuita hasta 2 días antes.",
+          cardNumber: "Número de tarjeta",
+          cardExpiry: "Fecha de caducidad",
+          cardCvc: "Código de seguridad",
+          secureNote: "Reserva directa cifrada. Riverside Da Nang no almacena datos de tu tarjeta.",
+          policiesTitle: "Políticas del hotel",
+          polCancelTitle: "Cancelación",
+          polCancelText: "Sin cargo si cancelas 2 o más días antes de la llegada. Dentro de las 48 horas se cobra la primera noche.",
+          polTimeTitle: "Llegada y salida",
+          polTimeText: "Check-in desde las 14:00. Check-out hasta las 12:00. Recepción 24 horas.",
+          polChildrenTitle: "Niños y camas extra",
+          polChildrenText: "Los menores de 6 años se alojan gratis usando las camas existentes. Cunas bajo petición.",
+          polHouseTitle: "Normas de la casa",
+          polHouseText: "Todas las habitaciones son para no fumadores. Horario de silencio de 22:00 a 07:00.",
+          totalLabel: "Total",
+          taxesIncluded: "Todos los impuestos y cargos incluidos",
+          taxesShort: "Impuestos incluidos",
+          confirmBooking: "Confirmar reserva",
+          confirmTitle: "Reserva confirmada",
+          bookingCodePrefix: "Código de reserva:",
+          confirmGuestLabel: "Huésped",
+          confirmRoomLabel: "Habitación",
+          confirmDatesLabel: "Estancia",
+          confirmPayLabel: "Pago",
+          onlineCheckin: "Check-in en línea",
+          manageBooking: "Gestionar reserva",
+          checkinReadyTitle: "Check-in en línea disponible",
+          checkinReadyText: "Tu registro previo está listo. Presenta tu pasaporte o documento en recepción para recibir tu llave al instante.",
+          footerContact: "Contacto",
+          footerPolicies: "Políticas",
+          footerDirect: "Reserva directa",
+          footerDirect1: "Mejor tarifa en VND",
+          footerDirect2: "Sin comisiones ocultas",
+          footerDirect3: "Recepción 24 horas junto al río",
+          nightWord: "noche",
+          nightsWord: "noches",
+          totalWord: "total",
+          discountLabel: "Descuento promocional (10%)"
+        },
+        pt: {
+          heroKicker: "Hotel boutique 3 estrelas à beira-rio · Da Nang, Vietnã",
+          heroTitle: "Reserve sua estadia",
+          heroSub: "Tarifas diretas com impostos incluídos e cancelamento gratuito até 2 dias antes da chegada.",
+          step1Title: "Datas e hóspedes",
+          step1Num: "Etapa 1 de 4",
+          checkIn: "Data de check-in",
+          checkOut: "Data de check-out",
+          guests: "Hóspedes",
+          guest1: "1 hóspede",
+          guest2: "2 hóspedes",
+          guest3: "3 hóspedes",
+          guest4: "4 hóspedes",
+          cancelRule: "Sem cobrança se cancelar 2 ou mais dias antes da chegada",
+          step2Title: "Escolha o quarto",
+          step2Num: "Etapa 2 de 4",
+          room1Name: "Deluxe Duplo Vista Rio",
+          room1Specs: "28 m² · 1 cama Queen · Varanda para o rio",
+          room2Name: "Terraço Jardim Twin",
+          room2Specs: "26 m² · 2 camas de solteiro · Terraço interno",
+          room3Name: "Suíte Esquina Rio Han",
+          room3Specs: "42 m² · 1 cama King · Terraço panorâmico",
+          incBreakfast: "Café da manhã para 2",
+          incWifi: "Wi-Fi de alta velocidade",
+          incHousekeeping: "Arrumação diária",
+          incParking: "Estacionamento",
+          incWelcomeDrink: "Chá e frutas de boas-vindas",
+          perNight: "/ noite",
+          extrasTitle: "Extras opcionais",
+          extraAirport: "Transfer do aeroporto",
+          extraAirportDesc: "Carro privativo do Aeroporto Internacional de Da Nang",
+          extraLateOut: "Check-out tardio",
+          extraLateOutDesc: "Fique no quarto até as 16:00 no dia da partida",
+          extraBreakfast: "Café da manhã extra",
+          extraBreakfastDesc: "Café da manhã diário para um hóspede adicional",
+          promoLabel: "Código promocional",
+          promoApply: "Aplicar",
+          promoHint: "Use RIVERSIDE10 para 10% de desconto na diária.",
+          promoApplied: "Código RIVERSIDE10 aplicado (10% de desconto).",
+          promoInvalid: "Código não reconhecido. Tente RIVERSIDE10.",
+          step3Title: "Seus dados",
+          step3Num: "Etapa 3 de 4",
+          fullName: "Nome completo",
+          email: "E-mail",
+          phone: "Telefone",
+          allergies: "Alergias ou dieta",
+          specialRequests: "Pedidos especiais",
+          optional: "(opcional)",
+          errName: "Informe seu nome completo.",
+          errEmail: "Informe um e-mail válido.",
+          errPhone: "Informe seu telefone.",
+          step4Title: "Pagamento",
+          step4Num: "Etapa 4 de 4",
+          payHotel: "Pagar no hotel",
+          payHotelSub: "Sem pré-pagamento hoje. Pague em VND ou cartão no check-in.",
+          payCard: "Pagar com cartão",
+          payCardSub: "Visa, Mastercard ou JCB processados com segurança.",
+          payHotelNote: "Seu quarto fica garantido sem depósito. Cancelamento grátis até 2 dias antes.",
+          cardNumber: "Número do cartão",
+          cardExpiry: "Validade",
+          cardCvc: "Código de segurança",
+          secureNote: "Reserva direta criptografada. O Riverside Da Nang não armazena dados do cartão.",
+          policiesTitle: "Políticas do hotel",
+          polCancelTitle: "Cancelamento",
+          polCancelText: "Sem cobrança se cancelar 2 ou mais dias antes da chegada. Em menos de 48 horas, cobra-se a primeira noite.",
+          polTimeTitle: "Check-in e check-out",
+          polTimeText: "Check-in a partir das 14:00. Check-out até as 12:00. Recepção 24 horas.",
+          polChildrenTitle: "Crianças e camas extras",
+          polChildrenText: "Crianças menores de 6 anos ficam grátis nas camas existentes. Berços sob solicitação.",
+          polHouseTitle: "Regras da casa",
+          polHouseText: "Todos os quartos são para não fumantes. Horário de silêncio das 22:00 às 07:00.",
+          totalLabel: "Total",
+          taxesIncluded: "Todos os impostos e taxas incluídos",
+          taxesShort: "Impostos incluídos",
+          confirmBooking: "Confirmar reserva",
+          confirmTitle: "Reserva confirmada",
+          bookingCodePrefix: "Código da reserva:",
+          confirmGuestLabel: "Hóspede",
+          confirmRoomLabel: "Quarto",
+          confirmDatesLabel: "Estadia",
+          confirmPayLabel: "Pagamento",
+          onlineCheckin: "Check-in online",
+          manageBooking: "Gerenciar reserva",
+          checkinReadyTitle: "Check-in online liberado",
+          checkinReadyText: "Seu pré-registro está pronto. Apresente seu passaporte ou documento na recepção na chegada.",
+          footerContact: "Contato",
+          footerPolicies: "Políticas",
+          footerDirect: "Reserva direta",
+          footerDirect1: "Melhor tarifa em VND",
+          footerDirect2: "Sem taxas ocultas",
+          footerDirect3: "Recepção 24 horas à beira-rio",
+          nightWord: "noite",
+          nightsWord: "noites",
+          totalWord: "total",
+          discountLabel: "Desconto promocional (10%)"
+        },
+        ar: {
+          heroKicker: "فندق بوتيك 3 نجوم على ضفاف النهر · دا نانغ، فيتنام",
+          heroTitle: "احجز إقامتك",
+          heroSub: "أسعار مباشرة شاملة الضرائب مع إلغاء مجاني قبل يومين أو أكثر من الوصول.",
+          step1Title: "التواريخ والضيوف",
+          step1Num: "الخطوة 1 من 4",
+          checkIn: "تاريخ الوصول",
+          checkOut: "تاريخ المغادرة",
+          guests: "الضيوف",
+          guest1: "ضيف واحد",
+          guest2: "ضيفان",
+          guest3: "3 ضيوف",
+          guest4: "4 ضيوف",
+          cancelRule: "لا توجد رسوم إذا قمت بالإلغاء قبل يومين أو أكثر من الوصول",
+          step2Title: "اختر غرفتك",
+          step2Num: "الخطوة 2 من 4",
+          room1Name: "غرفة ديلوكس مزدوجة مطلة على النهر",
+          room1Specs: "28 م² · سرير كوين · شرفة مطلة على النهر",
+          room2Name: "غرفة توين بتراس الحديقة",
+          room2Specs: "26 م² · سريران مفردان · تراس هادئ",
+          room3Name: "جناح زاوية نهر هان",
+          room3Specs: "42 م² · سرير كينج · تراس بانورامي على النهر",
+          incBreakfast: "إفطار لشخصين",
+          incWifi: "واي فاي عالي السرعة",
+          incHousekeeping: "تنظيف يومي للغرفة",
+          incParking: "موقف سيارات مجاني",
+          incWelcomeDrink: "شاي وفواكه ترحيبية",
+          perNight: "/ ليلة",
+          extrasTitle: "إضافات اختيارية",
+          extraAirport: "توصيل من المطار",
+          extraAirportDesc: "سيارة خاصة من مطار دا نانغ الدولي (اتجاه واحد)",
+          extraLateOut: "تسجيل مغادرة متأخر",
+          extraLateOutDesc: "الاحتفاظ بالغرفة حتى الساعة 16:00 في يوم المغادرة",
+          extraBreakfast: "إفطار إضافي",
+          extraBreakfastDesc: "إفطار يومي على النهر لضيف إضافي واحد",
+          promoLabel: "رمز العرض",
+          promoApply: "تطبيق",
+          promoHint: "جرب RIVERSIDE10 للحصول على خصم 10% على سعر الغرفة.",
+          promoApplied: "تم تطبيق الرمز RIVERSIDE10 (خصم 10%).",
+          promoInvalid: "الرمز غير صالح. جرب RIVERSIDE10.",
+          step3Title: "بياناتك",
+          step3Num: "الخطوة 3 من 4",
+          fullName: "الاسم الكامل",
+          email: "البريد الإلكتروني",
+          phone: "رقم الهاتف",
+          allergies: "ملاحظات الحساسية أو الطعام",
+          specialRequests: "طلبات خاصة",
+          optional: "(اختياري)",
+          errName: "يرجى إدخال اسمك الكامل.",
+          errEmail: "يرجى إدخال بريد إلكتروني صحيح.",
+          errPhone: "يرجى إدخال رقم الهاتف.",
+          step4Title: "الدفع",
+          step4Num: "الخطوة 4 من 4",
+          payHotel: "الدفع في الفندق",
+          payHotelSub: "لا يوجد دفع مسبق اليوم. ادفع بالدونغ الفيتنامي أو بالبطاقة عند الوصول.",
+          payCard: "الدفع بالبطاقة",
+          payCardSub: "فيزا أو ماستركارد أو JCB بمعالجة آمنة.",
+          payHotelNote: "يتم حجز غرفتك بدون وديعة، مع إلغاء مجاني قبل يومين من الوصول.",
+          cardNumber: "رقم البطاقة",
+          cardExpiry: "تاريخ الانتهاء",
+          cardCvc: "رمز الأمان",
+          secureNote: "حجز مباشر مشفر. لا يقوم Riverside Da Nang بتخزين بيانات بطاقتك.",
+          policiesTitle: "سياسات الفندق",
+          polCancelTitle: "سياسة الإلغاء",
+          polCancelText: "لا توجد رسوم إذا قمت بالإلغاء قبل يومين أو أكثر من الوصول. خلال 48 ساعة يتم احتساب الليلة الأولى.",
+          polTimeTitle: "تسجيل الوصول والمغادرة",
+          polTimeText: "الوصول من 14:00. المغادرة حتى 12:00. مكتب الاستقبال مفتوح 24 ساعة.",
+          polChildrenTitle: "الأطفال والأسرة الإضافية",
+          polChildrenText: "يقيم الأطفال دون 6 سنوات مجاناً باستخدام الأسرة المتوفرة. تتوفر أسرّة أطفال عند الطلب.",
+          polHouseTitle: "قواعد الإقامة",
+          polHouseText: "جميع الغرف لغير المدخنين. ساعات الهدوء من 22:00 إلى 07:00.",
+          totalLabel: "الإجمالي",
+          taxesIncluded: "شامل جميع الضرائب ورسوم الخدمة",
+          taxesShort: "شامل الضرائب",
+          confirmBooking: "تأكيد الحجز",
+          confirmTitle: "تم تأكيد الحجز",
+          bookingCodePrefix: "رمز الحجز:",
+          confirmGuestLabel: "الضيف",
+          confirmRoomLabel: "الغرفة",
+          confirmDatesLabel: "الإقامة",
+          confirmPayLabel: "الدفع",
+          onlineCheckin: "تسجيل الوصول عبر الإنترنت",
+          manageBooking: "إدارة الحجز",
+          checkinReadyTitle: "تسجيل الوصول عبر الإنترنت مفتوح",
+          checkinReadyText: "تسجيلك المسبق جاهز. يرجى إبراز جواز السفر أو الهوية عند مكتب الاستقبال لاستلام المفتاح فوراً.",
+          footerContact: "التواصل",
+          footerPolicies: "السياسات",
+          footerDirect: "الحجز المباشر",
+          footerDirect1: "أفضل سعر مباشر بالدونغ الفيتنامي",
+          footerDirect2: "بدون رسوم حجز خفية",
+          footerDirect3: "استقبال على مدار 24 ساعة",
+          nightWord: "ليلة",
+          nightsWord: "ليالٍ",
+          totalWord: "الإجمالي",
+          discountLabel: "خصم العرض (10%)"
+        }
+      };
+
+      const roomMeta = {
+        deluxe: {
+          rate: 1150000,
+          nameKey: "room1Name",
+          photo: "https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/1.jpg"
+        },
+        terrace: {
+          rate: 980000,
+          nameKey: "room2Name",
+          photo: "https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/2.jpg"
+        },
+        suite: {
+          rate: 1550000,
+          nameKey: "room3Name",
+          photo: "https://images.tryjuice.ai/assets/gen_RLeaOo46FrDPDG61o8_bobeM/3.jpg"
+        }
+      };
+
+      const state = {
+        lang: "en",
+        nights: 2,
+        guests: 2,
+        roomId: "deluxe",
+        addons: { airport: false, lateout: false, breakfast: false },
+        promoDiscount: 0,
+        payMethod: "hotel",
+        bookingCode: "RD-9F3K2L"
+      };
+
+      const addonPrices = { airport: 320000, lateout: 250000, breakfast: 180000 };
+      const addonKeys = { airport: "extraAirport", lateout: "extraLateOut", breakfast: "extraBreakfast" };
+
+      const formatVND = (num) => Math.round(num).toLocaleString("en-US") + " ₫";
+
+      // Initialize default dates (tomorrow + 2 nights)
+      const checkinInput = document.getElementById("checkin-date");
+      const checkoutInput = document.getElementById("checkout-date");
+      const today = new Date();
+      const d1 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3);
+      const d2 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5);
+      const toISO = (d) => d.toISOString().split("T")[0];
+      checkinInput.value = toISO(d1);
+      checkoutInput.value = toISO(d2);
+      checkinInput.min = toISO(today);
+
+      function calcNights() {
+        const start = new Date(checkinInput.value);
+        const end = new Date(checkoutInput.value);
+        if (!isNaN(start) && !isNaN(end) && end > start) {
+          state.nights = Math.round((end - start) / 86400000);
+        } else {
+          state.nights = 1;
+        }
+        updateUI();
+      }
+
+      checkinInput.addEventListener("change", () => {
+        const start = new Date(checkinInput.value);
+        const end = new Date(checkoutInput.value);
+        if (!isNaN(start) && (isNaN(end) || end <= start)) {
+          const next = new Date(start.getTime() + 86400000);
+          checkoutInput.value = toISO(next);
+        }
+        calcNights();
+      });
+      checkoutInput.addEventListener("change", calcNights);
+
+      document.getElementById("guests-select").addEventListener("change", (e) => {
+        state.guests = Number(e.target.value);
+        updateUI();
+      });
+
+      // Room selection
+      const roomCards = document.querySelectorAll(".room-option");
+      function selectRoom(id) {
+        state.roomId = id;
+        roomCards.forEach((card) => {
+          const active = card.dataset.roomId === id;
+          card.classList.toggle("is-selected", active);
+          card.setAttribute("aria-checked", active ? "true" : "false");
+        });
+        updateUI();
+      }
+
+      roomCards.forEach((card) => {
+        card.addEventListener("click", () => selectRoom(card.dataset.roomId));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectRoom(card.dataset.roomId);
+          }
+        });
+      });
+
+      // Add-ons
+      document.querySelectorAll(".addon-row").forEach((row) => {
+        const input = row.querySelector(".addon-input");
+        const key = row.dataset.addon;
+        input.addEventListener("change", () => {
+          state.addons[key] = input.checked;
+          row.classList.toggle("is-checked", input.checked);
+          updateUI();
+        });
+      });
+
+      // Promo code
+      const promoInput = document.getElementById("promo-input");
+      const promoFeedback = document.getElementById("promo-feedback");
+      document.getElementById("apply-promo-btn").addEventListener("click", () => {
+        const code = promoInput.value.trim().toUpperCase();
+        const t = i18n[state.lang];
+        if (code === "RIVERSIDE10") {
+          state.promoDiscount = 0.1;
+          promoFeedback.textContent = t.promoApplied;
+          promoFeedback.className = "promo-feedback is-success";
+        } else {
+          state.promoDiscount = 0;
+          promoFeedback.textContent = t.promoInvalid;
+          promoFeedback.className = "promo-feedback is-error";
+        }
+        updateUI();
+      });
+
+      // Payment method
+      const payOptions = document.querySelectorAll(".pay-option");
+      const cardFields = document.getElementById("card-fields");
+      const hotelPayNote = document.getElementById("hotel-pay-note");
+
+      function selectPay(method) {
+        state.payMethod = method;
+        payOptions.forEach((opt) => {
+          const active = opt.dataset.pay === method;
+          opt.classList.toggle("is-selected", active);
+          opt.setAttribute("aria-checked", active ? "true" : "false");
+        });
+        cardFields.classList.toggle("is-hidden", method !== "card");
+        hotelPayNote.classList.toggle("is-hidden", method === "card");
+      }
+
+      payOptions.forEach((opt) => {
+        opt.addEventListener("click", () => selectPay(opt.dataset.pay));
+        opt.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectPay(opt.dataset.pay);
+          }
+        });
+      });
+
+      // Language switch
+      const langSelect = document.getElementById("lang-select");
+      langSelect.addEventListener("change", (e) => {
+        state.lang = e.target.value;
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
+        applyTranslations();
+        updateUI();
+      });
+
+      function applyTranslations() {
+        const t = i18n[state.lang];
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (t[key]) el.textContent = t[key];
+        });
+      }
+
+      function computeTotal() {
+        const room = roomMeta[state.roomId];
+        const roomSubtotal = room.rate * state.nights;
+        const discount = Math.round(roomSubtotal * state.promoDiscount);
+        let extrasTotal = 0;
+        Object.keys(state.addons).forEach((k) => {
+          if (state.addons[k]) {
+            extrasTotal += k === "breakfast" ? addonPrices[k] * state.nights : addonPrices[k];
+          }
+        });
+        return {
+          roomSubtotal,
+          discount,
+          extrasTotal,
+          grandTotal: roomSubtotal - discount + extrasTotal
+        };
+      }
+
+      function updateUI() {
+        const t = i18n[state.lang];
+        const room = roomMeta[state.roomId];
+        const roomName = t[room.nameKey];
+        const nightText = state.nights === 1 ? `1 ${t.nightWord}` : `${state.nights} ${t.nightsWord}`;
+        const guestText = t["guest" + state.guests] || `${state.guests}`;
+
+        // Update room cards stay totals
+        Object.keys(roomMeta).forEach((id) => {
+          const el = document.querySelector(`[data-room-total="${id}"]`);
+          if (el) {
+            el.textContent = `${formatVND(roomMeta[id].rate * state.nights)} ${t.totalWord} (${nightText})`;
+          }
+        });
+
+        document.getElementById("nights-badge").textContent = `${nightText} · ${guestText}`;
+
+        const totals = computeTotal();
+
+        // Desktop summary
+        document.getElementById("summary-photo").src = room.photo;
+        document.getElementById("summary-room-name").textContent = roomName;
+        document.getElementById("summary-dates").textContent = `${nightText} · ${guestText}`;
+
+        const rowsContainer = document.getElementById("summary-price-rows");
+        rowsContainer.innerHTML = "";
+
+        const addRow = (label, value, isDiscount) => {
+          const div = document.createElement("div");
+          div.className = "price-row" + (isDiscount ? " is-discount" : "");
+          const s1 = document.createElement("span");
+          s1.textContent = label;
+          const s2 = document.createElement("span");
+          s2.textContent = value;
+          div.appendChild(s1);
+          div.appendChild(s2);
+          rowsContainer.appendChild(div);
+        };
+
+        addRow(`${formatVND(room.rate)} × ${nightText}`, formatVND(totals.roomSubtotal), false);
+
+        Object.keys(state.addons).forEach((k) => {
+          if (state.addons[k]) {
+            const cost = k === "breakfast" ? addonPrices[k] * state.nights : addonPrices[k];
+            addRow(t[addonKeys[k]], formatVND(cost), false);
+          }
+        });
+
+        if (totals.discount > 0) {
+          addRow(t.discountLabel, "−" + formatVND(totals.discount), true);
+        }
+
+        document.getElementById("summary-total").textContent = formatVND(totals.grandTotal);
+
+        // Mobile sticky bar
+        document.getElementById("mobile-sticky-room").textContent = `${roomName} · ${nightText}`;
+        document.getElementById("mobile-sticky-total").textContent = formatVND(totals.grandTotal);
+      }
+
+      // Confirm booking validation & transition
+      function handleConfirm() {
+        const nameInput = document.getElementById("guest-name");
+        const emailInput = document.getElementById("guest-email");
+        const phoneInput = document.getElementById("guest-phone");
+
+        const errName = document.getElementById("err-name");
+        const errEmail = document.getElementById("err-email");
+        const errPhone = document.getElementById("err-phone");
+
+        let valid = true;
+
+        if (!nameInput.value.trim()) {
+          nameInput.classList.add("is-invalid");
+          errName.classList.add("visible");
+          valid = false;
+        } else {
+          nameInput.classList.remove("is-invalid");
+          errName.classList.remove("visible");
+        }
+
+        const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim());
+        if (!emailOk) {
+          emailInput.classList.add("is-invalid");
+          errEmail.classList.add("visible");
+          valid = false;
+        } else {
+          emailInput.classList.remove("is-invalid");
+          errEmail.classList.remove("visible");
+        }
+
+        if (phoneInput.value.trim().length < 6) {
+          phoneInput.classList.add("is-invalid");
+          errPhone.classList.add("visible");
+          valid = false;
+        } else {
+          phoneInput.classList.remove("is-invalid");
+          errPhone.classList.remove("visible");
+        }
+
+        if (!valid) {
+          document.getElementById("step3-heading").scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+
+        const t = i18n[state.lang];
+        const room = roomMeta[state.roomId];
+        const totals = computeTotal();
+        const nightText = state.nights === 1 ? `1 ${t.nightWord}` : `${state.nights} ${t.nightsWord}`;
+        const guestText = t["guest" + state.guests] || `${state.guests}`;
+
+        document.getElementById("confirm-code-val").textContent = state.bookingCode;
+        document.getElementById("confirm-guest-val").textContent = nameInput.value.trim();
+        document.getElementById("confirm-room-val").textContent = t[room.nameKey];
+        document.getElementById("confirm-dates-val").textContent = `${checkinInput.value} → ${checkoutInput.value} (${nightText} · ${guestText})`;
+        document.getElementById("confirm-pay-val").textContent = state.payMethod === "hotel" ? t.payHotel : t.payCard;
+        document.getElementById("confirm-total-val").textContent = formatVND(totals.grandTotal);
+        document.getElementById("confirm-email-note").textContent = `${emailInput.value.trim()}`;
+
+        document.getElementById("booking-view").classList.add("is-hidden");
+        document.getElementById("mobile-sticky-bar").classList.add("is-hidden");
+        document.getElementById("confirmation-view").classList.add("is-visible");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.getElementById("desktop-confirm-btn").addEventListener("click", handleConfirm);
+      document.getElementById("mobile-confirm-btn").addEventListener("click", handleConfirm);
+
+      // Confirmation actions
+      document.getElementById("online-checkin-btn").addEventListener("click", () => {
+        document.getElementById("checkin-drawer").classList.toggle("is-open");
+      });
+
+      document.getElementById("manage-booking-btn").addEventListener("click", () => {
+        document.getElementById("confirmation-view").classList.remove("is-visible");
+        document.getElementById("booking-view").classList.remove("is-hidden");
+        document.getElementById("mobile-sticky-bar").classList.remove("is-hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      // Back to top
+      document.getElementById("back-to-top").addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      applyTranslations();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>

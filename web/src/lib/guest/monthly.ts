@@ -1,4 +1,6 @@
 // What the server tells a guest about a long stay (api/internal/guestbooking/longstay.go and bills.go).
+import { translate } from './locale.ts';
+
 export type Monthly = {
 	model: string;
 	includes: string;
@@ -64,7 +66,10 @@ export const guestTime = (iso: string, locale: string, zone: string): string =>
 export const hoursLeft = (iso: string, now = Date.now()): number => Math.max(0, Math.ceil((Date.parse(iso) - now) / 3600000));
 
 /** Machine dates inside a server line ("night of 2026-12-04") read like every other day on the page. */
-export const plainDates = (text: string, locale: string): string => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => guestDay(d, locale));
+export const plainDates = (text: string, locale: string): string =>
+	text
+		.replace(/night of (\d{4}-\d{2}-\d{2})/g, (_, d) => translate(locale, 'guest.nightOf', { date: guestDay(d, locale) }))
+		.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => guestDay(d, locale));
 
 /** The day before an ISO day. */
 export const dayBefore = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);

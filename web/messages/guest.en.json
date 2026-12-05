@@ -676,5 +676,15 @@
 	"guest.notFound.action": "Go to the home page",
 	"guest.outage.title": "The booking page is not answering",
 	"guest.outage.body": "Please try again in a minute.",
-	"guest.outage.retry": "Try again"
+	"guest.outage.retry": "Try again",
+	"guest.nightOf": "night of {date}",
+	"guest.missing.phoneBad": "Enter a phone number with 7 to 15 digits",
+	"guest.adultsCapped": "The largest room sleeps {count} guests. Add rooms for more.",
+	"guest.extra.name.airport_transfer": "Airport transfer",
+	"guest.extra.name.spa_massage_60_minutes": "Spa massage, 60 minutes",
+	"guest.extra.name.hoi_an_old_town_tour": "Hoi An old town tour",
+	"guest.extra.name.late_check_out_until_4_pm": "Late check-out until 4 pm",
+	"guest.extra.name.breakfast_buffet": "Breakfast buffet",
+	"guest.totalForNights": "total for {count} nights",
+	"guest.done.next": "Next step: manage your booking to check in online and add extras."
 }

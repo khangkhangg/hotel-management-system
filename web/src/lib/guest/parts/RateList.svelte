@@ -37,7 +37,8 @@
 						{#if m.model === 'all_in' && nightly > m.stayCost && nightly < Infinity}<p class="muted">{b.t('monthly.saving', { saving: b.money(nightly - m.stayCost), count: b.nights, amount: b.money(nightly) })}</p>{/if}
 						<p>{b.t('monthly.todayLine', { amount: b.money(m.today), deposit: b.money(m.deposit) })}</p>
 					{:else if !q.soldOut}
-						<p><strong><bdi>{b.money(q.total)}</bdi></strong> <span class="muted">{b.t('guest.withTaxes')}</span></p>
+						<p><strong><bdi>{b.money(q.total)}</bdi></strong> <span class="muted">{b.nights > 1 ? `${b.t('guest.totalForNights', { count: b.nights })}, ` : ''}{b.t('guest.withTaxes')}</span></p>
+						{#if b.nights > 1}<p class="muted"><bdi>{b.money(Math.round(q.total / b.nights))}</bdi> {b.t('guest.perNight')}</p>{/if}
 						{#if vatLine(b, q.total)}<p class="muted">{vatLine(b, q.total)}</p>{/if}
 						{#if b.info.directSaving > 0}<p class="muted">{b.t('guest.directSaving', { percent: b.info.directSaving })}</p>{/if}
 					{/if}

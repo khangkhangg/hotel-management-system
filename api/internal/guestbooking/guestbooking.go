@@ -1044,6 +1044,8 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		Requests    string    `json:"requests,omitempty"`
 		ArrivalTime string    `json:"arrivalTime,omitempty"`
 		PaymentKind string    `json:"paymentKind"`
+		Lines       []lineOut `json:"lines"`
+		Rooms       int       `json:"rooms"`
 	}
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var hold *time.Time
@@ -1057,7 +1059,27 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		if hold != nil {
 			out.HoldUntil = *hold
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		if err := tx.QueryRow(r.Context(), `select count(*) from reservation_room rr join reservation r on r.id = rr.reservation_id where r.code = $1 and rr.active`, out.Code).Scan(&out.Rooms); err != nil {
+			return err
+		}
+		// The charges the total is made of, so the confirmation can list rooms and extras.
+		rows, err := tx.Query(r.Context(), `select l.description, l.quantity * l.unit_price from folio_line l join folio f on f.id = l.folio_id join reservation r on r.id = f.reservation_id where r.code = $1 order by l.created_at, l.id`, out.Code)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		out.Lines = []lineOut{}
+		for rows.Next() {
+			var l lineOut
+			if err := rows.Scan(&l.Description, &l.Amount); err != nil {
+				return err
+			}
+			out.Lines = append(out.Lines, l)
+		}
+		return rows.Err()
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "not_found", "There is no booking with that code.")

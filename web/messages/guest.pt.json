@@ -676,5 +676,15 @@
 	"guest.notFound.action": "Ir para a página inicial",
 	"guest.outage.title": "A página de reservas não está respondendo",
 	"guest.outage.body": "Tente novamente em um minuto.",
-	"guest.outage.retry": "Tentar de novo"
+	"guest.outage.retry": "Tentar de novo",
+	"guest.nightOf": "noite de {date}",
+	"guest.missing.phoneBad": "Digite um telefone com 7 a 15 dígitos",
+	"guest.adultsCapped": "O maior quarto acomoda {count} hóspedes. Adicione quartos para mais pessoas.",
+	"guest.extra.name.airport_transfer": "Transfer do aeroporto",
+	"guest.extra.name.spa_massage_60_minutes": "Massagem no spa, 60 minutos",
+	"guest.extra.name.hoi_an_old_town_tour": "Passeio pela cidade antiga de Hoi An",
+	"guest.extra.name.late_check_out_until_4_pm": "Check-out tardio até as 16h",
+	"guest.extra.name.breakfast_buffet": "Café da manhã buffet",
+	"guest.totalForNights": "total para {count} noites",
+	"guest.done.next": "Próximo passo: abra a sua reserva para fazer o check-in online e adicionar extras."
 }

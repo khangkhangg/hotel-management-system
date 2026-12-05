@@ -676,5 +676,15 @@
 	"guest.notFound.action": "ہوم پیج پر جائیں",
 	"guest.outage.title": "بکنگ پیج جواب نہیں دے رہا",
 	"guest.outage.body": "براہ کرم ایک منٹ بعد دوبارہ کوشش کریں۔",
-	"guest.outage.retry": "دوبارہ کوشش کریں"
+	"guest.outage.retry": "دوبارہ کوشش کریں",
+	"guest.nightOf": "{date} کی رات",
+	"guest.missing.phoneBad": "7 سے 15 ہندسوں کا فون نمبر درج کریں",
+	"guest.adultsCapped": "سب سے بڑے کمرے میں {count} مہمان ٹھہر سکتے ہیں۔ مزید مہمانوں کے لیے کمرے شامل کریں۔",
+	"guest.extra.name.airport_transfer": "ایئرپورٹ ٹرانسفر",
+	"guest.extra.name.spa_massage_60_minutes": "سپا مساج، 60 منٹ",
+	"guest.extra.name.hoi_an_old_town_tour": "ہوئی آن پرانے شہر کا دورہ",
+	"guest.extra.name.late_check_out_until_4_pm": "شام 4 بجے تک دیر سے چیک آؤٹ",
+	"guest.extra.name.breakfast_buffet": "ناشتے کا بوفے",
+	"guest.totalForNights": "{count} راتوں کا کل",
+	"guest.done.next": "اگلا قدم: آن لائن چیک اِن کرنے اور اضافی سہولیات شامل کرنے کے لیے اپنی بکنگ کھولیں۔"
 }

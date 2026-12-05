@@ -12,7 +12,7 @@
 	type Props = { token: string; locale: string; data: Bills; t: (key: string, params?: Record<string, string | number>) => string; onchange: () => void };
 	let { token, locale, data, t, onchange }: Props = $props();
 
-	const money = (n: number) => formatMoney(n, data.currency);
+	const money = (n: number) => formatMoney(n, data.currency, locale);
 	const day = (iso: string) => guestDay(iso, locale);
 	const unpaid = $derived(data.bills.filter((b) => b.status !== 'paid'));
 	const next = $derived(unpaid[0]);

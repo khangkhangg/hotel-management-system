@@ -35,7 +35,7 @@
 		{#each b.ages as age, i (i)}
 			<Field label={b.t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={() => age, (v) => b.setAge(i, v)} />
 		{/each}
-		{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} />{/if}
+		{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} error={b.promoError ? b.t('guest.promo.invalid') : undefined} />{/if}
 		<Button block disabled={b.nights < 1} onclick={close}>{b.t('guest.search')}</Button>
 	</div>
 </Dialog>

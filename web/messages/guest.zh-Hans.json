@@ -676,5 +676,15 @@
 	"guest.notFound.action": "前往首页",
 	"guest.outage.title": "预订页面没有响应",
 	"guest.outage.body": "请一分钟后再试。",
-	"guest.outage.retry": "重试"
+	"guest.outage.retry": "重试",
+	"guest.nightOf": "{date} 晚",
+	"guest.missing.phoneBad": "请输入 7 至 15 位数字的电话号码",
+	"guest.adultsCapped": "最大的房间可住 {count} 位客人。增加房间可容纳更多客人。",
+	"guest.extra.name.airport_transfer": "机场接送",
+	"guest.extra.name.spa_massage_60_minutes": "水疗按摩，60 分钟",
+	"guest.extra.name.hoi_an_old_town_tour": "会安古城游览",
+	"guest.extra.name.late_check_out_until_4_pm": "延迟退房至下午 4 点",
+	"guest.extra.name.breakfast_buffet": "自助早餐",
+	"guest.totalForNights": "{count} 晚总价",
+	"guest.done.next": "下一步：打开您的预订，在线办理入住并添加附加服务。"
 }
