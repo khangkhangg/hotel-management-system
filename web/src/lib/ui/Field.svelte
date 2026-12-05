@@ -20,7 +20,7 @@
 	/** Shows a multi-line box of this many rows instead of one line. */
 	rows?: number;
 };
-let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows, format, maxlength }: Props = $props();
+let { label, type = 'text', value = $bindable(), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows, format, maxlength }: Props = $props();
 	let shown = $state(false);
 	const id = $props.id();
 	// The browser counts UTF-16 units, so it is never looser than the server, which counts characters. Names typed decomposed count 3 per letter; phones usually send composed text.
@@ -62,7 +62,7 @@ let { label, type = 'text', value = $bindable(''), placeholder, autocomplete, in
 	{#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
 		{#if reveal}<button type="button" class="reveal" onclick={() => (shown = !shown)}>{shown ? t('signIn.hide') : t('signIn.show')}</button>{/if}
 	</div>
-	{#if near}<p id="{id}-count" class="count" aria-live="polite">{t('field.count', { n: String(String(value).length), max: String(maxlength) })}</p>{/if}
+	{#if near}<p id="{id}-count" class="count" aria-live="polite">{t('field.count', { n: String(String(value ?? '').length), max: String(maxlength) })}</p>{/if}
 	{#if error}<p id="{id}-error" class="error">{error}</p>{/if}
 </div>
 
