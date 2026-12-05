@@ -78,7 +78,7 @@
 
 {#if loaded}
 	<div class="stack">
-		<Section title={t('selfcheckin.title')} note={t('selfcheckin.intro')}>
+		<Section title={t('selfcheckin.section')} note={t('selfcheckin.intro')}>
 			<form class="stack" onsubmit={(e) => { e.preventDefault(); save(); }}>
 				<Switch label={t('selfcheckin.enabled')} on={t('selfcheckin.on')} off={t('selfcheckin.off')} checked={s.enabled} onchange={(v) => (s.enabled = v)} />
 				<p class="muted">{t('selfcheckin.enabledHint')}</p>
@@ -120,7 +120,7 @@
 
 		<Section title={t('selfcheckin.devices')}>
 			{#if devices.length === 0}
-				<EmptyState title={t('selfcheckin.noDevices')} />
+				<EmptyState title={t('selfcheckin.noDevices')} text={t('selfcheckin.noDevicesText')} />
 			{:else}
 				<ul class="plain">
 					{#each devices as d (d.id)}

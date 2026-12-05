@@ -26,6 +26,7 @@ const phrases: Record<string, (e: Entry) => string> = {
 	'user.deactivated': (e) => `deactivated ${e.target.label}`,
 	'user.reactivated': (e) => `reactivated ${e.target.label}`,
 	'user.signin_reset': (e) => `reset sign-in for ${e.target.label}`,
+	'alert.opened': (e) => `raised an alert: ${typeof e.after?.text === 'string' && e.after.text ? e.after.text : e.target.label.replace(/_/g, ' ')}`,
 	'password.changed': () => 'changed their password',
 	'signin.succeeded': () => 'signed in',
 	'signin.failed': () => 'had a failed sign-in',

@@ -200,7 +200,7 @@
 				<li>
 					<span class="lang"><bdi lang={l.code} dir={l.dir}>{l.name}</bdi></span>
 					<StatusBadge tone={tone[stateOf(l.code)]}>{t(`siteContent.state.${stateOf(l.code)}`)}</StatusBadge>
-					<Button variant="secondary" onclick={() => editText(l.code)}>{t('siteContent.editLanguage', { language: l.name })}</Button>
+					<Button variant="secondary" onclick={() => editText(l.code)}>{t('siteContent.edit')} <span class="visually-hidden">{l.name}</span></Button>
 				</li>
 			{/each}
 		</ul>

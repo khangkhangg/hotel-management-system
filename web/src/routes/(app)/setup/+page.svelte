@@ -107,7 +107,7 @@
 								<button type="button" class="name" onclick={() => ((shown = row), (panelOpen = true))}>{t(`setup.row.${row.id}`)}</button>
 								<span class="muted">{t(`setup.row.${row.id}.note`)}</span>
 							</div>
-							<span class="muted">{row.set}</span>
+							{#if !row.done || row.set !== t('setup.set.yes')}<span class="muted">{row.set}</span>{/if}
 							<StatusBadge tone={row.done ? 'success' : 'warning'}>{row.done ? t('setup.done') : t('setup.todo')}</StatusBadge>
 							<Button variant={row.done ? 'quiet' : 'secondary'} href={row.href}>{row.done ? t('setup.open') : t('setup.start')}</Button>
 						</li>
@@ -176,7 +176,7 @@
 		background: var(--color-surface);
 	}
 	.what {
-		flex: 1 1 var(--hovercard-width);
+		flex: 1 1 100%;
 		display: flex;
 		flex-direction: column;
 		min-inline-size: 0;

@@ -109,7 +109,7 @@
 					{describeEntry(entry)}
 				</p>
 				<p class="meta">
-					<span>{who(entry)}</span>
+					{#if who(entry)}<span>{who(entry)}</span>{/if}
 					<time datetime={entry.at}>{formatWhen(entry.at)}</time>
 					{#if entry.ip}<span>{entry.ip}</span>{/if}
 				</p>
@@ -175,6 +175,7 @@
 		flex-direction: column;
 		gap: var(--space-1);
 		inline-size: 100%;
+		min-block-size: var(--control-height);
 		cursor: pointer;
 	}
 	.row:focus-visible {

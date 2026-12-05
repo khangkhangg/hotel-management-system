@@ -9,6 +9,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -173,6 +174,20 @@
 		signOutOpen = true;
 	}
 
+	// Four plain buttons in a row made the phone card uneven, so the actions sit in one menu.
+	function rowActions(row: Row) {
+		const items: { label: string; onclick: () => void; danger?: boolean }[] = [];
+		if (isOwner && row.status === 'active') items.push({ label: t('staff.pay.set'), onclick: () => askPay(row) });
+		if (row.status === 'invited') items.push({ label: t('staff.revoke'), onclick: () => revoke(row) });
+		else if (row.id !== you && (isOwner || row.role !== 'owner')) {
+			if (row.status === 'active') {
+				if (row.role !== 'owner') items.push({ label: t('staff.changeRole'), onclick: () => askRole(row) });
+				items.push({ label: t('staff.resetSignIn'), onclick: () => askSignOut(row) }, { label: t('staff.deactivate'), onclick: () => askDeactivate(row), danger: true });
+			} else items.push({ label: t('staff.reactivate'), onclick: () => act(row, 'reactivate') });
+		}
+		return items;
+	}
+
 	function askDeactivate(row: Row) {
 		confirming = row;
 		confirmOpen = true;
@@ -198,22 +213,9 @@
 			{:else if column.id === 'status'}
 				<StatusBadge tone={tones[row.status]}>{statusLabels[row.status]}</StatusBadge>
 			{:else if column.id === 'actions'}
-				{#if isOwner && row.status === 'active'}<Button variant="quiet" onclick={() => askPay(row)}>{t('staff.pay.set')}</Button>{/if}
-				{#if row.status === 'invited'}
-					<Button variant="quiet" onclick={() => revoke(row)}>{t('staff.revoke')}</Button>
-				{:else if row.id !== you && (isOwner || row.role !== 'owner')}
-					{#if row.status === 'active'}
-						{#if row.role !== 'owner'}
-						<Button variant="quiet" onclick={() => askRole(row)}>{t('staff.changeRole')}</Button>
-					{/if}
-					<Button variant="quiet" onclick={() => askSignOut(row)}>{t('staff.resetSignIn')}</Button>
-						<Button variant="quiet" onclick={() => askDeactivate(row)}>{t('staff.deactivate')}</Button>
-					{:else}
-						<Button variant="quiet" onclick={() => act(row, 'reactivate')}>{t('staff.reactivate')}</Button>
-					{/if}
-				{/if}
-			{:else}
-				{column.value(row)}
+					<MoreMenu label={t('staff.col.actions')} items={rowActions(row)} />
+				{:else}
+					{column.value(row)}
 			{/if}
 		{/snippet}
 		{#snippet empty()}

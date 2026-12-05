@@ -29,7 +29,8 @@ test('the owner sees who has no pay set and sets an hourly pay', async () => {
 	as('owner');
 	render(Page);
 	expect((await screen.findAllByText('No pay')).length).toBeGreaterThan(0);
-	await fireEvent.click(screen.getAllByRole('button', { name: 'Set pay' })[0]);
+	await fireEvent.click(screen.getAllByRole('button', { name: 'Actions' })[0]);
+	await fireEvent.click(screen.getByRole('menuitem', { name: 'Set pay' }));
 	await fireEvent.input(screen.getByLabelText('Pay per hour'), { target: { value: '12.5' } });
 	await fireEvent.submit(document.getElementById('pay-form')!);
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/staff/s1/pay', { hourlyPay: 1250 }));
@@ -48,7 +49,8 @@ test('a manager gets no pay column, no pay button and no pay request', async () 
 test('reset sign-in asks before it signs somebody out everywhere', async () => {
 	as('manager');
 	render(Page);
-	await fireEvent.click((await screen.findAllByRole('button', { name: 'Reset sign-in' }))[0]);
+	await fireEvent.click((await screen.findAllByRole('button', { name: 'Actions' }))[0]);
+	await fireEvent.click(screen.getByRole('menuitem', { name: 'Reset sign-in' }));
 	expect(post).not.toHaveBeenCalled();
 	expect(screen.getByText('Sign Lan Vo out of every device?')).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Sign Lan Vo out' }));

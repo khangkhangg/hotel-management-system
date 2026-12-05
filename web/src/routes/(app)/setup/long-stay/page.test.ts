@@ -103,3 +103,10 @@ test('the owner turns on online booking of long stays', async () => {
 	await fireEvent.click(within(panel).getByRole('button', { name: /^Save/ }));
 	expect(put).toHaveBeenCalledWith('/api/long-stay/rules', expect.objectContaining({ onlineBooking: true }));
 });
+
+test('a rule that still has the pack default does not repeat it under the value', async () => {
+	as('owner');
+	render(Page);
+	const row = (await screen.findByText('Minimum nights')).closest('tr')!;
+	expect(row).not.toHaveTextContent('Pack default');
+});

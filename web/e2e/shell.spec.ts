@@ -1,5 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+// The row actions sit in one menu: open the menus in turn until one has the item, then pick it.
+async function pickAction(scope: Page | Locator, name: string | RegExp) {
+	const page = 'page' in scope && typeof scope.page === 'function' ? scope.page() : (scope as Page);
+	const menus = scope.getByRole('button', { name: 'Actions' });
+	await menus.first().waitFor();
+	for (let i = 0, n = await menus.count(); i < n; i++) {
+		await menus.nth(i).click();
+		const item = page.getByRole('menuitem', { name });
+		if (await item.first().waitFor({ timeout: 1000 }).then(() => true, () => false)) return item.first().click();
+		await page.keyboard.press('Escape');
+	}
+	throw new Error(`no row menu has ${name}`);
+}
 
 const password = 'twelve chars ok';
 
@@ -146,17 +161,19 @@ test('deactivating a user needs a confirm and updates the row', async ({ page })
 	await page.goto('/staff');
 	const row = page.getByRole('row', { name: /Tuan Le/ });
 	await expect(row).toContainText('Active');
-	await row.getByRole('button', { name: 'Deactivate' }).click();
+	await pickAction(row, 'Deactivate');
 	const dialog = page.getByRole('dialog', { name: 'Deactivate Tuan Le?' });
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(row).toContainText('Active'); // cancelling changes nothing
-	await row.getByRole('button', { name: 'Deactivate' }).click();
+	await pickAction(row, 'Deactivate');
 	await page.getByRole('dialog', { name: 'Deactivate Tuan Le?' }).getByRole('button', { name: 'Deactivate' }).click();
 	await expect(row).toContainText('Deactivated');
-	await expect(row.getByRole('button', { name: 'Reactivate' })).toBeVisible();
+	await row.getByRole('button', { name: 'Actions' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Reactivate' })).toBeVisible();
+	await page.keyboard.press('Escape');
 	// Put Tuan back, because the journey and performance specs that run after this one sign in as him.
-	await row.getByRole('button', { name: 'Reactivate' }).click();
+	await pickAction(row, 'Reactivate');
 	await expect(row).toContainText('Active');
 });
 
@@ -221,7 +238,7 @@ test('an invite can be cancelled', async ({ page }) => {
 	await page.getByRole('button', { name: 'Send invite' }).click();
 	const row = page.getByRole('row', { name: /typo@hotel.com/ });
 	await expect(row).toContainText('Invited');
-	await row.getByRole('button', { name: 'Cancel invite' }).click();
+	await pickAction(row, 'Cancel invite');
 	await expect(page.getByRole('row', { name: /typo@hotel.com/ })).toHaveCount(0);
 });
 

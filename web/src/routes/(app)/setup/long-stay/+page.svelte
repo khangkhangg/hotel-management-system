@@ -211,7 +211,7 @@
 			>
 				{#snippet cell(k, column)}
 					{#if column.id === 'pack'}
-						<span class="pack"><span class="small-only">{t('longStay.packDefault')}:</span> {column.value(k)}</span>
+						{#if rules!.changed.includes(k)}<span class="pack"><span class="small-only">{t('longStay.packDefault')}:</span> {column.value(k)}</span>{/if}
 						{#if rules!.changed.includes(k)}<StatusBadge tone="info">{t('longStay.changed')}</StatusBadge>{/if}
 					{:else}
 						<span>{column.value(k)}</span>

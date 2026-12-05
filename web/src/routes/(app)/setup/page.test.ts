@@ -96,3 +96,11 @@ test('every guest step is done once it is filled in', async () => {
 	render(Page);
 	for (const name of ['Room types and prices', 'Hotel rules: country and VAT', 'Policies', 'Branding', 'Room descriptions and photos']) expect(await rowOf(name)).toHaveTextContent('Done');
 });
+
+test('a done row says Done once: the bare "Set" text beside the badge is left out', async () => {
+	mock({ '/api/payment-types': [{ enabled: true }] });
+	render(Page);
+	const row = await rowOf('Payment methods');
+	expect(row).toHaveTextContent('Done');
+	expect(within(row as HTMLElement).queryByText('Set')).toBeNull();
+});

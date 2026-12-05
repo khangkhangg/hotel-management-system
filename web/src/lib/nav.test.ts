@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { allowed, built, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, landingAfterViewAs, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
+import { allowed, built, deniedName, homeName, rolesFor, screenName, currentHref, moreLabel, widthOf, homeFor, isBuilt, itemsFor, landingAfterViewAs, milestoneFor, moreGrouped, moreFor, roles, tabsFor, groupsFor, roleLabels, tabs, type Role } from './nav.ts';
 
 const labels = (role: Role) => itemsFor(role).map((i) => i.label);
 const more = (role: Role) => moreFor(role).map((i) => i.label);
@@ -335,4 +335,10 @@ describe('arrival setup', () => {
 		for (const role of ['owner', 'manager'] as Role[]) expect(allowed(role, '/setup/arrival'), role).toBe(true);
 		for (const role of ['front_desk', 'revenue', 'housekeeping'] as Role[]) expect(allowed(role, '/setup/arrival'), role).toBe(false);
 	});
+});
+
+test('a setup page that is denied names its own tab, not all of Setup', () => {
+	expect(deniedName('/setup/branding')).toBe('Branding');
+	expect(deniedName('/setup/booking-site')).toBe('Booking site');
+	expect(deniedName('/prices/rates')).toBe('Prices');
 });

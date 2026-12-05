@@ -15,7 +15,7 @@ test('each language is a row with its state, and Edit opens a panel that saves i
 	put.mockResolvedValue({});
 	render(Page);
 	const rows = await screen.findAllByRole('listitem');
-	const row = (name: string) => rows.find((r) => within(r).queryByText(name, { exact: true }))!;
+	const row = (name: string) => rows.find((r) => within(r).queryByText(name, { exact: true, selector: 'bdi' }))!;
 	expect(within(row('English')).getByText('Written')).toBeInTheDocument();
 	expect(within(row('Español')).getByText('Machine draft')).toBeInTheDocument();
 	expect(within(row('Français')).getByText('Not written')).toBeInTheDocument();
@@ -99,4 +99,14 @@ test('the tagline field stops at the length the server accepts and counts', asyn
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Edit English' }));
 	expect(await screen.findByLabelText('One-line tagline')).toHaveAttribute('maxlength', '120');
+});
+
+test('every language row has the same short Edit button, so the badges line up; the language stays in its name', async () => {
+	get.mockReset();
+	put.mockResolvedValue({});
+	get.mockResolvedValue(site);
+	render(Page);
+	const button = await screen.findByRole('button', { name: 'Edit Español' });
+	expect(button.querySelector('.visually-hidden')?.textContent).toBe('Español');
+	expect(button.textContent?.replace('Español', '').trim()).toBe('Edit');
 });
