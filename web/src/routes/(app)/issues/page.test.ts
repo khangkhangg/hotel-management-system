@@ -99,3 +99,10 @@ test('with many rooms the report panel has a Find a room box that narrows the ch
 	await fireEvent.input(screen.getByRole('searchbox', { name: 'Find a room' }), { target: { value: '113' } });
 	await waitFor(() => expect(select.options.length).toBe(1));
 });
+
+test('the out of sale dates show on a phone too, not only on wide screens', async () => {
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ id: 'k1', roomId: 'r', roomNumber: '101', floor: 1, description: 'Drain', status: 'open', blocksFrom: '2026-12-07', blocksTo: '2026-12-09', resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 }] : []));
+	render(Page);
+	const cell = (await screen.findByText('Out of sale Dec 7 to Dec 9')).closest('td')!;
+	expect(cell.getAttribute('data-priority')).toBe('detail');
+});

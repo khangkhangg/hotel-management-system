@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
+	import { weekDay } from '#lib/schedule.ts';
 	import { t as tt } from '#lib/i18n.ts';
 	import { clockTime, dutyChanged, earlyMinutes, hoursText, type Leave, type Me, type Staff } from '#lib/duty/duty.ts';
 	import { pending } from '#lib/duty/pending.svelte.ts';
@@ -244,7 +245,7 @@
 					<ul class="days">
 						{#each week.days as d (d.date)}
 							<li class:today={d.date === today}>
-								<span>{formatDay(d.date)}{d.date === today ? ' · ' + tt('duty.tabToday') : ''}</span>
+								<span>{weekDay(d.date)}{d.date === today ? ' · ' + tt('duty.tabToday') : ''}</span>
 								<span>{d.off ? tt('duty.off') : `${d.start} - ${d.end}`}</span>
 							</li>
 						{/each}

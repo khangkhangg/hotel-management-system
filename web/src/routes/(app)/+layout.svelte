@@ -162,7 +162,7 @@
 							<PageHeader title={t('access.cannotOpen', { screen: noAccess.screen })} note={t('access.openTo', { screen: noAccess.screen, roles: rolesText })} />
 							<p><Button href={homeFor(role)}>{t('access.goHome', { screen: homeName(role) })}</Button></p>
 						{:else}
-							{#if tabset.length}<TabBar tabs={tabset} {groups} value={tabAt(path)?.id ?? ''} label={t(`tabs.${path.split('/')[1]}`)} />{/if}
+							{#if tabset.length > 1}<TabBar tabs={tabset} {groups} value={tabAt(path)?.id ?? ''} label={t(`tabs.${path.split('/')[1]}`)} />{/if}
 							{@render children()}
 						{/if}
 					</div>

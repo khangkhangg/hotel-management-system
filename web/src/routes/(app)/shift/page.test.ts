@@ -29,3 +29,14 @@ test('a declined leave request shows the reason the manager gave', async () => {
 	await fireEvent.click(await screen.findByText('Next 7 days'));
 	expect(await screen.findByText('Reason: Two people are off')).toBeTruthy();
 });
+
+test('the week list names the weekday, so a cleaner can see which day is which', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'housekeeping' }], viewAs: null } as never;
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) =>
+		path === '/api/duty/me' ? { timeZone: 'UTC', today: '2026-12-05', shift: null, autoClosed: null } : path === '/api/duty/staff/me' ? { phone: '', languages: [], skills: [] } : path === '/api/duty/week' ? { published: true, nextPublished: true, days: [{ date: '2026-12-07', start: '07:00', end: '15:00', off: false }] } : []
+	);
+	render(Page);
+	await fireEvent.click(await screen.findByText('Next 7 days'));
+	expect(await screen.findByText(/Mon/)).toBeTruthy();
+});

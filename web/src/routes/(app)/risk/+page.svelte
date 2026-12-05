@@ -274,7 +274,7 @@
 		{#if refundsFailed}<p role="alert">{t('risk.cancelNoPayments')}</p>{/if}
 		<p><strong>{t('risk.cancelFinal')}</strong></p>
 		{#snippet actions()}
-			<Button variant="secondary" onclick={() => (cancelling = false)}>{t('risk.cancelKeep')}</Button>
+			<Button variant="primary" onclick={() => (cancelling = false)}>{t('risk.cancelKeep')}</Button>
 			<Button variant="secondary" disabled={busy || refunds === null} onclick={() => cancelStay(c)}>{refundable > 0 ? t('risk.cancelAndRefund', { amount: formatMoney(refundable, c.currency) }) : t('risk.cancel')}</Button>
 		{/snippet}
 	</Dialog>
