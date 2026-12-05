@@ -687,5 +687,6 @@
 	"guest.extra.name.late_check_out_until_4_pm": "Trả phòng muộn đến 16 giờ",
 	"guest.extra.name.breakfast_buffet": "Buffet sáng",
 	"guest.totalForNights": "tổng cho {count} đêm",
-	"guest.done.next": "Bước tiếp theo: mở đặt phòng để làm thủ tục nhận phòng trực tuyến và thêm dịch vụ."
+	"guest.done.next": "Bước tiếp theo: mở đặt phòng để làm thủ tục nhận phòng trực tuyến và thêm dịch vụ.",
+	"reconfirm.invalidNext": "Hãy liên hệ khách sạn đã gửi email này cho bạn, họ sẽ xác nhận việc lưu trú của bạn."
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { formatDay } from '#lib/booking/dates.ts';
+	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -8,6 +8,7 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -36,6 +37,10 @@
 	let types = $state<{ id: string; name: string }[]>([]);
 	api.get<{ id: string; name: string }[]>('/api/room-types').then((r) => (types = r), () => {});
 	let error = $state('');
+	let linkError = $state('');
+	let actionError = $state('');
+	let fieldErrors = $state<Record<string, string>>({});
+	let removeCode = $state('');
 
 	async function load() {
 		message = '';
@@ -56,10 +61,25 @@
 		}
 	}
 
+	function openNew() {
+		error = '';
+		fieldErrors = {};
+		form = { ...form, arrival: session.today, departure: addDays(session.today, 1) };
+		creating = true;
+	}
+
 	async function create() {
 		error = '';
+		fieldErrors = {};
+		const rooms = Number(form.rooms);
+		if (!form.name.trim()) fieldErrors.name = t('groups.errName');
+		if (form.contactEmail.trim() && !/^\S+@\S+\.\S+$/.test(form.contactEmail.trim())) fieldErrors.contactEmail = t('groups.errEmail');
+		if (!form.arrival) fieldErrors.arrival = t('groups.errArrival');
+		if (!form.departure || form.departure <= form.arrival) fieldErrors.departure = t('groups.errDates');
+		if (!Number.isInteger(rooms) || rooms < 1 || rooms > 500) fieldErrors.rooms = t('groups.errRooms');
+		if (Object.keys(fieldErrors).length) return;
 		try {
-			const made = await api.post<{ id: string }>('/api/group-bookings', { ...form, rooms: Number(form.rooms) });
+			const made = await api.post<{ id: string }>('/api/group-bookings', { ...form, rooms });
 			creating = false;
 			await load();
 			await show(made.id);
@@ -70,32 +90,43 @@
 
 	async function link() {
 		if (!detail) return;
-		error = '';
+		linkError = '';
 		try {
 			await api.post(`/api/group-bookings/${detail.group.id}/link`, { code });
 			code = '';
 			await show(detail.group.id);
 			await load();
 		} catch (e) {
-			error = errorText(e);
+			linkError = errorText(e);
+		}
+	}
+
+	async function removeStay() {
+		if (!detail) return;
+		const id = detail.group.id;
+		try {
+			await api.delete(`/api/group-bookings/${id}/link/${encodeURIComponent(removeCode)}`);
+			removeCode = '';
+			await show(id);
+			await load();
+		} catch (e) {
+			removeCode = '';
+			linkError = errorText(e);
 		}
 	}
 
 	let rooming = $state<{ linked: number; errors: { line: number; code: string; reason: string }[] } | null>(null);
 
-	async function upload(e: Event) {
-		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!detail || !file) return;
-		error = '';
+	async function upload(file: File) {
+		if (!detail) return;
+		actionError = '';
 		try {
 			rooming = await api.post(`/api/group-bookings/${detail.group.id}/rooming-list`, new Blob([await file.text()], { type: 'text/csv' }));
 			await show(detail.group.id);
 			await load();
 		} catch (e) {
-			error = errorText(e);
+			actionError = errorText(e);
 		}
-		input.value = '';
 	}
 
 	async function release() {
@@ -118,7 +149,8 @@
 	const columns = [
 		{ id: 'name', label: t('groups.name'), value: (g: Group) => g.name, priority: 'main' as const },
 		{ id: 'dates', label: t('groups.dates'), value: (g: Group) => `${formatDay(g.arrival)} to ${formatDay(g.departure)}`, priority: 'detail' as const },
-		{ id: 'rooms', label: t('groups.rooms'), value: (g: Group) => t('groups.roomsOf', { taken: g.roomsTaken, rooms: g.rooms }), priority: 'status' as const }
+		{ id: 'rooms', label: t('groups.rooms'), value: (g: Group) => t('groups.roomsOf', { taken: g.roomsTaken, rooms: g.rooms }), priority: 'status' as const },
+		{ id: 'state', label: t('groups.state'), value: (g: Group) => (g.status === 'released' ? t('groups.status.released') : ''), priority: 'detail' as const }
 	];
 </script>
 
@@ -126,7 +158,7 @@
 
 <PageHeader title={t('groups.title')} note={t('groups.note')}>
 	{#snippet secondary()}<Button variant="secondary" href="/guests">{t('guests.title')}</Button>{/snippet}
-	{#snippet primary()}{#if canEdit}<Button onclick={() => { error = ''; creating = true; }}>{t('groups.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if canEdit}<Button onclick={openNew}>{t('groups.new')}</Button>{/if}{/snippet}
 </PageHeader>
 <LoadState {loaded} {message} what={t('groups.title')} onretry={load} />
 {#if loaded}
@@ -143,7 +175,7 @@
 	{#if detail}
 		<PanelSection title={t('groups.details')}>
 			<p>{formatDay(detail.group.arrival)} to {formatDay(detail.group.departure)}</p>
-			<p>{t('groups.roomsOf', { taken: detail.group.roomsTaken, rooms: detail.group.rooms })}</p>
+			<p><span class="muted">{t('groups.rooms')}:</span> {t('groups.roomsOf', { taken: detail.group.roomsTaken, rooms: detail.group.rooms })}</p>
 			{#if detail.group.held}<p>{t('groups.held', { n: detail.group.held })}</p>{/if}
 			<StatusBadge tone={detail.group.status === 'open' ? 'info' : 'neutral'}>{t(`groups.status.${detail.group.status}`)}</StatusBadge>
 			{#if detail.group.releaseOn}<p class="muted">{t('groups.releaseOn', { date: formatDay(detail.group.releaseOn) })}</p>{/if}
@@ -158,15 +190,16 @@
 			{:else}
 				<ul class="stays">
 					{#each detail.stays as s (s.code)}
-						<li><a href="/calendar?reservation={s.code}">{s.code}</a> <span>{s.guest}</span> <span class="muted">{formatMoney(s.total, s.currency)}</span></li>
+						<li><a href="/calendar?reservation={s.code}">{s.code}</a> <span>{s.guest}</span> <span class="muted">{formatMoney(s.total, s.currency)}</span>{#if canEdit && detail.group.status === 'open'} <Button variant="quiet" onclick={() => (removeCode = s.code)}><span aria-hidden="true">{t('groups.remove')}</span><span class="visually-hidden">{t('groups.removeBooking', { code: s.code })}</span></Button>{/if}</li>
 					{/each}
 				</ul>
 			{/if}
 			{#if canEdit && detail.group.status === 'open'}
-				<Field label={t('groups.linkCode')} bind:value={code} error={error || undefined} />
+				<Field label={t('groups.linkCode')} bind:value={code} error={linkError || undefined} />
 				<Button variant="secondary" disabled={!code.trim()} onclick={link}>{t('groups.link')}</Button>
-				<label class="upload">{t('groups.rooming')}<input type="file" accept=".csv,.txt,text/csv,text/plain" onchange={upload} /></label>
+				<div class="upload"><FileButton label={t('groups.rooming')} accept=".csv,.txt,text/csv,text/plain" onfile={upload} /></div>
 				<p class="muted">{t('groups.roomingNote')}</p>
+				{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 				{#if rooming}
 					<p>{t('groups.roomingDone', { count: rooming.linked })}</p>
 					<ul class="stays">
@@ -182,18 +215,27 @@
 </SidePanel>
 
 <SidePanel title={t('groups.new')} bind:open={creating}>
-	<Field label={t('groups.name')} bind:value={form.name} />
-	<Field label={t('groups.contactName')} bind:value={form.contactName} />
-	<Field label={t('groups.contactEmail')} type="email" bind:value={form.contactEmail} />
-	<Field label={t('groups.arrival')} type="date" bind:value={form.arrival} />
-	<Field label={t('groups.departure')} type="date" bind:value={form.departure} />
-	<Field label={t('groups.roomsBlocked')} type="number" bind:value={form.rooms} />
+	<Field label={t('groups.name')} bind:value={form.name} maxlength={200} error={fieldErrors.name} />
+	<Field label={t('groups.contactName')} bind:value={form.contactName} maxlength={200} />
+	<Field label={t('groups.contactEmail')} type="email" bind:value={form.contactEmail} maxlength={200} error={fieldErrors.contactEmail} />
+	<Field label={t('groups.arrival')} type="date" bind:value={form.arrival} error={fieldErrors.arrival} />
+	<Field label={t('groups.departure')} type="date" bind:value={form.departure} error={fieldErrors.departure} />
+	<Field label={t('groups.roomsBlocked')} type="number" bind:value={form.rooms} error={fieldErrors.rooms} />
 		<Select label={t('groups.holdType')} options={[{ id: '', label: t('groups.holdNone') }, ...types.map((x) => ({ id: x.id, label: x.name }))]} bind:value={form.roomTypeId} />
-	<Field label={t('groups.releaseDate')} type="date" bind:value={form.releaseOn} error={error || undefined} />
+	<Field label={t('groups.releaseDate')} type="date" bind:value={form.releaseOn} />
+	{#if error}<p class="error" role="alert">{error}</p>{/if}
 	{#snippet actions()}
-		<Button disabled={!form.name.trim() || !form.departure} onclick={create}>{t('groups.save')}</Button>
+		<Button onclick={create}>{t('groups.save')}</Button>
 	{/snippet}
 </SidePanel>
+
+<Dialog title={t('groups.removeTitle', { code: removeCode })} open={!!removeCode} onclose={() => (removeCode = '')}>
+	<p>{t('groups.removeBody')}</p>
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (removeCode = '')}>{t('common.cancel')}</Button>
+		<Button onclick={removeStay}>{t('groups.removeConfirm')}</Button>
+	{/snippet}
+</Dialog>
 
 <Dialog title={t('groups.releaseTitle', { name: detail?.group.name ?? '' })} bind:open={releasing}>
 	<p>{t('groups.releaseBody')}</p>
@@ -222,6 +264,9 @@
 		font: var(--font-body);
 	}
 	.stays a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
 		font: var(--font-body-strong);
 	}
@@ -230,6 +275,10 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		font: var(--font-body);
+	}
+	.error {
+		color: var(--color-status-danger-fg);
+		font: var(--font-caption);
 	}
 	.muted {
 		color: var(--color-text-muted);

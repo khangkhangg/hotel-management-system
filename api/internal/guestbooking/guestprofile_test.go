@@ -127,7 +127,7 @@ func TestMergeWarnsOfAPossibleSameGuestAndCanBeUndoneWithin24Hours(t *testing.T)
 	a := bookAs(t, h, "Ana Reyes", "ana.reyes@example.com", "2026-12-10", "2026-12-12")
 	b := bookAs(t, h, "ana reyes", "areyes@example.com", "2026-12-20", "2026-12-22")
 	ga, gb := guestOf(t, h, a), guestOf(t, h, b)
-	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"possibleSame"`, gb)
+	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"possibleSame"`, gb, `"reason":"name"`)
 	h.mgr.Do("POST", "/api/guests/"+ga+"/merge", h.prop, `{"from":"`+gb+`"}`).Want(t, 204)
 	h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200, `"lastMerge":{`, `"mergedAt"`)
 	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 204)
@@ -136,6 +136,26 @@ func TestMergeWarnsOfAPossibleSameGuestAndCanBeUndoneWithin24Hours(t *testing.T)
 		t.Fatalf("the stay did not go back to the guest, found %s", n)
 	}
 	h.mgr.Do("POST", "/api/guests/"+ga+"/merge/undo", h.prop, "").Want(t, 404)
+}
+
+func TestSameNumberAloneIsNotASuggestedMerge(t *testing.T) {
+	h := newHotel(t, 2)
+	a := bookAs(t, h, "Ana Reyes", "ana@example.com", "2026-12-10", "2026-12-12")
+	b := bookAs(t, h, "Ben Carter", "ben@example.com", "2026-12-10", "2026-12-12")
+	ga, gb := guestOf(t, h, a), guestOf(t, h, b)
+	r := h.mgr.Do("GET", "/api/guests/"+ga, h.prop, "").Want(t, 200)
+	if strings.Contains(r.Body, gb) || !strings.Contains(r.Body, `"possibleSame":[]`) {
+		t.Fatalf("two guests with one phone number and different names must not be offered for merge: %s", r.Body)
+	}
+}
+
+func TestCareNeedsStopAt500Characters(t *testing.T) {
+	h := newHotel(t, 2)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	gid := guestOf(t, h, m.Code)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("PATCH", "/api/guests/"+gid, h.prop, `{"careNeeds":"`+strings.Repeat("x", 501)+`"}`).Want(t, 400)
+	desk.Do("PATCH", "/api/guests/"+gid, h.prop, `{"careNeeds":"`+strings.Repeat("x", 500)+`"}`).Want(t, 204)
 }
 
 func TestMergeUndoClosesAfter24Hours(t *testing.T) {

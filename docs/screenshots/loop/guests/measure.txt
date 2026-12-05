@@ -1,0 +1,45 @@
+guests/front-list@320: vw=320 sw=320 small=0  clipped=Search|Account menu
+guests/front-list@390: vw=390 sw=390 small=0  clipped=Search|Account menu
+guests/front-next30@390: vw=390 sw=390 small=0  clipped=Search|Account menu
+guests/front-list@744: vw=744 sw=744 small=2 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Expand menu|Search|Account menu
+guests/front-next30@744: vw=744 sw=744 small=2 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Expand menu|Search|Account menu
+guests/front-list@1280: vw=1280 sw=1280 small=5 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Collapse menu|Account menu
+guests/front-next30@1280: vw=1280 sw=1280 small=5 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Collapse menu|Account menu
+guests/front-list@320: vw=320 sw=320 small=0  clipped=Search|Account menu
+guests/front-list@390: vw=390 sw=390 small=0  clipped=Search|Account menu
+guests/front-next30@390: vw=390 sw=390 small=0  clipped=Search|Account menu
+guests/front-list@744: vw=744 sw=744 small=3 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 | button[History guest] 86x20 clipped=Expand menu|Search|Account menu
+guests/front-next30@744: vw=744 sw=744 small=2 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Expand menu|Search|Account menu
+guests/front-empty-search@390: vw=390 sw=390 small=0  clipped=Search|Account menu|Clear search
+guests/front-search-ana@390: vw=390 sw=390 small=0  clipped=Search|Account menu|Clear search
+guests/front-panel@390: vw=390 sw=390 small=3 a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 | a[6LW87JTN] 71x20 clipped=Search|Account menu|Clear search|Close
+guests/front-panel-longnote@390: vw=390 sw=390 small=3 a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 | a[6LW87JTN] 71x20 clipped=Search|Account menu|Clear search|Close
+guests/manager-panel@390: vw=390 sw=390 small=3 a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 | a[6LW87JTN] 71x20 clipped=Search|Account menu|Close
+guests/manager-forget-dialog@390: vw=390 sw=390 small=3 a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 | a[6LW87JTN] 71x20 clipped=Search|Account menu|Close|Close
+guests/owner-list@390: vw=390 sw=390 small=0  clipped=Search|Account menu
+guests/owner-privacy-dialog@390: vw=390 sw=390 small=0  clipped=Search|Account menu
+guests/revenue-noaccess@390: vw=390 sw=390 small=0  clipped=Account menu
+guests/housekeeping-noaccess@390: vw=390 sw=390 small=0  clipped=Account menu
+guests/kitchen-noaccess@390: vw=390 sw=390 small=0  clipped=Account menu
+guests/front-empty-search@744: vw=744 sw=744 small=0  clipped=Expand menu|Search|Account menu|Clear search
+guests/front-search-ana@744: vw=744 sw=744 small=1 button[Ana Reyes] 68x20 clipped=Expand menu|Search|Account menu|Clear search
+guests/front-panel@744: vw=744 sw=744 small=4 button[Ana Reyes] 68x20 | a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 | a[6LW87JTN] 71x20 clipped=Expand menu|Search|Account menu|Clear search|Close
+guests/front-panel-longnote@744: vw=744 sw=744 small=4 button[Ana Reyes] 68x20 | a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 | a[6LW87JTN] 71x20 clipped=Expand menu|Search|Account menu|Clear search|Close
+guests/manager-panel@744: vw=744 sw=744 small=6 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 | button[History guest] 86x20 | a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 clipped=Expand menu|Search|Account menu|Close
+guests/manager-forget-dialog@744: vw=744 sw=744 small=6 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 | button[History guest] 86x20 | a[ana@example.com] 120x18 | a[+84 90 000 0000] 111x18 clipped=Expand menu|Search|Account menu|Close|Close
+guests/owner-list@744: vw=744 sw=744 small=3 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 | button[History guest] 86x20 clipped=Expand menu|Search|Account menu
+guests/owner-privacy-dialog@744: vw=744 sw=744 small=3 button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 | button[History guest] 86x20 clipped=Expand menu|Search|Account menu
+guests/revenue-noaccess@744: vw=744 sw=744 small=0  clipped=Expand menu|Account menu
+guests/housekeeping-noaccess@744: vw=744 sw=744 small=0  clipped=Expand menu|Account menu
+guests/kitchen-noaccess@744: vw=744 sw=744 small=0  clipped=Expand menu|Account menu
+guests/front-empty-search@1280: vw=1280 sw=1280 small=3 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 clipped=Collapse menu|Account menu|Clear search
+guests/front-search-ana@1280: vw=1280 sw=1280 small=4 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 clipped=Collapse menu|Account menu|Clear search
+guests/front-panel@1280: vw=1280 sw=1280 small=7 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | a[ana@example.com] 120x18 clipped=Collapse menu|Account menu|Clear search|Close
+guests/front-panel-longnote@1280: vw=1280 sw=1280 small=7 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | a[ana@example.com] 120x18 clipped=Collapse menu|Account menu|Clear search|Close
+guests/manager-panel@1280: vw=1280 sw=1280 small=9 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Collapse menu|Account menu|Close
+guests/manager-forget-dialog@1280: vw=1280 sw=1280 small=9 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Collapse menu|Account menu|Close|Close
+guests/owner-list@1280: vw=1280 sw=1280 small=6 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Collapse menu|Account menu
+guests/owner-privacy-dialog@1280: vw=1280 sw=1280 small=6 button[All guests] 328x36 | button[Here today] 328x36 | button[Arriving in 30 days] 328x36 | button[Ana Reyes] 68x20 | button[Ben Carter] 70x20 clipped=Collapse menu|Account menu
+guests/revenue-noaccess@1280: vw=1280 sw=1280 small=0  clipped=Collapse menu|Account menu
+guests/housekeeping-noaccess@1280: vw=1280 sw=1280 small=0  clipped=Collapse menu|Account menu
+guests/kitchen-noaccess@1280: vw=1280 sw=1280 small=0  clipped=Collapse menu|Account menu

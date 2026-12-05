@@ -14,6 +14,8 @@
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import { goto } from '$app/navigation';
 	import { allDone, hotelClock, splitRooms } from '#lib/housekeeping/rooms.ts';
@@ -46,6 +48,9 @@
 	let message = $state('');
 	let typeOpen = $state(false);
 	let roomOpen = $state(false);
+	let numberError = $state('');
+	let typeError = $state('');
+	let foundError = $state('');
 	let typeName = $state('');
 	let base = $state('2');
 	let max = $state('3');
@@ -241,7 +246,19 @@
 		...(assignable && canSetUp && housekeepers.length ? [{ id: 'assign', label: t(byPerson ? 'rooms.moveTo' : 'rooms.assignTo'), value: () => '', priority: 'detail' as const }] : []),
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
-	const split = $derived(splitRooms(rooms, tasks));
+	const split = $derived(splitRooms(rooms, tasks, isDesk));
+	// A long run of clean rooms is folded by floor, so the rooms that need a person stay in view. A search lists the matches flat.
+	let roomQuery = $state('');
+	const foldable = $derived(split.others.length > 12);
+	const found = $derived(split.others.filter((r) => `${r.number} ${types.find((x) => x.id === r.roomTypeId)?.name ?? ''} ${shown(r.status)}`.toLowerCase().includes(roomQuery.trim().toLowerCase())));
+	const attention = $derived(split.others.filter((r) => r.status !== 'clean'));
+	const cleanFloors = $derived(
+		Object.entries(
+			split.others.filter((r) => r.status === 'clean').reduce<Record<number, Room[]>>((out, r) => ((out[r.floor] ??= []).push(r), out), {})
+		)
+			.map(([floor, list]) => ({ floor: Number(floor), rooms: list }))
+			.sort((a, b) => a.floor - b.floor)
+	);
 	const openMine = $derived(groups.yours.filter((x) => x.status !== 'done'));
 	const doneMine = $derived(groups.yours.filter((x) => x.status === 'done'));
 	const allLines = $derived([...groups.yours.map(taskLine), ...groups.rest.map(taskLine), ...split.toClean.map(roomLine), ...split.others.map(roomLine)]);
@@ -305,6 +322,8 @@
 	}
 	async function addType(event: SubmitEvent) {
 		event.preventDefault();
+		typeError = typeName.trim() ? '' : t('rooms.typeNeeded');
+		if (!typeName.trim()) return;
 		const body = { name: typeName.trim(), baseGuests: +base, maxGuests: +max, beds: beds.trim(), sizeM2: +size || 0, amenities: amenityList.filter((a) => amenityOn[a]) };
 		await run(async () => {
 			await (typeId ? api.patch(`/api/room-types/${typeId}`, body) : api.post('/api/room-types', body));
@@ -322,6 +341,8 @@
 	}
 	async function logFound(event: SubmitEvent) {
 		event.preventDefault();
+		foundError = foundWhat.trim() ? '' : t('rooms.foundNeeded');
+		if (!foundWhat.trim()) return;
 		await run(async () => {
 			if (foundPhoto && foundPhoto.size > maxPhoto) throw new Error(t('lost.photoBig'));
 			const made = await api.post<{ id: string }>('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
@@ -336,6 +357,8 @@
 	async function addRoom(event: SubmitEvent) {
 		event.preventDefault();
 		const added = number.trim();
+		numberError = added ? '' : t('rooms.numberNeeded');
+		if (!added) return;
 		await run(async () => {
 			await api.post('/api/rooms', { roomTypeId: roomType, number, floor: +floor || 0 });
 			roomOpen = false;
@@ -481,7 +504,24 @@
 	{/if}
 	{#if split.others.length}
 		<h2>{t('rooms.others', { n: split.others.length })}</h2>
-		{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }), false, false)}
+		{#if foldable}<SearchBox label={t('rooms.find')} bind:value={roomQuery} onsearch={(v) => (roomQuery = v)} />{/if}
+		{#if roomQuery.trim()}
+			{#if found.length}
+				{@render roomTable(found.map(roomLine), t('rooms.others', { n: found.length }), false, false)}
+			{:else}
+				<p class="muted">{t('rooms.noMatch', { q: roomQuery.trim() })}</p>
+			{/if}
+		{:else if foldable}
+			{#if attention.length}{@render roomTable(attention.map(roomLine), t('rooms.others', { n: attention.length }), false, false)}{/if}
+			{#each cleanFloors as f (f.floor)}
+				<details class="fold">
+					<summary><Icon name="down" />{t(f.rooms.length === 1 ? 'rooms.cleanFoldOne' : 'rooms.cleanFold', { floor: String(f.floor), n: String(f.rooms.length) })}</summary>
+					{@render roomTable(f.rooms.map(roomLine), t('rooms.cleanFold', { floor: String(f.floor), n: String(f.rooms.length) }), false, false)}
+				</details>
+			{/each}
+		{:else}
+			{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }), false, false)}
+		{/if}
 	{/if}
 {/if}
 
@@ -526,7 +566,7 @@
 
 <SidePanel title={typeId ? t('rooms.editTypeTitle', { name: typeName }) : t('rooms.addType')} bind:open={typeOpen}>
 	<form id="type-form" class="stack" onsubmit={addType}>
-		<Field label={t('rooms.typeName')} bind:value={typeName} />
+		<Field label={t('rooms.typeName')} bind:value={typeName} error={typeError || undefined} />
 		<Field label={t('rooms.bedType')} placeholder={t('rooms.bedTypeHint')} bind:value={beds} />
 		<Field label={t('rooms.sizeM2')} inputmode="numeric" unit="m²" bind:value={size} />
 		<Field label={t('rooms.baseGuests')} inputmode="numeric" bind:value={base} />
@@ -538,13 +578,13 @@
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (typeOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="type-form" disabled={typeName.trim() === ''}>{t(typeId ? 'rooms.saveType' : 'rooms.createType')}</Button>
+		<Button type="submit" form="type-form">{t(typeId ? 'rooms.saveType' : 'rooms.createType')}</Button>
 	{/snippet}
 </SidePanel>
 
 <SidePanel title={t('rooms.found')} bind:open={foundOpen}>
 	<form id="found-form" class="stack" onsubmit={logFound}>
-		<Field label={t('lost.description')} bind:value={foundWhat} />
+		<Field label={t('lost.description')} bind:value={foundWhat} error={foundError || undefined} />
 		<Field label={t('lost.location')} bind:value={foundWhere} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
 		<div class="file">
@@ -556,19 +596,19 @@
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (foundOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="found-form" disabled={foundWhat.trim() === ''}>{t('lost.add')}</Button>
+		<Button type="submit" form="found-form">{t('lost.add')}</Button>
 	{/snippet}
 </SidePanel>
 
 <SidePanel title={t('rooms.addRoom')} bind:open={roomOpen}>
 	<form id="room-form" class="stack" onsubmit={addRoom}>
 		<Choice label={t('booking.roomType')} options={types.map((x) => ({ id: x.id, label: x.name }))} value={roomType} onchange={(id) => (roomType = id)} />
-		<Field label={t('rooms.number')} bind:value={number} />
+		<Field label={t('rooms.numberLabel')} bind:value={number} error={numberError || undefined} />
 		<Field label={t('rooms.floorLabel')} inputmode="numeric" bind:value={floor} />
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (roomOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="room-form" disabled={number.trim() === ''}>{t('rooms.createRoom')}</Button>
+		<Button type="submit" form="room-form">{t('rooms.createRoom')}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -827,5 +867,16 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+		.fold summary {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--control-height);
+		cursor: pointer;
+		gap: var(--gap-related);
+		font: var(--font-body-strong);
+	}
+	.fold[open] summary :global(svg) {
+		transform: rotate(180deg);
 	}
 </style>

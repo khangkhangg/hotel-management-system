@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickFile } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -70,7 +71,7 @@ test('a code that is not a booking says so in the panel', async ({ page }) => {
 	const panel = page.getByRole('dialog', { name: 'Spec code party' });
 	await panel.getByLabel('Booking code to add').fill('NOPE0000');
 	await panel.getByRole('button', { name: 'Add booking' }).click();
-	await expect(panel.getByText('nothing at this address', { exact: false })).toBeVisible();
+	await expect(panel.getByText('No booking has this code.', { exact: false })).toBeVisible();
 });
 
 test('a rooming list adds its bookings and names the lines that failed', async ({ page }) => {
@@ -82,7 +83,7 @@ test('a rooming list adds its bookings and names the lines that failed', async (
 	await form.getByLabel('Departure').fill(day(3));
 	await form.getByRole('button', { name: 'Save group' }).click();
 	const panel = page.getByRole('dialog', { name: 'Spec rooming party' });
-	await panel.getByLabel('Rooming list file').setInputFiles({ name: 'rooms.csv', mimeType: 'text/csv', buffer: Buffer.from('code\nNOPE0000\n') });
+	await pickFile(page, 'Rooming list file', { name: 'rooms.csv', mimeType: 'text/csv', buffer: Buffer.from('code\nNOPE0000\n') });
 	await expect(panel.getByText('Line 2, NOPE0000: no booking has this code')).toBeVisible();
 	await expect(panel.getByText('0 bookings added to the group.')).toBeVisible();
 });

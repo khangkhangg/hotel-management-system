@@ -69,6 +69,7 @@
 	<h1>{t('reconfirm.title')}</h1>
 	{#if phase === 'invalid'}
 		<p role="alert">{t('reconfirm.invalid')}</p>
+		<p>{t('reconfirm.invalidNext')}</p>
 	{:else if phase === 'done'}
 		<p role="status">{t('reconfirm.done')}</p>
 	{:else if stay?.state === 'cancelled'}
@@ -98,7 +99,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-related);
-		max-inline-size: var(--page-width);
+		max-inline-size: var(--form-width);
 		margin-inline: auto;
 		padding: var(--space-6) var(--space-4);
 		font: var(--font-body);

@@ -687,5 +687,6 @@
 	"guest.extra.name.late_check_out_until_4_pm": "Salida tardía hasta las 16:00",
 	"guest.extra.name.breakfast_buffet": "Desayuno buffet",
 	"guest.totalForNights": "total por {count} noches",
-	"guest.done.next": "Siguiente paso: abre tu reserva para hacer el check-in en línea y añadir extras."
+	"guest.done.next": "Siguiente paso: abre tu reserva para hacer el check-in en línea y añadir extras.",
+	"reconfirm.invalidNext": "Contacte con el hotel que le envió este correo y le confirmarán su estancia."
 }

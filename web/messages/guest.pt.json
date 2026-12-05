@@ -687,5 +687,6 @@
 	"guest.extra.name.late_check_out_until_4_pm": "Check-out tardio até as 16h",
 	"guest.extra.name.breakfast_buffet": "Café da manhã buffet",
 	"guest.totalForNights": "total para {count} noites",
-	"guest.done.next": "Próximo passo: abra a sua reserva para fazer o check-in online e adicionar extras."
+	"guest.done.next": "Próximo passo: abra a sua reserva para fazer o check-in online e adicionar extras.",
+	"reconfirm.invalidNext": "Entre em contato com o hotel que enviou este e-mail e ele confirmará a sua estadia."
 }

@@ -687,5 +687,6 @@
 	"guest.extra.name.late_check_out_until_4_pm": "Late check-out until 4 pm",
 	"guest.extra.name.breakfast_buffet": "Breakfast buffet",
 	"guest.totalForNights": "total for {count} nights",
-	"guest.done.next": "Next step: manage your booking to check in online and add extras."
+	"guest.done.next": "Next step: manage your booking to check in online and add extras.",
+	"reconfirm.invalidNext": "Contact the hotel that sent you this email, and they will confirm your stay."
 }

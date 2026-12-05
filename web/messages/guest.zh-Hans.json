@@ -687,5 +687,6 @@
 	"guest.extra.name.late_check_out_until_4_pm": "延迟退房至下午 4 点",
 	"guest.extra.name.breakfast_buffet": "自助早餐",
 	"guest.totalForNights": "{count} 晚总价",
-	"guest.done.next": "下一步：打开您的预订，在线办理入住并添加附加服务。"
+	"guest.done.next": "下一步：打开您的预订，在线办理入住并添加附加服务。",
+	"reconfirm.invalidNext": "请联系给您发送此邮件的酒店，他们会为您确认入住。"
 }

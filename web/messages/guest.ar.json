@@ -696,5 +696,6 @@
 	"guest.extra.name.late_check_out_until_4_pm": "تسجيل مغادرة متأخر حتى الساعة 4 مساءً",
 	"guest.extra.name.breakfast_buffet": "بوفيه الإفطار",
 	"guest.totalForNights": "الإجمالي لـ {count} ليالٍ",
-	"guest.done.next": "الخطوة التالية: افتح حجزك لتسجيل الوصول عبر الإنترنت وإضافة خدمات."
+	"guest.done.next": "الخطوة التالية: افتح حجزك لتسجيل الوصول عبر الإنترنت وإضافة خدمات.",
+	"reconfirm.invalidNext": "تواصل مع الفندق الذي أرسل لك هذه الرسالة وسيؤكد إقامتك."
 }

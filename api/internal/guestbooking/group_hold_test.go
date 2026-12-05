@@ -88,3 +88,31 @@ func TestGroupHoldFollowsTheLinkedStay(t *testing.T) {
 		t.Fatalf("the linked stay lost its room: sold %s", got)
 	}
 }
+
+func TestGroupDetailCountsRoomsTakenAndANotFoundCodeSaysSo(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	a := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, a.Code)).Want(t, 204)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"roomsTaken":1`)
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, `{"code":"NOPE0000"}`).Want(t, 404, "No booking has this code.")
+}
+
+func TestRemovingALinkedBookingPutsItsRoomBackInTheHold(t *testing.T) {
+	h := newHotel(t, 4)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, holdGroup(h, 2, "2026-12-01")).Want(t, 201))
+	a := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, a.Code)).Want(t, 204)
+	if got := held(t, h); got != "1,1" {
+		t.Fatalf("after linking one booking the hold is %s, want 1,1", got)
+	}
+	desk.Do("DELETE", "/api/group-bookings/"+id+"/link/"+a.Code, h.prop, "").Want(t, 204)
+	if got := held(t, h); got != "2,2" {
+		t.Fatalf("after removing it the hold is %s, want 2,2", got)
+	}
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"linked":0`)
+	desk.Do("DELETE", "/api/group-bookings/"+id+"/link/"+a.Code, h.prop, "").Want(t, 404)
+	h.w.Member(h.w.OrgA, h.prop, "housekeeping").Do("DELETE", "/api/group-bookings/"+id+"/link/"+a.Code, h.prop, "").Want(t, 403)
+}

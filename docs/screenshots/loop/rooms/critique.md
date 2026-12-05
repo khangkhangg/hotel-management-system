@@ -1,0 +1,46 @@
+# Rooms (/rooms), roles front desk, manager, owner, housekeeping (revenue and kitchen: no access), pass 1
+
+Looked at in Neo: front desk 1280 (62 rooms), manager 1280 with the demo working day, housekeeping 390, Details panel, Add room panel. Shots read inline, not saved; this file is the record.
+
+## First impression and hierarchy
+The top of the page is right for each role (Cleaning today, To clean, the plan for a manager). Under it, 62 identical clean rooms made one tall wall with Report problem on every row, so the real exceptions (202 out of order) hid in the middle. Weakest points left: five controls per manager row wrap onto two lines in different ways; "Nobody is on shift" gives no next step (owned by w7-staff, not touched); out of order rows show no reason.
+
+## Findings
+| Finding | Verdict |
+| --- | --- |
+| Flat wall of 62 clean rooms, repeated Report problem (R2 fold repeats, R4 search) | FIX: rooms that need a person stay in a table, clean rooms fold into one line per floor ("Floor 1: 52 clean rooms"), a Find a room search lists matches flat, empty match says what was searched |
+| A finished and now clean room listed twice for the front desk (Done and Clean) | FIX for the read only list: listed once (unit test) |
+| Add room, Add room type and Found something had a disabled button with no reason (DS Form 6) | FIX: button always enabled, reason beside the field |
+| Add room field called "Room" | FIX: "Room number" |
+| Manager row has 5 controls wrapping in two lines | SKIP: moving service state and Report problem into the Details panel changes many specs and the cleaning flow; recommend as its own piece |
+| Today's plan has no next step | SKIP: w7-staff changes the on-shift source |
+| Out of order rooms without reason | SKIP: needs issue data, covered in section 1 |
+| Arrival marker for rooms in Other rooms | SKIP: arrival data comes with tasks only |
+| Per-room Report problem missing on phone | SKIP: one Found something button works |
+| Floor in the type label ("Deluxe, Floor 1") | SKIP: seed shows floor 1 for a floor 3 type name, the label is built from the room, not the type |
+
+## Element log (pass 1)
+| Element | Purpose | Finding | Fix |
+| --- | --- | --- | --- |
+| Header, note, Found something (desk), Add room type and Add room (manager) | | ok | |
+| Today's plan block (manager) | who cleans what | no next step | SKIP |
+| By room / By person segmented control | view | ok | |
+| Cleaning today table or cards | day's work | ok | |
+| To clean table | dirty rooms | ok | |
+| Other rooms heading, new search, attention table, floor folds with chevron | | wall | FIX |
+| Row buttons Mark clean, Inspect room, Start, Details, Mark dirty, Report problem, service select | | crowded | SKIP |
+| Assigned to selects | | ok, 44 px | |
+| Room panel: status badge, type, Other actions list, footer main action | | ok | |
+| Add room panel: type chooser, number, floor | | label, disabled | FIX |
+| Add room type panel | | disabled | FIX |
+| Found something panel (description, location, valuable, photo file, hint) | | disabled; native file input | FIX disabled, file input SKIP (needs the camera capture attribute) |
+| Inspection panel, sick panel | | not walked in pass 1 | pass 2 |
+| Room types list with Edit and Set prices | | ok | |
+| Offline banner, toasts | | not triggered | pass 2 |
+| No-access screens | | ok | |
+
+## After
+Neo: front desk phone shows the attention rooms, then 3 floor lines with a chevron, search above. Tests: rooms-loop.spec.ts (5), rooms.test.ts (new case). Existing rooms, inspection and lost and found specs pass on a fresh demo server except three that need a fresh database each run (see the final report).
+
+## Pass 2 (Neo, front desk 744 and 390, manager 1280)
+No new finding after the fold: nothing under 44 px, no sideways scroll, chevron turns when a floor opens. Not walked and still open: inspection and sick panels, offline banner, the tablet rail label "Calendar" wraps to "Calenda r" (shell, not this section).
