@@ -188,7 +188,7 @@
 		{:else}
 			<ul class="reasons plain">
 				{#each likely as u (u.reservationId)}
-					<li><Button variant="quiet" onclick={() => (panelId = u.reservationId)}>{u.code} · {u.guest} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button></li>
+					<li><Button variant="quiet" block onclick={() => (panelId = u.reservationId)}>{u.code} · {u.guest} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button></li>
 				{/each}
 			</ul>
 		{/if}

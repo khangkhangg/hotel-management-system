@@ -273,6 +273,7 @@ test('revenue reaches yield rules and promo codes from the Prices tabs, with the
 	await page.goto('/prices');
 	const tabs = page.getByRole('navigation', { name: 'Prices' });
 	await expect(tabs.getByRole('tab', { name: 'Promo codes' })).toBeVisible();
+	await tabs.getByRole('tab', { name: 'Automatic' }).click(); // the Prices tabs are grouped; Yield rules sits in Automatic
 	await tabs.getByRole('tab', { name: 'Yield rules' }).click();
 	await expect(page).toHaveURL('/prices/yield');
 	await expect(tabs.getByRole('tab', { name: 'Yield rules' })).toHaveAttribute('aria-selected', 'true');
@@ -360,7 +361,7 @@ for (const [email, name] of [['owner@hotel.com', 'owner'], ['daniel@hotel.com', 
 			expect(t.width).toBeGreaterThanOrEqual(44);
 			expect(t.height).toBeGreaterThanOrEqual(44);
 		}
-		expect((await page.locator('.topbar .where').boundingBox())!.width, 'the hotel name keeps 96 px').toBeGreaterThanOrEqual(96);
+		expect((await page.locator('.topbar .where').boundingBox())!.width, 'the hotel name keeps 72 px on the one-row phone bar').toBeGreaterThanOrEqual(72);
 		expect(await page.locator('.topbar').evaluate((el) => el.scrollWidth <= el.clientWidth), 'the top bar fits').toBe(true);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 	});

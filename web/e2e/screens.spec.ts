@@ -106,8 +106,11 @@ test('a manager sets up a room type and a room; housekeeping works a cleaning ta
 	await page.getByRole('button', { name: 'Add room', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Add room' });
 	await dialog.getByRole('group', { name: 'Room type' }).getByRole('button', { name: 'Family' }).click();
-	await dialog.getByLabel('Room', { exact: true }).fill('301');
+	await dialog.getByLabel('Room number', { exact: true }).fill('301');
 	await dialog.getByRole('button', { name: 'Create room' }).click();
+	await expect(page.getByText('Room 301 added.')).toBeVisible();
+	await page.getByPlaceholder(/Find a room/).fill('301');
+	await page.keyboard.press('Enter'); // clean rooms are folded by floor; the search lists the match
 	await expect(page.getByRole('row', { name: /301/ })).toBeVisible();
 	// Mark it dirty, then housekeeping sees it on the board.
 	const card = page.getByRole('row', { name: /301/ });
@@ -120,6 +123,7 @@ test('a manager sets up a room type and a room; housekeeping works a cleaning ta
 	await hk.goto('/rooms');
 	await expect(hk.getByRole('row', { name: /301/ })).toContainText('Dirty');
 	await hk.getByRole('row', { name: /301/ }).getByRole('button', { name: /^Mark clean/ }).click();
+	await hk.getByPlaceholder(/Find a room/).fill('301'); // a clean room folds into its floor line; the search lists it
 	await expect(hk.getByRole('row', { name: /301/ })).toContainText('Clean');
 	const text = await hk.locator('main').innerText();
 	for (const secret of ['Ana', 'Ben', 'Reyes', 'Carter', 'example.com', '$']) expect(text, secret).not.toContain(secret);

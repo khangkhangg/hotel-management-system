@@ -30,7 +30,7 @@ test('a housekeeper clocks in and out on her phone in Vietnamese, and the leave 
 		await axe(page);
 
 		await page.getByRole('button', { name: 'Bắt đầu nghỉ' }).click();
-		await expect(page.getByText('Đang nghỉ')).toBeVisible();
+		await expect(page.getByText('Đang nghỉ').first()).toBeVisible();
 		await page.getByRole('button', { name: 'Hết giờ nghỉ' }).click();
 		await page.getByRole('button', { name: 'Ra ca', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Ra ca bây giờ?' })).toBeVisible();

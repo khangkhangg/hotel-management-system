@@ -80,7 +80,8 @@ test('the guest list says how many guests it shows', async ({ page }) => {
 	await expect(page.getByText(/^Showing \d+ guests?$/)).toBeVisible();
 });
 
-test('contact links in the panel are 44 px tall', async ({ page }) => {
+test('contact links in the panel are 44 px tall on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
 	await loginAs(page, 'lan@hotel.com');
 	const panel = await openGuest(page, 'Ana Reyes');
 	const box = await panel.getByRole('link', { name: 'ana@example.com' }).boundingBox();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { itemsFor, roles } from '../src/lib/nav.ts';
+import { itemsFor, roles, tabsFor } from '../src/lib/nav.ts';
 
 const login: Record<string, string> = {
 	owner: 'owner@hotel.com',
