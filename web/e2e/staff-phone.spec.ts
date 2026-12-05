@@ -1,4 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+// The row actions sit in one menu: open the menus in turn until one has the item, then pick it.
+async function pickAction(scope: Page | Locator, name: string | RegExp) {
+	const page = 'page' in scope && typeof scope.page === 'function' ? scope.page() : (scope as Page);
+	const menus = scope.getByRole('button', { name: 'Actions' });
+	for (let i = 0, n = await menus.count(); i < n; i++) {
+		await menus.nth(i).click();
+		const item = page.getByRole('menuitem', { name });
+		if (await item.count()) return item.first().click();
+		await page.keyboard.press('Escape');
+	}
+	throw new Error(`no row menu has ${name}`);
+}
 
 // Staff on a phone: 320 and 390 wide, left-to-right and right-to-left, with very long names and
 // German-length labels (design system: text grows 40%). The staff app has English only, so the
@@ -65,13 +78,13 @@ for (const m of modes) {
 			await check(page, 'invite panel', true);
 			await page.keyboard.press('Escape');
 
-			await page.getByRole('button', { name: /^Change role/ }).first().click();
+			await pickAction(page, /^Change role/);
 			await expect(page.getByRole('dialog')).toBeVisible();
 			await localize(page, m);
 			await check(page, 'role panel', true);
 			await page.keyboard.press('Escape');
 
-			await page.getByRole('button', { name: /^Deactivate/ }).first().click();
+			await pickAction(page, /^Deactivate/);
 			await expect(page.getByRole('dialog')).toBeVisible();
 			await localize(page, m);
 			await check(page, 'deactivate dialog', true);
