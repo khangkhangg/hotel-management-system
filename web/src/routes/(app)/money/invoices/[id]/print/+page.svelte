@@ -277,8 +277,8 @@
 		}
 		thead {
 			position: absolute;
-			inline-size: 1px;
-			block-size: 1px;
+			inline-size: var(--border-width);
+			block-size: var(--border-width);
 			overflow: hidden;
 			clip-path: inset(50%);
 		}

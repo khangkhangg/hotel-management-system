@@ -76,6 +76,7 @@
 		display: flex;
 		align-items: center;
 		min-block-size: var(--control-height);
+		min-inline-size: var(--control-height); /* a short name such as Profit is still 44 px wide to tap */
 		border-block-end: var(--border-width-strong) solid transparent;
 		color: var(--color-text-muted);
 		font: var(--font-label);

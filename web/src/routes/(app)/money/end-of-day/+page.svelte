@@ -291,7 +291,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-group);
-		max-inline-size: 24rem;
+		max-inline-size: calc(var(--field-min) * 2);
 	}
 	.actions {
 		display: flex;

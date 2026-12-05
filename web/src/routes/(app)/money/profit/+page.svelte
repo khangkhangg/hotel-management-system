@@ -110,7 +110,7 @@
 	const columns = [
 		{ id: 'line', label: t('profit.col.line'), value: (r: Row) => r.label, priority: 'main' as const },
 		{ id: 'amount', label: t('profit.col.amount'), value: shown, priority: 'status' as const, align: 'end' as const },
-		{ id: 'share', label: t('profit.col.share'), value: (r: Row) => share(r.amount), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'share', label: t('profit.col.share'), value: (r: Row) => share(r.amount), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'last', label: t('profit.col.last'), value: (r: Row) => (r.noData ? t('profit.noData') : r.last === undefined ? t('profit.noData') : r.negative && r.last > 0 ? money(-r.last) : money(r.last)), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'change', label: t('profit.col.change'), value: (r: Row) => (r.noData ? '' : changeText(r.amount, r.last)), priority: 'extra' as const, align: 'end' as const }
 	];
