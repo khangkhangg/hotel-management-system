@@ -2365,6 +2365,7 @@
   "meals.dish.summary": "{n} 种原料，每份 {cost}",
   "meals.dish.count": "{n} 种原料",
   "meals.dish.save": "保存菜品",
+  "meals.dish.needName": "请先填写名称再保存。",
   "meals.ingredient.kind": "类型",
   "meals.ingredient.kind.food": "食品",
   "meals.ingredient.kind.other": "其他物品",

@@ -261,7 +261,7 @@
 
 {#if message}<p class="error" role="alert">{message}</p>{/if}
 <footer>
-	<span>{summary}</span>
+	<span>{summary}{#if !name.trim()}{' '}{t('meals.dish.needName')}{/if}</span>
 	<Button variant="quiet" onclick={onclose}>{t('common.cancel')}</Button>
 	<Button type="submit" form="dish" disabled={saving || !name.trim()}>{t('meals.dish.save')}</Button>
 </footer>
@@ -382,5 +382,14 @@
 	}
 	footer span {
 		margin-inline-end: auto;
+	}
+	/* Form rule 6: on a phone the Save bar stays in view above the bottom bar */
+	@media (width < 640px) {
+		footer {
+			position: sticky;
+			inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+			padding-block: var(--space-2);
+			background: var(--color-page);
+		}
 	}
 </style>

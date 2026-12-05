@@ -2365,6 +2365,7 @@
   "meals.dish.summary": "{n} ingredientes, {cost} por porção",
   "meals.dish.count": "{n} ingredientes",
   "meals.dish.save": "Salvar prato",
+  "meals.dish.needName": "Adicione um nome para guardar.",
   "meals.ingredient.kind": "Tipo",
   "meals.ingredient.kind.food": "Comida",
   "meals.ingredient.kind.other": "Outro item",

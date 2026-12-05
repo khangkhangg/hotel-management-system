@@ -2414,6 +2414,7 @@
 	"meals.dish.summary": "{n} ingredients, {cost} a portion",
 	"meals.dish.count": "{n} ingredients",
 	"meals.dish.save": "Save dish",
+	"meals.dish.needName": "Add a name to save.",
 	"meals.ingredient.kind": "Kind",
 	"meals.ingredient.kind.food": "Food",
 	"meals.ingredient.kind.other": "Other item",

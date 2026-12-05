@@ -2365,6 +2365,7 @@
   "meals.dish.summary": "{n} nguyên liệu, {cost} một phần",
   "meals.dish.count": "{n} nguyên liệu",
   "meals.dish.save": "Lưu món",
+  "meals.dish.needName": "Nhập tên để lưu.",
   "meals.ingredient.kind": "Loại",
   "meals.ingredient.kind.food": "Thực phẩm",
   "meals.ingredient.kind.other": "Mục khác",
