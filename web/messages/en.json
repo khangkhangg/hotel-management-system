@@ -1249,6 +1249,7 @@
 	"pricing.ceiling": "Highest price",
 	"pricing.limitSaved": "The limits for {name} are saved.",
 	"pricing.badAmount": "Give the amount as a number above zero.",
+	"pricing.floorAboveCeiling": "The lowest price must be below the highest price.",
 	"pricing.competitors": "Competitor prices",
 	"pricing.competitorsNote": "Enter what other hotels charge for a night. The suggestion uses the middle price, so one odd price does not move it.",
 	"pricing.cDate": "Night",

@@ -1200,6 +1200,7 @@
   "pricing.ceiling": "Precio más alto",
   "pricing.limitSaved": "Los límites de {name} están guardados.",
   "pricing.badAmount": "Escribe el importe como un número mayor que cero.",
+  "pricing.floorAboveCeiling": "El precio más bajo debe ser menor que el más alto.",
   "pricing.competitors": "Precios de la competencia",
   "pricing.competitorsNote": "Escribe lo que cobran otros hoteles por una noche. La sugerencia usa el precio medio, así que un precio raro no la mueve.",
   "pricing.cDate": "Noche",

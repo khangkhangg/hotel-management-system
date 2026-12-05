@@ -1200,6 +1200,7 @@
   "pricing.ceiling": "最高价",
   "pricing.limitSaved": "{name} 的限值已保存。",
   "pricing.badAmount": "请输入大于零的数字金额。",
+  "pricing.floorAboveCeiling": "最低价必须低于最高价。",
   "pricing.competitors": "竞争对手价格",
   "pricing.competitorsNote": "输入其他酒店每晚的价格。建议采用中间价，因此一个异常价格不会使其偏移。",
   "pricing.cDate": "晚",

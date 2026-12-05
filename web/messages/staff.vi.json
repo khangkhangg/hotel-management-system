@@ -1200,6 +1200,7 @@
   "pricing.ceiling": "Giá cao nhất",
   "pricing.limitSaved": "Đã lưu giới hạn của {name}.",
   "pricing.badAmount": "Hãy nhập số tiền là một số lớn hơn 0.",
+  "pricing.floorAboveCeiling": "Giá thấp nhất phải nhỏ hơn giá cao nhất.",
   "pricing.competitors": "Giá của đối thủ",
   "pricing.competitorsNote": "Nhập mức giá các khách sạn khác tính cho một đêm. Gợi ý lấy giá ở giữa, nên một mức giá lệch không làm nó thay đổi.",
   "pricing.cDate": "Đêm",
