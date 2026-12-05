@@ -49,3 +49,4 @@ Pass 2 (not done, see final report): Stop selling tonight confirm, decline reaso
 
 # Progress, branch w8-s5 (round 2, section 5, kitchen and extras)
 - Pass 1 done for meals, meals/dishes, meals/buy, meals/orders, extras at 390, 744, 1280, 320, vi, RTL. Fixed: Buy tab cut off, 25 px row buttons, extras duplicate tiles and raw channel key, wrapped numbers, empty boxes, "None of these". Pass 2: re-shot all five at four widths, nothing new.
+- Neo pass (the owner wants Neo only): all five screens swept in Neo at 320, 390, 744, 1280 for every role with access, plus vi, RTL, long text, offline, Serve anyway, Part served, Close meal, History, Print. Fixes: money boxes group thousands, Extras tab one line, Close meal help. Pass 2 and 3: sweeps repeated after the edits, clean.

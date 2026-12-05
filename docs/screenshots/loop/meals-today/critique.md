@@ -78,3 +78,16 @@ Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extra
 | Serve with a guest not asked | allergy safety | already asks a second tap, audit bug 2 is stale | OK | |
 | Booked portions panel, History panel, Meal times panel | read lists and settings | fine, not clipped, Esc closes | OK | |
 | empty state "Nothing to cook" | says what is next | fine | OK | |
+
+### Neo pass (w8-s5.localhost:5815, CDP width emulation 320/390/744/1280, HOTEL_DEMO=1)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| Serve anyway confirm dialog | second tap for a guest not asked | clear, 2 buttons, fine at 390 | OK | |
+| Part served dialog | one number box | prefilled with the full count; one field in a dialog | SKIP | quick action, not a form |
+| Offline banner (API stopped) | kept copy notice | amber banner reads well | OK | |
+| Close meal help text | explains the footer | did not say why "Save counted" is grey | FIX | text now says it needs a number per dish, 0 is fine |
+| History panel with a closed meal | list of closes | fine | OK | |
+| Print preview | print sheet | fine, Back quiet and Print primary | OK | |
+| RTL and vi | | tab order mirrors, vi labels fit in 4 tabs | OK | |
+| hotel name at 320 (owner) | shell header | "Main h..." cut by ellipsis because of 4 icons | SKIP | shell, section 9 |
+| closing Dinner once recorded Breakfast | | seen once, not reproduced in 2 retries | SKIP | in the report |

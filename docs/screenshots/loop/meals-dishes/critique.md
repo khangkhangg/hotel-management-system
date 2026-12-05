@@ -61,3 +61,6 @@ Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extra
 | allergen label "None of these" in list and form | says the dish has no allergens | read like a menu option | FIX | now "No allergens" (en) |
 | dish list rows | open the dish page | name buttons 20 px wide on tablet | FIX | DataTable row opener 44 px wide under 1024 px |
 | dish form page | edit ingredients and allergens | fine at 1280; native file text and details arrow kept as design system parts | OK | |
+
+### Neo pass
+Sweep at 320, 390, 744, 1280 for owner, manager, front desk, kitchen (list and /meals/dishes/new): no overflow, no control under 44 px, no clipped text. A 60-char dish name wraps. The server refuses a 1000-char dish name, so that case cannot be created. vi and RTL fine.

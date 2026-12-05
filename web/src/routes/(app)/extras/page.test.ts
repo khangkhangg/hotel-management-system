@@ -96,3 +96,15 @@ test('a blank cost shows no margin in the panel, because 100% would be a false c
 	expect(screen.getByText('Cost not set, so no margin.')).toBeInTheDocument();
 	expect(screen.queryByText('Margin 100%')).toBeNull();
 });
+
+test('price and cost boxes group thousands as you type', async () => {
+	get.mockImplementation(async (url: string) => (url === '/api/extras/overview' ? { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] } : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Add extra' }));
+	const price = await screen.findByLabelText('Price');
+	await fireEvent.input(price, { target: { value: '450000' } });
+	expect(price).toHaveValue('450,000');
+	const cost = screen.getByLabelText('Cost to you');
+	await fireEvent.input(cost, { target: { value: '1200000' } });
+	expect(cost).toHaveValue('1,200,000');
+});

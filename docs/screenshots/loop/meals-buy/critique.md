@@ -60,3 +60,6 @@ Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extra
 | "On shelf" box | stock already held | empty box, no hint | FIX | placeholder 0 |
 | Need column on a phone | what the kitchen needs | hidden under 640 px, Buy shows the rounded pack | SKIP | design choice, the line under the total explains rounding |
 | Print / Share / Record purchase | list actions | fine, wrap tidily at 390 | OK | |
+
+### Neo pass
+Sweep as above for owner, manager, kitchen: clean. "On shelf" shows the 0 hint.

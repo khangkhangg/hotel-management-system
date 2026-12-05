@@ -63,3 +63,6 @@ Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extra
 | filters (meal times, statuses, sources), search | narrow the list | fine, wrap tidily at 390 | OK | |
 | row side panel with Cancel dish, Open stay, Mark served, No-show | act on one order | fine | OK | |
 | Needs you keeps closed meals (audit bug 3) | | needs a server change | SKIP | listed in the final report |
+
+### Neo pass
+Sweep as above for owner, manager, front desk: clean. RTL (dir=rtl forced) mirrors filters and rows. Kitchen opens the page with its own no-access message.

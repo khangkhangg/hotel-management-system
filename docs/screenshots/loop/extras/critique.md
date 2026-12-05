@@ -70,3 +70,13 @@ Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extra
 | Add extra panel | create an extra | fine, Esc asks to discard, margin shows 56% with cost | OK | |
 | tab labels at 390 | | "Packages and extras" wraps to two lines | SKIP | text fits, no clipping |
 | prices typed as 450000 | | no thousands separators in the box | SKIP | needs a shared money input, listed in the report |
+
+### Neo pass (w8-s5.localhost:5815, CDP width emulation 320/390/744/1280, HOTEL_DEMO=1)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| tab "Packages and extras" | first tab | wrapped to two lines at 390 | FIX | tab now reads "Extras" (en) |
+| price, cost, seller price, room and guest price boxes | money | 450000 without separators, no currency mark | FIX | shared liveAmount, groupedAmount and currencySymbol; also in package, offer, purchase and ingredient forms |
+| edit panel prefill | | showed 450000 | FIX | prefill grouped, 450,000 |
+| New package page at 390 | create | fine | OK | |
+| API stopped | | shell error page "The app did not load" with Try again | OK | section 9 |
+| 100-char extra name at 320 and 390, vi, RTL | long text | wraps, no overflow | OK | |
