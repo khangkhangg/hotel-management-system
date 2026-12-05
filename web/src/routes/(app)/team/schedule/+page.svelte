@@ -61,16 +61,14 @@
 
 	const budgetPercent = $derived(week && week.budgetMinutes ? Math.round((week.plannedMinutes * 100) / week.budgetMinutes) : null);
 	const plannedNote = $derived(
-		week
-			? budgetPercent === null
+		!week || week.plannedMinutes === 0
+			? ''
+			: budgetPercent === null
 				? t('schedule.planned', { hours: hours(week.plannedMinutes) })
 				: t('schedule.plannedBudget', { hours: hours(week.plannedMinutes), percent: budgetPercent, budget: hours(week.budgetMinutes) })
-			: ''
 	);
 	const range = $derived(t('schedule.range', { from: weekDay(start), to: weekDay(addDays(start, 6)) }));
-	const note = $derived(
-		!week ? '' : week.published ? t(week.changed ? 'schedule.noteChanged' : 'schedule.notePublished', { range }) + ' ' + plannedNote : t('schedule.noteDraft', { range }) + ' ' + plannedNote
-	);
+	const note = $derived(!week ? '' : [week.published ? (week.changed ? t('schedule.noteChanged') : '') : t('schedule.noteDraft'), plannedNote].filter(Boolean).join(' '));
 	const people = (team: Team) => week?.people.filter((p) => p.team === team) ?? [];
 	const shiftsOf = (user: string, d: string) => week?.shifts.filter((s) => s.userId === user && s.day === d) ?? [];
 	const askedOn = (user: string, d: string) => week?.leave.find((l) => l.userId === user && l.state === 'asked' && l.firstDay <= d && d <= l.lastDay);
@@ -258,26 +256,31 @@
 
 <PageHeader title={t('schedule.title')} {note}>
 	{#snippet secondary()}
-		<Button variant="quiet" icon="left" iconOnly onclick={() => (start = addDays(start, -7))}>{t('schedule.prevWeek')}</Button>
-		<Button variant="quiet" icon="right" iconOnly onclick={() => (start = addDays(start, 7))}>{t('schedule.nextWeek')}</Button>
 		{#if week?.shifts.length}<Button variant="secondary" icon="plus" onclick={() => openShift({ day })}>{t('schedule.addShift')}</Button>{/if}
 	{/snippet}
 	{#snippet primary()}
-		{#if week?.shifts.length}
-			<Button disabled={busy || (week.published && !week.changed)} onclick={() => (publishing = true)}>
+		{#if week?.shifts.length && !(week.published && !week.changed)}
+			<Button disabled={busy} onclick={() => (publishing = true)}>
 				{week.published ? t('schedule.publishChanges') : t('schedule.publish')}
 			</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
 
+<div class="stack">
+<div class="weekhead">
+<div class="weekbar">
+	<Button variant="quiet" icon="left" iconOnly onclick={() => (start = addDays(start, -7))}>{t('schedule.prevWeek')}</Button>
+	<strong>{range}</strong>
+	<Button variant="quiet" icon="right" iconOnly onclick={() => (start = addDays(start, 7))}>{t('schedule.nextWeek')}</Button>
+	{#if week?.published}<StatusBadge tone={week.changed ? 'warning' : 'success'}>{week.changed ? t('schedule.changedBadge') : t('schedule.publishedBadge')}</StatusBadge>{/if}
+</div>
+
+</div>
 <LoadState loaded={!!week} {message} what={t('schedule.what')} onretry={load} rows={6} />
 
 {#if week}
-	{#if week.published}
-		<p class="status"><StatusBadge tone={week.changed ? 'warning' : 'success'}>{week.changed ? t('schedule.changedBadge') : t('schedule.publishedBadge')}</StatusBadge>
-			{#if !week.changed}<span class="quiet">{t('schedule.nothingToPublish')}</span>{/if}</p>
-	{/if}
+
 	{#if !week.shifts.length}
 		<EmptyState title={t('schedule.emptyTitle')} text={t('schedule.emptyText')}>
 			{#snippet action()}<Button disabled={busy} onclick={() => act(() => api.post(`/api/schedule/draft?start=${start}`), t('schedule.drafted'))}>{t('schedule.draftUsual')}</Button>{/snippet}
@@ -500,16 +503,17 @@
 					</button>
 				{/each}
 			</div>
+			{#if week.fixes.some((f) => f.kind !== 'extra')}<p class="phonekey"><span class="dot danger"></span>{t('schedule.keyShort')}</p>{/if}
 			{#each week.fixes.filter((f) => f.day === day) as f (f.team + f.kind)}
 				<section class="card">
 					<header><strong>{t(`schedule.team.${f.team}`)}, {weekDay(f.day)}</strong><StatusBadge tone={tone(f)}>{t(`schedule.kindFix.${f.kind}`)}</StatusBadge></header>
 					<p>{whyText(f)}</p>
-					<p>{t('schedule.fix')}: {fixText(f)}</p>
-					{#if f.suggestion}<Button block disabled={busy} onclick={() => applyFix(f)}>{f.kind === 'extra' ? t('schedule.makeHalf') : t('schedule.fillGap')}</Button>{/if}
+					{#if f.suggestion}<Button block disabled={busy} onclick={() => applyFix(f)}>{f.kind === 'extra' ? t('schedule.makeHalf') : t('schedule.fillGap')}</Button>{:else if f.kind === 'short'}<Button block variant="secondary" onclick={() => openShift({ day: f.day, team: f.team })}>{t('schedule.addOpenShift')}</Button>{/if}
 				</section>
 			{/each}
 			{#each TEAMS as team (team)}
 				{@const list = people(team).filter((p) => shiftsOf(p.userId, day).length)}
+				<section class="teamblock">
 				<h2>{t(`schedule.team.${team}`)} ({list.length})</h2>
 				<ul class="card list">
 					{#each list as p (p.userId)}
@@ -522,12 +526,14 @@
 						<li class="quiet">{t('schedule.nobody')}</li>
 					{/each}
 				</ul>
+				</section>
 			{/each}
 			{#if week.nightOnCall}<p class="quiet">{t('schedule.night', { name: week.nightOnCall })}</p>{/if}
 			<p class="card totalcard"><strong>{t('schedule.totalDay', { day: weekDay(day) })}</strong><strong>{hours(dayMinutes(day))}</strong></p>
 		</div>
 	{/if}
 {/if}
+</div>
 
 <LeavePanel bind:id={leaveId} ondone={load} />
 
@@ -743,6 +749,40 @@
 		inset-inline-start: 0;
 		background: var(--color-surface);
 		z-index: var(--layer-raised);
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+	.weekhead {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.teamblock {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
+	}
+	.phonekey {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
+		margin: 0;
+		color: var(--color-text-muted);
+		font: var(--font-caption);
+	}
+	.phone .shift.wide .time {
+		padding-inline-start: 0;
+		margin-inline-start: 0;
+	}
+	.weekbar {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--gap-tight);
+		margin-inline-start: calc(var(--space-3) * -1);
 	}
 	.head > * {
 		background: var(--color-surface-muted);
@@ -1055,9 +1095,10 @@
 	}
 	.strip {
 		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
+		grid-template-columns: repeat(7, minmax(var(--control-height), 1fr));
 		gap: var(--space-1);
 		padding: var(--space-1);
+		overflow-x: auto;
 		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
 	}

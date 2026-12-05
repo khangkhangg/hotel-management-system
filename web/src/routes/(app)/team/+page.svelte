@@ -285,6 +285,7 @@
 	}
 	.row-actions {
 		display: inline-flex;
+		flex-wrap: nowrap;
 		gap: var(--gap-tight);
 		align-items: center;
 		justify-content: flex-end;

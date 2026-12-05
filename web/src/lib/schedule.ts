@@ -11,7 +11,8 @@ const two = (n: number) => String(n).padStart(2, '0');
 
 export const clock = (minute: number) => two(Math.floor(minute / 60)) + (minute % 60 ? `:${two(minute % 60)}` : '');
 
-export const span = (start: number, end: number) => t('schedule.span', { from: clock(start), to: clock(end) });
+const clockFull = (minute: number) => `${two(Math.floor(minute / 60))}:${two(minute % 60)}`;
+export const span = (start: number, end: number) => t('schedule.span', { from: clockFull(start), to: clockFull(end) });
 
 /** Where a stretch sits on the 06 to 22 track, in percent. */
 export function place(start: number, end: number) {

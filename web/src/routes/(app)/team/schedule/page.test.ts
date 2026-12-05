@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -21,4 +21,39 @@ test('a long list of things to fix shows a few and offers the rest', async () =>
 	expect(document.querySelectorAll('button.fix').length).toBe(4);
 	await fireEvent.click(more);
 	expect(document.querySelectorAll('button.fix').length).toBe(14);
+});
+
+test('the week arrows sit beside the date range, and an empty plan does not say 0 h planned', async () => {
+	get.mockResolvedValue(week);
+	render(Page);
+	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	const bar = document.querySelector('.weekbar')!;
+	expect(bar.textContent).toContain('Mon 7 Dec to Sun 13 Dec');
+	expect(bar).toBeTruthy();
+	expect(within(bar as HTMLElement).getByRole('button', { name: 'Previous week' })).toBeTruthy();
+	expect(within(bar as HTMLElement).getByRole('button', { name: 'Next week' })).toBeTruthy();
+	expect(document.querySelector('.page-header .note')!.textContent).not.toMatch(/planned/);
+});
+
+test('a published week with no changes hides Publish changes instead of showing it greyed out', async () => {
+	get.mockResolvedValue({ ...week, published: true, changed: false });
+	render(Page);
+	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	expect(screen.queryByRole('button', { name: /^Publish/ })).toBeNull();
+	expect(screen.getByRole('button', { name: 'Add shift' })).toBeTruthy();
+});
+
+test('a short day with nobody free gives one button to add an open shift, not a paragraph of advice', async () => {
+	get.mockResolvedValue(week);
+	render(Page);
+	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	expect(screen.queryByText(/^Fix:/)).toBeNull();
+	expect(screen.getAllByRole('button', { name: 'Add an open shift' }).length).toBeGreaterThan(0);
+});
+
+test('the phone day strip explains the red dot', async () => {
+	get.mockResolvedValue(week);
+	render(Page);
+	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	expect(document.querySelector('.phonekey')!.textContent).toContain('Short');
 });

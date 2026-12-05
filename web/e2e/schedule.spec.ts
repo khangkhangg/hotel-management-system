@@ -37,7 +37,7 @@ test('a manager sees Thursday wait on leave, approves it with a cover, and publi
 	await page.locator(`[data-cell="${thu}-housekeeping"]`).click();
 	const pop = page.getByRole('dialog').filter({ hasText: 'asked for leave' });
 	await expect(pop).toContainText('Tuan Le asked for leave. If approved, 8 h of 16 h.');
-	await expect(pop).toContainText('Daniel Tran 07 to 15');
+	await expect(pop).toContainText('Daniel Tran 07:00 to 15:00');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.keyboard.press('Escape');
 	await expect(pop).toBeHidden();
@@ -46,7 +46,7 @@ test('a manager sees Thursday wait on leave, approves it with a cover, and publi
 	await page.getByRole('button', { name: /Leave asked/ }).first().click();
 	const panel = page.getByRole('dialog', { name: /Tuan Le, leave/ });
 	await expect(panel.getByRole('heading', { name: 'Effect' })).toBeVisible();
-	await expect(panel).toContainText('Daniel Tran works 07 to 15');
+	await expect(panel).toContainText('Daniel Tran works 07:00 to 15:00');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await panel.getByRole('button', { name: 'Approve with Daniel Tran as cover' }).click();
 	await expect(page.getByText("Tuan Le's leave is approved.")).toBeVisible();

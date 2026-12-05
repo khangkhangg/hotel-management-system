@@ -87,7 +87,7 @@
 		{ id: 'problem', label: t('issues.problem'), value: (x: Ticket) => `${x.description}${x.resolution ? ` — ${x.resolution}` : ''}`, priority: 'detail' as const },
 		{ id: 'photo', label: t('issues.photo'), value: (x: Ticket) => (x.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (x: Ticket) => word(x.status), priority: 'status' as const },
-		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? `${formatDay(x.blocksFrom)} to ${formatDay(x.blocksTo)}` : ''), priority: 'extra' as const },
+		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? t('issues.blockedRange', { from: formatDay(x.blocksFrom), to: formatDay(x.blocksTo) }) : ''), priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const word = status;

@@ -67,3 +67,9 @@ test('dates in the lists read like the rest of the app, not as ISO', async () =>
 	await screen.findByText(/SRC-1/);
 	expect(document.body.textContent).not.toMatch(/2026-12-\d\d/);
 });
+
+test('the cancel dialog makes keeping the stay the main button, so the harmful choice does not look the same', async () => {
+	const dialog = await openCancel();
+	expect(within(dialog).getByRole('button', { name: 'Keep the stay' }).className).toContain('primary');
+	expect(within(dialog).getByRole('button', { name: /^Cancel stay/ }).className).not.toContain('primary');
+});
