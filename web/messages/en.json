@@ -3677,7 +3677,7 @@
 	"lost.done.handed": "The item is marked handed to the police.",
 	"guests.filter.all": "All guests",
 	"guests.filter.here": "Here today",
-	"guests.filter.next30": "Arriving in 30 days",
+	"guests.filter.next30": "Next 30 days",
 	"guests.col.registrations": "Registrations",
 	"guests.merged": "Merged",
 	"guests.mergedNote": "{name} was merged into this guest. You can undo this for 24 hours.",

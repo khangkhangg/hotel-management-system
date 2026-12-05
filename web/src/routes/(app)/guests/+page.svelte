@@ -277,7 +277,7 @@
 <LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 
 {#if loaded}
-	<DataTable label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
+	<DataTable labelled label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
 		{#snippet empty()}
 			{#if searched}
 				<EmptyState title={t('guests.noMatchTitle')} text={t('guests.noMatch', { q: searched })}>

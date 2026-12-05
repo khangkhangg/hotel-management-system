@@ -69,8 +69,8 @@ test('a possible same guest is offered for merging, and the merge can be undone'
 test('the guest list filters to the guests arriving soon', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/guests');
-	await page.getByRole('button', { name: 'Arriving in 30 days' }).click();
-	await expect(page.getByRole('button', { name: 'Arriving in 30 days' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Next 30 days' }).click();
+	await expect(page.getByRole('button', { name: 'Next 30 days' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('button', { name: 'Ben Carter' })).toBeVisible();
 });
 

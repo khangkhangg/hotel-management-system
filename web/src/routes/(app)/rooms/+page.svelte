@@ -216,10 +216,11 @@
 	const taskLine = (x: Task): Line => ({ id: x.id, roomId: x.roomId, number: x.roomNumber, type: x.roomType, floor: x.floor, arrival: x.arrivalToday, mine: x.assignedTo === me, roomStatus: x.roomStatus, status: statusWord(x.status), tone: taskTones[x.status] ?? 'neutral', task: x });
 	const roomLine = (r: Room): Line => ({ id: r.id, roomId: r.id, number: r.number, type: types.find((x) => x.id === r.roomTypeId)?.name ?? '', floor: r.floor, arrival: false, mine: false, status: statusWord(r.status), tone: tones[r.status as keyof typeof tones] ?? 'neutral' });
 	// The phone and tablet keep one main button per room; the rest waits behind More.
-	function moreItems(r: Line, assignable: boolean) {
+	// wide: the table has its own assign column, so the menu leaves the assign items out.
+	function moreItems(r: Line, assignable: boolean, wide = false) {
 		const items: { label: string; onclick: () => void }[] = [];
 		if (isDesk) return items;
-		if (assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t(byPerson ? 'rooms.moveAction' : 'rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
+		if (!wide && assignable && canSetUp && r.task) for (const h of housekeepers) if (h.id !== r.task.assignedTo) items.push({ label: t(byPerson ? 'rooms.moveAction' : 'rooms.assignAction', { name: h.label }), onclick: () => assign(r.task!, h.id) });
 		if (r.task || r.status === 'Dirty' || r.status === 'Inspect') for (const h of ['', 'dnd', 'refused']) if (h !== holdOf(r.roomId)) items.push({ label: holdWord(h), onclick: () => setHold(r, h) });
 		if (r.status === 'Dirty') items.push({ label: t('rooms.inspect'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect') });
 		if (r.status === 'Clean') items.push({ label: t('rooms.dirty'), onclick: () => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty') });
@@ -446,10 +447,9 @@
 				<span class="assignee">{#if byPerson}<Select label={t('rooms.moveRoom', { room: r.number })} hideLabel options={[{ id: '', label: t('rooms.moveTo') }, ...housekeepers.filter((h) => h.id !== r.task!.assignedTo)]} value="" onchange={(id) => assign(r.task!, id)} />{:else}<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} />{/if}</span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
-					<span class="deskonly">{@render mainAction(r)}</span>
+					<span class="deskonly">{@render mainAction(r, !isDesk)}</span>
 					<span class="deskonly"><Button variant="quiet" onclick={() => open(r)}>{t('rooms.details')}<span class="visually-hidden"> {r.number}</span></Button></span>
-					<span class="deskonly">{#if !isDesk && (r.task || r.status === 'Dirty' || r.status === 'Inspect')}<Select label={t('inspect.holdFor', { room: r.number })} hideLabel options={['', 'dnd', 'refused'].map((h) => ({ id: h, label: holdWord(h) }))} value={holdOf(r.roomId)} onchange={(h) => setHold(r, h)} />{/if}
-					<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button></span>
+					<span class="deskonly">{#if isDesk}<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>{:else}<MoreMenu below label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable, true)} />{/if}</span>
 					<span class="phoneonly">{@render mainAction(r, true)}<MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
 				</span>
 			{:else}
@@ -617,8 +617,10 @@
 		{#if previous.length}<p class="notice">{t('inspect.sentBackBy', { who: previous[0].inspector, time: hotelClock(previous[0].at, session.timeZone || 'UTC'), items: previous[0].failed.map((i) => t(`inspect.item.${i}`)).join(', ') })}</p>{/if}
 		<p class="muted">{t('inspect.note')}</p>
 		{#each items as item (item)}
-			<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-			{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} />{/if}
+			<div class="point">
+				<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
+				{#if !ok[item]}<div class="fixedit"><Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} /></div>{/if}
+			</div>
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
@@ -660,15 +662,26 @@
 		padding: var(--space-3) var(--space-4);
 	}
 	.typeactions {
+		margin-inline-start: calc(-1 * var(--space-3)); /* the quiet buttons keep their text under the name */
 		display: flex;
 		gap: var(--gap-related);
 	}
 	@media (min-width: 640px) {
+		.typeactions {
+			margin-inline-start: 0;
+		}
 		.typerow {
 			flex-direction: row;
 			align-items: center;
 			justify-content: space-between;
 		}
+	}
+	.point {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.fixedit {
+		padding-inline-start: var(--space-6);
 	}
 	.amenities {
 		display: flex;
@@ -841,6 +854,10 @@
 			flex: none;
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);
+		}
+		.actions :global(.menu .button) {
+			min-block-size: var(--control-height-compact);
+			min-inline-size: var(--control-height-compact);
 		}
 		.deskonly {
 			display: contents;

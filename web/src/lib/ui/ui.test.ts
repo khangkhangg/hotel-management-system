@@ -614,7 +614,16 @@ describe('OccupancyBars', () => {
 });
 
 
+const pointer = (fine: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: fine }));
+
 test('a search box asked to take focus has it on load, so typing finds a guest at once', () => {
+	pointer(true);
 	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
 	expect(screen.getByRole('searchbox', { name: 'Search guests' })).toHaveFocus();
+});
+
+test('on a touch screen the search box does not grab focus, so no keyboard or ring on arrival', () => {
+	pointer(false);
+	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
+	expect(screen.getByRole('searchbox', { name: 'Search guests' })).not.toHaveFocus();
 });
