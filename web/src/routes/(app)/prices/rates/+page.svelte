@@ -592,7 +592,7 @@
 	.week { margin-block-end: var(--space-3); }
 	.week summary { min-block-size: var(--control-height); display: flex; align-items: center; font: var(--font-label); cursor: pointer; }
 	/* a folded week must look openable: a chevron that turns down when open */
-	.week summary::before { content: ''; inline-size: var(--space-2); block-size: var(--space-2); margin-inline-end: var(--space-3); border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg); }
+	.week summary::before { content: ''; inline-size: var(--space-2); block-size: var(--space-2); margin-inline-end: var(--space-3); border-inline-end: var(--border-width-strong) solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg); }
 	.week summary:dir(rtl)::before { transform: rotate(135deg); }
 	.week[open] summary::before { transform: rotate(45deg); }
 	.stickybar { position: sticky; inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); display: flex; padding-block: var(--space-3); background: var(--color-page); }
