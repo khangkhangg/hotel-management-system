@@ -1624,7 +1624,7 @@
 	"today.rev.open": "Open Suggestions",
 	"search.find": "Find a booking",
 	"search.noneFor": "No booking found for {q}",
-	"search.hint": "Search guest, code or phone. Press /",
+	"search.hint": "Search guest, code or phone",
 	"filters.remove": "Remove {label}",
 	"filters.clearAll": "Clear all",
 	"promo.col.discount": "Discount",

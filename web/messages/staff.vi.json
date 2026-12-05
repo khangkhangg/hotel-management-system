@@ -1575,7 +1575,7 @@
   "today.rev.open": "Mở Gợi ý",
   "search.find": "Tìm đặt phòng",
   "search.noneFor": "Không tìm thấy đặt phòng nào cho \"{q}\".",
-  "search.hint": "Tìm khách, mã hoặc điện thoại. Nhấn /.",
+  "search.hint": "Tìm khách, mã hoặc điện thoại",
   "filters.remove": "Bỏ {label}",
   "filters.clearAll": "Xóa tất cả",
   "promo.col.discount": "Giảm giá",

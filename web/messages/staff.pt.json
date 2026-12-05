@@ -1575,7 +1575,7 @@
   "today.rev.open": "Abrir Sugestões",
   "search.find": "Buscar uma reserva",
   "search.noneFor": "Nenhuma reserva encontrada para {q}",
-  "search.hint": "Busque hóspede, código ou telefone. Pressione /",
+  "search.hint": "Busque hóspede, código ou telefone",
   "filters.remove": "Remover {label}",
   "filters.clearAll": "Limpar tudo",
   "promo.col.discount": "Desconto",

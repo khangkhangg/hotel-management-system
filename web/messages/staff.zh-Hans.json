@@ -1575,7 +1575,7 @@
   "today.rev.open": "打开价格建议",
   "search.find": "查找预订",
   "search.noneFor": "没有找到“{q}”对应的预订",
-  "search.hint": "搜索客人、编号或电话。按 / 键。",
+  "search.hint": "搜索客人、编号或电话",
   "filters.remove": "移除 {label}",
   "filters.clearAll": "全部清除",
   "promo.col.discount": "折扣",
