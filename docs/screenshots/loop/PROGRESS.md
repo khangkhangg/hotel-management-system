@@ -59,3 +59,6 @@ Fixed in round 3: calendar link replace asks first, invoicing manual card title,
 Not done: branding logo and site photo upload (Neo cannot open the file chooser; site.spec.ts covers them), a real calendar feed import (server refuses local addresses), invoicing provider test (no keys), contrast ratios by number, services list with data.
 ## Section 8, guest pages (w8-s8)
 Pass 1 (Playwright shots) and pass 2 (Neo, partial) done. Pass 3 not done. See docs/screenshots/loop/guest/critique.md for the log and for what was not covered.
+# Progress, branch w8-s5 (round 2, section 5, kitchen and extras)
+- Pass 1 done for meals, meals/dishes, meals/buy, meals/orders, extras at 390, 744, 1280, 320, vi, RTL. Fixed: Buy tab cut off, 25 px row buttons, extras duplicate tiles and raw channel key, wrapped numbers, empty boxes, "None of these". Pass 2: re-shot all five at four widths, nothing new.
+- Neo pass (the owner wants Neo only): all five screens swept in Neo at 320, 390, 744, 1280 for every role with access, plus vi, RTL, long text, offline, Serve anyway, Part served, Close meal, History, Print. Fixes: money boxes group thousands, Extras tab one line, Close meal help. Pass 2 and 3: sweeps repeated after the edits, clean.

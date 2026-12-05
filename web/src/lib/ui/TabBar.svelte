@@ -8,16 +8,20 @@
 	let { tabs, groups = [], value, label }: { tabs: Tab[]; groups?: Group[]; value: string; label: string } = $props();
 	const group = $derived(groups.find((g) => g.tabs.some((x) => x.id === value)));
 	// More than 4 tabs do not fit one phone row, so they wrap as links like the screens of a group
+	// and 4 tabs wrap too on a 320 px screen, where the strip would cut the last one off
 	let phone = $state(false);
+	let narrow = $state(false);
 	$effect(() => {
 		const q = window.matchMedia?.('(max-width: 639px)');
-		if (!q) return;
-		const sync = () => (phone = q.matches);
+		const n = window.matchMedia?.('(max-width: 359px)');
+		if (!q || !n) return;
+		const sync = () => ((phone = q.matches), (narrow = n.matches));
 		sync();
 		q.addEventListener('change', sync);
-		return () => q.removeEventListener('change', sync);
+		n.addEventListener('change', sync);
+		return () => (q.removeEventListener('change', sync), n.removeEventListener('change', sync));
 	});
-	const flat = $derived(!groups.length && !(phone && tabs.length > 4));
+	const flat = $derived(!groups.length && !(phone && (tabs.length > 4 || (narrow && tabs.length > 3))));
 
 	let bar: HTMLElement | undefined = $state();
 	// The open tab is brought into view, so on a phone it is never hidden past the edge.
@@ -54,7 +58,7 @@
 		max-inline-size: 100%;
 	}
 	.tabbar :global(.segmented) {
-		min-inline-size: calc(var(--tabs) * 6.5rem);
+		min-inline-size: calc(var(--tabs) * 4.5rem);
 		inline-size: 100%;
 	}
 	/* Groups and their screens wrap, so nothing scrolls sideways */
@@ -76,6 +80,9 @@
 		display: flex;
 		align-items: center;
 		min-block-size: var(--control-height);
+		min-inline-size: var(--control-height);
+		justify-content: center;
+		padding-inline: var(--space-2);
 		border-block-end: var(--border-width-strong) solid transparent;
 		color: var(--color-text-muted);
 		font: var(--font-label);

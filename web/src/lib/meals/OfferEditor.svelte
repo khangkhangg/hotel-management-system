@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { Offer, OfferPlan, Package } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -28,7 +28,7 @@
 	let planName = $state(first?.name ?? names[0] ?? '');
 	let off = $state<string[]>(untrack(() => (start ? plans.filter((p) => p.name === planName && !start.ratePlanIds.includes(p.id)).map((p) => p.roomTypeId) : [])));
 	let priceModel = $state(start?.priceModel ?? 'person_night');
-	let price = $state(start ? plainAmount(start.addedPrice, untrack(() => session.currency)) : '');
+	let price = $state(start ? groupedAmount(start.addedPrice, untrack(() => session.currency)) : '');
 	let saleFrom = $state(start?.saleFrom ?? '');
 	let saleTo = $state(start?.saleTo ?? '');
 	let minNights = $state(String(start?.minNights ?? 1));
@@ -160,7 +160,7 @@
 		{#snippet children()}
 			<Segmented options={['person_night', 'stay'].map((m) => ({ id: m, label: t(`meals.priceModel.${m}`) }))} bind:value={priceModel} />
 			<div class="grid">
-				<Field label={t('meals.offer.added')} inputmode="decimal" bind:value={price} />
+				<Field label={t('meals.offer.added')} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={price} />
 				<Field label={t('meals.offer.saleFrom')} type="date" bind:value={saleFrom} />
 				<Field label={t('meals.offer.saleTo')} type="date" bind:value={saleTo} />
 				<Field label={t('meals.offer.minNights')} inputmode="numeric" bind:value={minNights} />

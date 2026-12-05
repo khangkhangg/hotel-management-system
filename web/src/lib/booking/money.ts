@@ -75,3 +75,16 @@ export function parseUnitPrice(text: string, currency: string): number | null {
 	const milli = match ? Math.round(Number(match[0].replace(',', '.')) * (whole ? 1000 : 100000)) : 0;
 	return milli > 0 ? milli : null;
 }
+
+/** A count or weight regrouped as the person types: "1234.5" is "1,234.5". Up to 3 decimals. */
+export function liveQuantity(text: string): string {
+	const [whole, ...rest] = text.replace(/[^\d.]/g, '').split('.');
+	const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+	return rest.length ? `${grouped}.${rest.join('').slice(0, 3)}` : grouped;
+}
+
+/** Reads a typed quantity back, or null when it is empty or not a number. */
+export function parseQuantity(text: string): number | null {
+	const n = Number(text.replace(/,/g, ''));
+	return text.trim() === '' || Number.isNaN(n) ? null : n;
+}

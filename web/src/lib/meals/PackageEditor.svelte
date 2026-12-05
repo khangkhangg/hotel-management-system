@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { Dish, Package } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -26,7 +26,7 @@
 	let name = $state(start?.name ?? '');
 	let category = $state(start?.category ?? 'breakfast');
 	let priceModel = $state(start?.priceModel ?? 'order');
-	let price = $state(start?.price ? plainAmount(start.price, untrack(() => session.currency)) : '');
+	let price = $state(start?.price ? groupedAmount(start.price, untrack(() => session.currency)) : '');
 	let active = $state(start?.active ?? true);
 	let mealSlot = $state(start?.mealSlot ?? 'breakfast');
 	let cutoff = $state(text(start?.cutoffHours));
@@ -55,7 +55,7 @@
 		for (const p of start?.parts ?? []) {
 			const option = {
 				dishId: p.dishId, name: p.name, quantity: String(p.quantity), vat: text(p.vatPercent),
-				cost: p.dishId || p.cost === undefined ? '' : plainAmount(p.cost, session.currency)
+				cost: p.dishId || p.cost === undefined ? '' : groupedAmount(p.cost, session.currency)
 			};
 			let slot = p.choice ? groups.get(p.choice) : undefined;
 			if (!slot) {
@@ -193,7 +193,7 @@
 				<Field label={t('meals.package.name')} bind:value={name} />
 				<Select label={t('meals.package.category')} options={choices('meals.category', ['breakfast', 'in_room', 'dining', 'lunch', 'birthday', 'anniversary', 'other'])} bind:value={category} />
 				<Select label={t('meals.package.priceModel')} options={choices('meals.priceModel', ['order', 'person_night', 'stay', 'included'])} bind:value={priceModel} />
-				{#if priceModel !== 'included'}<Field label={t('meals.package.price')} inputmode="decimal" bind:value={price} />{/if}
+				{#if priceModel !== 'included'}<Field label={t('meals.package.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} />{/if}
 				<Field label={t('meals.package.description')} bind:value={description} />
 				<label class="photo">{t('meals.dish.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} /></label>
 			</div>
@@ -213,7 +213,7 @@
 								<b>{o.name}</b>
 							{:else}
 								<Field label={t('meals.package.itemName')} bind:value={o.name} />
-								<Field label={t('meals.package.itemCost')} inputmode="decimal" bind:value={o.cost} />
+								<Field label={t('meals.package.itemCost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={o.cost} />
 							{/if}
 							<Field label={t('meals.package.quantity')} inputmode="numeric" bind:value={o.quantity} />
 							<Field label={t('meals.package.vat')} inputmode="numeric" placeholder={t('meals.package.hotelRate')} bind:value={o.vat} />

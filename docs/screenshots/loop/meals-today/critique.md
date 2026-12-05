@@ -63,3 +63,31 @@ Allergy card first, undo toast, History, Part served dialog with counts, offline
 
 ## After
 Neo at 1280: date shows "Sat, Dec 5 Today"; Serve confirm dialog reads correctly and covers the page; vitest meals suites 45 and 17 files green.
+
+## Round 2 (w8-s5), look-first pass
+Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extras. Roles: owner, manager, front desk, kitchen where they have access. Widths 390, 744, 1280, 320; vi and RTL on the main screens. No sideways page scroll at any width.
+
+### Element log (round 2)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| page tab bar (Today, Orders, Dishes, Buy) | switches Meals screens | at 390 and 320 the 4th tab (Buy) was cut off at the edge, 21 px wide links at 320 | FIX | TabBar: 5 rem per tab, wrap as links at 320, links 44 px wide |
+| Booked portions / History / Meal times buttons | open side panels | fine, wrap to two rows at 390 | OK | |
+| date stepper, meal chips, Cook / Serve | choose the meal | fine at all widths, vi too | OK | |
+| Close meal side panel: 3 number boxes | count served, walk-ins, left over | boxes were empty with no hint | FIX | placeholder 0 on the three boxes |
+| Close meal footer: "Save counted" greyed | save | grey with no reason until a count is typed | SKIP | the helper text above already says rooms not ticked stay unrecorded |
+| Serve with a guest not asked | allergy safety | already asks a second tap, audit bug 2 is stale | OK | |
+| Booked portions panel, History panel, Meal times panel | read lists and settings | fine, not clipped, Esc closes | OK | |
+| empty state "Nothing to cook" | says what is next | fine | OK | |
+
+### Neo pass (w8-s5.localhost:5815, CDP width emulation 320/390/744/1280, HOTEL_DEMO=1)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| Serve anyway confirm dialog | second tap for a guest not asked | clear, 2 buttons, fine at 390 | OK | |
+| Part served dialog | one number box | prefilled with the full count; one field in a dialog | SKIP | quick action, not a form |
+| Offline banner (API stopped) | kept copy notice | amber banner reads well | OK | |
+| Close meal help text | explains the footer | did not say why "Save counted" is grey | FIX | text now says it needs a number per dish, 0 is fine |
+| History panel with a closed meal | list of closes | fine | OK | |
+| Print preview | print sheet | fine, Back quiet and Print primary | OK | |
+| RTL and vi | | tab order mirrors, vi labels fit in 4 tabs | OK | |
+| hotel name at 320 (owner) | shell header | "Main h..." cut by ellipsis because of 4 icons | SKIP | shell, section 9 |
+| closing Dinner once recorded Breakfast | | seen once, not reproduced in 2 retries | SKIP | in the report |

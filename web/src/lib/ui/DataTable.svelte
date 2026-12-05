@@ -137,6 +137,14 @@
 	@media (width < 1024px) {
 		.open {
 			min-block-size: var(--control-height);
+			min-inline-size: var(--control-height);
+		}
+	}
+	/* numbers and short labels at the end of a row stay on one line, so "Not set" never breaks in two */
+	@media (width >= 640px) {
+		th[data-align='end'],
+		td[data-align='end'] {
+			white-space: nowrap;
 		}
 	}
 	tr[data-marked='true'] td {

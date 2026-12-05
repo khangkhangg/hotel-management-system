@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { shrinkPhoto } from '#lib/photo.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -36,7 +36,7 @@
 				// while a list waits, a held line opens at what may be bought now, and unticked when that is nothing
 				const now = l.key in waits ? waits[l.key] : l.buy;
 				const cost = l.cost === undefined || now === l.buy ? l.cost : Math.round((l.cost * (now || l.buy)) / l.buy);
-				return { ...l, bought: now > 0, amount: toAmount(now || l.buy, l.unit), paid: cost === undefined ? '' : plainAmount(cost, session.currency), usePrice: false };
+				return { ...l, bought: now > 0, amount: toAmount(now || l.buy, l.unit), paid: cost === undefined ? '' : groupedAmount(cost, session.currency), usePrice: false };
 			});
 		buyer = reason = saved = failed = '';
 		photo = null;
@@ -127,7 +127,7 @@
 				{#if r.bought}
 					<div class="row">
 						<Field label={t('meals.record.amount', { name: r.name, unit: amountUnit(r.unit) })} inputmode="decimal" bind:value={r.amount} />
-						<Field label={t('meals.record.paid', { name: r.name })} inputmode="decimal" bind:value={r.paid} />
+						<Field label={t('meals.record.paid', { name: r.name })} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={r.paid} />
 					</div>
 				{/if}
 			</fieldset>

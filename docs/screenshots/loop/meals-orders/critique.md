@@ -50,3 +50,19 @@ Late marker with reason and who entered it; status words (Not asked, Allergy con
 
 ## After
 Go suite for the package run (see PROGRESS). Visual: unchanged layout, shorter queue after a close.
+
+## Round 2 (w8-s5), look-first pass
+Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extras. Roles: owner, manager, front desk, kitchen where they have access. Widths 390, 744, 1280, 320; vi and RTL on the main screens. No sideways page scroll at any width.
+
+### Element log (round 2)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| page tab bar (Today, Orders, Dishes, Buy) | switches Meals screens | at 390 and 320 the 4th tab (Buy) was cut off at the edge, 21 px wide links at 320 | FIX | TabBar: 5 rem per tab, wrap as links at 320, links 44 px wide |
+| room button in each row (158, 159) | opens the order panel | 25 px wide on phone and tablet | FIX | DataTable: row opener at least 44 px wide under 1024 px |
+| "Needs you" card | allergy list with Open stay buttons | a stray divider under the last button | FIX | last list row has no divider |
+| filters (meal times, statuses, sources), search | narrow the list | fine, wrap tidily at 390 | OK | |
+| row side panel with Cancel dish, Open stay, Mark served, No-show | act on one order | fine | OK | |
+| Needs you keeps closed meals (audit bug 3) | | needs a server change | SKIP | listed in the final report |
+
+### Neo pass
+Sweep as above for owner, manager, front desk: clean. RTL (dir=rtl forced) mirrors filters and rows. Kitchen opens the page with its own no-access message.

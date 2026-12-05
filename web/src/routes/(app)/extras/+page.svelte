@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { sourceName } from '#lib/booking/stayText.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney } from '#lib/booking/money.ts';
+	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t, locale } from '#lib/i18n.ts';
 	import type { Dish, Offer, OfferPlan, Package } from '#lib/meals/dishes.ts';
 	import OfferEditor from '#lib/meals/OfferEditor.svelte';
@@ -20,7 +20,6 @@
 	import Section from '#lib/ui/Section.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
-	import StatTile from '#lib/ui/StatTile.svelte';
 
 	type Price = { channelId: string; channelName: string; price: number | null; sold: boolean };
 	type Extra = { id: string; name: string; kind: string; unit: string; price: number; active: boolean; cost?: number; marginPct?: number; prices: Price[] };
@@ -153,15 +152,14 @@
 		name = x?.name ?? '';
 		kind = x?.kind ?? 'service';
 		unit = x?.unit ?? 'each';
-		price = x ? String(x.price / minor()) : '';
-		cost = x?.cost ? String(x.cost / minor()) : '';
+		price = x ? groupedAmount(x.price, currency) : '';
+		cost = x?.cost ? groupedAmount(x.cost, currency) : '';
 		rowsBy = Object.fromEntries(channels.map((c) => {
 			const p = x?.prices.find((r) => r.channelId === c.id);
-			return [c.id, { price: p?.price ? String(p.price / minor()) : '', notSold: p ? !p.sold : false }];
+			return [c.id, { price: p?.price ? groupedAmount(p.price, currency) : '', notSold: p ? !p.sold : false }];
 		}));
 		panel = true;
 	}
-	const minor = () => (parseMoney('1', currency) ?? 1);
 
 	const cents = $derived(parseMoney(price, currency));
 	const costCents = $derived(cost.trim() === '' ? 0 : parseMoney(cost, currency));
@@ -223,8 +221,8 @@
 		pName = p?.name ?? '';
 		pChannel = p?.channelId ?? '';
 		pNights = String(p?.nights ?? 2);
-		pRoom = p ? String(p.roomPrice / minor()) : '';
-		pGuest = p ? String(p.guestPrice / minor()) : '';
+		pRoom = p ? groupedAmount(p.roomPrice, currency) : '';
+		pGuest = p ? groupedAmount(p.guestPrice, currency) : '';
 		pItems = Object.fromEntries(extras.filter((x) => x.active).map((x) => {
 			const it = p?.items.find((i) => i.extraId === x.id);
 			return [x.id, { on: !!it, qty: String(it?.quantity ?? 1) }];
@@ -338,16 +336,9 @@
 		{/snippet}
 	</Section>
 
-	{#if ov}
-		<div class="tiles">
-			<StatTile label={t('extras.col.revenue')} value={short(ov.revenue)} note={ov.lastYearRevenue ? t(ov.revenue >= ov.lastYearRevenue ? 'extras.up' : 'extras.down', { amount: short(Math.abs(ov.revenue - ov.lastYearRevenue)), pct: Math.round((Math.abs(ov.revenue - ov.lastYearRevenue) * 100) / ov.lastYearRevenue) }) : ''} />
-			<StatTile label={t('extras.col.keep')} value={ov.kept === null ? t('extras.unknown') : short(ov.kept)} note={ov.kept === null ? t('extras.unknownWhy') : `${ov.keptPct}%`} />
-		</div>
-	{/if}
 	{#if focus}
 		<div class="focus" role="status">
 			<p>{t('extras.focus', { low: sourceName(focus.source), lowPct: focus.ratePct, best: sourceName(focus.bestSource), bestPct: focus.bestRatePct })}</p>
-			<Button variant="quiet" href="/money/reports">{t('extras.focusAction', { extra: focus.extraName, low: sourceName(focus.source) })}</Button>
 		</div>
 	{/if}
 
@@ -415,15 +406,15 @@
 			<Select label={t('extras.kind')} options={kinds.map((k) => ({ id: k, label: t(`extras.kind.${k}`) }))} bind:value={kind} />
 			<Select label={t('extras.unit')} options={units.map((u) => ({ id: u, label: t(`extras.unit.${u}`) }))} bind:value={unit} />
 		{/if}
-		<Field label={t('extras.price')} inputmode="decimal" bind:value={price} />
-		<Field label={t('extras.cost')} inputmode="decimal" bind:value={cost} />
+		<Field label={t('extras.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} />
+		<Field label={t('extras.cost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={cost} />
 		{#if marginPct !== null && costCents}<p class="muted">{t('extras.margin', { pct: marginPct })}</p>{:else if cents}<p class="muted">{t('extras.marginNone')}</p>{/if}
 		{#if channels.length}
 			<h3>{t('extras.sectionSellers')}</h3>
 			<p class="muted">{t('extras.sellersNote')}</p>
 			{#each channels as c (c.id)}
 				<div class="seller">
-					<Field label={c.name} inputmode="decimal" placeholder={price} bind:value={rowsBy[c.id].price} />
+					<Field label={c.name} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} placeholder={price} bind:value={rowsBy[c.id].price} />
 					<Checkbox label={t('extras.notSoldHere')} bind:checked={rowsBy[c.id].notSold} />
 				</div>
 			{/each}
@@ -445,7 +436,7 @@
 		<Select label={t('extras.packageSeller')} options={[{ id: '', label: t('extras.packageNone') }, ...channels.map((c) => ({ id: c.id, label: c.name }))]} bind:value={pChannel} />
 		<div class="two">
 			<Field label={t('extras.nights')} inputmode="numeric" bind:value={pNights} />
-			<Field label={t('extras.roomPrice')} inputmode="decimal" bind:value={pRoom} />
+			<Field label={t('extras.roomPrice')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={pRoom} />
 		</div>
 		<h3>{t('extras.included')}</h3>
 		{#each extras.filter((x) => x.active) as x (x.id)}
@@ -454,7 +445,7 @@
 				{#if pItems[x.id].on}<Field label={t('extras.qty', { name: x.name })} inputmode="numeric" bind:value={pItems[x.id].qty} />{/if}
 			</div>
 		{/each}
-		<Field label={t('extras.guestPrice')} inputmode="decimal" bind:value={pGuest} />
+		<Field label={t('extras.guestPrice')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={pGuest} />
 		<h3>{t('extras.effect')}</h3>
 		<dl class="facts">
 			<dt>{t('extras.commission', { pct: pBp / 100 })}</dt><dd>{short(pCommission)}</dd>
@@ -485,11 +476,6 @@
 	}
 	.error {
 		color: var(--color-status-danger-fg);
-	}
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
-		gap: var(--gap-related);
 	}
 	.focus {
 		display: flex;

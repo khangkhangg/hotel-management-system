@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { liveQuantity, parseQuantity } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -29,6 +30,7 @@
 	const risky = (r: KitchenServing) => r.notAsked > 0 || hasConflict(r);
 	function confirmServe() { const r = ask!; ask = null; void serve(r, sum([r], 'portions')); }
 	let parting = $state(false);
+	const whole = (v: string) => liveQuantity(v).split('.')[0];
 	let typed = $state<Record<string, string>>({});
 
 	const toastRoom = (room: string) => (room ? t('meals.serve.room', { room }) : roomName(room));
@@ -62,7 +64,7 @@
 		parting = true;
 	}
 	function savePart() {
-		const dishes = part!.dishes.map((d) => ({ dishId: d.id, portions: Number(typed[d.id]) || 0 }));
+		const dishes = part!.dishes.map((d) => ({ dishId: d.id, portions: (parseQuantity(typed[d.id]) ?? 0) }));
 		parting = false;
 		void serve(part!, dishes.reduce((n, d) => n + d.portions, 0), dishes);
 	}
@@ -128,7 +130,7 @@
 </Dialog>
 
 <Dialog title={part ? t('meals.serve.partTitle', { room: roomName(part.room) }) : ''} bind:open={parting}>
-	{#each part?.dishes ?? [] as d (d.id)}<Field type="number" inputmode="numeric" label={d.name} bind:value={typed[d.id]} />{/each}
+	{#each part?.dishes ?? [] as d (d.id)}<Field inputmode="numeric" format={whole} label={d.name} bind:value={typed[d.id]} />{/each}
 	{#snippet actions()}
 		<Button onclick={savePart}>{t('meals.serve.save')}</Button>
 	{/snippet}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { formatMoney, groupedAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t, locale } from '#lib/i18n.ts';
 	import { shrinkPhoto } from '#lib/photo.ts';
 	import { allergenLabel, amountUnit, toAmount, toQuantity, type Dish, type Ingredient } from '#lib/meals/dishes.ts';
@@ -115,7 +115,7 @@
 			kind: item.kind,
 			unit: item.unit,
 			pack: String(item.packSize / 1000),
-			cost: item.unitCost === undefined ? '' : plainAmount(item.unitCost, currency),
+			cost: item.unitCost === undefined ? '' : groupedAmount(item.unitCost, currency),
 			grade: item.grade,
 			qualityNote: item.qualityNote
 		};
@@ -361,6 +361,10 @@
 	small,
 	.muted {
 		color: var(--color-text-muted);
+	}
+	/* the note lines up with the ingredient name, which sits inside a button's padding */
+	.what small {
+		padding-inline-start: var(--pad-control-x);
 	}
 	fieldset {
 		display: flex;

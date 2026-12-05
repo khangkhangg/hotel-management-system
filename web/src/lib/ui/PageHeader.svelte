@@ -41,4 +41,13 @@
 		flex-wrap: wrap;
 		gap: var(--gap-related);
 	}
+	/* on a phone the buttons share the rows evenly, so no row ends in a gap */
+	@media (width < 640px) {
+		.actions {
+			flex: 1 1 100%;
+		}
+		.actions > :global(*) {
+			flex: 1 1 auto;
+		}
+	}
 </style>

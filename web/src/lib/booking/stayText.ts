@@ -12,4 +12,6 @@ export const guestsText = (adults: number, children: number) =>
 	[count('panel.adults', adults), ...(children ? [count('panel.children', children)] : [])].join(', ');
 
 /** How a booking arrived, in the staff language; a name with no entry (a booking site) stays as typed. */
-export const sourceName = (source: string) => (has(`panel.from.${source}`) ? t(`panel.from.${source}`) : source);
+// a channel key such as acme_travel reads as a name; a name typed by a person stays as it is
+const typed = (source: string) => (/^[a-z0-9_]+$/.test(source) ? source.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : source);
+export const sourceName = (source: string) => (has(`panel.from.${source}`) ? t(`panel.from.${source}`) : typed(source));

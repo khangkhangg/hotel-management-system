@@ -50,3 +50,20 @@ Cost per portion per ingredient with price per kg, grade badge, the effect line 
 
 ## After
 Neo at 390: Save dish bottom at 836, above the bottom bar; footer reads "0 ingredients, 0 a portion Add a name to save." vitest dishes 10 tests and tokens test green.
+
+## Round 2 (w8-s5), look-first pass
+Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extras. Roles: owner, manager, front desk, kitchen where they have access. Widths 390, 744, 1280, 320; vi and RTL on the main screens. No sideways page scroll at any width.
+
+### Element log (round 2)
+| element | purpose | finding | FIX/SKIP | fixed in |
+|---|---|---|---|---|
+| page tab bar (Today, Orders, Dishes, Buy) | switches Meals screens | at 390 and 320 the 4th tab (Buy) was cut off at the edge, 21 px wide links at 320 | FIX | TabBar: 5 rem per tab, wrap as links at 320, links 44 px wide |
+| allergen label "None of these" in list and form | says the dish has no allergens | read like a menu option | FIX | now "No allergens" (en) |
+| dish list rows | open the dish page | name buttons 20 px wide on tablet | FIX | DataTable row opener 44 px wide under 1024 px |
+| dish form page | edit ingredients and allergens | fine at 1280; native file text and details arrow kept as design system parts | OK | |
+
+### Neo pass
+Sweep at 320, 390, 744, 1280 for owner, manager, front desk, kitchen (list and /meals/dishes/new): no overflow, no control under 44 px, no clipped text. A 60-char dish name wraps. The server refuses a 1000-char dish name, so that case cannot be created. vi and RTL fine.
+
+### Neo, dish edit page (390)
+Photo button, translations (12 languages in two columns), ingredients, allergens all fit. The note under each ingredient name sat 16 px left of the name (button padding): FIX, note now indented to match.
