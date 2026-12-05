@@ -64,6 +64,7 @@
 }
 [data-guest] p {
 	margin: 0;
+	overflow-wrap: anywhere;
 }
 /* A long "Select {name}" wraps instead of pushing the page sideways. */
 [data-guest] .button {

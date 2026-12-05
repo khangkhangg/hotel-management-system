@@ -685,5 +685,13 @@
 	"guest.notFound.action": "الذهاب إلى الصفحة الرئيسية",
 	"guest.outage.title": "صفحة الحجز لا تستجيب",
 	"guest.outage.body": "يرجى المحاولة مرة أخرى بعد دقيقة.",
-	"guest.outage.retry": "إعادة المحاولة"
+	"guest.outage.retry": "إعادة المحاولة",
+	"guest.nightOf": "ليلة {date}",
+	"guest.missing.phoneBad": "أدخل رقم هاتف من 7 إلى 15 رقمًا",
+	"guest.adultsCapped": "أكبر غرفة تتسع لـ {count} ضيوف. أضف غرفًا لعدد أكبر.",
+	"guest.extra.name.airport_transfer": "النقل من المطار وإليه",
+	"guest.extra.name.spa_massage_60_minutes": "مساج سبا، 60 دقيقة",
+	"guest.extra.name.hoi_an_old_town_tour": "جولة في مدينة هوي آن القديمة",
+	"guest.extra.name.late_check_out_until_4_pm": "تسجيل مغادرة متأخر حتى الساعة 4 مساءً",
+	"guest.extra.name.breakfast_buffet": "بوفيه الإفطار"
 }

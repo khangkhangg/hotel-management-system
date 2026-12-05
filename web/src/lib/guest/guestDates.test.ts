@@ -21,3 +21,9 @@ test('machine dates inside a line become the same day format as everywhere else'
 	expect(plainDates('Deluxe, night of 2026-12-04', 'en')).toMatch(/^Deluxe, night of \w{3}, Dec 4/);
 	expect(plainDates('No dates here', 'en')).toBe('No dates here');
 });
+
+test('"night of" is told in the guest language', () => {
+	expect(plainDates('Deluxe, night of 2026-12-04', 'en')).toMatch(/^Deluxe, night of /);
+	expect(plainDates('Deluxe, night of 2026-12-04', 'es')).not.toContain('night of');
+	expect(plainDates('Deluxe, night of 2026-12-04', 'ar')).not.toContain('night of');
+});

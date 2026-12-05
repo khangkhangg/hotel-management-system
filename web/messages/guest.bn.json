@@ -676,5 +676,13 @@
 	"guest.notFound.action": "হোম পেজে যান",
 	"guest.outage.title": "বুকিং পেজ সাড়া দিচ্ছে না",
 	"guest.outage.body": "অনুগ্রহ করে এক মিনিট পরে আবার চেষ্টা করুন।",
-	"guest.outage.retry": "আবার চেষ্টা করুন"
+	"guest.outage.retry": "আবার চেষ্টা করুন",
+	"guest.nightOf": "{date} তারিখের রাত",
+	"guest.missing.phoneBad": "৭ থেকে ১৫ অঙ্কের ফোন নম্বর লিখুন",
+	"guest.adultsCapped": "সবচেয়ে বড় ঘরে {count} জন অতিথি থাকতে পারেন। আরও অতিথির জন্য ঘর যোগ করুন।",
+	"guest.extra.name.airport_transfer": "বিমানবন্দর ট্রান্সফার",
+	"guest.extra.name.spa_massage_60_minutes": "স্পা ম্যাসাজ, ৬০ মিনিট",
+	"guest.extra.name.hoi_an_old_town_tour": "হোই আন পুরোনো শহর ভ্রমণ",
+	"guest.extra.name.late_check_out_until_4_pm": "বিকেল ৪টা পর্যন্ত দেরিতে চেক-আউট",
+	"guest.extra.name.breakfast_buffet": "সকালের বুফে"
 }

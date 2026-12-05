@@ -10,22 +10,24 @@
 	const narrow = below(1024); // below this width ConfirmBar carries the button
 	const monthly = $derived(b.current?.monthly);
 	// A field says what is wrong once the guest has left it, not while they are still typing.
-	let left = $state({ name: false, email: false });
+	let left = $state({ name: false, email: false, phone: false });
 	const emailBad = $derived(b.email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(b.email.trim()));
 	const nameError = $derived((left.name || b.tried) && !b.name.trim() ? b.t('guest.missing.name') : undefined);
 	const emailError = $derived((left.email || b.tried) ? (!b.email.trim() ? b.t('guest.missing.email') : emailBad ? b.t('guest.missing.emailBad') : undefined) : undefined);
+	const phoneError = $derived((left.phone || b.tried) && b.phoneBad ? b.t('guest.missing.phoneBad') : undefined);
 	const leave = (e: FocusEvent) => {
 		const k = (e.target as HTMLInputElement).autocomplete;
 		if (k === 'name' || k === 'email') left[k] = true;
+		else if (k === 'tel') left.phone = true;
 	};
 </script>
 
 <form id="guest-form" class="stack" data-part="form" onsubmit={b.book} novalidate onfocusout={leave} oninput={() => (b.touched = true)}>
 	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} maxlength={200} />
 	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={emailError} />
-	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} />
+	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} error={phoneError} />
 	<Field label={b.t('guest.arrivalTime')} type="time" bind:value={b.arrival} />
-	<label class="notes"><span>{b.t('guest.requests')}</span><textarea rows="3" maxlength="1000" bind:value={b.requests}></textarea></label>
+	<Field label={b.t('guest.requests')} rows={3} maxlength={1000} bind:value={b.requests} />
 	{#if b.chosen?.offer}
 		<OfferChoices offer={b.chosen.offer} persons={(b.split?.[0]?.adults ?? 1) + (b.split?.[0]?.children ?? 0)} locale={b.locale} t={b.t} bind:picked={b.dishPicks} bind:answers={b.answers} bind:consent={b.consent} />
 	{/if}
@@ -35,7 +37,7 @@
 			{#each b.info.extras as x (x.id)}
 				<label class="choice">
 					<input type="checkbox" checked={b.picked.includes(x.id)} onchange={() => b.toggleExtra(x.id)} />
-					<span><strong>{x.name}</strong><br /><span class="muted"><bdi>{b.money(x.price)}</bdi> {b.t(`guest.extra.${x.unit}`)}</span></span>
+					<span><strong>{b.extraName(x.name)}</strong><br /><span class="muted"><bdi>{b.money(x.price)}</bdi> {b.t(`guest.extra.${x.unit}`)}</span></span>
 				</label>
 			{/each}
 		</fieldset>
@@ -99,23 +101,5 @@
 		display: inline-flex;
 		align-items: center;
 		min-block-size: var(--control-height);
-	}
-.notes {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-tight);
-		font: var(--font-label);
-		color: var(--color-text-subtle);
-	}
-	textarea {
-		box-sizing: border-box;
-		inline-size: 100%;
-		padding: var(--space-3);
-		border: var(--border-width) solid var(--color-border-input);
-		border-radius: var(--radius-control);
-		background: var(--color-surface);
-		color: var(--color-text);
-		font: var(--font-input);
-		resize: vertical;
 	}
 </style>

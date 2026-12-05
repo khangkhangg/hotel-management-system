@@ -79,7 +79,7 @@ func (h *handler) stayPage(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a 
 	if out.Arrival, err = arrivalOf(r.Context(), tx, a.org, a.prop, a.res, h.Clock()); err != nil {
 		return err
 	}
-	err = tx.QueryRow(r.Context(), `select p.name, p.address, p.currency, to_char(p.checkout_cutoff, 'HH24:MI'),
+	err = tx.QueryRow(r.Context(), `select p.name, p.address, p.currency, coalesce(nullif(p.check_out_time, ''), to_char(p.checkout_cutoff, 'HH24:MI')),
 		coalesce((select string_agg(rm.number, ', ') from reservation_room rr join room rm on rm.id = rr.room_id where rr.reservation_id = $1 and rr.active), ''),
 		coalesce((select to_char(min(lower(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = $1 and active), ''),
 		coalesce((select to_char(max(upper(stay)), 'YYYY-MM-DD') from reservation_room where reservation_id = $1 and active), '')

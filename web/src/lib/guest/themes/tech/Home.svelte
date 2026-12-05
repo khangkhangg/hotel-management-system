@@ -93,7 +93,7 @@
 				{#if !b.seller}
 					<details>
 						<summary>{b.t('guest.promo')}</summary>
-						<Field label={b.t('guest.promo')} bind:value={b.promo} />
+						<Field label={b.t('guest.promo')} bind:value={b.promo} error={b.promoError ? b.t('guest.promo.invalid') : undefined} />
 					</details>
 				{/if}
 			</div>

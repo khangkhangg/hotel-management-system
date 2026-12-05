@@ -676,5 +676,13 @@
 	"guest.notFound.action": "Về trang chủ",
 	"guest.outage.title": "Trang đặt phòng chưa phản hồi",
 	"guest.outage.body": "Vui lòng thử lại sau một phút.",
-	"guest.outage.retry": "Thử lại"
+	"guest.outage.retry": "Thử lại",
+	"guest.nightOf": "đêm {date}",
+	"guest.missing.phoneBad": "Nhập số điện thoại gồm 7 đến 15 chữ số",
+	"guest.adultsCapped": "Phòng lớn nhất ngủ được {count} khách. Thêm phòng để có chỗ cho nhiều khách hơn.",
+	"guest.extra.name.airport_transfer": "Đưa đón sân bay",
+	"guest.extra.name.spa_massage_60_minutes": "Massage spa, 60 phút",
+	"guest.extra.name.hoi_an_old_town_tour": "Tour phố cổ Hội An",
+	"guest.extra.name.late_check_out_until_4_pm": "Trả phòng muộn đến 16 giờ",
+	"guest.extra.name.breakfast_buffet": "Buffet sáng"
 }

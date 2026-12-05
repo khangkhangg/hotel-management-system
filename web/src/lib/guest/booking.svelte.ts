@@ -85,6 +85,7 @@ export class Booking {
 	arrival = $state('');
 	/** The promo code was not accepted: the rooms shown are at the normal price. */
 	promoError = $state(false);
+	adultsCapped = $state(false);
 	#noPromo = false;
 	/** Looked ahead for free dates and found none. */
 	noNextDates = $state(false);
@@ -137,6 +138,10 @@ export class Booking {
 		return this.#adults;
 	}
 	set adults(v) {
+		// no room sleeps more than the largest one, so the box stops there and says why
+		const cap = Math.max(0, ...this.info.roomTypes.map((x) => x.maxGuests ?? 0)) * Math.max(1, Math.floor(+this.#roomsAsked) || 1);
+		this.adultsCapped = cap > 0 && +v > cap;
+		if (this.adultsCapped) v = String(cap);
 		if (v !== this.#adults) this.#reset();
 		this.#adults = v;
 		// a room needs an adult, so fewer adults than rooms lowers the rooms
@@ -195,13 +200,19 @@ export class Booking {
 	}
 
 	t = (key: string, params: Record<string, string | number> = {}) => translate(this.locale, key, params);
+	// An extra is named by the owner in one language; the ones we know read in the guest language.
+	extraName = (name: string) => {
+		const key = `guest.extra.name.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+		const text = this.t(key);
+		return text === key ? name : text;
+	};
 	// Owners save a room amenity under its English name; guests read it in their language when we have one.
 	amenity = (name: string) => {
 		const key = `guest.amenity.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
 		const text = this.t(key);
 		return text === key ? name : text;
 	};
-	money = (n: number) => formatMoney(n, this.info.currency);
+	money = (n: number) => formatMoney(n, this.info.currency, this.locale);
 	dir = $derived(direction(this.locale));
 	nights = $derived(this.from && this.to ? Math.round((Date.parse(this.to) - Date.parse(this.from)) / 86400000) : 0);
 	nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+this.rooms) || 1)));
@@ -221,8 +232,13 @@ export class Booking {
 	seller = $derived(this.info.sellerName ? (page.url.searchParams.get('seller') ?? '') : '');
 	needsConsent = $derived(!!this.chosen?.offer && Object.keys(this.answers).length > 0 && !this.consent);
 	/** Why confirm is disabled, in the guest's words, or ''. */
+	/** A phone number is optional, but when typed it has 7 to 15 digits. */
+	phoneBad = $derived.by(() => {
+		const n = this.phone.replace(/\D/g, '').length;
+		return this.phone.trim() !== '' && (n < 7 || n > 15);
+	});
 	missing = $derived.by(() => {
-		const key = !this.name.trim() ? 'name' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) ? 'email' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
+		const key = !this.name.trim() ? 'name' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) ? 'email' : this.phoneBad ? 'phoneBad' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
 		return key ? this.t(`guest.missing.${key}`) : '';
 	});
 	touched = $state(false); // the guest has started the form, so an off button may say why

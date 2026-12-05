@@ -14,7 +14,7 @@
 
 {#snippet lines()}
 	<ul class="plain">
-		{#each q?.lines ?? [] as l, i (i)}<li class="line"><span>{plainDates(l.description, b.locale)}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
+		{#each q?.lines ?? [] as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
 	</ul>
 {/snippet}
 

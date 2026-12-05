@@ -37,7 +37,7 @@
 				{/each}
 				<Stepper {b} label={b.t('guest.rooms')} bind:value={b.rooms} min={1} max={4} />
 			</div>
-			{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} />{/if}
+			{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} error={b.promoError ? b.t('guest.promo.invalid') : undefined} />{/if}
 			<div class="go"><Button type="submit" block disabled={b.busy || b.nights < 1}>{b.t('guest.search')}</Button></div>
 		</form>
 	</Dialog>

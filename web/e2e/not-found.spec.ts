@@ -48,3 +48,11 @@ test('when the booking page is down the guest gets one sentence and a Try again 
 	await expect(page.getByText(/charged|paid/i)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
+
+test('a mistyped address under a hotel is a 404 in the guest page, not the staff shell', async ({ page }) => {
+	await page.request.get('/api/test/login?email=owner@hotel.com');
+	const res = await page.goto('/book/main-hotel/nope');
+	expect(res?.status()).toBe(404);
+	await expect(page.getByRole('heading', { name: 'We could not find this hotel' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Today' })).toHaveCount(0);
+});

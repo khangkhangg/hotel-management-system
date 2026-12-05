@@ -681,5 +681,13 @@
 	"guest.notFound.action": "На главную",
 	"guest.outage.title": "Страница бронирования не отвечает",
 	"guest.outage.body": "Повторите попытку через минуту.",
-	"guest.outage.retry": "Повторить"
+	"guest.outage.retry": "Повторить",
+	"guest.nightOf": "ночь на {date}",
+	"guest.missing.phoneBad": "Введите номер телефона из 7–15 цифр",
+	"guest.adultsCapped": "В самом большом номере помещается {count} гостей. Добавьте номера для большего числа гостей.",
+	"guest.extra.name.airport_transfer": "Трансфер из аэропорта",
+	"guest.extra.name.spa_massage_60_minutes": "Спа-массаж, 60 минут",
+	"guest.extra.name.hoi_an_old_town_tour": "Экскурсия по старому городу Хойан",
+	"guest.extra.name.late_check_out_until_4_pm": "Поздний выезд до 16:00",
+	"guest.extra.name.breakfast_buffet": "Шведский завтрак"
 }

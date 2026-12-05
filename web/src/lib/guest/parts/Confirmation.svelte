@@ -5,7 +5,7 @@
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { bankFields } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
-	import { guestDay, guestTime, hoursLeft } from '../monthly.ts';
+	import { guestDay, guestTime, hoursLeft, plainDates } from '../monthly.ts';
 
 	let { b }: { b: Booking } = $props();
 	const made = $derived(b.made!);
@@ -60,8 +60,9 @@
 		{#if !cancelled}
 			<div class="stack" role="group" aria-label={b.t('guest.stay.title')}>
 				<h3>{b.t('guest.stay.title')}</h3>
-				<p><strong>{made.room || b.typeName}</strong></p>
+				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
+				{#if made.lines && made.lines.length > 1}<ul class="plain">{#each made.lines as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
 				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}

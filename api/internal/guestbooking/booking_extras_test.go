@@ -58,3 +58,22 @@ func TestThePublicPageNamesTheHotelsTimeZone(t *testing.T) {
 		t.Fatalf("the page does not name the time zone: %s", body)
 	}
 }
+
+func TestTheConfirmationListsTheChargesThatAddUpToTheTotal(t *testing.T) {
+	h := newHotel(t, 3)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	var s struct {
+		Total int64
+		Rooms int
+		Lines []struct{ Amount int64 }
+	}
+	r := h.seen(t, "/api/public/a1/bookings/"+m.Code).Want(t, 200)
+	testkit.Must(t, json.Unmarshal([]byte(r.Body), &s))
+	var sum int64
+	for _, l := range s.Lines {
+		sum += l.Amount
+	}
+	if len(s.Lines) == 0 || sum != s.Total || s.Rooms != 1 {
+		t.Fatalf("the lines must add up to the total %d, got %d from %s", s.Total, sum, r.Body)
+	}
+}
