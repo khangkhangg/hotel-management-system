@@ -3696,6 +3696,7 @@
 	"plan.apply": "Apply plan",
 	"plan.nobody": "Nobody is on shift for housekeeping, so there is no plan yet.",
 	"plan.noRisk": "Every arrival is ready on time.",
+	"plan.noneToPlan": "No room with an arrival today needs a plan.",
 	"plan.risk": "Rooms at risk ({n})",
 	"plan.riskLine": "Room {room}: guest arrives {arrival}, ready {ready} ({late} min late)",
 	"plan.lane": "{n} rooms, {time}, finishes {finish}",

@@ -3530,6 +3530,7 @@
   "plan.apply": "Áp dụng kế hoạch",
   "plan.nobody": "Không có ai trong ca buồng phòng nên chưa có kế hoạch.",
   "plan.noRisk": "Mọi khách đến đều có phòng sẵn sàng đúng giờ.",
+  "plan.noneToPlan": "Hôm nay không có phòng nào có khách đến cần lên kế hoạch.",
   "plan.risk": "Phòng có nguy cơ trễ ({n})",
   "plan.riskLine": "Phòng {room}: khách đến {arrival}, sẵn sàng {ready} (trễ {late} phút)",
   "plan.lane": "{n} phòng, {time}, xong lúc {finish}",

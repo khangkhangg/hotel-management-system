@@ -43,7 +43,7 @@
 	{/snippet}
 	{#snippet children()}
 		{#if !plan.lanes.length}
-			<p class="muted">{t('plan.nobody')}</p>
+			<p class="muted">{t(plan.cleaners ? 'plan.noneToPlan' : 'plan.nobody')}</p>
 		{/if}
 		{#if risk.length}
 			<div class="risk" role="alert">

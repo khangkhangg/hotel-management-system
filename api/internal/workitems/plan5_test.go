@@ -13,6 +13,7 @@ import (
 )
 
 type plan5 struct {
+	Cleaners int `json:"cleaners"`
 	Lanes []struct {
 		Name  string `json:"name"`
 		Rooms []struct {
@@ -84,6 +85,19 @@ func TestACleanerAtTheWeeklyLimitGetsRoomsLast(t *testing.T) {
 	h.room("112", "12:20")
 	p := h.plan5(t)
 	if len(p.Lanes) != 1 || p.Lanes[0].Name != "Hoa Dang" || len(p.Lanes[0].Rooms) != 2 || len(p.AtLimit) != 1 || p.AtLimit[0].Name != "Tuan Le" || p.AtLimit[0].Hours != 48 || p.AtLimit[0].Limit != 48 {
+		t.Fatalf("plan %+v", p)
+	}
+}
+
+// Rooms-manager-nobody: "nobody is on shift" is only said when nobody is; an empty plan with housekeepers on shift is not that.
+func TestAnEmptyPlanKnowsHowManyHousekeepersAreOnShift(t *testing.T) {
+	h := newHotel(t)
+	workitems.SetRoster(fakeRoster{{ID: h.hk.ID, Name: "Tuan Le", Role: access.Housekeeping, Status: "on_shift"}})
+	if p := h.plan5(t); len(p.Lanes) != 0 || p.Cleaners != 1 {
+		t.Fatalf("plan %+v", p)
+	}
+	workitems.SetRoster(fakeRoster{})
+	if p := h.plan5(t); p.Cleaners != 0 {
 		t.Fatalf("plan %+v", p)
 	}
 }

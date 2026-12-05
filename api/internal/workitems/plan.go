@@ -33,6 +33,7 @@ type planLane struct {
 func (h *handler) dayPlan(r *http.Request, a access.Actor, give bool) (out struct {
 	AsOf      string      `json:"asOf"`
 	Applied   bool        `json:"applied"`
+	Cleaners  int         `json:"cleaners"` // housekeepers on shift, so an empty plan can say why
 	Lanes     []planLane  `json:"lanes"`
 	NoCleaner []planRoom  `json:"noCleaner"`
 	Off       []planOff   `json:"off"`
@@ -52,6 +53,11 @@ func (h *handler) dayPlan(r *http.Request, a access.Actor, give bool) (out struc
 		jobs, err := roomJobs(r.Context(), tx, a.PropertyID, l)
 		if err != nil {
 			return err
+		}
+		for _, m := range team {
+			if m.Role == access.Housekeeping && m.Status == "on_shift" {
+				out.Cleaners++
+			}
 		}
 		var off []planOff
 		var limits []planLimit

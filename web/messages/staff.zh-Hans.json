@@ -3530,6 +3530,7 @@
   "plan.apply": "应用计划",
   "plan.nobody": "还没有人值班负责客房，因此还没有计划。",
   "plan.noRisk": "每位抵达的客人都能按时入住。",
+  "plan.noneToPlan": "今天没有需要安排的到店房间。",
   "plan.risk": "有风险的房间（{n}）",
   "plan.riskLine": "{room} 房：客人 {arrival} 抵达，{ready} 备好（晚 {late} 分钟）",
   "plan.lane": "{n} 间房，{time}，{finish} 完成",
