@@ -78,7 +78,7 @@ test('import: a Booking.com file is read, sent once, and the lines that did not 
 	const panel = page.getByRole('dialog', { name: 'Import from Booking.com' });
 	await expect(panel.getByRole('button', { name: 'Import reviews' })).toBeDisabled();
 	const csv = 'Reservation number,Guest name,Review score,Positive,Negative\n123,Anna,9,Quiet,\n9,Bao,7,Fine,Noisy\n,Cy,8,x,y\n';
-	await panel.getByLabel('Choose the file from Booking.com').setInputFiles({ name: 'reviews.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+	await panel.locator('input[type=file]').setInputFiles({ name: 'reviews.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
 	await expect(panel.getByText('Ready to import: 2.')).toBeVisible();
 	await expect(panel.getByText('Left out, no booking number or no score from 1 to 10: 1.')).toBeVisible();
 	expect(((await axeOf(page)) as unknown[]).length).toBe(0);
