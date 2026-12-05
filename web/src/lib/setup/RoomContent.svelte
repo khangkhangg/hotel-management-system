@@ -37,7 +37,7 @@
 	});
 
 	const shown = $derived(rooms.filter((r) => r.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
-	const facts = (r: Room) => [r.beds, r.sizeM2 ? `${r.sizeM2} m²` : ''].filter(Boolean).join(', ');
+	const facts = (r: Room) => [r.beds, r.sizeM2 ? `${r.sizeM2}00a0m²` : ''].filter(Boolean).join(', ');
 	const photoCount = (r: Room) => t(r.photos.length === 1 ? 'roomContent.photoCount.one' : 'roomContent.photoCount.other', { count: r.photos.length });
 	const written = (r: Room) => t('roomContent.languages', { count: Object.values(r.descriptions).filter(Boolean).length });
 	const columns = [

@@ -1,4 +1,5 @@
 {
+  "siteContent.edit": "编辑",
   "invoicing.noConnect": "{name}发票",
   "channels.replace.title": "替换 {name} 的链接？",
   "channels.replace.help": "旧链接将停止工作。请把新链接粘贴到每个读取它的订房网站。",

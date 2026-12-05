@@ -1,4 +1,5 @@
 {
+  "siteContent.edit": "Editar",
   "invoicing.noConnect": "Facturas {name}",
   "channels.replace.title": "¿Sustituir el enlace de {name}?",
   "channels.replace.help": "El enlace anterior deja de funcionar. Pega el nuevo en cada sitio de reservas que lo lea.",

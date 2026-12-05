@@ -1418,6 +1418,7 @@
 	"siteContent.state.written": "Written",
 	"siteContent.state.draft": "Machine draft",
 	"siteContent.state.none": "Not written",
+	"siteContent.edit": "Edit",
 	"siteContent.editLanguage": "Edit {language}",
 	"siteContent.panelTitle": "Text in {language}",
 	"siteContent.editCaption": "Edit caption",
