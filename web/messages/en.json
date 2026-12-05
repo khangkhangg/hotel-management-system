@@ -2558,6 +2558,8 @@
 	"today.registration": "Registration",
 	"invoice.title": "Invoice",
 	"invoice.issue": "Issue invoice",
+	"invoice.sellerMissing": "Seller details are not set. Ask the owner to fill them in under Money, Invoices, Seller details.",
+	"invoice.sellerMissingOwner": "Seller details are not set. Fill them in under Money, Invoices, Seller details.",
 	"invoice.issuing": "Issuing",
 	"invoice.issued": "Invoice issued",
 	"invoice.number": "Invoice",

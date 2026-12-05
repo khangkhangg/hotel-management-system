@@ -2499,6 +2499,8 @@
   "today.registration": "Đăng ký",
   "invoice.title": "Hóa đơn",
   "invoice.issue": "Xuất hóa đơn",
+  "invoice.sellerMissing": "Chưa có thông tin bên bán. Nhờ chủ khách sạn điền trong Tiền, Hóa đơn, Thông tin bên bán.",
+  "invoice.sellerMissingOwner": "Chưa có thông tin bên bán. Điền trong Tiền, Hóa đơn, Thông tin bên bán.",
   "invoice.issuing": "Đang xuất",
   "invoice.issued": "Đã xuất hóa đơn",
   "invoice.number": "Hóa đơn",

@@ -2499,6 +2499,8 @@
   "today.registration": "登记",
   "invoice.title": "发票",
   "invoice.issue": "开发票",
+  "invoice.sellerMissing": "尚未填写卖方信息。请让店主在“资金、发票、卖方信息”中填写。",
+  "invoice.sellerMissingOwner": "尚未填写卖方信息。请在“资金、发票、卖方信息”中填写。",
   "invoice.issuing": "正在开具",
   "invoice.issued": "发票已开具",
   "invoice.number": "发票",

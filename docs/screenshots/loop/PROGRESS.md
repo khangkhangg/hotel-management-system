@@ -2,3 +2,4 @@
 
 - Payments: pass 1 done, committed.
 - Statements: pass 1 done, committed.
+- End of day: pass 1 done, committed.

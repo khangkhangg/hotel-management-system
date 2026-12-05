@@ -119,7 +119,7 @@
 		{ id: 'buyer', label: t('invoices.col.buyer'), value: (r: Row) => r.buyerName, priority: 'detail' as const },
 		{ id: 'provider', label: t('invoices.col.provider'), value: (r: Row) => `${r.externalSeries} ${r.externalNumber}`.trim(), priority: 'extra' as const },
 		{ id: 'stay', label: t('invoices.col.stay'), value: (r: Row) => r.code, priority: 'extra' as const },
-		{ id: 'issued', label: t('invoices.col.issued'), value: (r: Row) => formatDay(r.issuedAt.slice(0, 10)), priority: 'detail' as const },
+		{ id: 'issued', label: t('invoices.col.issued'), value: (r: Row) => formatDay(r.issuedAt.slice(0, 10)), priority: 'extra' as const },
 		{ id: 'total', label: t('invoices.col.total'), value: (r: Row) => formatMoney(r.total, r.currency), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'status', label: t('invoices.col.status'), value: (r: Row) => t(`invoices.status.${r.status}`), priority: 'status' as const }
 	]);

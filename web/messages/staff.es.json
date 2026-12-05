@@ -2499,6 +2499,8 @@
   "today.registration": "Registro",
   "invoice.title": "Factura",
   "invoice.issue": "Emitir factura",
+  "invoice.sellerMissing": "Faltan los datos del vendedor. Pida al propietario que los complete en Dinero, Facturas, Datos del vendedor.",
+  "invoice.sellerMissingOwner": "Faltan los datos del vendedor. Complételos en Dinero, Facturas, Datos del vendedor.",
   "invoice.issuing": "Emitiendo",
   "invoice.issued": "Factura emitida",
   "invoice.number": "Factura",
