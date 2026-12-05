@@ -53,3 +53,23 @@ test('the problem box stops at 1000 characters and counts near the end', async (
 	await fireEvent.input(box, { target: { value: 'é'.repeat(900) } });
 	expect(screen.getByText('900 of 1000')).toHaveAttribute('aria-live', 'polite');
 });
+
+test('an empty report says what is missing beside the field instead of disabling Save', async () => {
+	session.effectiveRole = 'manager';
+	get.mockImplementation(async (path: string) => (path === '/api/rooms' ? [{ id: 'r', number: '208', roomTypeId: 't' }] : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /report a problem/i }))[0]);
+	const save = screen.getByRole('button', { name: 'Report problem' });
+	expect(save).toBeEnabled();
+	await fireEvent.click(save);
+	expect(await screen.findByText('Say what is wrong.')).toBeInTheDocument();
+	expect(post).not.toHaveBeenCalled();
+	expect(screen.getByLabelText('Problem').tagName).toBe('TEXTAREA');
+});
+
+test('a long problem is cut with a Show more toggle', async () => {
+	session.effectiveRole = 'manager';
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'y'.repeat(500), status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 }] : []));
+	render(Page);
+	expect((await screen.findAllByRole('button', { name: 'Show more' })).length).toBeGreaterThan(0);
+});

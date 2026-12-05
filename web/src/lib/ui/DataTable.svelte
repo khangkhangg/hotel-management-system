@@ -134,7 +134,7 @@
 			background: var(--color-button-quiet-bg-hover);
 		}
 	}
-	@media (min-width: 640px) {
+	@media (min-width: 1024px) {
 		td :global(.button.button) {
 			min-block-size: var(--control-height-compact);
 			block-size: var(--control-height-compact);

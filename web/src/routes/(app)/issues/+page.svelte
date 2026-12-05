@@ -11,6 +11,8 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { changedText } from '#lib/housekeeping/changed.ts';
 	import Field from '#lib/ui/Field.svelte';
+	import ClampText from '#lib/ui/ClampText.svelte';
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -26,6 +28,7 @@
 	let loaded = $state(false);
 	let asked = false;
 	let message = $state('');
+	let problemError = $state('');
 	let open = $state(false);
 	let room = $state('');
 	let description = $state('');
@@ -100,6 +103,8 @@
 	async function create(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
+		problemError = description.trim() === '' ? t('issues.problemNeeded') : '';
+		if (problemError) return;
 		if (photo && photo.size > maxPhoto) return void (message = t('issues.photoBig'));
 		try {
 			const r = await api.post<{ id: string; clashes: string[] }>('/api/maintenance-tickets', {
@@ -167,6 +172,8 @@
 			{#if column.id === 'status'}
 				<StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
 				{#if ticket.escalated}<StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}
+			{:else if column.id === 'problem'}
+				<ClampText text={column.value(ticket)} />
 			{:else if column.id === 'photo'}
 				{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{/if}
 			{:else if column.id === 'room'}
@@ -190,12 +197,11 @@
 	<form id="ticket-form" class="stack" onsubmit={create}>
 		<Select label={t('rooms.number')} options={rooms.map((r) => ({ id: r.id, label: `${r.number} (${types.find((x) => x.id === r.roomTypeId)?.name ?? ''})` }))} bind:value={room} />
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
-		<Field label={t('issues.problem')} bind:value={description} maxlength={1000} />
+		<Field label={t('issues.problem')} bind:value={description} maxlength={1000} rows={4} error={problemError} />
 		<div class="file">
-			<label for="issue-photo">{t('issues.photo')}</label>
-			<input id="issue-photo" type="file" accept="image/*" capture="environment" aria-describedby="issue-photo-help" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} />
-			<span id="issue-photo-help" class="muted">{t('issues.photoHelp')}</span>
-		</div>
+				<FileButton label={t('issues.photoAdd')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
+				<span id="issue-photo-help" class="muted">{photo ? photo.name : t('issues.photoHelp')}</span>
+			</div>
 		<p class="muted">{t('issues.blockHelp')}</p>
 		<div class="pair">
 			<Field label={t('issues.blockFrom')} type="date" bind:value={blocksFrom} />
@@ -204,7 +210,7 @@
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="ticket-form" disabled={description.trim() === '' || description.length > 1000}>{t('issues.create')}</Button>
+		<Button type="submit" form="ticket-form" >{t('issues.create')}</Button>
 	{/snippet}
 </SidePanel>
 
