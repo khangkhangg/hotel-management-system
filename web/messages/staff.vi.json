@@ -34,6 +34,7 @@
   "error.last_owner": "Tổ chức cần ít nhất một chủ sở hữu.",
   "error.forbidden": "Bạn không có quyền thực hiện việc này.",
   "error.unknown": "Đã xảy ra lỗi phía chúng tôi. Hãy thử lại.",
+  "error.network": "Không có kết nối. Kiểm tra internet rồi thử lại.",
   "code.title": "Nhập mã chúng tôi đã gửi cho bạn",
   "code.help": "Chúng tôi đã gửi mã 6 chữ số đến {email}. Mã có hiệu lực trong 10 phút.",
   "code.label": "Mã",

@@ -34,6 +34,7 @@
   "error.last_owner": "组织至少需要一位所有者。",
   "error.forbidden": "您没有权限执行此操作。",
   "error.unknown": "我们这边出了点问题。请重试。",
+  "error.network": "没有网络连接。请检查网络后重试。",
   "code.title": "输入我们发送给您的验证码。",
   "code.help": "我们已发送 6 位验证码到 {email}。验证码 10 分钟内有效。",
   "code.label": "验证码",

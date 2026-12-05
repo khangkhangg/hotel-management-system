@@ -34,6 +34,7 @@
   "error.last_owner": "Uma organização precisa de pelo menos um proprietário.",
   "error.forbidden": "Você não tem permissão para fazer isso.",
   "error.unknown": "Algo deu errado do nosso lado. Tente de novo.",
+  "error.network": "Sem conexão. Verifique a internet e tente de novo.",
   "code.title": "Digite o código que enviamos por e-mail.",
   "code.help": "Enviamos um código de 6 dígitos para {email}. Ele vale por 10 minutos.",
   "code.label": "Código",

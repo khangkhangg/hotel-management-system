@@ -34,6 +34,7 @@
 	"error.last_owner": "An organization needs at least one owner.",
 	"error.forbidden": "You do not have permission to do that.",
 	"error.unknown": "Something failed on our side. Try again.",
+	"error.network": "No connection. Check your internet and try again.",
 	"code.title": "Enter the code we emailed you",
 	"code.help": "We sent a 6-digit code to {email}. It works for 10 minutes.",
 	"code.label": "Code",

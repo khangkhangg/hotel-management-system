@@ -26,3 +26,12 @@ test('without the check flag an empty queue is left alone', async () => {
 	await waitFor(() => expect(get).toHaveBeenCalled());
 	expect(post).not.toHaveBeenCalled();
 });
+
+test('a failed change with a failed reload shows the problem once', async () => {
+	history.replaceState(null, '', '/prices/suggestions?check=1');
+	get.mockResolvedValueOnce([]).mockRejectedValue(new TypeError('Failed to fetch'));
+	post.mockRejectedValue(new TypeError('Failed to fetch'));
+	const { findAllByText } = render(Page);
+	await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+	expect((await findAllByText('No connection. Check your internet and try again.')).length).toBe(1);
+});

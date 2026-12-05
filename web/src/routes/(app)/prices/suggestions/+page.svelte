@@ -159,7 +159,7 @@
 </PageHeader>
 
 <LoadState {loaded} {message} what={t('pe.title')} onretry={load} />
-{#if problem}<p class="notice danger" role="alert">{problem}</p>{/if}
+{#if problem && problem !== message}<p class="notice danger" role="alert">{problem}</p>{/if}
 
 {#if loaded}
 	{#if items.length === 0}
