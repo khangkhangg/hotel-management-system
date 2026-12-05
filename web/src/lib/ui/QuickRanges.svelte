@@ -26,4 +26,7 @@
 		align-self: flex-end;
 		gap: var(--gap-related);
 	}
+	.chips :global(.button) {
+		padding-inline: var(--space-3);
+	}
 </style>

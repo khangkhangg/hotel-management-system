@@ -195,7 +195,7 @@
 			display: grid;
 			grid-template-columns: 1fr auto auto;
 			align-items: center;
-			padding: var(--space-2) var(--space-3);
+			padding: var(--space-1) var(--space-3);
 			border-block-end: var(--border-width) solid var(--color-divider);
 		}
 		td {
@@ -214,34 +214,32 @@
 			grid-row: 1;
 		}
 		td[data-priority][data-action] {
-			grid-column: 3;
-			grid-row: 1;
+			grid-column: 1 / -1;
+			grid-row: auto;
+			padding-block-start: var(--space-2);
+		}
+		td[data-action]:not(:has(button, a)) {
+			display: none;
 		}
 		td[data-priority='detail']:empty {
 			display: none;
 		}
 		/* labelled: a phone row has no header, so each value names itself */
-	@media (width < 640px) {
-		td[data-label][data-priority='detail'] {
+		td[data-label][data-priority='detail']:not(:empty) {
 			display: flex;
 			justify-content: space-between;
-			gap: var(--space-3);
+			gap: var(--gap-group);
 		}
 		td[data-label][data-priority]::before {
 			content: attr(data-label) ': ';
 			color: var(--color-text-muted);
 		}
-	}
-
-	td[data-priority='detail'] {
+		td[data-priority='detail'] {
 			grid-column: 1 / -1;
 			color: var(--color-text-muted);
 		}
 		td[data-priority='detail'][data-align] {
 			text-align: start;
-		}
-		td[data-priority='detail'][data-label]::before {
-			content: attr(data-label) ': ';
 		}
 		td[data-priority='detail']::before {
 			content: attr(data-label);

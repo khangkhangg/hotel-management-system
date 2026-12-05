@@ -1,0 +1,63 @@
+H
+Expand menu
+Today
+Calendar
+Prices
+Reports
+More
+Search
+Demo
+Sun 2:47 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+End of day
+Check the money taken, count the cash and close the day.
+Day
+Taken after refunds
+₫34,396,375
+14 payments
+Cash
+₫6,822,000
+₫3,000 refunded
+Card terminal
+₫3,450,000
+Bank transfer
+₫24,124,375
+Who took what
+Person	Payments	Taken
+Lan Vo	14 payments	₫34,396,375
+
+Taken counts every payment method. Expected cash counts cash only, less cash refunds, so the two can differ.
+
+Cash count
+Expected cash
+₫6,822,000
+Cash taken less cash refunded
+
+1 refund is still waiting for a manager.
+
+Counted cash
+
+Closing locks 14 payments dated Dec 6.
+
+Close day
+
+Enter the cash you counted.
+
+Shift counts
+
+Count the tin before you see the expected cash. The expected cash shows once the count is saved.
+
+Shift starting at
+Cash in the tin
+Shift note
+Save count
+
+No shift counted in the last 14 days.

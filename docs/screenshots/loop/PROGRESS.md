@@ -48,3 +48,9 @@ Pass 1 (Playwright shots) and pass 2 (Neo, partial) done. Pass 3 not done. See d
 Pass 1 done for the listed screens. Pass 2 (fresh looks) was done only for the shell after the fixes: header, bar, More sheet at 320 and 390, Today bottom edge, schedule header; nothing new found beyond the items below. Pass 3 not run.
 Fixed late: end of every phone page clears the bottom bar by 24 px plus safe area (layout padding, spec at 320 and 390 on 6 pages); PageHeader actions fill the row on a phone; owner removal asks first.
 Left for other sections: Today "Leaves Wed Jan 27" wraps mid date next to Take payment (section 1); Staff row actions stack beside the name (section 7); schedule arrows still sit with the buttons, not the title (section 6); number format in inputs not checked on admin, auth, install (no money or quantity inputs there).
+# Round 2 (w8-s4, section 4 Money)
+- Pass 1 done on payments, statements, end-of-day, invoices, payouts, profit, reports as owner at 320 390 744 1280; desk, manager, revenue, housekeeping, kitchen no-access or action views; vi at 320 and 390; rtl (dir flipped by script) at 390 and 744.
+- Pass 2 done: fresh screenshots after the fixes at all four widths; no horizontal overflow; no control under 44 px at 320 or 390 except the keyboard-only chart dots.
+- Pass 3 not needed beyond the checks above; second pass found the tab link width and the tablet orphan tiles, third look found nothing more worth fixing.
+- Neo pass: looked in BrowserOS Neo only. Refund Approve/Reject/Withdraw, invoice issue/void/fix, payouts import, CSV exports, Reports Day/Year/Compare, panels instead of dialogs, grouped amount fields, folded long lists, four-tab strip under 360 px.
+- Not done in Neo: statements waive-fee and meters (need the daily job), session-expiry and offline states, vi/es/zh and forced rtl re-look, manager role, widths 744 and 1024 on every screen.

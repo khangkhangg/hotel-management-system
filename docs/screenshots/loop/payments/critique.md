@@ -43,3 +43,29 @@ Clear: title, two actions, then Still to collect and Taken today. Eye goes to th
 
 ## After (390, Neo)
 Rows are 2 lines (name and amount, then method, code, refunded), no sideways scroll, stay select shows names in full. Still weak: long page on phone because 5 tiles stack; Refund rows show a bare method.
+
+## Round 2 (w8-s4), pass 1 and 2, owner / front desk / manager / kitchen, 320 390 744 1280, vi, rtl
+First impression (2 s): the two big tiles lead; the phone page was a long stack of five tiles, a refund card where name, amount and two buttons fought for one row, and two links far apart. Fixed: tiles split into 2 + 3 (never 4 + 1), row actions go under the row on a phone, links share one row.
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Money tab strip | switch screens | 7 tabs wrap to two rows on a phone; Profit link was 30 px wide | FIX width (44 px min); SKIP wrap (shared TabBar, owner ruled links in round 1) | TabBar |
+| Refund row (phone) | decide a refund | name wrapped in 60 px, amount floated, Approve/Reject stacked beside | FIX actions under the row | DataTable |
+| Refund row (744) | same | Approve/Reject stacked | FIX one row | payments page |
+| Still to collect / Taken today tiles | headline | ok | ok | |
+| Method tiles | split by method | 4 + 1 orphan at 1280, 2 + 1 at 744 | FIX own grid, odd last tile takes the row at tablet | payments, statements, end of day, profit |
+| See who owes / monthly bills links | next step | 12 px padding made a 48 px gap, two paragraphs | FIX one row, 44 px target | payments page |
+| Payment rows | list | 2 lines on phone, ok; desktop ok | ok | |
+| Method names | words | English in vi (Cash, Card terminal) on end of day and the list | FIX from statements.method keys | payments, end of day |
+| Take payment dialog | take money | overpay showed "{amount}" raw and could not be confirmed (bug 1) | FIX notice names the extra and offers Credit to return; test added | OverPaid.svelte |
+| Expect a transfer panel | promise a transfer | ok; Add disabled with reason text | ok | |
+| From / To | date range | ok, two columns at 320 | ok | |
+| Empty / loading / error / offline | states | seen earlier, ok | ok | |
+| No access (housekeeping, kitchen, revenue) | role | names the role list and a way out | ok | |
+| Tooltips / hover cards | | none on this screen | n/a | |
+Not done: refund Approve end-to-end (needs a second manager session; panel and buttons seen), long-language 1000 char note.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Scroll to bottom at 390: list ends cleanly above the bottom bar. Fixed: 15-row list now shows 12 and a Show more button.
+- Refund Approve, Reject, Withdraw (front desk request, owner decision) all worked end to end; the empty Refunds card keeps its sentence.
+- Take payment moved from a dialog to the side panel. Amount shows grouped thousands with the currency sign, decimal keypad, live regrouping (checked key by key in Neo).
+- Front desk 4-tab strip scrolled with a scrollbar at 390 and 320: tab width lowered, and four tabs now wrap as links under 360 px.

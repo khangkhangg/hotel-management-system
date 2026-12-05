@@ -1,0 +1,67 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Calendar
+Prices
+Reports
+Hotel
+Overview
+All properties
+Inbox
+Rooms
+Guests
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Reviews and risk
+Reviews
+Review queue
+Money and setup
+Money
+Channels
+Setup
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 2:31 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Invoices
+Tax invoices issued from paid stays. The legal invoice is made in your provider's portal.
+Seller details
+All
+Issued
+Voided
+Fixed
+Refused
+Number	Buyer	Provider number	Stay	Issued	Total	Status
+000002	Fay Nguyen	C26TAA INV78391	BDNMTS5X	Dec 6	₫2,300,000	
+Issued
+000001	Dara Pham	C26TAA INV71608	4FTGMR7H	Dec 6	₫2,300,000	
+Issued
+Invoice 000001
+Close
+Status
+Issued
+Buyer
+Dara Pham
+Stay
+4FTGMR7H
+Issued
+Dec 6
+Total
+₫2,300,000
+Open print view
+Fix invoice

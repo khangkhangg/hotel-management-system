@@ -35,3 +35,16 @@ page.test.ts "days are written as dates the person reads, and the import button 
 
 ## After
 390, 744, 1280 re-read: dates one line, amounts on bills, panel hint visible, no sideways scroll.
+
+## Round 2 (w8-s4)
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Range chips | quick ranges | three rows of big chips on a phone | FIX tighter chips, one row at 390 | QuickRanges |
+| From / To | custom range | stacked full width | FIX two columns | payouts page |
+| Empty state | no data | ok, one button | ok | |
+| Table rows | list | unlabelled on phone | FIX labelled | |
+| Import report panel | add a provider file | ok; raw CSV column names in the help are the spec | SKIP | |
+Not done: import with a real file.
+
+## Neo pass (owner checklist, 2026-12-06)
+- Import with a 2-row fake CSV worked (toast, rows, late line). Export builds a text/csv blob named payouts-FROM-to-TO.csv with a header row and 2 data rows.

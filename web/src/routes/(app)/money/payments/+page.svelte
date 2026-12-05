@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { dateFormat } from '#lib/format.ts';
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
-	import Dialog from '#lib/ui/Dialog.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { goto } from '$app/navigation';
@@ -17,6 +16,7 @@
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import OverPaid from '#lib/ui/OverPaid.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -46,6 +46,7 @@
 	let taking = $state(false);
 	let takeStay = $state('');
 	let takeMethod = $state('cash');
+	let shown = $state(12);
 	let takeAmount = $state('');
 	let takeNote = $state('');
 	let takeError = $state('');
@@ -59,23 +60,29 @@
 	}
 	// The amount starts as what the chosen stay still owes.
 	$effect(() => {
-		if (takeFor) takeAmount = plainAmount(takeFor.balance ?? 0, takeFor.currency);
+		if (takeFor) takeAmount = groupedAmount(takeFor.balance ?? 0, takeFor.currency);
 	});
 
+	let over = $state<number | null>(null); // the amount a payment went above the bill
+	$effect(() => {
+		takeAmount;
+		over = null;
+	});
 	let paying = false; // a second press while the first is saving would record the money twice
-	async function takePayment() {
+	async function takePayment(acceptCredit = false) {
 		const cents = takeFor && parseMoney(takeAmount, takeFor.currency);
 		if (!takeFor || cents == null) return void (takeError = t('panel.badAmount'));
 		if (paying) return;
 		paying = true;
 		try {
 			const folio = await api.get<{ folioId: string }>(`/api/reservations/${takeFor.reservationId}/folio`);
-			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote }, crypto.randomUUID());
+			await api.post(`/api/folios/${folio.folioId}/payments`, { method: takeMethod, amount: cents, note: takeNote, ...(acceptCredit ? { acceptCredit: true } : {}) }, crypto.randomUUID());
 			taking = false;
 			toasts.show(t('panel.paymentTaken'));
 			await load();
 		} catch (e) {
-			takeError = errorText(e);
+			if (e instanceof ApiError && e.code === 'over_balance') over = Number(e.detail.amount) - Number(e.detail.balance);
+			else takeError = errorText(e);
 		} finally {
 			paying = false;
 		}
@@ -99,7 +106,7 @@
 	}
 
 	$effect(() => {
-		if (expectFor) expectAmount = plainAmount(expectFor.balance ?? 0, expectFor.currency);
+		if (expectFor) expectAmount = groupedAmount(expectFor.balance ?? 0, expectFor.currency);
 	});
 
 	async function addTransfer() {
@@ -114,7 +121,7 @@
 		}
 	}
 
-	const methodWords: Record<string, string> = { cash: 'Cash', card_terminal: 'Card terminal', bank_transfer: 'Bank transfer', other: 'Other' };
+	const methodWords: Record<string, string> = Object.fromEntries(['cash', 'card_terminal', 'bank_transfer', 'other'].map((m) => [m, t(`statements.method.${m}`)]));
 	const methodChoices = Object.entries(methodWords).map(([id, label]) => ({ id, label }));
 	const currency = $derived(data.payments[0]?.currency ?? session.currency);
 	const count = $derived(t(data.payments.length === 1 ? 'payments.countOne' : 'payments.count', { n: data.payments.length }));
@@ -193,21 +200,22 @@
 </PageHeader>
 {#if !connection.online}<p class="muted">{t('payments.offline')}</p>{/if}
 
-<Dialog title={t('panel.takePayment')} bind:open={taking}>
+<SidePanel title={t('panel.takePayment')} bind:open={taking}>
 	<form id="take-form" class="take" onsubmit={(e) => (e.preventDefault(), takePayment())}>
 		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={takeStay} />
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
-		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" />
+		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" unit={currencySymbol(takeFor?.currency ?? session.currency)} format={(v) => liveAmount(v, takeFor?.currency ?? session.currency)} />
 		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
+		{#if over != null}<OverPaid extra={formatMoney(over, takeFor?.currency ?? session.currency)} onaccept={() => takePayment(true)} />{/if}
 		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
-</Dialog>
+</SidePanel>
 
 <SidePanel title={t('payments.expectTitle')} bind:open={expecting} dirty={expectRef !== ''}>
 	<form id="expect-form" class="take" onsubmit={(e) => (e.preventDefault(), addTransfer())}>
 		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={expectStay} />
-		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" />
+		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" unit={currencySymbol(expectFor?.currency ?? session.currency)} format={(v) => liveAmount(v, expectFor?.currency ?? session.currency)} />
 		<Field label={t('payments.reference')} bind:value={expectRef} />
 		<Field label={t('payments.due')} type="date" bind:value={expectDue} />
 		{#if expectFor && expectCents !== null && expectRef.trim()}<p class="muted">{t('payments.expectEffect', { reference: expectRef.trim(), amount: formatMoney(expectCents, expectFor.currency), guest: expectFor.guestName, due: expectDue ? formatDay(expectDue) : '' })}</p>{/if}
@@ -253,14 +261,12 @@
 
 {#if loaded}<div class="tiles">
 		{#if owed && isToday}<StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />{/if}
-	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} />
-	{#each Object.entries(data.totals) as [method, amount] (method)}
+	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} /></div>
+<div class="tiles">{#each Object.entries(data.totals) as [method, amount] (method)}
 		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={isToday ? t('payments.today') : range} />
 	{/each}
-</div>{/if}
-
-{#if isToday && owed && owed.guests}<p class="muted"><a href="/today">{t('payments.seeWhoOwes')}</a></p>{/if}
-{#if isToday && monthly && owed}<p class="muted"><a href="/money/statements">{t('payments.monthly', { amount: formatMoney(monthly, owed.currency) })}</a></p>{/if}
+</div>
+<div class="links">{#if isToday && owed && owed.guests}<a href="/today">{t('payments.seeWhoOwes')}</a>{/if}{#if isToday && monthly && owed}<a href="/money/statements">{t('payments.monthly', { amount: formatMoney(monthly, owed.currency) })}</a>{/if}</div>{/if}
 
 {#if loaded}
 	{#if !canApprove && data.pendingRefunds.length}{@render refunds()}{/if}
@@ -275,7 +281,7 @@
 	{/if}
 
 	<Section title={isToday ? t('payments.list') : t('payments.listRange', { range })}>
-		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
+		<DataTable flush label={isToday ? t('payments.list') : t('payments.listRange', { range })} rows={data.payments.slice(0, shown)} columns={paymentColumns} rowKey={(p) => p.id} onopen={(p) => goto(`/calendar?reservation=${p.reservationId}`)}>
 			{#snippet cell(p, column)}
 				{#if column.id === 'status'}
 					<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{column.value(p)}</StatusBadge>
@@ -289,6 +295,7 @@
 				</EmptyState>
 			{/snippet}
 		</DataTable>
+		{#if data.payments.length > shown}<div><Button variant="secondary" onclick={() => (shown += 25)}>{t('payouts.more')}</Button></div>{/if}
 	</Section>
 {/if}
 
@@ -303,10 +310,23 @@
 		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
 		gap: var(--gap-related);
 	}
-	.muted a {
+	.row-actions {
+		display: inline-flex;
+		gap: var(--gap-related);
+	}
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related) var(--gap-group);
+	}
+	.links:empty {
+		display: none;
+	}
+	.links a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
-		display: inline-block;
-		padding-block: var(--space-3);
 	}
 	.take {
 		display: flex;
@@ -317,5 +337,11 @@
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
+	}
+	/* two tiles to a row on a tablet: an odd last tile takes the whole row, never sits alone */
+	@media (640px <= width < 1024px) {
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

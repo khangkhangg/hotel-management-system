@@ -1,0 +1,110 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Inbox
+6
+Rooms
+Team
+Hotel
+Overview
+Calendar
+Guests
+Issues
+Extras
+Meals
+Lost and found
+Reviews and risk
+Reviews
+Review queue
+Money and setup
+Prices
+Money
+Reports
+Channels
+Setup
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 2:25 AM
+On shift since 22:01
+1
+MP
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Payments
+What was taken today, and refunds waiting for a decision.
+Expect a transfer
+Take payment
+From
+To
+Refunds waiting
+Guest	Amount	Reason	Way back	
+Actions
+
+Pia Novak (STZBGGX5)	₫9,000	guest unhappy with the room	Card terminal	
+Approve ₫9,000
+Reject
+Refund for Pia Novak
+Close
+Amount
+₫9,000
+Reason
+guest unhappy with the room
+Booking
+STZBGGX5
+Reject
+Approve ₫9,000
+Still to collect
+₫9,125,000
+3 guests here today
+Taken today
+₫34,396,375
+14 payments · yesterday ₫0
+Bank transfer
+₫24,124,375
+today
+Card terminal
+₫3,450,000
+today
+Cash
+₫6,822,000
+today
+See who owes
+plus ₫19,874,500 in monthly bills, see Statements
+Payments today
+Guest	Amount	Method	Taken by	Time	Status
+Dara Pham	₫2,300,000	Card terminal · 4FTGMR7H	Lan Vo	2:01 AM	
+Paid
+Fay Nguyen	₫2,300,000	Cash · BDNMTS5X	Lan Vo	2:01 AM	
+Paid
+Hana Kim	₫3,375,000	Cash · 2P8TVRBN	Lan Vo	2:01 AM	
+Paid
+Liam Chen	₫1,150,000	Cash · 87E4XPV8 · refunded ₫3,000	Lan Vo	2:01 AM	
+Partly refunded
+Pia Novak	₫1,150,000	Card terminal · STZBGGX5	Lan Vo	2:01 AM	
+Paid
+Quinn Ward	₫1,150,000	Bank transfer · 7ACWNXKY	Lan Vo	2:01 AM	
+Paid
+Nguyen Thi Hanh	₫3,656,250	Bank transfer · LEMVDM4L	Lan Vo	2:01 AM	
+Paid
+James Whitaker	₫1,768,125	Bank transfer · UZLT2YDN	Lan Vo	2:01 AM	
+Paid
+Sakura Tanaka	₫3,217,500	Bank transfer · PNLK7QVX	Lan Vo	2:01 AM	
+Paid
+Elena Rossi	₫3,593,750	Bank transfer · UL4QA396	Lan Vo	2:01 AM	
+Paid
+Oliver Schmidt	₫4,893,750	Bank transfer · 58V52E7Z	Lan Vo	2:01 AM	
+Paid
+Le Thu Ha	₫1,796,875	Bank transfer · L9BAYCFQ	Lan Vo	2:01 AM	
+Paid
+Kim Min-jun	₫3,315,000	Bank transfer · 9HF28BW5	Lan Vo	2:01 AM	
+Paid
+Do Van Long	₫733,125	Bank transfer · A6QKYN9X	Lan Vo	2:01 AM	
+Paid

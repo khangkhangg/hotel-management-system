@@ -1,0 +1,33 @@
+Hotel Riverside Da Nang
+Tìm kiếm
+LN
+Menu tài khoản
+Thanh toán
+Hóa đơn tháng
+Chốt ngày
+Hóa đơn
+Khoản chi trả
+Báo cáo
+Lợi nhuận
+Hóa đơn
+Hóa đơn thuế xuất từ các kỳ lưu trú đã thanh toán. Hóa đơn pháp lý được lập trên cổng của nhà cung cấp.
+Thông tin người bán
+Tất cả
+Đã xuất
+Đã hủy
+Đã sửa
+Bị từ chối
+Số	Người mua	Tổng cộng	Trạng thái
+000002
+Fay Nguyen
+2.300.000 ₫
+Đã xuất
+000001
+Dara Pham
+2.300.000 ₫
+Đã xuất
+Hôm nay
+Lịch
+Giá
+Báo cáo
+Thêm

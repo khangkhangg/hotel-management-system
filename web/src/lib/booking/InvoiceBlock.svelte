@@ -143,6 +143,7 @@
 <Dialog title={t('invoice.voidTitle', { number: invoice ? String(invoice.number).padStart(6, '0') : '' })} bind:open={voiding}>
 	<p>{t('invoice.voidBody')}</p>
 	<Field label={t('invoice.voidReason')} bind:value={reason} maxlength={300} />
+	{#if reason.trim() === ''}<small class="muted">{t('invoice.voidWhy')}</small>{/if}
 	{#snippet actions()}
 		<Button disabled={reason.trim() === ''} onclick={voidIt}>{t('invoice.void')}</Button>
 		<Button variant="secondary" onclick={() => (voiding = false)}>{t('invoice.keep')}</Button>

@@ -16,7 +16,6 @@
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
@@ -191,9 +190,9 @@
 	});
 	const nightColumns = [
 		{ id: 'date', label: t('reports.night'), value: (n: Night) => (n.to ? t('reports.nightRange', { from: formatDay(n.date), to: formatDay(n.to) }) : formatDay(n.date)), priority: 'main' as const },
-		{ id: 'booked', label: t('reports.booked'), value: (n: Night) => t('reports.bookedN', { n: n.booked }), align: 'end' as const },
-		{ id: 'pickup', label: t('reports.pickedUp'), value: (n: Night) => t('reports.pickedUpN', { n: n.pickup }), align: 'end' as const },
-		{ id: 'before', label: t('reports.pickedUpBefore'), value: (n: Night) => t('reports.pickedUpBeforeN', { n: n.pickupBefore }), align: 'end' as const }
+		{ id: 'booked', label: t('reports.booked'), value: (n: Night) => String(n.booked), priority: 'status' as const, align: 'end' as const },
+		{ id: 'pickup', label: t('reports.pickedUp'), value: (n: Night) => String(n.pickup), align: 'end' as const },
+		{ id: 'before', label: t('reports.pickedUpBefore'), value: (n: Night) => String(n.pickupBefore), align: 'end' as const }
 	];
 
 	let from = $state(addDays(session.today, -30));
@@ -351,7 +350,7 @@
 					<StatTile label={t('reports.revpar')} value={wmoney(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.revpar) })} />
 					<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />
 				</div>
-				<DataTable flush label={t('reports.nights')} rows={foldQuietNights(w.nights)} columns={nightColumns} rowKey={(n) => n.date} />
+				<DataTable flush labelled label={t('reports.nights')} rows={foldQuietNights(w.nights)} columns={nightColumns} rowKey={(n) => n.date} />
 				{#if canExport}<div><Button variant="secondary" disabled={busy} onclick={() => save('/api/reports/weekly.csv', `weekly-numbers-${w.thisWeek.to}.csv`)}>{t('reports.downloadWeekly')}</Button></div>{/if}
 			</Section>
 		{/if}
@@ -363,11 +362,11 @@
 				{#if exportMessage}<p class="notice danger" role="alert">{exportMessage}</p>{/if}
 				{#if done}<p class="notice success" role="status">{done}</p>{/if}
 				<form class="stack" onsubmit={download}>
-					<QuickRanges onpick={(f, t2) => ((from = f), (to = t2))} />
-					<FormGrid>
+					<div><QuickRanges onpick={(f, t2) => ((from = f), (to = t2))} /></div>
+					<div class="dates">
 						<Field label={t('reports.from')} type="date" bind:value={from} />
 						<Field label={t('reports.to')} type="date" bind:value={to} />
-					</FormGrid>
+					</div>
 					<div><Button type="submit" disabled={busy || !from || !to || to < from}>{t('reports.download')}</Button></div>
 				</form>
 			</Section>
@@ -397,6 +396,11 @@
 </SidePanel>
 
 <style>
+	.dates {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
+		gap: var(--gap-related);
+	}
 	.controls {
 		display: flex;
 		flex-wrap: wrap;

@@ -29,7 +29,11 @@ for (const s of shots) {
 	for (const w of s.widths ?? [390, 744, 1280]) {
 		const ctx = await browser.newContext({ baseURL: web, viewport: { width: w, height: 900 }, locale: s.locale });
 		const page = await ctx.newPage();
-		if (s.email) {
+		if (s.role) {
+			const tok = (await (await page.request.get('/api/csrf')).json()).token;
+			const r = await page.request.post('/api/demo/login', { data: { role: s.role }, headers: { 'X-CSRF-Token': tok } });
+			if (!r.ok()) throw new Error(`demo login ${s.role} ${r.status()}`);
+		} else if (s.email) {
 			const r = await page.request.get(`/api/test/login?email=${encodeURIComponent(s.email)}`);
 			if (r.status() !== 204) throw new Error(`login ${s.email} ${r.status()}`);
 		}

@@ -1,0 +1,57 @@
+Hotel Riverside Da Nang
+Search
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Profit
+An estimate from your costs, not accounting. Amounts in VND.
+Day
+Week
+Month
+Quarter
+Year
+
+Dec 1 to Dec 6, against the same days in 2025
+
+No costs yet
+
+Add pay rates and fixed costs to see profit.
+
+Add costs
+Edit costs
+Close
+Staff
+Staff cost target, percent of revenue
+Pay per hour, Bao Tran
+Pay per hour, Daniel Tran
+Pay per hour, Hoa Dang
+Pay per hour, Kitchen
+Pay per hour, Lan Vo
+Pay per hour, Linh Nguyen
+Pay per hour, Mai Pham
+Pay per hour, Minh Hoang
+Pay per hour, Nhi Vu
+Pay per hour, Rita Ho
+Pay per hour, Tuan Le
+
+Pay rates are for the owner only.
+
+Rooms and extras
+Cost per occupied night, Deluxe River View
+Cost per occupied night, Riverside Suite
+Cost per occupied night, Standard City View
+Extras cost, percent of extras revenue
+Fixed costs
+Add a fixed cost
+Save costs
+Today
+Calendar
+Prices
+Reports
+More

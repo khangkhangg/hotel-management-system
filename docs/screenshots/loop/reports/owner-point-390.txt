@@ -1,0 +1,183 @@
+Hotel Riverside Da Nang
+Search
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Reports
+Results for a period, against last year. Amounts in VND.
+Export
+Rooms
+Food
+Period
+Day
+Week
+Month
+Quarter
+Year
+Compare with
+Off
+Previous
+Last year
+
+Dec 1 to Dec 6, against Dec 1 to Dec 6 2025
+
+Ahead of last year?
+
+No, down 1%: 177m against 179m for the same 6 days. Prices are up 128% and rooms are 28 points emptier.
+
+On track for the forecast?
+
+Yes. January is 7% booked, 0% ahead of last year. February is 0% booked, 0% ahead of last year.
+
+The one thing to do
+
+Nothing to change right now.
+
+Revenue
+177m
+-2.23m (-1%) against 179m
+Occupancy
+21.7%
+-28.3 pts against 50%
+Average price per room sold (ADR)
+5.67m
++3.19m (+128%) against 2.48m
+Room revenue per room you have (RevPAR)
+1.23m
+-13,049 (-1%) against 1.24m
+Trend
+
+Click a point for its numbers.
+
+Revenue
+Occupancy
+ADR
+Today
+Forecast708m
+Dec
+Mar
+Jun
+Sep
+Dec
+Mar
+
+Oct: 885m
+
+The forecast was within 6% of the real number in 7 of the last 12 months.
+
+What to change (0)
+
+No open suggestions have an effect on revenue.
+
+Next 3 months
+
+Tet 2027 starts Fri Feb 5.
+
+Month	Forecast	Likely range	Last year
+January
+830m
+759 to 900m
+820m
+February
+769m
+703 to 834m
+760m
+March
+708m
+648 to 768m
+700m
+Weekly numbers
+
+The 7 nights from Nov 29 to Dec 5 against the 7 nights before. ADR is room revenue for each room sold, RevPAR for each room on sale. Pickup is room nights booked in the last 7 days for the next 14 nights.
+
+Occupancy
+16.7%
+Last week 16.7%
+ADR
+8.11m
+Last week 7.83m
+RevPAR
+1.35m
+Last week 1.31m
+Pickup
+38
+Last week 0
+Night	Booked	Booked in the last 7 days	Booked the 7 days before
+Dec 6
+11
+8
+0
+Dec 7
+8
+5
+0
+Dec 8
+5
+2
+0
+Dec 9
+4
+1
+0
+Dec 10
+5
+2
+0
+Dec 11
+4
+1
+0
+Dec 12
+5
+2
+0
+Dec 13
+5
+2
+0
+Dec 14
+5
+2
+0
+Dec 15
+6
+3
+0
+Dec 16
+6
+3
+0
+Dec 17
+5
+2
+0
+Dec 18
+6
+3
+0
+Dec 19
+5
+2
+0
+Download weekly CSV
+Stays
+
+Download every stay that touches these dates, with what was charged and what was paid.
+
+This month
+Last month
+Last 30 days
+From
+To
+Download CSV
+Today
+Calendar
+Prices
+Reports
+More

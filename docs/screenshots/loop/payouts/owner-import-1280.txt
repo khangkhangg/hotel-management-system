@@ -1,0 +1,62 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Calendar
+Prices
+Reports
+Hotel
+Overview
+All properties
+Inbox
+Rooms
+Guests
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Reviews and risk
+Reviews
+Review queue
+Money and setup
+Money
+Channels
+Setup
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 3:03 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Payouts
+What the payment providers took for you each day, less refunds. A guide to what to expect in the bank, not a statement.
+Import report
+Import report
+Close
+
+Upload the CSV your payment provider sends. It needs the columns reference, forDate, expectedOn, amount and fee. kind (payout or commission) and paidOn are optional. Dates look like 2026-11-23. Amounts are in VND, with no thousand separators.
+
+Provider
+Report file 
+Type the provider and choose a file to import.
+Import
+This month
+Last month
+Last 30 days
+From
+To
+No online payments
+
+No online payments in these dates.
+
+Show the last 90 days

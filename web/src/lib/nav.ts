@@ -226,7 +226,9 @@ export const screenName = (path: string): string | undefined => {
 	const meals = tabs['/meals'].find((x) => x.href !== '/meals' && matches(x.href, path))?.label;
 	// Bookings has no menu item of its own (it opens from the Calendar and the search), so it names itself.
 	if (matches('/bookings', path)) return t('bookings.title');
-	return meals ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
+	// a Money tab names itself too: the manager can open Money and not Profit
+	const money = tabs['/money'].find((x) => matches(x.href, path))?.label;
+	return meals ?? money ?? longest([...Object.values(menus).flat(), ...Object.values(more).flat()]) ?? longest(Object.values(tabs).flat());
 };
 
 /** What a no-access page calls the screen: a role that can open the screen but not this tab is told about the tab. */

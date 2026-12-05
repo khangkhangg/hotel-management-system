@@ -1,0 +1,78 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Calendar
+Prices
+Reports
+Hotel
+Overview
+All properties
+Inbox
+Rooms
+Guests
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Reviews and risk
+Reviews
+Review queue
+Money and setup
+Money
+Channels
+Setup
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 3:13 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Statements
+Monthly bills of long stays
+Billed in December
+₫8,874,500
+1 bill
+Late
+₫11,000,000
+1 late bill
+Deposits held
+₫30,000,000
+Held, not money taken
+All
+Late
+Open
+Paid
+Draft
+Monthly bills
+Guest	Room	Bill	Amount	Due	Status	
+Actions
+
+Sophie Martin	111	November	₫11,000,000	Dec 3	
+Late, 3 days	
+Take payment
+from Sophie Martin
+
+Park Ji-woo	110	December	₫8,874,500	Dec 8	
+Open	
+Take payment
+from Park Ji-woo
+
+Kenji Mori	112	October	₫11,300,000	Oct 27	
+Paid	
+Sophie Martin	111	October	₫11,300,000	Nov 3	
+Paid	
+Park Ji-woo	110	November	₫8,550,000	Nov 8	
+Paid	
+Kenji Mori	112	November	₫11,000,000	Nov 26	
+Paid	

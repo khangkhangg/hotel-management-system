@@ -3,7 +3,7 @@
 	import { ApiError, api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { guestsText, sourceName, stayText } from './stayText.ts';
-	import { formatMoney, parseMoney, plainAmount } from './money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -121,7 +121,7 @@
 			signed = !!folio.longStay?.agreementOn;
 			signedOn = folio.longStay?.agreementOn ?? session.today;
 			// The usual payment is what is still owed, so it starts filled in.
-			if (amount === '' && folio.balance > 0) amount = plainAmount(folio.balance, res.currency);
+			if (amount === '' && folio.balance > 0) amount = groupedAmount(folio.balance, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
 		await suggestRooms(res);
 			await offerMoves(res);
@@ -527,7 +527,7 @@
 			<PanelSection title={t('panel.takePayment')}>
 				<form id="payment-form" class="take pay-form" onsubmit={(e) => takePayment(e)}>
 					<div class="method"><Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} /></div>
-					<Field label={t('panel.amount')} inputmode="decimal" bind:value={amount} />
+					<Field label={t('panel.amount')} inputmode="decimal" unit={currencySymbol(res?.currency ?? session.currency)} format={(v) => liveAmount(v, res?.currency ?? session.currency)} bind:value={amount} />
 					<Field label={t('panel.note')} bind:value={note} maxlength={500} />
 				</form>
 				{#if amount.trim() === ''}<small class="muted">{t('panel.enterAmount')}</small>{/if}

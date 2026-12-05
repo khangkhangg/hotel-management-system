@@ -68,3 +68,13 @@ test('the desk asks the owner to waive a late fee, with a reason', async () => {
 	await fireEvent.click(dialog.getByRole('button', { name: 'Send request' }));
 	expect(post).toHaveBeenCalledWith('/api/billing-periods/b1/late-fee/waiver', { reason: 'Bank was closed' }, expect.any(String));
 });
+
+test('the amount shows grouped thousands with the currency sign and a decimal keypad', async () => {
+	show('front_desk', null);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take payment from Hugo Tran' }));
+	const field = within(screen.getByRole('dialog', { name: 'Take payment' })).getByLabelText('Amount') as HTMLInputElement;
+	expect(field.value).toBe('1,605.40');
+	expect(field.inputMode).toBe('decimal');
+	await fireEvent.input(field, { target: { value: '1234567' } });
+	expect(field.value).toBe('1,234,567');
+});

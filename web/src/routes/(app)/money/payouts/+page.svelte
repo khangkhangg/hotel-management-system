@@ -134,8 +134,10 @@
 <section class="card">
 	<div class="row">
 		<QuickRanges onpick={(f, t2) => ((from = f), (to = t2))} />
-		<Field label={t('payouts.from')} type="date" bind:value={from} />
-		<Field label={t('payouts.to')} type="date" bind:value={to} />
+		<div class="dates">
+			<Field label={t('payouts.from')} type="date" bind:value={from} />
+			<Field label={t('payouts.to')} type="date" bind:value={to} />
+		</div>
 	</div>
 	{#if loaded}
 		{#if rows.length === 0}
@@ -143,7 +145,7 @@
 				{#snippet action()}<Button variant="secondary" onclick={() => (from = iso(new Date(Date.now() - 89 * 86400000)))}>{t('payouts.emptyAction')}</Button>{/snippet}
 			</EmptyState>
 		{:else}
-			<DataTable flush label={t('payouts.title')} rows={rows.slice(0, shown)} {columns} rowKey={(r) => r.date + r.provider} />
+			<DataTable flush labelled label={t('payouts.title')} rows={rows.slice(0, shown)} {columns} rowKey={(r) => r.date + r.provider} />
 			<p class="muted">{t('payouts.showing', { n: Math.min(shown, rows.length), total: rows.length })}</p>
 			{#if shown < rows.length}<div><Button variant="secondary" onclick={() => (shown += 25)}>{t('payouts.more')}</Button></div>{/if}
 			<p class="muted">{t('payouts.takenLine', { taken: formatMoney(taken, currency), refunds: formatMoney(refunded, currency) })}</p>
@@ -158,7 +160,7 @@
 	<section class="card">
 		<h2>{t('payouts.billsTitle')}</h2>
 		<p class="muted">{t('payouts.billsNote')}</p>
-		<DataTable flush label={t('payouts.billsTitle')} rows={bills} columns={billColumns} rowKey={(b) => b.provider + b.reference} />
+		<DataTable flush labelled label={t('payouts.billsTitle')} rows={bills} columns={billColumns} rowKey={(b) => b.provider + b.reference} />
 	</section>
 {/if}
 
@@ -184,6 +186,11 @@
 	.row {
 		display: flex;
 		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
+	.dates {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
 		gap: var(--gap-related);
 	}
 	.late {

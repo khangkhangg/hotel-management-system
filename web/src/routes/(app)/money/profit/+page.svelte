@@ -2,7 +2,7 @@
 	import { numberFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { barShare, changeOf, periodRange, sameDaysLastYear, type Kind } from '#lib/profit/profit.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -87,6 +87,7 @@
 		const c = changeOf(now, before);
 		return c ? signed(c.diff) + (c.pct === null ? '' : ` (${c.pct > 0 ? '+' : ''}${percent.format(c.pct)})`) : '';
 	};
+	const lacking = $derived(months.filter((m) => !m.hasStaff).length);
 	const noData = $derived(!last?.hasStaff);
 
 	const rows = $derived<Row[]>(
@@ -110,7 +111,7 @@
 	const columns = [
 		{ id: 'line', label: t('profit.col.line'), value: (r: Row) => r.label, priority: 'main' as const },
 		{ id: 'amount', label: t('profit.col.amount'), value: shown, priority: 'status' as const, align: 'end' as const },
-		{ id: 'share', label: t('profit.col.share'), value: (r: Row) => share(r.amount), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'share', label: t('profit.col.share'), value: (r: Row) => share(r.amount), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'last', label: t('profit.col.last'), value: (r: Row) => (r.noData ? t('profit.noData') : r.last === undefined ? t('profit.noData') : r.negative && r.last > 0 ? money(-r.last) : money(r.last)), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'change', label: t('profit.col.change'), value: (r: Row) => (r.noData ? '' : changeText(r.amount, r.last)), priority: 'extra' as const, align: 'end' as const }
 	];
@@ -118,7 +119,7 @@
 	const forecastColumns = [
 		{ id: 'month', label: t('profit.col.month'), value: (m: Month) => m.month, priority: 'main' as const },
 		{ id: 'revenue', label: t('profit.row.revenue'), value: (m: Month) => money(m.revenue), priority: 'status' as const, align: 'end' as const },
-		{ id: 'profit', label: t('profit.row.profit'), value: (m: Month) => (m.hasStaff ? money(m.profit) : t('profit.needsStaff')), priority: 'detail' as const, align: 'end' as const }
+		{ id: 'profit', label: t('profit.row.profit'), value: (m: Month) => (m.hasStaff ? money(m.profit) : '-'), priority: 'detail' as const, align: 'end' as const }
 	];
 
 	// the setup form: text as people type it
@@ -128,7 +129,7 @@
 		return bp <= 10000 ? bp : null;
 	};
 	const bpText = (bp: number) => String(bp / 100);
-	const amount = (n: number) => (n > 0 ? plainAmount(n, currency) : '');
+	const amount = (n: number) => (n > 0 ? groupedAmount(n, currency) : '');
 	let target = $state('');
 	let extrasPct = $state('');
 	let roomText = $state<string[]>([]);
@@ -274,6 +275,7 @@
 					<DataTable label={t('profit.trend')} rows={months} columns={forecastColumns} rowKey={(m) => m.month}>
 						{#snippet cell(m, column)}{column.value(m)}{#if column.id === 'month' && m.estimate}{' '}<StatusBadge tone="warning">{t('profit.estimate')}</StatusBadge>{/if}{/snippet}
 					</DataTable>
+						{#if lacking}<p class="hint">{t(lacking === 1 ? 'profit.needsStaffOne' : 'profit.needsStaffMany', { n: lacking })}</p>{/if}
 				</Section>
 			{/if}
 		</div>
@@ -317,25 +319,27 @@
 	<form id="profit-form" onsubmit={save}>
 		{#if panel}
 		<PanelSection title={t('profit.sectionStaff')}>
-			<FormGrid>
-				<Field label={t('profit.targetField')} inputmode="decimal" bind:value={target} error={errors.target} />
-			</FormGrid>
-			{#each setup?.payRates ?? [] as p, i (p.userId)}
-				<Field label={t('profit.rateFor', { name: p.name })} inputmode="decimal" bind:value={rateText[i]} error={errors[`rate${i}`]} />
+			<Field label={t('profit.targetField')} inputmode="decimal" unit="%" bind:value={target} error={errors.target} />
+			{@const people = setup?.payRates ?? []}
+			<details open={people.length <= 4 || rateText.some(Boolean)}>
+				<summary>{t('profit.rateSummary', { n: people.length })}</summary>
+			{#each people as p, i (p.userId)}
+				<Field label={t('profit.rateFor', { name: p.name })} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={rateText[i]} error={errors[`rate${i}`]} />
 			{/each}
+			</details>
 			<p class="hint">{t('profit.rateHint')}</p>
 		</PanelSection>
 		<PanelSection title={t('profit.sectionRooms')}>
 			{#each setup?.roomCosts ?? [] as c, i (c.roomTypeId)}
-				<Field label={t('profit.costFor', { name: c.name })} inputmode="decimal" bind:value={roomText[i]} error={errors[`room${i}`]} />
+				<Field label={t('profit.costFor', { name: c.name })} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={roomText[i]} error={errors[`room${i}`]} />
 			{/each}
-			<Field label={t('profit.extrasField')} inputmode="decimal" bind:value={extrasPct} error={errors.extras} />
+			<Field label={t('profit.extrasField')} inputmode="decimal" unit="%" bind:value={extrasPct} error={errors.extras} />
 		</PanelSection>
 		<PanelSection title={t('profit.sectionFixed')}>
 			{#each fixedRows as f, i (i)}
 				<FormGrid>
 					<Field label={t('profit.fixedName')} bind:value={f.name} error={errors[`fname${i}`]} />
-					<Field label={t('profit.fixedMonthly')} inputmode="decimal" bind:value={f.monthly} error={errors[`fmonthly${i}`]} />
+					<Field label={t('profit.fixedMonthly')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={f.monthly} error={errors[`fmonthly${i}`]} />
 				</FormGrid>
 				<div><Button variant="quiet" onclick={() => fixedRows.splice(i, 1)}>{t('profit.fixedRemoveShort')}<span class="visually-hidden"> {f.name || String(i + 1)}</span></Button></div>
 			{/each}
@@ -430,5 +434,11 @@
 	}
 	p {
 		margin: 0;
+	}
+	/* two tiles to a row on a tablet: an odd last tile takes the whole row, never sits alone */
+	@media (640px <= width < 1024px) {
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>
