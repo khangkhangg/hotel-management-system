@@ -24,3 +24,12 @@ Not covered this pass: every theme at 744, kiosk and manage in the 6 non-classic
 Seen in Neo: retreat ar 320, 4 themes vi 744 (elegant, simple, busy, tech), tech vi 390, busy ar 390, manage ar 390, kiosk 3 themes 744.
 - confirmation phone link (all themes) | 15 px tall target when a hotel has a phone, failed the 44 px theme checks at 320 | FIX: 44 px link in Confirmation.svelte
 - tech nights nowrap | tried, caused sideways scroll at 320 | reverted; language select wider only from 360 px
+
+## Pass 3 (Neo, real booking made through the UI, Riverside demo, fake guest)
+- real confirmation (cookie set by booking in Neo), all 7 themes at 320 en: no sideways scroll, no target under 44 px
+- real confirmation in ar at 390 (elegant, modern, retreat, simple): read, RTL correct
+- home, manage, terms in en/vi/ar at 320, all 7 themes: no overflow, no target under 44 px
+- 60-char hotel name at 320, all 7 themes: wraps, no overflow (checked by replacing the name text in the page)
+- modern at 320 | wide search bar is drawn for a moment before the page hydrates and overflows to 365 px | SKIP: first paint only, settles at once; clipping the bar would cut its dropdown
+- real confirmation in classic at 1280 | plain narrow card, bold sub-headings at body size | SKIP: fits the classic theme
+Neo became unresponsive after about 40 calls (every run timed out), so the date picker, tooltips, menus, offers, PIN kiosk, reconfirm, email templates, booking/[code] and stay/[code] with a real code, and widths 744 and 1280 for vi and ar were not looked at.

@@ -45,3 +45,33 @@ for (const width of [320, 390]) {
 		});
 	});
 }
+
+test.describe('no-cover heroes, tech language select and manage loading', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	for (const theme of ['retreat', 'busy']) {
+		test(`${theme} with no cover photo has a short hero`, async ({ page }) => {
+			await page.goto(`${room}&theme=${theme}`);
+			const hero = page.locator('.cover, .hero').first();
+			await expect(hero).toBeVisible();
+			expect((await hero.boundingBox())!.height).toBeLessThan(420);
+		});
+	}
+
+	test('tech header shows the whole language name in Vietnamese', async ({ page }) => {
+		await page.goto(`${room}&theme=tech&lang=vi`);
+		const select = page.locator('[data-part="header"] select');
+		await expect(select).toBeVisible();
+		expect(await select.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+	});
+
+	test('manage shows a loading line, not a blank card, while the booking loads', async ({ page }) => {
+		await page.route('**/api/manage/**', async (r) => {
+			if (r.request().url().includes('bills')) return r.continue();
+			await new Promise((f) => setTimeout(f, 1500));
+			await r.continue();
+		});
+		await page.goto('/book/main-hotel/manage?token=slow.token');
+		await expect(page.locator('[role="status"][aria-busy="true"] p')).toBeVisible();
+	});
+});
