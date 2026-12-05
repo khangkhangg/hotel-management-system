@@ -73,3 +73,12 @@ test('after move out the desk returns what is free, and a waiting return is name
 	await fireEvent.click(screen.getByRole('button', { name: 'Refund $1,417.20' }));
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/reservations/r1/deposit/refund', { amount: 141720, reason: 'Deposit return' }));
 });
+
+test('the amount is typed and shown with thousands marks and a currency sign', async () => {
+	render(DepositBlock, props());
+	const box = screen.getByLabelText('Amount') as HTMLInputElement;
+	expect(box.value).toBe('1,500.00');
+	await fireEvent.input(box, { target: { value: '1234567' } });
+	expect(box.value).toBe('1,234,567');
+	expect(screen.getByText('$')).toBeTruthy();
+});

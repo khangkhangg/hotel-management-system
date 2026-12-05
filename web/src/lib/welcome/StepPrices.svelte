@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays } from '#lib/booking/dates.ts';
-	import { parseMoney } from '#lib/booking/money.ts';
+	import { currencySymbol, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -56,7 +56,7 @@
 		<p class="muted">{t('welcome.prices.note', { currency })}</p>
 		<FormGrid>
 			{#each types as ty (ty.id)}
-				<Field label={t('welcome.prices.perNight', { name: ty.name })} inputmode="decimal" bind:value={() => prices[ty.id] ?? '', (v) => (prices[ty.id] = v)} unit={currency} />
+				<Field label={t('welcome.prices.perNight', { name: ty.name })} inputmode="decimal" bind:value={() => prices[ty.id] ?? '', (v) => (prices[ty.id] = v)} unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} />
 			{/each}
 		</FormGrid>
 	{/if}

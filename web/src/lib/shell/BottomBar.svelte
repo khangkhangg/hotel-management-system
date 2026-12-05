@@ -163,6 +163,10 @@
 		margin-block-start: var(--gap-group);
 		border-block-start: var(--border-width) solid var(--color-divider);
 	}
+	.account :global(.button) {
+		justify-content: flex-start;
+		padding-inline: var(--space-2);
+	}
 	.who {
 		display: flex;
 		justify-content: space-between;

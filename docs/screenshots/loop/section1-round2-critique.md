@@ -52,3 +52,15 @@ Same unset-bind class (bind:value on a record entry, may crash when the entry is
 - Today Assign room picker: lists only free rooms, clean first, dirty marked (test: ReservationPanel.test.ts).
 - Field unset-bind crash fixed at the root (Field.svelte); CloseMealPanel, MealsBlock, ServeView, extras and limits could not be made to crash.
 - Not looked at in Neo this round: inbox offline state and server error states (covered by inbox-offline spec only).
+
+## Round 3 (owner checklist, after merging integrate-wave8)
+Merge was clean. Neo, desk role, demo data. Automated probes plus by-eye shots.
+- Scroll to bottom, covered last rows, overflow: none at 390, 744, 1024 on today, inbox, inbox/services, messages, calendar, bookings, bookings/new, kiosk.
+- Button rows: no misaligned or orphaned buttons found at 390, 744, 1024 on today, calendar, bookings, messages, inbox, bookings/new.
+- Rows: bookings is paged at 25 with a Show 25 more button, calendar day list shows 21 rows. Left as is.
+- Number format: deposit take/apply/refund, payment amount and welcome price fields were plain digits. Now they group thousands as you type and show the currency sign (tests added). Guests and room counts are small whole numbers and stay plain. Date fields use the browser's own date control, so their format follows the browser language.
+- More sheet on a phone: Help and Sign out were centred while every other row starts at the left edge. Now left-aligned on the same edge as the account lines.
+- Today Open balances: the Open Payments action was a bare text link; now a secondary button.
+- Tried and reverted: moving the room number beside the guest name on In the house rows (it touched the action button).
+- Not fixed: hotel name cut to "Hotel Riverside Da ..." in the top bar on a phone (shell, section 9). Phone rows in tables use 3 to 4 lines per row (DataTable layout shared by all sections).
+- Not run: /design:design-critique and /ui-design-review:polish skills as skills (the browser was shared with other agents and slow); the checks above were done by hand against the checklist.

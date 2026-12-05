@@ -8,7 +8,7 @@
 	import Field from '#lib/ui/Field.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { formatMoney, parseMoney, plainAmount } from './money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
 	import type { Deposit } from './types.ts';
 
 	type Props = { id: string; deposit: Deposit; balance: number; currency: string; status: string; onchange: () => void };
@@ -30,14 +30,14 @@
 
 	let method = $state('cash');
 	// The usual amounts start filled in, and follow the figures after each change.
-	let take = $derived(toTake ? plainAmount(toTake, currency) : '');
-	let apply = $derived(toApply ? plainAmount(toApply, currency) : '');
+	let take = $derived(toTake ? groupedAmount(toTake, currency) : '');
+	let apply = $derived(toApply ? groupedAmount(toApply, currency) : '');
 	let why = $state('');
 	const uses = $derived(deposit.uses ?? []);
 	let picked = $state('bill');
 	const use = $derived(uses.includes(picked) ? picked : uses[0]);
 	const useLabels: Record<string, string> = { bill: t('deposit.useBill'), damage: t('deposit.useDamage') };
-	let back = $derived(free > 0 ? plainAmount(free, currency) : '');
+	let back = $derived(free > 0 ? groupedAmount(free, currency) : '');
 	let reason = $state(t('deposit.returnReason'));
 	let message = $state('');
 
@@ -68,7 +68,7 @@
 	{#if desk && toTake && !ended}
 		<form onsubmit={(e) => { e.preventDefault(); void send('', take, (amount) => ({ method, amount, note: '' }), t('deposit.taken')); }}>
 			<Choice label={t('panel.method')} options={methods} value={method} onchange={(m) => (method = m)} />
-			<Field label={t('panel.amount')} inputmode="decimal" bind:value={take} />
+			<Field label={t('panel.amount')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={take} />
 			<div><Button type="submit" variant="secondary" disabled={!connection.online || !take.trim()}>{t('deposit.take')}</Button></div>
 		</form>
 	{/if}
@@ -77,7 +77,7 @@
 		<details>
 			<summary>{t('deposit.apply')}</summary>
 			<form onsubmit={(e) => { e.preventDefault(); void send('/apply', apply, (amount) => ({ amount, use, reason: why.trim() }), t('deposit.appliedDone')); }}>
-				<Field label={t('panel.amount')} inputmode="decimal" bind:value={apply} />
+				<Field label={t('panel.amount')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={apply} />
 				{#if uses.length > 1}<Choice label={t('deposit.use')} options={uses.map((id) => ({ id, label: useLabels[id] }))} value={use} onchange={(u) => (picked = u)} />{/if}
 				<Field label={t('deposit.why')} bind:value={why} />
 				<div><Button type="submit" variant="secondary" disabled={!connection.online || !apply.trim() || !why.trim()}>{t('deposit.applyButton')}</Button></div>
@@ -91,7 +91,7 @@
 		<details>
 			<summary>{t('deposit.return')}</summary>
 			<form onsubmit={(e) => { e.preventDefault(); void send('/refund', back, (amount) => ({ amount, reason: reason.trim() }), t('panel.refunded')); }}>
-				<Field label={t('panel.amount')} inputmode="decimal" bind:value={back} />
+				<Field label={t('panel.amount')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={back} />
 				<Field label={t('panel.refundReason')} bind:value={reason} />
 				<div><Button type="submit" variant="secondary" disabled={!connection.online || !back.trim() || !reason.trim()}>{t('deposit.refundButton', { amount: money(parseMoney(back, currency) ?? 0) })}</Button></div>
 			</form>
