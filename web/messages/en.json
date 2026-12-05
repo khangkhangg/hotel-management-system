@@ -1426,6 +1426,8 @@
 	"activity.noMatch": "Nothing matches. Clear a filter or search for something else.",
 	"activity.noMatchTitle": "No matching activity",
 	"calendar.unassignedHint": "Pick a booking to give it a room.",
+	"calendar.unassignedMore": "Show all {n}",
+	"calendar.unassignedLess": "Show fewer",
 	"calendar.dragHint": "Drag across free nights to book. Drag a stay to move it, or drag its ends to change the nights. Alt and arrow keys move a stay, Shift and arrow keys change its last night.",
 	"payments.list": "Payments today",
 	"payments.noRefunds": "No refunds are waiting for a decision.",

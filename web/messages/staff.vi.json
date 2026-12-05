@@ -1377,6 +1377,8 @@
   "activity.noMatch": "Không có gì khớp. Hãy xóa bộ lọc hoặc tìm thứ khác.",
   "activity.noMatchTitle": "Không có hoạt động phù hợp",
   "calendar.unassignedHint": "Chọn một đặt phòng để cấp phòng cho nó.",
+  "calendar.unassignedMore": "Xem cả {n}",
+  "calendar.unassignedLess": "Thu gọn",
   "calendar.dragHint": "Kéo qua các đêm trống để đặt phòng. Kéo một kỳ lưu trú để chuyển nó, hoặc kéo hai đầu để đổi số đêm. Alt và phím mũi tên chuyển kỳ lưu trú, Shift và phím mũi tên đổi đêm cuối của nó.",
   "payments.list": "Thanh toán hôm nay",
   "payments.noRefunds": "Không có khoản hoàn tiền nào đang chờ quyết định.",

@@ -37,6 +37,8 @@
 	let data = $state<CalendarData>({ rooms: [], stays: [] });
 	let unread = $state<string[]>([]);
 	let message = $state('');
+	const TRAY_SHOWN = 5;
+	let trayAll = $state(false);
 	let loaded = $state(false);
 	let denied = $state(false);
 	let view = $state('board');
@@ -53,6 +55,7 @@
 	const shownStays = $derived(filterStays(data.stays, filter));
 	const free = $derived(freePerNight(data.stays, data.rooms, days, data.blocks));
 	const unassigned = $derived(data.stays.filter((s) => s.roomId === null && (s.status === 'confirmed' || s.status === 'pending')));
+	const trayShown = $derived(trayAll ? unassigned : unassigned.slice(0, TRAY_SHOWN));
 	// Dragging needs a mouse: below the desktop width the screen is a list of one day.
 	const desktop = window.matchMedia('(min-width: 1024px)');
 	let wide = $state(desktop.matches);
@@ -183,10 +186,11 @@
 		<h2>{t('calendar.unassigned')}</h2>
 		<p class="muted">{t('calendar.unassignedHint')}</p>
 		<ul>
-			{#each unassigned as s (s.id)}
+			{#each trayShown as s (s.id)}
 				<li><Button variant="secondary" onclick={() => open(s.reservationId)}>{s.guestName}, {formatDay(s.from)} to {formatDay(s.to)}</Button></li>
 			{/each}
 		</ul>
+		{#if unassigned.length > TRAY_SHOWN}<Button variant="quiet" onclick={() => (trayAll = !trayAll)}>{trayAll ? t('calendar.unassignedLess') : t('calendar.unassignedMore', { n: unassigned.length })}</Button>{/if}
 	</section>
 {/if}
 {/snippet}
@@ -218,7 +222,7 @@
 		{#snippet action()}<Button href="/rooms">{t('calendar.emptyAction')}</Button>{/snippet}
 	</EmptyState>
 {:else if !wide}
-	<DayList day={start} {today} rooms={data.rooms} stays={shownStays} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
+	<DayList day={start} {today} rooms={data.rooms} stays={shownStays} blocks={data.blocks} {loaded} onpick={(s: Stay) => open(s.reservationId)} onday={(d: string) => (start = d)} />
 	<!-- Only once the list has its rows, so the tray does not jump down when they arrive. -->
 	{#if loaded}{@render tray()}{/if}
 {:else}
@@ -263,8 +267,8 @@
 	}
 	.tray {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		flex-direction: column;
+		align-items: flex-start;
 		gap: var(--gap-related) var(--space-4);
 	}
 	h2 {
@@ -276,10 +280,8 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		flex: 1;
 		min-inline-size: 0;
-		flex-wrap: nowrap;
-		overflow-x: auto;
+		flex-wrap: wrap;
 		gap: var(--gap-related);
 	}
 </style>

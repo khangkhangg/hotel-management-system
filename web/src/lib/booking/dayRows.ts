@@ -1,4 +1,4 @@
-import type { Room, Stay } from './types.ts';
+import type { Block, Room, Stay } from './types.ts';
 
 export type DayRow = { stay: Stay; room: string; kind: 'arriving' | 'inHouse' | 'leaving' | 'left' };
 
@@ -17,7 +17,20 @@ export function dayRows(rooms: Room[], stays: Stay[], day: string): DayRow[] {
 }
 
 /** Rooms nobody sleeps in that night. */
-export function freeRooms(rooms: Room[], stays: Stay[], day: string): string[] {
+export function freeRooms(rooms: Room[], stays: Stay[], day: string, blocks: Block[] = []): string[] {
 	const busy = new Set(stays.filter((s) => live(s) && s.from <= day && day < s.to).map((s) => s.roomId));
-	return rooms.filter((r) => !busy.has(r.id)).map((r) => r.number).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+	const shut = new Set(blocks.filter((b) => b.from <= day && day < b.to).map((b) => b.roomId));
+	return rooms.filter((r) => r.status !== 'out_of_order' && !shut.has(r.id) && !busy.has(r.id)).map((r) => r.number).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+/** "107, 108, 109, 110" becomes "107-110". Only runs of three or more fold. */
+export function roomRanges(numbers: string[]): string {
+	const out: string[] = [];
+	for (let i = 0; i < numbers.length; ) {
+		let j = i;
+		while (j + 1 < numbers.length && Number(numbers[j + 1]) === Number(numbers[j]) + 1) j++;
+		out.push(j - i >= 2 ? `${numbers[i]}-${numbers[j]}` : numbers.slice(i, j + 1).join(', '));
+		i = j + 1;
+	}
+	return out.join(', ');
 }

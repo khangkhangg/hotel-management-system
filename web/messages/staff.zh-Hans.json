@@ -1377,6 +1377,8 @@
   "activity.noMatch": "没有匹配项。请清除筛选，或搜索其他内容。",
   "activity.noMatchTitle": "没有匹配的活动",
   "calendar.unassignedHint": "选择一个预订，为其分配房间。",
+  "calendar.unassignedMore": "显示全部 {n} 条",
+  "calendar.unassignedLess": "收起",
   "calendar.dragHint": "在空闲晚上拖动即可预订。拖动住宿可移动它，或拖动两端更改晚数。Alt 加方向键可移动住宿，Shift 加方向键可更改最后一晚。",
   "payments.list": "付款列表",
   "payments.noRefunds": "没有退款在等待决定。",

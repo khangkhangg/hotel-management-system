@@ -1377,6 +1377,8 @@
   "activity.noMatch": "Nada corresponde. Limpe um filtro ou busque outra coisa.",
   "activity.noMatchTitle": "Nenhuma atividade correspondente",
   "calendar.unassignedHint": "Escolha uma reserva para dar um quarto a ela.",
+  "calendar.unassignedMore": "Ver todas as {n}",
+  "calendar.unassignedLess": "Ver menos",
   "calendar.dragHint": "Arraste por noites livres para reservar. Arraste uma estadia para movê-la, ou arraste as pontas dela para mudar as noites. Alt e setas movem uma estadia, Shift e setas mudam a última noite dela.",
   "payments.list": "Pagamentos de hoje",
   "payments.noRefunds": "Nenhum reembolso aguarda decisão.",
