@@ -30,9 +30,13 @@
 
 	onMount(() => {
 		void load();
+		window.addEventListener('duty:changed', load);
 		// a clock-in happens on the kiosk or the phone, so the chip looks again every minute
 		const timer = setInterval(load, 60_000);
-		return () => clearInterval(timer);
+		return () => {
+			clearInterval(timer);
+			window.removeEventListener('duty:changed', load);
+		};
 	});
 </script>
 

@@ -84,3 +84,6 @@ export const initials = (name: string) =>
 		.slice(0, 2)
 		.join('')
 		.toUpperCase();
+
+/** Tells the header chip to read the shift again. */
+export const dutyChanged = () => window.dispatchEvent(new Event('duty:changed'));

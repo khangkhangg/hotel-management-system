@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
-	import { clockTime, type Me } from './duty.ts';
+	import { clockTime, dutyChanged, type Me } from './duty.ts';
 
 	// The shell puts this where its design says. It starts a shift, or says since when the person is on one.
 	let { onchange }: { onchange?: (me: Me) => void } = $props();
@@ -27,6 +27,7 @@
 		message = '';
 		try {
 			await api.post('/api/duty/start', {});
+			dutyChanged();
 			await load();
 		} catch (e) {
 			message = errorText(e);

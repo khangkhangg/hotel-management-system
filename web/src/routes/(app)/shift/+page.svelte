@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
-	import { clockTime, earlyMinutes, hoursText, isVietnamese, textFor, type Leave, type Me, type Staff } from '#lib/duty/duty.ts';
+	import { clockTime, dutyChanged, earlyMinutes, hoursText, isVietnamese, textFor, type Leave, type Me, type Staff } from '#lib/duty/duty.ts';
 	import { pending } from '#lib/duty/pending.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -13,7 +13,6 @@
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -98,6 +97,7 @@
 		try {
 			if (await pending.post(path, body)) await loadMe();
 			else assume(path);
+			dutyChanged();
 			note = path === '/api/duty/end' ? '' : note;
 		} catch (e) {
 			message =
@@ -118,6 +118,7 @@
 		try {
 			await api.post('/api/duty/undo');
 			await loadMe();
+			dutyChanged();
 		} catch (e) {
 			message = errorText(e);
 		} finally {
@@ -286,9 +287,8 @@
 {/if}
 
 <SidePanel title={tt('duty.leaveTitle')} bind:open={panel} dirty={unsaved} onclose={() => (unsaved = false)}>
-	<form id="leave-form" onsubmit={sendLeave} oninput={() => (unsaved = true)}>
-		<PanelSection title={tt('duty.leaveDay')}>
-			<FormGrid>
+	<form id="leave-form" class="stack" onsubmit={sendLeave} oninput={() => (unsaved = true)}>
+		<FormGrid>
 				<Field label={tt('duty.leaveDay')} type="date" bind:value={day} error={leaveError} />
 			</FormGrid>
 			<Segmented
@@ -298,7 +298,6 @@
 				]}
 				bind:value={length}
 			/>
-		</PanelSection>
 		<Field label={tt('duty.leaveReason')} bind:value={reason} />
 	</form>
 	{#snippet actions()}
@@ -316,6 +315,11 @@
 	h2 {
 		margin: 0;
 		font-size: var(--font-size-md);
+	}
+	.phone :global(.card) {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-related);
 	}
 	.muted {
 		margin: 0;
