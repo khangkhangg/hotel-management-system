@@ -471,6 +471,26 @@ func TestAGuestAddsExtrasAndTheyAreInTheTotal(t *testing.T) {
 	}
 }
 
+func TestTheStaffFolioHoldsTheSameLinesAsTheGuestTotal(t *testing.T) {
+	h := newHotel(t, 1)
+	add := func(name, unit string, price int) string {
+		id := idOf(t, h.owner.Do("POST", "/api/extras", h.prop, fmt.Sprintf(`{"name":%q,"kind":"service","unit":%q,"price":%d}`, name, unit, price)).Want(t, 201))
+		return fmt.Sprintf(`{"id":%q,"quantity":1}`, id)
+	}
+	body := strings.Replace(h.booking("hotel", "2026-12-10", "2026-12-11"), `{"guest"`, `{"extras":[`+add("Airport transfer", "each", 3500)+`,`+add("Breakfast buffet", "per_person_night", 1200)+`],"guest"`, 1)
+	var m made
+	testkit.Must(t, json.Unmarshal([]byte(h.w.Anon("POST", "/api/public/a1/bookings", body).Want(t, 201).Body), &m))
+	id := h.row(t, `select id::text from reservation where code = $1`, m.Code)
+	var f struct {
+		Lines []struct{ Description string }
+		Total int64 `json:"total"`
+	}
+	testkit.Must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/reservations/"+id+"/folio", h.prop, "").Want(t, 200).Body), &f))
+	if len(f.Lines) != 3 || f.Total != m.Total {
+		t.Fatalf("folio %+v, guest total %d", f, m.Total)
+	}
+}
+
 func TestQuotesAndKeysAreBounded(t *testing.T) {
 	h := newHotel(t, 2)
 	x := idOf(t, h.owner.Do("POST", "/api/extras", h.prop, `{"name":"Pickup","kind":"service","unit":"each","price":2500}`).Want(t, 201))

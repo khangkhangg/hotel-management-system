@@ -391,6 +391,20 @@ func TestARefundWaitingGoesToTheManagerAndClosesWhenDecided(t *testing.T) {
 	}
 }
 
+func TestTheRefundAlertClosesAtOnceWhenTheRefundIsDecided(t *testing.T) {
+	h := newHotel(t, 1)
+	res := h.book("2026-12-10", "2026-12-12")
+	var v struct{ FolioID string }
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/reservations/"+res+"/folio", &h.prop, "").Want(t, 200).Body), &v))
+	p := idOf(t, h.desk.Do("POST", "/api/folios/"+v.FolioID+"/payments", &h.prop, `{"method":"cash","amount":20000}`).Want(t, 201))
+	r := idOf(t, h.desk.Do("POST", "/api/payments/"+p+"/refunds", &h.prop, `{"amount":9000,"reason":"unhappy"}`).Want(t, 201, "pending"))
+	h.run()
+	h.mgr.Do("POST", "/api/refunds/"+r+"/approve", &h.prop, "").Want(t, 204)
+	if len(h.alerts(h.mgr)) != 0 { // no h.run(): the team page reads the alert straight away
+		t.Fatal("the alert stayed until the next check")
+	}
+}
+
 func TestADismissedAlertStaysAwayForADayWhileTheCauseLasts(t *testing.T) {
 	h := newHotel(t, 1)
 	res := h.book("2026-12-10", "2026-12-12")
