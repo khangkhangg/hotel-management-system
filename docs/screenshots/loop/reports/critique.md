@@ -43,3 +43,15 @@ Strong top: three plain questions in one blue band, then four figures with what 
 
 ## After
 390 re-read: chart names readable, Next 3 months labelled, weekly table 6 rows. 744: no control under 44 px, no sideways scroll.
+
+## Round 2 (w8-s4)
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Next 3 months rows (phone) | forecast | "Likely range759 to 900m" run together | FIX label and value on one line each side | DataTable |
+| Weekly numbers table | pickup | cells said "0 the 7 days before", "8 in the last 7 days" under headers that said the same | FIX plain numbers, labelled on phone, Booked beside the date | reports page |
+| Trend chart points | read a value | 8 px buttons, 15 points | FIX tap anywhere picks the nearest point; test added | TrendChart |
+| Stays quick ranges | CSV range | chips right aligned, dates stacked | FIX left, two columns | reports page |
+| Metric panel (Revenue) | breakdown | ok | ok | |
+| Food tab | food reports | ok (empty state) | ok | |
+| No access (front desk) | role | ok | ok | |
+Not done: ADR vs RevPAR on a monthly stay (needs live data, not reproduced), CSV downloads, Compare previous at all widths beyond 390.

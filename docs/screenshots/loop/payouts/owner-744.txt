@@ -1,0 +1,32 @@
+H
+Expand menu
+Today
+Calendar
+Prices
+Reports
+More
+Search
+Demo
+Sun 3:15 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Payouts
+What the payment providers took for you each day, less refunds. A guide to what to expect in the bank, not a statement.
+Import report
+This month
+Last month
+Last 30 days
+From
+To
+No online payments
+
+No online payments in these dates.
+
+Show the last 90 days

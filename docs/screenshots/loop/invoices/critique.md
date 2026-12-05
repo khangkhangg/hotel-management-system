@@ -38,3 +38,16 @@ List is calm: search, status chips, table. On phone each row was 5 lines (number
 
 ## After
 Print page 390: page width equals viewport; Phone list rows 4 lines. Weak: seller and invoice errors from the provider are not seen.
+
+## Round 2 (w8-s4)
+Seeded seller details and two invoices through the UI for the screenshots.
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Status filter | narrow | stretched over the full page width, unlike Statements | FIX same row as search, compact | invoices page |
+| Invoice rows | open the invoice | 3 lines on phone, whole row opens | ok | |
+| Seller details panel | set seller | Save disabled with no reason | FIX hint line (en + vi es pt zh) | invoices page, messages |
+| Invoice panel | read, print, fix | ok | ok | |
+| Print page, 390 | the sheet | Total column cut off inside a scroll box; 320 widened the page by 38 px | FIX lines stack as small blocks on screen, table on paper, parties in one column | print page |
+| Print page facts | labels | "Provider number" wrapped in a 4 rem column | FIX max-content | |
+| Print at 1280 | | ok | ok | |
+Not done: Fix invoice save, Void, refused state, CSV.

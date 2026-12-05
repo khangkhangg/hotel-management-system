@@ -11,3 +11,15 @@ Add a fixed cost | add a monthly cost | ok | - | -
 Save costs | save | ok | - | -
 Manager no-access page | wording "You cannot open Money" | odd, shared with other Money pages | SKIP | w7-staff owns the no-access copy
 /api/profit/forecast | forecast | slow (13 s) on a loaded shared machine | SKIP | needs EXPLAIN on a populated DB
+
+## Round 2 (w8-s4)
+Added costs through the UI to see a full page.
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Period segmented | pick period | ok | ok | |
+| No-access for manager | role | said "You cannot open Money" while Money tabs are open | FIX names Profit (nav.test) | nav.ts |
+| Edit costs panel | costs | first field half width (FormGrid with one field) | FIX | profit page |
+| Statement rows (phone) | lines | 87 px per row, a lone "0%" line | FIX share column hidden below 1024 | profit page |
+| Tiles | totals | 2 + 1 at 744 | FIX | |
+| Profit by month | forecast | ok | ok | |
+Not done: Export, fixed-costs add and remove.

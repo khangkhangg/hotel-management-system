@@ -1,0 +1,33 @@
+Hotel Riverside Da Nang
+Search
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Invoices
+Tax invoices issued from paid stays. The legal invoice is made in your provider's portal.
+Seller details
+All
+Issued
+Voided
+Fixed
+Refused
+Number	Buyer	Total	Status
+000002
+Fay Nguyen
+₫2,300,000
+Issued
+000001
+Dara Pham
+₫2,300,000
+Issued
+Today
+Calendar
+Prices
+Reports
+More

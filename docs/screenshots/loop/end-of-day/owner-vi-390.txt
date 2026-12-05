@@ -1,0 +1,63 @@
+Hotel Riverside Da Nang
+Tìm kiếm
+LN
+Menu tài khoản
+Thanh toán
+Hóa đơn tháng
+Chốt ngày
+Hóa đơn
+Khoản chi trả
+Báo cáo
+Lợi nhuận
+Chốt ngày
+Kiểm tra số tiền đã thu, đếm tiền mặt và chốt ngày.
+Ngày
+Đã thu sau khi trừ hoàn tiền
+34.396.375 ₫
+14 khoản thanh toán
+Cash
+6.822.000 ₫
+Đã hoàn 3.000 ₫
+Card terminal
+3.450.000 ₫
+Bank transfer
+24.124.375 ₫
+Ai đã thu gì
+Người	Thanh toán	Đã thu
+Lan Vo
+14 khoản thanh toán
+34.396.375 ₫
+
+Số đã thu tính mọi phương thức thanh toán. Tiền mặt dự kiến chỉ tính tiền mặt, trừ tiền mặt đã hoàn, nên hai số có thể khác nhau.
+
+Kiểm đếm tiền mặt
+Tiền mặt dự kiến
+6.822.000 ₫
+Tiền mặt đã thu trừ tiền mặt đã hoàn
+
+1 khoản hoàn tiền vẫn đang chờ quản lý.
+
+Tiền mặt đã đếm
+
+Đóng ngày sẽ khóa 14 khoản thanh toán của 6 thg 12.
+
+Chốt ngày
+
+Hãy nhập số tiền mặt bạn đã đếm.
+
+Kiểm tiền theo ca
+
+Hãy đếm tiền trong két trước khi xem số tiền mặt dự kiến. Số tiền mặt dự kiến chỉ hiện sau khi lưu số đếm.
+
+Ca bắt đầu lúc
+Tiền trong két
+Ghi chú của ca
+Lưu số đếm
+
+Chưa kiểm tiền ca nào trong 14 ngày qua.
+
+Hôm nay
+Lịch
+Giá
+Báo cáo
+Thêm

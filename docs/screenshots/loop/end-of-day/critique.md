@@ -37,3 +37,19 @@ page.test.ts "closing says what it locks, and a closed day still says how far th
 
 ## After
 390 re-read: tiles single column, effect line and short-by visible, closed state shows Short by 3,000. 744: two by two, no overflow, no control under 44 px.
+
+## Round 2 (w8-s4)
+First impression: tiles then a form that looked broken: fields 160 px wide, hint wrapped in 160 px ("Closing locks 14 / payments dated Dec 6."), the manager link in default blue.
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Day field | pick the day | ok | ok | |
+| Tiles | taken by method | 3 methods + total: 4 in a row at 1280, 2 + 2 at tablet | ok | |
+| Who took what | by person | phone had unlabelled "Payments" | FIX labelled | end-of-day page |
+| Refund waiting link | go to refunds | default blue link, 48 px gap | FIX ink colour, 44 px | |
+| Counted cash form | count | max width 160 px made every hint wrap | FIX 24 rem | |
+| Close day button | lock the day | disabled with reason text beside it (ok); short count needs a note (seen) | ok | |
+| Closed state | after close | "Day closed", who and when, counted matches (seen at 390) | ok | |
+| Reopen panel | manager | Reopen disabled with no reason text until typing | SKIP, label above says Why reopen | |
+| Shift counts form | count the tin | same narrow width | FIX | |
+| Toast "Day closed." | feedback | ok | ok | |
+Not done: shift list with data.

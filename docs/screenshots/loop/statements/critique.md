@@ -32,3 +32,15 @@ Three tiles, filter chips, one table. Eye goes to the Late figure, which is the 
 
 ## After
 390 and 1280 re-read: no sideways scroll, Late figure inside its tile, due date on one line. Test: page.test.ts "1 late bill" (was "22% of billed").
+
+## Round 2 (w8-s4)
+First impression: three big tiles, filter, table. On a phone each bill row was 125 px with unlabelled values (a lone "111").
+| Element | What for | Finding | FIX/SKIP | Fixed in |
+|---|---|---|---|---|
+| Tiles | totals | 2 + 1 orphan at 744 | FIX | statements page |
+| Filter chips + search | narrow the list | ok | ok | |
+| Bill rows (phone) | list | values had no names; Take payment beside the name | FIX labelled rows (Room, Amount), action under the row; empty action cell hidden | DataTable |
+| Status badge | state | ok | ok | |
+| Take payment dialog | pay a bill | same overpay raw text as Payments | FIX shared OverPaid notice | statements page |
+| Empty / error | states | ok | ok | |
+Not done: bill detail panel with metersMissing, waive fee flow.

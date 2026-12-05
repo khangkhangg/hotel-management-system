@@ -1,0 +1,62 @@
+Hotel Riverside Da Nang
+by Miu Hotel Management
+Collapse menu
+Today
+Calendar
+Prices
+Reports
+Hotel
+Overview
+All properties
+Inbox
+Rooms
+Guests
+Issues
+Extras
+Meals
+Lost and found
+People
+Team
+Reviews and risk
+Reviews
+Review queue
+Money and setup
+Money
+Channels
+Setup
+Shift and desk
+My shift
+Desk kiosk
+Demo
+Sun 2:25 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Invoices
+Tax invoices issued from paid stays. The legal invoice is made in your provider's portal.
+Seller details
+All
+Issued
+Voided
+Fixed
+Refused
+No invoices yet
+
+Open a paid stay and choose Issue invoice on its Money tab.
+
+Seller details
+Close
+
+These are printed on every invoice. An invoice keeps the details it was issued with.
+
+Legal name
+Tax code
+Address
+VAT rate (%)
+Save seller details

@@ -1,0 +1,57 @@
+H
+Expand menu
+Today
+Calendar
+Prices
+Reports
+More
+Search
+Demo
+Sun 3:15 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Statements
+Monthly bills of long stays
+Billed in December
+₫8,874,500
+1 bill
+Late
+₫11,000,000
+1 late bill
+Deposits held
+₫30,000,000
+Held, not money taken
+All
+Late
+Open
+Paid
+Draft
+Monthly bills
+Guest	Room	Amount	Status	
+Actions
+
+Sophie Martin	111	₫11,000,000	
+Late, 3 days	
+Take payment
+from Sophie Martin
+
+Park Ji-woo	110	₫8,874,500	
+Open	
+Take payment
+from Park Ji-woo
+
+Kenji Mori	112	₫11,300,000	
+Paid	
+Sophie Martin	111	₫11,300,000	
+Paid	
+Park Ji-woo	110	₫8,550,000	
+Paid	
+Kenji Mori	112	₫11,000,000	
+Paid	

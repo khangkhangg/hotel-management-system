@@ -1,0 +1,34 @@
+H
+Expand menu
+Today
+Calendar
+Prices
+Reports
+More
+Search
+Demo
+Sun 2:48 AM
+LN
+Account menu
+Payments
+Statements
+End of day
+Invoices
+Payouts
+Reports
+Profit
+Profit
+An estimate from your costs, not accounting. Amounts in VND.
+Day
+Week
+Month
+Quarter
+Year
+
+Dec 1 to Dec 6, against the same days in 2025
+
+No costs yet
+
+Add pay rates and fixed costs to see profit.
+
+Add costs

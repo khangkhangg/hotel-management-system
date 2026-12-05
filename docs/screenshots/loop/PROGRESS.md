@@ -46,3 +46,8 @@ Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-o
 Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
 # Progress, branch w7-s2 (section 2)
 - Pass 1 and pass 2 done for guests, guests/groups, group, rooms, reconfirm. Pass 2 found two more 20 px links (fixed). Nothing else worth fixing.
+
+# Round 2 (w8-s4, section 4 Money)
+- Pass 1 done on payments, statements, end-of-day, invoices, payouts, profit, reports as owner at 320 390 744 1280; desk, manager, revenue, housekeeping, kitchen no-access or action views; vi at 320 and 390; rtl (dir flipped by script) at 390 and 744.
+- Pass 2 done: fresh screenshots after the fixes at all four widths; no horizontal overflow; no control under 44 px at 320 or 390 except the keyboard-only chart dots.
+- Pass 3 not needed beyond the checks above; second pass found the tab link width and the tablet orphan tiles, third look found nothing more worth fixing.
