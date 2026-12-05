@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { currencySymbol, liveAmount } from './money.ts';
+import { currencySymbol, liveAmount, parseLive } from './money.ts';
 
 test('an amount is grouped while it is typed, with the decimals the currency has', () => {
 	expect(liveAmount('1500000', 'VND')).toBe('1,500,000');
@@ -17,4 +17,10 @@ test('an amount is grouped while it is typed, with the decimals the currency has
 test('the currency symbol is the short sign', () => {
 	expect(currencySymbol('VND')).toBe('₫');
 	expect(currencySymbol('USD')).toBe('$');
+});
+
+test('parseLive reads what liveAmount shows, including 1,500 in a two-decimal currency', () => {
+	expect(parseLive(liveAmount('1500', 'USD'), 'USD')).toBe(150000);
+	expect(parseLive(liveAmount('1400000.5', 'USD'), 'USD')).toBe(140000050);
+	expect(parseLive(liveAmount('1500000', 'VND'), 'VND')).toBe(1500000);
 });

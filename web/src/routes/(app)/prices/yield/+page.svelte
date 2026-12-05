@@ -298,7 +298,7 @@
 			<FormGrid>
 				<Select label={t('yield.roomType')} options={[{ id: '', label: t('yield.allRooms') }, ...roomTypes.map((r) => ({ id: r.id, label: r.name }))]} bind:value={roomTypeId} />
 				<Field label={t(`yield.value.${kind}`)} inputmode="numeric" bind:value error={errors.value} />
-				{#if kind === 'rate_adjust'}<Field label={t('yield.percent')} inputmode="numeric" bind:value={percent} error={errors.percent} />{/if}
+				{#if kind === 'rate_adjust'}<Field label={t('yield.percent')} inputmode="numeric" unit="%" bind:value={percent} error={errors.percent} />{/if}
 			</FormGrid>
 		</PanelSection>
 		<PanelSection title={t('yield.col.when')}>

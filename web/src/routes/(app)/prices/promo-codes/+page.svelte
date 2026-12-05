@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { daysOf, maskOf, signed, statusTone } from '#lib/pricing/promoYield.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -119,7 +119,7 @@
 		editing = c;
 		name = c.code;
 		kind = c.kind;
-		value = c.kind === 'percent' ? String(c.value) : plainAmount(c.value, currency);
+		value = c.kind === 'percent' ? String(c.value) : groupedAmount(c.value, currency);
 		arriveFrom = c.arriveFrom;
 		arriveTo = c.arriveTo;
 		days = daysOf(c.weekdays);
@@ -159,7 +159,7 @@
 		}
 	};
 
-	const amount = () => (kind === 'percent' ? Number(value) : parseMoney(value, currency));
+	const amount = () => (kind === 'percent' ? Number(value) : parseLive(value, currency));
 	const body = (on = active) => ({
 		code: name.trim(), kind, value: amount(), minNights: editing?.minNights ?? 1, arriveFrom, arriveTo, maxUses: maxUses === '' ? null : Number(maxUses),
 		active: on, audience, channelId: audience === 'seller' ? channelId || null : null, weekdays: maskOf(days), startsOn, expiresOn,
@@ -351,7 +351,7 @@
 			</PanelSection>
 			<PanelSection title={t('promo.b.discount')}>
 				<Segmented options={[{ id: 'percent', label: t('promo.kind.percent') }, { id: 'amount', label: t('promo.kind.amount') }]} value={kind} onchange={(id) => (kind = id)} />
-				<FormGrid><Field label={kind === 'percent' ? t('promo.valuePercent') : t('promo.valueAmount', { currency })} inputmode="decimal" bind:value error={errors.value} /></FormGrid>
+				<FormGrid><Field label={kind === 'percent' ? t('promo.valuePercent') : t('promo.valueAmount', { currency })} inputmode="decimal" bind:value unit={kind === 'percent' ? '%' : currencySymbol(currency)} format={kind === 'percent' ? undefined : (v) => liveAmount(v, currency)} error={errors.value} /></FormGrid>
 			</PanelSection>
 			<PanelSection title={t('promo.b.when')}>
 				<FormGrid>

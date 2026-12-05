@@ -4,7 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { addDays } from '#lib/booking/dates.ts';
-	import { formatMoney, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -41,7 +41,7 @@
 	let saved = '';
 	const dirty = () => plan !== null && JSON.stringify(form) !== saved;
 
-	const amount = (v: number) => (v ? plainAmount(v, plan!.currency) : '0');
+	const amount = (v: number) => (v ? groupedAmount(v, plan!.currency) : '0');
 	const termsFields = (x: Terms) => ({
 		depositKind: x.depositMonths ? 'months' : 'amount',
 		deposit: amount(x.deposit),
@@ -65,7 +65,7 @@
 				name: isNew ? (page.url.searchParams.get('name') ?? '') : p.name,
 				roomType: isNew ? (page.url.searchParams.get('type') ?? rt[0]?.id ?? '') : p.roomTypeId,
 				model: isNew ? 'all_in' : p.model,
-				rent: isNew ? '' : plainAmount(p.monthlyRent, p.currency),
+				rent: isNew ? '' : groupedAmount(p.monthlyRent, p.currency),
 				includes: isNew ? '' : p.includes,
 				...termsFields(isNew ? p.defaults.all_in : p),
 				lines: (p.monthlyExtras ?? []).map((l) => ({ ...l, price: amount(l.price) }))
@@ -97,7 +97,7 @@
 		if (!plan!.ratePlanId && untouched) Object.assign(form, termsFields(plan!.defaults[model]));
 	}
 
-	const money = (text: string) => (/^0?([.,]0+)?$/.test(text.trim()) ? 0 : parseMoney(text, plan!.currency));
+	const money = (text: string) => (/^0?([.,]0+)?$/.test(text.trim()) ? 0 : parseLive(text, plan!.currency));
 	const whole = (text: string, max: number) => (/^\d+$/.test(text.trim()) && Number(text) <= max ? Number(text) : null);
 	const terms = $derived.by(() => {
 		if (!plan) return null;
@@ -213,7 +213,7 @@
 
 			<Section title={t('longStayPlan.rent')}>
 				<FormGrid>
-					<Field label={t('longStayPlan.monthlyRent', { currency: plan.currency })} inputmode="decimal" bind:value={form.rent} />
+					<Field label={t('longStayPlan.monthlyRent', { currency: plan.currency })} inputmode="decimal" bind:value={form.rent} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
 				</FormGrid>
 				{#if form.model === 'all_in'}
 					<Field label={t('longStayPlan.includes')} placeholder={t('longStayPlan.includesExample')} bind:value={form.includes} />
@@ -225,14 +225,14 @@
 					<div class="term">
 						<Segmented options={['amount', 'months'].map((k) => ({ id: k, label: t(`longStayPlan.deposit.${k}`) }))} bind:value={form.depositKind} />
 						{#if form.depositKind === 'amount'}
-							<Field label={t('longStayPlan.depositAmount', { currency: plan.currency })} inputmode="decimal" bind:value={form.deposit} />
+							<Field label={t('longStayPlan.depositAmount', { currency: plan.currency })} inputmode="decimal" bind:value={form.deposit} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
 						{:else}
 							<Field label={t('longStayPlan.depositMonths')} inputmode="numeric" bind:value={form.months} />
 						{/if}
 						{@render pack(changed('deposit', 'depositMonths'), def.depositMonths ? months(def.depositMonths) : price(def.deposit))}
 					</div>
 					<div class="term">
-						<Field label={t('longStayPlan.cleaningFee', { currency: plan.currency })} inputmode="decimal" bind:value={form.cleaningFee} />
+						<Field label={t('longStayPlan.cleaningFee', { currency: plan.currency })} inputmode="decimal" bind:value={form.cleaningFee} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
 						{@render pack(changed('cleaningFee'), price(def.cleaningFee))}
 					</div>
 					<div class="term">
@@ -240,7 +240,7 @@
 						{#if form.cleaning === 'every'}
 							<Field label={t('longStayPlan.everyDays')} inputmode="numeric" bind:value={form.everyDays} />
 						{:else}
-							<Field label={t('longStayPlan.visit', { currency: plan.currency })} inputmode="decimal" bind:value={form.visit} />
+							<Field label={t('longStayPlan.visit', { currency: plan.currency })} inputmode="decimal" bind:value={form.visit} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
 						{/if}
 						{@render pack(changed('cleanEveryDays', 'cleanVisitPrice'), def.cleanEveryDays ? t('longStayPlan.everyN', { n: def.cleanEveryDays }) : t('longStayPlan.perVisit', { amount: price(def.cleanVisitPrice) }))}
 					</div>
@@ -253,7 +253,7 @@
 				{#each form.lines as line, i (line)}
 					<FormGrid>
 						<Field label={t('longStayPlan.line.name', { n: i + 1 })} bind:value={line.name} />
-						<Field label={t('longStayPlan.line.price', { n: i + 1, currency: plan.currency })} inputmode="decimal" bind:value={line.price} />
+						<Field label={t('longStayPlan.line.price', { n: i + 1, currency: plan.currency })} inputmode="decimal" bind:value={line.price} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
 						<Checkbox label={t('longStayPlan.line.optional', { n: i + 1 })} bind:checked={line.optional} />
 						<div><Button variant="quiet" onclick={() => form.lines.splice(i, 1)}>{t('longStayPlan.line.remove', { n: i + 1 })}</Button></div>
 					</FormGrid>

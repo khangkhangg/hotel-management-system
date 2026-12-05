@@ -360,9 +360,9 @@
 			<Choice label={t('sales.ruleKind')} options={['percent', 'net'].map((k) => ({ id: k, label: t(`sales.ruleKind.${k}`) }))} value={ruleKind} onchange={(id) => (ruleKind = id)} />
 			<FormGrid>
 				{#if ruleKind === 'percent'}
-					<Field label={t('sales.value')} inputmode="decimal" bind:value error={errors.value} />
+					<Field label={t('sales.value')} inputmode="decimal" unit="%" bind:value error={errors.value} />
 				{/if}
-				<Field label={t('sales.commission')} inputmode="decimal" bind:value={commission} error={errors.commission} />
+				<Field label={t('sales.commission')} inputmode="decimal" unit="%" bind:value={commission} error={errors.commission} />
 			</FormGrid>
 			{#if ruleKind === 'net'}<p class="hint">{t('sales.netHelp')}</p>{/if}
 		</PanelSection>
