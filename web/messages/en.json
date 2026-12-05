@@ -4891,6 +4891,7 @@
 	"admin.never": "Never",
 	"admin.systemNote": "Version, database migrations and background jobs.",
 	"admin.version": "Version",
+	"admin.versionTitle": "This service",
 	"admin.migrations": "Migrations",
 	"admin.migrationsValue": "{applied} applied, latest {latest}",
 	"admin.sweepers": "Background jobs",

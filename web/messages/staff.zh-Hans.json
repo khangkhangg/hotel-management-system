@@ -4707,6 +4707,7 @@
   "admin.never": "从未",
   "admin.systemNote": "版本、数据库迁移和后台任务。",
   "admin.version": "版本",
+  "admin.versionTitle": "本服务",
   "admin.migrations": "迁移",
   "admin.migrationsValue": "已应用 {applied}，最新 {latest}",
   "admin.sweepers": "后台任务",

@@ -4707,6 +4707,7 @@
   "admin.never": "Nunca",
   "admin.systemNote": "Versión, migraciones de base de datos y tareas en segundo plano.",
   "admin.version": "Versión",
+  "admin.versionTitle": "Este servicio",
   "admin.migrations": "Migraciones",
   "admin.migrationsValue": "{applied} aplicadas, última {latest}",
   "admin.sweepers": "Tareas en segundo plano",

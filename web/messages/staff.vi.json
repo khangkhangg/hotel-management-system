@@ -4707,6 +4707,7 @@
   "admin.never": "Chưa bao giờ",
   "admin.systemNote": "Phiên bản, di chuyển cơ sở dữ liệu và các tác vụ nền.",
   "admin.version": "Phiên bản",
+  "admin.versionTitle": "Dịch vụ này",
   "admin.migrations": "Di chuyển cơ sở dữ liệu",
   "admin.migrationsValue": "Đã áp dụng {applied}, mới nhất {latest}",
   "admin.sweepers": "Tác vụ nền",

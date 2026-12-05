@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 
@@ -12,7 +13,7 @@
 	const columns = [
 		{ id: 'email', label: t('admin.email'), value: (u: User) => u.email, priority: 'main' as const },
 		{ id: 'name', label: t('admin.name'), value: (u: User) => u.name },
-		{ id: 'status', label: t('admin.status'), value: (u: User) => u.status, priority: 'status' as const },
+		{ id: 'status', label: t('admin.status'), value: (u: User) => t(u.status === 'active' ? 'admin.active' : 'admin.inactive'), priority: 'status' as const },
 		{ id: 'organizations', label: t('admin.organizations'), value: (u: User) => String(u.organizations), align: 'end' as const },
 		{ id: 'last', label: t('admin.lastSignIn'), value: (u: User) => (u.lastSignInAt ? u.lastSignInAt.slice(0, 10) : t('admin.never')), priority: 'detail' as const }
 	];
@@ -30,4 +31,12 @@
 <PageHeader title={t('admin.navUsers')} note={t('admin.usersNote')} />
 {#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 <SearchBox landmark={t('admin.navUsers')} label={t('admin.search')} onsearch={(v) => load(v.trim())} />
-<DataTable labelled label={t('admin.navUsers')} rows={users} {columns} rowKey={(u) => u.id} />
+<DataTable labelled label={t('admin.navUsers')} rows={users} {columns} rowKey={(u) => u.id}>
+	{#snippet cell(u, c)}
+		{#if c.id === 'status'}
+			<StatusBadge tone={u.status === 'active' ? 'success' : 'neutral'}>{c.value(u)}</StatusBadge>
+		{:else}
+			{c.value(u)}
+		{/if}
+	{/snippet}
+</DataTable>
