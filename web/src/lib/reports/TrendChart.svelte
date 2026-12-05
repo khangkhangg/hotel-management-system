@@ -89,19 +89,20 @@
 				{#if fc.note && width >= 640}<text class="small" x={x(points.length + i)} y={top - 12} text-anchor="middle">{fc.note}</text>{/if}
 			{/each}
 		{/if}
+		<!-- under the point buttons, so a point is still hit exactly and a tap elsewhere picks the nearest -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<rect x="0" y="0" width={W} height={H} fill="transparent" onclick={tap} />
 		{#each points as p, i (i)}
 			{#if i % every === 0}<text class="small" x={x(i)} y={H - 8} text-anchor="middle">{p.label}</text>{/if}
-			<circle class="hit" cx={x(i)} cy={y(p.value)} r="12" pointer-events="none" role="button" tabindex="0" aria-label="{p.label} {format(p.value)}" onclick={() => onpick(`a${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`a${i}`))} />
+			<circle class="hit" cx={x(i)} cy={y(p.value)} r="12" role="button" tabindex="0" aria-label="{p.label} {format(p.value)}" onclick={() => onpick(`a${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`a${i}`))} />
 			<circle class="dot" class:picked={picked === `a${i}`} cx={x(i)} cy={y(p.value)} r={p.partial ? 5 : 4} pointer-events="none" />
 		{/each}
 		{#each forecast as fc, i (i)}
 			{#if (points.length + i) % every === 0}<text class="small" x={x(points.length + i)} y={H - 8} text-anchor="middle">{fc.label}</text>{/if}
-			<circle class="hit" cx={x(points.length + i)} cy={y(fc.value)} r="12" pointer-events="none" role="button" tabindex="0" aria-label="{fc.label} {t('forecast.forecastWord')} {format(fc.value)}" onclick={() => onpick(`f${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`f${i}`))} />
+			<circle class="hit" cx={x(points.length + i)} cy={y(fc.value)} r="12" role="button" tabindex="0" aria-label="{fc.label} {t('forecast.forecastWord')} {format(fc.value)}" onclick={() => onpick(`f${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`f${i}`))} />
 			<circle class="dot ghost" class:picked={picked === `f${i}`} cx={x(points.length + i)} cy={y(fc.value)} r="4" pointer-events="none" />
 		{/each}
-		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<rect x="0" y="0" width={W} height={H} fill="transparent" onclick={tap} />
-	</svg>
+		</svg>
 	{#if lastYear.length}<p class="key"><span class="swatch actual"></span>{t('forecast.thisYear')} <span class="swatch ly"></span>{t('forecast.lastYear')}</p>{/if}
 </div>
 
