@@ -13,7 +13,7 @@
 
 {#if !connection.online || refused.length}
 	<button type="button" class="chip" onclick={() => (open = true)}>
-		<StatusBadge tone="warning">{label}</StatusBadge>
+		<StatusBadge tone="warning"><span class="lbl">{label}</span></StatusBadge>
 	</button>
 	<Dialog title={refused.length ? t('offline.refusedTitle', { n: n + refused.length }) : t('offline.sheetTitle', { n })} bind:open onclose={() => (connection.refused = [])}>
 		{#if n || refused.length}
@@ -47,6 +47,20 @@
 		min-block-size: var(--control-height);
 		display: inline-flex;
 		align-items: center;
+	}
+	/* on the narrowest phones the amber dot is enough: the banner at the bottom says what is wrong */
+	@media (max-width: 399px) {
+		.lbl {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.chip {
+			min-inline-size: var(--control-height);
+			justify-content: center;
+		}
 	}
 	.chip:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
