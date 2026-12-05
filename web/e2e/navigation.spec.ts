@@ -138,3 +138,14 @@ test('a count badge on the phone bottom bar does not make the bar taller', async
 	await page.unrouteAll();
 	expect(await open(12)).toBe(plain);
 });
+
+for (const width of [390, 320]) {
+	test(`the Money tabs fit a ${width} px phone without a sideways strip`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 844 });
+		await signIn(page, 'owner');
+		await page.goto('/money/payments');
+		const bar = page.getByRole('navigation', { name: 'Money' });
+		await expect(bar.getByRole('tab')).toHaveCount(tabsFor('owner', '/money').length);
+		expect(await bar.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+	});
+}

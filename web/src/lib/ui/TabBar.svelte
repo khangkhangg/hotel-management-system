@@ -7,6 +7,17 @@
 	type Group = { id: string; tabs: Tab[] };
 	let { tabs, groups = [], value, label }: { tabs: Tab[]; groups?: Group[]; value: string; label: string } = $props();
 	const group = $derived(groups.find((g) => g.tabs.some((x) => x.id === value)));
+	// More than 4 tabs do not fit one phone row, so they wrap as links like the screens of a group
+	let phone = $state(false);
+	$effect(() => {
+		const q = window.matchMedia?.('(max-width: 639px)');
+		if (!q) return;
+		const sync = () => (phone = q.matches);
+		sync();
+		q.addEventListener('change', sync);
+		return () => q.removeEventListener('change', sync);
+	});
+	const flat = $derived(!groups.length && !(phone && tabs.length > 4));
 
 	let bar: HTMLElement | undefined = $state();
 	// The open tab is brought into view, so on a phone it is never hidden past the edge.
@@ -22,14 +33,14 @@
 </script>
 
 <nav class="tabbar" class:grouped={groups.length} bind:this={bar} aria-label={label} style="--tabs: {tabs.length}">
-	{#if !groups.length}
+	{#if flat}
 		<Segmented tabs options={tabs} {value} onchange={open} />
 	{:else}
 		{#if groups.length > 1}
 			<Segmented tabs options={groups.map((g) => ({ id: g.id, label: t(`tabs.group.${g.id}`) }))} value={group?.id ?? ''} onchange={(id) => open(groups.find((g) => g.id === id)!.tabs[0].id)} />
 		{/if}
 		<div class="screens" role="tablist">
-			{#each group?.tabs ?? [] as tab (tab.id)}
+			{#each (groups.length ? group?.tabs : tabs) ?? [] as tab (tab.id)}
 				<a href={tab.href} role="tab" aria-selected={tab.id === value} aria-current={tab.id === value ? 'page' : undefined}>{tab.label}</a>
 			{/each}
 		</div>
