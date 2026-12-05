@@ -64,3 +64,6 @@ Seeded demo (HOTEL_DEMO=1) plus 4 stays with Lunch and Dinner orders and 3 extra
 
 ### Neo pass
 Sweep at 320, 390, 744, 1280 for owner, manager, front desk, kitchen (list and /meals/dishes/new): no overflow, no control under 44 px, no clipped text. A 60-char dish name wraps. The server refuses a 1000-char dish name, so that case cannot be created. vi and RTL fine.
+
+### Neo, dish edit page (390)
+Photo button, translations (12 languages in two columns), ingredients, allergens all fit. The note under each ingredient name sat 16 px left of the name (button padding): FIX, note now indented to match.

@@ -362,6 +362,10 @@
 	.muted {
 		color: var(--color-text-muted);
 	}
+	/* the note lines up with the ingredient name, which sits inside a button's padding */
+	.what small {
+		padding-inline-start: var(--pad-control-x);
+	}
 	fieldset {
 		display: flex;
 		flex-wrap: wrap;
