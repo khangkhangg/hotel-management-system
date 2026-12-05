@@ -19,6 +19,7 @@ const axe = async (page: Page) => {
 test('a housekeeper clocks in and out on her phone in Vietnamese, and the leave sheet works', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
 	const { ctx, page } = await personPage(browser, baseURL, 'hoa@hotel.com');
+	await page.addInitScript(() => localStorage.setItem('staffLocale', 'vi')); // the shift screen follows the chosen language
 	try {
 		await page.goto('/shift');
 		await expect(page.getByRole('heading', { name: 'Ca làm của tôi', level: 1 })).toBeVisible();
@@ -92,6 +93,7 @@ test('a clock-in with no signal is kept on the phone and sent when the connectio
 		width: 390,
 		height: 900
 	});
+	await page.addInitScript(() => localStorage.setItem('staffLocale', 'vi')); // the shift screen follows the chosen language
 	try {
 		await page.goto('/shift');
 		await expect(page.getByRole('button', { name: 'Vào ca', exact: true })).toBeVisible();
