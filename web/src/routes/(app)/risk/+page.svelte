@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, ApiError, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { Folio } from '#lib/booking/types.ts';
@@ -187,7 +188,7 @@
 		{:else}
 			<ul class="reasons plain">
 				{#each likely as u (u.reservationId)}
-					<li><Button variant="quiet" block onclick={() => (panelId = u.reservationId)}>{u.code} · {u.guest} · {u.arrival} · {t(`cancelRisk.${u.level}`)}</Button></li>
+					<li><Button variant="quiet" onclick={() => (panelId = u.reservationId)}>{u.code} · {u.guest} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button></li>
 				{/each}
 			</ul>
 		{/if}
@@ -201,7 +202,7 @@
 		{:else}
 			<ul class="reasons plain">
 				{#each hints as h (h.date + h.roomType)}
-					<li>{t('risk.hint', { date: h.date, roomType: h.roomType, booked: h.booked, rooms: h.rooms, extra: h.suggestedExtra })}</li>
+					<li>{t('risk.hint', { date: formatDay(h.date), roomType: h.roomType, booked: h.booked, rooms: h.rooms, extra: h.suggestedExtra })}</li>
 				{/each}
 			</ul>
 		{/if}
@@ -214,7 +215,7 @@
 		{:else}
 			<ul class="reasons plain">
 				{#each waiting as w (w.email + w.arrive + w.depart)}
-					<li>{w.name} · {w.email} · {w.arrive} to {w.depart} · {w.notified ? t('risk.told') : t('risk.waiting')}</li>
+					<li>{w.name} · {w.email} · {formatDay(w.arrive)} to {formatDay(w.depart)} · {w.notified ? t('risk.told') : t('risk.waiting')}</li>
 				{/each}
 			</ul>
 		{/if}

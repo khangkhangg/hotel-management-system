@@ -82,6 +82,7 @@
 		}
 		button {
 			min-block-size: var(--control-height);
+			min-inline-size: var(--control-height);
 		}
 	}
 </style>

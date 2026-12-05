@@ -2,6 +2,9 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
+	import FileButton from '#lib/ui/FileButton.svelte';
+	import Card from '#lib/ui/Card.svelte';
+	import ClampText from '#lib/ui/ClampText.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -66,10 +69,9 @@
 	let importing = $state(false);
 	let file = $state<{ rows: ImportRow[]; bad: number } | null>(null);
 	let result = $state<{ imported: number; skipped: { reference: string; reason: string }[] } | null>(null);
-	async function pickFile(e: Event) {
-		const f = (e.currentTarget as HTMLInputElement).files?.[0];
+	async function pickFile(f: File) {
 		result = null;
-		file = f ? readBookingCsv(await f.text()) : null;
+		file = readBookingCsv(await f.text());
 	}
 	const importFile = () =>
 		run(async () => {
@@ -106,22 +108,23 @@
 	{:else}
 		<ul class="items">
 			{#each reviews as r (r.id)}
-				<li class="card" class:off={r.status === 'hidden'}>
+				<li class:off={r.status === 'hidden'}><Card><div class="card">
 					<h2>{r.name} · {t('reviews.rating', { rating: r.rating })}{r.status === 'hidden' && !r.reportedReason ? ` · ${t('reviews.hidden')}` : ''}</h2>
 				{#if r.reportedReason}<p class="muted" role="status">{t('reviews.reported')}</p>{/if}
 					<p class="muted">{formatWhen(r.createdAt)}</p>
-					{#if r.comment}<p>{r.comment}</p>{/if}
-					<Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} maxlength={1000} />
+					{#if r.comment}<p><ClampText text={r.comment} /></p>{/if}
+					<Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} rows={3} maxlength={1000} />
+					{#if r.source === 'booking_page' && r.status === 'published' && r.reply && replies[r.id] === r.reply}<p class="muted">{t('reviews.replyLive')}</p>{/if}
 								{#if bad(r)}<p class="notice danger" role="alert">{t('reviews.blocked', { text: bad(r) })}</p>{/if}
 			{#if r.replyState === 'sent'}<p class="muted" role="status">{t('reviews.sent', { source: t(`reviews.source.${r.source}`) })}. {t('reviews.sentNote', { source: t(`reviews.source.${r.source}`) })}</p>{/if}
 			<div class="row">
-				<Button variant="secondary" disabled={busy || !!bad(r)} onclick={() => reply(r)}>{t(r.source === 'booking_page' ? 'reviews.reply' : 'reviews.send')}</Button>
+				<Button variant="secondary" disabled={busy || !!bad(r)} onclick={() => reply(r)}>{t(r.source === 'booking_page' ? (r.reply ? 'reviews.update' : 'reviews.reply') : 'reviews.send')}</Button>
 				{#if !r.reportedReason}
 					<Button variant="quiet" disabled={busy} onclick={() => toggle(r)}>{r.status === 'published' ? t('reviews.hide') : t('reviews.show')}</Button>
 					<Button variant="quiet" disabled={busy} onclick={() => ((reporting = r), (reason = 'abuse'))}>{t('reviews.report')}</Button>
 				{/if}
 			</div>
-				</li>
+				</div></Card></li>
 			{/each}
 		</ul>
 	{/if}
@@ -130,7 +133,7 @@
 
 <SidePanel title={t('reviews.import')} bind:open={importing}>
 	<p class="muted">{t('reviews.importNote')}</p>
-	<label class="area"><span>{t('reviews.importFile')}</span><input type="file" accept=".csv,.txt,text/csv,text/plain" onchange={pickFile} /></label>
+	<div class="area"><span>{t('reviews.importFile')}</span><FileButton label={t('reviews.importChoose')} accept=".csv,.txt,text/csv,text/plain" onfile={pickFile} /></div>
 	{#if file}
 		<p role="status">{file.rows.length ? t('reviews.importReady', { n: file.rows.length }) + (file.bad ? ' ' + t('reviews.importBad', { n: file.bad }) : '') : t('reviews.importNone')}</p>
 	{/if}
@@ -142,6 +145,7 @@
 </SidePanel>
 
 <SidePanel title={t('reviews.reportTitle')} open={!!reporting} onclose={() => (reporting = null)}>
+	{#if reporting}<p class="muted">{reporting.name} · {t('reviews.rating', { rating: reporting.rating })}</p>{/if}
 	<Choice label={t('reviews.reportWhy')} options={reasons.map((id) => ({ id, label: t(`reviews.reason.${id}`) }))} value={reason} onchange={(id) => (reason = id)} />
 	<p class="muted">{t('reviews.reportHint')}</p>
 	{#snippet actions()}<Button disabled={busy} onclick={() => reporting && report(reporting)}>{t('reviews.reportConfirm')}</Button>{/snippet}
@@ -167,12 +171,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-related);
+	}
+	li {
 		max-inline-size: var(--page-width);
-		padding: var(--space-4);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		font: var(--font-body);
 	}
 	.off h2 {
 		color: var(--color-text-muted);

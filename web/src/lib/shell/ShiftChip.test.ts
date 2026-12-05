@@ -32,3 +32,12 @@ test('not clocked in: the popover only reads, the header never clocks anyone in'
 	expect(screen.getByText('Clock in at the desk kiosk or on your own phone.')).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: /clock in$/i })).toBeNull();
 });
+
+test('a clock in or out made on the shift page updates the chip without waiting a minute', async () => {
+	get.mockResolvedValue(me(null));
+	render(ShiftChip);
+	await screen.findByRole('button', { name: 'Not clocked in' });
+	get.mockResolvedValue(me(open()));
+	window.dispatchEvent(new Event('duty:changed'));
+	expect(await screen.findByRole('button', { name: 'On shift since 07:58' })).toBeInTheDocument();
+});

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -52,4 +52,38 @@ test('the problem box stops at 1000 characters and counts near the end', async (
 	expect(box).toHaveAttribute('maxlength', '1000');
 	await fireEvent.input(box, { target: { value: 'é'.repeat(900) } });
 	expect(screen.getByText('900 of 1000')).toHaveAttribute('aria-live', 'polite');
+});
+
+test('an empty report says what is missing beside the field instead of disabling Save', async () => {
+	session.effectiveRole = 'manager';
+	get.mockImplementation(async (path: string) => (path === '/api/rooms' ? [{ id: 'r', number: '208', roomTypeId: 't' }] : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /report a problem/i }))[0]);
+	const save = screen.getByRole('button', { name: 'Report problem' });
+	expect(save).toBeEnabled();
+	await fireEvent.click(save);
+	expect(await screen.findByText('Say what is wrong.')).toBeInTheDocument();
+	expect(post).not.toHaveBeenCalled();
+	expect(screen.getByLabelText('Problem').tagName).toBe('TEXTAREA');
+});
+
+test('a long problem is cut with a Show more toggle', async () => {
+	session.effectiveRole = 'manager';
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'y'.repeat(500), status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 }] : []));
+	render(Page);
+	expect((await screen.findAllByRole('button', { name: 'Show more' })).length).toBeGreaterThan(0);
+});
+
+test('Stop selling tonight asks first and names the room and the effect', async () => {
+	session.effectiveRole = 'manager';
+	post.mockReset();
+	post.mockResolvedValue({ roomType: 'Deluxe', before: 3, after: 2 });
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'Leak', status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 }] : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Stop selling tonight' }));
+	expect(post).not.toHaveBeenCalled();
+	const dialog = screen.getByRole('dialog', { name: 'Stop selling room 208 tonight?' });
+	expect(dialog).toHaveTextContent('Closing the problem gives the night back.');
+	await fireEvent.click(within(dialog).getByRole('button', { name: 'Stop selling tonight' }));
+	expect(post).toHaveBeenCalledWith('/api/maintenance-tickets/k1/stop-tonight', {});
 });

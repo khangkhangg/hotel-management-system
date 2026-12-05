@@ -2,8 +2,8 @@
 	import Button from './Button.svelte';
 
 	/** The app's own file button: the browser's file control stays hidden. */
-	type Props = { label: string; accept?: string; disabled?: boolean; onfile: (file: File) => void };
-	let { label, accept, disabled = false, onfile }: Props = $props();
+	type Props = { label: string; accept?: string; capture?: 'user' | 'environment'; disabled?: boolean; onfile: (file: File) => void };
+	let { label, accept, capture, disabled = false, onfile }: Props = $props();
 	let input: HTMLInputElement;
 </script>
 
@@ -11,7 +11,7 @@
 <input
 	bind:this={input}
 	type="file"
-	{accept}
+	{accept} {capture}
 	hidden
 	onchange={(event) => {
 		const file = event.currentTarget.files?.[0];

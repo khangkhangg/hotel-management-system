@@ -56,3 +56,14 @@ test('a likely cancellation row opens its booking', async () => {
 	await fireEvent.click(await screen.findByRole('button', { name: /SRC-0/ }));
 	await waitFor(() => expect(get).toHaveBeenCalledWith('/api/reservations/up0'));
 });
+
+test('dates in the lists read like the rest of the app, not as ISO', async () => {
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/cancel-risk') ? [{ reservationId: 'u1', code: 'SRC-1', guest: 'Imported guest', arrival: '2026-12-09', score: 60, level: 'medium', reasons: [] }]
+		: path.startsWith('/api/overbooking-hints') ? [{ date: '2026-12-12', roomType: 'Deluxe', rooms: 10, booked: 10, expected: 2, suggestedExtra: 1 }]
+		: path.startsWith('/api/waitlist') ? [{ name: 'Maria', email: 'm@example.com', arrive: '2026-12-12', depart: '2026-12-14', adults: 2, notified: false }] : []
+	);
+	render(Page);
+	await screen.findByText(/SRC-1/);
+	expect(document.body.textContent).not.toMatch(/2026-12-\d\d/);
+});

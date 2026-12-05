@@ -23,12 +23,12 @@
 	import type { Cover, Fix, Person, Shift, Team, Week } from '../types.ts';
 
 	const TEAMS: Team[] = ['housekeeping', 'front_desk'];
-	const TICKS = [360, 600, 840, 1080, 1320];
 
 	let start = $state(nextMonday(session.today));
 	let week = $state<Week | null>(null);
 	let message = $state('');
 	let busy = $state(false);
+	let allFixes = $state(false);
 	let view = $state('week');
 	let day = $state('');
 	let pop = $state<{ day: string; team: Team } | null>(null);
@@ -287,12 +287,13 @@
 		{#if week.fixes.length}
 			<div class="fixes" role="group" aria-label={t('schedule.toFix', { n: week.fixes.length })}>
 				<span class="quiet">{t('schedule.toFix', { n: week.fixes.length })}</span>
-				{#each week.fixes as f (f.day + f.team + f.kind)}
+				{#each allFixes ? week.fixes : week.fixes.slice(0, 4) as f (f.day + f.team + f.kind)}
 					<button type="button" class="fix" aria-expanded={pop?.day === f.day && pop.team === f.team}
 						onclick={(e) => { e.stopPropagation(); view = 'week'; day = f.day; pop = { day: f.day, team: f.team }; }}>
 						<span class="dot {tone(f)}"></span>{fixTitle(f)}
 					</button>
 				{/each}
+				{#if week.fixes.length > 4}<Button variant="quiet" onclick={() => (allFixes = !allFixes)}>{allFixes ? t('common.showLess') : t('schedule.showAllFixes', { n: week.fixes.length })}</Button>{/if}
 			</div>
 		{/if}
 
@@ -395,7 +396,7 @@
 					<div class="row head" role="row">
 						<span role="columnheader">{t('schedule.person')}</span>
 						{#each week.days as d (d)}
-							<span role="columnheader" class="dayhead">{weekDay(d)}<span class="ticks" aria-hidden="true">{#each TICKS as x (x)}<span>{clock(x)}</span>{/each}</span></span>
+							<span role="columnheader" class="dayhead">{weekDay(d)}</span>
 						{/each}
 						<span role="columnheader" class="num">{t('schedule.hours')}</span>
 					</div>
@@ -917,6 +918,19 @@
 		border-radius: var(--radius-full);
 		background: var(--color-action);
 	}
+	.shift {
+		min-block-size: var(--control-height-compact);
+	}
+	.leaveask :global(.badge) {
+		white-space: normal;
+	}
+	/* Design system, Screen sizes: controls are 44px below 1024px */
+	@media not all and (min-width: 1024px) {
+		.shift,
+		.leaveask {
+			min-block-size: var(--control-height);
+		}
+	}
 	.shift:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: var(--space-1);
@@ -942,6 +956,9 @@
 		justify-content: space-between;
 	}
 	.leaveask {
+		min-block-size: var(--control-height-compact);
+		max-inline-size: 100%;
+		text-align: start;
 		padding: 0;
 		border: 0;
 		background: transparent;

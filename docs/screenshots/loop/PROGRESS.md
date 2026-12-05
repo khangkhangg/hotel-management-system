@@ -41,3 +41,6 @@ Suites: vitest 223 files / 1285 tests pass (3 unhandled rejections in guest/book
 - profit (pass 1): tiles one column, 'Needs staff hours', edit-costs panel no sideways scroll at 390. Second pass pending.
 Pass 2 (partial). Fixed: demo throttle, phone header, bottom nav, demo starting status, refused wait message, code step redirect, admin phone header and labelled cards, error page home, offline dot at 320.
 Open: owner More sheet order (recommend groups first, needs a test change), /dev/components and invite read as text only.
+# Progress, branch w7-s6 (section 6, house and people)
+Pass 1 done for: issues, lost-and-found, shift, team, team/schedule, team/time-off, reviews, risk (critique.md in each folder).
+Pass 2 (not done, see final report): Stop selling tonight confirm, decline reason for leave, RTL and vi checks, 320 px, empty and error states not seen live.
