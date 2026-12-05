@@ -44,7 +44,7 @@ test('the list shows cost per portion, and none of these apart from not recorded
 	render(Page);
 	const row = (await screen.findByRole('button', { name: 'Pho bo' })).closest('tr')!;
 	expect(row).toHaveTextContent('$2.10');
-	expect(row).toHaveTextContent('None of these');
+	expect(row).toHaveTextContent('No allergens');
 	expect(screen.getByRole('button', { name: 'Soup' }).closest('tr')).toHaveTextContent('Not recorded');
 });
 
@@ -93,7 +93,7 @@ test('none of these is sent as recorded with no allergens', async () => {
 	await fireEvent.click(await screen.findByRole('button', { name: 'New dish' }));
 	await fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Plain rice' } });
 	expect(screen.getByText(/Allergens not recorded/)).toBeInTheDocument();
-	await fireEvent.click(screen.getByLabelText('None of these'));
+	await fireEvent.click(screen.getByLabelText('No allergens'));
 	await fireEvent.click(screen.getByRole('button', { name: 'Save dish' }));
 	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/dishes', { name: 'Plain rice', names: {}, inUse: true, allergensRecorded: true, allergens: [], lines: [] }));
 });

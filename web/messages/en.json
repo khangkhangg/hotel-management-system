@@ -2435,7 +2435,7 @@
 	"meals.dishes.noMatch": "No dish matches \"{q}\"",
 	"meals.dishes.first": "Add your first dish",
 	"meals.dishes.off": "Not in use",
-	"meals.dishes.none": "None of these",
+	"meals.dishes.none": "No allergens",
 	"meals.dishes.notRecorded": "Not recorded",
 	"meals.dish.new": "New dish",
 	"meals.dish.name": "Name",

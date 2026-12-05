@@ -209,6 +209,7 @@
 						<span>{t('meals.buy.shelfShort', { unit: t(l.unit === 'each' ? 'meals.amount.each' : `meals.unit.${l.unit}`) })}</span>
 						<input
 							inputmode="decimal"
+							placeholder="0"
 							aria-label={t('meals.buy.shelfFor', { name: l.name, unit: t(l.unit === 'each' ? 'meals.amount.each' : `meals.unit.${l.unit}`) })}
 							value={shelf[l.key] ? shelf[l.key] / 1000 : ''}
 							onchange={(e) => onShelf(l, e.currentTarget.value)}

@@ -323,6 +323,9 @@
 		padding-block: var(--space-2);
 		border-block-end: var(--border-width) solid var(--color-divider);
 	}
+	li:last-child {
+		border-block-end: 0;
+	}
 	li.dish,
 	.what {
 		display: flex;

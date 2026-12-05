@@ -52,10 +52,10 @@
 	<p>{weekday(meal.date)}, {formatDay(meal.date)}. {t('meals.close.booked', { n: meal.total })}</p>
 	{#if failed}<p class="failed" role="alert">{failed}</p>{/if}
 	{#each dishes.filter((d) => d.id in served) as d (d.id)}
-		<Field type="number" inputmode="numeric" label={t('meals.close.dish', { dish: d.name, n: d.included + d.ordered })} bind:value={served[d.id]} />
+		<Field type="number" inputmode="numeric" label={t('meals.close.dish', { dish: d.name, n: d.included + d.ordered })} placeholder="0" bind:value={served[d.id]} />
 	{/each}
-	<Field type="number" inputmode="numeric" label={t('meals.close.walkIns')} bind:value={walkIns} />
-	<Field type="number" inputmode="numeric" label={t('meals.close.leftOver')} bind:value={leftOver} />
+	<Field type="number" inputmode="numeric" label={t('meals.close.walkIns')} placeholder="0" bind:value={walkIns} />
+	<Field type="number" inputmode="numeric" label={t('meals.close.leftOver')} placeholder="0" bind:value={leftOver} />
 	<p>{t('meals.close.help')}</p>
 	{#snippet actions()}
 		<Button variant="secondary" disabled={saving} onclick={() => close('as_booked')}>{t('meals.close.asBooked')}</Button>
