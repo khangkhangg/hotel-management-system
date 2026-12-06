@@ -194,6 +194,7 @@
 		try {
 			await api.post(`/api/guests/${profile.guest.id}/notes`, { body: noteText });
 			noteText = '';
+			toasts.show(t('guests.noteSaved'));
 			await show(profile.guest.id);
 		} catch (e) {
 			message = errorText(e);

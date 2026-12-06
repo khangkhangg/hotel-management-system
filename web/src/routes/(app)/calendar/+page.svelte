@@ -123,6 +123,7 @@
 		try {
 			const r = await api.post<{ clashes: string[] }>('/api/maintenance-tickets', { roomId: blockForm.roomId, description: blockForm.reason, blocksFrom: blockForm.from, blocksTo: blockForm.to });
 			blocking = false;
+			toasts.show(t('calendar.blockSaved'));
 			const names = data.stays.filter((s) => r.clashes.includes(s.reservationId)).map((s) => s.guestName);
 			if (names.length) message = t('calendar.blockClash', { guests: names.join(', ') });
 			await load();

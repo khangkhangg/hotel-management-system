@@ -205,6 +205,8 @@
 	"calendar.blockReason": "Reason",
 	"calendar.blockReasonHint": "Needed to block the room, for example repairs",
 	"calendar.blockSave": "Block room",
+	"calendar.blockSaved": "Room blocked.",
+	"guests.noteSaved": "Note saved.",
 	"calendar.blocked": "Blocked: {reason}",
 	"calendar.continuesBefore": "Starts before these dates",
 	"calendar.continuesAfter": "Continues after these dates",

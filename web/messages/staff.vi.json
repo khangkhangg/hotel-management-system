@@ -215,6 +215,8 @@
   "calendar.blockReason": "Lý do",
   "calendar.blockReasonHint": "Cần để chặn phòng, ví dụ sửa chữa",
   "calendar.blockSave": "Chặn phòng",
+  "calendar.blockSaved": "Đã chặn phòng.",
+  "guests.noteSaved": "Đã lưu ghi chú.",
   "calendar.blocked": "Đã chặn: {reason}",
   "calendar.continuesBefore": "Bắt đầu trước các ngày này",
   "calendar.continuesAfter": "Tiếp tục sau các ngày này",

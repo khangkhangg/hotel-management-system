@@ -215,6 +215,8 @@
   "calendar.blockReason": "Motivo",
   "calendar.blockReasonHint": "Necesario para bloquear la habitación, por ejemplo reparaciones",
   "calendar.blockSave": "Bloquear habitación",
+  "calendar.blockSaved": "Habitación bloqueada.",
+  "guests.noteSaved": "Nota guardada.",
   "calendar.blocked": "Bloqueada: {reason}",
   "calendar.continuesBefore": "Empieza antes de estas fechas",
   "calendar.continuesAfter": "Continúa después de estas fechas",

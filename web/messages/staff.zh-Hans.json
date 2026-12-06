@@ -215,6 +215,8 @@
   "calendar.blockReason": "原因",
   "calendar.blockReasonHint": "封房需要填写原因，例如维修",
   "calendar.blockSave": "封锁房间",
+  "calendar.blockSaved": "房间已封锁。",
+  "guests.noteSaved": "备注已保存。",
   "calendar.blocked": "已封锁：{reason}",
   "calendar.continuesBefore": "入住前开始",
   "calendar.continuesAfter": "这些日期之后继续",
