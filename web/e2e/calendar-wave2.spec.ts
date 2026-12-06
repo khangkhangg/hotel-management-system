@@ -72,7 +72,7 @@ test('on a phone the filters open from one Filters button', async ({ page }) => 
 	await expect(sheet.getByLabel('Search stays')).toBeVisible();
 	await sheet.getByLabel('Search stays').fill('zzzz-nobody');
 	await sheet.getByRole('button', { name: 'Close' }).click();
-	await expect(page.getByText(/^0 of \d+ stays match/)).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: /^0 of \d+ stays match/ })).toBeVisible();
 });
 
 test('a room is blocked from the calendar and shows as a bar until the work is closed', async ({ page }) => {

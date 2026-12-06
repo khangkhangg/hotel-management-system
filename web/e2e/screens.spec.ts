@@ -62,7 +62,9 @@ test('revenue sees guest names but never their contact details', async ({ page }
 test('payments show what was taken today', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
-	await page.getByRole('region', { name: 'Bookings without a room' }).getByRole('button', { name: /Ben Carter/ }).click();
+	const tray = page.getByRole('region', { name: 'Bookings without a room' });
+	if (await tray.getByRole('button', { name: /^Show all/ }).count()) await tray.getByRole('button', { name: /^Show all/ }).click();
+	await tray.getByRole('button', { name: /Ben Carter/ }).click();
 	const panel = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
 	await panel.getByRole('button', { name: 'Money', exact: true }).click();
 	await panel.getByLabel('Amount').fill('50');
