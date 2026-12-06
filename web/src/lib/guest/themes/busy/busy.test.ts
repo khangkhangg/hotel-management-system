@@ -48,3 +48,27 @@ test.each(['theme.css', 'Home.svelte', 'Room.svelte', 'Crest.svelte', 'kiosk.css
 	const src = readFileSync(`src/lib/guest/themes/busy/${file}`, 'utf8');
 	expect(src).not.toMatch(/spectral|(?<!sans-)serif/i);
 });
+
+test('the page reads mosaic, title row, book bar, tab strip, in that order, with the one h1 in the title row', () => {
+	const el = draw(full);
+	const order = ['.mosaic', '.title', '[data-part="book-bar"]', '[data-part="contents"]', '#rooms'].map((s) => el.querySelector(s)!);
+	for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(el.querySelectorAll('h1')).toHaveLength(1);
+	expect(el.querySelector('.title h1')).not.toBeNull();
+});
+
+test('the tab for the section being read is marked with aria-current location', async () => {
+	const el = draw(full);
+	await fireEvent.scroll(window);
+	expect(el.querySelectorAll('[data-part="contents"] [aria-current="location"]')).toHaveLength(1);
+});
+
+test('a room row has a thumb button when it has photos, and a plain tinted square (no img, no button) when not', () => {
+	const rooms = [...draw(full).querySelectorAll('[data-part="rooms"] > li')];
+	for (const li of rooms) {
+		const photos = li.querySelectorAll('[data-part="room-photos"] img').length;
+		expect(li.querySelectorAll('button.thumb')).toHaveLength(photos ? 1 : 0);
+		if (!photos) expect(li.querySelector('.thumb-empty svg')).not.toBeNull();
+	}
+	expect(rooms.some((li) => li.querySelector('button.thumb'))).toBe(true);
+});
