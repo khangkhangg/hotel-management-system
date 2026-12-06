@@ -569,3 +569,12 @@
 	max-inline-size: 560px;
 	margin-inline: auto;
 }
+
+/* Details step: the sticky Confirm bar is a surface with rounded top corners, the note field keeps a soft box shape. */
+:root[data-theme='retreat'] [data-part='confirm-bar'] {
+	background: var(--color-surface);
+	border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+:root[data-theme='retreat'] [data-part='form'] textarea {
+	border-radius: var(--radius-md);
+}

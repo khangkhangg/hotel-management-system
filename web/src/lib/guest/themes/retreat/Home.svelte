@@ -149,7 +149,7 @@
 	}
 	.ledge p { font: 500 20px/28px var(--retreat-display); overflow-wrap: anywhere; }
 	.cover { aspect-ratio: 3 / 4; inline-size: 100%; background: var(--retreat-water); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
-	.cover.bare { aspect-ratio: auto; block-size: 80px; }
+	.cover.bare { aspect-ratio: auto; block-size: 160px; }
 	.cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 	/* The cover rises in a rounded tab between the 2 ledge columns. It is a shape only, two mask layers, never stretched. */
 	@supports (mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000)) {

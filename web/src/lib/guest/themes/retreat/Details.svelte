@@ -98,8 +98,8 @@
 			padding: 32px 32px 16px;
 		}
 		img {
-			inline-size: 100%;
-			block-size: 440px;
+			inline-size: 80%;
+			block-size: 320px;
 		}
 		.head {
 			grid-area: 1 / 2;
