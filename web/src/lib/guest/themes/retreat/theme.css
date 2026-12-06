@@ -4,6 +4,7 @@
 @import '@fontsource/alegreya-sans/700.css';
 
 :root[data-theme='retreat'] {
+	--retreat-arch: 50% 50% var(--radius-md) var(--radius-md) / 40% 40% var(--radius-md) var(--radius-md);
 	--palette-page: #e4e8df;
 	--palette-surface: #f3f4ee;
 	--palette-surface-muted: #e4e8df;
@@ -369,4 +370,33 @@
 }
 :root[data-theme='retreat'] [data-part='confirmation'] h3 {
 	font: 500 28px/36px var(--retreat-display);
+}
+
+/* One arch recipe on every box at least as tall as it is wide. */
+:root[data-theme='retreat'] [data-part='confirmation'] {
+	border-radius: var(--retreat-arch);
+	aspect-ratio: 1 / 1;
+}
+
+/* Rate card: a small phone gets a smaller price that may wrap, and a card never grows wider than 560px below 1024. */
+:root[data-theme='retreat'] [data-part='rate'] .buy strong {
+	font-size: 36px;
+	line-height: 40px;
+	overflow-wrap: anywhere;
+}
+@media (min-width: 360px) {
+	:root[data-theme='retreat'] [data-part='rate'] .buy strong {
+		font-size: 44px;
+		line-height: 48px;
+	}
+}
+@media (max-width: 1023px) {
+	:root[data-theme='retreat'] [data-part='rate'] {
+		max-inline-size: 560px;
+		margin-inline: auto;
+	}
+}
+:root[data-theme='retreat'] [data-part='rate'] .buy > .button {
+	min-inline-size: 128px;
+	min-block-size: 52px;
 }

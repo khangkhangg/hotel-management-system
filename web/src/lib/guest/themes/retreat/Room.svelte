@@ -24,6 +24,7 @@
 		].filter(([, value]) => value)
 	);
 	let open = $state(false);
+	let seen = $state(0);
 	let opener = $state<HTMLButtonElement>();
 
 	function close() {
@@ -35,7 +36,7 @@
 <li class="room" data-part="room">
 	<div class="band" class:bare={!photos[0]}>
 		{#if photos[0]}
-			<div class="arch"><RoomPhotos {b} {photos} /></div>
+			<div class="arch" onscrollcapture={(e) => { const el = e.target as HTMLElement; seen = Math.round(el.scrollLeft / (el.clientWidth || 1)); }}><RoomPhotos {b} {photos} />{#if photos.length > 1}<span class="count">{`${seen + 1} / ${photos.length}`}</span>{/if}</div>
 		{/if}
 		<div class="about">
 			<h2>{type.name}</h2>
@@ -81,10 +82,14 @@
 		align-items: center;
 		justify-content: center;
 		aspect-ratio: 4 / 5;
+		position: relative;
+		inline-size: 100%;
+		max-inline-size: 480px;
+		margin-inline: auto;
 		--room-photo-ratio: 4 / 5;
 		overflow: hidden;
 		/* A half circle on top of a 4:5 box. Huge radii would shrink the 32px corners with them. */
-		border-radius: 50% 50% 32px 32px / 40% 40% 32px 32px;
+		border-radius: var(--retreat-arch);
 		background: var(--retreat-water);
 		text-align: center;
 		font: italic 500 40px/48px var(--retreat-display);
@@ -192,5 +197,27 @@
 			max-inline-size: 960px;
 			margin-inline: auto;
 		}
+	}
+	/* The strip fills the arch. The demo photos are landscape, so the crop sits a little above the middle. */
+	.arch :global(.strip),
+	.arch :global(li) { block-size: 100%; }
+	.arch :global(img) { max-block-size: none; block-size: 100%; aspect-ratio: auto; object-fit: cover; object-position: 50% 45%; }
+	.count {
+		position: absolute;
+		inset-block-end: 12px;
+		inset-inline: 0;
+		margin-inline: auto;
+		inline-size: max-content;
+		min-block-size: 44px;
+		padding-inline: 18px;
+		display: flex;
+		align-items: center;
+		border-radius: 999px;
+		background: var(--color-surface);
+		font: var(--font-control);
+	}
+	@media (min-width: 744px) {
+		.arch { aspect-ratio: 5 / 6; }
+		.about { max-inline-size: 560px; margin-inline: auto; }
 	}
 </style>

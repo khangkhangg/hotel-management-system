@@ -75,3 +75,36 @@ test('a room with no photo has no empty arch, only its name, and no cover leaves
 test('a two word headline stays on one line, so the stagger leaves no gap', () => {
 	expect(headline(tagline('Main hotel')).querySelectorAll('span')).toHaveLength(1);
 });
+
+const css = async (f: string) => (await import('node:fs')).readFileSync(`src/lib/guest/themes/retreat/${f}`, 'utf8');
+
+test('the dock sits in the page, under the headline, and never follows the guest', async () => {
+	const intro = home(full).querySelector('section.intro')!;
+	expect(intro.querySelector('[data-part="dock"]')).not.toBeNull();
+	expect(await css('Home.svelte')).not.toMatch(/position:\s*(fixed|sticky)/);
+});
+
+test('the hero tab is a fixed size shape with a rounded corner fallback, never stretched', async () => {
+	const home = await css('Home.svelte');
+	expect(home).toMatch(/@supports \(mask-image/);
+	expect(home).toMatch(/--tab-w: 160px/);
+	expect(home).not.toMatch(/mask-size: 240px/);
+});
+
+test('arch boxes share one recipe and the room photo fills its arch', async () => {
+	const theme = await css('theme.css');
+	expect(theme).toMatch(/--retreat-arch: 50% 50% var\(--radius-md\) var\(--radius-md\) \/ 40% 40% var\(--radius-md\) var\(--radius-md\)/);
+	for (const f of ['Room.svelte', 'Details.svelte']) expect(await css(f)).toMatch(/var\(--retreat-arch\)/);
+	expect(await css('Room.svelte')).toMatch(/object-position: 50% 45%/);
+});
+
+test('a room with 2 photos shows a counter that follows the swipe, one photo shows none', async () => {
+	const pair = { ...full, info: { ...full.info, roomTypes: full.info.roomTypes.map((t, i) => (i ? t : { ...t, photos: [...(t.photos ?? []), { ...t.photos![0], id: 'd2' }] })) } };
+	const two = within(home(pair).querySelector<HTMLElement>('[data-part="room"]')!);
+	expect(two.getByText('1 / 2')).toBeTruthy();
+	const strip = two.getByRole('list', { name: /photos/i });
+	Object.defineProperty(strip, 'clientWidth', { value: 100 });
+	strip.scrollLeft = 100;
+	strip.dispatchEvent(new Event('scroll'));
+	await vi.waitFor(() => expect(two.getByText('2 / 2')).toBeTruthy());
+});

@@ -64,20 +64,21 @@
 		flex-direction: column;
 		align-items: center;
 		padding: 24px 12px 12px;
-		border-radius: 220px 220px 32px 32px;
+		border-radius: var(--retreat-arch);
+		aspect-ratio: 1 / 1;
 		background: var(--retreat-water);
 	}
 	/* The curve is wide on a phone, so it stays low enough to clear the picture and the words. */
 	@media (max-width: 1023px) {
 		.arch {
-			border-radius: 180px 180px 32px 32px;
+			border-radius: var(--retreat-arch);
 		}
 	}
 	img {
 		inline-size: 80%;
 		block-size: 240px;
 		object-fit: cover;
-		border-radius: 190px 190px 24px 24px;
+		border-radius: var(--radius-md);
 	}
 	.arch > :global(aside) {
 		align-self: stretch;
