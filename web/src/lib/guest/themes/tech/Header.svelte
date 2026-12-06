@@ -26,7 +26,7 @@
 			<a class="jump" href="#arrive">{b.t('guest.arrive')}</a>
 		{/if}
 		<details class="menu">
-			<summary><Icon name="list" />&nbsp;{b.t('guest.menu')}</summary>
+			<summary><Icon name="list" /><span class="mtext">&nbsp;{b.t('guest.menu')}</span></summary>
 			<div>
 				{#if home}
 					<a href="#rooms">{b.t('guest.rooms')}</a>
@@ -44,7 +44,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		flex: 1 1 0;
+		flex: 1 1 120px;
 		min-inline-size: 0;
 		min-block-size: var(--control-height);
 		margin: 0;
@@ -118,6 +118,26 @@
 		}
 		.menu {
 			display: none;
+		}
+	}
+	:global([data-part='header']) {
+		padding-block: 6px;
+	}
+	/* On a phone the menu is an icon and the language box is short, so the name gets the row. */
+	@media (max-width: 479px) {
+		.mtext {
+			position: absolute;
+			inline-size: var(--size-hidden);
+			block-size: var(--size-hidden);
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		summary {
+			inline-size: 44px;
+			padding-inline: 0;
+		}
+		:global([data-part='header'] select) {
+			inline-size: 84px;
 		}
 	}
 </style>

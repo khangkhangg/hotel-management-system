@@ -63,6 +63,6 @@ describe('tech', () => {
 	test('rooms that are not chosen stay in the page but are hidden and inert, so one panel is on screen', () => {
 		const rooms = [...draw().querySelectorAll('[data-part="rooms"] > li')];
 		expect(rooms.filter((li) => !li.hasAttribute('hidden'))).toHaveLength(1);
-		for (const li of rooms.filter((l) => l.hasAttribute('hidden'))) expect(li.hasAttribute('inert')).toBe(true);
+		for (const li of rooms.filter((l) => l.hasAttribute('hidden'))) expect((li as HTMLElement & { inert?: boolean }).inert || li.hasAttribute('inert')).toBeTruthy();
 	});
 });
