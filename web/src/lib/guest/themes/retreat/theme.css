@@ -444,12 +444,14 @@
 /* One arch recipe on every box at least as tall as it is wide. */
 /* Rate card: a small phone gets a smaller price that may wrap, and a card never grows wider than 560px below 1024. */
 :root[data-theme='retreat'] [data-part='rate'] .buy strong {
+	display: block;
 	font-size: 36px;
 	line-height: 40px;
 	overflow-wrap: anywhere;
 }
 @media (min-width: 360px) {
 	:root[data-theme='retreat'] [data-part='rate'] .buy strong {
+		display: inline;
 		font-size: 44px;
 		line-height: 48px;
 	}

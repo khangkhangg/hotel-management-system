@@ -177,3 +177,8 @@ test('back links line up with the text edge, and the manage title band is as wid
 test('the manage action stack styles its buttons row only, not the check-in row button', async () => {
 	expect(await css('theme.css')).not.toMatch(/stack:not\(\.loading\) > \.row \{/);
 });
+
+test('below 360px the price is a block, so the price and "with taxes" wrap instead of pushing the card wide', async () => {
+	expect(await css('theme.css')).toMatch(/\.buy strong \{\s*display: block;\s*font-size: 36px/);
+	expect(await css('Home.svelte')).not.toMatch(/\.point bdi \{[^}]*white-space: nowrap/);
+});

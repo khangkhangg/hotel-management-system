@@ -339,7 +339,7 @@
 		.pill { inline-size: auto; padding-block: 10px; }
 		.point { display: block; padding: 4px 24px; border-inline-end: 1px solid var(--color-border); }
 		.point span { display: block; color: var(--color-text-muted); }
-		.point bdi { font: 500 26px/32px var(--retreat-display); white-space: nowrap; }
+		.point bdi { font: 500 26px/32px var(--retreat-display); }
 		.hotel { padding: 56px 32px 120px; }
 		.name { font-size: 56px; line-height: 60px; }
 	}
