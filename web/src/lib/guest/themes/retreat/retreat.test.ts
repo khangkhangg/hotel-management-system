@@ -131,3 +131,13 @@ test('a retreat preview hides Select room and shows one muted line; facts keep 4
 	expect(theme).toMatch(/room-facts'\] li:nth-child\(n \+ 5\) \{\s*display: none;/);
 	expect(theme).toMatch(/max-width: 743px\) \{\s*:root\[data-theme='retreat'\] \.gallery ul \{\s*grid-template-columns: 1fr;/);
 });
+
+test('an in-app browser (Facebook, Zalo) gets the Google Calendar link in place of the download', async () => {
+	const { default: Confirmation } = await import('../../parts/Confirmation.svelte');
+	const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 [FBAN/FB4A;FBAV/400]');
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed', from: '2026-12-17', to: '2026-12-18' };
+	const { container } = render(Confirmation, { b });
+	ua.mockRestore();
+	expect(container.querySelector('[data-part="confirmation"]')!.hasAttribute('data-inapp')).toBe(true);
+});
