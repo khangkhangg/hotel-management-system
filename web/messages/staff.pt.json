@@ -175,6 +175,7 @@
   "dayList.emptyTitle": "Ninguém chega, sai ou fica hospedado",
   "dayList.emptyText": "Escolha outro dia ou use Nova reserva para adicionar uma estadia.",
   "dayList.free": "Livres esta noite: {rooms}",
+  "dayList.blocked": "Bloqueados esta noite: {rooms}",
   "dayList.noneFree": "Nenhum quarto livre esta noite.",
   "calendar.title": "Calendário",
   "calendar.freePerNight": "Quartos livres por noite",

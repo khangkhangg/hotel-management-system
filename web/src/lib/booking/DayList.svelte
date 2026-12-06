@@ -5,7 +5,7 @@
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { addDays, formatDay, weekday } from './dates.ts';
-	import { dayRows, freeRooms, roomRanges } from './dayRows.ts';
+	import { blockedRooms, dayRows, freeRooms, roomRanges } from './dayRows.ts';
 	import { formatMoney } from './money.ts';
 	import type { Block, Room, Stay } from './types.ts';
 
@@ -15,6 +15,7 @@
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const rows = $derived(dayRows(rooms, stays, day));
 	const free = $derived(freeRooms(rooms, stays, day, blocks));
+	const blocked = $derived(blockedRooms(rooms, blocks, day));
 </script>
 
 <section class="day" aria-label={t('dayList.label')}>
@@ -49,6 +50,7 @@
 	{/if}
 
 	{#if loaded}
+		{#if blocked.length}<p class="muted">{t('dayList.blocked', { rooms: roomRanges(blocked) })}</p>{/if}
 		<p class="muted">{free.length ? t('dayList.free', { rooms: roomRanges(free) }) : t('dayList.noneFree')}</p>
 	{/if}
 </section>

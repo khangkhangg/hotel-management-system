@@ -23,6 +23,12 @@ export function freeRooms(rooms: Room[], stays: Stay[], day: string, blocks: Blo
 	return rooms.filter((r) => r.status !== 'out_of_order' && !shut.has(r.id) && !busy.has(r.id)).map((r) => r.number).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 }
 
+/** Rooms taken out of sale for that night. */
+export function blockedRooms(rooms: Room[], blocks: Block[], day: string): string[] {
+	const shut = new Set(blocks.filter((b) => b.from <= day && day < b.to).map((b) => b.roomId));
+	return rooms.filter((r) => shut.has(r.id)).map((r) => r.number).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
 /** "107, 108, 109, 110" becomes "107-110". Only runs of three or more fold. */
 export function roomRanges(numbers: string[]): string {
 	const out: string[] = [];

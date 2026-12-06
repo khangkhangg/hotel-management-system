@@ -175,6 +175,7 @@
   "dayList.emptyTitle": "Không có khách đến, đi hoặc ở trong ngày này",
   "dayList.emptyText": "Hãy chọn ngày khác, hoặc dùng Đặt phòng mới để thêm một kỳ lưu trú.",
   "dayList.free": "Còn trống tối nay: {rooms}",
+  "dayList.blocked": "Phòng đang khóa tối nay: {rooms}",
   "dayList.noneFree": "Tối nay không còn phòng trống.",
   "calendar.title": "Lịch",
   "calendar.freePerNight": "Phòng trống mỗi đêm",

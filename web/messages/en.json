@@ -165,6 +165,7 @@
 	"dayList.emptyTitle": "Nothing is arriving, leaving or staying this day",
 	"dayList.emptyText": "Pick another day, or use New booking to add a stay.",
 	"dayList.free": "Free tonight: {rooms}",
+	"dayList.blocked": "Blocked tonight: {rooms}",
 	"dayList.noneFree": "No rooms are free tonight.",
 	"calendar.title": "Calendar",
 	"calendar.freePerNight": "Free rooms per night",

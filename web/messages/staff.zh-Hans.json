@@ -175,6 +175,7 @@
   "dayList.emptyTitle": "今天没有客人抵达、离店或在住",
   "dayList.emptyText": "请选择其他日期，或使用“新建预订”添加住宿。",
   "dayList.free": "今晚空房：{rooms}",
+  "dayList.blocked": "今晚封锁的房间：{rooms}",
   "dayList.noneFree": "今晚没有空房。",
   "calendar.title": "日历",
   "calendar.freePerNight": "每晚空房",

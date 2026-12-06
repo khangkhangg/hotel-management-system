@@ -38,6 +38,12 @@ test('next, previous and Today ask for another day', async () => {
 	expect(onday.mock.calls.map((c) => c[0])).toEqual(['2026-11-26', '2026-11-24', '2026-11-25']);
 });
 
+test('a blocked room is named, not silently left out', () => {
+	render(DayList, props({ blocks: [{ id: 'b', roomId: 'r102', from: '2026-11-25', to: '2026-11-26', reason: 'leak' }] }));
+	expect(screen.getByText(/Blocked tonight/).textContent).toMatch(/102/);
+	expect(screen.queryByText(/Free tonight/)).toBeNull();
+});
+
 test('a day with nothing says so', () => {
 	render(DayList, props({ stays: [] }));
 	expect(screen.getByText(/Nothing is arriving/)).toBeTruthy();
