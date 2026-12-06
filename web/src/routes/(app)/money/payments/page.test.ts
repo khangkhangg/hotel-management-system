@@ -115,3 +115,17 @@ test('a long day shows the first twelve payments and a button for the rest', asy
 	await fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
 	expect(screen.getByText('Guest 14')).toBeInTheDocument();
 });
+
+test('the Approve button on a waiting refund opens the refund to confirm, naming the amount and the way back', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O', role: '' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' };
+	session.activeProperty = 'p';
+	const refund = { id: 'r1', reservationId: 's1', code: 'AB12', guestName: 'Ines', amount: 1000, reason: 'Broken', mine: false, currency: 'USD', method: 'cash' };
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/payments') ? { payments: [], pendingRefunds: [refund], totals: {} } : path === '/api/expected-transfers' ? [] : { stays: [] }));
+	post.mockClear();
+	render(Page);
+	const rowButton = await screen.findByRole('button', { name: /^Approve \$10\.00/ });
+	await fireEvent.click(rowButton);
+	const panel = await screen.findByRole('dialog', { name: 'Refund for Ines' });
+	expect(post).not.toHaveBeenCalled();
+	expect(within(panel).getByText('Cash')).toBeInTheDocument();
+});

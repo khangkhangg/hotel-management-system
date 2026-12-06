@@ -71,7 +71,7 @@
 			{#snippet cell(r, column)}
 				{#if column.id === 'actions'}
 					<span class="row-actions">
-						<Button onclick={() => decide(r, 'approve')}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}<span class="visually-hidden"> {r.guestName}</span></Button>
+						<Button onclick={() => { message = ''; opened = r; }}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}<span class="visually-hidden"> {r.guestName}</span></Button>
 						<Button variant="secondary" onclick={() => decide(r, 'reject')}>{t('payments.reject')}<span class="visually-hidden"> {r.guestName}</span></Button>
 					</span>
 				{:else}

@@ -5,7 +5,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 
-	type Refund = { code: string; guestName: string; amount: number; currency: string; reason: string };
+	type Refund = { code: string; guestName: string; amount: number; currency: string; reason: string; method?: string };
 	let { refund, message = '', onclose, ondecide }: { refund: Refund; message?: string; onclose: () => void; ondecide: (action: 'approve' | 'reject') => Promise<void> } = $props();
 	let busy = $state(false);
 	async function decide(action: 'approve' | 'reject') {
@@ -21,6 +21,7 @@
 		<dt>{t('panel.amount')}</dt><dd>{formatMoney(refund.amount, refund.currency)}</dd>
 		<dt>{t('payments.reason')}</dt><dd>{refund.reason}</dd>
 		<dt>{t('payments.booking')}</dt><dd>{refund.code}</dd>
+		{#if refund.method}<dt>{t('payments.wayBack')}</dt><dd>{t(`statements.method.${refund.method}`)}</dd>{/if}
 	</dl>
 	{#snippet actions()}
 		<Button variant="secondary" disabled={busy || !connection.online} onclick={() => decide('reject')}>{t('payments.reject')}</Button>
