@@ -217,6 +217,7 @@
 	"manage.checkin.title": "آن لائن چیک اِن",
 	"manage.checkin.hint": "تقریباً 2 منٹ لگتے ہیں۔ آپ یہ ڈیسک پر بھی کر سکتے ہیں۔",
 	"manage.checkin.state.none": "شروع نہیں ہوا",
+	"manage.checkin.state.pending": "زیر التوا",
 	"manage.checkin.state.received": "موصول ہوا",
 	"manage.checkin.state.verified": "تصدیق شدہ",
 	"manage.checkin.intro": "آنے سے پہلے اسے بھریں تاکہ فرنٹ ڈیسک جلدی چیک اِن کر سکے۔ غیر ملکی مہمانوں کی مقامی رجسٹریشن کے لیے ہوٹل کو یہ درکار ہے۔",

@@ -25,7 +25,7 @@
 		inline-size: 100%;
 		max-inline-size: var(--bottom-width);
 		margin-inline: auto;
-		padding: var(--space-8) var(--space-4);
+		padding: var(--space-8) var(--bottom-pad);
 	}
 	.bottom:not(:has(:global(section))) {
 		display: none;
@@ -38,11 +38,6 @@
 	}
 	.pair:empty {
 		display: none;
-	}
-	@media (min-width: 640px) {
-		.bottom {
-			padding-inline: var(--space-6);
-		}
 	}
 	/* Policies and a card without a map sit side by side; a map card takes the full row. */
 	@media (min-width: 1024px) {

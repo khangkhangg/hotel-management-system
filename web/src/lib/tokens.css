@@ -121,6 +121,7 @@
 	--date-col-min: 11rem; /* a calendar sheet column: two month panes side by side from a tablet */
 	--manage-width: 44rem; /* the guest manage and confirmation column */
 	--bottom-width: var(--page-width); /* the guest page bottom: a theme widens it */
+	--bottom-pad: var(--space-4); /* the guest page bottom side padding: a theme sets its own, 24px from 640 */
 	--aside-width: 24rem;
 	--logo-max-h: 40px;
 	--logo-max-w: 160px;
@@ -277,6 +278,11 @@
 	--color-action-wash: var(--brand-wash);
 }
 
+@media (min-width: 640px) {
+	:root {
+		--bottom-pad: var(--space-6);
+	}
+}
 /* Design system, screen sizes: input text is 16px on touch widths so iOS does not zoom, and 14px on desktop. */
 @media (min-width: 1024px) {
 	:root {

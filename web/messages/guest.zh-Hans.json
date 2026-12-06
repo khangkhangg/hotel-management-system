@@ -217,6 +217,7 @@
 	"manage.checkin.title": "在线入住登记",
 	"manage.checkin.hint": "大约需要 2 分钟。您也可以在前台办理。",
 	"manage.checkin.state.none": "未开始",
+	"manage.checkin.state.pending": "待处理",
 	"manage.checkin.state.received": "已收到",
 	"manage.checkin.state.verified": "已核实",
 	"manage.checkin.intro": "请在到达前填写，前台可以更快为您办理入住。酒店需要这些信息向当地登记外国旅客。",

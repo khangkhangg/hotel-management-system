@@ -9,7 +9,7 @@
 	let { b, brand, links, actions, noManage = false }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet; noManage?: boolean } = $props();
 </script>
 
-<header data-part="header" use:headerHeight>
+<header data-part="header" class:long={b.info.name.length > 24} use:headerHeight>
 	{#if brand}
 		{@render brand()}
 	{:else}

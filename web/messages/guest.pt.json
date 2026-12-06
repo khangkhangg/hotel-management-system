@@ -217,6 +217,7 @@
 	"manage.checkin.title": "Check-in online",
 	"manage.checkin.hint": "Leva cerca de 2 minutos. Também pode fazer na recepção.",
 	"manage.checkin.state.none": "Não iniciado",
+	"manage.checkin.state.pending": "Pendente",
 	"manage.checkin.state.received": "Recebido",
 	"manage.checkin.state.verified": "Verificado",
 	"manage.checkin.intro": "Preencha antes de chegar para que a receção o registe mais depressa. O hotel precisa disto para o registo local de hóspedes estrangeiros.",
