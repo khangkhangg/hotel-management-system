@@ -152,3 +152,7 @@ test('the dock never squeezes its price or its button into a column of single le
 	expect(home).toMatch(/@media \(min-width: 1024px\) \{[^@]*\.from \{[^}]*white-space:\s*nowrap/);
 	expect(home).not.toMatch(/@media \(min-width: 744px\) \{[^@]*\.from \{ display: block/);
 });
+
+test('the bookings-off line shows only in a preview, never beside a working Select room button', async () => {
+	expect(await css('theme.css')).toMatch(/\[data-part='rates'\]\[data-off\] \.off \{\s*display: block/);
+});

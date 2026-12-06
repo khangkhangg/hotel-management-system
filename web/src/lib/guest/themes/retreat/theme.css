@@ -481,7 +481,7 @@
 :root[data-theme='retreat'] [data-part='rates'][data-off] .buy > .button {
 	display: none;
 }
-:root[data-theme='retreat'] [data-part='rates'] .off {
+:root[data-theme='retreat'] [data-part='rates'][data-off] .off {
 	display: block;
 	margin: 0;
 }
