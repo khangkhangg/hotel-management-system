@@ -46,7 +46,7 @@
 </script>
 
 <header class="topbar">
-	<div class="where">{#if canSite}<HotelLogo />{/if}<span class="name">{session.propertyName}</span></div>
+	<div class="where">{#if canSite}<span class="mark"><HotelLogo /></span>{/if}<span class="name">{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end">
 		{#if !phone.current}{#if demo}<HoverCard title={t('shell.demoChip')} lines={[]} note={t('shell.demoBanner')}>{#snippet trigger(attrs)}<span class="chip" {...attrs} tabindex="0"><StatusBadge tone="info">{t('shell.demoChip')}</StatusBadge></span>{/snippet}</HoverCard>{/if}
@@ -83,6 +83,10 @@
 		gap: var(--gap-related);
 		flex: 1 1 0;
 		min-inline-size: 0;
+	}
+	/* at 320 px the logo, search, site link, bell and avatar left the name 2 letters, so the logo goes */
+	@media (max-width: 359px) {
+		.mark { display: none; }
 	}
 	.name {
 		min-inline-size: 0;
