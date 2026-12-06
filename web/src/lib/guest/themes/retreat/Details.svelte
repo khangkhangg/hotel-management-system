@@ -56,6 +56,9 @@
 		flex-direction: column;
 		gap: 12px;
 	}
+	.head :global(.button.quiet) {
+		margin-inline-start: -28px;
+	}
 	h2 {
 		font: 500 38px/42px var(--retreat-display);
 	}

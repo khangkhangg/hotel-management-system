@@ -578,3 +578,13 @@
 :root[data-theme='retreat'] [data-part='form'] textarea {
 	border-radius: var(--radius-md);
 }
+
+/* Back links: the quiet pill has no border, so its padding shows as an indent. */
+:root[data-theme='retreat'] [data-guest] .page > p > .button.quiet {
+	margin-inline-start: -28px;
+}
+@media (min-width: 640px) {
+	:root[data-theme='retreat'] [data-guest] .page > .title {
+		margin-inline: 0;
+	}
+}

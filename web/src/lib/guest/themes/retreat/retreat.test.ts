@@ -166,3 +166,10 @@ test('on a tablet the details arch is at most 440px and the form 560px, both cen
 test('the page footer keeps one left edge, so address, phone and email line up with the name', async () => {
 	expect(await css('theme.css')).toMatch(/> footer\.legal \{\s*align-items: flex-start;\s*text-align: start;/);
 });
+
+test('back links line up with the text edge, and the manage title band is as wide as its panel from 640px', async () => {
+	expect(await css('Details.svelte')).toMatch(/\.head :global\(\.button\.quiet\) \{\s*margin-inline-start: -28px/);
+	const t = await css('theme.css');
+	expect(t).toMatch(/\.page > p > \.button\.quiet \{\s*margin-inline-start: -28px/);
+	expect(t).toMatch(/@media \(min-width: 640px\) \{\s*:root\[data-theme='retreat'\] \[data-guest\] \.page > \.title \{\s*margin-inline: 0/);
+});
