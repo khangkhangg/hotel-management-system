@@ -162,6 +162,7 @@
 		message = '';
 		try {
 			await api.post(`/api/refunds/${r.id}/${action}`);
+			if (action !== 'withdraw') toasts.show(t(action === 'approve' ? 'today.refundApproved' : 'today.refundRejected'));
 			opened = null;
 			await load();
 		} catch (e) {

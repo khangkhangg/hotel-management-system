@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 import { connection } from '#lib/shell/connection.svelte.ts';
 import Page from './+page.svelte';
 
@@ -35,6 +36,7 @@ test('the owner opens a waiting refund and approves it in the panel', async () =
 	session.activeProperty = 'p';
 	const refund = { id: 'r1', reservationId: 's1', code: 'AB12', guestName: 'Ines', amount: 1000, reason: 'Broken', mine: false, currency: 'USD', method: 'cash' };
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/payments') ? { payments: [], pendingRefunds: [refund], totals: {} } : path === '/api/expected-transfers' ? [] : { stays: [] }));
+	const toast = vi.spyOn(toasts, 'show');
 	render(Page);
 	expect(await screen.findByRole('button', { name: 'Approve $10.00' })).toBeEnabled();
 	await fireEvent.click(screen.getByRole('button', { name: 'Ines (AB12)' }));
@@ -42,6 +44,7 @@ test('the owner opens a waiting refund and approves it in the panel', async () =
 	expect(within(panel).getByText('Broken')).toBeInTheDocument();
 	await fireEvent.click(within(panel).getByRole('button', { name: 'Approve $10.00' }));
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/refunds/r1/approve'));
+	await waitFor(() => expect(toast).toHaveBeenCalledWith('Refund approved.'));
 });
 
 test('monthly bills are left out of Still to collect and linked', async () => {
