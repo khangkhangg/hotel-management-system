@@ -730,6 +730,7 @@
   "extras.unit.per_month": "por mes, estancias largas",
   "panel.extra": "Extra",
   "panel.services": "Extras y servicios",
+  "panel.pinnedNotes": "Notas fijadas",
   "panel.cancelFeeDue": "Cargo por cancelación {amount}",
   "panel.noShowFeeDue": "Cargo por no presentarse {amount}",
   "panel.extraQty": "Cuántos",

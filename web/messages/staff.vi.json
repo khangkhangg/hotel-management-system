@@ -730,6 +730,7 @@
   "extras.unit.per_month": "mỗi tháng, ở dài ngày",
   "panel.extra": "Dịch vụ thêm",
   "panel.services": "Dịch vụ và đồ thêm",
+  "panel.pinnedNotes": "Ghi chú đã ghim",
   "panel.cancelFeeDue": "Phí hủy {amount}",
   "panel.noShowFeeDue": "Phí vắng mặt {amount}",
   "panel.extraQty": "Số lượng",

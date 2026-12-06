@@ -730,6 +730,7 @@
   "extras.unit.per_month": "每月，用于长住",
   "panel.extra": "附加项目",
   "panel.services": "附加项目和服务",
+  "panel.pinnedNotes": "置顶备注",
   "panel.cancelFeeDue": "取消费用 {amount}",
   "panel.noShowFeeDue": "未到店费用 {amount}",
   "panel.extraQty": "数量",

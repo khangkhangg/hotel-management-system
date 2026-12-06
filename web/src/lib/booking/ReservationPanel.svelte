@@ -34,7 +34,7 @@
 	import NoticeBlock from './NoticeBlock.svelte';
 	import RecurringCharges from './RecurringCharges.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
-	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
+	import type { Folio, FolioLine, Reservation, ReservationRoom, Room, ThreadItem } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
 	let { id, onclose, onchange, startTab = 'booking' }: Props = $props();
@@ -51,6 +51,7 @@
 	let open = $state(false);
 	let res = $state<Reservation | null>(null);
 	let folio = $state<Folio | null>(null);
+	let pinned = $state<ThreadItem[]>([]);
 	let rooms = $state<Room[]>([]);
 	let message = $state('');
 	// A load that fails before the booking arrives shows its own state, with Try again.
@@ -118,6 +119,7 @@
 			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
 			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
 			folio = await api.get<Folio>(`/api/reservations/${reservation}/folio`);
+			void api.get<{ pinned: ThreadItem[] }>(`/api/reservations/${reservation}/thread`).then((th) => (pinned = th.pinned), () => (pinned = []));
 			signed = !!folio.longStay?.agreementOn;
 			signedOn = folio.longStay?.agreementOn ?? session.today;
 			// The usual payment is what is still owed, so it starts filled in.
@@ -454,6 +456,12 @@
 				<div class="pay">
 					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
 				</div>
+			{/if}
+
+			{#if pinned.length}
+				<PanelSection title={t('panel.pinnedNotes')}>
+					<ul class="svc">{#each pinned as n (n.id)}<li>{n.body}</li>{/each}</ul>
+				</PanelSection>
 			{/if}
 
 			{#if folio?.lines.some((l) => l.kind === 'extra')}

@@ -379,3 +379,11 @@ test('a cancelled booking shows its fee as a fee, not as a balance due', async (
 	expect(await screen.findByText('Cancellation fee $240.00')).toBeInTheDocument();
 	expect(screen.queryByText(/Balance due/)).toBeNull();
 });
+
+test('a pinned note, such as an allergy the guest wrote, shows on the Booking tab', async () => {
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path.endsWith('/thread') ? { pinned: [{ type: 'note', id: 'n1', at: '2026-12-07T00:00:00Z', author: 'Guest', body: 'No peanuts please, allergy', pinned: true }], items: [] } : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('No peanuts please, allergy')).toBeInTheDocument();
+});

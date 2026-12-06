@@ -748,6 +748,7 @@
 	"extras.unit.per_month": "per month, long stays",
 	"panel.extra": "Extra",
 	"panel.services": "Extras and services",
+	"panel.pinnedNotes": "Pinned notes",
 	"panel.cancelFeeDue": "Cancellation fee {amount}",
 	"panel.noShowFeeDue": "No-show fee {amount}",
 	"panel.extraQty": "How many",
