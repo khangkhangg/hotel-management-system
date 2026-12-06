@@ -10,7 +10,8 @@ test.describe.configure({ mode: 'serial' });
 test('the owner sets legal details, footer contact and the cover photo in panels, and guests see them', async ({ page }) => {
 	await page.request.get('/api/test/login?email=owner@hotel.com');
 	await page.goto('/site-content');
-	for (const caption of ['Pool', 'Lobby']) {
+	const lobby = `Lobby ${Date.now()}`; // a new caption each run, so photos left by earlier runs never match twice
+	for (const caption of ['Pool', lobby]) {
 		await page.locator('section', { hasText: 'Photos' }).getByLabel('Caption').fill(caption);
 		await pickFile(page, 'Add a photo', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
 		await expect(page.getByRole('status')).toHaveText('The photo is added.');
@@ -34,13 +35,13 @@ test('the owner sets legal details, footer contact and the cover photo in panels
 
 	await page.getByRole('button', { name: 'Choose cover photo' }).click();
 	const cover = page.getByRole('dialog', { name: 'Cover photo' });
-	await cover.getByRole('button', { name: /Lobby/ }).click();
+	await cover.getByRole('button', { name: lobby }).click();
 	await expect(cover).toBeHidden(); // the panel's own list also says Lobby until it closes
-	await expect(page.locator('section').getByText('Lobby', { exact: true })).toBeVisible();
+	await expect(page.locator('section').getByText(lobby, { exact: true })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	const info = await (await page.request.get('/api/public/main-hotel')).json();
-	expect(info.site.photos[0].caption).toBe('Lobby');
+	expect(info.site.photos[0].caption).toBe(lobby);
 	expect(info.legal.name).toBe('Sea Inn Company');
 	expect(info.legal.phone).toBe('+84 258 123 456');
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { tickPolicies } from './auto-helpers.ts';
+import { openTrayBooking, tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -31,7 +31,7 @@ test('the owner adds an extra and the front desk puts it on a stay', async ({ pa
 
 	await page.request.get('/api/test/login?email=daniel@hotel.com');
 	await page.goto('/calendar');
-	await page.getByRole('button', { name: /Eva Lindqvist/ }).first().click();
+	await openTrayBooking(page, /Eva Lindqvist/);
 	await page.getByRole('button', { name: 'Money', exact: true }).click();
 	await page.getByLabel('How many').fill('2');
 	await page.getByRole('button', { name: 'Add to the stay' }).click();

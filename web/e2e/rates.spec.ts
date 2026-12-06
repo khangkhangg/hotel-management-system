@@ -3,11 +3,11 @@ import { expect, test } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
 
-test('the old grid address lands on Rates', async ({ page }) => {
+test('the old grid address lands on Prices', async ({ page }) => {
 	await page.request.get('/api/test/login?email=rita@hotel.com');
 	await page.goto('/prices/grid');
 	await expect(page).toHaveURL('/prices/rates');
-	await expect(page.getByRole('heading', { name: 'Rates', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Prices', level: 1 })).toBeVisible();
 });
 
 test('a click on a night opens its panel and the price can be changed', async ({ page }) => {
@@ -57,7 +57,7 @@ for (const width of [375, 744]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.request.get('/api/test/login?email=rita@hotel.com');
 		await page.goto('/prices/rates');
-		await expect(page.getByRole('heading', { name: 'Rates', level: 1 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Prices', level: 1 })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	});

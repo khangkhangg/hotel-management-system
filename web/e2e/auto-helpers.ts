@@ -55,3 +55,12 @@ export async function book(page: Page, guest: string, from: string, to: string) 
 
 /** The details step asks a guest to tick that they read the hotel policies (on by default). */
 export const tickPolicies = (page: Page) => page.getByLabel('I have read the hotel policies').check();
+
+/** Opens a booking from the Calendar tray. The tray folds to 5 rows as the database grows, so wait until it is drawn, then unfold it. */
+export async function openTrayBooking(page: Page, name: RegExp) {
+	const tray = page.getByRole('region', { name: 'Bookings without a room' });
+	await expect(tray.getByRole('button').first()).toBeVisible();
+	const more = tray.getByRole('button', { name: /^Show all/ });
+	if (await more.count()) await more.click();
+	await tray.getByRole('button', { name }).first().click();
+}
