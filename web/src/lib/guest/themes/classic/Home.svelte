@@ -1,79 +1,213 @@
 <script lang="ts">
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
+	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
 	import AboutParts from '#lib/guest/parts/AboutParts.svelte';
+	import DateSheet from '#lib/guest/parts/DateSheet.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
 	import RateList from '#lib/guest/parts/RateList.svelte';
 	import RoomDetails from '#lib/guest/parts/RoomDetails.svelte';
-	import SearchFields from '#lib/guest/parts/SearchFields.svelte';
-	import Times from '#lib/guest/parts/about/Times.svelte';
-	import Steps from '#lib/guest/parts/Steps.svelte';
 	import RoomFacts from '#lib/guest/parts/RoomFacts.svelte';
 	import RoomPhotos from '#lib/guest/parts/RoomPhotos.svelte';
+	import Steps from '#lib/guest/parts/Steps.svelte';
+	import Times from '#lib/guest/parts/about/Times.svelte';
+	import Stepper from '#lib/guest/parts/Stepper.svelte';
 
 	let { b }: { b: Booking } = $props();
-	const rating = $derived(b.info.reviews.count > 0 ? `${b.t('guest.reviewRating', { rating: b.info.reviews.average })}, ${b.t('guest.reviewsCount', { count: b.info.reviews.count })}` : '');
+	let picking = $state(false);
+	const photos = $derived(b.info.site.photos);
+	const cover = $derived(photos.find((p) => p.cover) ?? photos[0]);
+	const tagline = $derived(b.siteText('tagline'));
+	const description = $derived(b.siteText('description'));
+	const reviews = $derived(b.info.reviews);
+	const day = (iso: string) => (iso ? new Intl.DateTimeFormat(b.locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) : '');
 </script>
 
 <GuestHeader {b} />
+{#if cover}
+	<div class="hero"><img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="100vw" alt={cover.caption} fetchpriority="high" /></div>
+{/if}
 <main id="main" class="page">
-	{#if rating || b.info.address}<p class="muted">{[rating, b.info.address].filter(Boolean).join(' · ')}</p>{/if}
+	<section class="band" data-part="name-band" aria-label={b.t('guest.theHotel')}>
+		<p class="name" dir="auto">{b.info.name}</p>
+		<hr class="rule" />
+		{#if b.info.address}<p class="muted" dir="auto">{b.info.address}</p>{/if}
+		{#if tagline}<p class="tagline" dir="auto">{tagline}</p>{/if}
+	</section>
+	{#if description}<p class="welcome" dir="auto">{description}</p>{/if}
 	<Steps {b} />
-	<SearchFields {b} />
+	<section class="card dates" data-part="dates">
+		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.arrive')}</span><strong><bdi>{day(b.from)}</bdi></strong></button>
+		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.leave')}</span><strong><bdi>{day(b.to)}</bdi></strong></button>
+		<div class="guests"><Stepper {b} label={b.t('guest.adults')} min={1} max={16} bind:value={b.adults} /></div>
+	</section>
+	<DateSheet {b} bind:open={picking} onsearch={() => b.search()} />
 	<Times {b} />
 	<Notices {b} />
-	{#if !b.searched && (b.busy || !b.arrived) && b.info.ratePlans.length}
-		<div class="stack" aria-busy="true">
-			<span class="loading">{b.t('guest.loadingRooms')}</span>
-			<span class="skeleton" aria-hidden="true"></span>
-			<span class="skeleton" aria-hidden="true"></span>
-		</div>
+	{#if b.busy && !b.searched}
+		<div class="stack" aria-busy="true"><span class="loading">{b.t('guest.loadingRooms')}</span><span class="skeleton" aria-hidden="true"></span></div>
 	{/if}
+	<h2 class="heading">{b.t('guest.rooms')}</h2>
 	<ul class="plain" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
-			<li class="card" data-part="room">
+			<li class="plate" data-part="room">
 				<RoomPhotos {b} photos={card.type.photos ?? []} />
-				<h2>{card.type.name}</h2>
-				<p class="muted">{b.t('guest.upTo', { count: card.type.maxGuests })} · {b.t('guest.nights', { count: b.nights })}</p>
-				<RoomFacts {b} type={card.type} />
-				{#if card.left}<p><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
-				<RoomDetails {b} {card} />
-				<RateList {b} {card} />
+				<div class="text">
+					<h3>{card.type.name}</h3>
+					<p class="muted">{b.t('guest.upTo', { count: card.type.maxGuests })} · {b.t('guest.nights', { count: b.nights })}</p>
+					<RoomFacts {b} type={card.type} />
+					{#if card.left}<p><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
+					<RoomDetails {b} {card} />
+				</div>
+				<RateList {b} {card} collapsed />
 			</li>
 		{/each}
 	</ul>
+	{#if b.info.site.amenities.length}
+		<section data-part="amenities"><h2 class="heading">{b.t('guest.amenities')}</h2>
+			<ul class="ruled">{#each b.info.site.amenities as a (a)}<li>{b.t(`amenity.${a}`)}</li>{/each}</ul>
+		</section>
+	{/if}
+	{#if reviews.count > 0}
+		<section data-part="reviews"><h2 class="heading">{b.t('guest.reviews')}</h2>
+			<p><strong><bdi>{reviews.average}</bdi></strong> {b.t('guest.reviewRating', { rating: reviews.average })}, {b.t('guest.reviewsCount', { count: reviews.count })}</p>
+			{#each reviews.recent.slice(0, 1) as r (r.createdAt + r.name)}{#if r.comment}<blockquote dir="auto">{r.comment}<cite>{r.name}</cite></blockquote>{/if}{/each}
+		</section>
+	{/if}
 	<AboutParts {b} />
 </main>
 <GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} credit={b.info.site.photos.length > 0} t={b.t} />
 
 <style>
-	img {
-		inline-size: 100%;
-		aspect-ratio: 16 / 9;
-		object-fit: cover;
-		border-radius: var(--radius-md);
-	}
-	.skeleton {
+	.hero img {
 		display: block;
-		/* Tall enough to keep the text below out of the first screen, so it does not move when rooms arrive. */
-		block-size: 50vh;
-		border-radius: var(--radius-md);
-		background: var(--color-surface-muted);
+		inline-size: 100%;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
 	}
-	/* A book control stays in view: on a phone the stay bar follows the scroll. */
-	@media (max-width: 639px) {
-		.page > :global([data-part='search']) {
-			position: sticky;
-			inset-block-start: 0;
-			z-index: 1;
-		}
+	.band {
+		text-align: center;
+		background: var(--classic-paper);
+		padding: var(--space-6) var(--space-4);
+		border-block-end: 3px double var(--palette-border-strong, var(--color-border));
+	}
+	.name {
+		margin: 0;
+		font: var(--classic-heading-font);
+		font-size: 24px;
+		line-height: 34px;
+	}
+	.rule {
+		inline-size: 40px;
+		margin: var(--space-3) auto;
+		border: 0;
+		border-block-start: 3px double currentColor;
+	}
+	.tagline {
+		margin: var(--space-2) 0 0;
+		font: 400 15px / 24px var(--classic-heading-family);
+	}
+	.welcome {
+		max-inline-size: 36rem;
+		margin: var(--space-4) auto;
+		text-align: center;
+	}
+	.dates {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-3);
+		padding: var(--space-3);
+	}
+	.dates button {
+		min-block-size: 64px;
+		text-align: start;
+		background: none;
+		border: 0;
+		border-block-end: 1px solid var(--color-border);
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+	.dates .label {
+		display: block;
+	}
+	.guests {
+		grid-column: 1 / -1;
+		min-block-size: 52px;
+	}
+	.heading {
+		margin-block: var(--space-6) var(--space-3);
+	}
+	.plate {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		margin-block-end: var(--space-4);
+		padding: var(--space-4);
+		background: var(--palette-surface);
+		border: 1px solid var(--color-border);
+	}
+	.plate h3 {
+		margin: 0;
+		font: var(--classic-heading-font);
+		font-size: 22px;
+		line-height: 30px;
+	}
+	.ruled {
+		columns: 2;
+		padding: 0;
+		list-style: none;
+	}
+	.ruled li {
+		padding-block: var(--space-2);
+		border-block-end: 1px solid var(--color-border);
+		break-inside: avoid;
+	}
+	blockquote {
+		margin: var(--space-3) 0;
+		font: 400 20px / 30px var(--classic-heading-family);
+	}
+	blockquote cite {
+		display: block;
+		font-style: normal;
+		font: var(--font-body);
+		color: var(--color-text-muted);
 	}
 	.loading {
 		position: absolute;
-		inline-size: var(--size-hidden);
-		block-size: var(--size-hidden);
+		inline-size: 1px;
+		block-size: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+	.skeleton {
+		display: block;
+		block-size: 50vh;
+		background: var(--color-surface-muted);
+	}
+	@media (min-width: 640px) {
+		.plate {
+			display: grid;
+			grid-template-columns: 260px 1fr;
+			gap: var(--space-4) 24px;
+		}
+		.plate :global([data-part='room-photos']) {
+			align-self: start;
+		}
+		.plate :global([data-part='rates-fold']),
+		.plate :global([data-part='rates']) {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (min-width: 1024px) {
+		.band {
+			border-block-end-width: 3px;
+		}
+	}
+	@media (max-width: 639px) {
+		.page > :global([data-part='steps']) {
+			display: none;
+		}
 	}
 </style>

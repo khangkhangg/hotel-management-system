@@ -1,1 +1,114 @@
-/* Classic keeps the app's look, so it sets no token of its own. New themes scope theirs to :root[data-theme='<name>']. */
+@import '@fontsource/spectral/500.css';
+@import '@fontsource/spectral/600.css';
+@import '@fontsource/source-sans-3/400.css';
+@import '@fontsource/source-sans-3/600.css';
+
+:root[data-theme='classic'] {
+	--classic-paper: #faf6ee;
+	--classic-heading-family: 'Spectral', Georgia, serif;
+	--classic-heading-font: 600 22px / 30px 'Spectral', Georgia, serif;
+	--font-family: 'Source Sans 3', system-ui, sans-serif;
+	--control-height: 52px;
+}
+:root[data-theme='classic']:lang(ar),
+:root[data-theme='classic']:lang(ur),
+:root[data-theme='classic']:lang(hi),
+:root[data-theme='classic']:lang(bn),
+:root[data-theme='classic']:lang(zh) {
+	--classic-heading-family: system-ui, sans-serif;
+	--classic-heading-font: 600 22px / 30px system-ui, sans-serif;
+	--font-family: system-ui, sans-serif;
+}
+
+/* Header: empty start cell, name centred, actions at the end. Min 56, the name never cut. */
+:root[data-theme='classic'] [data-part='header'] {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	min-block-size: 56px;
+}
+:root[data-theme='classic'] [data-part='header'] h1 {
+	grid-column: 2;
+	font: var(--classic-heading-font);
+	overflow-wrap: normal;
+	hyphens: manual;
+}
+:root[data-theme='classic'] [data-part='header'] .actions {
+	grid-column: 3;
+	justify-self: end;
+}
+:root[data-theme='classic'] h1:not(:lang(ar, ur, hi, bn, zh)),
+:root[data-theme='classic'] [data-part='name-band'] .name:not(:lang(ar, ur, hi, bn, zh)) {
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+:root[data-theme='classic'] h2,
+:root[data-theme='classic'] h3 {
+	font-family: var(--classic-heading-family);
+	font-weight: 600;
+}
+:root[data-theme='classic'] [data-part='rates-fold'] > summary {
+	min-block-size: 56px;
+}
+@media (max-width: 639px) {
+	:root[data-theme='classic'] [data-part='header'] .actions .button {
+		display: none;
+	}
+}
+:root[data-theme='classic'] [data-part='rates-fold'] > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	cursor: pointer;
+	font-weight: 600;
+}
+:root[data-theme='classic'] [data-part='rates-fold'] > summary::after {
+	content: '';
+	inline-size: 8px;
+	block-size: 8px;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	rotate: 45deg;
+}
+:root[data-theme='classic'] [data-part='rates-fold'][open] > summary::after {
+	rotate: 225deg;
+}
+
+/* Details: an underline form and a folio summary */
+:root[data-theme='classic'] [data-part='form'] :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+	border-width: 0 0 1px;
+	border-radius: 0;
+	background: transparent;
+}
+:root[data-theme='classic'] [data-part='form'] label:not(.choice) > span:first-child:not(:lang(ar, ur, hi, bn, zh)) {
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+:root[data-theme='classic'] [data-part='summary'] {
+	border: 1px solid var(--color-border);
+	background: var(--palette-surface);
+}
+:root[data-theme='classic'] [data-part='summary'] h2 {
+	font-weight: 500;
+}
+
+/* Done: the heading sits between two rules, buttons stack with a spacer */
+:root[data-theme='classic'] [data-part='confirmation'] {
+	text-align: center;
+}
+:root[data-theme='classic'] [data-part='confirmation'] h2:first-of-type {
+	font: 500 28px / 34px var(--classic-heading-family);
+	padding-block: var(--space-4);
+	border-block: 3px double var(--color-border);
+}
+:root[data-theme='classic'] [data-part='confirmation'] .row .button {
+	inline-size: 100%;
+}
+:root[data-theme='classic'] [data-part='confirmation'] .row + .row {
+	margin-block-start: var(--space-3);
+	padding-block-start: var(--space-3);
+	border-block-start: 1px solid var(--color-border);
+}
+:root[data-theme='classic'] [data-part='confirmation'] li.row {
+	text-align: start;
+}
