@@ -310,6 +310,8 @@
   "panel.payAtCheckIn": "Thu tiền khi nhận phòng",
   "panel.payAhead": "Thu tiền ngay",
   "panel.refundNeedsReason": "Hãy ghi lý do hoàn tiền.",
+  "panel.refundAsk": "Hoàn {amount} ngay bây giờ? Tiền đã hoàn không thể lấy lại.",
+  "panel.refundConfirm": "Xác nhận hoàn tiền",
   "panel.chainAssign": "Gán {rooms} và nhận phòng",
   "panel.chainTake": "Thu {amount} và nhận phòng",
   "panel.loadFailed": "Không tải được đặt phòng này.",
