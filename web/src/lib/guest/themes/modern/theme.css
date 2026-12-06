@@ -96,6 +96,7 @@
 }
 /* The language names are in many scripts, so the list uses the device's own font. */
 :root[data-theme='modern'] [data-part='header'] select {
+	max-inline-size: 96px;
 	font: 400 16px / 24px system-ui, sans-serif;
 	border: 0;
 	background: var(--palette-surface);

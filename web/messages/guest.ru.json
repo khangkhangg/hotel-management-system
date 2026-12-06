@@ -438,6 +438,7 @@
 	"guest.beforeYouBook": "Перед бронированием",
 	"guest.roomDetails": "О номере",
 	"guest.roomDetails.close": "Закрыть описание номера",
+	"guest.seeMore": "Подробнее",
 	"guest.withMeals": "С питанием ({count}), от {amount}",
 	"guest.left.one": "Остался {count}",
 	"guest.left.few": "Осталось {count}",

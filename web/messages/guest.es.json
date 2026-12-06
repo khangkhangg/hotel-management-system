@@ -434,6 +434,7 @@
 	"guest.beforeYouBook": "Antes de reservar",
 	"guest.roomDetails": "Detalles de la habitación",
 	"guest.roomDetails.close": "Cerrar los detalles",
+	"guest.seeMore": "Ver más",
 	"guest.withMeals": "Con comidas ({count}), desde {amount}",
 	"guest.left.one": "Queda {count}",
 	"guest.left.other": "Quedan {count}",

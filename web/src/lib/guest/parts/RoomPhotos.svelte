@@ -17,6 +17,7 @@
 <style>
 	.strip {
 		display: flex;
+		flex-direction: row;
 		gap: var(--space-2);
 		margin: 0;
 		padding: 0;

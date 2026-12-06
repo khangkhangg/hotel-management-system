@@ -442,6 +442,7 @@
 	"guest.beforeYouBook": "قبل أن تحجز",
 	"guest.roomDetails": "تفاصيل الغرفة",
 	"guest.roomDetails.close": "إغلاق تفاصيل الغرفة",
+	"guest.seeMore": "عرض المزيد",
 	"guest.withMeals": "مع الوجبات ({count})، من {amount}",
 	"guest.left.one": "بقيت غرفة واحدة ({count})",
 	"guest.left.few": "بقيت {count} غرف",

@@ -434,6 +434,7 @@
 	"guest.beforeYouBook": "বুক করার আগে",
 	"guest.roomDetails": "রুমের বিবরণ",
 	"guest.roomDetails.close": "রুমের বিবরণ বন্ধ করুন",
+	"guest.seeMore": "আরও দেখুন",
 	"guest.withMeals": "খাবারসহ ({count}), {amount} থেকে",
 	"guest.left.one": "{count}টি বাকি",
 	"guest.left.other": "{count}টি বাকি",

@@ -434,6 +434,7 @@
 	"guest.beforeYouBook": "预订前须知",
 	"guest.roomDetails": "房间详情",
 	"guest.roomDetails.close": "关闭房间详情",
+	"guest.seeMore": "查看更多",
 	"guest.withMeals": "含餐（{count}），{amount} 起",
 	"guest.left.one": "仅剩 {count} 间",
 	"guest.left.other": "仅剩 {count} 间",

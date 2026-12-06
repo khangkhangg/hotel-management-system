@@ -10,6 +10,7 @@
 
 	let { b, card, flip }: { b: Booking; card: RoomCard; flip: boolean } = $props();
 	let open = $state(false);
+	let seen = $state(0);
 	const room = $derived(card.type);
 	const photos = $derived(room.photos ?? []);
 	const language = $derived([b.locale, b.info.defaultLocale, 'en', ...Object.keys(room.descriptions ?? {})].find((l) => room.descriptions?.[l]));
@@ -43,18 +44,15 @@
 <li class="band" class:bare={!photos.length} class:flip data-part="room" data-side={flip ? 'end' : 'start'}>
 	{#if photos.length}
 		<div class="photo">
-			<div class="swipe"><RoomPhotos {b} {photos} /></div>
+			<div class="swipe" onscrollcapture={(e) => (seen = Math.round(e.target.scrollLeft / (e.target.clientWidth || 1)))}><RoomPhotos {b} {photos} /></div>{#if photos.length > 1}<span class="counter" data-part="photo-counter">{seen + 1} / {photos.length}</span>{/if}
 		</div>
 	{/if}
 	<div class="field">
-		<div class="title">
-			<h3>{room.name}</h3>
-			{#if card.left}<strong>{b.t('guest.left', { count: card.left })}</strong>{/if}
-		</div>
-		{@render words()}
-		<RoomFacts {b} type={room} />
-		{@render total()}
-		<RateList {b} {card} collapsed />
+		<div class="title"><h3>{room.name}</h3>{#if price}<p class="price" class:long={price.length > 9}><bdi>{price}</bdi></p>{/if}</div>
+					<p class="caption">{#if price}{b.t('guest.nights', { count: b.nights })}, {b.t('guest.withTaxes')}{:else}{b.t('guest.soldOut')}{/if}{#if card.left} · <strong>{b.t('guest.left', { count: card.left })}</strong>{/if}</p>
+					{@render words()}
+					<RoomFacts {b} type={room} />
+					<RateList {b} {card} collapsed />
 		<div class="more"><Button variant="quiet" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</Button></div>
 	</div>
 	{#if open}
@@ -91,13 +89,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		background: var(--palette-surface);
 	}
-	.bare {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.flip {
-		background: var(--modern-apricot);
-	}
 	.photo {
 		position: relative;
 		aspect-ratio: 4 / 3;
@@ -109,14 +100,26 @@
 		inset: 0;
 		--room-photo-ratio: 4 / 3;
 	}
+	.counter {
+		position: absolute;
+		inset-block-end: 8px;
+		inset-inline-end: 8px;
+		min-inline-size: 44px;
+		padding: 0 8px;
+		font: 600 14px / 28px var(--font-family);
+		text-align: center;
+		background: var(--modern-navy);
+		color: var(--modern-on-navy);
+		pointer-events: none;
+	}
 	.field,
 	.rates {
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: 12px;
+		gap: 8px;
 		min-inline-size: 0;
-		padding: 32px var(--modern-pad);
+		padding: 16px 0;
 	}
 	.title {
 		display: flex;
@@ -125,40 +128,45 @@
 		gap: 16px;
 	}
 	.title h3 {
-		font: 600 30px / 36px var(--modern-serif);
+		margin: 0;
+		font: 600 24px / 30px var(--modern-serif);
+		overflow-wrap: normal;
+		hyphens: manual;
 	}
 	.title strong {
 		white-space: nowrap;
+		color: var(--color-status-warning-fg);
 	}
-	.small {
+	.small,
+	.caption {
+		margin: 0;
 		font-size: 14px;
 		line-height: 20px;
 		color: var(--color-text-muted);
 	}
+	.text {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		margin: 0;
+	}
 	.price {
-		margin-block-start: 16px;
-		font: 600 72px / 76px var(--modern-serif);
+		margin: 0;
+		font: 600 24px / 30px var(--modern-serif);
 		letter-spacing: -0.02em;
 		overflow-wrap: anywhere;
 	}
 	.price.long {
-		font-size: 48px;
-		line-height: 56px;
-	}
-	.caption {
-		font-size: 14px;
-		line-height: 20px;
+		font-size: 20px;
 	}
 	.more :global(.button.quiet) {
 		padding-inline: 0;
 		text-decoration: underline;
 	}
 	.name {
-		font: 600 56px / 60px var(--modern-serif);
+		font: 600 30px / 36px var(--modern-serif);
 		overflow-wrap: anywhere;
-	}
-	.side {
-		background: var(--modern-apricot);
 	}
 	.side img {
 		display: block;
@@ -185,40 +193,48 @@
 		margin: 0;
 		font-weight: 600;
 	}
-	.rates {
-		justify-content: flex-start;
-	}
 	.rates h3 {
 		font: 600 32px / 38px var(--modern-serif);
 	}
 	@media (min-width: 1024px) {
-		.band,
+		.band {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: 40px;
+			align-items: center;
+		}
 		.detail {
-			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
-		.bare {
+		.band.bare {
 			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.photo {
-			aspect-ratio: auto;
-			min-block-size: 720px;
 		}
 		.flip .photo {
 			order: 1;
+		}
+		.title {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 8px;
 		}
 		.title h3 {
 			font-size: 40px;
 			line-height: 46px;
 		}
 		.price {
-			font-size: 120px;
-			line-height: 120px;
+			font-size: 64px;
+			line-height: 68px;
 		}
 		.price.long {
-			font-size: 72px;
-			line-height: 80px;
+			font-size: 48px;
+			line-height: 56px;
+		}
+		.text {
+			-webkit-line-clamp: unset;
+		}
+	}
+	@media (min-width: 1280px) {
+		.band {
+			gap: 80px;
 		}
 	}
 </style>

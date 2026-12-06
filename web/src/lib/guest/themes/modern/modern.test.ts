@@ -83,3 +83,25 @@ test('the home shows at most two reviews', () => {
 	const { container } = render(theme.Home, { b: booking() });
 	expect(container.querySelectorAll('.said li').length).toBeLessThanOrEqual(2);
 });
+
+const withInfo = (patch: (i: Fixture['info']) => void) => {
+	const i = structuredClone(full.info);
+	patch(i);
+	return booking({ ...full, info: i });
+};
+const long = 'A quiet hotel by the river. '.repeat(20);
+
+test('a long description folds the rest behind See more, a short one does not', () => {
+	const longer = render(theme.Home, { b: withInfo((i) => (i.site.texts = { en: { ...i.site.texts.en, description: long } })) }).container;
+	expect(longer.querySelector('details.more summary')?.textContent).toContain('See more');
+	const short = render(theme.Home, { b: booking() }).container;
+	expect(short.querySelector('details.more')).toBeNull();
+});
+
+test('a room with two photos shows a 1 / 2 counter label, one photo shows none', () => {
+	const two = render(theme.Home, {
+		b: withInfo((i) => (i.roomTypes[0].photos = [...i.roomTypes[0].photos, { ...i.roomTypes[0].photos[0], id: 'd2' }]))
+	}).container;
+	expect(two.querySelector('[data-part="room"] [data-part="photo-counter"]')?.textContent?.trim()).toBe('1 / 2');
+	expect(render(theme.Home, { b: booking() }).container.querySelector('[data-part="photo-counter"]')).toBeNull();
+});

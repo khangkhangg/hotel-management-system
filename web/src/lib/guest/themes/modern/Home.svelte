@@ -3,7 +3,6 @@
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { below } from '#lib/guest/narrow.ts';
-	import Gallery from '#lib/guest/parts/about/Gallery.svelte';
 	import Logo from '#lib/guest/parts/Logo.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
@@ -27,6 +26,11 @@
 	const description = $derived(b.siteText('description'));
 	const amenities = $derived(new Intl.ListFormat(b.locale, { type: 'unit', style: 'short' }).format(b.info.site.amenities.map((a) => b.t(`amenity.${a}`))));
 	const reviews = $derived(b.info.reviews);
+	// The first sentence past 160 characters ends the visible part; the rest folds behind See more.
+	const cut = $derived.by(() => {
+		const at = (description?.length ?? 0) < 200 ? -1 : description.indexOf('. ', 160);
+		return at < 0 ? [description ?? '', ''] : [description.slice(0, at + 1), description.slice(at + 2)];
+	});
 	const day = (iso: string) => (iso ? new Intl.DateTimeFormat(b.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) : '');
 
 	// The search bar moves into the header once the hero has left the screen.
@@ -50,7 +54,7 @@
 {#snippet links()}
 	{#if narrow.current}
 		<details class="menu">
-			<summary><Icon name="list" />&nbsp;{b.t('guest.menu')}</summary>
+			<summary aria-label={b.t('guest.menu')}><Icon name="list" /><span class="mt">&nbsp;{b.t('guest.menu')}</span></summary>
 			<nav aria-label={b.t('guest.menu')}>
 				{@render anchors()}
 				<a href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</a>
@@ -108,13 +112,12 @@
 			{#if second}<img src={photoSrc(b.slug, second.id, 800)} srcset={photoSet(b.slug, second.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={second.caption} loading="lazy" />{/if}
 			<div class="navy words" class:wide={!second}>
 				<h2>{b.t('guest.theHotel')}</h2>
-				{#if description}<p class="text" dir="auto">{description}</p>{/if}
+				{#if description}<p class="text" dir="auto">{cut[0]}</p>{#if cut[1]}<details class="more"><summary>{b.t('guest.seeMore')}</summary><p class="text" dir="auto">{cut[1]}</p></details>{/if}{/if}
 				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
 			</div>
 		</section>
 	{/if}
 
-	{#if photos.length > 2}<div class="pad gallery"><Gallery {b} /></div>{/if}
 
 	{#if b.info.site.amenities.length}
 		<section class="amenities">
@@ -186,16 +189,12 @@
 	.brand {
 		gap: 8px;
 		min-inline-size: 0;
-		font: 600 22px / 26px var(--modern-serif);
-		overflow-wrap: anywhere;
+		font: 600 18px / 25px var(--modern-serif);
 	}
 	.brand span {
 		overflow-wrap: normal;
 		hyphens: manual;
 		display: block;
-		
-		line-clamp: 2;
-		overflow: hidden;
 	}
 	.top {
 		display: flex;
@@ -226,8 +225,14 @@
 	.menu summary {
 		justify-content: center;
 		min-inline-size: 44px;
+		min-block-size: 44px;
 		list-style: none;
-		color: var(--color-text);
+		cursor: pointer;
+	}
+	@media (max-width: 479px) {
+		.mt {
+			display: none;
+		}
 	}
 	.menu nav {
 		position: absolute;
@@ -237,7 +242,8 @@
 		min-inline-size: 200px;
 		padding: 8px 20px;
 		background: var(--palette-surface);
-		border: 1px solid var(--palette-border);
+		border: 1px solid var(--palette-border-strong);
+		z-index: 6;
 	}
 	@media (max-width: 1023px) {
 		.menu + :global(.actions) {
@@ -253,6 +259,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
+		cursor: zoom-in;
 	}
 	.hero img {
 		display: block;
@@ -270,9 +277,16 @@
 		color: var(--modern-on-navy);
 	}
 	h1 {
-		font: 600 44px / 48px var(--modern-serif);
+		margin: 0;
+		font: 600 32px / 36px var(--modern-serif);
 		letter-spacing: -0.02em;
+		overflow-wrap: anywhere;
 		text-wrap: balance;
+	}
+	.headline p {
+		margin: 8px 0 0;
+		font-size: 15px;
+		line-height: 22px;
 	}
 	.across {
 		position: relative;
@@ -293,9 +307,13 @@
 		justify-content: space-between;
 		align-items: end;
 		gap: 8px 24px;
-		padding: 40px var(--modern-pad) 24px;
+		padding: 32px var(--modern-pad) 16px;
+	}
+	.head h2 {
+		margin: 0;
 	}
 	.head p {
+		margin: 0;
 		color: var(--color-text-muted);
 		font-size: 15px;
 	}
@@ -308,11 +326,11 @@
 		inline-size: min(960px, 100% - 40px);
 		margin-inline: auto;
 	}
-	.gallery {
-		padding-block: 32px;
-	}
 	.rooms {
-		gap: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 24px;
+		padding-inline: var(--modern-pad);
 	}
 	.skeleton {
 		display: block;
@@ -327,23 +345,25 @@
 	.halves > img {
 		display: block;
 		inline-size: 100%;
-		block-size: 100%;
-		aspect-ratio: 4 / 5;
+		aspect-ratio: 4 / 3;
 		object-fit: cover;
 	}
 	.navy,
 	.said,
 	.links {
 		min-inline-size: 0;
-		padding: 40px var(--modern-pad);
+		padding: 24px var(--modern-pad);
 	}
 	.navy {
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: 24px;
+		gap: 12px;
 		background: var(--modern-navy);
 		color: var(--modern-on-navy);
+	}
+	.navy h2 {
+		margin: 0;
 	}
 	.words :global(h3) {
 		font: var(--font-body-strong);
@@ -351,19 +371,37 @@
 	.words :global(.muted) {
 		color: var(--modern-on-navy);
 	}
+	.text {
+		margin: 0;
+	}
+	.more summary {
+		display: flex;
+		align-items: center;
+		min-block-size: 44px;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
+	}
 	.amenities {
-		padding: 48px var(--modern-pad);
+		padding: 24px var(--modern-pad);
 		background: var(--modern-apricot);
 	}
 	.amenities p {
 		max-inline-size: 1200px;
-		margin-block-start: 24px;
-		font: 600 32px / 44px var(--modern-serif);
+		margin: 8px 0 0;
+		font: 600 22px / 30px var(--modern-serif);
 	}
 	.figure {
-		font: 600 120px / 130px var(--modern-serif);
+		margin: 0;
+		font: 600 48px / 56px var(--modern-serif);
+	}
+	.average p:last-child {
+		margin: 0;
+		font-size: 22px;
+		line-height: 28px;
 	}
 	.said {
+		display: grid;
 		gap: 0;
 	}
 	.said li {
@@ -374,16 +412,17 @@
 		border: 0;
 	}
 	.quote {
+		margin: 0;
 		font: 600 26px / 34px var(--modern-serif);
 		text-wrap: balance;
 	}
 	.by {
-		margin-block-start: 8px;
+		margin: 8px 0 0;
 		font-size: 14px;
 		color: var(--color-text-muted);
 	}
 	.reply {
-		margin-block-start: 12px;
+		margin: 12px 0 0;
 		padding-inline-start: 16px;
 		border-inline-start: 4px solid var(--modern-apricot);
 		font-size: 15px;
@@ -414,6 +453,16 @@
 	.links :global(footer a) {
 		color: var(--color-text);
 	}
+	@media (min-width: 640px) {
+		.rooms {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-height: 500px) {
+		.sticky {
+			position: static;
+		}
+	}
 	@media (min-width: 1024px) {
 		.hero,
 		.halves {
@@ -423,21 +472,22 @@
 		.hero {
 			block-size: 680px;
 		}
-		.hero img {
+		.hero img,
+		.heroPhoto {
 			block-size: 680px;
 		}
 		.headline {
 			padding-block: 40px;
+		}
+		h1 {
+			font-size: 80px;
+			line-height: 84px;
 		}
 		.bare {
 			display: flex;
 		}
 		.bare .headline {
 			flex: 1;
-		}
-		h1 {
-			font-size: 80px;
-			line-height: 84px;
 		}
 		h2 {
 			font-size: 48px;
@@ -446,10 +496,18 @@
 		.head {
 			padding-block: 96px 56px;
 		}
+		.rooms {
+			gap: 64px;
+			grid-template-columns: minmax(0, 1fr);
+			inline-size: min(1200px, 100% - 64px);
+			margin-inline: auto;
+			padding: 0 0 96px;
+		}
 		.halves > img {
 			aspect-ratio: auto;
 			min-block-size: 720px;
 			block-size: 0;
+			block-size: 100%;
 		}
 		.wide {
 			grid-column: 1 / -1;
@@ -466,27 +524,19 @@
 			order: 1;
 		}
 		.figure {
-			font-size: 280px;
-			line-height: 290px;
+			font-size: 120px;
+			line-height: 130px;
 		}
 		.amenities {
-			padding-block: 120px;
+			padding-block: 96px;
 		}
 		.amenities p {
-			font-size: 64px;
-			line-height: 80px;
+			font-size: 32px;
+			line-height: 44px;
 		}
 		.big {
-			font-size: 48px;
-			line-height: 60px;
-		}
-	}
-	main {
-		--bottom-heading: 600 28px / 36px var(--modern-serif);
-	}
-	@media (max-height: 500px) {
-		.sticky {
-			position: static;
+			font-size: 40px;
+			line-height: 48px;
 		}
 	}
 </style>

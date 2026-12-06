@@ -434,6 +434,7 @@
 	"guest.beforeYouBook": "बुक करने से पहले",
 	"guest.roomDetails": "कमरे का विवरण",
 	"guest.roomDetails.close": "कमरे का विवरण बंद करें",
+	"guest.seeMore": "और देखें",
 	"guest.withMeals": "भोजन सहित ({count}), {amount} से",
 	"guest.left.one": "{count} बचा",
 	"guest.left.other": "{count} बचे",

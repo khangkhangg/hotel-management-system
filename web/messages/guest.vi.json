@@ -434,6 +434,7 @@
 	"guest.beforeYouBook": "Trước khi đặt phòng",
 	"guest.roomDetails": "Chi tiết phòng",
 	"guest.roomDetails.close": "Đóng chi tiết phòng",
+	"guest.seeMore": "Xem thêm",
 	"guest.withMeals": "Kèm bữa ăn ({count}), từ {amount}",
 	"guest.left.one": "Còn {count}",
 	"guest.left.other": "Còn {count}",
