@@ -46,6 +46,17 @@
 	const toClean = $derived(tasks.filter((x) => x.status !== 'done' && x.assignedTo !== session.current?.user.id));
 	const why = (r: { roomId: string }) => (tasks.find((x) => x.roomId === r.roomId)?.arrivalToday ? t('today.hk.arrives') : t('today.hk.noArrival'));
 
+	const free = $derived(toClean.filter((x) => !x.assignedTo));
+	async function take(id: string, room: string) {
+		try {
+			await api.patch(`/api/housekeeping/tasks/${id}`, { assignedTo: session.current?.user.id });
+			toasts.show(t('today.hk.taken', { room }));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
+
 	async function start(id: string, room: string) {
 		try {
 			await api.patch(`/api/housekeeping/tasks/${id}`, { status: 'in_progress' });
@@ -66,7 +77,7 @@
 		{#if shift?.kind !== 'off'}
 		<Section title={t('today.hk.title', { count: rooms.length })}>
 			{#if rooms.length === 0}
-				{#if othersNeed}<p class="muted">{t(toClean.length === 1 ? 'today.hk.leftOne' : 'today.hk.left', { count: toClean.length, arrivals: toClean.filter((x) => x.arrivalToday).length })}</p><p class="muted">{t('today.hk.none')} <Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></p>{:else}<p class="muted">{t('today.hk.allDone')}</p>{/if}
+				{#if othersNeed}<p class="muted">{t(toClean.length === 1 ? 'today.hk.leftOne' : 'today.hk.left', { count: toClean.length, arrivals: toClean.filter((x) => x.arrivalToday).length })}</p><p class="muted">{t('today.hk.none')} <Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></p>{#if free.length}<ul class="rooms">{#each free as r (r.id)}<li><strong class="room">{r.roomNumber}</strong><span class="why">{why(r)}</span><Button variant="secondary" onclick={() => take(r.id, r.roomNumber)}>{t('today.hk.take', { room: r.roomNumber })}</Button></li>{/each}</ul>{/if}{:else}<p class="muted">{t('today.hk.allDone')}</p>{/if}
 			{:else}
 				<ul class="rooms">
 					{#each rooms as r (r.id)}

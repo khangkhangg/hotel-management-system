@@ -5,5 +5,5 @@ import { expect, test } from 'vitest';
 test('the logo is hidden on the narrowest phones so the hotel name keeps its room', () => {
 	const src = readFileSync('src/lib/shell/TopBar.svelte', 'utf8');
 	expect(src).toMatch(/<span class="mark"><HotelLogo \/><\/span>/);
-	expect(src).toMatch(/@media \(max-width: 359px\) \{\s*\.mark \{ display: none; \}/);
+	expect(src).toMatch(/@media \(width < 640px\) \{\s*\.mark \{ display: none; \}/);
 });

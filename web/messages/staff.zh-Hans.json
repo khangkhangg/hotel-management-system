@@ -5249,5 +5249,7 @@
   "unit.percent": "%",
   "roomqr.search": "查找房间",
   "roomqr.showAll": "显示全部 {n} 间房",
-  "roomqr.none": "没有匹配的房间。"
+  "roomqr.none": "没有匹配的房间。",
+  "today.hk.take": "接手 {room}",
+  "today.hk.taken": "房间 {room} 现在由你负责。"
 }

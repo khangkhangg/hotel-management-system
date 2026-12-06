@@ -36,5 +36,5 @@ test('a housekeeper is all done only when they have rooms and every one is done;
 	expect(allDone([])).toBe(false);
 	expect(allDone([{ status: 'done' }, { status: 'in_progress' }])).toBe(false);
 	expect(allDone([{ status: 'done' }, { status: 'done' }])).toBe(true);
-	expect(hotelClock('2026-11-27T04:19:00Z', 'Asia/Ho_Chi_Minh')).toBe('11:19');
+	expect(hotelClock('2026-11-27T04:19:00Z', 'Asia/Ho_Chi_Minh')).toBe('11:19 AM');
 });

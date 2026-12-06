@@ -68,8 +68,8 @@ describe('channel sync', () => {
 		expect(channelRow(null)).toBeNull();
 	});
 
-	test('the time is the hotel clock, 24 hours', () => {
-		expect(clockTime(at, 'Asia/Ho_Chi_Minh')).toBe('10:40');
+	test('the time is the hotel clock in the shared 12 hour style', () => {
+		expect(clockTime(at, 'Asia/Ho_Chi_Minh')).toBe('10:40 AM');
 	});
 });
 

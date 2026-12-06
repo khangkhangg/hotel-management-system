@@ -84,8 +84,8 @@
 		flex: 1 1 0;
 		min-inline-size: 0;
 	}
-	/* at 320 px the logo, search, site link, bell and avatar left the name 2 letters, so the logo goes */
-	@media (max-width: 359px) {
+	/* on a phone the logo, search, site link, bell and avatar left the name 2 letters at 320 px, so the logo goes */
+	@media (width < 640px) {
 		.mark { display: none; }
 	}
 	.name {

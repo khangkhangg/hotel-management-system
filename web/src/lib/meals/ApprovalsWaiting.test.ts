@@ -22,7 +22,7 @@ test('a request shows its effect and is approved in 2 taps', async () => {
 	expect(screen.getByText('$114.00')).toBeInTheDocument();
 	expect(screen.getByText('-$44.00')).toBeInTheDocument();
 	expect(screen.getByText('The cook may buy $69.00 now. The other $45.00 waits.')).toBeInTheDocument();
-	expect(screen.getByText('Decide by Dec 1, 07:10, then Daniel')).toBeInTheDocument();
+	expect(screen.getByText('Decide by Dec 1, 7:10 AM, then Daniel')).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Approve $114.00' }));
 	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/meals/approvals/r1/approve', { reason: '' }));
 });
