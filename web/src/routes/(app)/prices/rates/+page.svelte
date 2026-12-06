@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
-	import { currencySymbol, groupedAmount, liveAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
@@ -256,7 +256,7 @@
 		? nRow.ceiling !== null && nCents > nRow.ceiling ? { kind: 'max', limit: nRow.ceiling }
 		: nRow.floor !== null && nCents < nRow.floor ? { kind: 'min', limit: nRow.floor } : null
 		: null);
-	const nStart = $derived(nSug ? plainAmount(nSug.price, currency) : nDay?.price != null ? plainAmount(nDay.price, currency) : '');
+	const nStart = $derived(nSug ? groupedAmount(nSug.price, currency) : nDay?.price != null ? groupedAmount(nDay.price, currency) : '');
 
 	function openNight(row: number, col: number) {
 		night = { row, col };
@@ -264,7 +264,7 @@
 		const s = sugByKey.get(cellKey(rows[row].ratePlanId, d.date));
 		nightClosed = d.closed;
 		nightMin = String(d.minStay);
-		nightPrice = s ? plainAmount(s.price, currency) : d.price != null ? plainAmount(d.price, currency) : '';
+		nightPrice = s ? groupedAmount(s.price, currency) : d.price != null ? groupedAmount(d.price, currency) : '';
 		message = '';
 		nightOpen = true;
 	}
