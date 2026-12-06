@@ -19,8 +19,8 @@ test('a plan named like its room type shows the name once', () => {
 });
 
 test('a guest who paid at the desk or by transfer is not told there is nothing to refund', () => {
-	expect(cancelNote({ penalty: 0, refund: 0, paid: 5300000 })).toEqual({ key: 'manage.refundByHotel', amount: 5300000 });
-	expect(cancelNote({ penalty: 0, refund: 0, paid: 0 })).toEqual({ key: 'manage.nothingToRefund' });
-	expect(cancelNote({ penalty: 0, refund: 900000, paid: 900000 })).toEqual({ key: 'manage.refundWill', amount: 900000 });
-	expect(cancelNote({ penalty: 400000, refund: 0, paid: 900000 })).toEqual({ key: 'manage.penalty', amount: 400000 });
+	expect(cancelNote({ penalty: 0, refund: 0, hotelRefund: 5300000 })).toEqual({ key: 'manage.refundByHotel', amount: 5300000 });
+	expect(cancelNote({ penalty: 0, refund: 0, hotelRefund: 0 })).toEqual({ key: 'manage.nothingToRefund' });
+	expect(cancelNote({ penalty: 0, refund: 900000, hotelRefund: 0 })).toEqual({ key: 'manage.refundWill', amount: 900000 });
+	expect(cancelNote({ penalty: 400000, refund: 0, hotelRefund: 0 })).toEqual({ key: 'manage.penalty', amount: 400000 });
 });

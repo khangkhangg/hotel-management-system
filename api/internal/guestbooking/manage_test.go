@@ -167,6 +167,21 @@ func TestAPayAtTheHotelBookingCancelsWithNothingToRefund(t *testing.T) {
 	}
 }
 
+func TestAGuestWhoPaidAtTheDeskCancelsAndStaffGetAPendingRefund(t *testing.T) {
+	h := newHotel(t, 1)
+	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	token := h.link(t, m.Code, "mai@hotel.com")
+	h.exec(t, `insert into payment (id, organization_id, folio_id, method, amount, created_at)
+		select gen_random_uuid(), organization_id, id, 'bank_transfer', 700000, $2 from folio where reservation_id = (select id from reservation where code = $1)`, m.Code, h.w.Now)
+	h.w.Anon("POST", "/api/manage/"+token+"/cancel", "").Want(t, 200, `"refundPending":true`)
+	if got := h.row(t, `select r.amount::text from refund r where r.status = 'pending'`); got != "700000" {
+		t.Fatalf("pending refund %s", got)
+	}
+	if len(h.fake.Refunds) != 0 {
+		t.Fatal("money that is not on a card went through the provider")
+	}
+}
+
 func TestTheGuestCanHaveTheConfirmationSentAgain(t *testing.T) {
 	h := newHotel(t, 1)
 	m := h.book(t, "hotel", "2026-12-10", "2026-12-12")

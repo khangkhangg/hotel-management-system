@@ -39,6 +39,7 @@
 		cancellable: boolean;
 		refund: number;
 		penalty: number;
+		hotelRefund: number;
 		hotel: string;
 		room: string;
 		requests?: string;
@@ -168,7 +169,7 @@
 		busy = true;
 		try {
 			const r = await api.post<{ refund: number; penalty: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
-			message = r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : r.penalty === 0 && (view?.paid ?? 0) > 0 ? t('manage.cancelledPaidHotel', { amount: money((view?.paid ?? 0)) }) : t('manage.cancelled');
+			message = (view?.hotelRefund ?? 0) > 0 ? t('manage.cancelledPaidHotel', { amount: money(view?.hotelRefund ?? 0) }) : r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : t('manage.cancelled');
 			if (view) view = { ...view, status: 'cancelled', cancellable: false };
 			confirming = false;
 		} catch {

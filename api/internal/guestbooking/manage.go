@@ -182,9 +182,11 @@ type cardShare struct {
 	payment uuid.UUID
 	ref     string
 	amount  int64
+	byHotel bool // money taken at the desk or by transfer: staff return it, the provider is never asked
 }
 
 // settle cancels the booking inside tx and reads what follows: how much goes back to the card and what the hotel keeps.
+// Money paid another way comes back as shares with byHotel set and is not counted in refund.
 // Callers either keep the cancellation or roll it back, which is how a preview can never differ from the real thing.
 func settle(ctx context.Context, tx pgx.Tx, a booked, now time.Time) (refund, penalty int64, shares []cardShare, err error) {
 	if err = booking.Cancel(ctx, tx, a.org, a.prop, a.res, now); err != nil {
@@ -198,16 +200,16 @@ func settle(ctx context.Context, tx pgx.Tx, a booked, now time.Time) (refund, pe
 		return 0, balance, nil, nil
 	}
 	owed := -balance
-	rows, err := tx.Query(ctx, `select p.id, p.provider_ref, p.amount - coalesce((select sum(r.amount) from refund r where r.payment_id = p.id and r.status in ('done', 'pending')), 0)
+	rows, err := tx.Query(ctx, `select p.id, coalesce(p.provider_ref, ''), p.method <> 'card_online', p.amount - coalesce((select sum(r.amount) from refund r where r.payment_id = p.id and r.status in ('done', 'pending')), 0)
 		from payment p join folio f on f.id = p.folio_id
-		where f.reservation_id = $1 and p.method = 'card_online' and p.provider_ref is not null order by p.created_at, p.id`, a.res)
+		where f.reservation_id = $1 and (p.method <> 'card_online' or p.provider_ref is not null) order by (p.method <> 'card_online'), p.created_at, p.id`, a.res)
 	if err != nil {
 		return
 	}
 	defer rows.Close()
 	for rows.Next() && owed > 0 {
 		var s cardShare
-		if err = rows.Scan(&s.payment, &s.ref, &s.amount); err != nil {
+		if err = rows.Scan(&s.payment, &s.ref, &s.byHotel, &s.amount); err != nil {
 			return
 		}
 		if s.amount <= 0 {
@@ -217,7 +219,9 @@ func settle(ctx context.Context, tx pgx.Tx, a booked, now time.Time) (refund, pe
 			s.amount = owed
 		}
 		owed -= s.amount
-		refund += s.amount
+		if !s.byHotel {
+			refund += s.amount
+		}
 		shares = append(shares, s)
 	}
 	err = rows.Err()
@@ -239,6 +243,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		Cancellable bool      `json:"cancellable"`
 		Refund      int64     `json:"refund"`
 		Penalty     int64     `json:"penalty"`
+		HotelRefund int64     `json:"hotelRefund"` // paid at the desk or by transfer: the hotel returns it after staff approve
 		HoldUntil   time.Time `json:"holdUntil,omitzero"`
 		Hotel       string    `json:"hotel"`
 		Address     string    `json:"address"`
@@ -298,8 +303,14 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 	if (out.Status == "pending" || out.Status == "confirmed") && ownSale(out.Source) {
 		out.Cancellable = true
 		var err error
-		if out.Refund, out.Penalty, _, err = settle(ctx, tx, a, now); err != nil {
+		var shares []cardShare
+		if out.Refund, out.Penalty, shares, err = settle(ctx, tx, a, now); err != nil {
 			return err
+		}
+		for _, s := range shares {
+			if s.byHotel {
+				out.HotelRefund += s.amount
+			}
 		}
 		// Nothing above may stay: this was only to read the figures.
 		httpx.JSON(w, http.StatusOK, out)
@@ -354,6 +365,7 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 		cardShare
 	}
 	var refund, penalty int64
+	var asked bool // a refund request waits for staff to approve
 	var todo []waiting
 	// Step 1: cancel and write the waiting refunds in one transaction. A provider failure later cannot undo this.
 	err := db.WithOrg(ctx, h.Pool, org, func(tx pgx.Tx) error {
@@ -377,7 +389,11 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 			if _, err := tx.Exec(ctx, `insert into refund (id, organization_id, payment_id, amount, reason, status, created_at, method) values ($1, $2, $3, $4, 'Guest cancelled within the rate plan policy', 'pending', $5, (select method from payment where id = $3))`, id, org, s.payment, s.amount, now); err != nil {
 				return err
 			}
-			todo = append(todo, waiting{id, s})
+			if s.byHotel {
+			asked = true
+			continue
+		}
+		todo = append(todo, waiting{id, s})
 		}
 		return audit.RecordSystem(ctx, tx, org, "guest-site", audit.Entry{Action: "reservation.guest_cancelled", TargetType: "reservation", TargetID: a.res, TargetLabel: a.code, After: map[string]any{"refund": refund, "penalty": penalty}})
 	})
@@ -392,7 +408,7 @@ func (h *handler) cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Step 2: ask the provider. What it refuses stays a waiting refund for staff.
-	stuck := false
+	stuck := asked
 	for _, p := range todo {
 		rf, err := h.card.RefundPayment(ctx, p.ref, p.amount, "refund-"+p.id.String())
 		if err != nil {
