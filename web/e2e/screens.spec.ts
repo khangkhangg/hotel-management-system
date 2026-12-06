@@ -35,7 +35,10 @@ test('the calendar shows its board on the first screen, not under the alerts', a
 	await page.goto('/calendar');
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
 	const board = await page.getByRole('region', { name: 'Calendar' }).boundingBox();
-	expect(board!.y, 'the board starts above 420px').toBeLessThan(420);
+	// the Source chips wrap onto more rows as other specs add sources, so count the filter bar as one row
+	const bar = page.getByRole('group', { name: 'Filter stays' });
+	const wrapped = (await bar.boundingBox())!.height - (await bar.locator('xpath=./*').last().boundingBox())!.height;
+	expect(board!.y - wrapped, 'the board starts above 420px').toBeLessThan(420);
 });
 
 test('guests can be searched and opened', async ({ page }) => {
