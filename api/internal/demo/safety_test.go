@@ -1,6 +1,9 @@
 package demo_test
 
 import (
+	"bytes"
+	"log"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -157,5 +160,26 @@ func TestNightlyResetPutsTheDemoBackAndLeavesOthersAlone(t *testing.T) {
 	}
 	if nOtherAfter != nOther {
 		t.Errorf("another organization changed: %d rows, was %d", nOtherAfter, nOther)
+	}
+}
+
+func TestDroppedDemoMailKeepsItsTextInTheLogSoATesterCanOpenTheLink(t *testing.T) {
+	w := testkit.New(t)
+	_, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var guest string
+	org, _, err := demoseed.Accounts(ctx, w.Pool)
+	testkit.Must(t, err)
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select email from guest where email like '%@example.com' limit 1`).Scan(&guest)
+	}))
+	_ = property
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+	s := demo.GuardMail(mail.NewFake(), w.Pool)
+	testkit.Must(t, s.Send(ctx, mail.Message{To: guest, Subject: "Manage", Text: "open https://x.test/manage?token=abc"}))
+	if !strings.Contains(buf.String(), "token=abc") {
+		t.Fatalf("log has no mail text: %q", buf.String())
 	}
 }

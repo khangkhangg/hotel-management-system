@@ -87,7 +87,7 @@ func GuardMail(next mail.Sender, pool *pgxpool.Pool) mail.Sender { return &mailG
 func (g *mailGuard) Send(ctx context.Context, m mail.Message) error {
 	to := strings.ToLower(strings.TrimSpace(m.To))
 	if at := strings.LastIndex(to, "@"); at < 0 || unreachable(to[at+1:]) {
-		log.Printf("demo: mail to %s not sent", to)
+		log.Printf("demo: mail to %s not sent: %s\n%s", to, m.Subject, m.Text) // a tester reads the link here
 		return nil
 	}
 	var theirs bool
