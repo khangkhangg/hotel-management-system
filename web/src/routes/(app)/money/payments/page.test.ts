@@ -117,7 +117,7 @@ test('a long day shows the first twelve payments and a button for the rest', asy
 });
 
 test('the Approve button on a waiting refund opens the refund to confirm, naming the amount and the way back', async () => {
-	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O', role: '' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' };
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' };
 	session.activeProperty = 'p';
 	const refund = { id: 'r1', reservationId: 's1', code: 'AB12', guestName: 'Ines', amount: 1000, reason: 'Broken', mine: false, currency: 'USD', method: 'cash' };
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/payments') ? { payments: [], pendingRefunds: [refund], totals: {} } : path === '/api/expected-transfers' ? [] : { stays: [] }));

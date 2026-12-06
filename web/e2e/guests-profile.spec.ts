@@ -68,6 +68,7 @@ test('merging a duplicate moves its stay onto the kept guest', async ({ page }) 
 	await panel.getByRole('button', { name: 'Merge' }).click();
 	const ask = page.getByRole('dialog', { name: 'Merge a duplicate into Aaron Keep' });
 	await expect(ask.getByRole('button', { name: 'Merge' })).toBeDisabled();
+	await expect(ask.getByRole('button', { name: 'Cancel' })).toBeVisible();
 	await ask.getByLabel('Duplicate guest').selectOption({ label: 'A. Keep' });
 	await ask.getByRole('button', { name: 'Merge' }).click();
 	// Leaving the page before the dialog closes cancels the merge.

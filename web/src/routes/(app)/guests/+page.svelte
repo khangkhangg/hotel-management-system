@@ -379,8 +379,8 @@
 	<p>{t('guests.forgetBody')}</p>
 	{#if profile?.guest.keptUntil}<p>{t('guests.keptUntil', { date: profile.guest.keptUntil })}</p>{/if}
 	{#snippet actions()}
-		<Button variant="secondary" onclick={() => (forgetting = false)}>{t('guests.keep')}</Button>
-		<Button onclick={forget}>{t('guests.forget')}</Button>
+		<Button onclick={() => (forgetting = false)}>{t('guests.keep')}</Button>
+		<Button variant="secondary" onclick={forget}>{t('guests.forget')}</Button>
 	{/snippet}
 </Dialog>
 
@@ -401,7 +401,7 @@
 	<Select label={t('guests.mergeFrom')} options={others.filter((g) => g.id !== profile?.guest.id).map((g) => ({ id: g.id, label: g.name }))} bind:value={mergeFrom} />
 	<p class="muted">{t('guests.mergeNote', { name: profile?.guest.name ?? '' })}</p>
 	{#snippet actions()}
-		<Button variant="secondary" onclick={() => (merging = false)}>{t('guests.keep')}</Button>
+		<Button variant="secondary" onclick={() => (merging = false)}>{t('common.cancel')}</Button>
 		<Button onclick={merge} disabled={!mergeFrom}>{t('guests.merge')}</Button>
 	{/snippet}
 </Dialog>
