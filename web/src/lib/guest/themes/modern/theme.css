@@ -464,3 +464,6 @@
 		max-inline-size: 640px;
 	}
 }
+:root[data-theme='modern'] main.page > h2.title {
+	margin-inline: var(--modern-pad);
+}

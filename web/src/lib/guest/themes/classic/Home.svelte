@@ -157,6 +157,10 @@
 		background: var(--palette-surface);
 		border: 1px solid var(--color-border);
 	}
+	.plate :global(.button.quiet) {
+		padding-inline: 0;
+		text-decoration: underline;
+	}
 	.plate h2 {
 		margin: 0;
 		font: var(--classic-heading-font);
