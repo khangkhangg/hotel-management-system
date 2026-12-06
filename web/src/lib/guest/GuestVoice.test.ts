@@ -31,3 +31,9 @@ test('a star outside 1 to 5 is ignored', async () => {
 	expect(await screen.findByText('manage.review.send')).toBeInTheDocument();
 	expect(post).not.toHaveBeenCalled();
 });
+
+test('the panel title is not repeated as a second heading inside the box', async () => {
+	render(GuestVoice, { token: 'tok', locale: 'en', t });
+	await screen.findByText('manage.chat.empty');
+	expect(screen.queryByRole('heading', { name: 'manage.chat.title' })).toBeNull();
+});
