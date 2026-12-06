@@ -551,7 +551,7 @@
 :root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) h2 {
 	font: 500 32px/36px var(--retreat-display);
 }
-:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) > .row {
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) > div.row {
 	flex-direction: column;
 	align-self: stretch;
 }

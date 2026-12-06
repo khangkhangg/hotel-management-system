@@ -173,3 +173,7 @@ test('back links line up with the text edge, and the manage title band is as wid
 	expect(t).toMatch(/\.page > p > \.button\.quiet \{\s*margin-inline-start: -28px/);
 	expect(t).toMatch(/@media \(min-width: 640px\) \{\s*:root\[data-theme='retreat'\] \[data-guest\] \.page > \.title \{\s*margin-inline: 0/);
 });
+
+test('the manage action stack styles its buttons row only, not the check-in row button', async () => {
+	expect(await css('theme.css')).not.toMatch(/stack:not\(\.loading\) > \.row \{/);
+});
