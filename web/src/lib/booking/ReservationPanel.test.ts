@@ -240,6 +240,14 @@ test('a stay that arrives later with a room and nothing owed has no check-in but
 	expect(screen.getByText(/Check-in opens on the arrival day/)).toBeInTheDocument();
 });
 
+test('a stay that arrives later shows no-show greyed out with the reason, not as a button that fails', async () => {
+	serve(stay('b', '102', day(10), day(12)), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+	expect(screen.getByRole('menuitem', { name: /no-show/ })).toHaveAttribute('aria-disabled', 'true');
+	expect(screen.getByText(/cannot be done before the arrival day/)).toBeInTheDocument();
+});
+
 test('the payment method is a labelled group of choices in the body, shown only while money is owed', async () => {
 	serve(stay('b', '102'), 24000);
 	const view = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });

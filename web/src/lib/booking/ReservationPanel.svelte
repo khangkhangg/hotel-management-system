@@ -180,20 +180,20 @@
 	let chainMethod = $state('cash');
 	const owes = $derived(chainMethod === 'later' ? 0 : owed);
 	const chainMethods = $derived([...methods, { id: 'later', label: t('panel.payLater') }]);
+	const arrival = $derived(res ? res.rooms.map((r) => r.from).sort()[0] : '');
+	const later = $derived(arrival > session.today);
 	// Rare and risky actions sit in a More menu, away from the main button (design system, Detail 1).
 	const stepText = $derived(
 		stay?.step === 'assign' ? t('panel.stepAssign') : stay?.step === 'take_payment' ? t('panel.stepTake') : stay?.step === 'check_in' ? t('panel.stepCheckIn') : ''
 	);
 	const moreItems = $derived(
 		res?.status === 'confirmed'
-			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true) }, { label: t('panel.cancel'), onclick: openCancel, danger: true }]
+			? [{ label: t('panel.noShow'), onclick: () => run('no-show', undefined, t('panel.noShown'), true), disabled: later, hint: later ? t('error.too_early') : undefined }, { label: t('panel.cancel'), onclick: openCancel, danger: true }]
 			: res?.status === 'pending'
 				? [{ label: t('panel.cancel'), onclick: openCancel, danger: true }]
 				: []
 	);
 	// Check-in opens on the arrival day, so a later stay can be roomed and paid ahead but not checked in.
-	const arrival = $derived(res ? res.rooms.map((r) => r.from).sort()[0] : '');
-	const later = $derived(arrival > session.today);
 	const checkInLabel = $derived.by(() => {
 		const assign = toAssign.map((r) => rooms.find((x) => x.id === pick[r.id])?.number).join(' and ');
 		const vars = { rooms: assign, amount: money(owes) };
