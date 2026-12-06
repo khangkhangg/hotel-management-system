@@ -1,9 +1,7 @@
 <script lang="ts">
-	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
 	import PhotoViewer from '../../PhotoViewer.svelte';
-	import Amenities from '../../parts/about/Amenities.svelte';
 	import Description from '../../parts/about/Description.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import Reviews from '../../parts/about/Reviews.svelte';
@@ -22,8 +20,10 @@
 	let open = $state(false);
 	let viewing = $state<number | null>(null);
 	let active = $state('rooms');
+	let moreAmenities = $state(false);
 
 	const info = $derived(b.info);
+	const amenities = $derived(moreAmenities ? info.site.amenities : info.site.amenities.slice(0, 8));
 	const phone = $derived(info.legal.phone);
 	const tel = $derived(`tel:${phone.replace(/[^+\d]/g, '')}`);
 	const address = $derived(info.address || info.legal.address);
@@ -100,71 +100,100 @@
 			<span class="lagoon-block"><Crest {b} size={56} /></span>
 		{/each}
 	</section>
-	<section class="title">
-		<div class="line">
-			<h1>{info.name}</h1>
-			{#if rating}<a class="pill" href="#reviews">{rating}</a>{/if}
-		</div>
-		{#if address}<p class="meta">{address}</p>{/if}
-		{#if b.siteText('tagline')}<p class="tagline" dir="auto">{b.siteText('tagline')}</p>{/if}
-	</section>
-	<section class="book" data-part="book-bar" aria-label={b.t('guest.chooseDates')}>
-		{#if phone}<a class="call" href={tel}>{b.t('guest.call')}</a>{/if}
-		<button type="button" class="compact" data-part="date-open" onclick={() => (open = true)}>
-			<bdi>{range(b)}</bdi><span class="visually-hidden">{b.t('guest.change')}</span>
-		</button>
-		{#each [['guest.arrive', day(b, b.from)], ['guest.leave', day(b, b.to)], ['guest.guests', party(b)]] as [key, value] (key)}
-			<button type="button" class="field" data-part="date-open" onclick={() => (open = true)}>
-				<span class="label">{b.t(key)}</span><bdi>{value}</bdi>
-			</button>
-		{/each}
-		<p class="from">
-			{#if priced}<span class="label">{b.t('guest.nights', { count: b.nights })}{b.t('guest.withTaxes')}</span><bdi>{priced}</bdi>{/if}
-		</p>
-		<span class="go">
-			<Button disabled={b.busy} onclick={show}><span class="wide">{b.t('guest.search')}</span><span class="narrow">{priced || b.t('guest.search')}</span></Button>
-		</span>
-	</section>
 	<DateSheet {b} bind:open onsearch={search} />
 
-	{#if contents.length}
-		<nav class="contents" data-part="contents" aria-label={b.t('guest.contents')} bind:this={strip}>
-			{#each contents as [id, key, count] (id)}
-				<a href="#{id}" aria-current={active === id ? 'location' : undefined}><span>{b.t(key)}</span><span class="count">{count}</span></a>
-			{/each}
-		</nav>
-	{/if}
-
-	<main id="main">
-		<section id="rooms" class="band">
-			<h2>{b.t('guest.rooms')}</h2>
-			<p class="muted"><bdi>{range(b)}</bdi> · {party(b)}</p>
-			{#if b.seller}
-				<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="muted">{b.t('guest.sellerNote')}</span></p>
-			{/if}
-			<div class="notices"><Times {b} /><Notices {b} /></div>
-			{#if b.busy && b.searched}<p role="status">{b.t('guest.loadingRooms')}</p>{/if}
-			<ul class="rooms" data-part="rooms">
-				{#each b.cards as card (card.type.id)}<Room {b} {card} />{/each}
-			</ul>
+	<div class="layout">
+		<section class="title">
+			<div class="line">
+				<h1>{info.name}</h1>
+				{#if rating}<a class="pill" href="#reviews">{rating}</a>{/if}
+			</div>
+			{#if address}<p class="meta">{address}</p>{/if}
+			{#if b.siteText('tagline')}<p class="tagline" dir="auto">{b.siteText('tagline')}</p>{/if}
 		</section>
+		<aside class="side">
+			<section class="book" data-part="book-bar" aria-label={b.t('guest.chooseDates')}>
+				{#if phone}<a class="call" href={tel}>{b.t('guest.call')}</a>{/if}
+				<button type="button" class="compact" data-part="date-open" onclick={() => (open = true)}>
+					<bdi>{range(b)}</bdi><span class="visually-hidden">{b.t('guest.change')}</span>
+				</button>
+				{#each [['guest.arrive', day(b, b.from)], ['guest.leave', day(b, b.to)], ['guest.guests', party(b)]] as [key, value] (key)}
+					<button type="button" class="field" data-part="date-open" onclick={() => (open = true)}>
+						<span class="label">{b.t(key)}</span><bdi>{value}</bdi>
+					</button>
+				{/each}
+				<p class="from">
+					{#if priced}<span class="label">{b.t('guest.nights', { count: b.nights })}{b.t('guest.withTaxes')}</span><bdi>{priced}</bdi>{/if}
+				</p>
+				<span class="go">
+					<Button disabled={b.busy} onclick={show}><span class="wide">{b.t('guest.search')}</span><span class="narrow">{priced || b.t('guest.search')}</span></Button>
+				</span>
+			</section>
+			{#if facts.length}
+				<section class="band white side-good">
+					<h2>{b.t('guest.goodToKnow')}</h2>
+					<dl>
+						{#each facts as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd><bdi>{text}</bdi></dd></div>{/each}
+					</dl>
+				</section>
+			{/if}
+		</aside>
+		{#if contents.length}
+			<nav class="contents" data-part="contents" aria-label={b.t('guest.contents')} bind:this={strip}>
+				{#each contents as [id, key, count] (id)}
+					<a href="#{id}" aria-current={active === id ? 'location' : undefined}><span>{b.t(key)}</span><span class="count">{count}</span></a>
+				{/each}
+			</nav>
+		{/if}
+		<main id="main">
+			<section id="rooms" class="band">
+				<h2>{b.t('guest.rooms')}</h2>
+				<p class="muted"><bdi>{range(b)}</bdi> · {party(b)}</p>
+				{#if b.seller}
+					<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="muted">{b.t('guest.sellerNote')}</span></p>
+				{/if}
+				<div class="notices"><Times {b} /><Notices {b} /></div>
+				{#if b.busy && b.searched}<p role="status">{b.t('guest.loadingRooms')}</p>{/if}
+				<ul class="rooms" data-part="rooms">
+					{#each b.cards as card (card.type.id)}<Room {b} {card} />{/each}
+				</ul>
+			</section>
 
-		{#if facts.length}
-			<section class="band white" id="good">
-				<h2>{b.t('guest.goodToKnow')}</h2>
-				<dl>
-					{#each facts as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd><bdi>{text}</bdi></dd></div>{/each}
-				</dl>
+			{#if facts.length}
+				<section class="band white good" id="good">
+					<h2>{b.t('guest.goodToKnow')}</h2>
+					<dl>
+						{#each facts as [key, text] (key)}<div><dt>{b.t(key)}</dt><dd><bdi>{text}</bdi></dd></div>{/each}
+					</dl>
+				</section>
+			{/if}
+			{#if b.siteText('description')}<section class="band white about"><Description {b} /></section>{/if}
+
+			{#if info.site.amenities.length}
+			<section id="amenities" class="band">
+				<h2>{b.t('guest.amenities')}</h2>
+				<ul data-part="amenity-chips">
+					{#each amenities as a (a)}<li>{b.t(`amenity.${a}`)}</li>{/each}
+				</ul>
+				{#if info.site.amenities.length > 8}
+					<button type="button" class="more-chips" data-part="amenities-more" aria-expanded={moreAmenities} onclick={() => (moreAmenities = !moreAmenities)}>{moreAmenities ? b.t('guest.close') : `+${info.site.amenities.length - 8}`}</button>
+				{/if}
 			</section>
 		{/if}
+			{#if info.reviews.count > 0}<section id="reviews" class="band white reviews"><Reviews {b} /></section>{/if}
 
-		{#if b.siteText('description')}<section class="band white about"><Description {b} /></section>{/if}
-
-		{#if info.site.amenities.length}<section id="amenities" class="band amenities"><Amenities {b} /></section>{/if}
-		{#if info.reviews.count > 0}<section id="reviews" class="band white reviews"><Reviews {b} /></section>{/if}
-
-		<div id="policies"><AboutBottom {b} /></div>
-	</main>
+			{#if policies.length}
+			<section id="policies" class="band white">
+				<h2>{b.t('guest.policies')}</h2>
+				<div data-part="policy-rows">
+					{#each policies as [key, text] (key)}
+						<details><summary>{b.t(key)}</summary><p>{text}</p></details>
+					{/each}
+				</div>
+			</section>
+		{/if}
+		</main>
+	</div>
 
 	{#if viewing !== null}
 		<PhotoViewer photos={all.map((p) => ({ src: photoSrc(b.slug, p.id), caption: p.caption }))} start={viewing} t={b.t} onclose={() => (viewing = null)} />
@@ -184,7 +213,6 @@
 	h1,
 	h2,
 	p,
-	figure,
 	dl,
 	dd {
 		margin: 0;
@@ -588,18 +616,140 @@
 			order: 0;
 		}
 	}
-	@media (min-width: 1024px) {
-		main,
-		.title,
-		.book,
+	@media (max-height: 500px) {
 		.contents {
+			position: static;
+		}
+	}
+	.layout {
+		display: flex;
+		flex-direction: column;
+	}
+	.side {
+		display: contents;
+	}
+	.title {
+		order: 1;
+	}
+	.book {
+		order: 2;
+	}
+	.contents {
+		order: 3;
+	}
+	#main {
+		order: 4;
+	}
+	.side-good {
+		display: none;
+	}
+	#amenities ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-block-start: 8px;
+	}
+	#amenities li,
+	.more-chips {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 44px;
+		padding-inline: 12px;
+		box-sizing: border-box;
+		border: 1px solid var(--palette-border-strong);
+		border-radius: 4px;
+		background: var(--color-surface);
+		font: var(--font-label);
+	}
+	.more-chips {
+		margin-block-start: 8px;
+		color: var(--color-action-ink);
+		cursor: pointer;
+	}
+	[data-part='policy-rows'] details {
+		border-block-start: 1px solid var(--color-border);
+	}
+	[data-part='policy-rows'] summary {
+		display: flex;
+		align-items: center;
+		min-block-size: 52px;
+		font: var(--font-body-strong);
+		cursor: pointer;
+	}
+	[data-part='policy-rows'] p {
+		padding-block-end: 12px;
+		font: var(--font-body);
+		overflow-wrap: anywhere;
+	}
+	#policies > h2 {
+		min-block-size: 48px;
+	}
+	/* One recent quote shows; the average and the count above it say the rest. */
+	.reviews :global(ul li:nth-child(n + 2)) {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.mosaic,
+		.layout {
 			max-inline-size: 984px;
 			margin-inline: auto;
-			box-sizing: border-box;
+		}
+		.layout {
+			display: grid;
+			grid-template-columns: minmax(0, 664px) 280px;
+			grid-template-areas: 'title side' 'tabs side' 'main side';
+			column-gap: 40px;
+			align-items: start;
+		}
+		.title {
+			grid-area: title;
+		}
+		.contents {
+			grid-area: tabs;
+		}
+		#main {
+			grid-area: main;
+			min-inline-size: 0;
+		}
+		.side {
+			display: flex;
+			flex-direction: column;
+			grid-area: side;
+			position: sticky;
+			inset-block-start: 16px;
+			gap: 16px;
+			margin-block-start: 16px;
+		}
+		.side .book {
+			flex-direction: column;
+			align-items: stretch;
+			block-size: auto;
+			padding: 16px;
+			border: 1px solid var(--color-border);
+			border-radius: 4px;
+		}
+		.side .field,
+		.side .from {
+			text-align: start;
+			margin: 0;
+		}
+		.side .go {
+			flex: none;
+		}
+		.side .go :global(.button) {
+			inline-size: 100%;
+		}
+		.side-good {
+			display: block;
+			border: 1px solid var(--color-border);
+			border-radius: 4px;
+		}
+		.good {
+			display: none;
 		}
 	}
 	@media (max-height: 500px) {
-		.contents {
+		.side {
 			position: static;
 		}
 	}

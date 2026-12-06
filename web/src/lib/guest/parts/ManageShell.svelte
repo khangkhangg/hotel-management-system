@@ -16,7 +16,7 @@
 
 <div data-guest={name}>
 	<a class="skip" href="#main">{b.t('guest.skip')}</a>
-	{#if name === 'busy'}<BusyHeader {b} />
+	{#if name === 'busy'}<BusyHeader {b} title />
 	{:else if name === 'tech'}<TechHeader {b} />
 	{:else if name === 'retreat'}<RetreatTop {b} />
 	{:else}<GuestHeader {b} noManage />{/if}

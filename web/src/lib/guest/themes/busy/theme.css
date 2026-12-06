@@ -404,3 +404,11 @@
 :root[data-theme='busy']:is(:lang(ar), :lang(hi), :lang(bn)) [data-guest] * {
 	font-weight: 400 !important;
 }
+
+/* On a landscape phone nothing sticks to the screen. */
+@media (max-height: 500px) {
+	:root[data-theme='busy'] [data-part='confirm-bar'],
+	:root[data-theme='busy'] [data-sheet='stay'] .go {
+		position: static;
+	}
+}

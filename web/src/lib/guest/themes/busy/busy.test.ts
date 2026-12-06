@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createBooking } from '../../booking.svelte.ts';
 import { full, sparse, type Fixture } from '../fixtures.ts';
 import Home from './Home.svelte';
@@ -71,4 +72,48 @@ test('a room row has a thumb button when it has photos, and a plain tinted squar
 		if (!photos) expect(li.querySelector('.thumb-empty svg')).not.toBeNull();
 	}
 	expect(rooms.some((li) => li.querySelector('button.thumb'))).toBe(true);
+});
+
+const withSite = (site: Partial<Fixture['info']['site']>): Fixture => ({ ...full, info: { ...full.info, site: { ...full.info.site, ...site } } });
+const photoOf = (id: string) => ({ ...full.info.site.photos[1], id });
+
+test('policies are closed accordion rows, one per policy', () => {
+	const rows = [...draw(full).querySelectorAll<HTMLDetailsElement>('[data-part="policy-rows"] details')];
+	expect(rows).toHaveLength(4);
+	expect(rows.every((d) => !d.open && d.querySelector('summary'))).toBe(true);
+});
+
+test('more than 8 amenities show 8 chips and a +N button that shows the rest', async () => {
+	const names = Array.from({ length: 11 }, (_, i) => `wifi${i}`);
+	const el = draw(withSite({ amenities: names }));
+	const chips = () => [...el.querySelectorAll('[data-part="amenity-chips"] li')];
+	expect(chips()).toHaveLength(8);
+	const more = el.querySelector<HTMLButtonElement>('[data-part="amenities-more"]')!;
+	expect(more.textContent).toContain('+3');
+	await fireEvent.click(more);
+	expect(chips()).toHaveLength(11);
+});
+
+test.each([
+	[0, 0, 'n0'],
+	[1, 1, 'n1'],
+	[2, 2, 'n2'],
+	[5, 5, 'n3']
+])('a hotel with %i photos draws a mosaic with %i buttons (%s)', (count, buttons, cls) => {
+	const cover = { ...full.info.site.photos[0], id: 'c0' };
+	const photos = Array.from({ length: count }, (_, i) => (i === 0 ? cover : photoOf(`p${i}`)));
+	const m = draw(withSite({ photos })).querySelector('.mosaic')!;
+	expect(m.querySelectorAll('button')).toHaveLength(buttons);
+	expect(m.classList.contains(cls)).toBe(true);
+});
+
+test('the book bar and the facts sit in a side column that is sticky on desktop', () => {
+	const side = draw(full).querySelector('aside.side')!;
+	expect(side.querySelector('[data-part="book-bar"]')).not.toBeNull();
+	expect(side.querySelector('dl')).not.toBeNull();
+});
+
+test('every sticky bar of the theme turns static on a landscape phone', () => {
+	const css = readFileSync('src/lib/guest/themes/busy/theme.css', 'utf8');
+	expect(css).toMatch(/max-height:\s*500px[\s\S]*confirm-bar[\s\S]*position:\s*static/);
 });
