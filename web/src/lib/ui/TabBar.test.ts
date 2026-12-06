@@ -28,20 +28,20 @@ test('a role with one group gets its screens without a group control', () => {
 	expect(nav.getAllByRole('tab').map((a) => a.textContent)).toEqual(['Channels', 'Sync log', 'Chain plans']);
 });
 
-test('six tabs on a phone wrap as links instead of one wide segmented strip', () => {
+test('six tabs on a phone are one picker row instead of wrapped links', () => {
 	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
 	const tabs = tabsFor('owner', '/money');
 	render(TabBar, { tabs, groups: [], value: 'payments', label: 'Money' });
-	const all = within(screen.getByRole('navigation', { name: 'Money' })).getAllByRole('tab');
-	expect(all).toHaveLength(tabs.length);
-	expect(all.filter((x) => x.closest('.segmented'))).toEqual([]);
+	const picker = screen.getByRole('combobox', { name: 'Money' });
+	expect(within(picker).getAllByRole('option')).toHaveLength(tabs.length);
+	expect(screen.queryAllByRole('tab')).toEqual([]);
 	vi.unstubAllGlobals();
 });
 
-test('four tabs stay one strip on a phone and wrap as links on a 320 px screen', () => {
+test('four tabs stay one strip on a phone and become a picker on a 320 px screen', () => {
 	const tabs = ['Today', 'Orders', 'Dishes', 'Buy'].map((label, i) => ({ id: String(i), label, href: `/meals/${i}` }));
 	const media = (narrow: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: narrow || q.includes('639'), addEventListener: () => {}, removeEventListener: () => {} }));
-	const inStrip = () => screen.getAllByRole('tab').filter((x) => x.closest('.segmented')).length;
+	const inStrip = () => screen.queryAllByRole('tab').filter((x) => x.closest('.segmented')).length;
 	media(false);
 	const first = render(TabBar, { tabs, groups: [], value: '0', label: 'Meals' });
 	expect(inStrip()).toBe(4);
@@ -49,5 +49,6 @@ test('four tabs stay one strip on a phone and wrap as links on a 320 px screen',
 	media(true);
 	render(TabBar, { tabs, groups: [], value: '0', label: 'Meals' });
 	expect(inStrip()).toBe(0);
+	expect(screen.getByRole('combobox', { name: 'Meals' })).toBeTruthy();
 	vi.unstubAllGlobals();
 });

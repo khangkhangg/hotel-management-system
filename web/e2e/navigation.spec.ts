@@ -141,12 +141,12 @@ test('a count badge on the phone bottom bar does not make the bar taller', async
 });
 
 for (const width of [390, 320]) {
-	test(`the Money tabs fit a ${width} px phone without a sideways strip`, async ({ page }) => {
+	test(`the Money tabs fit a ${width} px phone as one picker row`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await signIn(page, 'owner');
 		await page.goto('/money/payments');
 		const bar = page.getByRole('navigation', { name: 'Money' });
-		await expect(bar.getByRole('tab')).toHaveCount(tabsFor('owner', '/money').length);
+		await expect(bar.getByRole('combobox', { name: 'Money' }).locator('option')).toHaveCount(tabsFor('owner', '/money').length); // one picker row, no wrapped links
 		expect(await bar.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
 	});
 }

@@ -92,7 +92,6 @@
 		line-clamp: 2;
 		overflow: hidden;
 		overflow-wrap: anywhere;
-		line-height: 1.2;
 		font: var(--font-heading);
 		color: var(--color-text);
 	}

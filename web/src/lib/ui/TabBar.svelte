@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import Segmented from './Segmented.svelte';
+	import Select from './Select.svelte';
 	import { t } from '#lib/i18n.ts';
 
 	type Tab = { id: string; label: string; href: string };
@@ -43,11 +44,16 @@
 		{#if groups.length > 1}
 			<Segmented tabs options={groups.map((g) => ({ id: g.id, label: t(`tabs.group.${g.id}`) }))} value={group?.id ?? ''} onchange={(id) => open(groups.find((g) => g.id === id)!.tabs[0].id)} />
 		{/if}
-		<div class="screens" role="tablist">
-			{#each (groups.length ? group?.tabs : tabs) ?? [] as tab (tab.id)}
-				<a href={tab.href} role="tab" aria-selected={tab.id === value} aria-current={tab.id === value ? 'page' : undefined}>{tab.label}</a>
-			{/each}
-		</div>
+		{#if !groups.length}
+			<!-- many tabs on a phone: one picker row, so nothing wraps or scrolls sideways -->
+			<Select {label} options={tabs.map((x) => ({ id: x.id, label: x.label }))} {value} onchange={open} hideLabel />
+		{:else}
+			<div class="screens" role="tablist">
+				{#each (groups.length ? group?.tabs : tabs) ?? [] as tab (tab.id)}
+					<a href={tab.href} role="tab" aria-selected={tab.id === value} aria-current={tab.id === value ? 'page' : undefined}>{tab.label}</a>
+				{/each}
+			</div>
+		{/if}
 	{/if}
 </nav>
 
