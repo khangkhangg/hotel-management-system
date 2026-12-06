@@ -76,13 +76,13 @@
 
 <main id="main">
 	<form class="console" data-part="console" aria-label={b.t('guest.yourNights')} onsubmit={search} {@attach watch}>
-		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">, {b.t('guest.change')}</span></button>
+		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">, {b.t('guest.change')}</span></button>
 	</form>
 
 	<section id="rooms" class="band">
 		<div class="heading">
 			<h2>{b.t('guest.rooms')}</h2>
-			<p><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()} · {b.t('guest.rooms')} {b.rooms}</p>
+			<p><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()} · {b.t('guest.rooms')} {b.rooms}</p>
 		</div>
 		{#if b.seller}
 			<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="quiet">{b.t('guest.sellerNote')}</span></p>
@@ -274,6 +274,9 @@
 	nav ul {
 		display: flex;
 		gap: 8px;
+	}
+	nav li {
+		flex: none;
 	}
 	nav button {
 		display: inline-flex;

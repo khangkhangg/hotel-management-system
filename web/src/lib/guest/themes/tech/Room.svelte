@@ -169,6 +169,9 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 8px;
 	}
+	.deck :global(.facts li:nth-child(n + 5)) {
+		display: none;
+	}
 	.deck :global(.facts li) {
 		display: flex;
 		align-items: center;
