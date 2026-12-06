@@ -339,6 +339,10 @@
 	text-align: end;
 	overflow-wrap: anywhere;
 }
+:root[data-theme='elegant'] [data-part='confirmation'] li.line > span {
+	margin-inline-start: 0;
+	text-align: start;
+}
 :root[data-theme='elegant'] [data-guest] > footer.legal {
 	align-items: center;
 	text-align: center;
