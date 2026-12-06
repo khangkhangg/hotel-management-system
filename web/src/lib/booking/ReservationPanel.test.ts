@@ -195,6 +195,8 @@ test('a refund that waits for a manager leaves an Undo that withdraws it, and a 
 		await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
 		await fireEvent.input(await screen.findByLabelText('Reason for the refund'), { target: { value: 'guest unhappy' } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+		expect(post).not.toHaveBeenCalledWith('/api/payments/pay1/refunds', expect.anything());
+		await fireEvent.click(await screen.findByRole('button', { name: 'Confirm refund' }));
 		await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'guest unhappy' }));
 		await waitFor(() => expect(toasts.items.length).toBe(1));
 		expect(toasts.items[0].undo !== undefined).toBe(hasUndo);
@@ -218,6 +220,7 @@ test('a withdrawn refund request does not use up the payment, and the list says 
 	expect(screen.getByText('Withdrawn')).toHaveClass('badge');
 	await fireEvent.input(screen.getByLabelText('Reason for the refund'), { target: { value: 'again' } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+	await fireEvent.click(await screen.findByRole('button', { name: 'Confirm refund' }));
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/payments/pay1/refunds', { amount: 24000, reason: 'again' }));
 });
 
@@ -393,4 +396,19 @@ test('a guest who is in the house can only have the departure changed, and the l
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	expect(await screen.findByText('Change departure')).toBeInTheDocument();
 	expect(screen.queryByText('Change dates or room')).toBeNull();
+});
+
+test('the refund button names what is left and is gone once the payment is fully refunded', async () => {
+	serve(stay('b', '102'), 0);
+	const part = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [{ id: 'ref1', amount: 9000, reason: 'x', status: 'done' }] }] };
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? part : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	const view = render(ReservationPanel, { props: { id: 'r1', onclose: vi.fn() } });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	expect(await screen.findByRole('button', { name: 'Refund the rest of $150.00' })).toBeInTheDocument();
+	view.unmount();
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? { ...part, payments: [{ ...part.payments[0], refunds: [{ id: 'ref1', amount: 24000, reason: 'x', status: 'done' }] }] } : path === '/api/reservations/r1' ? stay('b', '102') : path === '/api/rooms' ? rooms : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	render(ReservationPanel, { props: { id: 'r1', onclose: vi.fn() } });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	await screen.findByText('Refund $240.00');
+	expect(screen.queryByRole('button', { name: /^Refund the rest/ })).toBeNull();
 });

@@ -157,6 +157,7 @@ test('F11b: a refund that waits for a manager can be withdrawn from the toast', 
 	await panel.getByText('Refund', { exact: true }).click();
 	await panel.getByLabel('Reason for the refund').fill('guest unhappy');
 	await panel.getByRole('button', { name: /^Refund the rest of/ }).click();
+	await panel.getByRole('button', { name: 'Confirm refund' }).click();
 	await expect(page.getByText('waits for a manager')).toBeVisible();
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByText('Refund request withdrawn.')).toBeVisible();

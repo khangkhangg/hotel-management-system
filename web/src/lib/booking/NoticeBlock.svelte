@@ -43,7 +43,7 @@
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	<form onsubmit={(e) => { e.preventDefault(); void send(true); }}>
 		<Field label={t('notice.moveOut')} type="date" bind:value={moveOut} />
-		<div><Button type="submit" variant="quiet" disabled={!connection.online}>{t('notice.cost')}</Button></div>
+		<div><Button type="submit" variant="secondary" disabled={!connection.online}>{t('notice.cost')}</Button></div>
 	</form>
 	{#if cost && cost.moveOut === moveOut}
 		<p>{t('notice.effect', { day: formatDay(cost.moveOut), was: formatDay(cost.previousMoveOut), total: money(cost.total), before: money(cost.previousTotal), owed: money(Math.max(cost.balance, 0)) })}</p>

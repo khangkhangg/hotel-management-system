@@ -310,6 +310,8 @@
   "panel.payAtCheckIn": "入住时收款",
   "panel.payAhead": "现在收款",
   "panel.refundNeedsReason": "请写明退款原因。",
+  "panel.refundAsk": "现在退还 {amount}？退回的钱无法收回。",
+  "panel.refundConfirm": "确认退款",
   "panel.chainAssign": "分配 {rooms} 并办理入住",
   "panel.chainTake": "收取 {amount} 并办理入住",
   "panel.loadFailed": "无法加载此预订。",

@@ -298,6 +298,7 @@
 		}
 	}
 
+	let refundAsk = $state<string | null>(null);
 	async function refund(paymentId: string, cents: number) {
 		message = '';
 		try {
@@ -565,7 +566,16 @@
 				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
 						{#each folio.payments.filter((p) => p.method !== 'deposit') as p (p.id)}
-							<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => refund(p.id, p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0))}>{t('panel.refundRest', { amount: money(p.amount) })}</Button>
+							{@const left = p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0)}
+						{#if left > 0}
+							{#if refundAsk === p.id}
+								<span>{t('panel.refundAsk', { amount: money(left) })}</span>
+								<Button variant="primary" onclick={() => { refundAsk = null; void refund(p.id, left); }}>{t('panel.refundConfirm')}</Button>
+								<Button variant="quiet" onclick={() => (refundAsk = null)}>{t('common.cancel')}</Button>
+							{:else}
+								<Button variant="secondary" disabled={reason.trim() === ''} onclick={() => (refundAsk = p.id)}>{t('panel.refundRest', { amount: money(left) })}</Button>
+							{/if}
+						{/if}
 						{/each}
 					</p>
 				</details>
