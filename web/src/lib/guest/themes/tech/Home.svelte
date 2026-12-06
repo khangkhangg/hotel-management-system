@@ -247,7 +247,7 @@
 	}
 
 	.band {
-		padding: 64px 12px;
+		padding: 32px 12px;
 		scroll-margin-block-start: 16px;
 	}
 	.band h2,
@@ -360,9 +360,9 @@
 		font: 300 18px / 30px var(--tech-sans);
 	}
 	.tiles :global(ul) {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-		gap: 12px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 	.tiles :global(li) {
 		display: flex;

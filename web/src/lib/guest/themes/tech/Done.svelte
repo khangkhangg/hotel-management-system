@@ -25,7 +25,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		max-inline-size: 640px;
+		max-inline-size: 584px;
 		margin-inline: auto;
 		padding: 24px 12px 32px;
 	}
@@ -33,5 +33,15 @@
 		padding: 20px;
 		border-radius: 20px;
 		background: var(--palette-surface);
+	}
+	@media (min-width: 1024px) {
+		main {
+			max-inline-size: 624px;
+		}
+	}
+	@media (min-width: 1280px) {
+		main {
+			max-inline-size: 664px;
+		}
 	}
 </style>

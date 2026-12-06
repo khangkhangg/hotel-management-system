@@ -157,6 +157,13 @@
 		font: var(--font-control);
 		cursor: pointer;
 	}
+	/* The long description waits in the Room details sheet on a phone. */
+	@media (max-width: 1023px) {
+		.deck :global(.lead),
+		.deck :global(.quiet) {
+			display: none;
+		}
+	}
 	.deck :global(.facts) {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
