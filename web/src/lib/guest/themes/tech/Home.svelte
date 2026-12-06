@@ -76,13 +76,13 @@
 
 <main id="main">
 	<form class="console" data-part="console" aria-label={b.t('guest.yourNights')} onsubmit={search} {@attach watch}>
-		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi> · {b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">, {b.t('guest.change')}</span></button>
+		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">, {b.t('guest.change')}</span></button>
 	</form>
 
 	<section id="rooms" class="band">
 		<div class="heading">
 			<h2>{b.t('guest.rooms')}</h2>
-			<p><bdi>{range}</bdi> · {b.adults} {b.t('guest.adults').toLowerCase()} · {b.t('guest.rooms')} {b.rooms}</p>
+			<p><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()} · {b.t('guest.rooms')} {b.rooms}</p>
 		</div>
 		{#if b.seller}
 			<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="quiet">{b.t('guest.sellerNote')}</span></p>
@@ -367,17 +367,25 @@
 		background: var(--palette-surface);
 		font: 300 18px / 24px var(--tech-sans);
 	}
+	/* A filmstrip: 120 px thumbs that scroll sideways, each one opens the viewer. */
 	.strip :global(ul) {
-		display: grid;
-		grid-auto-flow: row;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 24px;
-		margin-block-start: 32px;
+		display: flex;
+		gap: 12px;
+		margin-block-start: 24px;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+	}
+	.strip :global(li) {
+		flex: none;
+		scroll-snap-align: start;
 	}
 	.strip :global(img) {
-		block-size: auto;
+		display: block;
+		inline-size: auto;
+		block-size: 120px;
 		aspect-ratio: 4 / 3;
-		border-radius: 20px;
+		border-radius: 12px;
+		object-fit: cover;
 	}
 	.reviews :global(h3 + p) {
 		margin-block: 16px 24px;
@@ -451,9 +459,6 @@
 	}
 
 	@media (min-width: 640px) {
-		.strip :global(ul) {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 		a.number {
 			font-size: 72px;
 		}
@@ -573,6 +578,19 @@
 	@media (max-height: 500px) {
 		.capsule {
 			position: static;
+		}
+	}
+	/* On a phone the chips follow the capsule at once, so the rooms heading is read aloud but not drawn. */
+	@media (max-width: 1023px) {
+		#rooms {
+			padding-block-start: 16px;
+		}
+		#rooms .heading {
+			position: absolute;
+			inline-size: var(--size-hidden);
+			block-size: var(--size-hidden);
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
 	}
 </style>
