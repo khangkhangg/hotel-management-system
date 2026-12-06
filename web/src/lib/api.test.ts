@@ -27,6 +27,17 @@ afterEach(() => vi.unstubAllGlobals());
 const header = (c: Call, name: string) => new Headers(c.init.headers).get(name);
 
 describe('api', () => {
+	test('a write that succeeds tells the shell the data changed, a read does not', async () => {
+		const heard = vi.fn();
+		window.addEventListener('app:changed', heard);
+		replies = [json(200, { token: 't' }), json(204, null), json(200, [])];
+		await api.post('/api/x');
+		expect(heard).toHaveBeenCalledTimes(1);
+		await api.get('/api/y');
+		expect(heard).toHaveBeenCalledTimes(1);
+		window.removeEventListener('app:changed', heard);
+	});
+
 	test('a GET sends no CSRF token and returns the body', async () => {
 		replies.push(json(200, { ok: 1 }));
 		expect(await api.get('/api/me')).toEqual({ ok: 1 });

@@ -57,6 +57,8 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 		body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body)
 	});
 	if (res.ok) {
+		// the shell reads its menu counts again after any write
+		if (method !== 'GET' && typeof window !== 'undefined') window.dispatchEvent(new Event('app:changed'));
 		onHeaders?.(res.headers);
 		if (res.headers.get('Content-Type')?.startsWith('text/csv')) return (await res.text()) as T;
 		if (res.headers.get('Content-Type')?.startsWith('image/')) return (await res.blob()) as T; // a photo comes back as a file // an export is a file, not JSON

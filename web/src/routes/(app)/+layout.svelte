@@ -30,7 +30,14 @@
 	let loadError = $state('');
 	let counts = $state<Record<string, Count>>({});
 	// read again on each screen, so a count drops once the work is done
+	let changed = $state(0);
 	$effect(() => {
+		const bump = () => changed++;
+		window.addEventListener('app:changed', bump);
+		return () => window.removeEventListener('app:changed', bump);
+	});
+	$effect(() => {
+		changed;
 		if (ready && role && page.url.pathname) void menuCounts(role).then((c) => (counts = c));
 	});
 	let collapsed = $state(false);
