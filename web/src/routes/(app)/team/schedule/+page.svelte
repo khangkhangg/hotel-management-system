@@ -940,7 +940,7 @@
 		padding-inline-start: var(--from);
 		white-space: nowrap;
 	}
-	@media (width < 1100px) { .shift:not(.wide) .time { padding-inline-start: 0; white-space: normal; } }
+	@media (width < 1024px) { .shift:not(.wide) .time { padding-inline-start: 0; white-space: normal; } }
 	.shift.wide .time {
 		padding-inline-start: 0;
 		margin-inline-start: var(--from);

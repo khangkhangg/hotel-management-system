@@ -97,7 +97,7 @@
 	@media (width < 640px) {
 		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 		.many button { flex: 1 1 auto; }
-		.many.wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+		.many.wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 		.many .thumb { display: none; }
 		.many button { white-space: nowrap; padding-inline: var(--space-3); }
 		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
