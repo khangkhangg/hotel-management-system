@@ -631,6 +631,7 @@
 	"guest.promo.invalid": "یہ کوڈ درست نہیں ہے۔",
 	"guest.promo.remove": "کوڈ ہٹائیں",
 	"guest.done.calendar": "کیلنڈر میں شامل کریں",
+	"guest.done.calendarGoogle": "Google کیلنڈر میں کھولیں",
 	"guest.done.totalLabel": "کل",
 	"guest.nextDates.none": "اگلے 30 دنوں میں کوئی خالی تاریخ نہیں۔ کوئی اور مہینہ آزمائیں۔",
 	"guest.manage.requests": "آپ کی درخواستیں",

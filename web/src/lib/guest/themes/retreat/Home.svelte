@@ -53,6 +53,19 @@
 		{#each threeLines(tagline) as line, i (i)}<span>{line + ' '}</span>{/each}
 	</p>
 	{#if b.note('tagline')}<p class="muted machine">{b.note('tagline')}</p>{/if}
+<section class="dock" data-part="dock" aria-label={b.t('guest.step.book')}>
+	<div class="pill">
+		{#each dock as [label, value] (label)}
+			<button type="button" class="point" onclick={() => (sheet = true)}><span>{b.t(label)}</span> <bdi>{value}</bdi></button>
+		{/each}
+		<button type="button" class="summary" onclick={() => (sheet = true)}>
+			<strong><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></strong>
+			{#if Number.isFinite(from)}<span>{b.t('guest.roomsFrom', { amount: b.money(from) })}</span>{/if}
+		</button>
+		{#if Number.isFinite(from)}<p class="from">{b.t('guest.roomsFrom', { amount: b.money(from) })}</p>{/if}
+		<button type="button" class="see" onclick={seeRooms}>{b.t('guest.seeRooms')}</button>
+	</div>
+</section>
 	<div class="ledge" class:notched={b.info.checkIn || b.info.address}>
 		{#if b.info.checkIn}<div><strong>{b.t('guest.checkinLabel')}</strong><p>{b.info.checkIn}</p></div>{/if}
 		{#if b.info.address}<div class="find"><strong>{b.t('guest.findUs')}</strong><p dir="auto">{b.info.address}</p></div>{/if}
@@ -69,6 +82,7 @@
 		{#if b.busy && !b.searched}<p aria-busy="true">{b.t('guest.loadingRooms')}</p>{/if}
 	</div>
 
+	<button type="button" class="chip" onclick={() => (sheet = true)}>{short(b.from)} – {short(b.to)}, {dock[2][1]}, {b.t('guest.change')}</button>
 	<ul id="rooms" class="rooms" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
 			<Room {b} {card} />
@@ -105,88 +119,68 @@
 	{@render water()}
 </section>
 
-<section class="dock" data-part="dock" aria-label={b.t('guest.step.book')}>
-	<div class="pill">
-		{#each dock as [label, value] (label)}
-			<button type="button" class="point" onclick={() => (sheet = true)}><span>{b.t(label)}</span> <bdi>{value}</bdi></button>
-		{/each}
-		<button type="button" class="summary" onclick={() => (sheet = true)}>
-			<strong><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></strong>
-			{#if Number.isFinite(from)}<span>{b.t('guest.roomsFrom', { amount: b.money(from) })}</span>{/if}
-		</button>
-		{#if Number.isFinite(from)}<p class="from">{b.t('guest.roomsFrom', { amount: b.money(from) })}</p>{/if}
-		<button type="button" class="see" onclick={seeRooms}>{b.t('guest.seeRooms')}</button>
-	</div>
-</section>
 
 {#if sheet}<Sheet {b} onclose={() => (sheet = false)} />{/if}
 
 <style>
-	/* Headline, ledge and cover */
+	/* Headline, dock, ledge and cover. Everything below 744px is one column in flow. */
 	.headline {
 		display: flex;
 		flex-direction: column;
 		padding: 16px 16px 0;
-		font: 500 52px/1 var(--retreat-display);
+		font: 500 36px/1 var(--retreat-display);
 		overflow-wrap: anywhere;
 	}
-	.headline[data-size='76'] {
-		font-size: 44px;
+	.headline[data-size='76'] { font-size: 32px; }
+	.headline[data-size='56'] { font-size: 28px; }
+	.headline span:nth-child(2) { font-style: italic; }
+	@media (min-width: 360px) {
+		.headline { font-size: 44px; }
+		.headline[data-size='76'] { font-size: 38px; }
+		.headline[data-size='56'] { font-size: 32px; }
 	}
-	.headline[data-size='56'] {
-		font-size: 34px;
-	}
-	.headline span:nth-child(2) {
-		padding-inline-start: 56px;
-		font-style: italic;
-	}
-	.headline span:nth-child(3) {
-		padding-inline-start: 24px;
-	}
-	.machine {
-		padding-inline: 16px;
-	}
+	.machine { padding-inline: 16px; }
+	.dock { padding: 16px 16px 0; }
 	.ledge {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		/* As wide as the tab that rises between them. */
-		gap: 100px;
-		padding: 24px 16px 16px;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+		padding: 24px 16px 56px;
 	}
-	.ledge p {
-		font: 500 20px/28px var(--retreat-display);
-		overflow-wrap: anywhere;
-	}
-	.find {
-		grid-column: 2;
-		text-align: end;
-	}
-	.cover {
-		aspect-ratio: 3 / 4;
-		inline-size: 100%;
-		background: var(--retreat-water);
-	}
-	.cover.bare {
-		aspect-ratio: auto;
-		block-size: 80px;
-	}
-	.cover img {
-		display: block;
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-	}
-	/* The cover rises in a rounded tab between the 2 columns. */
-	.cover.notched {
-		--tab: 40px;
-		margin-block-start: calc(-1 * var(--tab));
-		mask:
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40C8 40 10 36 10 30V12C10 4 16 0 24 0H76C84 0 90 4 90 12V30C90 36 92 40 100 40Z'/%3E%3C/svg%3E")
-				top center / 100px var(--tab) no-repeat,
-			linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--tab) + 1px) no-repeat;
+	.ledge p { font: 500 20px/28px var(--retreat-display); overflow-wrap: anywhere; }
+	.cover { aspect-ratio: 3 / 4; inline-size: 100%; background: var(--retreat-water); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
+	.cover.bare { aspect-ratio: auto; block-size: 160px; }
+	.cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+	/* The cover rises in a rounded tab between the 2 ledge columns. It is a shape only, two mask layers, never stretched. */
+	@supports (mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000)) {
+		.cover.notched {
+			--tab: 40px;
+			--tab-w: 96px;
+			border-radius: 0;
+			margin-block-start: calc(-1 * var(--tab));
+			-webkit-mask: var(--tab-mask);
+			mask: var(--tab-mask);
+			--tab-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='40'%3E%3Cpath d='M0 40V16a16 16 0 0 1 16-16h64a16 16 0 0 1 16 16v24z'/%3E%3C/svg%3E");
+			--tab-mask:
+				linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--tab)) no-repeat,
+				var(--tab-img) 50% 0 / var(--tab-w) var(--tab) no-repeat;
+		}
+		@media (min-width: 360px) { .cover.notched { --tab-w: 160px; --tab-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Cpath d='M0 40V16a16 16 0 0 1 16-16h128a16 16 0 0 1 16 16v24z'/%3E%3C/svg%3E"); } }
 	}
 
 	/* Bands */
+	.chip {
+		display: block;
+		min-block-size: 44px;
+		margin: 16px;
+		padding-inline: 20px;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: var(--font-body);
+		cursor: pointer;
+	}
 	.notices {
 		max-inline-size: 640px;
 		margin-inline: auto;
@@ -291,32 +285,22 @@
 		padding-inline: max(16px, calc((100% - var(--page-width)) / 2 + 24px));
 	}
 	.name {
-		font: 500 56px/60px var(--retreat-display);
+		font: 500 34px/40px var(--retreat-display);
 		overflow-wrap: anywhere;
 	}
 
-	/* The dock stays on screen. */
-	.dock {
-		position: fixed;
-		inset-inline: 0;
-		inset-block-end: 12px;
-		z-index: 4;
-		display: flex;
-		justify-content: center;
-		padding-inline: 12px;
-		pointer-events: none;
-	}
+	/* The dock sits in the page, under the headline. It never follows the guest down. */
 	.pill {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
 		inline-size: 100%;
+		max-inline-size: 640px;
 		padding: 8px;
 		border: 1px solid var(--color-border);
 		border-radius: 999px;
 		background: var(--color-surface);
-		pointer-events: auto;
 	}
 	.pill button {
 		min-block-size: 48px;
@@ -328,16 +312,10 @@
 		cursor: pointer;
 	}
 	.point,
-	.from {
-		display: none;
-	}
-	.summary {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		padding-inline: 14px;
-	}
+	.from { display: none; }
+	.summary { display: flex; flex-direction: column; justify-content: center; padding-inline: 14px; }
 	.pill .see {
+		white-space: nowrap;
 		min-block-size: 52px;
 		padding-inline: 24px;
 		border-radius: 999px;
@@ -347,115 +325,39 @@
 		text-align: center;
 	}
 	@media (min-width: 744px) {
-		.headline {
-			padding: 0 32px;
-			font-size: 104px;
-		}
-		.headline[data-size='76'] {
-			font-size: 76px;
-		}
-		.headline[data-size='56'] {
-			font-size: 56px;
-		}
-		.headline span:nth-child(2) {
-			padding-inline-start: 33%;
-		}
-		.headline span:nth-child(3) {
-			padding-inline-start: 16.6%;
-		}
-		.machine {
-			padding-inline: 32px;
-		}
-		.ledge {
-			gap: 240px;
-			padding: 32px 32px 16px;
-		}
-		.ledge p {
-			font-size: 34px;
-			line-height: 40px;
-		}
-		.cover {
-			aspect-ratio: auto;
-			block-size: 720px;
-		}
-		.cover.bare {
-			block-size: 160px;
-		}
-		.cover.notched {
-			--tab: 120px;
-			mask-size:
-				240px var(--tab),
-				100% calc(100% - var(--tab) + 1px);
-		}
-		.summary {
-			display: none;
-		}
-		.pill button.summary {
-			display: none;
-		}
-		.pill {
-			inline-size: auto;
-			padding: 10px;
-		}
-		.pill .point {
-			display: block;
-			padding: 4px 24px;
-			border-inline-end: 1px solid var(--color-border);
-		}
-		.point span {
-			display: block;
-			color: var(--color-text-muted);
-		}
-		.point bdi {
-			font: 500 26px/32px var(--retreat-display);
-			white-space: nowrap;
-		}
-		.from {
-			display: block;
-			padding-inline: 12px;
-		}
+		.headline { padding: 0 32px; font-size: 56px; }
+		.headline[data-size='76'] { font-size: 48px; }
+		.headline[data-size='56'] { font-size: 40px; }
+		.machine, .dock { padding-inline: 32px; }
+		.ledge { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 32px 32px 56px; }
+		.ledge p { font-size: 34px; line-height: 40px; }
+		.find { grid-column: auto; text-align: end; }
+		.cover { aspect-ratio: auto; block-size: 720px; }
+		.cover.bare { block-size: 160px; }
+		.cover.notched { --tab: 40px; }
+		.summary { display: none; }
+		.pill { inline-size: auto; padding-block: 10px; }
+		.point { display: block; padding: 4px 24px; border-inline-end: 1px solid var(--color-border); }
+		.point span { display: block; color: var(--color-text-muted); }
+		.point bdi { font: 500 26px/32px var(--retreat-display); }
+		.hotel { padding: 56px 32px 120px; }
+		.name { font-size: 56px; line-height: 60px; }
 	}
 	@media (min-width: 1024px) {
-		.hotel {
-			display: grid;
-			grid-template-columns: 420px 1fr;
-			gap: 100px;
-			padding: 160px 120px 200px;
-		}
-		.pair {
-			flex-direction: row;
-			align-items: flex-start;
-			margin: 0;
-		}
-		.pair img {
-			inline-size: 520px;
-			max-inline-size: 66%;
-		}
-		.pair img + img {
-			inline-size: 400px;
-			max-inline-size: 50%;
-			margin: 320px 0 0;
-			margin-inline-start: -100px;
-		}
-		h2 {
-			font-size: 64px;
-			line-height: 68px;
-		}
-		.gallery,
-		.amenities {
-			padding: 128px 120px 0;
-		}
-		.foot {
-			padding: 120px 0 160px;
-		}
-		.name {
-			font-size: 120px;
-			line-height: 128px;
-		}
-	}
-	.find {
-		max-inline-size: 72rem;
-		margin-inline: auto;
-		padding: var(--space-8) var(--space-4);
+		.pill { max-inline-size: 760px; }
+		.from { display: block; padding-inline: 12px; white-space: nowrap; }
+		.headline { font-size: 104px; }
+		.headline[data-size='76'] { font-size: 76px; }
+		.headline[data-size='56'] { font-size: 56px; }
+		.headline span:nth-child(2) { padding-inline-start: 16%; }
+		.ledge .find p { max-inline-size: 40ch; }
+		.hotel { display: grid; grid-template-columns: 420px 1fr; gap: 100px; padding: 160px 120px 200px; }
+		.pair { flex-direction: row; align-items: flex-start; margin: 0; }
+		.pair img { inline-size: 520px; max-inline-size: 66%; }
+		.pair img + img { inline-size: 400px; max-inline-size: 50%; margin: 320px 0 0; margin-inline-start: -100px; }
+		h2 { font-size: 64px; line-height: 68px; }
+		.gallery, .amenities { padding: 128px 120px 0; }
+		.foot { padding: 120px 0 160px; }
+		.find { max-inline-size: 72rem; margin-inline: auto; padding: var(--space-8) var(--space-4); }
 	}
 </style>

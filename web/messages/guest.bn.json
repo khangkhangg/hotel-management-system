@@ -631,6 +631,7 @@
 	"guest.promo.invalid": "এই কোডটি বৈধ নয়।",
 	"guest.promo.remove": "কোড সরান",
 	"guest.done.calendar": "ক্যালেন্ডারে যোগ করুন",
+	"guest.done.calendarGoogle": "Google ক্যালেন্ডারে খুলুন",
 	"guest.done.totalLabel": "মোট",
 	"guest.nextDates.none": "আগামী ৩০ দিনে কোনো ফাঁকা তারিখ নেই। অন্য মাস চেষ্টা করুন।",
 	"guest.manage.requests": "আপনার অনুরোধ",

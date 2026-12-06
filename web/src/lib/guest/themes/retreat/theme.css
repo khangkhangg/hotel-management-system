@@ -4,6 +4,7 @@
 @import '@fontsource/alegreya-sans/700.css';
 
 :root[data-theme='retreat'] {
+	--retreat-arch: 50% 50% var(--radius-md) var(--radius-md) / 40% 40% var(--radius-md) var(--radius-md);
 	--palette-page: #e4e8df;
 	--palette-surface: #f3f4ee;
 	--palette-surface-muted: #e4e8df;
@@ -226,8 +227,8 @@
 	color: var(--color-text);
 }
 :root[data-theme='retreat'] [data-guest] > footer.legal {
-	align-items: center;
-	text-align: center;
+	align-items: flex-start;
+	text-align: start;
 }
 
 /* The summary: the room fills the arch, the total below. */
@@ -330,43 +331,262 @@
 	inline-size: 100%;
 }
 
-/* The confirmation is 1 tall arch. */
+/* The confirmation: one arch holds the code, the details sit on panels beside or below it. */
 :root[data-theme='retreat'] [data-part='confirmation'] {
-	padding: 88px 24px 32px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 0;
 	border: 0;
-	border-radius: 180px 180px 32px 32px;
+	background: none;
+	text-align: start;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] > .top {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 40px 16px 32px;
+	aspect-ratio: 1 / 1;
+	border-radius: var(--retreat-arch);
 	background: var(--retreat-water);
 	text-align: center;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] > h2 {
-	font: 500 32px/36px var(--retreat-display);
+:root[data-theme='retreat'] [data-part='confirmation'] > .rest {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] > h2 + p strong {
-	display: block;
-	font: 500 48px/56px var(--retreat-display);
-}
-:root[data-theme='retreat'] [data-part='confirmation'] .muted {
-	color: var(--color-text);
-}
-:root[data-theme='retreat'] [data-part='confirmation'] .row {
+:root[data-theme='retreat'] [data-part='confirmation'] .tick {
+	inline-size: 56px;
+	block-size: 56px;
+	align-items: center;
 	justify-content: center;
+	border-radius: 999px;
+	background: var(--color-surface);
 }
-:root[data-theme='retreat'] [data-part='confirmation'] ul {
+:root[data-theme='retreat'] [data-part='confirmation'] > .top h2 {
+	font: 500 28px/32px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .top .row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] [data-part='code'] {
+	display: block;
+	font: 500 36px/40px var(--retreat-display);
+	overflow-wrap: anywhere;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .copy .button {
+	min-inline-size: 52px;
+	padding-inline: 0;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .stack {
 	padding: 16px 20px;
-	border-radius: 32px;
+	border-radius: var(--radius-md);
 	background: var(--color-surface);
 	text-align: start;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] li {
-	flex-wrap: nowrap;
-	justify-content: space-between;
-	border-block-end: 1px solid var(--color-border);
+:root[data-theme='retreat'] [data-part='confirmation'] .stack h3 {
+	font: 500 24px/32px var(--retreat-display);
 }
-:root[data-theme='retreat'] [data-part='confirmation'] li > span:last-of-type {
-	margin-inline-start: auto;
-	text-align: end;
+:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row .button {
+	inline-size: 100%;
+}
+@media (min-width: 360px) {
+	:root[data-theme='retreat'] [data-part='confirmation'] [data-part='code'] {
+		font-size: 40px;
+		line-height: 44px;
+	}
+}
+@media (min-width: 744px) {
+	:root[data-theme='retreat'] [data-part='confirmation'] [data-part='code'] {
+		font-size: 48px;
+		line-height: 56px;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] > .top {
+		inline-size: 440px;
+		max-inline-size: 100%;
+		align-self: center;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row .button {
+		inline-size: auto;
+	}
+}
+@media (min-width: 1024px) {
+	:root[data-theme='retreat'] [data-part='confirmation'] {
+		display: grid;
+		grid-template-columns: 440px 560px;
+		justify-content: center;
+		column-gap: clamp(24px, 6vw, 120px);
+		align-items: start;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] > .top {
+		position: sticky;
+		inset-block-start: 24px;
+		align-self: start;
+	}
+}
+
+/* One arch recipe on every box at least as tall as it is wide. */
+/* Rate card: a small phone gets a smaller price that may wrap, and a card never grows wider than 560px below 1024. */
+:root[data-theme='retreat'] [data-part='rate'] .buy strong {
+	display: block;
+	font-size: 36px;
+	line-height: 40px;
 	overflow-wrap: anywhere;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] h3 {
-	font: 500 28px/36px var(--retreat-display);
+@media (min-width: 360px) {
+	:root[data-theme='retreat'] [data-part='rate'] .buy strong {
+		display: inline;
+		font-size: 44px;
+		line-height: 48px;
+	}
+}
+@media (max-width: 1023px) {
+	:root[data-theme='retreat'] [data-part='rate'] {
+		max-inline-size: 560px;
+		margin-inline: auto;
+	}
+}
+:root[data-theme='retreat'] [data-part='rate'] .buy > .button {
+	min-inline-size: 128px;
+	min-block-size: 52px;
+}
+
+/* The Google Calendar link is always there; in an in-app browser it replaces the download. */
+:root[data-theme='retreat'] [data-part='confirmation'] .gcal {
+	align-items: center;
+	min-block-size: 44px;
+	padding-inline: 8px;
+	border: 0;
+	background: none;
+	color: var(--color-text);
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+/* Bookings off (a preview): no Select room button, one muted line. */
+:root[data-theme='retreat'] [data-part='rates'][data-off] .buy > .button {
+	display: none;
+}
+:root[data-theme='retreat'] [data-part='rates'][data-off] .off {
+	display: block;
+	margin: 0;
+}
+
+/* Four fact pills, the rest sit under Room details. */
+:root[data-theme='retreat'] [data-part='room-facts'] li {
+	display: flex;
+	align-items: center;
+	min-block-size: 32px;
+	font-size: 15px;
+}
+:root[data-theme='retreat'] [data-part='room-facts'] li:nth-child(n + 5) {
+	display: none;
+}
+
+/* The gallery is one column on a phone and 2 offset columns from 744. */
+@media (max-width: 743px) {
+	:root[data-theme='retreat'] .gallery ul {
+		grid-template-columns: 1fr;
+	}
+	:root[data-theme='retreat'] .gallery li:nth-child(even) {
+		margin-block-start: 0;
+	}
+}
+
+/* Manage a booking. The title is a water band with rounded bottom corners, the form a panel, the booking an arch. */
+:root[data-theme='retreat'] [data-guest] .page {
+	max-inline-size: 592px;
+	gap: 16px;
+	padding-block: 0 56px;
+}
+:root[data-theme='retreat'] [data-guest] .page > .title {
+	display: flex;
+	align-items: center;
+	min-block-size: 96px;
+	margin-inline: -16px;
+	padding-inline: 24px;
+	border-radius: 0 0 var(--radius-md) var(--radius-md);
+	background: var(--retreat-water);
+	font: 500 32px/36px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack {
+	padding: 24px;
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack label {
+	font-size: 15px;
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack .button {
+	inline-size: 100%;
+}
+/* The Send button reads as the page's one action even while the form is empty. */
+:root[data-theme='retreat'] [data-guest] .page .button.primary:disabled {
+	background: var(--color-action);
+	color: var(--color-action-text);
+	opacity: 0.55;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) {
+	align-items: center;
+	padding: 56px 24px 40px;
+	border: 0;
+	border-radius: var(--retreat-arch);
+	background: var(--retreat-water);
+	text-align: center;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) h2 {
+	font: 500 32px/36px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) > div.row {
+	flex-direction: column;
+	align-self: stretch;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) .button {
+	inline-size: 100%;
+}
+:root[data-theme='retreat'] [data-guest] footer.legal a[href$='/manage'] {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 48px;
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack,
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) {
+	inline-size: 100%;
+	max-inline-size: 560px;
+	margin-inline: auto;
+}
+
+/* Details step: the sticky Confirm bar is a surface with rounded top corners, the note field keeps a soft box shape. */
+:root[data-theme='retreat'] [data-part='confirm-bar'] {
+	background: var(--color-surface);
+	border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+:root[data-theme='retreat'] [data-part='form'] textarea {
+	border-radius: var(--radius-md);
+}
+
+/* Back links: the quiet pill has no border, so its padding shows as an indent. */
+:root[data-theme='retreat'] [data-guest] .page > p > .button.quiet {
+	margin-inline-start: -28px;
+}
+@media (min-width: 640px) {
+	:root[data-theme='retreat'] [data-guest] .page > .title {
+		margin-inline: 0;
+	}
 }

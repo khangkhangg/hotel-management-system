@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../booking.svelte.ts';
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { bankFields } from '../stay.ts';
@@ -10,16 +11,23 @@
 	let { b }: { b: Booking } = $props();
 	const made = $derived(b.made!);
 	const cancelled = $derived(made.status === 'cancelled');
+	// shortcut: a user agent test, replace when a browser can say it cannot download a file.
+	const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|Zalo/i.test(navigator.userAgent);
+	const gcal = $derived(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.info.name)}&dates=${(made.from || b.from).replaceAll('-', '')}/${(made.to || b.to).replaceAll('-', '')}`);
 </script>
 
 {#if b.made}
-	<section class="card" data-part="confirmation">
+	<section class="card" data-part="confirmation" data-inapp={inApp || undefined}>
+		<div class="top">
+		<span class="tick retreat-only"><Icon name="check" /></span>
 		<h2>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</h2>
 		<div class="row">
 		<p>{b.t('guest.done.code')}: <strong data-part="code"><bdi>{made.code}</bdi></strong></p>
-			<Button variant="secondary" onclick={() => b.copy()}>{b.t('guest.copy')}</Button>
+			<span class="copy"><Button variant="secondary" icon="copy" onclick={() => b.copy()}>{b.t('guest.copy')}</Button></span>
 			<span role="status">{#if b.copied}{b.t('guest.copied')}{/if}</span>
 		</div>
+		</div>
+		<div class="rest">
 
 		{#if cancelled}
 			<p>{b.t('guest.done.released')}</p>
@@ -93,7 +101,8 @@
 		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 		{#if !cancelled}<p>{b.t('guest.done.next')}</p>{/if}
 		<div class="row"><Button href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
-		<Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></div>
+		<span class="dl"><Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></span><a class="button quiet retreat-only gcal" href={gcal} target="_blank" rel="noopener">{b.t('guest.done.calendarGoogle')}</a></div>
+		</div>
 	</section>
 {/if}
 
@@ -114,4 +123,14 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+	.retreat-only { display: none; }
+	:global([data-guest='retreat']) .retreat-only { display: inline-flex; }
+	.copy :global(.icon) { display: none; }
+	:global([data-guest='retreat']) .copy :global(.icon) { display: inline-flex; }
+	:global([data-guest='retreat']) .copy :global(.button > span:not(.icon)) { position: absolute; inline-size: var(--size-hidden); block-size: var(--size-hidden); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	:global([data-guest='retreat'] [data-inapp]) .dl { display: none; }
+	.dl,
+	.copy,
+	.top,
+	.rest { display: contents; }
 </style>
