@@ -4,12 +4,12 @@ import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
 const post = vi.hoisted(() => vi.fn());
-vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1') } }));
+vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1?checkin=2027-01-10&checkout=2027-01-11') } }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get: vi.fn(), post } }));
 
 const plan = { roomTypeId: 't', freeCancelUntilDays: 3, lateCancelPenalty: 'first_night', lateCancelPercent: 0 };
-const info = { name: 'H', currency: 'USD', defaultLocale: 'en', address: '', legal: { name: '', taxCode: '', address: '', phone: '', email: '', vatPercent: 10, vatPeriods: [] }, payments: ['hotel'], roomTypes: [{ id: 't', name: 'Deluxe', baseGuests: 2, maxGuests: 2, sizeM2: 0, beds: '', amenities: [] }], ratePlans: [{ ...plan, id: 'p', name: 'Flexible' }], extras: [], checkIn: '', directSaving: 0, sellerName: '', site: { color: '', logo: '', texts: {}, auto: {}, amenities: [], photos: [] }, reviews: { count: 0, average: 0, recent: [] } };
+const info = { today: '2026-12-01', name: 'H', currency: 'USD', defaultLocale: 'en', address: '', legal: { name: '', taxCode: '', address: '', phone: '', email: '', vatPercent: 10, vatPeriods: [] }, payments: ['hotel'], roomTypes: [{ id: 't', name: 'Deluxe', baseGuests: 2, maxGuests: 2, sizeM2: 0, beds: '', amenities: [] }], ratePlans: [{ ...plan, id: 'p', name: 'Flexible' }], extras: [], checkIn: '', directSaving: 0, sellerName: '', site: { color: '', logo: '', texts: {}, auto: {}, amenities: [], photos: [] }, reviews: { count: 0, average: 0, recent: [] } };
 
 const dish = (id: string, name: string, allergens: string[], isDefault: boolean) => ({ id, name, allergens, allergensRecorded: true, isDefault });
 const offer = {
@@ -28,12 +28,6 @@ test('a guest books an offer with a dish for each person, and allergies only wit
 		return path.endsWith('/availability') ? { plans: { p: quote } } : quote;
 	});
 	render(Page, { data: { info } });
-	const from = await screen.findByLabelText('Arrival', { exact: true });
-	await userEvent.clear(from);
-	await userEvent.type(from, '2027-01-10');
-	await userEvent.clear(screen.getByLabelText('Departure'));
-	await userEvent.type(screen.getByLabelText('Departure'), '2027-01-11');
-	await userEvent.click(screen.getByRole('button', { name: 'Show rooms' }));
 
 	expect(await screen.findByText('$145.00')).toBeInTheDocument();
 	expect(screen.getByText(/Small cake: allergens not recorded, ask reception/)).toBeInTheDocument();

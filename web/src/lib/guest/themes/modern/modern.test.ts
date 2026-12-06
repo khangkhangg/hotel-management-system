@@ -71,3 +71,15 @@ test('a room with no photo has no photo block, only its text', () => {
 	expect(rooms.length).toBeGreaterThan(0);
 	for (const r of rooms) expect(r.querySelector('.photo')).toBeNull();
 });
+
+test('each room card folds its rates and keeps the rows in the page', () => {
+	const { container } = render(theme.Home, { b: booking() });
+	const rooms = container.querySelectorAll('[data-part="room"]');
+	expect(container.querySelectorAll('[data-part="room"] details[data-part="rates-fold"]')).toHaveLength(rooms.length);
+	expect(container.querySelectorAll('[data-part="room"] [data-part="rate"]').length).toBeGreaterThan(0);
+});
+
+test('the home shows at most two reviews', () => {
+	const { container } = render(theme.Home, { b: booking() });
+	expect(container.querySelectorAll('.said li').length).toBeLessThanOrEqual(2);
+});

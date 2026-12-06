@@ -33,7 +33,7 @@
 	--radius-control: 8px;
 	--radius-md: 0;
 	--radius-panel: 0;
-	--control-height: 48px;
+	--control-height: 52px;
 	--page-width: 100%;
 	--modern-pad: 20px;
 }
@@ -419,4 +419,33 @@
 	:root[data-theme='modern'] [data-part='confirmation'] > h2:first-child {
 		padding-block-start: 96px;
 	}
+}
+
+@media (max-height: 500px) {
+	:root[data-theme='modern'] [data-part='header'] {
+		position: static;
+	}
+}
+
+:root[data-theme='modern'] [data-part='rates-fold'] {
+	border-block-start: 2px solid var(--modern-navy);
+}
+:root[data-theme='modern'] [data-part='rates-fold'] > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-block-size: 56px;
+	font-weight: 600;
+	cursor: pointer;
+}
+:root[data-theme='modern'] [data-part='rates-fold'] > summary::after {
+	content: '';
+	inline-size: 8px;
+	block-size: 8px;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	rotate: 45deg;
+}
+:root[data-theme='modern'] [data-part='rates-fold'][open] > summary::after {
+	rotate: 225deg;
 }

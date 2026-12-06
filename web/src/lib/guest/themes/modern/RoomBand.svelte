@@ -54,7 +54,7 @@
 		{@render words()}
 		<RoomFacts {b} type={room} />
 		{@render total()}
-		<RateList {b} {card} />
+		<RateList {b} {card} collapsed />
 		<div class="more"><Button variant="quiet" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</Button></div>
 	</div>
 	{#if open}
@@ -100,14 +100,14 @@
 	}
 	.photo {
 		position: relative;
-		aspect-ratio: 4 / 5;
+		aspect-ratio: 4 / 3;
 		background: var(--modern-navy);
 		color: var(--modern-on-navy);
 	}
 	.swipe {
 		position: absolute;
 		inset: 0;
-		--room-photo-ratio: 4 / 5;
+		--room-photo-ratio: 4 / 3;
 	}
 	.field,
 	.rates {

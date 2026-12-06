@@ -37,16 +37,17 @@
 	</section>
 	{#if description}<p class="welcome" dir="auto">{description}</p>{/if}
 	<Steps {b} />
-	<section class="card dates" data-part="dates">
+	<section class="card dates" data-part="search">
 		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.arrive')}</span><strong><bdi>{day(b.from)}</bdi></strong></button>
 		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.leave')}</span><strong><bdi>{day(b.to)}</bdi></strong></button>
+		<button type="button" class="change" onclick={() => (picking = true)}>{b.t('guest.change')}</button>
 		<div class="guests"><Stepper {b} label={b.t('guest.adults')} min={1} max={16} bind:value={b.adults} /></div>
 	</section>
 	<DateSheet {b} bind:open={picking} onsearch={() => b.search()} />
 	<Times {b} />
 	<Notices {b} />
-	{#if b.busy && !b.searched}
-		<div class="stack" aria-busy="true"><span class="loading">{b.t('guest.loadingRooms')}</span><span class="skeleton" aria-hidden="true"></span></div>
+	{#if !b.searched && (b.busy || !b.arrived) && b.info.ratePlans.length}
+		<div class="stack" aria-busy="true"><span class="loading">{b.t('guest.loadingRooms')}</span><span class="skeleton" aria-hidden="true"></span><span class="skeleton" aria-hidden="true"></span></div>
 	{/if}
 	<h2 class="heading">{b.t('guest.rooms')}</h2>
 	<ul class="plain" data-part="rooms">
@@ -54,7 +55,7 @@
 			<li class="plate" data-part="room">
 				<RoomPhotos {b} photos={card.type.photos ?? []} />
 				<div class="text">
-					<h3>{card.type.name}</h3>
+					<h2>{card.type.name}</h2>
 					<p class="muted">{b.t('guest.upTo', { count: card.type.maxGuests })} · {b.t('guest.nights', { count: b.nights })}</p>
 					<RoomFacts {b} type={card.type} />
 					{#if card.left}<p><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
@@ -132,6 +133,12 @@
 	.dates .label {
 		display: block;
 	}
+	.dates .change {
+		grid-column: 1 / -1;
+		border: 0;
+		text-decoration: underline;
+		min-block-size: 44px;
+	}
 	.guests {
 		grid-column: 1 / -1;
 		min-block-size: 52px;
@@ -148,7 +155,7 @@
 		background: var(--palette-surface);
 		border: 1px solid var(--color-border);
 	}
-	.plate h3 {
+	.plate h2 {
 		margin: 0;
 		font: var(--classic-heading-font);
 		font-size: 22px;

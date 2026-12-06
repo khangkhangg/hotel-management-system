@@ -18,7 +18,7 @@ function booking(f: Fixture = full) {
 test('dates are two buttons that open the date sheet, not native inputs', async () => {
 	const { container } = render(theme.Home, { b: booking() });
 	expect(container.querySelector('input[type="date"]')).toBeNull();
-	const buttons = container.querySelectorAll('[data-part="dates"] > button');
+	const buttons = container.querySelectorAll('[data-part="search"] > button:not(.change)');
 	expect(buttons).toHaveLength(2);
 	await userEvent.click(buttons[0]);
 	expect(document.querySelector('dialog')).not.toBeNull();

@@ -10,6 +10,7 @@
 	import Times from '#lib/guest/parts/about/Times.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import PhotoViewer from '#lib/guest/PhotoViewer.svelte';
 	import RoomBand from './RoomBand.svelte';
 	import SearchBar from './SearchBar.svelte';
 
@@ -17,6 +18,7 @@
 	const narrow = below(1024);
 	let hero = $state<HTMLElement>();
 	let stuck = $state(false);
+	let viewing = $state(false);
 
 	const photos = $derived(b.info.site.photos);
 	const cover = $derived(photos.find((p) => p.cover) ?? photos[0]);
@@ -30,7 +32,7 @@
 	// The search bar moves into the header once the hero has left the screen.
 	$effect(() => {
 		if (!hero || typeof IntersectionObserver === 'undefined') return;
-		const watch = new IntersectionObserver(([entry]) => (stuck = !entry.isIntersecting), { rootMargin: '-72px 0px 0px 0px' });
+		const watch = new IntersectionObserver(([entry]) => (stuck = !entry.isIntersecting), { rootMargin: `-${getComputedStyle(document.documentElement).getPropertyValue("--guest-header-h") || "56px"} 0px 0px 0px` });
 		watch.observe(hero);
 		return () => watch.disconnect();
 	});
@@ -68,7 +70,7 @@
 		<h1 dir="auto">{#if tagline}<span class="hidden">{b.info.name}. </span>{tagline}{:else}{b.info.name}{/if}</h1>
 		{#if b.note('tagline')}<p>{b.note('tagline')}</p>{/if}
 	</div>
-	{#if cover}<img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={cover.caption} fetchpriority="high" />{/if}
+	{#if cover}<button type="button" class="heroPhoto" aria-label={cover.caption || b.t('guest.photos')} onclick={() => (viewing = true)}><img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={cover.caption} fetchpriority="high" /></button>{#if viewing}<PhotoViewer photos={[{ src: photoSrc(b.slug, cover.id, 1600), caption: cover.caption }]} start={0} t={b.t} onclose={() => (viewing = false)} />{/if}{/if}
 </section>
 
 {#if narrow.current}
@@ -129,7 +131,7 @@
 				<p>{b.t('guest.reviewRating', { rating: reviews.average })}, {b.t('guest.reviewsCount', { count: reviews.count })}</p>
 			</div>
 			<ul class="plain said">
-				{#each reviews.recent as r (r.createdAt + r.name)}
+				{#each reviews.recent.slice(0, 2) as r (r.createdAt + r.name)}
 					<li>
 						{#if r.comment}<p class="quote" dir="auto">{r.comment}</p>{/if}
 						<p class="by"><bdi>{r.name}</bdi>, {b.t('guest.reviewRating', { rating: r.rating })}</p>
@@ -188,9 +190,10 @@
 		overflow-wrap: anywhere;
 	}
 	.brand span {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
+		overflow-wrap: normal;
+		hyphens: manual;
+		display: block;
+		
 		line-clamp: 2;
 		overflow: hidden;
 	}
@@ -245,10 +248,16 @@
 		display: flex;
 		flex-direction: column-reverse;
 	}
+	.heroPhoto {
+		display: block;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
 	.hero img {
 		display: block;
 		inline-size: 100%;
-		block-size: 300px;
+		aspect-ratio: 3 / 2;
 		object-fit: cover;
 	}
 	.headline {
@@ -256,7 +265,7 @@
 		flex-direction: column;
 		justify-content: center;
 		min-inline-size: 0;
-		padding: 40px var(--modern-pad) 72px;
+		padding: 24px var(--modern-pad) 60px;
 		background: var(--modern-navy);
 		color: var(--modern-on-navy);
 	}
@@ -268,13 +277,13 @@
 	.across {
 		position: relative;
 		z-index: 2;
-		block-size: 80px;
+		block-size: 72px;
 		inline-size: min(960px, 100% - 40px);
-		margin: -40px auto 0;
+		margin: -36px auto 0;
 	}
 	.sticky {
 		position: sticky;
-		inset-block-start: 56px;
+		inset-block-start: var(--guest-header-h, 56px);
 		z-index: 4;
 		block-size: auto;
 	}
@@ -474,5 +483,10 @@
 	}
 	main {
 		--bottom-heading: 600 28px / 36px var(--modern-serif);
+	}
+	@media (max-height: 500px) {
+		.sticky {
+			position: static;
+		}
 	}
 </style>
