@@ -38,7 +38,10 @@
 </script>
 
 <nav class="tabbar" class:grouped={groups.length} bind:this={bar} aria-label={label} style="--tabs: {tabs.length}">
-	{#if flat}
+	{#if phone && groups.length > 1}
+		<!-- a group row above a screen row is two rows of tabs on a phone, so one picker lists every screen under its group -->
+		<Select {label} options={groups.flatMap((g) => g.tabs.map((x) => ({ id: x.id, label: `${t(`tabs.group.${g.id}`)} · ${x.label}` })))} {value} onchange={open} hideLabel />
+	{:else if flat}
 		<Segmented tabs options={tabs} {value} onchange={open} />
 	{:else}
 		{#if groups.length > 1}

@@ -2733,7 +2733,7 @@
 	"approvals.undone": "Approval undone.",
 	"approvals.batchDone": "{n} approved.",
 	"approvals.batchLeft": "{n} approved. {left} left for you to check.",
-	"ratesScr.title": "Rates",
+	"ratesScr.title": "Prices",
 	"ratesScr.note": "Prices for each room type by night. Select nights to change them.",
 	"ratesScr.set": "Set rates",
 	"ratesScr.review.one": "Review 1 suggestion",
