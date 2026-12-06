@@ -331,53 +331,117 @@
 	inline-size: 100%;
 }
 
-/* The confirmation is 1 tall arch. */
+/* The confirmation: one arch holds the code, the details sit on panels beside or below it. */
 :root[data-theme='retreat'] [data-part='confirmation'] {
-	padding: 88px 24px 32px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 0;
 	border: 0;
-	border-radius: 180px 180px 32px 32px;
+	background: none;
+	text-align: start;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] > .top {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 40px 16px 32px;
+	aspect-ratio: 1 / 1;
+	border-radius: var(--retreat-arch);
 	background: var(--retreat-water);
 	text-align: center;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] > h2 {
-	font: 500 32px/36px var(--retreat-display);
+:root[data-theme='retreat'] [data-part='confirmation'] > .rest {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] > h2 + p strong {
-	display: block;
-	font: 500 48px/56px var(--retreat-display);
-}
-:root[data-theme='retreat'] [data-part='confirmation'] .muted {
-	color: var(--color-text);
-}
-:root[data-theme='retreat'] [data-part='confirmation'] .row {
+:root[data-theme='retreat'] [data-part='confirmation'] .tick {
+	inline-size: 56px;
+	block-size: 56px;
+	align-items: center;
 	justify-content: center;
+	border-radius: 999px;
+	background: var(--color-surface);
 }
-:root[data-theme='retreat'] [data-part='confirmation'] ul {
+:root[data-theme='retreat'] [data-part='confirmation'] > .top h2 {
+	font: 500 28px/32px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .top .row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] [data-part='code'] {
+	display: block;
+	font: 500 36px/40px var(--retreat-display);
+	overflow-wrap: anywhere;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .copy .button {
+	min-inline-size: 52px;
+	padding-inline: 0;
+}
+:root[data-theme='retreat'] [data-part='confirmation'] .stack {
 	padding: 16px 20px;
-	border-radius: 32px;
+	border-radius: var(--radius-md);
 	background: var(--color-surface);
 	text-align: start;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] li {
-	flex-wrap: nowrap;
-	justify-content: space-between;
-	border-block-end: 1px solid var(--color-border);
+:root[data-theme='retreat'] [data-part='confirmation'] .stack h3 {
+	font: 500 24px/32px var(--retreat-display);
 }
-:root[data-theme='retreat'] [data-part='confirmation'] li > span:last-of-type {
-	margin-inline-start: auto;
-	text-align: end;
-	overflow-wrap: anywhere;
+:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
-:root[data-theme='retreat'] [data-part='confirmation'] h3 {
-	font: 500 28px/36px var(--retreat-display);
+:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row .button {
+	inline-size: 100%;
+}
+@media (min-width: 360px) {
+	:root[data-theme='retreat'] [data-part='confirmation'] [data-part='code'] {
+		font-size: 40px;
+		line-height: 44px;
+	}
+}
+@media (min-width: 744px) {
+	:root[data-theme='retreat'] [data-part='confirmation'] [data-part='code'] {
+		font-size: 48px;
+		line-height: 56px;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] > .top {
+		inline-size: 440px;
+		max-inline-size: 100%;
+		align-self: center;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] .rest > .row .button {
+		inline-size: auto;
+	}
+}
+@media (min-width: 1024px) {
+	:root[data-theme='retreat'] [data-part='confirmation'] {
+		display: grid;
+		grid-template-columns: 440px 560px;
+		justify-content: center;
+		column-gap: clamp(24px, 6vw, 120px);
+		align-items: start;
+	}
+	:root[data-theme='retreat'] [data-part='confirmation'] > .top {
+		position: sticky;
+		inset-block-start: 24px;
+		align-self: start;
+	}
 }
 
 /* One arch recipe on every box at least as tall as it is wide. */
-:root[data-theme='retreat'] [data-part='confirmation'] {
-	border-radius: var(--retreat-arch);
-	aspect-ratio: 1 / 1;
-}
-
 /* Rate card: a small phone gets a smaller price that may wrap, and a card never grows wider than 560px below 1024. */
 :root[data-theme='retreat'] [data-part='rate'] .buy strong {
 	font-size: 36px;
@@ -399,4 +463,16 @@
 :root[data-theme='retreat'] [data-part='rate'] .buy > .button {
 	min-inline-size: 128px;
 	min-block-size: 52px;
+}
+
+/* The Google Calendar link is always there; in an in-app browser it replaces the download. */
+:root[data-theme='retreat'] [data-part='confirmation'] .gcal {
+	align-items: center;
+	min-block-size: 44px;
+	padding-inline: 8px;
+	border: 0;
+	background: none;
+	color: var(--color-text);
+	text-decoration: underline;
+	text-underline-offset: 4px;
 }

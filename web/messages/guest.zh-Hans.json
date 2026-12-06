@@ -631,6 +631,7 @@
 	"guest.promo.invalid": "该优惠码无效。",
 	"guest.promo.remove": "移除优惠码",
 	"guest.done.calendar": "添加到日历",
+	"guest.done.calendarGoogle": "在 Google 日历中打开",
 	"guest.done.totalLabel": "总计",
 	"guest.nextDates.none": "未来 30 天内没有空房日期。请试试其他月份。",
 	"guest.manage.requests": "您的要求",

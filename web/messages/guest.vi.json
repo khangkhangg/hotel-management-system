@@ -631,6 +631,7 @@
 	"guest.promo.invalid": "Mã này không hợp lệ.",
 	"guest.promo.remove": "Xóa mã",
 	"guest.done.calendar": "Thêm vào lịch",
+	"guest.done.calendarGoogle": "Mở trong Google Calendar",
 	"guest.done.totalLabel": "Tổng cộng",
 	"guest.nextDates.none": "Không có ngày trống trong 30 ngày tới. Hãy thử tháng khác.",
 	"guest.manage.requests": "Yêu cầu của bạn",

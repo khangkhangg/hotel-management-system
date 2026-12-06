@@ -1,12 +1,13 @@
 <script module lang="ts">
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Copy from '@lucide/svelte/icons/copy';
 	import Mail from '@lucide/svelte/icons/mail';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Phone from '@lucide/svelte/icons/phone';
 	import { hairline } from './icons/hairline';
 
 	// Hairline UI draws every icon; "more" has no horizontal ellipsis there, so it stays lucide.
-	const lucide = { more: Ellipsis, pin: MapPin, phone: Phone, mail: Mail } as const;
+	const lucide = { copy: Copy, more: Ellipsis, pin: MapPin, phone: Phone, mail: Mail } as const;
 	const names = [...Object.keys(hairline), ...Object.keys(lucide)] as const;
 
 	export type IconName =

@@ -24,4 +24,7 @@
 		margin-inline: auto;
 		padding: 8px 16px 72px;
 	}
+	@media (min-width: 1024px) {
+		main { max-inline-size: 1180px; }
+	}
 </style>

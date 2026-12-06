@@ -631,6 +631,7 @@
 	"guest.promo.invalid": "Esse código não é válido.",
 	"guest.promo.remove": "Remover código",
 	"guest.done.calendar": "Adicionar ao calendário",
+	"guest.done.calendarGoogle": "Abrir no Google Agenda",
 	"guest.done.totalLabel": "Valor total",
 	"guest.nextDates.none": "Não há datas livres nos próximos 30 dias. Tente outro mês.",
 	"guest.manage.requests": "Seus pedidos",

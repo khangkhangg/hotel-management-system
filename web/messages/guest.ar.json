@@ -640,6 +640,7 @@
 	"guest.promo.invalid": "هذا الرمز غير صالح.",
 	"guest.promo.remove": "إزالة الرمز",
 	"guest.done.calendar": "إضافة إلى التقويم",
+	"guest.done.calendarGoogle": "فتح في تقويم Google",
 	"guest.done.totalLabel": "الإجمالي",
 	"guest.nextDates.none": "لا توجد تواريخ شاغرة خلال الثلاثين يومًا القادمة. جرّب شهرًا آخر.",
 	"guest.manage.requests": "طلباتك",
