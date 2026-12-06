@@ -36,7 +36,7 @@
 <li class="room" data-part="room">
 	<div class="band" class:bare={!photos[0]}>
 		{#if photos[0]}
-			<div class="arch" onscrollcapture={(e) => { const el = e.target as HTMLElement; seen = Math.round(el.scrollLeft / (el.clientWidth || 1)); }}><RoomPhotos {b} {photos} />{#if photos.length > 1}<span class="count">{`${seen + 1} / ${photos.length}`}</span>{/if}</div>
+			<div class="arch" onscrollcapture={(e) => { const el = e.target as HTMLElement; seen = Math.round(el.scrollLeft / (el.clientWidth || 1)); }}><RoomPhotos {b} {photos} />{#if photos.length > 1}<span class="count">{`${seen + 1} / ${photos.length}`}</span>{/if}</div>
 		{/if}
 		<div class="about">
 			<h2>{type.name}</h2>

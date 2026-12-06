@@ -141,3 +141,7 @@ test('an in-app browser (Facebook, Zalo) gets the Google Calendar link in place 
 	ua.mockRestore();
 	expect(container.querySelector('[data-part="confirmation"]')!.hasAttribute('data-inapp')).toBe(true);
 });
+
+test('retreat sources hold no control characters, which would render as a stray line in the room arch', async () => {
+	for (const f of ['Room.svelte', 'Home.svelte', 'Details.svelte', 'Done.svelte', 'Sheet.svelte', 'Top.svelte', 'Reviews.svelte', 'theme.css']) expect(await css(f)).not.toMatch(/[\x00-\x08\x0b-\x1f]/);
+});
