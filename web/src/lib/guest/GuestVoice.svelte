@@ -88,7 +88,6 @@
 {/if}
 
 <section class="block stack" aria-label={t('manage.chat.title')}>
-	<h2>{t('manage.chat.title')}</h2>
 	{#if messages.length === 0}
 		<p class="muted">{t('manage.chat.empty')}</p>
 	{:else}

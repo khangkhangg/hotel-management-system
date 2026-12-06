@@ -257,7 +257,7 @@
 				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
 				{#if panel === 'extras'}
 					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
-						<ul class="stack">
+						<ul class="stack plain">
 							{#each extras as x (x.id)}
 								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
 							{/each}
