@@ -1913,6 +1913,7 @@
   "rates.suggestionsWaiting.one": "1 sugerencia de precio está en espera.",
   "rates.seeSuggestions": "Verlas",
   "panel.changeStay": "Cambiar fechas o habitación",
+  "panel.changeDeparture": "Cambiar la salida",
   "panel.saveStay": "Guardar cambios",
   "panel.stayChanged": "Estancia cambiada.",
   "panel.stayChangedPrice": "Estancia cambiada. Total {total}, antes {was}.",

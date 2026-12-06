@@ -424,7 +424,7 @@
 					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending' || res.status === 'checked_in') && edit[room.id]}
 						<details>
-							<summary>{t('panel.changeStay')}</summary>
+							<summary>{t(res.status === 'checked_in' ? 'panel.changeDeparture' : 'panel.changeStay')}</summary>
 							<form class="change" onsubmit={(ev) => { ev.preventDefault(); changeStay(room); }}>
 								<FormGrid>
 									{#if res.status !== 'checked_in'}<Field label={t('booking.arrival')} type="date" bind:value={edit[room.id].from} />{/if}

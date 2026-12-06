@@ -1913,6 +1913,7 @@
   "rates.suggestionsWaiting.one": "有 1 条价格建议在等待。",
   "rates.seeSuggestions": "查看建议",
   "panel.changeStay": "更改日期或房间",
+  "panel.changeDeparture": "更改离店日期",
   "panel.saveStay": "保存更改",
   "panel.stayChanged": "住宿已更改。",
   "panel.stayChangedPrice": "住宿已更改。总额 {total}，原为 {was}。",

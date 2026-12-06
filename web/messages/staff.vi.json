@@ -1913,6 +1913,7 @@
   "rates.suggestionsWaiting.one": "1 gợi ý giá đang chờ.",
   "rates.seeSuggestions": "Xem gợi ý",
   "panel.changeStay": "Đổi ngày hoặc phòng",
+  "panel.changeDeparture": "Đổi ngày trả phòng",
   "panel.saveStay": "Lưu thay đổi",
   "panel.stayChanged": "Đã đổi kỳ lưu trú.",
   "panel.stayChangedPrice": "Đã đổi kỳ lưu trú. Tổng tiền {total}, trước đó là {was}.",

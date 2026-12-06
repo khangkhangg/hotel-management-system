@@ -1960,6 +1960,7 @@
 	"rates.suggestionsWaiting.one": "1 price suggestion is waiting.",
 	"rates.seeSuggestions": "See them",
 	"panel.changeStay": "Change dates or room",
+	"panel.changeDeparture": "Change departure",
 	"panel.saveStay": "Save changes",
 	"panel.stayChanged": "Stay changed.",
 	"panel.stayChangedPrice": "Stay changed. Total {total}, was {was}.",

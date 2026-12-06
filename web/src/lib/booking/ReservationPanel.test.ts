@@ -387,3 +387,10 @@ test('a pinned note, such as an allergy the guest wrote, shows on the Booking ta
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	expect(await screen.findByText('No peanuts please, allergy')).toBeInTheDocument();
 });
+
+test('a guest who is in the house can only have the departure changed, and the label says so', async () => {
+	serve({ ...stay('a', '101'), status: 'checked_in' }, 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Change departure')).toBeInTheDocument();
+	expect(screen.queryByText('Change dates or room')).toBeNull();
+});
