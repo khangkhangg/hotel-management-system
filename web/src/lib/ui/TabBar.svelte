@@ -44,9 +44,9 @@
 		{#if groups.length > 1}
 			<Segmented tabs options={groups.map((g) => ({ id: g.id, label: t(`tabs.group.${g.id}`) }))} value={group?.id ?? ''} onchange={(id) => open(groups.find((g) => g.id === id)!.tabs[0].id)} />
 		{/if}
-		{#if !groups.length}
+		{#if !groups.length || (phone && (group?.tabs.length ?? 0) > 3)}
 			<!-- many tabs on a phone: one picker row, so nothing wraps or scrolls sideways -->
-			<Select {label} options={tabs.map((x) => ({ id: x.id, label: x.label }))} {value} onchange={open} hideLabel />
+			<Select {label} options={(groups.length ? (group?.tabs ?? []) : tabs).map((x) => ({ id: x.id, label: x.label }))} {value} onchange={open} hideLabel />
 		{:else}
 			<div class="screens" role="tablist">
 				{#each (groups.length ? group?.tabs : tabs) ?? [] as tab (tab.id)}

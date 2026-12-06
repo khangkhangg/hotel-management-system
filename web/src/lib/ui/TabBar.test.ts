@@ -52,3 +52,12 @@ test('four tabs stay one strip on a phone and become a picker on a 320 px screen
 	expect(screen.getByRole('combobox', { name: 'Meals' })).toBeTruthy();
 	vi.unstubAllGlobals();
 });
+
+test('a group with more than 3 screens becomes a picker under the group strip on a phone', () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+	render(TabBar, { tabs: tabsFor('owner', '/setup'), groups: groupsFor('owner', '/setup'), value: 'booking-site', label: 'Setup' });
+	const nav = screen.getByRole('navigation', { name: 'Setup' });
+	expect(within(nav).getAllByRole('tab').filter((x) => !x.closest('.segmented'))).toEqual([]);
+	expect(within(nav).getByRole('combobox', { name: 'Setup' })).toBeTruthy();
+	vi.unstubAllGlobals();
+});
