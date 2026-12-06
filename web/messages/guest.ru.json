@@ -636,6 +636,7 @@
 	"guest.promo.invalid": "Этот код недействителен.",
 	"guest.promo.remove": "Убрать код",
 	"guest.done.calendar": "Добавить в календарь",
+	"guest.done.calendarGoogle": "Открыть в Google Календаре",
 	"guest.done.totalLabel": "Итого",
 	"guest.nextDates.none": "В ближайшие 30 дней свободных дат нет. Попробуйте другой месяц.",
 	"guest.manage.requests": "Ваши пожелания",

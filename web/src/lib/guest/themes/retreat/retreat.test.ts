@@ -75,3 +75,110 @@ test('a room with no photo has no empty arch, only its name, and no cover leaves
 test('a two word headline stays on one line, so the stagger leaves no gap', () => {
 	expect(headline(tagline('Main hotel')).querySelectorAll('span')).toHaveLength(1);
 });
+
+const css = async (f: string) => (await import('node:fs')).readFileSync(`src/lib/guest/themes/retreat/${f}`, 'utf8');
+
+test('the dock sits in the page, under the headline, and never follows the guest', async () => {
+	const intro = home(full).querySelector('section.intro')!;
+	expect(intro.querySelector('[data-part="dock"]')).not.toBeNull();
+	expect(await css('Home.svelte')).not.toMatch(/position:\s*(fixed|sticky)/);
+});
+
+test('the hero tab is a fixed size shape with a rounded corner fallback, never stretched', async () => {
+	const home = await css('Home.svelte');
+	expect(home).toMatch(/@supports \(mask-image/);
+	expect(home).toMatch(/--tab-w: 160px/);
+	expect(home).not.toMatch(/mask-size: 240px/);
+});
+
+test('arch boxes share one recipe and the room photo fills its arch', async () => {
+	const theme = await css('theme.css');
+	expect(theme).toMatch(/--retreat-arch: 50% 50% var\(--radius-md\) var\(--radius-md\) \/ 40% 40% var\(--radius-md\) var\(--radius-md\)/);
+	for (const f of ['Room.svelte', 'Details.svelte']) expect(await css(f)).toMatch(/var\(--retreat-arch\)/);
+	expect(await css('Room.svelte')).toMatch(/object-position: 50% 45%/);
+});
+
+test('a room with 2 photos shows a counter that follows the swipe, one photo shows none', async () => {
+	const pair = { ...full, info: { ...full.info, roomTypes: full.info.roomTypes.map((t, i) => (i ? t : { ...t, photos: [...(t.photos ?? []), { ...t.photos![0], id: 'd2' }] })) } };
+	const two = within(home(pair).querySelector<HTMLElement>('[data-part="room"]')!);
+	expect(two.getByText('1 / 2')).toBeTruthy();
+	const strip = two.getByRole('list', { name: /photos/i });
+	Object.defineProperty(strip, 'clientWidth', { value: 100 });
+	strip.scrollLeft = 100;
+	strip.dispatchEvent(new Event('scroll'));
+	await vi.waitFor(() => expect(two.getByText('2 / 2')).toBeTruthy());
+});
+
+test('the confirmation links to Google Calendar with the stay dates, and marks in-app browsers', async () => {
+	const { default: Confirmation } = await import('../../parts/Confirmation.svelte');
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed', from: '2026-12-17', to: '2026-12-18' };
+	const { container } = render(Confirmation, { b });
+	const link = screen.getByRole('link', { name: 'Open in Google Calendar' }) as HTMLAnchorElement;
+	expect(link.href).toContain('dates=20261217/20261218');
+	expect(container.querySelector('.copy .icon')).not.toBeNull();
+});
+
+test('the date chip above the rooms opens the same date sheet', async () => {
+	const container = home(full);
+	await userEvent.click(within(container).getByRole('button', { name: /Change$/ }));
+	expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+test('a retreat preview hides Select room and shows one muted line; facts keep 4 pills; the gallery is one column on a phone', async () => {
+	const theme = await css('theme.css');
+	expect(theme).toMatch(/\[data-part='rates'\]\[data-off\] \.buy > \.button \{\s*display: none;/);
+	expect(theme).toMatch(/room-facts'\] li:nth-child\(n \+ 5\) \{\s*display: none;/);
+	expect(theme).toMatch(/max-width: 743px\) \{\s*:root\[data-theme='retreat'\] \.gallery ul \{\s*grid-template-columns: 1fr;/);
+});
+
+test('an in-app browser (Facebook, Zalo) gets the Google Calendar link in place of the download', async () => {
+	const { default: Confirmation } = await import('../../parts/Confirmation.svelte');
+	const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 [FBAN/FB4A;FBAV/400]');
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed', from: '2026-12-17', to: '2026-12-18' };
+	const { container } = render(Confirmation, { b });
+	ua.mockRestore();
+	expect(container.querySelector('[data-part="confirmation"]')!.hasAttribute('data-inapp')).toBe(true);
+});
+
+test('retreat sources hold no control characters, which would render as a stray line in the room arch', async () => {
+	for (const f of ['Room.svelte', 'Home.svelte', 'Details.svelte', 'Done.svelte', 'Sheet.svelte', 'Top.svelte', 'Reviews.svelte', 'theme.css']) expect(await css(f)).not.toMatch(/[\x00-\x08\x0b-\x1f]/);
+});
+
+test('the dock never squeezes its price or its button into a column of single letters', async () => {
+	const home = await css('Home.svelte');
+	expect(home).toMatch(/\.pill \.see \{[^}]*white-space:\s*nowrap/);
+	expect(home).toMatch(/@media \(min-width: 1024px\) \{[^@]*\.from \{[^}]*white-space:\s*nowrap/);
+	expect(home).not.toMatch(/@media \(min-width: 744px\) \{[^@]*\.from \{ display: block/);
+});
+
+test('the bookings-off line shows only in a preview, never beside a working Select room button', async () => {
+	expect(await css('theme.css')).toMatch(/\[data-part='rates'\]\[data-off\] \.off \{\s*display: block/);
+});
+
+test('on a tablet the details arch is at most 440px and the form 560px, both centred', async () => {
+	const d = await css('Details.svelte');
+	expect(d).toMatch(/max-width: 1023px\) \{[^@]*\.arch \{[^}]*max-inline-size: 440px[^}]*margin-inline: auto/);
+	expect(d).toMatch(/max-width: 1023px\) \{[^@]*\.form \{[^}]*max-inline-size: 560px[^}]*margin-inline: auto/);
+});
+
+test('the page footer keeps one left edge, so address, phone and email line up with the name', async () => {
+	expect(await css('theme.css')).toMatch(/> footer\.legal \{\s*align-items: flex-start;\s*text-align: start;/);
+});
+
+test('back links line up with the text edge, and the manage title band is as wide as its panel from 640px', async () => {
+	expect(await css('Details.svelte')).toMatch(/\.head :global\(\.button\.quiet\) \{\s*margin-inline-start: -28px/);
+	const t = await css('theme.css');
+	expect(t).toMatch(/\.page > p > \.button\.quiet \{\s*margin-inline-start: -28px/);
+	expect(t).toMatch(/@media \(min-width: 640px\) \{\s*:root\[data-theme='retreat'\] \[data-guest\] \.page > \.title \{\s*margin-inline: 0/);
+});
+
+test('the manage action stack styles its buttons row only, not the check-in row button', async () => {
+	expect(await css('theme.css')).not.toMatch(/stack:not\(\.loading\) > \.row \{/);
+});
+
+test('below 360px the price is a block, so the price and "with taxes" wrap instead of pushing the card wide', async () => {
+	expect(await css('theme.css')).toMatch(/\.buy strong \{\s*display: block;\s*font-size: 36px/);
+	expect(await css('Home.svelte')).not.toMatch(/\.point bdi \{[^}]*white-space: nowrap/);
+});

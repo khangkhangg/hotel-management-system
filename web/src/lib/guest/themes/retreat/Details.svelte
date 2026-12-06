@@ -56,6 +56,9 @@
 		flex-direction: column;
 		gap: 12px;
 	}
+	.head :global(.button.quiet) {
+		margin-inline-start: -28px;
+	}
 	h2 {
 		font: 500 38px/42px var(--retreat-display);
 	}
@@ -64,20 +67,31 @@
 		flex-direction: column;
 		align-items: center;
 		padding: 24px 12px 12px;
-		border-radius: 220px 220px 32px 32px;
+		border-radius: var(--retreat-arch);
+		aspect-ratio: 1 / 1;
 		background: var(--retreat-water);
 	}
 	/* The curve is wide on a phone, so it stays low enough to clear the picture and the words. */
 	@media (max-width: 1023px) {
 		.arch {
-			border-radius: 180px 180px 32px 32px;
+			border-radius: var(--retreat-arch);
+		}
+		.arch {
+			inline-size: 100%;
+			max-inline-size: 440px;
+			margin-inline: auto;
+		}
+		.form {
+			inline-size: 100%;
+			max-inline-size: 560px;
+			margin-inline: auto;
 		}
 	}
 	img {
 		inline-size: 80%;
 		block-size: 240px;
 		object-fit: cover;
-		border-radius: 190px 190px 24px 24px;
+		border-radius: var(--radius-md);
 	}
 	.arch > :global(aside) {
 		align-self: stretch;
@@ -97,8 +111,8 @@
 			padding: 32px 32px 16px;
 		}
 		img {
-			inline-size: 100%;
-			block-size: 440px;
+			inline-size: 80%;
+			block-size: 320px;
 		}
 		.head {
 			grid-area: 1 / 2;
