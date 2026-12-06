@@ -206,3 +206,50 @@
 :root[data-theme='classic'] [data-part='header'] {
 	padding-block: 2px;
 }
+
+/* Rate rows: ruled lines, no card; the total sits above a full-width button on a phone. */
+:root[data-theme='classic'] [data-part='rate'] .what h3 {
+	font: 600 15px / 24px var(--classic-heading-family);
+}
+:root[data-theme='classic'] [data-part='rate'] .buy strong {
+	font: 600 24px / 30px var(--classic-heading-family);
+}
+@media (max-width: 639px) {
+	:root[data-theme='classic'] [data-part='rate'] .rate {
+		flex-direction: column;
+	}
+	:root[data-theme='classic'] [data-part='rate'] .what {
+		flex: none;
+	}
+	:root[data-theme='classic'] [data-part='rate'] .buy {
+		align-items: stretch;
+		margin: 0;
+		text-align: start;
+	}
+	:root[data-theme='classic'] [data-part='rate'] .buy .button {
+		inline-size: 100%;
+	}
+}
+
+:root[data-theme='classic'] [data-part='header'] .actions .button {
+	white-space: nowrap;
+}
+
+/* Manage: the lines that carry a value (code, status) read as a folio with a dotted leader. */
+:root[data-theme='classic'] main.page > section.card.stack > p:has(> strong:only-child) {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+:root[data-theme='classic'] main.page > section.card.stack > p:has(> strong:only-child)::after {
+	content: '';
+	order: 1;
+	flex: 1;
+	min-inline-size: 16px;
+	border-block-end: 2px dotted var(--color-border-input, currentColor);
+	align-self: flex-end;
+	margin-block-end: 5px;
+}
+:root[data-theme='classic'] main.page > section.card.stack > p:has(> strong:only-child) > strong {
+	order: 2;
+}

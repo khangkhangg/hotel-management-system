@@ -127,6 +127,7 @@
 	.field :global([data-part='room-facts']) {
 		flex-wrap: nowrap;
 		overflow-x: auto;
+		mask-image: linear-gradient(to right, #000 90%, transparent);
 	}
 	.field :global([data-part='room-facts'] li) {
 		flex: none;

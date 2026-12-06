@@ -430,9 +430,11 @@
 	rotate: 225deg;
 }
 
-/* Manage: a navy summary header, then white content, one column, buttons on one edge. */
+/* Manage: a navy summary header, then white content, one column on one left edge. */
 :root[data-theme='modern'] main.page > section.card.stack {
 	display: block;
+	inline-size: 100%;
+	box-sizing: border-box;
 	max-inline-size: 560px;
 	margin-inline: auto;
 	padding: 0 0 24px;
@@ -440,30 +442,49 @@
 	background: var(--palette-surface);
 }
 :root[data-theme='modern'] main.page > section.card.stack > * {
-	margin: 16px var(--modern-pad) 0;
+	margin: 16px 0 0;
+}
+:root[data-theme='modern'] main.page > section.card.stack > h2:first-child,
+:root[data-theme='modern'] main.page > section.card.stack > h2:first-child + p {
+	margin: 0;
+	padding-inline: 0;
+	background: var(--modern-navy);
+	box-shadow: -16px 0 0 var(--modern-navy), 16px 0 0 var(--modern-navy);
+	color: var(--modern-on-navy);
 }
 :root[data-theme='modern'] main.page > section.card.stack > h2:first-child {
-	margin: 0;
-	padding: 24px var(--modern-pad) 4px;
-	background: var(--modern-navy);
-	color: var(--modern-on-navy);
+	padding-block: 24px 4px;
 	font: 600 28px / 34px var(--modern-serif);
 }
 :root[data-theme='modern'] main.page > section.card.stack > h2:first-child + p {
-	margin: 0;
-	padding: 0 var(--modern-pad) 24px;
-	background: var(--modern-navy);
-	color: var(--modern-on-navy);
+	padding-block: 0 24px;
 }
-:root[data-theme='modern'] main.page > section.card.stack > .row {
+:root[data-theme='modern'] main.page > section.card.stack > :is(.row, div:has(> .button)) {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 12px;
 }
+:root[data-theme='modern'] main.page:has(> section.card.stack) {
+	max-inline-size: 592px;
+	margin-inline: auto;
+}
 @media (min-width: 1024px) {
+	:root[data-theme='modern'] main.page:has(> section.card.stack) {
+		max-inline-size: 672px;
+	}
 	:root[data-theme='modern'] main.page > section.card.stack {
 		max-inline-size: 640px;
 	}
 }
-:root[data-theme='modern'] main.page > h2.title {
-	margin-inline: var(--modern-pad);
+@media (min-width: 1024px) {
+	:root[data-theme='modern'] [data-part='summary'] {
+		padding: 24px;
+	}
+	:root[data-theme='modern'] [data-part='summary'] > .total strong {
+		font: 600 48px / 52px var(--modern-serif);
+	}
+}
+:root[data-theme='modern'] main.page > section.card.stack > .button {
+	display: flex;
+	inline-size: 100%;
 }

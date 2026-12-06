@@ -45,11 +45,17 @@
 	}
 	@media (min-width: 1024px) {
 		.split {
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: minmax(0, 1fr) 360px;
+			gap: 40px;
 		}
 		/* The summary stands beside the form. */
 		.split > :global(:first-child) {
 			order: 2;
+		}
+	}
+	@media (min-width: 1280px) {
+		.split {
+			grid-template-columns: minmax(0, 1fr) 400px;
 		}
 	}
 </style>
