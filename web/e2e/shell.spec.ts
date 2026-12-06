@@ -41,7 +41,7 @@ test('on a phone the owner reaches Money and Setup from the More button', async 
 	await loginAs(page, 'owner@hotel.com');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/inbox');
-	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('button', { name: 'More', exact: true }).click();
 	await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Money', exact: true }).click();
 	await expect(page).toHaveURL(/\/money/);
 	await expect(page.getByRole('dialog', { name: 'More' })).toHaveCount(0);

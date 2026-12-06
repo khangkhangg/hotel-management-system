@@ -114,7 +114,8 @@ test('a manager sets up a room type and a room; housekeeping works a cleaning ta
 	await expect(page.getByRole('row', { name: /301/ })).toBeVisible();
 	// Mark it dirty, then housekeeping sees it on the board.
 	const card = page.getByRole('row', { name: /301/ });
-	await card.getByRole('button', { name: /^Mark dirty/ }).click();
+	await card.getByRole('button', { name: /More actions/ }).click();
+	await page.getByRole('menuitem', { name: /^Mark dirty/ }).click();
 	await expect(card).toContainText('Dirty');
 
 	const other = await browser.newContext();
