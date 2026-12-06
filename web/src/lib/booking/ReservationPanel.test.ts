@@ -364,3 +364,18 @@ test('pressing Take payment twice records one payment, sent with a key', async (
 	await waitFor(() => expect(calls().filter((c) => c.endsWith('/payments'))).toHaveLength(1));
 	expect(post.mock.calls.find((c) => String(c[0]).endsWith('/payments'))?.[2]).toBeTruthy();
 });
+
+test('the Booking tab lists the extras the guest ordered', async () => {
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? { ...folio(0), lines: [{ id: 'l1', kind: 'room', description: 'Deluxe, night', quantity: 1, amount: 100 }, { id: 'l2', kind: 'extra', description: 'Hoi An old town tour', quantity: 2, amount: 1800000 }] } : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Hoi An old town tour × 2')).toBeInTheDocument();
+});
+
+test('a cancelled booking shows its fee as a fee, not as a balance due', async () => {
+	serve({ ...stay(null, null), status: 'cancelled' }, 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Cancellation fee $240.00')).toBeInTheDocument();
+	expect(screen.queryByText(/Balance due/)).toBeNull();
+});
