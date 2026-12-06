@@ -270,6 +270,12 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--gap-tight);
+		max-inline-size: 100%;
+	}
+	/* a long label wraps inside the card on a 320 px phone instead of widening the table */
+	.row-actions :global(.button) {
+		white-space: normal;
+		max-inline-size: 100%;
 	}
 	.file {
 		display: flex;
