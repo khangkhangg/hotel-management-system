@@ -22,7 +22,9 @@ for (const width of [320, 390]) {
 
 		test('retreat payment choices stack in one column', async ({ page }) => {
 			await page.goto(`${room}&theme=retreat`);
-			await page.locator('[data-part="rate"]').getByRole('button').first().click();
+			// A Retreat preview hides the Select room buttons on purpose (bookings are off), so no user click can reach the details step here; the dates are already set.
+			// Fire the hidden button's own click, because the form is what this test measures.
+			await page.locator('[data-part="rate"] button').first().dispatchEvent('click');
 			const kinds = page.locator('[data-part="form"] fieldset:has(input[name="kind"]) .choice');
 			await expect(kinds).toHaveCount(2);
 			const [a, b] = [await kinds.nth(0).boundingBox(), await kinds.nth(1).boundingBox()];

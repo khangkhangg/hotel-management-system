@@ -513,6 +513,7 @@ test('Esc closes the phone menu sheet and focus returns to the Menu button', asy
 	await loginAs(page, 'tuan@hotel.com');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
+	await page.waitForLoadState('networkidle'); // the page is drawn on the server first; a click before it is live opens nothing
 	const menu = page.getByRole('button', { name: 'Menu', exact: true });
 	await menu.click();
 	await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();

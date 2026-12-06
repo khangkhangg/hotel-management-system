@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openTrayBooking } from './auto-helpers.ts';
 
 async function loginAs(page: Page, email: string) {
 	const res = await page.request.get(`/api/test/login?email=${encodeURIComponent(email)}`);
@@ -34,7 +35,10 @@ test('the calendar shows its board on the first screen, not under the alerts', a
 	await page.goto('/calendar');
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
 	const board = await page.getByRole('region', { name: 'Calendar' }).boundingBox();
-	expect(board!.y, 'the board starts above 420px').toBeLessThan(420);
+	// the Source chips wrap onto more rows as other specs add sources, so count the filter bar as one row
+	const bar = page.getByRole('group', { name: 'Filter stays' });
+	const wrapped = (await bar.boundingBox())!.height - (await bar.locator('xpath=./*').last().boundingBox())!.height;
+	expect(board!.y - wrapped, 'the board starts above 420px').toBeLessThan(420);
 });
 
 test('guests can be searched and opened', async ({ page }) => {
@@ -51,7 +55,7 @@ test('revenue sees guest names but never their contact details', async ({ page }
 	await loginAs(page, 'rita@hotel.com');
 	await page.request.get('/api/test/login?email=rita@hotel.com');
 	await page.goto('/rates');
-	await expect(page.getByRole('heading', { name: 'Rates' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Prices' })).toBeVisible();
 	const res = await page.request.get('/api/guests?q=ben', { headers: { 'X-Property-Id': (await (await page.request.get('/api/properties')).json())[0].id } });
 	expect(res.status()).toBe(200);
 	const body = await res.text();
@@ -62,9 +66,7 @@ test('revenue sees guest names but never their contact details', async ({ page }
 test('payments show what was taken today', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
-	const tray = page.getByRole('region', { name: 'Bookings without a room' });
-	if (await tray.getByRole('button', { name: /^Show all/ }).count()) await tray.getByRole('button', { name: /^Show all/ }).click();
-	await tray.getByRole('button', { name: /Ben Carter/ }).click();
+	await openTrayBooking(page, /Ben Carter/);
 	const panel = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
 	await panel.getByRole('button', { name: 'Money', exact: true }).click();
 	await panel.getByLabel('Amount').fill('50');

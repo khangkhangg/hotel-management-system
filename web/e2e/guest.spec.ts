@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { tickPolicies } from './auto-helpers.ts';
+import { openTrayBooking, tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -85,9 +85,7 @@ test('front desk confirms a bank transfer and the booking is kept', async ({ pag
 	const res = await page.request.get('/api/test/login?email=daniel@hotel.com');
 	expect(res.status()).toBe(204);
 	await page.goto('/calendar');
-	const more = page.getByRole('button', { name: /^Show all/ });
-	if (await more.count()) await more.click();
-	await page.getByRole('button', { name: new RegExp('Ines Ferreira') }).first().click();
+	await openTrayBooking(page, /Ines Ferreira/);
 	await page.getByRole('button', { name: 'Mark payment received' }).click();
 	await expect(page.getByText('Payment recorded and booking confirmed.')).toBeVisible();
 	expect(code.length).toBeGreaterThan(5);

@@ -71,7 +71,8 @@ test('the guest opens the stay from the QR, asks for a service and the desk acce
 	await sideways(guest, 'stay at 390');
 
 	await guest.getByRole('listitem').filter({ hasText: spa }).getByRole('button', { name: 'Ask for this' }).click();
-	await guest.getByLabel('Date').fill(addDays(today, 1));
+	await guest.getByRole('button', { name: /^Date/ }).click(); // the day is picked in the shared date sheet
+	await guest.locator(`[data-day="${addDays(today, 1)}"]`).click();
 	await guest.getByLabel('Number of people').fill('2');
 	await guest.getByRole('button', { name: 'Send request' }).click();
 	await expect(guest.getByText('Your request is sent')).toBeVisible();
