@@ -480,7 +480,7 @@
 					<tbody>
 						{#each folio.longStay?.periods ?? [] as m (m.id)}
 							<tr>
-								<td>{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })} <StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
+								<td><span class="mtitle">{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })}</span> <span class="mmeta"><StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></span>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
 								<td class="num">{money(m.total)}</td>
 							</tr>
 						{/each}
@@ -655,6 +655,8 @@
 {/if}
 
 <style>
+	.mtitle { display: block; }
+	.mmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-start: var(--space-1); }
 	fieldset.footer {
 		display: contents;
 	}

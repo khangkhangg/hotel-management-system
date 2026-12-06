@@ -95,9 +95,9 @@
 	.chips button { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-3); }
 	.chips button[aria-pressed='true'], .chips button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
 	@media (width < 640px) {
-		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+		.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-1); }
 		.many .thumb { display: none; }
-		.many button { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-3); }
+		.many button { white-space: nowrap; padding-inline: var(--space-3); }
 		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
 	}
 </style>
