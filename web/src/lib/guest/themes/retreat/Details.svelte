@@ -73,6 +73,16 @@
 		.arch {
 			border-radius: var(--retreat-arch);
 		}
+		.arch {
+			inline-size: 100%;
+			max-inline-size: 440px;
+			margin-inline: auto;
+		}
+		.form {
+			inline-size: 100%;
+			max-inline-size: 560px;
+			margin-inline: auto;
+		}
 	}
 	img {
 		inline-size: 80%;

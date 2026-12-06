@@ -156,3 +156,9 @@ test('the dock never squeezes its price or its button into a column of single le
 test('the bookings-off line shows only in a preview, never beside a working Select room button', async () => {
 	expect(await css('theme.css')).toMatch(/\[data-part='rates'\]\[data-off\] \.off \{\s*display: block/);
 });
+
+test('on a tablet the details arch is at most 440px and the form 560px, both centred', async () => {
+	const d = await css('Details.svelte');
+	expect(d).toMatch(/max-width: 1023px\) \{[^@]*\.arch \{[^}]*max-inline-size: 440px[^}]*margin-inline: auto/);
+	expect(d).toMatch(/max-width: 1023px\) \{[^@]*\.form \{[^}]*max-inline-size: 560px[^}]*margin-inline: auto/);
+});
