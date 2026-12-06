@@ -195,6 +195,7 @@
 	/* On a phone the buttons share the rows evenly instead of leaving one alone at the right. */
 	@media (width < 640px) {
 		footer :global(button) { flex: 1 1 40%; }
+		footer :global(.button) { white-space: normal; }
 	}
 	footer :global(small) {
 		flex: 1 1 100%;
