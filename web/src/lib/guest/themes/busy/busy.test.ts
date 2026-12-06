@@ -77,12 +77,6 @@ test('a room row has a thumb button when it has photos, and a plain tinted squar
 const withSite = (site: Partial<Fixture['info']['site']>): Fixture => ({ ...full, info: { ...full.info, site: { ...full.info.site, ...site } } });
 const photoOf = (id: string) => ({ ...full.info.site.photos[1], id });
 
-test('policies are closed accordion rows, one per policy', () => {
-	const rows = [...draw(full).querySelectorAll<HTMLDetailsElement>('[data-part="policy-rows"] details')];
-	expect(rows).toHaveLength(4);
-	expect(rows.every((d) => !d.open && d.querySelector('summary'))).toBe(true);
-});
-
 test('more than 8 amenities show 8 chips and a +N button that shows the rest', async () => {
 	const names = Array.from({ length: 11 }, (_, i) => `wifi${i}`);
 	const el = draw(withSite({ amenities: names }));

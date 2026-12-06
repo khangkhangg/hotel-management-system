@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
 	import PhotoViewer from '../../PhotoViewer.svelte';
@@ -180,16 +181,7 @@
 		{/if}
 			{#if info.reviews.count > 0}<section id="reviews" class="band white reviews"><Reviews {b} /></section>{/if}
 
-			{#if policies.length}
-			<section id="policies" class="band white">
-				<h2>{b.t('guest.policies')}</h2>
-				<div data-part="policy-rows">
-					{#each policies as [key, text] (key)}
-						<details><summary>{b.t(key)}</summary><p>{text}</p></details>
-					{/each}
-				</div>
-			</section>
-		{/if}
+			<div id="policies"><AboutBottom {b} /></div>
 		</main>
 	</div>
 
@@ -659,24 +651,6 @@
 		margin-block-start: 8px;
 		color: var(--color-action-ink);
 		cursor: pointer;
-	}
-	[data-part='policy-rows'] details {
-		border-block-start: 1px solid var(--color-border);
-	}
-	[data-part='policy-rows'] summary {
-		display: flex;
-		align-items: center;
-		min-block-size: 52px;
-		font: var(--font-body-strong);
-		cursor: pointer;
-	}
-	[data-part='policy-rows'] p {
-		padding-block-end: 12px;
-		font: var(--font-body);
-		overflow-wrap: anywhere;
-	}
-	#policies > h2 {
-		min-block-size: 48px;
 	}
 	/* One recent quote shows; the average and the count above it say the rest. */
 	.reviews :global(ul li:nth-child(n + 2)) {
