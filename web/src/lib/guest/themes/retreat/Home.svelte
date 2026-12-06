@@ -315,6 +315,7 @@
 	.from { display: none; }
 	.summary { display: flex; flex-direction: column; justify-content: center; padding-inline: 14px; }
 	.pill .see {
+		white-space: nowrap;
 		min-block-size: 52px;
 		padding-inline: 24px;
 		border-radius: 999px;
@@ -339,11 +340,12 @@
 		.point { display: block; padding: 4px 24px; border-inline-end: 1px solid var(--color-border); }
 		.point span { display: block; color: var(--color-text-muted); }
 		.point bdi { font: 500 26px/32px var(--retreat-display); white-space: nowrap; }
-		.from { display: block; padding-inline: 12px; }
 		.hotel { padding: 56px 32px 120px; }
 		.name { font-size: 56px; line-height: 60px; }
 	}
 	@media (min-width: 1024px) {
+		.pill { max-inline-size: 760px; }
+		.from { display: block; padding-inline: 12px; white-space: nowrap; }
 		.headline { font-size: 104px; }
 		.headline[data-size='76'] { font-size: 76px; }
 		.headline[data-size='56'] { font-size: 56px; }

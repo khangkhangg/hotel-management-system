@@ -145,3 +145,10 @@ test('an in-app browser (Facebook, Zalo) gets the Google Calendar link in place 
 test('retreat sources hold no control characters, which would render as a stray line in the room arch', async () => {
 	for (const f of ['Room.svelte', 'Home.svelte', 'Details.svelte', 'Done.svelte', 'Sheet.svelte', 'Top.svelte', 'Reviews.svelte', 'theme.css']) expect(await css(f)).not.toMatch(/[\x00-\x08\x0b-\x1f]/);
 });
+
+test('the dock never squeezes its price or its button into a column of single letters', async () => {
+	const home = await css('Home.svelte');
+	expect(home).toMatch(/\.pill \.see \{[^}]*white-space:\s*nowrap/);
+	expect(home).toMatch(/@media \(min-width: 1024px\) \{[^@]*\.from \{[^}]*white-space:\s*nowrap/);
+	expect(home).not.toMatch(/@media \(min-width: 744px\) \{[^@]*\.from \{ display: block/);
+});
