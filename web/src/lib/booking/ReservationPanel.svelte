@@ -549,7 +549,7 @@
 			</PanelSection>
 			{/if}
 
-			{#if extras.length}
+			{#if extras.length && res.status !== 'cancelled' && res.status !== 'no_show' && res.status !== 'checked_out'}
 				<PanelSection title={t('panel.extra')}>
 					<form class="take" onsubmit={sellExtra}>
 						<div class="method"><Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} /></div>
@@ -566,10 +566,12 @@
 				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
 						{#each folio.payments.filter((p) => p.method !== 'deposit') as p (p.id)}
-							{@const left = p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0)}
+							{@const unrefunded = p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((a, r) => a + r.amount, 0)}
+						<!-- A cancelled booking keeps its fee, so only what the guest overpaid can go back. -->
+						{@const left = res.status === 'cancelled' ? Math.min(unrefunded, Math.max(0, -folio.balance)) : unrefunded}
 						{#if left > 0}
 							{#if refundAsk === p.id}
-								<span>{t('panel.refundAsk', { amount: money(left) })}</span>
+								<span>{t('panel.refundAsk', { amount: money(left), reason: reason.trim() })}</span>
 								<Button variant="primary" onclick={() => { refundAsk = null; void refund(p.id, left); }}>{t('panel.refundConfirm')}</Button>
 								<Button variant="quiet" onclick={() => (refundAsk = null)}>{t('common.cancel')}</Button>
 							{:else}

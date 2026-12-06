@@ -420,3 +420,14 @@ test('the refund button names what is left and is gone once the payment is fully
 	await screen.findByText('Refund $240.00');
 	expect(screen.queryByRole('button', { name: /^Refund the rest/ })).toBeNull();
 });
+
+test('on a cancelled booking the refund offers only what the guest overpaid, and no extras can be added', async () => {
+	const cancelled = { ...stay('b', '102'), status: 'cancelled' };
+	// The guest paid 240.00, the cancellation fee kept is 90.00, so 150.00 is due back.
+	const paid = { ...folio(-15000), total: 9000, paid: 24000, payments: [{ id: 'pay1', method: 'bank', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [] }] };
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? paid : path === '/api/reservations/r1' ? cancelled : path === '/api/rooms' ? rooms : path.startsWith('/api/extras') ? [{ id: 'x1', name: 'Spa', unit: 'each', price: 1000 }] : path.endsWith('/cancel-risk') ? { level: 'low', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
+	render(ReservationPanel, { props: { id: 'r1', onclose: vi.fn() } });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	expect(await screen.findByRole('button', { name: 'Refund the rest of $150.00' })).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Add to the stay' })).toBeNull();
+});

@@ -311,7 +311,7 @@
   "panel.payAtCheckIn": "Cobrar en el check-in",
   "panel.payAhead": "Cobrar ahora",
   "panel.refundNeedsReason": "Escribe un motivo para reembolsar.",
-  "panel.refundAsk": "¿Reembolsar {amount} ahora? El dinero devuelto no se puede recuperar.",
+  "panel.refundAsk": "¿Reembolsar {amount} ahora? Motivo: {reason}. El dinero devuelto no se puede recuperar.",
   "panel.refundConfirm": "Confirmar reembolso",
   "panel.chainAssign": "Asignar {rooms} y hacer check-in",
   "panel.chainTake": "Cobrar {amount} y hacer check-in",

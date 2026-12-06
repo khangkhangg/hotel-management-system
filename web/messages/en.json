@@ -302,7 +302,7 @@
 	"panel.payAtCheckIn": "Take payment at check-in",
 	"panel.payAhead": "Take payment now",
 	"panel.refundNeedsReason": "Write a reason to refund.",
-	"panel.refundAsk": "Refund {amount} now? Money paid back cannot be taken back.",
+	"panel.refundAsk": "Refund {amount} now? Reason: {reason}. Money paid back cannot be taken back.",
 	"panel.refundConfirm": "Confirm refund",
 	"panel.chainAssign": "Assign {rooms} and check in",
 	"panel.chainTake": "Take {amount} and check in",
