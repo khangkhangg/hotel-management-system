@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
@@ -195,7 +196,7 @@
 				<Select label={t('meals.package.priceModel')} options={choices('meals.priceModel', ['order', 'person_night', 'stay', 'included'])} bind:value={priceModel} />
 				{#if priceModel !== 'included'}<Field label={t('meals.package.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} />{/if}
 				<Field label={t('meals.package.description')} bind:value={description} />
-				<label class="photo">{t('meals.dish.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} /></label>
+				<FileButton label={t('meals.dish.photo')} accept="image/png,image/jpeg,image/webp" onfile={(file) => (photo = file)} />{#if photo}<span class="muted">{photo.name}</span>{/if}
 			</div>
 			{#if photoUrl}<img src={photoUrl} alt={name} />{/if}
 			<Switch label={t('meals.package.onSale')} checked={active} on={t('meals.package.onSale')} off={t('meals.package.offSale')} onchange={(v) => (active = v)} />
@@ -319,16 +320,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
 		gap: var(--gap-related);
-	}
-	.photo {
-		display: flex;
-		flex-direction: column;
-		min-inline-size: 0;
-		font: var(--font-label);
-	}
-	.photo input {
-		min-block-size: var(--control-height);
-		max-inline-size: 100%;
 	}
 	img {
 		inline-size: var(--field-min);

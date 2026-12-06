@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
@@ -144,7 +145,7 @@
 				{/each}
 			</div>
 		{/each}
-		<label class="photo">{t('meals.record.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} /></label>
+		<FileButton label={t('meals.record.photo')} accept="image/png,image/jpeg,image/webp" capture="environment" onfile={(file) => (photo = file)} />{#if photo}<span class="muted">{photo.name}</span>{/if}
 		{#if early || different}<Field label={t(early ? 'meals.record.whyEarly' : 'meals.record.why')} bind:value={reason} />{/if}
 		<p class="total">{t('meals.record.total', { total: money(total) })}</p>
 	{/if}
@@ -192,15 +193,6 @@
 		border-radius: var(--radius-control);
 		background: var(--color-status-warning-bg);
 		color: var(--color-status-warning-fg);
-	}
-	.photo {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-tight);
-		font: var(--font-label);
-	}
-	.photo input {
-		min-block-size: var(--control-height);
 	}
 	.total {
 		font: var(--font-title);
