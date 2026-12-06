@@ -30,8 +30,8 @@
 			opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			if (typeof dialog.showModal === 'function') dialog.showModal();
 			else dialog.setAttribute('open', '');
-			// The cursor starts in the first field, not on Close.
-			queueMicrotask(() => dialog?.querySelector<HTMLElement>('.body input, .body select, .body textarea')?.focus());
+			// The cursor starts in the first field, not on Close. Not on a touch screen: it would open the keyboard and ring the field on arrival.
+			if (globalThis.matchMedia?.('(pointer: fine)').matches ?? true) queueMicrotask(() => dialog?.querySelector<HTMLElement>('.body input, .body select, .body textarea')?.focus());
 		} else if (!open && dialog.open) {
 			if (typeof dialog.close === 'function') dialog.close();
 			else dialog.removeAttribute('open');

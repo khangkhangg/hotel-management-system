@@ -315,6 +315,15 @@ describe('SidePanel', () => {
 		await vi.waitFor(() => expect(screen.getByLabelText('Code')).toHaveFocus());
 	});
 
+	test('on a touch screen the first field is not focused, so no keyboard or ring on arrival', async () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const field = createRawSnippet(() => ({ render: () => '<input aria-label="Code" />' }));
+		render(SidePanel, { title: 'New promo code', open: true, children: field });
+		await new Promise((r) => setTimeout(r, 20));
+		expect(screen.getByLabelText('Code')).not.toHaveFocus();
+		vi.unstubAllGlobals();
+	});
+
 	test('gives focus back to what opened it when it closes', async () => {
 		const opener = document.createElement('button');
 		document.body.append(opener);

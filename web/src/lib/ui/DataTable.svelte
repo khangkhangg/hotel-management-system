@@ -235,6 +235,15 @@
 			grid-column: 2 / -1;
 			grid-row: 2;
 		}
+		/* no status cell: the name and its one button share the first line */
+		tr:has(td[data-action]):not(:has(td[data-priority='status'])) td[data-priority='main'] {
+			grid-column: 1;
+		}
+		tr:has(td[data-action]):not(:has(td[data-priority='status'])) td[data-priority][data-action] {
+			grid-column: 2;
+			grid-row: 1;
+			padding-block-start: 0;
+		}
 		td[data-priority='detail']:empty {
 			display: none;
 		}
