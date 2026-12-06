@@ -235,7 +235,7 @@
 	<Select label={t('calendar.blockRoom')} options={data.rooms.map((r) => ({ id: r.id, label: r.number }))} bind:value={blockForm.roomId} />
 	<Field label={t('calendar.blockFrom')} type="date" bind:value={blockForm.from} />
 	<Field label={t('calendar.blockTo')} type="date" bind:value={blockForm.to} />
-	<Field label={t('calendar.blockReason')} bind:value={blockForm.reason} error={blockError || undefined} />
+	<Field label={t('calendar.blockReason')} placeholder={t('calendar.blockReasonHint')} bind:value={blockForm.reason} error={blockError || undefined} />
 	{#snippet actions()}
 		<Button disabled={!blockForm.reason.trim() || blockForm.to <= blockForm.from} onclick={saveBlock}>{t('calendar.blockSave')}</Button>
 	{/snippet}

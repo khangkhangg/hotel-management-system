@@ -36,6 +36,7 @@
 	h2 { margin: 0; font: var(--font-heading); }
 	ul { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; min-inline-size: var(--attention-min); flex-direction: column; gap: var(--space-2); }
 	li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-related, var(--space-3)); }
+	li strong { display: block; }
 	li span { min-inline-size: 0; flex: 1; }
 	.muted { margin: 0; color: var(--color-text-muted); }
 </style>
