@@ -333,7 +333,14 @@ test('changing dates and messaging the hotel open in side panels, not in the pag
 	await expect(page.getByLabel('New arrival')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Change dates' }).click();
 	const panel = page.getByRole('dialog', { name: 'Change your dates' });
-	await expect(panel.getByLabel('New arrival')).toBeVisible();
+	// the dates are picked in the shared date sheet, so the panel has buttons for the two dates and no native date inputs
+	await expect(panel.getByRole('button', { name: /^New departure/ })).toBeVisible();
+	await expect(panel.locator('input[type="date"]')).toHaveCount(0);
+	await panel.getByRole('button', { name: /^New arrival/ }).click();
+	const sheet = page.getByRole('dialog', { name: 'Your stay' });
+	await expect(sheet).toBeVisible();
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await expect(sheet).toBeHidden();
 	await panel.getByRole('button', { name: 'Close' }).click();
 	await expect(panel).toBeHidden();
 	await page.getByRole('button', { name: 'Messages' }).click();
