@@ -162,3 +162,7 @@ test('on a tablet the details arch is at most 440px and the form 560px, both cen
 	expect(d).toMatch(/max-width: 1023px\) \{[^@]*\.arch \{[^}]*max-inline-size: 440px[^}]*margin-inline: auto/);
 	expect(d).toMatch(/max-width: 1023px\) \{[^@]*\.form \{[^}]*max-inline-size: 560px[^}]*margin-inline: auto/);
 });
+
+test('the page footer keeps one left edge, so address, phone and email line up with the name', async () => {
+	expect(await css('theme.css')).toMatch(/> footer\.legal \{\s*align-items: flex-start;\s*text-align: start;/);
+});
