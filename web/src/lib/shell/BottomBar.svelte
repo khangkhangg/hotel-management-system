@@ -105,8 +105,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start; /* icons share one row even when one label wraps to 2 lines */
 		gap: var(--space-1);
+		padding-block: var(--space-2);
 		min-block-size: var(--bottom-bar-height);
 		padding-inline: var(--space-1);
 		color: var(--color-text-subtle);
