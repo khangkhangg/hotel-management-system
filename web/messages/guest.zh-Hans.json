@@ -102,6 +102,8 @@
 	"manage.refundWill": "{amount} 将退回您的银行卡。",
 	"manage.penalty": "如此临近的取消，酒店将扣留 {amount}。",
 	"manage.nothingToRefund": "您未在线付款，因此没有可退还的款项。",
+	"manage.refundByHotel": "You paid {amount} to the hotel. Cancelling sends the hotel a refund request, and they will contact you.",
+	"manage.cancelledPaidHotel": "Your booking is cancelled. The hotel received your refund request for {amount} and will contact you.",
 	"manage.cancelled": "您的预订已取消。",
 	"manage.cancelledRefund": "您的预订已取消。{amount} 将退回您的银行卡。",
 	"manage.cancelledPending": "您的预订已取消。酒店需要完成退款，并会与您联系。",

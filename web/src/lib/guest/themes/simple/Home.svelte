@@ -146,6 +146,11 @@
 		font: 900 30px / 34px var(--font-family);
 	}
 	.brand {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 44px;
+		min-block-size: 44px;
 		margin-inline-end: auto;
 	}
 	.phone,

@@ -8,6 +8,7 @@
 	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
 	import { guestDay } from '#lib/guest/monthly.ts';
 	import { timeLeft } from '#lib/guest/countdown.ts';
+	import { cancelNote } from '#lib/guest/cancellation.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import Bills from '#lib/guest/Bills.svelte';
@@ -38,6 +39,7 @@
 		cancellable: boolean;
 		refund: number;
 		penalty: number;
+		hotelRefund: number;
 		hotel: string;
 		room: string;
 		requests?: string;
@@ -166,8 +168,8 @@
 	async function cancel() {
 		busy = true;
 		try {
-			const r = await api.post<{ refund: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
-			message = r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : t('manage.cancelled');
+			const r = await api.post<{ refund: number; penalty: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
+			message = (view?.hotelRefund ?? 0) > 0 ? t('manage.cancelledPaidHotel', { amount: money(view?.hotelRefund ?? 0) }) : r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : t('manage.cancelled');
 			if (view) view = { ...view, status: 'cancelled', cancellable: false };
 			confirming = false;
 		} catch {
@@ -239,12 +241,12 @@
 			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>
 				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
-				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
-				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
+				{#if view.status !== 'cancelled'}<Button variant="secondary" block onclick={resend}>{t('manage.resend')}</Button>{/if}
+				{#if view.cancellable && !confirming}<Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
 			</div>
 			{#if confirming}
 				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
-					<p>{#if bills?.cancel}{t(bills.cancel.owe ? 'monthly.cancelOwe' : 'monthly.cancelKeep', { keep: money(bills.cancel.keep), back: money(bills.cancel.back), owe: money(bills.cancel.owe) })}{:else if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
+					<p>{#if bills?.cancel}{t(bills.cancel.owe ? 'monthly.cancelOwe' : 'monthly.cancelKeep', { keep: money(bills.cancel.keep), back: money(bills.cancel.back), owe: money(bills.cancel.owe) })}{:else}{@const n = cancelNote(view)}{t(n.key, { amount: money(n.amount ?? 0) })}{/if}</p>
 					{#snippet actions()}
 						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
 						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
@@ -305,7 +307,7 @@
 		margin: 0;
 	}
 	.page {
-		max-inline-size: var(--page-width);
+		max-inline-size: min(var(--page-width, 44rem), 44rem);
 		margin-inline: auto;
 		padding: var(--space-4);
 		display: flex;

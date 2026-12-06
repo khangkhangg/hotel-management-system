@@ -12,3 +12,11 @@ export function cancellationTerms(p: Terms): { key: string; params: Record<strin
 export function planLabel(roomType: string | undefined, plan: string): string {
 	return !roomType || roomType.trim().toLowerCase() === plan.trim().toLowerCase() ? plan : `${roomType} ${plan}`;
 }
+
+/** What the cancel dialog tells a guest about their money. Card money goes back by itself. Money paid at the desk or by transfer becomes a refund request that staff approve. */
+export function cancelNote(v: { penalty: number; refund: number; hotelRefund: number }): { key: string; amount?: number } {
+	if (v.penalty > 0) return { key: 'manage.penalty', amount: v.penalty };
+	if (v.refund > 0) return { key: 'manage.refundWill', amount: v.refund };
+	if (v.hotelRefund > 0) return { key: 'manage.refundByHotel', amount: v.hotelRefund };
+	return { key: 'manage.nothingToRefund' };
+}

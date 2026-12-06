@@ -95,13 +95,13 @@
 					<Button type="submit" disabled={b.busy || !b.otherEmail.trim()}>{b.t('guest.done.sendEmail')}</Button>
 				</form>
 			{:else}
-				<div><Button variant="secondary" onclick={() => (b.moreEmail = true)}>{b.t('guest.done.changeEmail')}</Button></div>
+				<div><Button variant="secondary" block onclick={() => (b.moreEmail = true)}>{b.t('guest.done.changeEmail')}</Button></div>
 			{/if}
 		{/if}
 		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 		{#if !cancelled}<p>{b.t('guest.done.next')}</p>{/if}
-		<div class="row"><Button href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
-		<span class="dl"><Button variant="secondary" href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></span><a class="button quiet retreat-only gcal" href={gcal} target="_blank" rel="noopener">{b.t('guest.done.calendarGoogle')}</a></div>
+		<div class="row"><Button block href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
+		<span class="dl"><Button variant="secondary" block href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></span><a class="button quiet retreat-only gcal" href={gcal} target="_blank" rel="noopener">{b.t('guest.done.calendarGoogle')}</a></div>
 		</div>
 	</section>
 {/if}

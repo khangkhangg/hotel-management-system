@@ -102,6 +102,8 @@
 	"manage.refundWill": "Você receberá {amount} de volta no seu cartão.",
 	"manage.penalty": "O hotel retém {amount} por um cancelamento tão tardio.",
 	"manage.nothingToRefund": "Nada foi pago online, então não há nada a reembolsar.",
+	"manage.refundByHotel": "You paid {amount} to the hotel. Cancelling sends the hotel a refund request, and they will contact you.",
+	"manage.cancelledPaidHotel": "Your booking is cancelled. The hotel received your refund request for {amount} and will contact you.",
 	"manage.cancelled": "Sua reserva foi cancelada.",
 	"manage.cancelledRefund": "Sua reserva foi cancelada. {amount} volta para o seu cartão.",
 	"manage.cancelledPending": "Sua reserva foi cancelada. O hotel precisa concluir o reembolso e entrará em contato.",

@@ -33,3 +33,8 @@ test('Call is a tel link and is absent without a phone', () => {
 	expect(within(container as HTMLElement).queryByRole('link', { name: 'Call' })).toBeNull();
 });
 
+
+test('the logo link is a 44 px touch target', async () => {
+	const { readFileSync } = await import('node:fs');
+	expect(readFileSync('src/lib/guest/themes/simple/Home.svelte', 'utf8')).toMatch(/\.brand \{[^}]*min-inline-size: 44px;[^}]*min-block-size: 44px;/);
+});

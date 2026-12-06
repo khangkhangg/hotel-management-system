@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cancellationTerms, planLabel } from './cancellation.ts';
+import { cancelNote, cancellationTerms, planLabel } from './cancellation.ts';
 
 test('a plan with no penalty is free to cancel at any time', () => {
 	expect(cancellationTerms({ freeCancelUntilDays: 0, lateCancelPenalty: 'none', lateCancelPercent: 0 })).toEqual({ key: 'guest.cancel.free', params: {} });
@@ -16,4 +16,11 @@ test('a plan named like its room type shows the name once', () => {
 	expect(planLabel('standard ', 'Standard')).toBe('Standard');
 	expect(planLabel('Deluxe', 'Flexible')).toBe('Deluxe Flexible');
 	expect(planLabel(undefined, 'Flexible')).toBe('Flexible');
+});
+
+test('a guest who paid at the desk or by transfer is not told there is nothing to refund', () => {
+	expect(cancelNote({ penalty: 0, refund: 0, hotelRefund: 5300000 })).toEqual({ key: 'manage.refundByHotel', amount: 5300000 });
+	expect(cancelNote({ penalty: 0, refund: 0, hotelRefund: 0 })).toEqual({ key: 'manage.nothingToRefund' });
+	expect(cancelNote({ penalty: 0, refund: 900000, hotelRefund: 0 })).toEqual({ key: 'manage.refundWill', amount: 900000 });
+	expect(cancelNote({ penalty: 400000, refund: 0, hotelRefund: 0 })).toEqual({ key: 'manage.penalty', amount: 400000 });
 });
