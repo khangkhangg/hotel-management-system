@@ -44,7 +44,10 @@
 <li class="band" class:bare={!photos.length} class:flip data-part="room" data-side={flip ? 'end' : 'start'}>
 	{#if photos.length}
 		<div class="photo">
-			<div class="swipe" onscrollcapture={(e) => (seen = Math.round(e.target.scrollLeft / (e.target.clientWidth || 1)))}><RoomPhotos {b} {photos} /></div>{#if photos.length > 1}<span class="counter" data-part="photo-counter">{seen + 1} / {photos.length}</span>{/if}
+			<div class="swipe" onscrollcapture={(e) => {
+							const el = e.target as HTMLElement;
+							seen = Math.round(el.scrollLeft / (el.clientWidth || 1));
+						}}><RoomPhotos {b} {photos} /></div>{#if photos.length > 1}<span class="counter" data-part="photo-counter">{seen + 1} / {photos.length}</span>{/if}
 		</div>
 	{/if}
 	<div class="field">

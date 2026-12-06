@@ -102,7 +102,7 @@
 	.skip {
 		display: inline-flex;
 		align-items: center;
-		min-block-size: 44px;
+		min-block-size: var(--control-height);
 		position: absolute;
 		inset-inline-start: var(--space-2);
 		inset-block-start: -100px;
