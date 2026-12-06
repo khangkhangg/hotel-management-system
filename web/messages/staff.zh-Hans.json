@@ -5251,5 +5251,6 @@
   "roomqr.showAll": "显示全部 {n} 间房",
   "roomqr.none": "没有匹配的房间。",
   "today.hk.take": "接手 {room}",
-  "today.hk.taken": "房间 {room} 现在由你负责。"
+  "today.hk.taken": "房间 {room} 现在由你负责。",
+  "meals.kitchen.notAsked1": "{n} 位客人尚未询问"
 }

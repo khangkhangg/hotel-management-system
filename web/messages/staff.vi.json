@@ -5251,5 +5251,6 @@
   "roomqr.showAll": "Hiện cả {n} phòng",
   "roomqr.none": "Không có phòng nào khớp.",
   "today.hk.take": "Nhận phòng {room}",
-  "today.hk.taken": "Phòng {room} giờ là của bạn."
+  "today.hk.taken": "Phòng {room} giờ là của bạn.",
+  "meals.kitchen.notAsked1": "{n} khách chưa được hỏi"
 }

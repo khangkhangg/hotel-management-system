@@ -2365,6 +2365,7 @@
 	"meals.kitchen.badge.conflict": "Conflict",
 	"meals.kitchen.badge.check": "Check plate",
 	"meals.kitchen.badge.notAsked": "Not asked",
+	"meals.kitchen.notAsked1": "{n} guest not asked",
 	"meals.kitchen.notAsked": "{n} guests not asked",
 	"meals.kitchen.askFirst": "{rooms}. Ask before serving.",
 	"meals.kitchen.noAllergies": "No allergies recorded. Guests asked: {n}.",

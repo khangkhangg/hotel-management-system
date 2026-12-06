@@ -5251,5 +5251,6 @@
   "roomqr.showAll": "Mostrar os {n} quartos",
   "roomqr.none": "Nenhum quarto corresponde.",
   "today.hk.take": "Pegar {room}",
-  "today.hk.taken": "O quarto {room} agora é seu."
+  "today.hk.taken": "O quarto {room} agora é seu.",
+  "meals.kitchen.notAsked1": "{n} hóspede sem perguntar"
 }

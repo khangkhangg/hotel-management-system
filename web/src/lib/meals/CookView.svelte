@@ -41,7 +41,7 @@
 			{#if meal.notAsked.length}
 				<li>
 					<div class="text">
-						<b>{t('meals.kitchen.notAsked', { n: unaskedCount(meal) })}</b>
+						<b>{t(unaskedCount(meal) === 1 ? 'meals.kitchen.notAsked1' : 'meals.kitchen.notAsked', { n: unaskedCount(meal) })}</b>
 						<span>{t('meals.kitchen.askFirst', { rooms: meal.notAsked.map((r) => `${roomName(r.room)} (${r.guests})`).join(', ') })}</span>
 					</div>
 					<StatusBadge tone="warning">{t('meals.kitchen.badge.notAsked')}</StatusBadge>

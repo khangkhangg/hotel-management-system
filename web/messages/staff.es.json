@@ -5251,5 +5251,6 @@
   "roomqr.showAll": "Mostrar las {n} habitaciones",
   "roomqr.none": "Ninguna habitación coincide.",
   "today.hk.take": "Tomar {room}",
-  "today.hk.taken": "La habitación {room} ahora es suya."
+  "today.hk.taken": "La habitación {room} ahora es suya.",
+  "meals.kitchen.notAsked1": "{n} huésped sin preguntar"
 }
