@@ -455,7 +455,7 @@ export class Booking {
 
 	book = async (event?: Event) => {
 		event?.preventDefault();
-		if (this.preview || !this.chosen) return;
+		if (this.preview || !this.chosen || this.busy) return;
 		if (this.missing) {
 			this.tried = true;
 			await tick();
