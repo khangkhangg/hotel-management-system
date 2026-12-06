@@ -11,7 +11,7 @@
 	}
 </script>
 
-<div class="segmented" class:chips class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : undefined} class:none={index < 0} style="--count: {options.length}; --index: {index}">
+<div class="segmented" class:chips class:wide={options.length > 4} class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : undefined} class:none={index < 0} style="--count: {options.length}; --index: {index}">
 	<span class="thumb"></span>
 	{#each options as option (option.id)}
 		<button type="button" role={tabs ? 'tab' : undefined} aria-pressed={tabs ? undefined : option.id === value} aria-selected={tabs ? option.id === value : undefined} onclick={() => pick(option.id)}>{option.label}</button>
@@ -95,7 +95,9 @@
 	.chips button { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-3); }
 	.chips button[aria-pressed='true'], .chips button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
 	@media (width < 640px) {
-		.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-1); }
+		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+		.many button { flex: 1 1 auto; }
+		.many.wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
 		.many .thumb { display: none; }
 		.many button { white-space: nowrap; padding-inline: var(--space-3); }
 		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
