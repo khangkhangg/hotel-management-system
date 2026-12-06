@@ -92,7 +92,7 @@ const waiting = (more: object = {}) => ({
 test('a waiting list is split into Buy now and Held', async () => {
 	answer = { ...list, lines: [...list.lines, line('new', 'Basil', {})], approval: waiting() };
 	render(Page);
-	expect(await screen.findByText('Waiting for the owner, decide by Dec 1, 07:10.')).toBeInTheDocument();
+	expect(await screen.findByText('Waiting for the owner, decide by Dec 1, 7:10 AM.')).toBeInTheDocument();
 	expect(screen.getByRole('heading', { name: 'Buy now, $69.00' })).toBeInTheDocument();
 	expect(screen.getByRole('heading', { name: 'Held, $45.00' })).toBeInTheDocument();
 	expect(screen.getByRole('heading', { name: 'Not on the sent list' })).toBeInTheDocument();

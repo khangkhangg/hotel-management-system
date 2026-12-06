@@ -59,7 +59,7 @@ test('the print preview has the sheet with its allergy time and rooms', async ()
 	answer = { ...meal, allergies: [{ ...meal.allergies[0], room: '201' }] };
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: 'Print' }));
-	expect(screen.getByText('Allergies as of 06:10')).toBeInTheDocument();
+	expect(screen.getByText('Allergies as of 6:10 AM')).toBeInTheDocument();
 	expect(screen.getByRole('columnheader', { name: 'Pho bo' })).toBeInTheDocument();
 	expect(screen.getByRole('row', { name: /201/ })).toHaveTextContent('Guest 2: Gluten, conflict');
 });
@@ -106,7 +106,7 @@ test('the cook switches to serve and opens the close panel', async () => {
 test('a closed meal shows who closed it, and the front desk cannot close', async () => {
 	answer = { ...meal, closed: { kind: 'counted', by: 'Linh', at: '2026-12-01T10:05:00Z' } };
 	render(Page);
-	expect(await screen.findByText('Closed as counted by Linh at 10:05.')).toBeInTheDocument();
+	expect(await screen.findByText('Closed as counted by Linh at 10:05 AM.')).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Close meal' })).toBeNull();
 	cleanup();
 	answer = meal;
