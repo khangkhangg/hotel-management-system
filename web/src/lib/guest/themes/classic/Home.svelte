@@ -37,6 +37,7 @@
 	</section>
 	{#if description}<p class="welcome" dir="auto">{description}</p>{/if}
 	<Steps {b} />
+	<div class="cols">
 	<section class="card dates" data-part="search">
 		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.arrive')}</span><strong><bdi>{day(b.from)}</bdi></strong></button>
 		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.leave')}</span><strong><bdi>{day(b.to)}</bdi></strong></button>
@@ -65,6 +66,7 @@
 			</li>
 		{/each}
 	</ul>
+	</div>
 	{#if b.info.site.amenities.length}
 		<section data-part="amenities"><h2 class="heading">{b.t('guest.amenities')}</h2>
 			<ul class="ruled">{#each b.info.site.amenities as a (a)}<li>{b.t(`amenity.${a}`)}</li>{/each}</ul>
@@ -207,9 +209,49 @@
 			grid-column: 1 / -1;
 		}
 	}
+	.plate + .plate {
+		margin-block-start: 0;
+	}
 	@media (min-width: 1024px) {
-		.band {
-			border-block-end-width: 3px;
+		.hero img {
+			block-size: 480px;
+			aspect-ratio: auto;
+		}
+		.cols {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 320px;
+			grid-template-areas: 'rooms card';
+			gap: 0 40px;
+			align-items: start;
+		}
+		.cols > :global(*) {
+			grid-column: 1;
+		}
+		.cols > .dates {
+			grid-column: 2;
+			grid-row: 1 / span 20;
+			position: sticky;
+			inset-block-start: calc(var(--guest-header-h, 56px) + 16px);
+			margin-block-start: var(--space-4);
+		}
+		.plate {
+			border-inline: 0;
+			border-block-start: 0;
+		}
+	}
+	@media (min-width: 1280px) {
+		.cols {
+			grid-template-columns: minmax(0, 1fr) 400px;
+			gap: 0 48px;
+		}
+		.plate {
+			grid-template-columns: 300px 1fr;
+		}
+	}
+	@media (max-height: 500px) {
+		.hero img {
+			block-size: 200px;
+			aspect-ratio: auto;
 		}
 	}
 	@media (max-width: 639px) {
