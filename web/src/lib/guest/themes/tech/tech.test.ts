@@ -65,4 +65,36 @@ describe('tech', () => {
 		expect(rooms.filter((li) => !li.hasAttribute('hidden'))).toHaveLength(1);
 		for (const li of rooms.filter((l) => l.hasAttribute('hidden'))) expect((li as HTMLElement & { inert?: boolean }).inert || li.hasAttribute('inert')).toBeTruthy();
 	});
+
+	const src = (f: string) => readFileSync(`src/lib/guest/themes/tech/${f}`, 'utf8');
+
+	test('a sold-out room chip says so in text and carries an icon', () => {
+		const sold = { ...full, quotes: { ...full.quotes, p2: { ...full.quotes.p2, soldOut: true, free: 0 } } };
+		const b = createBooking(() => sold.info, 'a1', { preview: false });
+		[b.from, b.to] = ['2026-12-02', '2026-12-03'];
+		b.quotes = sold.quotes;
+		b.searched = true;
+		const chip = render(Home, { b }).container.querySelector('[data-part="room-list"] bdi.sold')!;
+		expect(chip.textContent).toContain('Sold out');
+		expect(chip.closest('button')!.querySelector('svg')).not.toBeNull();
+	});
+
+	test('the room facts are 2 by 2 tiles in the panel', () => {
+		expect(src('Room.svelte')).toMatch(/\.facts[\s\S]*?grid-template-columns:\s*repeat\(2/);
+	});
+
+	test('on desktop the list is 280 wide beside a 680 panel', () => {
+		expect(src('Home.svelte')).toMatch(/minmax\(0, 280px\)[\s\S]*?minmax\(0, 680px\)/);
+	});
+
+	test('the confirmation is a logo chip, a condensed code and three tiles that are the buttons', () => {
+		const css = src('theme.css');
+		expect(css).toMatch(/\[data-part='confirmation'\][\s\S]*?\[data-part='code'\][\s\S]*?--tech-digits/);
+		expect(css).toMatch(/\[data-part='confirmation'\] \.rest > \.row \.button[\s\S]*?border-radius:\s*20px/);
+		expect(src('Mark.svelte')).toMatch(/\.hotel-chip[\s\S]*?--palette-text-inverse/);
+	});
+
+	test('every sticky bar turns static on a landscape phone', () => {
+		expect(src('theme.css')).toMatch(/max-height:\s*500px[\s\S]*confirm-bar[\s\S]*position:\s*static/);
+	});
 });

@@ -8,7 +8,7 @@
 	let tall = $state(false);
 </script>
 
-<span class="mark" aria-hidden="true">
+<span class="mark" class:hotel-chip={!!b.info.site.logo} aria-hidden="true">
 	{#if b.info.site.logo}<img class:tall src={photoSrc(b.slug, b.info.site.logo)} alt={b.t('guest.logoAlt', { name: b.info.name })} onload={(e) => (tall = shapeOf(e.currentTarget as HTMLImageElement) === 'tall')} />{:else}{Array.from(b.info.name)[0]}{/if}
 </span>
 
@@ -39,5 +39,10 @@
 	.tall {
 		min-inline-size: 36px;
 		background: var(--logo-chip);
+	}
+	/* A hotel logo image sits on a light chip, 40 high with 4 px of padding. */
+	.hotel-chip {
+		block-size: 40px;
+		background: var(--palette-text-inverse);
 	}
 </style>

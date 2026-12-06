@@ -102,7 +102,7 @@
 										<span>{card.type.name}</span>
 										{#if card.left}<span class="left">{b.t('guest.left', { count: card.left })}</span>{/if}
 									</span>
-									<bdi class:sold={card.from === null}>{card.from === null ? b.t('guest.soldOut') : b.money(card.from)}</bdi>
+									<bdi class:sold={card.from === null}>{#if card.from === null}<Icon name="alert" />{/if}{card.from === null ? b.t('guest.soldOut') : b.money(card.from)}</bdi>
 								</button>
 							</li>
 						{/each}
@@ -315,7 +315,9 @@
 	ol li {
 		display: flex;
 		gap: 20px;
-		padding: 24px;
+		padding: 8px 16px;
+		min-block-size: 64px;
+		box-sizing: border-box;
 		border-radius: 20px;
 		background: var(--palette-surface);
 	}
@@ -348,6 +350,11 @@
 		clip-path: inset(50%);
 	}
 	.words :global(.text) {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
+		overflow: hidden;
 		margin-block-start: 24px;
 		color: var(--palette-text-subtle);
 		font: 300 18px / 30px var(--tech-sans);
@@ -360,10 +367,10 @@
 	.tiles :global(li) {
 		display: flex;
 		align-items: center;
-		min-block-size: 72px;
-		padding: 0 24px;
+		min-block-size: 44px;
+		padding: 0 16px;
 		border: 0;
-		border-radius: 20px;
+		border-radius: 22px;
 		background: var(--palette-surface);
 		font: 300 18px / 24px var(--tech-sans);
 	}
@@ -403,6 +410,9 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 		gap: 24px;
+	}
+	.reviews :global(ul li:nth-child(n + 2)) {
+		display: none;
 	}
 	.reviews :global(li) {
 		display: flex;
@@ -489,15 +499,16 @@
 		}
 		.stage-grid {
 			display: grid;
-			grid-template-columns: minmax(0, 712fr) minmax(0, 464fr);
+			grid-template-columns: minmax(0, 280px) minmax(0, 680px);
 			grid-template-rows: auto 1fr;
 			gap: 24px;
 			align-items: start;
+			justify-content: center;
 		}
 		nav {
 			display: block;
-			grid-column: 2;
-			grid-row: 1;
+			grid-column: 1;
+			grid-row: 1 / span 2;
 		}
 		nav ul {
 			display: flex;
@@ -591,6 +602,12 @@
 			block-size: var(--size-hidden);
 			overflow: hidden;
 			clip-path: inset(50%);
+		}
+	}
+	@media (min-width: 1280px) {
+		.stage-grid {
+			grid-template-columns: minmax(0, 300px) minmax(0, 860px);
+			gap: 40px;
 		}
 	}
 </style>

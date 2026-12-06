@@ -157,6 +157,20 @@
 		font: var(--font-control);
 		cursor: pointer;
 	}
+	.deck :global(.facts) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.deck :global(.facts li) {
+		display: flex;
+		align-items: center;
+		min-block-size: 72px;
+		padding: 8px 16px;
+		border-radius: 16px;
+		background: var(--palette-surface-muted);
+		font: var(--font-label);
+	}
 	.sheet {
 		display: flex;
 		flex-direction: column;
@@ -180,8 +194,8 @@
 		}
 		.stage,
 		.stage.bare {
-			grid-column: 1;
-			grid-row: 1 / span 2;
+			grid-column: 2;
+			grid-row: 1;
 			align-self: stretch;
 			aspect-ratio: auto;
 			min-block-size: 640px;
