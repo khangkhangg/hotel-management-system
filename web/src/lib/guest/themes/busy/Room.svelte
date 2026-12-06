@@ -89,7 +89,7 @@
 		gap: 16px;
 	}
 	.words h3 {
-		font: 500 26px / 32px var(--busy-serif);
+		font: 600 26px / 32px var(--busy-sans);
 	}
 	.left {
 		padding: 3px 10px;
@@ -123,7 +123,7 @@
 		max-block-size: 55dvh;
 	}
 	.lead {
-		font: 300 24px / 36px var(--busy-serif);
+		font: 600 24px / 36px var(--busy-sans);
 	}
 	dl {
 		display: grid;

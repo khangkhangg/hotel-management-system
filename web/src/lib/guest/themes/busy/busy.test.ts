@@ -41,3 +41,10 @@ describe('busy', () => {
 		for (const label of ['Adults', 'Children', 'Rooms', 'Promo code (optional)']) expect(sheet.textContent).toContain(label);
 	});
 });
+
+// Ruling 4: Busy headings use its sans, so Busy stays apart from Classic (Spectral).
+test.each(['theme.css', 'Home.svelte', 'Room.svelte', 'Crest.svelte', 'kiosk.css'])('busy %s uses no serif face', async (file) => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(`src/lib/guest/themes/busy/${file}`, 'utf8');
+	expect(src).not.toMatch(/spectral|(?<!sans-)serif/i);
+});

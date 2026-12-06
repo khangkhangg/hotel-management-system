@@ -16,7 +16,7 @@
 	import { day, party, range } from './dates.ts';
 	import Header from './Header.svelte';
 	import Room from './Room.svelte';
-	import StaySheet from './StaySheet.svelte';
+	import DateSheet from '../../parts/DateSheet.svelte';
 
 	let { b }: { b: Booking } = $props();
 	let open = $state(false);
@@ -112,7 +112,7 @@
 			<Button disabled={b.busy} onclick={show}><span class="wide">{b.t('guest.search')}</span><span class="narrow">{priced || b.t('guest.search')}</span></Button>
 		</span>
 	</section>
-	<StaySheet {b} bind:open onsearch={search} />
+	<DateSheet {b} bind:open onsearch={search} />
 
 	<main id="main">
 		<nav class="contents" data-part="contents" aria-label={b.t('guest.contents')}>
@@ -242,13 +242,13 @@
 	}
 	.title h1 {
 		margin: 0;
-		font: 300 52px / 56px var(--busy-serif);
+		font: 600 52px / 56px var(--busy-sans);
 		letter-spacing: -0.01em;
 		overflow-wrap: anywhere;
 	}
 	.tagline {
 		margin-block-start: 12px;
-		font: 300 20px / 28px var(--busy-serif);
+		font: 600 20px / 28px var(--busy-sans);
 	}
 	.meta {
 		display: flex;
@@ -347,7 +347,7 @@
 		gap: 14px;
 		min-block-size: 52px;
 		color: inherit;
-		font: 300 30px / 40px var(--busy-serif);
+		font: 600 30px / 40px var(--busy-sans);
 		text-decoration: none;
 	}
 	.rule {
@@ -382,7 +382,7 @@
 	}
 	.band > h2,
 	.band > p {
-		font: 300 30px / 38px var(--busy-serif);
+		font: 600 30px / 38px var(--busy-sans);
 	}
 	.band > p {
 		margin-block-start: 8px;
@@ -415,7 +415,7 @@
 	.about :global(.text) {
 		max-inline-size: 720px;
 		margin: 24px auto 0;
-		font: 300 22px / 34px var(--busy-serif);
+		font: 600 22px / 34px var(--busy-sans);
 	}
 	.gallery {
 		display: grid;
@@ -458,7 +458,7 @@
 		border: 0;
 		border-block-start: 1px solid var(--palette-border-strong);
 		border-radius: 0;
-		font: 300 24px / 32px var(--busy-serif);
+		font: 600 24px / 32px var(--busy-sans);
 	}
 	.reviews :global(h3 + p) {
 		margin-block: 24px;
@@ -467,7 +467,7 @@
 	.reviews :global(h3 + p strong) {
 		margin-inline-end: 8px;
 		color: var(--busy-lagoon);
-		font: 300 56px / 1.2 var(--busy-serif);
+		font: 600 56px / 1.2 var(--busy-sans);
 	}
 	.reviews :global(ul) {
 		display: grid;
@@ -483,7 +483,7 @@
 	}
 	.reviews :global(li > .text:not(.muted)) {
 		order: -1;
-		font: 300 26px / 38px var(--busy-serif);
+		font: 600 26px / 38px var(--busy-sans);
 	}
 	.reviews :global(li > .text.muted) {
 		padding-inline-start: 16px;
@@ -491,7 +491,7 @@
 	}
 
 	.busy {
-		--bottom-heading: 300 30px / 38px var(--busy-serif);
+		--bottom-heading: 600 30px / 38px var(--busy-sans);
 	}
 	.end {
 		background: var(--busy-lagoon);
@@ -504,7 +504,7 @@
 		align-items: center;
 		justify-items: center;
 		padding: 56px 16px 32px;
-		font: 300 24px / 34px var(--busy-serif);
+		font: 600 24px / 34px var(--busy-sans);
 		overflow-wrap: anywhere;
 	}
 	.sign a {
@@ -610,14 +610,14 @@
 			border-inline-end: 1px solid var(--color-border);
 			background: transparent;
 			color: var(--color-text);
-			font: 500 22px / 30px var(--busy-serif);
+			font: 600 22px / 30px var(--busy-sans);
 			text-align: start;
 			cursor: pointer;
 		}
 		.from {
 			display: block;
 			margin-inline-start: auto;
-			font: 500 24px / 36px var(--busy-serif);
+			font: 600 24px / 36px var(--busy-sans);
 			text-align: end;
 		}
 		.go {
