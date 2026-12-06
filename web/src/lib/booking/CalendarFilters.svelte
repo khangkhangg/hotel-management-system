@@ -48,6 +48,7 @@
 <style>
 	.filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--gap-related, var(--space-3)); }
 	.filters > :global(*) { min-inline-size: 0; }
+	@media (640px <= width < 1024px) { .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .filters > :global(:first-child) { grid-column: 1 / -1; } }
 	@media (width < 640px) { .filters { flex-direction: column; align-items: stretch; } }
 	.match { margin: 0; color: var(--color-text-muted); }
 </style>
