@@ -18,3 +18,10 @@ test('does nothing while disabled', () => {
 	render(FileButton, { label: 'Choose', onfile: vi.fn(), disabled: true });
 	expect(screen.getByRole('button', { name: 'Choose' })).toBeDisabled();
 });
+
+// The kitchen's photo pickers showed the browser's own "Choose File / No file chosen" control.
+test('the meals screens pick photos with FileButton, not a native file input', async () => {
+	const { readdirSync, readFileSync } = await import('node:fs');
+	const bare = readdirSync('src/lib/meals').filter((f) => f.endsWith('.svelte') && /type="file"/.test(readFileSync(`src/lib/meals/${f}`, 'utf8')));
+	expect(bare).toEqual([]);
+});

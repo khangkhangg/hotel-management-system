@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, groupedAmount, parseMoney } from '#lib/booking/money.ts';
@@ -178,7 +179,7 @@
 <form id="dish" class="stack" onsubmit={save}>
 	<div class="top">
 		{#if photoUrl}<img src={photoUrl} alt={name} />{/if}
-		<label class="photo">{t('meals.dish.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} /></label>
+		<FileButton label={t('meals.dish.photo')} accept="image/png,image/jpeg,image/webp" onfile={(file) => (photo = file)} />{#if photo}<span class="muted">{photo.name}</span>{/if}
 		<div class="name"><Field label={t('meals.dish.name')} bind:value={name} /></div>
 		<Switch label={t('meals.dish.inUse')} checked={inUse} on={t('meals.dish.inUse')} off={t('meals.dishes.off')} onchange={(v) => (inUse = v)} />
 	</div>
@@ -313,16 +314,6 @@
 	img {
 		inline-size: var(--field-min);
 		border-radius: var(--radius-card);
-	}
-	.photo {
-		display: flex;
-		flex-direction: column;
-		min-inline-size: 0;
-		font: var(--font-label);
-	}
-	.photo input {
-		min-block-size: var(--control-height);
-		max-inline-size: 100%;
 	}
 	.stack,
 	.create {

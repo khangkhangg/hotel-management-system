@@ -16,3 +16,6 @@ export function formatWhen(iso: string | null, timeZone?: string): string {
 export function formatClock(at: Date, timeZone?: string): string {
 	return dateFormat({ weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(at).replace(',', '');
 }
+
+/** A time of day in the hotel's zone, such as "3:47 AM", in the same style as the header clock. Every screen shows times through this. */
+export const formatTime = (at: Date, timeZone?: string): string => dateFormat({ hour: 'numeric', minute: '2-digit', timeZone: timeZone || undefined }).format(at);

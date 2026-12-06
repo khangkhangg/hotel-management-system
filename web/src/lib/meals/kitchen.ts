@@ -1,3 +1,4 @@
+import { formatTime } from '#lib/format.ts';
 import { t } from '#lib/i18n.ts';
 
 export type KitchenRoom = { room: string; included: number; ordered: number; waiting: number };
@@ -22,5 +23,4 @@ export type KitchenMeal = {
 export const allergenList = (codes: string[]) => codes.map((c) => t(`meals.allergen.${c}`)).join(', ');
 export const roomName = (room: string) => room || t('meals.kitchen.noRoom');
 export const unaskedCount = (m: KitchenMeal) => m.notAsked.reduce((n, r) => n + r.guests, 0);
-export const clock = (at: string, timeZone: string) =>
-	new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timeZone || undefined }).format(new Date(at));
+export const clock = (at: string, timeZone: string) => formatTime(new Date(at), timeZone);

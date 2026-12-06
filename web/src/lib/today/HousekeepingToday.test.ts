@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import HousekeepingToday from './HousekeepingToday.svelte';
 
 const get = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get } }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, patch: vi.fn().mockResolvedValue({}) } }));
 vi.mock('#lib/session.svelte.ts', () => ({ session: { current: { user: { id: 'u' } } } }));
 
 test("today's occasion set-ups show even for a room that is not mine", async () => {
@@ -43,4 +43,14 @@ test('with nothing assigned to me it counts the rooms still to clean and the arr
 	serve([{ ...task('b', '102', 'todo', null), arrivalToday: true }, task('c', '103', 'todo', null), task('d', '104', 'done', null)]);
 	render(HousekeepingToday, { today: '2026-12-01' });
 	expect(await screen.findByText('2 rooms still to clean, 1 with an arrival today.')).toBeInTheDocument();
+});
+
+test('a room nobody has can be taken from Today, so the empty list is not a dead end', async () => {
+	const { api } = await import('#lib/api.ts');
+	const patch = vi.mocked(api.patch);
+	serve([task('b', '102', 'todo', null), task('c', '103', 'todo', 'someone-else')]);
+	render(HousekeepingToday, { today: '2026-12-01' });
+	expect(screen.queryByRole('button', { name: 'Take 103' })).toBeNull();
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take 102' }));
+	expect(patch).toHaveBeenCalledWith('/api/housekeeping/tasks/tb', { assignedTo: 'u' });
 });

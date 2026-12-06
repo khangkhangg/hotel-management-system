@@ -33,7 +33,7 @@ test('a loaded meal is shown again without a connection, with its time and no cl
 	expect(screen.queryByText(/Offline\./)).toBeNull();
 	first.unmount();
 	render(Page);
-	expect(await screen.findByText('Offline. Counts and allergies as of Dec 1, 06:10.')).toBeInTheDocument();
+	expect(await screen.findByText('Offline. Counts and allergies as of Dec 1, 6:10 AM.')).toBeInTheDocument();
 	expect(screen.getByText('Newer orders and allergies are not shown.')).toBeInTheDocument();
 	expect(screen.getByRole('button', { name: 'Close meal' })).toBeDisabled();
 	expect(screen.getByText('Saving is off without a connection, so you cannot close the meal. Reconnect first.')).toBeInTheDocument();

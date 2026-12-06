@@ -1,4 +1,4 @@
-import { dateFormat } from '#lib/format.ts';
+import { formatTime } from '#lib/format.ts';
 import type { Role } from '#lib/nav.ts';
 import type { Suggestion } from '#lib/prices/grid.ts';
 import type { Item } from '#lib/team/team.ts';
@@ -39,7 +39,7 @@ export const channelRow = (s: ChannelStatus | null): Item | null =>
 	s?.state === 'error' ? { kind: 'channel_sync', id: 'channel', subject: `${s.provider}: ${s.message}`, role: 'owner', waitingMinutes: 0, pastTarget: false, money: null, owner: null, suggested: null } : null;
 
 /** The hotel's 24 hour clock for a moment, such as "10:40". */
-export const clockTime = (iso: string, timeZone: string) => dateFormat({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timeZone || undefined }).format(new Date(iso));
+export const clockTime = (iso: string, timeZone: string) => formatTime(new Date(iso), timeZone);
 
 /** Reservations whose waiting chat is past its target, from the work item list. */
 export const lateChats = (items: Item[]) => new Set(items.filter((i) => i.kind === 'chat' && i.pastTarget).map((i) => i.id));

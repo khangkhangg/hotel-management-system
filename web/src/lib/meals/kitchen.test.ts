@@ -1,0 +1,20 @@
+import { render, screen } from '@testing-library/svelte';
+import { expect, test, vi } from 'vitest';
+import CookView from './CookView.svelte';
+import { clock, type KitchenMeal } from './kitchen.ts';
+
+vi.mock('#lib/session.svelte.ts', () => ({ session: { timeZone: 'Asia/Ho_Chi_Minh' } }));
+
+const meal = (guests: number) => ({
+	serving: [], closed: null, date: '2026-12-10', slot: 'breakfast', from: '06:30', to: '10:00', asOf: '2026-12-09T20:00:00Z',
+	total: 2, included: 0, ordered: 2, waiting: 2, dishes: [], allergies: [], notAsked: [{ room: '103', guests }], asked: 0, changes: [], next: null
+}) as KitchenMeal;
+
+test('the kitchen clock uses the same time style as the rest of the app', () => {
+	expect(clock('2026-12-07T04:19:00Z', 'Asia/Ho_Chi_Minh')).toBe('11:19 AM');
+});
+
+test('one guest not asked reads "guest", not "guests"', () => {
+	render(CookView, { meal: meal(1) });
+	expect(screen.getByText('1 guest not asked')).toBeInTheDocument();
+});

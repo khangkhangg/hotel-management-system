@@ -51,6 +51,13 @@ test('a refused bulk save keeps the typed price', async () => {
 	expect(put.mock.calls[0][1].changes[0].expected).toEqual({ price: 10000, closed: false, minStay: 1 });
 });
 
+test('the price for one night opens with thousands separators, like the number the person sees in the list', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? [{ ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', floor: null, ceiling: null, days: Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.now() + i * 864e5).toISOString().slice(0, 10), price: 1397750, sold: 0, total: 4, closed: false, minStay: 1 })) }] : []));
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /Deluxe/ }))[0]);
+	await waitFor(() => expect(screen.getByLabelText('Price for this night')).toHaveValue('13,977.50'));
+});
+
 const grid = (days = [{ date: '2026-12-10', price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }]) => [{ ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', floor: null, ceiling: null, days }];
 
 async function openSetRates() {

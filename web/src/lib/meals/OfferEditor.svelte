@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FileButton from '#lib/ui/FileButton.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
@@ -130,7 +131,7 @@
 				<Field label={t('meals.package.name')} bind:value={name} />
 				<Select label={t('meals.offer.plan')} options={names.map((n) => ({ id: n, label: n }))} bind:value={planName} onchange={() => (off = [])} />
 				<Field label={t('meals.package.description')} bind:value={description} />
-				<label class="photo">{t('meals.dish.photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onchange={(e) => (photo = e.currentTarget.files?.[0] ?? null)} /></label>
+				<FileButton label={t('meals.dish.photo')} accept="image/png,image/jpeg,image/webp" onfile={(file) => (photo = file)} />{#if photo}<span class="muted">{photo.name}</span>{/if}
 			</div>
 			<div class="checks">
 				{#each ofPlan as p (p.id)}<Checkbox label={p.roomType} bind:checked={() => !off.includes(p.roomTypeId), (v) => (off = v ? off.filter((x) => x !== p.roomTypeId) : [...off, p.roomTypeId])} />{/each}
@@ -222,16 +223,6 @@
 		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
 		gap: var(--gap-related);
 		align-items: end;
-	}
-	.photo {
-		display: flex;
-		flex-direction: column;
-		min-inline-size: 0;
-		font: var(--font-label);
-	}
-	.photo input {
-		min-block-size: var(--control-height);
-		max-inline-size: 100%;
 	}
 	.item {
 		margin: 0;

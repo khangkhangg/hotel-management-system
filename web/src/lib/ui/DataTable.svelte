@@ -184,6 +184,7 @@
 		}
 	}
 	@media (width < 640px) {
+		.wrap { overflow-x: hidden; }
 		thead {
 			position: absolute;
 			inline-size: var(--border-width);
