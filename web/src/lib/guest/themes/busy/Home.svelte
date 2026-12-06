@@ -33,7 +33,7 @@
 	const all = $derived(cover ? [cover, ...photos] : photos);
 	const from = $derived(Math.min(...b.cards.flatMap((c) => (c.from === null ? [] : [c.from]))));
 	const priced = $derived(Number.isFinite(from) ? b.t('guest.roomsFrom', { amount: b.money(from) }) : '');
-	const rating = $derived(info.reviews.count > 0 ? `${b.t('guest.reviewRating', { rating: info.reviews.average })} · ${b.t('guest.reviewsCount', { count: info.reviews.count })}` : '');
+	const rating = $derived(info.reviews.count > 0 ? b.t('guest.reviewRating', { rating: info.reviews.average }) : '');
 	const payments = $derived(info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', '));
 	const rules = $derived([...new Set(info.ratePlans.filter((p) => !p.monthly).map((p) => b.t(cancellationTerms(p).key, cancellationTerms(p).params)))]);
 	const policies = $derived(
@@ -109,7 +109,6 @@
 				{#if rating}<a class="pill" href="#reviews">{rating}</a>{/if}
 			</div>
 			{#if address}<p class="meta">{address}</p>{/if}
-			{#if b.siteText('tagline')}<p class="tagline" dir="auto">{b.siteText('tagline')}</p>{/if}
 		</section>
 		<aside class="side">
 			<section class="book" data-part="book-bar" aria-label={b.t('guest.chooseDates')}>
@@ -148,7 +147,6 @@
 		<main id="main">
 			<section id="rooms" class="band">
 				<h2>{b.t('guest.rooms')}</h2>
-				<p class="muted"><bdi>{range(b)}</bdi> · {party(b)}</p>
 				{#if b.seller}
 					<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="muted">{b.t('guest.sellerNote')}</span></p>
 				{/if}
@@ -313,10 +311,6 @@
 		font: var(--font-label);
 		color: var(--color-text-muted);
 	}
-	.tagline {
-		font: var(--font-body);
-		color: var(--color-text-muted);
-	}
 	.book {
 		display: flex;
 		align-items: center;
@@ -411,7 +405,7 @@
 		color: var(--color-text-muted);
 	}
 	.band {
-		padding: 12px 16px 24px;
+		padding: 8px 16px 16px;
 	}
 	.band > h2,
 	.band > :global(h3) {
@@ -513,10 +507,10 @@
 	}
 	.sign {
 		display: grid;
-		gap: 24px;
+		gap: 16px;
 		align-items: center;
 		justify-items: center;
-		padding: 32px 16px;
+		padding: 24px 16px;
 		font: var(--font-body-strong);
 		overflow-wrap: anywhere;
 	}

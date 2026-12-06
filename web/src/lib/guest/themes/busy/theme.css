@@ -138,7 +138,7 @@
 	gap: 0;
 }
 :root[data-theme='busy'] [data-part='rate'] {
-	padding-block: 20px 0;
+	padding-block: 12px 0;
 }
 :root[data-theme='busy'] [data-part='rates'] > li:first-child {
 	border-block-start: 0;
@@ -162,7 +162,7 @@
 	min-inline-size: 0;
 }
 :root[data-theme='busy'] [data-part='rates'] [data-rule] {
-	grid-column: 1 / -1;
+	grid-column: 1;
 	order: 2;
 	margin-block-start: 10px;
 	color: var(--color-text);
@@ -174,15 +174,21 @@
 	text-align: end;
 	font: var(--font-label);
 }
+:root[data-theme='busy'] [data-part='rates'] .buy > p:nth-of-type(n + 2) {
+	display: none;
+}
+
 :root[data-theme='busy'] [data-part='rates'] .buy strong {
 	display: block;
 	font: 600 28px / 34px var(--busy-sans);
 }
 :root[data-theme='busy'] [data-part='rates'] .buy .button {
-	grid-column: 1 / -1;
+	grid-column: 2;
+	grid-row: 2;
 	order: 3;
-	min-block-size: 48px;
-	margin-block-start: 12px;
+	min-block-size: 52px;
+	min-inline-size: 108px;
+	margin-block-start: 8px;
 	white-space: normal;
 }
 :root[data-theme='busy'] [data-part='offers'] > summary {
@@ -335,65 +341,71 @@
 	min-block-size: 52px;
 }
 
-/* Confirmation: the title and code sit on lagoon, the rest on white. */
-:root[data-theme='busy'] [data-part='confirmation'] h3 {
-	font: var(--font-heading);
-}
+/* Confirmation: a lagoon strip with the title and the code, then white sections with 20 px sides. */
 :root[data-theme='busy'] [data-part='confirmation'].card {
 	gap: 0;
-	padding: 0 0 20px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: var(--color-surface);
 }
-:root[data-theme='busy'] [data-part='confirmation'] > :is(h2, h2 + p, h2 + p + .row) {
-	margin: 0;
-	padding-inline: 20px;
-	justify-content: center;
+
+:root[data-theme='busy'] [data-part='confirmation'] > .top {
+	display: block;
+	padding: 24px 20px;
 	background: var(--busy-lagoon);
 	color: var(--palette-text-inverse);
-	text-align: center;
 }
-:root[data-theme='busy'] [data-part='confirmation'] > h2 {
-	padding-block: 32px 20px;
-	font: 600 30px / 38px var(--busy-sans);
+
+:root[data-theme='busy'] [data-part='confirmation'] > .top h2 {
+	margin: 0;
+	font: 600 24px / 32px var(--busy-sans);
 }
-:root[data-theme='busy'] [data-part='confirmation'] > h2 + p {
-	color: var(--busy-on-lagoon);
+
+:root[data-theme='busy'] [data-part='confirmation'] > .top .row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-block-start: 12px;
 }
-:root[data-theme='busy'] [data-part='confirmation'] > h2 + p strong {
-	display: block;
-	color: var(--palette-text-inverse);
-	font: 600 48px / 64px var(--busy-sans);
-	letter-spacing: 0.04em;
+
+:root[data-theme='busy'] [data-part='confirmation'] > .top .row p {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
 }
-:root[data-theme='busy'] [data-part='confirmation'] > h2 + p + .row {
-	margin-block-end: 8px;
-	padding-block: 8px 32px;
-}
-:root[data-theme='busy'] [data-part='confirmation'] > h2 + p + .row .button {
+
+:root[data-theme='busy'] [data-part='confirmation'] > .top :is(.button, button) {
 	border-color: var(--busy-on-lagoon);
 	background: transparent;
 	color: var(--palette-text-inverse);
 }
-:root[data-theme='busy'] [data-part='confirmation'] > :not(h2, h2 + p, h2 + p + .row) {
-	margin: 12px 16px 0;
+
+:root[data-theme='busy'] [data-part='confirmation'] > .rest {
+	display: grid;
+	gap: 16px;
+	padding: 20px;
 }
+
+:root[data-theme='busy'] [data-part='confirmation'] > .rest > * {
+	margin: 0;
+}
+
+:root[data-theme='busy'] [data-part='confirmation'] h3 {
+	margin: 0;
+	font: var(--font-heading);
+}
+
 :root[data-theme='busy'] [data-part='confirmation'] ul > li {
+	display: flex;
 	justify-content: space-between;
+	gap: 12px;
 	padding-block: 8px;
 	border-block-start: 1px solid var(--color-border);
 }
-:root[data-theme='busy'] [data-part='confirmation'] > .row:last-child .button {
-	flex: 1;
-	min-block-size: 52px;
-	border-color: var(--brand);
-	background: var(--brand);
-	color: var(--color-action-text);
-}
 
-/* The three buttons share one edge and one width, 20 in from the card. */
-:root[data-theme='busy'] [data-part='confirmation'] .rest > div {
-	padding-inline: 20px;
-	padding-block-end: 20px;
-}
 
 /* Short footer links such as Terms are narrower than 44px in Fira Sans. */
 :root[data-theme='busy'] .legal a {
@@ -411,4 +423,44 @@
 	:root[data-theme='busy'] [data-sheet='stay'] .go {
 		position: static;
 	}
+}
+
+/* Details summary: a bordered card with a lagoon strip on top. */
+:root[data-theme='busy'] [data-part='summary'] {
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--palette-border-strong);
+	background: var(--color-surface);
+}
+
+:root[data-theme='busy'] [data-part='summary'] > h2,
+:root[data-theme='busy'] [data-part='summary'] summary.folded {
+	margin: 0;
+	padding: 12px 16px;
+	min-block-size: 52px;
+	box-sizing: border-box;
+	background: var(--busy-lagoon);
+	color: var(--palette-text-inverse);
+	font: var(--font-body-strong);
+}
+
+:root[data-theme='busy'] [data-part='summary'] > :not(h2, details),
+:root[data-theme='busy'] [data-part='summary'] details > :not(summary) {
+	margin-inline: 16px;
+}
+
+:root[data-theme='busy'] [data-part='summary'] .line {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+/* Confirmation: the hotel strip sits above on lagoon, the booking code is a bordered box. */
+:root[data-theme='busy'] [data-part='code'] {
+	display: inline-block;
+	padding: 4px 12px;
+	border: 1px solid var(--busy-on-lagoon);
+	border-radius: 4px;
+	font: 600 28px / 32px var(--busy-sans);
+	letter-spacing: 0.08em;
 }

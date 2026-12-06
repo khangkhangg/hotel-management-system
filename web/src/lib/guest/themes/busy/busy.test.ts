@@ -117,3 +117,9 @@ test('every sticky bar of the theme turns static on a landscape phone', () => {
 	const css = readFileSync('src/lib/guest/themes/busy/theme.css', 'utf8');
 	expect(css).toMatch(/max-height:\s*500px[\s\S]*confirm-bar[\s\S]*position:\s*static/);
 });
+
+test('the details summary is a bordered card with a lagoon strip, and the confirmation has a lagoon strip and a bordered code box', () => {
+	const css = readFileSync('src/lib/guest/themes/busy/theme.css', 'utf8');
+	expect(css).toMatch(/\[data-part='summary'\] > h2,[\s\S]*?summary\.folded[\s\S]*?background:\s*var\(--busy-lagoon\)/);
+	expect(css).toMatch(/\[data-part='code'\][\s\S]*?border:\s*1px solid/);
+});
