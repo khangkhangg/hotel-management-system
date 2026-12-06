@@ -272,7 +272,7 @@
 		flex-direction: column;
 		justify-content: center;
 		min-inline-size: 0;
-		padding: 24px var(--modern-pad) 60px;
+		padding: 24px var(--modern-pad) 56px;
 		background: var(--modern-navy);
 		color: var(--modern-on-navy);
 	}
@@ -307,7 +307,7 @@
 		justify-content: space-between;
 		align-items: end;
 		gap: 8px 24px;
-		padding: 32px var(--modern-pad) 16px;
+		padding: 16px var(--modern-pad) 16px;
 	}
 	.head h2 {
 		margin: 0;
@@ -329,7 +329,7 @@
 	.rooms {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 24px;
+		gap: 16px;
 		padding-inline: var(--modern-pad);
 	}
 	.skeleton {
@@ -383,7 +383,7 @@
 		cursor: pointer;
 	}
 	.amenities {
-		padding: 24px var(--modern-pad);
+		padding: 16px var(--modern-pad);
 		background: var(--modern-apricot);
 	}
 	.amenities p {
@@ -405,7 +405,7 @@
 		gap: 0;
 	}
 	.said li {
-		padding-block: 24px;
+		padding-block: 16px;
 		border-block-start: 1px solid var(--palette-border);
 	}
 	.said li:first-child {
@@ -413,7 +413,7 @@
 	}
 	.quote {
 		margin: 0;
-		font: 600 26px / 34px var(--modern-serif);
+		font: 600 24px / 32px var(--modern-serif);
 		text-wrap: balance;
 	}
 	.by {

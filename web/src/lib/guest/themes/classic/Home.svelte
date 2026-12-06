@@ -2,7 +2,7 @@
 	import type { Booking } from '#lib/guest/booking.svelte.ts';
 	import GuestFooter from '#lib/guest/GuestFooter.svelte';
 	import { photoSet, photoSrc } from '#lib/guest/photos.ts';
-	import AboutParts from '#lib/guest/parts/AboutParts.svelte';
+	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import DateSheet from '#lib/guest/parts/DateSheet.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
@@ -78,7 +78,7 @@
 			{#each reviews.recent.slice(0, 1) as r (r.createdAt + r.name)}{#if r.comment}<blockquote dir="auto">{r.comment}<cite>{r.name}</cite></blockquote>{/if}{/each}
 		</section>
 	{/if}
-	<AboutParts {b} />
+	<div data-part="about"><AboutBottom {b} /></div>
 </main>
 <GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} credit={b.info.site.photos.length > 0} t={b.t} />
 

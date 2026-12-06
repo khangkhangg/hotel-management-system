@@ -122,7 +122,14 @@
 		justify-content: center;
 		gap: 8px;
 		min-inline-size: 0;
-		padding: 16px 0;
+		padding: 16px 0 0;
+	}
+	.field :global([data-part='room-facts']) {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+	.field :global([data-part='room-facts'] li) {
+		flex: none;
 	}
 	.title {
 		display: flex;
@@ -148,6 +155,8 @@
 		color: var(--color-text-muted);
 	}
 	.text {
+		font-size: 15px;
+		line-height: 22px;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
@@ -164,6 +173,7 @@
 		font-size: 20px;
 	}
 	.more :global(.button.quiet) {
+		min-block-size: 44px;
 		padding-inline: 0;
 		text-decoration: underline;
 	}
@@ -233,6 +243,14 @@
 		}
 		.text {
 			-webkit-line-clamp: unset;
+		}
+	}
+	@media (min-width: 1024px) and (max-width: 1279px) {
+		.band:not(.bare) {
+			grid-template-columns: minmax(0, 480fr) minmax(0, 440fr);
+		}
+		.band.flip:not(.bare) {
+			grid-template-columns: minmax(0, 440fr) minmax(0, 480fr);
 		}
 	}
 	@media (min-width: 1280px) {
