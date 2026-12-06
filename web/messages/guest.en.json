@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "Size",
 	"guest.bed": "Bed",
 	"guest.rates": "Rates",
+	"guest.ratesFrom": "Rates from {amount}",
 	"guest.inRoom": "In the room",
 	"guest.address": "Address",
 	"guest.checkinLabel": "Check-in",

@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "আকার",
 	"guest.bed": "বিছানা",
 	"guest.rates": "রেট",
+	"guest.ratesFrom": "{amount} থেকে রেট",
 	"guest.inRoom": "রুমে যা আছে",
 	"guest.address": "ঠিকানা",
 	"guest.checkinLabel": "চেক-ইন",

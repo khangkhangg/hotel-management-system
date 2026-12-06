@@ -177,3 +177,13 @@ test('Confirmation shows the code large and one next step: manage the booking an
 	expect(container.querySelector('a[href="/book/a1/manage"]')?.textContent).toContain('Manage');
 	expect(container.textContent).toContain('check in online');
 });
+
+test('RateList collapsed keeps the per-night rows in the DOM inside a closed disclosure', () => {
+	const b = booking();
+	const { container } = render(RateList, { b, card: b.cards[0], collapsed: true });
+	const fold = container.querySelector('details[data-part="rates-fold"]')!;
+	expect(fold.hasAttribute('open')).toBe(false);
+	expect(fold.querySelector('summary')!.textContent).toContain('Rates from $120.00');
+	expect(fold.querySelectorAll('[data-part="rate"]').length).toBeGreaterThan(0);
+	expect(render(RateList, { b, card: b.cards[0] }).container.querySelector('[data-part="rates-fold"]')).toBeNull();
+});

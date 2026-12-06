@@ -4,11 +4,12 @@
 	import type { Booking } from '../booking.svelte.ts';
 	import { offered } from '../locale.ts';
 	import Logo from './Logo.svelte';
+	import { headerHeight } from './headerHeight.ts';
 
 	let { b, brand, links, actions, noManage = false }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet; noManage?: boolean } = $props();
 </script>
 
-<header data-part="header">
+<header data-part="header" use:headerHeight>
 	{#if brand}
 		{@render brand()}
 	{:else}

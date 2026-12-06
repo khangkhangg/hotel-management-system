@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "Tamaño",
 	"guest.bed": "Cama",
 	"guest.rates": "Tarifas",
+	"guest.ratesFrom": "Tarifas desde {amount}",
 	"guest.inRoom": "En la habitación",
 	"guest.address": "Dirección",
 	"guest.checkinLabel": "Registro de entrada",

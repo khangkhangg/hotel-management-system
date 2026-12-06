@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "Diện tích",
 	"guest.bed": "Giường",
 	"guest.rates": "Giá phòng",
+	"guest.ratesFrom": "Giá từ {amount}",
 	"guest.inRoom": "Trong phòng",
 	"guest.address": "Địa chỉ",
 	"guest.checkinLabel": "Nhận phòng",

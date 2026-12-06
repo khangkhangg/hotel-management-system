@@ -5,7 +5,9 @@
 	import Field from '#lib/ui/Field.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import DateSheet from '../parts/DateSheet.svelte';
 	import StatusChip from '../parts/StatusChip.svelte';
+	import { guestDay } from '../monthly.ts';
 	import { askTotal, slotTimes, type Service } from './mystay.ts';
 
 	type Props = { token: string; slug: string; services: Service[]; currency: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string; onsent: () => void };
@@ -13,6 +15,7 @@
 
 	let picked = $state<Service | null>(null);
 	let date = $state('');
+	let picking = $state(false);
 	let time = $state('');
 	let people = $state('1');
 	let note = $state('');
@@ -71,7 +74,7 @@
 		<form id="service-form" class="stack" onsubmit={send}>
 			{#if picked.description}<p>{picked.description}</p>{/if}
 			{#if picked.needsSlot}
-				<Field label={t('guest.service.date')} type="date" bind:value={date} />
+				<Button type="button" variant="secondary" onclick={() => (picking = true)}>{t('guest.service.date')}{#if date}: <bdi>{guestDay(date, locale)}</bdi>{/if}</Button>
 				<Select label={t('guest.service.time')} options={times.map((x) => ({ id: x, label: x }))} bind:value={time} />
 			{/if}
 			<Field label={t('guest.service.people')} type="number" inputmode="numeric" bind:value={people} />
@@ -79,6 +82,7 @@
 			<p class="muted">{picked.price === 0 ? t('guest.service.free') : t('guest.service.total', { amount: money(askTotal(picked.price, picked.unit, count)) })}</p>
 			{#if error}<StatusChip tone="error" text={error} />{/if}
 		</form>
+		<DateSheet bind:open={picking} from={date} {locale} {t} single title={t('guest.service.date')} onchange={(f) => (date = f)} />
 		{#snippet actions()}
 			<Button type="submit" form="service-form" disabled={busy || (picked?.needsSlot && !date)}>{t('guest.service.send')}</Button>
 		{/snippet}

@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "سائز",
 	"guest.bed": "بستر",
 	"guest.rates": "نرخ",
+	"guest.ratesFrom": "ریٹس {amount} سے",
 	"guest.inRoom": "کمرے میں",
 	"guest.address": "پتہ",
 	"guest.checkinLabel": "چیک اِن",

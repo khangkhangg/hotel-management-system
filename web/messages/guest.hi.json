@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "आकार",
 	"guest.bed": "बिस्तर",
 	"guest.rates": "दरें",
+	"guest.ratesFrom": "{amount} से दरें",
 	"guest.inRoom": "कमरे में",
 	"guest.address": "पता",
 	"guest.checkinLabel": "चेक-इन",

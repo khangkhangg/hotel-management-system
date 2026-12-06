@@ -2,20 +2,23 @@
 	import { api, ApiError } from '#lib/api.ts';
 	import { errorText } from './errors.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import Field from '#lib/ui/Field.svelte';
+	import DateSheet from './parts/DateSheet.svelte';
+	import { guestDay } from './monthly.ts';
 
 	type Props = {
 		token: string;
 		from: string;
+		locale: string;
 		to: string;
 		pending: { from: string; to: string } | null;
 		t: (key: string, params?: Record<string, string | number>) => string;
 		onsent: () => void;
 	};
-	let { token, from, to, pending, t, onsent }: Props = $props();
+	let { token, from, to, pending, locale, t, onsent }: Props = $props();
 
 	let newFrom = $state('');
 	let newTo = $state('');
+	let picking = $state(false);
 	let note = $state('');
 	let busy = $state(false);
 	let error = $state('');
@@ -45,13 +48,14 @@
 		<form class="stack" onsubmit={send}>
 			<p class="muted">{t('manage.dates.intro')}</p>
 			<div class="row">
-				<Field label={t('manage.dates.from')} type="date" bind:value={newFrom} />
-				<Field label={t('manage.dates.to')} type="date" bind:value={newTo} />
+				<Button type="button" variant="secondary" onclick={() => (picking = true)}>{t('manage.dates.from')}: <bdi>{newFrom ? guestDay(newFrom, locale) : ""}</bdi></Button>
+				<Button type="button" variant="secondary" onclick={() => (picking = true)}>{t('manage.dates.to')}: <bdi>{newTo ? guestDay(newTo, locale) : ""}</bdi></Button>
 			</div>
 			<label class="area"><span>{t('manage.dates.note')}</span><textarea rows="2" maxlength="1000" bind:value={note}></textarea></label>
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			<div><Button type="submit" disabled={busy || !newFrom || !newTo}>{t('manage.dates.send')}</Button></div>
 		</form>
+		<DateSheet bind:open={picking} from={newFrom} to={newTo} {locale} {t} onchange={(f, e) => ([newFrom, newTo] = [f, e])} />
 	{/if}
 </section>
 

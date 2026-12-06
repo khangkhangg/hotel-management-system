@@ -4,6 +4,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import DateSheet from './parts/DateSheet.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { dayBefore, guestDay, type Bill, type Bills } from './monthly.ts';
@@ -26,6 +27,7 @@
 	let noticing = $state(false);
 	let confirming = $state(false);
 	let moveOut = $state('');
+	let picking = $state(false);
 	let cost = $state<Cost | null>(null);
 
 	const why = (e: unknown) => (e instanceof ApiError && t(`bills.error.${e.code}`) !== `bills.error.${e.code}` ? t(`bills.error.${e.code}`) : t('guest.error.generic'));
@@ -148,7 +150,8 @@
 
 {#if noticing}
 	<SidePanel title={t('bills.notice')} open onclose={() => (noticing = false)}>
-		<Field label={t('bills.moveOut')} type="date" bind:value={moveOut} />
+		<Button type="button" variant="secondary" onclick={() => (picking = true)}>{t('bills.moveOut')}{#if moveOut}: <bdi>{day(moveOut)}</bdi>{/if}</Button>
+		<DateSheet bind:open={picking} from={moveOut} {locale} {t} single title={t('bills.moveOut')} onchange={(f) => (moveOut = f)} />
 		<div><Button variant="quiet" onclick={() => preview(moveOut)}>{t('bills.showCost')}</Button></div>
 		<div role="status" class="stack">
 			{#if cost && cost.moveOut === moveOut}

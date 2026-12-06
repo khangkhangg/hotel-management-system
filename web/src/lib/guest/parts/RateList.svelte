@@ -8,10 +8,16 @@
 	import { vatLine } from '../stay.ts';
 	import type { RatePlan } from '../types.ts';
 
-	let { b, card }: { b: Booking; card: RoomCard } = $props();
+	let { b, card, collapsed = false }: { b: Booking; card: RoomCard; collapsed?: boolean } = $props();
 	const rule = (plan: RatePlan) => b.t(cancellationTerms(plan).key, cancellationTerms(plan).params);
 	const cheapest = (offers: { total: number }[]) => Math.min(...offers.map((o) => o.total));
+	const totals = $derived(card.plans.flatMap(({ quote: q }) => (q && !q.soldOut && !q.monthly ? [q.total] : [])));
+	const low = $derived(Math.min(...totals));
+	const lowText = $derived(b.nights > 1 ? `${b.money(Math.round(low / b.nights))} ${b.t('guest.perNight')}` : b.money(low));
+	const freeCancel = $derived(card.plans.some(({ plan }) => cancellationTerms(plan).key === 'guest.cancel.free'));
 </script>
+
+{#snippet list()}
 
 <ul class="plain" data-part="rates" data-off={b.preview || undefined}>
 	{#each card.plans as { plan, quote: q } (plan.id)}
@@ -81,6 +87,16 @@
 		</li>
 	{/each}
 </ul>
+{/snippet}
+
+{#if collapsed}
+	<details data-part="rates-fold">
+		<summary>{totals.length ? b.t('guest.ratesFrom', { amount: lowText }) : b.t('guest.rates')}{#if freeCancel}<span class="muted"> · {b.t('guest.cancel.free')}</span>{/if}</summary>
+		{@render list()}
+	</details>
+{:else}
+	{@render list()}
+{/if}
 
 <style>
 	[data-part='rate'] {

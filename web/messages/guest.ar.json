@@ -468,6 +468,7 @@
 	"guest.sizeLabel": "المساحة",
 	"guest.bed": "السرير",
 	"guest.rates": "الأسعار",
+	"guest.ratesFrom": "الأسعار من {amount}",
 	"guest.inRoom": "في الغرفة",
 	"guest.address": "العنوان",
 	"guest.checkinLabel": "تسجيل الوصول",

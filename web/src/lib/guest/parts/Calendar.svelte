@@ -3,7 +3,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import { addDays, type Booking } from '../booking.svelte.ts';
 
-	let { b, months }: { b: Booking; months: 1 | 2 } = $props();
+	let { b, months, single = false, onpick }: { b: Booking; months: 1 | 2; single?: boolean; onpick?: () => void } = $props();
 	const today = $derived(b.info.today ?? new Date().toISOString().slice(0, 10));
 	const monthOf = (iso: string, plus = 0) => {
 		const d = new Date(`${iso.slice(0, 7)}-01T00:00:00Z`);
@@ -28,9 +28,15 @@
 
 	function pick(day: string) {
 		focused = day;
+		if (single) {
+			b.from = b.to = day;
+			onpick?.();
+			return;
+		}
 		if (arrival && day > arrival) {
 			b.to = day;
 			arrival = '';
+			onpick?.();
 			return;
 		}
 		arrival = day;

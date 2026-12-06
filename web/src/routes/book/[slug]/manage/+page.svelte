@@ -270,7 +270,7 @@
 			{/if}
 			{#if panel === 'dates'}
 				<SidePanel title={t('manage.dates.title')} open onclose={() => (panel = '')}>
-					<ChangeDates {token} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />
+					<ChangeDates {token} {locale} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />
 				</SidePanel>
 			{/if}
 			{:else}

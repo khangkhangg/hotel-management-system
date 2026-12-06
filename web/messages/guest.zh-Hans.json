@@ -459,6 +459,7 @@
 	"guest.sizeLabel": "面积",
 	"guest.bed": "床型",
 	"guest.rates": "房价",
+	"guest.ratesFrom": "价格 {amount} 起",
 	"guest.inRoom": "房内设施",
 	"guest.address": "地址",
 	"guest.checkinLabel": "入住办理",

@@ -464,6 +464,7 @@
 	"guest.sizeLabel": "Площадь",
 	"guest.bed": "Кровать",
 	"guest.rates": "Тарифы",
+	"guest.ratesFrom": "Тарифы от {amount}",
 	"guest.inRoom": "В номере",
 	"guest.address": "Адрес",
 	"guest.checkinLabel": "Регистрация заезда",
