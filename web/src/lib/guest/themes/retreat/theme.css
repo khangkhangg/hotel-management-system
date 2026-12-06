@@ -506,3 +506,66 @@
 		margin-block-start: 0;
 	}
 }
+
+/* Manage a booking. The title is a water band with rounded bottom corners, the form a panel, the booking an arch. */
+:root[data-theme='retreat'] [data-guest] .page {
+	max-inline-size: 592px;
+	gap: 16px;
+	padding-block: 0 56px;
+}
+:root[data-theme='retreat'] [data-guest] .page > .title {
+	display: flex;
+	align-items: center;
+	min-block-size: 96px;
+	margin-inline: -16px;
+	padding-inline: 24px;
+	border-radius: 0 0 var(--radius-md) var(--radius-md);
+	background: var(--retreat-water);
+	font: 500 32px/36px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack {
+	padding: 24px;
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack label {
+	font-size: 15px;
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack .button {
+	inline-size: 100%;
+}
+/* The Send button reads as the page's one action even while the form is empty. */
+:root[data-theme='retreat'] [data-guest] .page .button.primary:disabled {
+	background: var(--color-action);
+	color: var(--color-action-text);
+	opacity: 0.55;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) {
+	align-items: center;
+	padding: 56px 24px 40px;
+	border: 0;
+	border-radius: var(--retreat-arch);
+	background: var(--retreat-water);
+	text-align: center;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) h2 {
+	font: 500 32px/36px var(--retreat-display);
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) > .row {
+	flex-direction: column;
+	align-self: stretch;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) .button {
+	inline-size: 100%;
+}
+:root[data-theme='retreat'] [data-guest] footer.legal a[href$='/manage'] {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 48px;
+}
+:root[data-theme='retreat'] [data-guest] .page > form.stack,
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) {
+	inline-size: 100%;
+	max-inline-size: 560px;
+	margin-inline: auto;
+}
