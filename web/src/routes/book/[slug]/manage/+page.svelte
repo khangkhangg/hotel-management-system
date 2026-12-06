@@ -307,7 +307,7 @@
 		margin: 0;
 	}
 	.page {
-		max-inline-size: min(var(--page-width, 44rem), 44rem);
+		max-inline-size: min(var(--page-width), var(--manage-width));
 		margin-inline: auto;
 		padding: var(--space-4);
 		display: flex;

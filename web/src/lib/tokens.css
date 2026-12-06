@@ -118,6 +118,8 @@
 	--room-photo-ratio: 16 / 9; /* a theme sets its own on the room card */
 	--attention-min: 16rem;
 	--page-width: 60rem;
+	--date-col-min: 11rem; /* a calendar sheet column: two month panes side by side from a tablet */
+	--manage-width: 44rem; /* the guest manage and confirmation column */
 	--bottom-width: var(--page-width); /* the guest page bottom: a theme widens it */
 	--aside-width: 24rem;
 	--logo-max-h: 40px;

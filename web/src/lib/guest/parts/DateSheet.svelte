@@ -100,7 +100,7 @@
 		padding: var(--space-2) var(--space-3);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-control);
-		font: 500 22px / 30px var(--font-heading);
+		font: var(--font-weight-medium) var(--font-size-lg) / var(--line-height-lg) var(--font-heading);
 	}
 	.counts {
 		display: grid;
@@ -116,7 +116,7 @@
 	}
 	@media (min-width: 640px) {
 		.counts {
-			grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(var(--date-col-min), 1fr));
 		}
 	}
 	.label {

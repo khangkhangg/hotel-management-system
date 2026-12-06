@@ -13,5 +13,5 @@ test('a cancelled booking does not offer to send the confirmation again', () => 
 });
 
 test('the page stays one reading column on a wide screen', () => {
-	expect(src).toMatch(/max-inline-size: min\(var\(--page-width, 44rem\), 44rem\)/);
+	expect(src).toMatch(/max-inline-size: min\(var\(--page-width\), var\(--manage-width\)\)/);
 });
