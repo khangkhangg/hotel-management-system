@@ -20,8 +20,8 @@ test('an owner adds costs and reads the profit statement with what is missing', 
 	await page.getByLabel('Staff cost target, percent of revenue').fill('28');
 	await page.getByRole('button', { name: 'Save costs' }).click();
 
-	// no hours exist yet, so the figure is marked as an estimate and names what is missing
-	await expect(page.getByRole('status').filter({ hasText: 'Staff hours' })).toBeVisible();
+	// the figure is marked as an estimate and names what is missing: no staff hours yet, or (once other specs clocked hours) a staff member without a pay rate
+	await expect(page.getByRole('status').filter({ hasText: /Staff hours|Pay rate for/ })).toBeVisible();
 	const statement = page.getByRole('table', { name: 'Profit statement' });
 	await expect(statement.getByRole('row', { name: /Fixed costs/ })).toBeVisible();
 	await expect(statement.getByRole('row', { name: /Profit estimate/ })).toBeVisible();
