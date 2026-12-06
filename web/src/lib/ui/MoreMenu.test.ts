@@ -20,7 +20,7 @@ test('a button at the left edge opens the menu to the right, so it is not cut of
 	const button = screen.getByRole('button', { name: 'More actions' });
 	button.getBoundingClientRect = () => ({ left: 16, right: 60, top: 700, bottom: 744, width: 44, height: 44, x: 16, y: 700, toJSON: () => ({}) });
 	await fireEvent.click(button);
-	await vi.waitFor(() => expect(screen.getByRole('menu').getAttribute('style')).toMatch(/inset-inline-start:s*16px/));
+	await vi.waitFor(() => expect(screen.getByRole('menu').getAttribute('style')).toMatch(/inset-inline-start: 16px/));
 	vi.restoreAllMocks();
 });
 
