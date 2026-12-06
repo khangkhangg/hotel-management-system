@@ -18,6 +18,8 @@ export default {
 		['--modern-on-navy', '--modern-navy', 4.5],
 		['--color-action-text', '--brand', 4.5],
 		['--color-action-ink', '--palette-surface', 4.5],
+		['--modern-apricot', '--modern-navy', 4.5],
+		['--color-status-warning-fg', '--palette-surface', 4.5],
 		['--palette-border-strong', '--palette-surface', 3],
 		['--modern-navy', '--modern-apricot', 3]
 	]

@@ -16,6 +16,9 @@ export default {
 		['--palette-text-muted', '--palette-surface', 4.5],
 		['--palette-text-muted', '--palette-page', 4.5],
 		['--color-action-text', '--brand', 4.5],
-		['--color-action-ink', '--palette-surface', 4.5]
+		['--color-action-ink', '--palette-surface', 4.5],
+		['--palette-text', '--classic-paper', 4.5],
+		['--palette-text-muted', '--classic-paper', 4.5],
+		['--color-status-warning-fg', '--palette-surface', 4.5]
 	]
 } satisfies GuestTheme;

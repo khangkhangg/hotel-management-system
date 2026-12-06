@@ -324,101 +324,80 @@
 	font: 600 24px / 30px var(--modern-serif);
 }
 
-/* Confirmation: status and code on navy, the bank details and stay on white. */
+/* Confirmation: one reading column on white; the code sits on an apricot panel and every button shares one edge. */
 :root[data-theme='modern'] [data-part='confirmation'] {
 	display: block;
-	padding: 0;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 560px;
+	margin-inline: auto;
+	padding: 24px var(--modern-pad) 48px;
 	border: 0;
+	background: var(--palette-surface);
+	color: var(--color-text);
 }
-:root[data-theme='modern'] [data-part='confirmation'] > * {
-	margin: 0 var(--modern-pad) 16px;
-}
-:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(-n + 3) {
-	margin: 0;
-	padding: 8px var(--modern-pad);
-	background: var(--modern-navy);
-	color: var(--modern-on-navy);
-}
-:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(-n + 3) .muted {
-	color: inherit;
-}
-
-:root[data-theme='modern'] [data-part='confirmation'] > h2:first-child {
-	padding-block-start: 48px;
-	font: 600 44px / 48px var(--modern-serif);
-}
-:root[data-theme='modern'] [data-part='confirmation'] > p:nth-child(2) strong {
-	display: block;
-	font: 600 64px / 72px var(--modern-serif);
-}
-:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(3) {
-	padding-block-end: 48px;
-	margin-block-end: 32px;
-}
-:root[data-theme='modern'] [data-part='confirmation'] > p:has(+ ul) {
+:root[data-theme='modern'] [data-part='confirmation'] h2 {
+	margin: 0 0 16px;
 	font: 600 28px / 34px var(--modern-serif);
 }
-:root[data-theme='modern'] [data-part='confirmation'] > .row:last-child .button {
-	min-inline-size: 240px;
-	background: var(--color-action);
-	border-color: var(--color-action);
-	color: var(--color-action-text);
+:root[data-theme='modern'] [data-part='confirmation'] .top > div.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	padding: 16px;
+	background: var(--modern-apricot);
 }
-:root[data-theme='modern'] [data-part='confirmation'] > .row:last-child {
-	margin-block-end: 32px;
+:root[data-theme='modern'] [data-part='confirmation'] .top > div.row p {
+	margin: 0;
 }
-:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(3) .button {
-	background: transparent;
-	border-color: var(--modern-on-navy);
-	color: var(--modern-on-navy);
+:root[data-theme='modern'] [data-part='confirmation'] [data-part='code'] {
+	font: 600 40px / 48px var(--modern-serif);
 }
-:root[data-theme='modern'] [data-part='confirmation'] > p > strong bdi {
-	font: 600 64px / 72px var(--modern-serif);
+:root[data-theme='modern'] [data-part='confirmation'] .stack h3 {
+	font: 600 22px / 28px var(--modern-serif);
 }
 :root[data-theme='modern'] [data-part='confirmation'] li.row {
 	display: grid;
 	grid-template-columns: 1fr auto;
 	column-gap: 12px;
 	padding-block: 8px;
-	border-block-start: 1px solid var(--palette-border);
-	font-weight: 600;
-}
-:root[data-theme='modern'] [data-part='confirmation'] li.row > * {
-	grid-column: 1;
-}
-:root[data-theme='modern'] [data-part='confirmation'] li.row > .muted {
-	font: 400 14px / 20px var(--font-family);
+	border-block-end: 1px solid var(--palette-border);
 }
 :root[data-theme='modern'] [data-part='confirmation'] li.row > .button {
 	grid-column: 2;
 	grid-row: 1 / span 2;
 	align-self: center;
-	border-color: var(--palette-border);
+	min-inline-size: 44px;
+	min-block-size: 44px;
 }
-:root[data-theme='modern'] [data-part='confirmation'] h3 {
-	font: 600 32px / 38px var(--modern-serif);
+:root[data-theme='modern'] [data-part='confirmation'] .stack,
+:root[data-theme='modern'] [data-part='confirmation'] .rest > p {
+	margin-block-start: 24px;
+}
+:root[data-theme='modern'] [data-part='confirmation'] .rest > .row {
+	display: block;
+	margin-block-start: 24px;
+}
+:root[data-theme='modern'] [data-part='confirmation'] .rest > .row > .button:not(.retreat-only),
+:root[data-theme='modern'] [data-part='confirmation'] .rest > .row > .dl > .button:not(.retreat-only) {
+	display: flex;
+	inline-size: 100%;
+	min-block-size: 56px;
+	margin-block-end: 12px;
+	background: var(--palette-surface);
+	border: 2px solid var(--modern-navy);
+	color: var(--modern-navy);
 }
 @media (min-width: 1024px) {
 	:root[data-theme='modern'] [data-part='confirmation'] {
-		min-block-size: calc(100vh - 72px);
-		background: linear-gradient(to right, var(--modern-navy) 50%, var(--palette-surface) 50%);
+		max-inline-size: 600px;
 	}
-	:root[data-theme='modern'][dir='rtl'] [data-part='confirmation'] {
-		background: linear-gradient(to left, var(--modern-navy) 50%, var(--palette-surface) 50%);
-	}
-	:root[data-theme='modern'] [data-part='confirmation'] > * {
-		margin-inline-start: calc(50% + var(--modern-pad));
-		padding-block-start: 16px;
-	}
-	:root[data-theme='modern'] [data-part='confirmation'] > :nth-child(-n + 3) {
-		float: inline-start;
-		clear: inline-start;
-		box-sizing: border-box;
-		inline-size: 50%;
-		margin: 0;
-	}
-	:root[data-theme='modern'] [data-part='confirmation'] > h2:first-child {
-		padding-block-start: 96px;
+}
+@media (min-width: 1280px) {
+	:root[data-theme='modern'] [data-part='confirmation'] {
+		max-inline-size: 640px;
 	}
 }
 
@@ -449,4 +428,39 @@
 }
 :root[data-theme='modern'] [data-part='rates-fold'][open] > summary::after {
 	rotate: 225deg;
+}
+
+/* Manage: a navy summary header, then white content, one column, buttons on one edge. */
+:root[data-theme='modern'] main.page > section.card.stack {
+	display: block;
+	max-inline-size: 560px;
+	margin-inline: auto;
+	padding: 0 0 24px;
+	border: 0;
+	background: var(--palette-surface);
+}
+:root[data-theme='modern'] main.page > section.card.stack > * {
+	margin: 16px var(--modern-pad) 0;
+}
+:root[data-theme='modern'] main.page > section.card.stack > h2:first-child {
+	margin: 0;
+	padding: 24px var(--modern-pad) 4px;
+	background: var(--modern-navy);
+	color: var(--modern-on-navy);
+	font: 600 28px / 34px var(--modern-serif);
+}
+:root[data-theme='modern'] main.page > section.card.stack > h2:first-child + p {
+	margin: 0;
+	padding: 0 var(--modern-pad) 24px;
+	background: var(--modern-navy);
+	color: var(--modern-on-navy);
+}
+:root[data-theme='modern'] main.page > section.card.stack > .row {
+	display: grid;
+	gap: 12px;
+}
+@media (min-width: 1024px) {
+	:root[data-theme='modern'] main.page > section.card.stack {
+		max-inline-size: 640px;
+	}
 }
