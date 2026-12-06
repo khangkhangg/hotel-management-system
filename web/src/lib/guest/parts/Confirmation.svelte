@@ -127,7 +127,7 @@
 	:global([data-guest='retreat']) .retreat-only { display: inline-flex; }
 	.copy :global(.icon) { display: none; }
 	:global([data-guest='retreat']) .copy :global(.icon) { display: inline-flex; }
-	:global([data-guest='retreat']) .copy :global(.button > span:not(.icon)) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	:global([data-guest='retreat']) .copy :global(.button > span:not(.icon)) { position: absolute; inline-size: var(--size-hidden); block-size: var(--size-hidden); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	:global([data-guest='retreat'] [data-inapp]) .dl { display: none; }
 	.dl,
 	.copy,

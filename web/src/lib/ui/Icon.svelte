@@ -14,7 +14,7 @@
 		| 'calendar' | 'arrivals' | 'today' | 'guests' | 'card' | 'moon' | 'grid' | 'tag' | 'link'
 		| 'list' | 'users' | 'chart' | 'utensils' | 'basket' | 'logout' | 'activity' | 'file'
 		| 'globe' | 'shield' | 'bed' | 'alert' | 'box' | 'panel' | 'clock' | 'plus' | 'search'
-		| 'swap' | 'check' | 'bell' | 'close' | 'more' | 'chat' | 'left' | 'right' | 'up' | 'down'
+		| 'copy' | 'swap' | 'check' | 'bell' | 'close' | 'more' | 'chat' | 'left' | 'right' | 'up' | 'down'
 		| 'minus' | 'offline' | 'dashboard' | 'building' | 'door' | 'coffee' | 'chef' | 'key'
 		| 'pin' | 'phone' | 'mail' | 'inbox' | 'star' | 'flag' | 'gift' | 'lostfound' | 'tablet' | 'settings';
 	export const iconNames = names as unknown as IconName[];
