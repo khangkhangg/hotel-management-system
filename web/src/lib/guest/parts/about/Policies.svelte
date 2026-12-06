@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The hotel's rules, one short block each. A long list shows the first three and folds the rest.
+	import Fold from './Fold.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 
@@ -21,7 +22,7 @@
 
 {#if items.length}
 	<section class="policies" data-part="policies" aria-label={b.t('guest.policies')}>
-		<h2>{b.t('guest.policies')}</h2>
+		<Fold title={b.t('guest.policies')}>
 		{@render list(first)}
 		{#if rest.length}
 			<details>
@@ -31,6 +32,7 @@
 		{/if}
 		{#if items.some(([field]) => b.machine(field))}<p class="muted">{b.t('guest.machine')}</p>{/if}
 		{#if items.some(([field]) => b.untranslated(field))}<p class="muted">{b.t('guest.notTranslated')}</p>{/if}
+		</Fold>
 	</section>
 {/if}
 
@@ -41,10 +43,6 @@
 		gap: var(--space-4);
 		min-inline-size: 0;
 		text-align: start;
-	}
-	h2 {
-		margin: 0;
-		font: var(--bottom-heading);
 	}
 	dl,
 	dd,

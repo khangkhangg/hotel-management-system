@@ -45,12 +45,12 @@ test('Find us with only the owner contact still has a finished card', () => {
 
 test('a few short policies show in full, a long list folds the rest', () => {
 	const short = render(Policies, { b: make(texts({ pets: 'No pets.', smoking: 'No smoking.' })) });
-	expect(short.container.querySelector('details')).toBeNull();
+	expect(short.container.querySelector('details:not(.fold)')).toBeNull();
 	short.unmount();
 	const long = 'x'.repeat(300);
 	const { container } = render(Policies, { b: make(texts({ checkIn: long, checkOut: long, children: long, pets: long, smoking: long })) });
 	expect(container.querySelectorAll('.item').length).toBe(5);
-	expect(container.querySelector('details summary')?.textContent).toContain('2');
+	expect(container.querySelector('details:not(.fold) summary')?.textContent).toContain('2');
 });
 
 test('the footer names the hotel in a copyright line and links to manage a booking', () => {
@@ -59,4 +59,27 @@ test('the footer names the hotel in a copyright line and links to manage a booki
 	expect(container.querySelector('a[href="/book/a1/manage"]')).not.toBeNull();
 	expect(container.textContent).toContain(`© ${new Date().getFullYear()} Main hotel`);
 	expect(container.textContent).toContain('guest.photoCredit');
+});
+
+const media = (matches: boolean) => vi.stubGlobal('matchMedia', (media: string) => ({ media, matches, addEventListener() {}, removeEventListener() {} }));
+
+test('on a phone each bottom section is a closed fold whose heading sits in its summary, and the content stays in the page', () => {
+	media(false);
+	const { container } = render(AboutBottom, { b: make({ visit: { mapUrl: '', whatsapp: '', checkOut: '12:00', deskHours: '' } }) });
+	const folds = [...container.querySelectorAll('details.fold')] as HTMLDetailsElement[];
+	expect(folds.length).toBeGreaterThanOrEqual(3);
+	for (const f of folds) {
+		expect(f.open).toBe(false);
+		expect(f.querySelector(':scope > summary h2')).not.toBeNull();
+	}
+	expect(container.querySelectorAll('[data-part="facts"] li').length).toBeGreaterThanOrEqual(3);
+	vi.unstubAllGlobals();
+});
+
+test('on a wide screen the folds are open', async () => {
+	media(true);
+	const { container } = render(AboutBottom, { b: make({ visit: { mapUrl: '', whatsapp: '', checkOut: '12:00', deskHours: '' } }) });
+	await Promise.resolve();
+	for (const f of container.querySelectorAll('details.fold') as NodeListOf<HTMLDetailsElement>) expect(f.open).toBe(true);
+	vi.unstubAllGlobals();
 });

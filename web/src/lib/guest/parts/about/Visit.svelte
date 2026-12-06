@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Where the hotel is, how to reach it, and when the desk opens. Shows only what the owner has filled in.
 	import Button from '#lib/ui/Button.svelte';
+	import Fold from './Fold.svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import { directionsUrl, embedUrl, hoursText, telHref, waHref } from '../../visit.ts';
@@ -32,8 +33,9 @@
 
 {#if any}
 	<section class="visit" class:with-map={!!embed} data-part="visit" aria-label={b.t('guest.findUs')}>
+		<Fold title={b.t('guest.findUs')}>
+		<div class="body">
 		<div class="info">
-			<h2>{b.t('guest.findUs')}</h2>
 			{#if address}
 				<div class="entry">
 					<span class="mark"><Icon name="pin" /></span>
@@ -73,14 +75,18 @@
 				<p class="map-fallback"><a class="link" href={directions} target="_blank" rel="noopener noreferrer">{b.t('guest.directions')}</a></p>
 			</div>
 		{/if}
+		</div>
+		</Fold>
 	</section>
 {/if}
 
 <style>
-	.visit {
+	.body {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-6);
+	}
+	.visit {
 		min-inline-size: 0;
 		padding: var(--space-6);
 		border: var(--border-width) solid var(--color-border);
@@ -89,7 +95,7 @@
 		text-align: start;
 	}
 	@media (min-width: 640px) {
-		.visit.with-map {
+		.visit.with-map .body {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
 	}
@@ -98,10 +104,6 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		min-inline-size: 0;
-	}
-	h2 {
-		margin: 0 0 var(--space-2);
-		font: var(--bottom-heading);
 	}
 	.entry {
 		display: flex;

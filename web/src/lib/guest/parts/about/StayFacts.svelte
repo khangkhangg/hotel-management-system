@@ -1,5 +1,6 @@
 <script lang="ts">
 	// What a guest wants to know before booking: times, cancelling, payment and taxes. Only the facts the hotel has set.
+	import Fold from './Fold.svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import { cancellationTerms } from '../../cancellation.ts';
@@ -24,7 +25,7 @@
 
 {#if facts.length}
 	<section class="facts" data-part="facts" aria-label={b.t('guest.beforeYouBook')}>
-		<h2>{b.t('guest.beforeYouBook')}</h2>
+		<Fold title={b.t('guest.beforeYouBook')}>
 		<ul class="grid" data-count={facts.length}>
 			{#each facts as [icon, label, lines] (label)}
 				<li>
@@ -36,6 +37,7 @@
 				</li>
 			{/each}
 		</ul>
+		</Fold>
 	</section>
 {/if}
 
@@ -45,10 +47,6 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		text-align: start;
-	}
-	h2 {
-		margin: 0;
-		font: var(--bottom-heading);
 	}
 	/* The 1px gap shows the grid background as the rules between facts. */
 	.grid {
