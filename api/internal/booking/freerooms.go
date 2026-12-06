@@ -51,7 +51,7 @@ func (h *handler) freeRooms(w http.ResponseWriter, r *http.Request) {
 			`select r.id, r.number from room r where r.property_id = $1 and r.room_type_id = $2 and r.status in ('clean', 'inspect')
 			 and not exists (select 1 from reservation_room x where x.room_id = r.id and x.active and x.stay && daterange($3, $4, '[)'))
 			 and not exists (select 1 from maintenance_ticket t where t.room_id = r.id and t.status <> 'done' and t.blocks_from is not null and t.blocks_from < $4 and t.blocks_to > $3)
-			 order by r.number`, a.PropertyID, typeID, from, to)
+			 order by r.status = 'inspect', r.number`, a.PropertyID, typeID, from, to)
 		if err != nil {
 			return err
 		}

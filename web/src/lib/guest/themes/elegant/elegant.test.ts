@@ -55,3 +55,9 @@ test('without a cover the name sits on powder with no photo', () => {
 	expect(home(sparse).querySelector('[data-part="hero"] img')).toBeNull();
 	expect(home().querySelector('[data-part="hero"] img')).not.toBeNull();
 });
+
+test('a price line keeps its name at the start, only bank rows push their value to the end', async () => {
+	const { readFileSync } = await import('node:fs');
+	const css = readFileSync('src/lib/guest/themes/elegant/theme.css', 'utf8');
+	expect(css).toMatch(/\[data-part='confirmation'\] li\.line > span \{\s*margin-inline-start: 0;\s*text-align: start;/);
+});
