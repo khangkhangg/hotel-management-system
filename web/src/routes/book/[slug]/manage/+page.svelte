@@ -241,8 +241,8 @@
 			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>
 				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
-				<Button variant="secondary" onclick={resend}>{t('manage.resend')}</Button>
-				{#if view.cancellable && !confirming}<Button variant="quiet" onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
+				{#if view.status !== 'cancelled'}<Button variant="secondary" block onclick={resend}>{t('manage.resend')}</Button>{/if}
+				{#if view.cancellable && !confirming}<Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
 			</div>
 			{#if confirming}
 				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
@@ -307,7 +307,7 @@
 		margin: 0;
 	}
 	.page {
-		max-inline-size: var(--page-width);
+		max-inline-size: min(var(--page-width, 44rem), 44rem);
 		margin-inline: auto;
 		padding: var(--space-4);
 		display: flex;
