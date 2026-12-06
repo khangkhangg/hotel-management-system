@@ -240,7 +240,7 @@
 					{#if canApprove || r.mine}
 						<span class="row-actions">
 							{#if canApprove}
-								<Button disabled={!connection.online} onclick={() => decide(r, 'approve')}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}</Button>
+								<Button disabled={!connection.online} onclick={() => { message = ''; opened = r; }}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}</Button>
 								<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
 							{/if}
 							{#if r.mine}<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'withdraw')}>{t('payments.withdraw')}</Button>{/if}

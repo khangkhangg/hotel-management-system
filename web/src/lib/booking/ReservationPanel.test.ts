@@ -364,3 +364,33 @@ test('pressing Take payment twice records one payment, sent with a key', async (
 	await waitFor(() => expect(calls().filter((c) => c.endsWith('/payments'))).toHaveLength(1));
 	expect(post.mock.calls.find((c) => String(c[0]).endsWith('/payments'))?.[2]).toBeTruthy();
 });
+
+test('the Booking tab lists the extras the guest ordered', async () => {
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? { ...folio(0), lines: [{ id: 'l1', kind: 'room', description: 'Deluxe, night', quantity: 1, amount: 100 }, { id: 'l2', kind: 'extra', description: 'Hoi An old town tour', quantity: 2, amount: 1800000 }] } : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Hoi An old town tour × 2')).toBeInTheDocument();
+});
+
+test('a cancelled booking shows its fee as a fee, not as a balance due', async () => {
+	serve({ ...stay(null, null), status: 'cancelled' }, 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Cancellation fee $240.00')).toBeInTheDocument();
+	expect(screen.queryByText(/Balance due/)).toBeNull();
+});
+
+test('a pinned note, such as an allergy the guest wrote, shows on the Booking tab', async () => {
+	serve(stay(null, null), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path.endsWith('/thread') ? { pinned: [{ type: 'note', id: 'n1', at: '2026-12-07T00:00:00Z', author: 'Guest', body: 'No peanuts please, allergy', pinned: true }], items: [] } : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('No peanuts please, allergy')).toBeInTheDocument();
+});
+
+test('a guest who is in the house can only have the departure changed, and the label says so', async () => {
+	serve({ ...stay('a', '101'), status: 'checked_in' }, 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Change departure')).toBeInTheDocument();
+	expect(screen.queryByText('Change dates or room')).toBeNull();
+});

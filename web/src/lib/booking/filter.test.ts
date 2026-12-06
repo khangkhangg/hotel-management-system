@@ -34,6 +34,14 @@ describe('freePerNight', () => {
 	});
 });
 
+describe('freePerNight with an oversold room type', () => {
+	test('a type with more stays than rooms does not hide the free rooms of another type', () => {
+		const rooms = [room('a', 'std'), room('b', 'dlx'), room('c', 'dlx')];
+		const stays = [stay('1', 'A', { roomId: null, roomTypeId: 'std' }), stay('2', 'B', { roomId: null, roomTypeId: 'std' })];
+		expect(freePerNight(stays, rooms, ['2026-11-27'])).toEqual([2]);
+	});
+});
+
 describe('freePerNight with blocks', () => {
 	test('a blocked room is not free on its blocked nights only', () => {
 		const rooms = [room('a', 'std'), room('b', 'std')];

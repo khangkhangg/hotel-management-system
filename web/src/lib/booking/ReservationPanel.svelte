@@ -34,7 +34,7 @@
 	import NoticeBlock from './NoticeBlock.svelte';
 	import RecurringCharges from './RecurringCharges.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
-	import type { Folio, FolioLine, Reservation, ReservationRoom, Room } from './types.ts';
+	import type { Folio, FolioLine, Reservation, ReservationRoom, Room, ThreadItem } from './types.ts';
 
 	type Props = { id: string | null; onclose: () => void; onchange?: () => void; startTab?: 'booking' | 'money' };
 	let { id, onclose, onchange, startTab = 'booking' }: Props = $props();
@@ -51,6 +51,7 @@
 	let open = $state(false);
 	let res = $state<Reservation | null>(null);
 	let folio = $state<Folio | null>(null);
+	let pinned = $state<ThreadItem[]>([]);
 	let rooms = $state<Room[]>([]);
 	let message = $state('');
 	// A load that fails before the booking arrives shows its own state, with Try again.
@@ -118,6 +119,7 @@
 			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
 			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
 			folio = await api.get<Folio>(`/api/reservations/${reservation}/folio`);
+			void api.get<{ pinned: ThreadItem[] }>(`/api/reservations/${reservation}/thread`).then((th) => (pinned = th.pinned), () => (pinned = []));
 			signed = !!folio.longStay?.agreementOn;
 			signedOn = folio.longStay?.agreementOn ?? session.today;
 			// The usual payment is what is still owed, so it starts filled in.
@@ -380,7 +382,7 @@
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
 			{#if res.policyVersion}<span>{t('panel.policyVersion', { version: res.policyVersion })}</span>{/if}
-			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t('panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? `${t('panel.creditToReturn')} ${money(-folio.balance)}` : t('panel.paidInFull')}</strong>{/if}
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? `${t('panel.creditToReturn')} ${money(-folio.balance)}` : t('panel.paidInFull')}</strong>{/if}
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -422,7 +424,7 @@
 					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending' || res.status === 'checked_in') && edit[room.id]}
 						<details>
-							<summary>{t('panel.changeStay')}</summary>
+							<summary>{t(res.status === 'checked_in' ? 'panel.changeDeparture' : 'panel.changeStay')}</summary>
 							<form class="change" onsubmit={(ev) => { ev.preventDefault(); changeStay(room); }}>
 								<FormGrid>
 									{#if res.status !== 'checked_in'}<Field label={t('booking.arrival')} type="date" bind:value={edit[room.id].from} />{/if}
@@ -454,6 +456,18 @@
 				<div class="pay">
 					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
 				</div>
+			{/if}
+
+			{#if pinned.length}
+				<PanelSection title={t('panel.pinnedNotes')}>
+					<ul class="svc">{#each pinned as n (n.id)}<li>{n.body}</li>{/each}</ul>
+				</PanelSection>
+			{/if}
+
+			{#if folio?.lines.some((l) => l.kind === 'extra')}
+				<PanelSection title={t('panel.services')}>
+					<ul class="svc">{#each folio.lines.filter((l) => l.kind === 'extra') as l (l.id)}<li>{lineText(l)}</li>{/each}</ul>
+				</PanelSection>
 			{/if}
 
 			{#if canDocs && id && res.rooms[0]}
@@ -537,7 +551,7 @@
 			{#if extras.length}
 				<PanelSection title={t('panel.extra')}>
 					<form class="take" onsubmit={sellExtra}>
-						<Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} />
+						<div class="method"><Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} /></div>
 						<Field label={t('panel.extraQty')} inputmode="numeric" bind:value={extraQty} />
 						<Button type="submit" variant="secondary" disabled={!Number(extraQty)}>{t('panel.addExtra')}</Button>
 					</form>
@@ -671,6 +685,10 @@
 	.due-line {
 		color: var(--color-text);
 		font: var(--font-body-strong);
+	}
+	.svc {
+		margin: 0;
+		padding-inline-start: var(--space-6);
 	}
 	.facts {
 		display: grid;

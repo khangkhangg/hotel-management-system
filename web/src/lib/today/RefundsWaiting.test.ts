@@ -21,10 +21,11 @@ test('a list that does not load shows the reason and a retry, never nothing', as
 	expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('one click in the list approves, and the button shows the amount', async () => {
+test('the Approve button in the list opens the refund to confirm and decides nothing yet', async () => {
 	render(RefundsWaiting);
 	await fireEvent.click(await screen.findByRole('button', { name: /^Approve \$4,500\.00 ?Pham Linh$/ }));
-	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/refunds/r1/approve'));
+	expect(screen.getByRole('dialog', { name: 'Refund for Pham Linh' })).toBeTruthy();
+	expect(api.post).not.toHaveBeenCalled();
 });
 
 test('the guest opens a panel with the detail, and it can be approved there', async () => {
