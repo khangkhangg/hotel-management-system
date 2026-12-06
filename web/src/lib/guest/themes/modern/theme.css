@@ -36,6 +36,25 @@
 	--control-height: 52px;
 	--page-width: 100%;
 	--modern-pad: 20px;
+	--bottom-pad: var(--modern-pad);
+	--bottom-heading: 600 24px / 30px var(--modern-serif);
+}
+@media (max-width: 359px) {
+	:root[data-theme='modern'] {
+		--modern-pad: 16px;
+	}
+}
+@media (min-width: 1024px) {
+	:root[data-theme='modern'] {
+		--bottom-pad: 40px;
+		--bottom-width: 1200px;
+	}
+}
+/* The "Find us" card is not a boxed island: it sits on the page edge like the facts and policies. */
+:root[data-theme='modern'] [data-part='bottom'] .visit {
+	padding: 0;
+	border: 0;
+	background: none;
 }
 /* A script font is named only for its own language, so other pages never download it. */
 :root[data-theme='modern']:lang(ar) {
@@ -78,11 +97,11 @@
 	box-sizing: border-box;
 	min-block-size: 56px;
 	flex-wrap: nowrap;
-	padding: 4px var(--modern-pad);
+	padding: 2px var(--modern-pad);
 	border: 0;
 }
 :root[data-theme='modern'] [data-part='header'] h1 {
-	font: 600 22px / 28px var(--modern-serif);
+	font: 600 18px / 25px var(--modern-serif);
 }
 :root[data-theme='modern'] [data-part='header'] .actions {
 	margin-inline-start: auto;
@@ -97,7 +116,8 @@
 /* The language names are in many scripts, so the list uses the device's own font. */
 :root[data-theme='modern'] [data-part='header'] select {
 	max-inline-size: 96px;
-	font: 400 16px / 24px system-ui, sans-serif;
+	padding-inline: 4px;
+	font: 400 14px / 24px system-ui, sans-serif;
 	border: 0;
 	background: var(--palette-surface);
 	color: var(--color-text);
@@ -107,8 +127,15 @@
 		min-block-size: 72px;
 		gap: 40px;
 	}
-	:root[data-theme='modern'] [data-part='header'] h1 {
-		font-size: 28px;
+}
+
+/* A long name takes its own row on a phone, so it wraps to 3 lines at most. */
+@media (max-width: 400px) {
+	:root[data-theme='modern'] [data-part='header'].long {
+		flex-wrap: wrap;
+	}
+	:root[data-theme='modern'] [data-part='header'].long :is(.brand, h1) {
+		flex: 1 1 100%;
 	}
 }
 @media (max-width: 1023px) {
@@ -459,7 +486,7 @@
 :root[data-theme='modern'] main.page > section.card.stack > h2:first-child + p {
 	padding-block: 0 24px;
 }
-:root[data-theme='modern'] main.page > section.card.stack > :is(.row, div:has(> .button)) {
+:root[data-theme='modern'] main.page > section.card.stack > :is(div.row, div:has(> .button)) {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 12px;

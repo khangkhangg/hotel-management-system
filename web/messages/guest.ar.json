@@ -225,6 +225,7 @@
 	"manage.checkin.title": "تسجيل الوصول عبر الإنترنت",
 	"manage.checkin.hint": "يستغرق نحو دقيقتين. يمكنك أيضًا إتمامه في مكتب الاستقبال.",
 	"manage.checkin.state.none": "لم يبدأ",
+	"manage.checkin.state.pending": "قيد الانتظار",
 	"manage.checkin.state.received": "تم الاستلام",
 	"manage.checkin.state.verified": "تم التحقق",
 	"manage.checkin.intro": "املأ هذا قبل وصولك ليتمكن مكتب الاستقبال من تسجيلك أسرع. يحتاجه الفندق للتسجيل المحلي للنزلاء الأجانب.",

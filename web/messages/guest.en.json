@@ -217,6 +217,7 @@
 	"manage.checkin.title": "Check in online",
 	"manage.checkin.hint": "Takes about 2 minutes. You can also do it at the desk.",
 	"manage.checkin.state.none": "Not started",
+	"manage.checkin.state.pending": "Pending",
 	"manage.checkin.state.received": "Received",
 	"manage.checkin.state.verified": "Verified",
 	"manage.checkin.intro": "Fill this in before you arrive so the front desk can check you in faster. The hotel needs it for the local registration of foreign guests.",

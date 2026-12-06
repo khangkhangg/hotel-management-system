@@ -9,6 +9,35 @@
 	--classic-heading-font: 600 22px / 30px 'Spectral', Georgia, serif;
 	--font-family: 'Source Sans 3', system-ui, sans-serif;
 	--control-height: 52px;
+	--bottom-pad: 0px;
+	--bottom-heading: 600 24px / 30px var(--classic-heading-family);
+}
+:root[data-theme='classic'] [data-part='legal'] {
+	justify-content: center;
+	text-align: center;
+}
+/* The bottom block sits inside the page padding, and "Find us" is not a boxed island. */
+:root[data-theme='classic'] [data-part='bottom'] .visit {
+	padding: 0;
+	border: 0;
+	background: none;
+}
+/* A long name takes its own row on a phone, so it wraps to 3 lines at most. */
+@media (max-width: 400px) {
+	:root[data-theme='classic'] [data-part='header'].long {
+		grid-template-columns: 1fr auto;
+	}
+	:root[data-theme='classic'] [data-part='header'].long h1 {
+		grid-column: 1 / -1;
+		grid-row: 1;
+		font-size: 16px;
+		line-height: 22px;
+		letter-spacing: 0.02em;
+	}
+	:root[data-theme='classic'] [data-part='header'].long .actions {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
 }
 :root[data-theme='classic']:lang(ar),
 :root[data-theme='classic']:lang(ur),
@@ -199,12 +228,14 @@
 }
 :root[data-theme='classic'] [data-part='header'] select {
 	max-inline-size: 96px;
+	padding-inline: 4px;
+	font-size: 14px;
 }
 :root[data-theme='classic'] [data-part='header'] .actions {
 	flex-wrap: nowrap;
 }
 :root[data-theme='classic'] [data-part='header'] {
-	padding-block: 2px;
+	padding-block: 0;
 }
 
 /* Rate rows: ruled lines, no card; the total sits above a full-width button on a phone. */
@@ -236,12 +267,12 @@
 }
 
 /* Manage: the lines that carry a value (code, status) read as a folio with a dotted leader. */
-:root[data-theme='classic'] main.page > section.card.stack > p:has(> strong:only-child) {
+:root[data-theme='classic'] main.page > section.card.stack > p:not([data-part='countdown']):has(> strong:only-child) {
 	display: flex;
 	align-items: baseline;
 	gap: 8px;
 }
-:root[data-theme='classic'] main.page > section.card.stack > p:has(> strong:only-child)::after {
+:root[data-theme='classic'] main.page > section.card.stack > p:not([data-part='countdown']):has(> strong:only-child)::after {
 	content: '';
 	order: 1;
 	flex: 1;
@@ -250,6 +281,6 @@
 	align-self: flex-end;
 	margin-block-end: 5px;
 }
-:root[data-theme='classic'] main.page > section.card.stack > p:has(> strong:only-child) > strong {
+:root[data-theme='classic'] main.page > section.card.stack > p:not([data-part='countdown']):has(> strong:only-child) > strong {
 	order: 2;
 }

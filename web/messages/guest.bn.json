@@ -217,6 +217,7 @@
 	"manage.checkin.title": "অনলাইনে চেক-ইন",
 	"manage.checkin.hint": "প্রায় ২ মিনিট লাগে। ডেস্কেও করতে পারেন।",
 	"manage.checkin.state.none": "শুরু হয়নি",
+	"manage.checkin.state.pending": "অপেক্ষমাণ",
 	"manage.checkin.state.received": "পাওয়া গেছে",
 	"manage.checkin.state.verified": "যাচাই হয়েছে",
 	"manage.checkin.intro": "পৌঁছানোর আগে এটি পূরণ করুন, যাতে ফ্রন্ট ডেস্ক দ্রুত চেক-ইন করতে পারে। বিদেশি অতিথিদের স্থানীয় নিবন্ধনের জন্য হোটেলের এটি দরকার।",

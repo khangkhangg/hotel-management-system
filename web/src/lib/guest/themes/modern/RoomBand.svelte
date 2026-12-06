@@ -125,12 +125,9 @@
 		padding: 16px 0 0;
 	}
 	.field :global([data-part='room-facts']) {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		mask-image: linear-gradient(to right, #000 90%, transparent);
-	}
-	.field :global([data-part='room-facts'] li) {
-		flex: none;
+		/* One row of whole chips: a chip that does not fit wraps out of sight, never half cut; Room details lists them all. */
+		block-size: 32px;
+		overflow: hidden;
 	}
 	.title {
 		display: flex;
@@ -168,7 +165,7 @@
 		margin: 0;
 		font: 600 24px / 30px var(--modern-serif);
 		letter-spacing: -0.02em;
-		overflow-wrap: anywhere;
+		white-space: nowrap; /* never leave the currency sign alone on a line */
 	}
 	.price.long {
 		font-size: 20px;

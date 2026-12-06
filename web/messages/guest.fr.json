@@ -217,6 +217,7 @@
 	"manage.checkin.title": "Enregistrement en ligne",
 	"manage.checkin.hint": "Environ 2 minutes. Vous pouvez aussi le faire à la réception.",
 	"manage.checkin.state.none": "Non commencé",
+	"manage.checkin.state.pending": "En attente",
 	"manage.checkin.state.received": "Reçu",
 	"manage.checkin.state.verified": "Vérifié",
 	"manage.checkin.intro": "Remplissez ceci avant votre arrivée pour que la réception vous enregistre plus vite. L'hôtel en a besoin pour la déclaration locale des clients étrangers.",
