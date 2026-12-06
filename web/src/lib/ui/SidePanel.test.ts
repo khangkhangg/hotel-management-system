@@ -5,5 +5,5 @@ import { expect, test } from 'vitest';
 test('phone footer buttons wrap a long label instead of overflowing', () => {
 	const css = readFileSync('src/lib/ui/SidePanel.svelte', 'utf8');
 	const phone = css.slice(css.indexOf('@media (width < 640px)'));
-	expect(phone).toMatch(/footer :global(.button)s*{[^}]*white-space:s*normal/);
+	expect(phone).toMatch(/footer :global\(\.button\) \{ white-space: normal/);
 });
