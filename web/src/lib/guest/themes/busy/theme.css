@@ -3,6 +3,7 @@
 
 /* Colours and sizes are copied from the busy boards. */
 :root[data-theme='busy'] {
+	--control-height: 52px;
 	--palette-page: #f2f6f7;
 	--palette-surface: #ffffff;
 	--palette-surface-muted: #f2f6f7;
@@ -78,7 +79,7 @@
 	grid-template-columns: 1fr auto 1fr;
 	align-items: center;
 	gap: 8px;
-	padding: 4px 16px;
+	padding: 2px 16px;
 	min-block-size: 56px;
 	box-sizing: border-box;
 }
@@ -386,6 +387,12 @@
 	border-color: var(--brand);
 	background: var(--brand);
 	color: var(--color-action-text);
+}
+
+/* The three buttons share one edge and one width, 20 in from the card. */
+:root[data-theme='busy'] [data-part='confirmation'] .rest > div {
+	padding-inline: 20px;
+	padding-block-end: 20px;
 }
 
 /* Short footer links such as Terms are narrower than 44px in Fira Sans. */

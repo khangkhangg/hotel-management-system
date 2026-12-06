@@ -17,8 +17,18 @@
 
 <style>
 	main {
-		max-inline-size: 640px;
+		max-inline-size: 560px;
 		margin-inline: auto;
 		padding-block-end: 32px;
+	}
+	@media (min-width: 1024px) {
+		main {
+			max-inline-size: 600px;
+		}
+	}
+	@media (min-width: 1280px) {
+		main {
+			max-inline-size: 640px;
+		}
 	}
 </style>

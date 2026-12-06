@@ -120,8 +120,8 @@
 			display: none;
 		}
 	}
-	:global([data-part='header']) {
-		padding-block: 6px;
+	:global(:root[data-theme='tech'] [data-part='header']) {
+		padding-block: 2px;
 	}
 	/* On a phone the menu is an icon and the language box is short, so the name gets the row. */
 	@media (max-width: 479px) {

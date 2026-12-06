@@ -4,6 +4,7 @@
 
 /* Colours are those of tech-desktop.dc.html. The manage, terms and privacy pages read the same tokens. */
 :root[data-theme='tech'] {
+	--control-height: 52px;
 	color-scheme: dark;
 	--palette-page: #070a12;
 	--palette-surface: #171f31;
