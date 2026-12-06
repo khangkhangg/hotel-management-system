@@ -1,7 +1,6 @@
 <script lang="ts">
 	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import Field from '#lib/ui/Field.svelte';
 	import GuestFooter from '../../GuestFooter.svelte';
 	import Amenities from '../../parts/about/Amenities.svelte';
 	import Description from '../../parts/about/Description.svelte';
@@ -9,13 +8,12 @@
 	import Reviews from '../../parts/about/Reviews.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import Times from '../../parts/about/Times.svelte';
-	import Stepper from '../../parts/Stepper.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import { photoSet, photoSrc } from '../../photos.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 	import Header from './Header.svelte';
-	import Nights from './Nights.svelte';
 	import Room from './Room.svelte';
-	import StaySheet from './StaySheet.svelte';
+	import DateSheet from '../../parts/DateSheet.svelte';
 
 	let { b }: { b: Booking } = $props();
 	let open = $state(false);
@@ -65,11 +63,11 @@
 	};
 </script>
 
+<Header {b} home />
 <section class="hero" class:bare={!cover} aria-label={info.name}>
 	{#if cover}
 		<img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="100vw" alt={cover.caption} fetchpriority="high" />
 	{/if}
-	<Header {b} home />
 	<h1>
 		{#if tagline}<span class="visually-hidden">{info.name}: </span><bdi>{tagline}</bdi>{:else}{info.name}{/if}
 	</h1>
@@ -78,32 +76,13 @@
 
 <main id="main">
 	<form class="console" data-part="console" aria-label={b.t('guest.yourNights')} onsubmit={search} {@attach watch}>
-		<div class="when"><Nights {b} onopen={() => (open = true)} /></div>
-		<div class="who">
-			<Stepper {b} label={b.t('guest.adults')} bind:value={b.adults} min={1} max={16} />
-			<Stepper {b} label={b.t('guest.children')} bind:value={b.children} min={0} max={8} />
-			<Stepper {b} label={b.t('guest.rooms')} bind:value={b.rooms} min={1} max={4} />
-		</div>
-		<span class="go"><Button type="submit" block disabled={b.busy}>{b.t('guest.search')}</Button></span>
-		{#if b.ages.length || !b.seller}
-			<div class="extra">
-				{#each b.ages as age, i (i)}
-					<Field label={b.t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={() => age, (v) => b.setAge(i, v)} />
-				{/each}
-				{#if !b.seller}
-					<details>
-						<summary>{b.t('guest.promo')}</summary>
-						<Field label={b.t('guest.promo')} bind:value={b.promo} error={b.promoError ? b.t('guest.promo.invalid') : undefined} />
-					</details>
-				{/if}
-			</div>
-		{/if}
+		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi> · {b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">, {b.t('guest.change')}</span></button>
 	</form>
 
 	<section id="rooms" class="band">
 		<div class="heading">
 			<h2>{b.t('guest.rooms')}</h2>
-			<p><bdi>{range}</bdi> · {b.t('guest.adults')} {b.adults} · {b.t('guest.rooms')} {b.rooms}</p>
+			<p><bdi>{range}</bdi> · {b.adults} {b.t('guest.adults').toLowerCase()} · {b.t('guest.rooms')} {b.rooms}</p>
 		</div>
 		{#if b.seller}
 			<p><strong>{b.t('guest.sellerPrice', { name: info.sellerName })}</strong> <span class="quiet">{b.t('guest.sellerNote')}</span></p>
@@ -119,11 +98,11 @@
 							<li>
 								<button type="button" aria-pressed={card.type.id === selected} onclick={() => (picked = card.type.id)}>
 									{#if photo}<img src={photoSrc(b.slug, photo.id, 400)} alt="" loading="lazy" />{/if}
-									<span class="what">
+									{#if card.type.id === selected}<Icon name="check" />{/if}<span class="what">
 										<span>{card.type.name}</span>
 										{#if card.left}<span class="left">{b.t('guest.left', { count: card.left })}</span>{/if}
 									</span>
-									<bdi>{card.from === null ? b.t('guest.soldOut') : b.money(card.from)}</bdi>
+									<bdi class:sold={card.from === null}>{card.from === null ? b.t('guest.soldOut') : b.money(card.from)}</bdi>
 								</button>
 							</li>
 						{/each}
@@ -190,7 +169,7 @@
 		</Button>
 	</section>
 {/if}
-<StaySheet {b} bind:open onsearch={search} />
+<DateSheet {b} bind:open onsearch={search} />
 
 <style>
 	h2,
@@ -221,11 +200,8 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		min-block-size: 560px;
+		aspect-ratio: 16 / 10;
 		overflow: hidden;
-	}
-	.hero.bare {
-		min-block-size: 320px;
 	}
 	.hero > img {
 		position: absolute;
@@ -234,14 +210,10 @@
 		block-size: 100%;
 		object-fit: cover;
 	}
-	.hero > :global([data-part='header']) {
-		position: relative;
-		z-index: 2;
-	}
 	.hero h1 {
 		position: relative;
 		margin: auto 0 0;
-		padding: 120px 16px 88px;
+		padding: 72px 16px 16px;
 		background: linear-gradient(to top, rgb(7 10 18 / 1), rgb(7 10 18 / 0.72) 55%, rgb(7 10 18 / 0));
 		color: var(--palette-text-inverse);
 		font: 300 32px / 40px var(--tech-sans);
@@ -250,54 +222,27 @@
 	}
 	.machine {
 		position: relative;
-		padding: 0 16px 72px;
-		margin-block-start: -72px;
+		padding: 8px 16px 0;
 		font: var(--font-label);
 	}
 
+	/* One capsule (56) with 16 around it; the sheet holds the guests and the promo code. */
 	.console {
-		position: relative;
-		display: grid;
-		gap: 16px;
-		margin: -64px 12px 0;
-		padding: 16px;
-		border: 1px solid var(--palette-border);
-		border-radius: 20px;
-		background: var(--palette-surface);
-		box-shadow: var(--shadow-float);
+		margin: 16px 12px 0;
 	}
-	.who {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px 24px;
-	}
-	.who :global([data-part='stepper']) {
-		display: grid;
-		grid-template-columns: repeat(3, auto);
-		gap: 4px 6px;
-	}
-	.who :global([data-part='stepper'] > span) {
-		grid-column: 1 / -1;
-		color: var(--color-text-muted);
-		font: var(--font-label);
-	}
-	.go :global(.button) {
-		min-block-size: 56px;
-	}
-	.extra {
-		grid-column: 1 / -1;
-		margin-block-end: -8px;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 12px;
-	}
-	summary {
+	.dates {
 		display: flex;
 		align-items: center;
-		min-block-size: var(--control-height);
-		color: var(--color-action-ink);
-		font: var(--font-label);
+		justify-content: center;
+		inline-size: 100%;
+		min-block-size: 56px;
+		padding-inline: 24px;
+		border: 1px solid var(--palette-border);
+		border-radius: 28px;
+		background: var(--palette-surface);
+		box-shadow: var(--shadow-float);
+		color: var(--color-text);
+		font: 500 16px / 24px var(--tech-sans);
 		cursor: pointer;
 	}
 
@@ -322,6 +267,38 @@
 		margin-block-end: 24px;
 	}
 	nav {
+		margin-block-start: 16px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	nav ul {
+		display: flex;
+		gap: 8px;
+	}
+	nav button {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 6px;
+		min-block-size: 44px;
+		max-block-size: 64px;
+		max-inline-size: 180px;
+		padding: 0 16px;
+		border: 2px solid var(--palette-border-strong);
+		border-radius: 22px;
+		background: var(--palette-surface);
+		color: var(--color-text);
+		font: 500 14px / 20px var(--tech-sans);
+		text-align: start;
+		cursor: pointer;
+	}
+	nav button[aria-pressed='true'] {
+		border-color: var(--color-action);
+		background: var(--palette-surface-muted);
+	}
+	nav img,
+	nav .left,
+	nav bdi:not(.sold) {
 		display: none;
 	}
 	.rooms {
@@ -484,38 +461,18 @@
 	}
 	@media (min-width: 1024px) {
 		.hero {
-			min-block-size: max(900px, 100svh);
-		}
-		.hero.bare {
-			min-block-size: 480px;
-		}
-		.hero > :global([data-part='header']) {
-			margin-block-start: 24px;
+			aspect-ratio: auto;
+			block-size: 480px;
 		}
 		.hero h1 {
-			padding: 240px max(24px, (100% - 1200px) / 2) 272px;
+			padding: 160px max(24px, calc((100% - 1200px) / 2)) 32px;
 			font: 300 60px / 68px var(--tech-sans);
 			max-inline-size: none;
 			padding-inline-end: max(24px, 100% - 680px - (100% - 1200px) / 2);
 		}
 		.console {
-			grid-template-columns: minmax(0, 1fr) auto auto;
-			align-items: center;
-			gap: 16px 32px;
-			max-inline-size: 1200px;
-			margin: -232px auto 0;
-			padding: 20px 32px;
-			box-sizing: border-box;
-			inline-size: calc(100% - 48px);
-		}
-		.who {
-			flex-wrap: nowrap;
-			padding-inline-start: 32px;
-			border-inline-start: 1px solid var(--palette-border);
-		}
-		.go :global(.button) {
-			min-block-size: 112px;
-			padding-inline: 32px;
+			max-inline-size: 640px;
+			margin: 24px auto 0;
 		}
 		.band {
 			padding: 104px max(24px, (100% - 1200px) / 2);
@@ -544,6 +501,8 @@
 			margin-block-end: 12px;
 		}
 		nav button {
+			max-block-size: none;
+			max-inline-size: none;
 			display: flex;
 			align-items: center;
 			gap: 16px;
@@ -560,6 +519,13 @@
 		nav button[aria-pressed='true'] {
 			border-color: var(--color-action);
 			background: var(--palette-surface-muted);
+		}
+		nav img,
+		nav bdi {
+			display: block;
+		}
+		nav .left {
+			display: inline-block;
 		}
 		nav img {
 			inline-size: 72px;
@@ -604,4 +570,9 @@
 		}
 	}
 
+	@media (max-height: 500px) {
+		.capsule {
+			position: static;
+		}
+	}
 </style>

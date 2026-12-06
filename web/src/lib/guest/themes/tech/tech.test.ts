@@ -33,8 +33,13 @@ describe('tech', () => {
 		expect(shown(el)).toEqual(['Suite']);
 	});
 
-	test.each([['2026-12-03', 1], ['2026-12-06', 4]])('the night timeline to %s has %i marks', (to, nights) => {
-		expect(draw(to).querySelectorAll('[data-part="console"] [data-night]')).toHaveLength(nights);
+	test('the console is one capsule button with the dates and guests, and it opens the shared sheet', async () => {
+		const el = draw();
+		const console = el.querySelector('[data-part="console"]')!;
+		expect(console.querySelectorAll('button')).toHaveLength(1);
+		expect(el.querySelector('[data-sheet="stay"]')).toBeNull();
+		await fireEvent.click(console.querySelector('button')!);
+		expect(el.ownerDocument.querySelector('[data-sheet="stay"]')).not.toBeNull();
 	});
 
 	test('primary buttons are amber, and the hotel colour fills only the logo mark', () => {
@@ -48,5 +53,16 @@ describe('tech', () => {
 			.filter((f) => /\.(svelte|css)$/.test(f))
 			.flatMap((f) => [...readFileSync(`${folder}/${f}`, 'utf8').matchAll(/var\(--brand\)/g)].map(() => f));
 		expect(uses).toEqual(['Mark.svelte']);
+	});
+
+	test('the header name wraps whole words and is never clamped to a few letters', () => {
+		const css = readFileSync('src/lib/guest/themes/tech/Header.svelte', 'utf8');
+		expect(css).not.toMatch(/line-clamp|overflow-wrap: anywhere/);
+	});
+
+	test('rooms that are not chosen stay in the page but are hidden and inert, so one panel is on screen', () => {
+		const rooms = [...draw().querySelectorAll('[data-part="rooms"] > li')];
+		expect(rooms.filter((li) => !li.hasAttribute('hidden'))).toHaveLength(1);
+		for (const li of rooms.filter((l) => l.hasAttribute('hidden'))) expect(li.hasAttribute('inert')).toBe(true);
 	});
 });

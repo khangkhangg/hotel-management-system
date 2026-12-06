@@ -13,7 +13,7 @@
 		{#if title}
 			<h1 class="crest-link"><Crest {b} size={38} /><span class="visually-hidden">{b.info.name}</span></h1>
 		{:else}
-			<a class="crest-link" href="/book/{b.slug}" aria-label={b.info.name}><Crest {b} /></a>
+			<a class="crest-link" href="/book/{b.slug}" aria-label={b.info.name}><Crest {b} size={38} /></a>
 		{/if}
 	{/snippet}
 	{#snippet links()}

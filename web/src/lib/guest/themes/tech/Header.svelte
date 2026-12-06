@@ -44,7 +44,8 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-inline-size: 44px;
+		flex: 1 1 0;
+		min-inline-size: 0;
 		min-block-size: var(--control-height);
 		margin: 0;
 		color: var(--color-text);
@@ -52,15 +53,12 @@
 		text-decoration: none;
 	}
 	.name {
-		overflow: hidden;
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow-wrap: anywhere;
+		min-inline-size: 0;
+		overflow-wrap: normal;
+		hyphens: manual;
 	}
 	.space {
-		flex: 1;
+		flex: 0;
 	}
 	a.jump {
 		display: none;

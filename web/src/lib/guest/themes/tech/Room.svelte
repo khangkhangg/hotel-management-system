@@ -23,7 +23,7 @@
 	<RoomFacts {b} type={card.type} />
 {/snippet}
 
-<li data-part="room" data-shown={shown ? '' : undefined}>
+<li data-part="room" data-shown={shown ? '' : undefined} hidden={!shown} inert={!shown}>
 	<div class="stage" class:bare={!photos.length}>
 		{#if photos[0]}
 			<div class="gallery"><RoomPhotos {b} {photos} /></div>
@@ -77,7 +77,7 @@
 		position: relative;
 		display: flex;
 		align-items: flex-end;
-		aspect-ratio: 3 / 4;
+		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		border-radius: 20px;
 		background: var(--palette-surface);
@@ -170,11 +170,11 @@
 		object-fit: cover;
 		border-radius: 20px;
 	}
+	li[hidden] {
+		display: none;
+	}
 	/* From 1024px the chosen room is the stage, with its panel under the list beside it. */
 	@media (min-width: 1024px) {
-		li {
-			display: none;
-		}
 		li[data-shown] {
 			display: contents;
 		}

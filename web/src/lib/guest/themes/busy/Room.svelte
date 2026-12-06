@@ -45,8 +45,10 @@
 			<h3>{card.type.name}</h3>
 			{#if card.left}<strong class="left">{b.t('guest.left', { count: card.left })}</strong>{/if}
 			<RoomFacts {b} type={card.type} />
-			{#if card.from !== null}<p class="from">{b.t('guest.roomsFrom', { amount: b.money(card.from) })}</p>{/if}
-			<button type="button" class="more" data-part="room-open" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</button>
+			<div class="foot">
+				{#if card.from !== null}<p class="from">{b.t('guest.roomsFrom', { amount: b.money(card.from) })}</p>{/if}
+				<button type="button" class="more" data-part="room-open" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</button>
+			</div>
 		</div>
 	</div>
 	<div class="rates" {@attach openOffers}><RateList {b} {card} /></div>
@@ -83,7 +85,7 @@
 		display: grid;
 		grid-template-columns: 96px minmax(0, 1fr);
 		gap: 12px;
-		padding: 20px 16px;
+		padding: 16px;
 		align-items: start;
 	}
 	.thumb,
@@ -142,8 +144,13 @@
 		font: var(--font-label);
 		color: var(--color-text-muted);
 	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 16px;
+	}
 	.more {
-		justify-self: start;
 		min-block-size: 44px;
 		margin: 0;
 		padding: 0;
