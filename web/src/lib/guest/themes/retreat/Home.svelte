@@ -82,6 +82,7 @@
 		{#if b.busy && !b.searched}<p aria-busy="true">{b.t('guest.loadingRooms')}</p>{/if}
 	</div>
 
+	<button type="button" class="chip" onclick={() => (sheet = true)}>{short(b.from)} – {short(b.to)}, {dock[2][1]}, {b.t('guest.change')}</button>
 	<ul id="rooms" class="rooms" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
 			<Room {b} {card} />
@@ -168,6 +169,18 @@
 	}
 
 	/* Bands */
+	.chip {
+		display: block;
+		min-block-size: 44px;
+		margin: 16px;
+		padding-inline: 20px;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: var(--font-body);
+		cursor: pointer;
+	}
 	.notices {
 		max-inline-size: 640px;
 		margin-inline: auto;

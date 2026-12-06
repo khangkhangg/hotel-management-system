@@ -476,3 +476,33 @@
 	text-decoration: underline;
 	text-underline-offset: 4px;
 }
+
+/* Bookings off (a preview): no Select room button, one muted line. */
+:root[data-theme='retreat'] [data-part='rates'][data-off] .buy > .button {
+	display: none;
+}
+:root[data-theme='retreat'] [data-part='rates'] .off {
+	display: block;
+	margin: 0;
+}
+
+/* Four fact pills, the rest sit under Room details. */
+:root[data-theme='retreat'] [data-part='room-facts'] li {
+	display: flex;
+	align-items: center;
+	min-block-size: 32px;
+	font-size: 15px;
+}
+:root[data-theme='retreat'] [data-part='room-facts'] li:nth-child(n + 5) {
+	display: none;
+}
+
+/* The gallery is one column on a phone and 2 offset columns from 744. */
+@media (max-width: 743px) {
+	:root[data-theme='retreat'] .gallery ul {
+		grid-template-columns: 1fr;
+	}
+	:root[data-theme='retreat'] .gallery li:nth-child(even) {
+		margin-block-start: 0;
+	}
+}

@@ -13,7 +13,7 @@
 	const cheapest = (offers: { total: number }[]) => Math.min(...offers.map((o) => o.total));
 </script>
 
-<ul class="plain" data-part="rates">
+<ul class="plain" data-part="rates" data-off={b.preview || undefined}>
 	{#each card.plans as { plan, quote: q } (plan.id)}
 		{@const m = q.monthly}
 		<li data-part="rate">
@@ -45,7 +45,7 @@
 					{#if q.soldOut}
 						<p class="muted">{b.t('guest.soldOut')}</p>
 					{:else}
-						<Button variant={m ? 'secondary' : 'primary'} onclick={() => b.select(card.type.id, plan.id)}>{b.t('guest.select')}</Button>
+						<Button variant={m ? 'secondary' : 'primary'} onclick={() => b.select(card.type.id, plan.id)}>{b.t('guest.select')}</Button><p class="muted off">{b.t('guest.previewOff')}</p>
 					{/if}
 				</div>
 			</div>
@@ -114,4 +114,5 @@
 	.buy > p:has(> strong) {
 		white-space: nowrap;
 	}
+	.off { display: none; }
 </style>

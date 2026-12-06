@@ -108,3 +108,26 @@ test('a room with 2 photos shows a counter that follows the swipe, one photo sho
 	strip.dispatchEvent(new Event('scroll'));
 	await vi.waitFor(() => expect(two.getByText('2 / 2')).toBeTruthy());
 });
+
+test('the confirmation links to Google Calendar with the stay dates, and marks in-app browsers', async () => {
+	const { default: Confirmation } = await import('../../parts/Confirmation.svelte');
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	b.made = { code: 'ABC123', total: 12000, currency: 'USD', status: 'confirmed', from: '2026-12-17', to: '2026-12-18' };
+	const { container } = render(Confirmation, { b });
+	const link = screen.getByRole('link', { name: 'Open in Google Calendar' }) as HTMLAnchorElement;
+	expect(link.href).toContain('dates=20261217/20261218');
+	expect(container.querySelector('.copy .icon')).not.toBeNull();
+});
+
+test('the date chip above the rooms opens the same date sheet', async () => {
+	const container = home(full);
+	await userEvent.click(within(container).getByRole('button', { name: /Change$/ }));
+	expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+test('a retreat preview hides Select room and shows one muted line; facts keep 4 pills; the gallery is one column on a phone', async () => {
+	const theme = await css('theme.css');
+	expect(theme).toMatch(/\[data-part='rates'\]\[data-off\] \.buy > \.button \{\s*display: none;/);
+	expect(theme).toMatch(/room-facts'\] li:nth-child\(n \+ 5\) \{\s*display: none;/);
+	expect(theme).toMatch(/max-width: 743px\) \{\s*:root\[data-theme='retreat'\] \.gallery ul \{\s*grid-template-columns: 1fr;/);
+});
