@@ -14,6 +14,16 @@ test('the menu is closed until the button is pressed, then lists its actions', a
 	expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Mark as no-show', 'Cancel booking']);
 });
 
+test('a button at the left edge opens the menu to the right, so it is not cut off', async () => {
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(160);
+	render(MoreMenu, { label: 'More actions', items: items() });
+	const button = screen.getByRole('button', { name: 'More actions' });
+	button.getBoundingClientRect = () => ({ left: 16, right: 60, top: 700, bottom: 744, width: 44, height: 44, x: 16, y: 700, toJSON: () => ({}) });
+	await fireEvent.click(button);
+	await vi.waitFor(() => expect(screen.getByRole('menu').getAttribute('style')).toMatch(/inset-inline-start:s*16px/));
+	vi.restoreAllMocks();
+});
+
 test('choosing an action runs it and closes the menu', async () => {
 	const list = items();
 	render(MoreMenu, { label: 'More actions', items: list });

@@ -20,7 +20,11 @@
 		const gap = 4;
 		const roomBelow = innerHeight - t.bottom;
 		const goBelow = below ? roomBelow >= h + gap || t.top < h + gap : roomBelow >= h + gap && t.top < h + gap;
-		const side = getComputedStyle(root).direction === 'rtl' ? `inset-inline-end:${Math.max(0, t.left)}px` : `inset-inline-end:${Math.max(0, innerWidth - t.right)}px`;
+		const rtl = getComputedStyle(root).direction === 'rtl';
+		const w = list.offsetWidth;
+		// the list lines up with the button's far edge; a button near the near edge would push it off screen, so it opens the other way
+		const cutOff = rtl ? t.left + w > innerWidth : t.right - w < 0;
+		const side = cutOff ? `inset-inline-start:${Math.max(0, rtl ? innerWidth - t.right : t.left)}px` : rtl ? `inset-inline-end:${Math.max(0, t.left)}px` : `inset-inline-end:${Math.max(0, innerWidth - t.right)}px`;
 		place = `${side};${goBelow ? `inset-block-start:${t.bottom + gap}px` : `inset-block-end:${innerHeight - t.top + gap}px`}`;
 	}
 
