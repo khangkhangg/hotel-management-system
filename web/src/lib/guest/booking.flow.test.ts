@@ -137,3 +137,13 @@ test('special requests and arrival time travel with the booking', async () => {
 	const sent = post.mock.calls.find((c) => c[0] === '/api/public/a1/bookings')?.[1] as { guest: { requests?: string; arrivalTime?: string } };
 	expect(sent.guest).toMatchObject({ requests: 'High floor please', arrivalTime: '15:30' });
 });
+
+test('a fast double tap on Confirm sends the booking once', async () => {
+	post.mockImplementation(async (path: string) => (path.endsWith('/bookings') ? { code: 'ABC123', total: 1, currency: 'USD', status: 'confirmed' } : { plans: { p: quote() } }));
+	const b = make();
+	await b.search();
+	await b.select('t', 'p');
+	[b.name, b.email, b.kind, b.policiesRead] = ['Ana', 'ana@example.com', 'hotel', true];
+	await Promise.all([b.book(), b.book()]);
+	expect(post.mock.calls.filter(([path]) => String(path).endsWith('/bookings'))).toHaveLength(1);
+});

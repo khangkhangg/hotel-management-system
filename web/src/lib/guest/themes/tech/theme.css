@@ -4,6 +4,7 @@
 
 /* Colours are those of tech-desktop.dc.html. The manage, terms and privacy pages read the same tokens. */
 :root[data-theme='tech'] {
+	--control-height: 52px;
 	color-scheme: dark;
 	--palette-page: #070a12;
 	--palette-surface: #171f31;
@@ -410,4 +411,34 @@
 /* Language names are in each language, so they would pull the Cyrillic and Vietnamese faces on every page. */
 :root[data-theme='tech'] [data-guest] option {
 	font-family: system-ui, sans-serif;
+}
+
+/* Confirmation: a condensed code, and the three end actions are tiles that are the buttons themselves. */
+:root[data-theme='tech'] [data-part='confirmation'] [data-part='code'] {
+	font: 800 40px / 1.2 var(--tech-digits);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.04em;
+}
+
+:root[data-theme='tech'] [data-part='confirmation'] .rest > .row .button,
+:root[data-theme='tech'] [data-part='confirmation'] .rest > div .button {
+	display: flex;
+	justify-content: flex-start;
+	inline-size: 100%;
+	min-block-size: 64px;
+	padding-inline: 20px;
+	border: 1px solid var(--palette-border-strong);
+	border-radius: 20px;
+	background: var(--palette-surface);
+	color: var(--color-text);
+	font: 500 16px / 24px var(--tech-sans);
+	text-align: start;
+}
+
+/* On a landscape phone nothing sticks to the screen. */
+@media (max-height: 500px) {
+	:root[data-theme='tech'] [data-part='confirm-bar'],
+	:root[data-theme='tech'] [data-sheet='stay'] .go {
+		position: static;
+	}
 }

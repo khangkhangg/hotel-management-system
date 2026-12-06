@@ -31,7 +31,7 @@
 		block-size: 100%;
 		overflow: hidden;
 		padding-block-start: 4px;
-		font: 300 calc(var(--size) * 0.55) / 1 var(--busy-serif);
+		font: 600 calc(var(--size) * 0.55) / 1 var(--busy-sans);
 	}
 	img {
 		max-inline-size: 80%;

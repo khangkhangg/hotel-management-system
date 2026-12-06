@@ -23,7 +23,7 @@
 	<RoomFacts {b} type={card.type} />
 {/snippet}
 
-<li data-part="room" data-shown={shown ? '' : undefined}>
+<li data-part="room" data-shown={shown ? '' : undefined} hidden={!shown} inert={!shown}>
 	<div class="stage" class:bare={!photos.length}>
 		{#if photos[0]}
 			<div class="gallery"><RoomPhotos {b} {photos} /></div>
@@ -77,7 +77,7 @@
 		position: relative;
 		display: flex;
 		align-items: flex-end;
-		aspect-ratio: 3 / 4;
+		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		border-radius: 20px;
 		background: var(--palette-surface);
@@ -157,6 +157,30 @@
 		font: var(--font-control);
 		cursor: pointer;
 	}
+	/* The long description waits in the Room details sheet on a phone. */
+	@media (max-width: 1023px) {
+		.deck :global(.lead),
+		.deck :global(.quiet) {
+			display: none;
+		}
+	}
+	.deck :global(.facts) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.deck :global(.facts li:nth-child(n + 5)) {
+		display: none;
+	}
+	.deck :global(.facts li) {
+		display: flex;
+		align-items: center;
+		min-block-size: 72px;
+		padding: 8px 16px;
+		border-radius: 16px;
+		background: var(--palette-surface-muted);
+		font: var(--font-label);
+	}
 	.sheet {
 		display: flex;
 		flex-direction: column;
@@ -170,18 +194,18 @@
 		object-fit: cover;
 		border-radius: 20px;
 	}
+	li[hidden] {
+		display: none;
+	}
 	/* From 1024px the chosen room is the stage, with its panel under the list beside it. */
 	@media (min-width: 1024px) {
-		li {
-			display: none;
-		}
 		li[data-shown] {
 			display: contents;
 		}
 		.stage,
 		.stage.bare {
-			grid-column: 1;
-			grid-row: 1 / span 2;
+			grid-column: 2;
+			grid-row: 1;
 			align-self: stretch;
 			aspect-ratio: auto;
 			min-block-size: 640px;
