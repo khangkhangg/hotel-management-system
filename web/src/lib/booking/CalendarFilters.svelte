@@ -39,7 +39,7 @@
 
 {#if phone}
 	<Button variant="secondary" onclick={() => (sheet = true)}>{t('calendar.filters')}</Button>
-	<SidePanel title={t('calendar.filters')} bind:open={sheet}>{@render controls()}</SidePanel>
+	<SidePanel title={t('calendar.filters')} bind:open={sheet}>{@render controls()}{#if active}<p class="match" role="status">{t('calendar.filter.match', { shown, total: stays.length })}</p>{/if}</SidePanel>
 {:else}
 	{@render controls()}
 {/if}
@@ -48,5 +48,6 @@
 <style>
 	.filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--gap-related, var(--space-3)); }
 	.filters > :global(*) { min-inline-size: 0; }
+	@media (width < 640px) { .filters { flex-direction: column; align-items: stretch; } }
 	.match { margin: 0; color: var(--color-text-muted); }
 </style>
