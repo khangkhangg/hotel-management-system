@@ -102,6 +102,8 @@
 	"manage.refundWill": "Bạn sẽ được hoàn {amount} vào thẻ.",
 	"manage.penalty": "Khách sạn giữ lại {amount} vì hủy muộn.",
 	"manage.nothingToRefund": "Chưa có khoản nào được thanh toán, nên không có gì để hoàn.",
+	"manage.refundByHotel": "Bạn đã thanh toán {amount} cho khách sạn. Khách sạn sẽ liên hệ để hoàn lại.",
+	"manage.cancelledPaidHotel": "Đặt phòng của bạn đã được hủy. Khách sạn sẽ liên hệ để hoàn lại {amount} bạn đã thanh toán.",
 	"manage.cancelled": "Đặt phòng của bạn đã được hủy.",
 	"manage.cancelledRefund": "Đặt phòng của bạn đã được hủy. {amount} sẽ được hoàn về thẻ của bạn.",
 	"manage.cancelledPending": "Đặt phòng của bạn đã được hủy. Khoản hoàn tiền cần khách sạn hoàn tất, và họ sẽ liên hệ với bạn.",

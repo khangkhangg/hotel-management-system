@@ -104,6 +104,8 @@
 	"manage.refundWill": "Вам вернётся {amount} на карту.",
 	"manage.penalty": "Отель удерживает {amount} за такую позднюю отмену.",
 	"manage.nothingToRefund": "Онлайн ничего не оплачивалось, поэтому возвращать нечего.",
+	"manage.refundByHotel": "You paid {amount} to the hotel. The hotel will contact you to return it.",
+	"manage.cancelledPaidHotel": "Your booking is cancelled. The hotel will contact you to return the {amount} you paid.",
 	"manage.cancelled": "Ваше бронирование отменено.",
 	"manage.cancelledRefund": "Ваше бронирование отменено. {amount} возвращается на вашу карту.",
 	"manage.cancelledPending": "Ваше бронирование отменено. Отелю нужно завершить возврат, и он свяжется с вами.",

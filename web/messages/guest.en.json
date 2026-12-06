@@ -102,6 +102,8 @@
 	"manage.refundWill": "You will get {amount} back on your card.",
 	"manage.penalty": "The hotel keeps a fee of {amount} for a cancellation this late.",
 	"manage.nothingToRefund": "Nothing was paid online, so there is nothing to refund.",
+	"manage.refundByHotel": "You paid {amount} to the hotel. The hotel will contact you to return it.",
+	"manage.cancelledPaidHotel": "Your booking is cancelled. The hotel will contact you to return the {amount} you paid.",
 	"manage.cancelled": "Your booking is cancelled.",
 	"manage.cancelledRefund": "Your booking is cancelled. {amount} is going back to your card.",
 	"manage.cancelledPending": "Your booking is cancelled. The refund needs the hotel to finish it, and they will contact you.",

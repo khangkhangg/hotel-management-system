@@ -8,6 +8,7 @@
 	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
 	import { guestDay } from '#lib/guest/monthly.ts';
 	import { timeLeft } from '#lib/guest/countdown.ts';
+	import { cancelNote } from '#lib/guest/cancellation.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
 	import ChangeDates from '#lib/guest/ChangeDates.svelte';
 	import Bills from '#lib/guest/Bills.svelte';
@@ -166,8 +167,8 @@
 	async function cancel() {
 		busy = true;
 		try {
-			const r = await api.post<{ refund: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
-			message = r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : t('manage.cancelled');
+			const r = await api.post<{ refund: number; penalty: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
+			message = r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : r.penalty === 0 && (view?.paid ?? 0) > 0 ? t('manage.cancelledPaidHotel', { amount: money((view?.paid ?? 0)) }) : t('manage.cancelled');
 			if (view) view = { ...view, status: 'cancelled', cancellable: false };
 			confirming = false;
 		} catch {
@@ -244,7 +245,7 @@
 			</div>
 			{#if confirming}
 				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
-					<p>{#if bills?.cancel}{t(bills.cancel.owe ? 'monthly.cancelOwe' : 'monthly.cancelKeep', { keep: money(bills.cancel.keep), back: money(bills.cancel.back), owe: money(bills.cancel.owe) })}{:else if view.penalty > 0}{t('manage.penalty', { amount: money(view.penalty) })}{:else if view.refund > 0}{t('manage.refundWill', { amount: money(view.refund) })}{:else}{t('manage.nothingToRefund')}{/if}</p>
+					<p>{#if bills?.cancel}{t(bills.cancel.owe ? 'monthly.cancelOwe' : 'monthly.cancelKeep', { keep: money(bills.cancel.keep), back: money(bills.cancel.back), owe: money(bills.cancel.owe) })}{:else}{@const n = cancelNote(view)}{t(n.key, { amount: money(n.amount ?? 0) })}{/if}</p>
 					{#snippet actions()}
 						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
 						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>

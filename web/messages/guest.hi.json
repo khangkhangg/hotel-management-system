@@ -102,6 +102,8 @@
 	"manage.refundWill": "आपको आपके कार्ड पर {amount} वापस मिलेंगे।",
 	"manage.penalty": "इतनी देर से रद्द करने पर होटल {amount} रख लेता है।",
 	"manage.nothingToRefund": "ऑनलाइन कुछ भुगतान नहीं हुआ, इसलिए वापस करने को कुछ नहीं है।",
+	"manage.refundByHotel": "You paid {amount} to the hotel. The hotel will contact you to return it.",
+	"manage.cancelledPaidHotel": "Your booking is cancelled. The hotel will contact you to return the {amount} you paid.",
 	"manage.cancelled": "आपकी बुकिंग रद्द हो गई है।",
 	"manage.cancelledRefund": "आपकी बुकिंग रद्द हो गई है। {amount} आपके कार्ड पर वापस जा रहे हैं।",
 	"manage.cancelledPending": "आपकी बुकिंग रद्द हो गई है। रिफ़ंड पूरा करने के लिए होटल को कदम उठाना होगा, और वे आपसे संपर्क करेंगे।",

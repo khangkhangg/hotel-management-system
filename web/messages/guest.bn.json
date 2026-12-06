@@ -102,6 +102,8 @@
 	"manage.refundWill": "আপনি আপনার কার্ডে {amount} ফেরত পাবেন।",
 	"manage.penalty": "এত দেরিতে বাতিল করায় হোটেল {amount} রেখে দেয়।",
 	"manage.nothingToRefund": "অনলাইনে কিছু পরিশোধ হয়নি, তাই ফেরত দেওয়ার কিছু নেই।",
+	"manage.refundByHotel": "You paid {amount} to the hotel. The hotel will contact you to return it.",
+	"manage.cancelledPaidHotel": "Your booking is cancelled. The hotel will contact you to return the {amount} you paid.",
 	"manage.cancelled": "আপনার বুকিং বাতিল হয়েছে।",
 	"manage.cancelledRefund": "আপনার বুকিং বাতিল হয়েছে। {amount} আপনার কার্ডে ফেরত যাচ্ছে।",
 	"manage.cancelledPending": "আপনার বুকিং বাতিল হয়েছে। ফেরত শেষ করতে হোটেলকে কাজ করতে হবে, তারা আপনার সঙ্গে যোগাযোগ করবে।",
