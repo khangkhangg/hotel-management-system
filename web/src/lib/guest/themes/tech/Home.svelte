@@ -194,6 +194,7 @@
 	.quiet {
 		color: var(--color-text-muted);
 		font: var(--font-label);
+		margin-block: 8px 12px;
 	}
 
 	.hero {
@@ -284,7 +285,10 @@
 		align-items: center;
 		gap: 6px;
 		min-block-size: 44px;
-		max-block-size: 64px;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		padding-block: 6px;
 		max-inline-size: 180px;
 		padding: 0 16px;
 		border: 2px solid var(--palette-border-strong);

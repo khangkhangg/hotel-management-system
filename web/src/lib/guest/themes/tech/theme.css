@@ -442,3 +442,25 @@
 		position: static;
 	}
 }
+
+/* Review fixes: accordion rows are tiles, Find us is not a second card. */
+:root[data-theme='tech'] [data-guest] details.fold {
+	border: 1px solid var(--palette-border);
+	border-radius: 12px;
+	background: var(--palette-surface-muted);
+	margin-block-end: 12px;
+}
+
+:root[data-theme='tech'] [data-guest] details.fold > summary {
+	min-block-size: 56px;
+	padding-inline: 20px;
+}
+
+:root[data-theme='tech'] [data-part='visit'] {
+	border: 0;
+	padding: 0;
+	background: transparent;
+}
+
+/* Manage: the buttons outside the card line up with the ones inside it (card padding 20). */
+:root[data-theme='tech'] [data-guest] .page > :is(button, a) { margin-inline: 20px; }

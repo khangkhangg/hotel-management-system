@@ -466,3 +466,34 @@
 	letter-spacing: 0.04em;
 	white-space: nowrap;
 }
+
+/* Review fixes: tap size of the +N chip, accordion rows, Find us flat, manage edges, bar edge, tagline gap. */
+:root[data-theme='busy'] [data-part='amenities-more'],
+:root[data-theme='busy'] .more-chips { min-inline-size: 44px; }
+
+:root[data-theme='busy'] { --bottom-heading: 600 18px / 24px var(--busy-sans); }
+
+:root[data-theme='busy'] [data-guest] details.fold {
+	background: var(--color-surface);
+	border-block-end: 1px solid var(--palette-divider);
+}
+
+:root[data-theme='busy'] [data-guest] details.fold > summary {
+	min-block-size: 52px;
+	padding-inline: 16px;
+	color: var(--busy-lagoon);
+}
+
+:root[data-theme='busy'] [data-part='visit'] {
+	border: 0;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+:root[data-theme='busy'] .about .lead { margin-block-end: 12px; }
+
+/* Manage: the buttons outside the card line up with the ones inside it (card padding 16). */
+:root[data-theme='busy'] [data-guest] .page > :is(button, a) { margin-inline: 16px; }
+
+:root[data-theme='busy'] [data-part='confirm-bar'] { padding-inline: 16px; }

@@ -116,4 +116,16 @@ test('the details summary is a bordered card with a lagoon strip, and the confir
 	const css = readFileSync('src/lib/guest/themes/busy/theme.css', 'utf8');
 	expect(css).toMatch(/\[data-part='summary'\] > h2,[\s\S]*?summary\.folded[\s\S]*?background:\s*var\(--busy-lagoon\)/);
 	expect(css).toMatch(/\[data-part='code'\][\s\S]*?border:\s*1px solid/);
+
 });
+
+	test('review fixes: 44px +N chip, 52px accordion rows, three photos fill the mosaic, a space before the tax note, 1160 at 1280', () => {
+		const css = readFileSync('src/lib/guest/themes/busy/theme.css', 'utf8');
+		const home = readFileSync('src/lib/guest/themes/busy/Home.svelte', 'utf8');
+		expect(css).toMatch(/amenities-more[\s\S]*?min-inline-size:\s*44px/);
+		expect(css).toMatch(/details\.fold > summary[\s\S]*?min-block-size:\s*52px/);
+		expect(css).toMatch(/\.page > :is\(button, a\)[\s\S]*?margin-inline:\s*16px/);
+		expect(home).toMatch(/\.n3 \.m2/);
+		expect(home).toMatch(/\}\s\{b\.t\('guest\.withTaxes'\)/);
+		expect(home).toMatch(/min-width: 1280px[\s\S]*?1160px/);
+	});
