@@ -137,7 +137,9 @@
 			padding-inline: 0;
 		}
 		:global([data-part='header'] select) {
-			inline-size: 84px;
+			inline-size: 96px;
+			padding-inline: 4px 0;
+			min-inline-size: 0;
 		}
 	}
 </style>

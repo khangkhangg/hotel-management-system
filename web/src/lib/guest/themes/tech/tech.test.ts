@@ -97,4 +97,12 @@ describe('tech', () => {
 	test('every sticky bar turns static on a landscape phone', () => {
 		expect(src('theme.css')).toMatch(/max-height:\s*500px[\s\S]*confirm-bar[\s\S]*position:\s*static/);
 	});
+
+	test('review fixes: a room chip grows with its sold-out text, accordion rows are tiles', () => {
+		const home = readFileSync('src/lib/guest/themes/tech/Home.svelte', 'utf8');
+		const css = readFileSync('src/lib/guest/themes/tech/theme.css', 'utf8');
+		expect(home).not.toMatch(/max-block-size:\s*64px/);
+		expect(css).toMatch(/details\.fold > summary[\s\S]*?min-block-size:\s*56px/);
+		expect(css).toMatch(/\.page > :is\(button, a\)[\s\S]*?margin-inline:\s*20px/);
+	});
 });

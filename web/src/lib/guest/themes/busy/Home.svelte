@@ -123,7 +123,7 @@
 					</button>
 				{/each}
 				<p class="from">
-					{#if priced}<span class="label">{b.t('guest.nights', { count: b.nights })}{b.t('guest.withTaxes')}</span><bdi>{priced}</bdi>{/if}
+					{#if priced}<span class="label">{b.t('guest.nights', { count: b.nights })} {b.t('guest.withTaxes')}</span><bdi>{priced}</bdi>{/if}
 				</p>
 				<span class="go">
 					<Button disabled={b.busy} onclick={show}><span class="wide">{b.t('guest.search')}</span><span class="narrow">{priced || b.t('guest.search')}</span></Button>
@@ -538,6 +538,13 @@
 		.m4 {
 			display: block !important;
 		}
+		.n3 {
+			grid-template-columns: 2fr 1fr;
+		}
+		.n3 .m1,
+		.n3 .m2 {
+			grid-column: 2;
+		}
 		.n2 .m1 {
 			grid-row: 1 / 3;
 			grid-column: 2 / 4;
@@ -602,6 +609,16 @@
 			order: 0;
 		}
 	}
+	@media (min-width: 1280px) {
+		.mosaic,
+		.layout {
+			max-inline-size: 1160px;
+		}
+		.layout {
+			grid-template-columns: minmax(0, 800px) 320px;
+		}
+	}
+
 	@media (max-height: 500px) {
 		.contents {
 			position: static;
@@ -656,6 +673,16 @@
 	.reviews :global(ul li:nth-child(n + 2)) {
 		display: none;
 	}
+	@media (min-width: 744px) and (max-width: 1023px) {
+		.call,
+		.from {
+			display: none;
+		}
+		.field {
+			white-space: nowrap;
+		}
+	}
+
 	@media (min-width: 1024px) {
 		.mosaic,
 		.layout {
