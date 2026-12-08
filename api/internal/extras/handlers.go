@@ -19,6 +19,7 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/longstay"
+	"hotelpms/api/internal/notify"
 )
 
 type handler struct{ httpx.Deps }
@@ -64,6 +65,7 @@ type extraIn struct {
 	Cost          int64    `json:"cost"`
 	ChannelPrices []chanIn `json:"channelPrices"`
 	Service
+	NeedsArranging bool `json:"needsArranging"` // the hotel arranges it once a guest has booked it
 }
 
 func (in *extraIn) valid() bool {
@@ -149,8 +151,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	id := ids.New()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0))`,
-			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit, needs_arranging) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0), $17)`,
+			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging); err != nil {
 			return err
 		}
 		if err := saveChannelPrices(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ChannelPrices); err != nil {
@@ -177,17 +179,18 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Price         *int64   `json:"price"`
-		Cost          *int64   `json:"cost"`
-		Active        *bool    `json:"active"`
-		ChannelPrices []chanIn `json:"channelPrices"`
-		Name          *string  `json:"name"`
-		Description   *string  `json:"description"`
-		NeedsSlot     *bool    `json:"needsSlot"`
-		LeadHours     *int     `json:"leadHours"`
-		OpenFrom      *string  `json:"openFrom"` // "" clears the hour
-		OpenTo        *string  `json:"openTo"`
-		MaxPerDay     *int     `json:"maxPerDay"` // 0 clears the limit
+		Price          *int64   `json:"price"`
+		Cost           *int64   `json:"cost"`
+		Active         *bool    `json:"active"`
+		ChannelPrices  []chanIn `json:"channelPrices"`
+		Name           *string  `json:"name"`
+		Description    *string  `json:"description"`
+		NeedsSlot      *bool    `json:"needsSlot"`
+		NeedsArranging *bool    `json:"needsArranging"`
+		LeadHours      *int     `json:"leadHours"`
+		OpenFrom       *string  `json:"openFrom"` // "" clears the hour
+		OpenTo         *string  `json:"openTo"`
+		MaxPerDay      *int     `json:"maxPerDay"` // 0 clears the limit
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -205,11 +208,11 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), active = coalesce($5, active),
-			   name = coalesce(nullif(btrim($6), ''), name), description = coalesce($7, description), needs_slot = coalesce($8, needs_slot), notice_hours = coalesce($9, notice_hours),
+			   name = coalesce(nullif(btrim($6), ''), name), description = coalesce($7, description), needs_slot = coalesce($8, needs_slot), needs_arranging = coalesce($13, needs_arranging), notice_hours = coalesce($9, notice_hours),
 			   open_from = case when $10::text is null then open_from else nullif($10, '')::time end, open_to = case when $11::text is null then open_to else nullif($11, '')::time end,
 			   daily_limit = case when $12::int is null then daily_limit else nullif($12, 0) end
 			 where id = $1 and property_id = $2`,
-			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay)
+			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging)
 		if err != nil {
 			return err
 		}
@@ -329,11 +332,45 @@ func Add(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID
 		}
 		return id, err
 	}
+	asked := quantity
 	quantity = s.scale(p.Unit, quantity)
 	if quantity > folio.MaxQuantity {
 		return uuid.Nil, folio.ErrBad
 	}
-	return post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: quantity, unit: p.Price, amount: p.Price * int64(quantity), cost: new(p.Cost * int64(quantity))})
+	line, err := post(ctx, tx, org, prop, reservation, by, now, sale{extra: extra, source: s.source, bp: p.CommissionBP, name: p.Name, quantity: quantity, unit: p.Price, amount: p.Price * int64(quantity), cost: new(p.Cost * int64(quantity))})
+	if err != nil {
+		return line, err
+	}
+	return line, followUp(ctx, tx, org, prop, reservation, extra, asked, quantity, line, now)
+}
+
+// followUp is what a sold extra sets going besides the bill line: an extra that is a meal counts as booked
+// portions for the kitchen, and one the hotel must arrange becomes a request for the desk.
+func followUp(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra uuid.UUID, asked, billed int, line uuid.UUID, now time.Time) error {
+	var slot, unit, name, code string
+	var dish *uuid.UUID
+	var arrange bool
+	if err := tx.QueryRow(ctx, `select e.meal_slot, e.meal_dish_id, e.needs_arranging, e.unit, e.name, r.code from extra e, reservation r where e.id = $1 and r.id = $2`,
+		extra, reservation).Scan(&slot, &dish, &arrange, &unit, &name, &code); err != nil {
+		return err
+	}
+	if dish != nil && slot != "" {
+		if _, err := tx.Exec(ctx, `insert into reservation_meal (organization_id, property_id, reservation_id, reservation_room_id, source, item, extra_id, position, dish_id, quantity, choice, is_default, slot, day, per_person, ordered)
+			select $1, $2, $3, rr.id, 'extra', (select coalesce(max(item), 0) + 1 from reservation_meal where reservation_room_id = rr.id and source = 'extra'), $4, 0, $5, $6, 0, true, $7, 'every', $8, false
+			from reservation_room rr where rr.reservation_id = $3 and rr.active`, org, prop, reservation, extra, dish, asked, slot, strings.HasPrefix(unit, "per_person")); err != nil {
+			return err
+		}
+	}
+	if !arrange {
+		return nil
+	}
+	id := ids.New()
+	if _, err := tx.Exec(ctx, `insert into service_request (id, organization_id, property_id, reservation_id, extra_id, people, created_at, folio_line_id) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		id, org, prop, reservation, extra, min(max(billed, 1), 50), now, line); err != nil {
+		return err
+	}
+	return notify.Send(ctx, tx, notify.Input{OrgID: org, PropertyID: prop, ToRole: access.FrontDesk, Level: notify.ActionNeeded,
+		Key: "service-request:" + id.String(), Title: "A guest booked " + name + " on booking " + code + " and it needs arranging", ActionURL: "/inbox/services", Now: now})
 }
 
 type sale struct {

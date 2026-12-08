@@ -60,6 +60,24 @@ func (r *requestOut) scan(row pgx.Row) error {
 	return row.Scan(&r.ID, &r.Service, &r.Date, &r.Time, &r.People, &r.Note, &r.Status, &r.Reason, &r.Price, &r.Unit, &r.CreatedAt)
 }
 
+// serviceRequestsOf is what a stay asked the hotel for, newest first, and how the hotel answered.
+func serviceRequestsOf(ctx context.Context, tx pgx.Tx, res uuid.UUID) ([]requestOut, error) {
+	rows, err := tx.Query(ctx, `select `+requestCols+` from service_request q join extra e on e.id = q.extra_id where q.reservation_id = $1 order by q.created_at desc, q.id`, res)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []requestOut{}
+	for rows.Next() {
+		var q requestOut
+		if err := q.scan(rows); err != nil {
+			return nil, err
+		}
+		out = append(out, q)
+	}
+	return out, rows.Err()
+}
+
 // stayPage is what the guest's "my stay" page shows besides the booking: what is on today, the services to ask for and the asks so far.
 func (h *handler) stayPage(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a booked) error {
 	var out struct {
@@ -105,20 +123,7 @@ func (h *handler) stayPage(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a 
 			out.Services = append(out.Services, x)
 		}
 	}
-	rows, err := tx.Query(r.Context(), `select `+requestCols+` from service_request q join extra e on e.id = q.extra_id where q.reservation_id = $1 order by q.created_at desc, q.id`, a.res)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	out.Requests = []requestOut{}
-	for rows.Next() {
-		var q requestOut
-		if err := q.scan(rows); err != nil {
-			return err
-		}
-		out.Requests = append(out.Requests, q)
-	}
-	if err := rows.Err(); err != nil {
+	if out.Requests, err = serviceRequestsOf(r.Context(), tx, a.res); err != nil {
 		return err
 	}
 	httpx.JSON(w, http.StatusOK, out)
@@ -261,7 +266,7 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 		in.Reason = strings.TrimSpace(in.Reason)
 		_, derr := time.Parse("2006-01-02", in.Date)
 		_, terr := time.Parse("15:04", in.Time)
-		if (act == "decline" && (in.Reason == "" || utf8.RuneCountInString(in.Reason) > 500)) || (act == "move" && (derr != nil || terr != nil)) {
+		if (act == "decline" && (in.Reason == "" || utf8.RuneCountInString(in.Reason) > 500)) || ((act == "move" || act == "accept" && in.Time != "") && (derr != nil && act == "move" || terr != nil)) {
 			httpx.Error(w, http.StatusBadRequest, "bad_request", "Give a reason of up to 500 characters, or a date and a time.")
 			return
 		}
@@ -269,12 +274,14 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 		var email, text string
 		err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 			var res, extra uuid.UUID
-			var status, name, code, hotel, date, clock string
+			var status, name, code, hotel, date, clock, arrive string
+			var line *uuid.UUID
 			var people int
-			if err := tx.QueryRow(r.Context(), `select q.reservation_id, q.extra_id, q.people, q.status, e.name, res.code, g.email, p.name,
+			if err := tx.QueryRow(r.Context(), `select q.reservation_id, q.extra_id, q.people, q.status, e.name, res.code, g.email, p.name, q.folio_line_id,
+				coalesce((select to_char(min(lower(s.stay)) at time zone p.time_zone, 'YYYY-MM-DD') from reservation_room s where s.reservation_id = q.reservation_id and s.active), ''),
 					coalesce(to_char(q.slot_date, 'YYYY-MM-DD'), ''), coalesce(to_char(q.slot_time, 'HH24:MI'), '')
 				from service_request q join extra e on e.id = q.extra_id join reservation res on res.id = q.reservation_id join guest g on g.id = res.guest_id join property p on p.id = q.property_id
-				where q.id = $1 and q.property_id = $2 for update of q`, id, a.PropertyID).Scan(&res, &extra, &people, &status, &name, &code, &email, &hotel, &date, &clock); err != nil {
+				where q.id = $1 and q.property_id = $2 for update of q`, id, a.PropertyID).Scan(&res, &extra, &people, &status, &name, &code, &email, &hotel, &line, &arrive, &date, &clock); err != nil {
 				return err
 			}
 			next, when := "", ""
@@ -283,8 +290,16 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 				if status != "pending" {
 					return errNotYours
 				}
-				if err := extras.PostService(r.Context(), tx, a.OrgID, a.PropertyID, res, extra, people, a.UserID, now); err != nil {
-					return err
+				if line == nil { // an extra booked with the stay is on the bill already
+					if err := extras.PostService(r.Context(), tx, a.OrgID, a.PropertyID, res, extra, people, a.UserID, now); err != nil {
+						return err
+					}
+				}
+				if in.Time != "" { // the pick-up time, on the day the stay starts unless the request has a day
+					clock = in.Time
+					if date == "" {
+						date = arrive
+					}
 				}
 				next = "confirmed"
 				if date != "" {
@@ -296,6 +311,17 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 					return errNotYours
 				}
 				next, text = "declined", hotel+": we cannot do "+name+" this time. "+in.Reason
+				if line != nil { // it was billed when booked, so the guest gets the charge back
+					var amount int64
+					if err := tx.QueryRow(r.Context(), `select l.quantity * l.unit_price from folio_line l where l.id = $1 and l.reverses is null
+						and not exists (select 1 from folio_line x where x.reverses = l.id)`, *line).Scan(&amount); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+						return err
+					} else if err == nil {
+						if err := folio.Reverse(r.Context(), tx, *line, nil, amount, true, a.UserID, now); err != nil {
+							return err
+						}
+					}
+				}
 			case "move":
 				if (status != "pending" && status != "confirmed") || date == "" {
 					return errNotYours

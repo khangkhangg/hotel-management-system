@@ -82,8 +82,8 @@ test('the guest opens the stay from the QR, asks for a service and the desk acce
 	await loginAs(desk, 'daniel@hotel.com');
 	await desk.goto('/inbox/services');
 	await expect(desk.getByText(new RegExp(spa)).first()).toBeVisible();
-	await desk.getByRole('button', { name: 'Accept' }).first().click();
-	await expect(desk.getByText('Accepted.')).toBeVisible();
+	await desk.getByRole('button', { name: 'Confirm', exact: true }).first().click();
+	await expect(desk.getByText('Confirmed. The guest is told.')).toBeVisible();
 
 	await guest.reload();
 	await expect(guest.getByText('Confirmed')).toBeVisible();

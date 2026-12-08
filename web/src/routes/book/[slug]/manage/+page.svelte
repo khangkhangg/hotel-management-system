@@ -20,7 +20,7 @@
 	import GuestMeals, { type Meals } from '#lib/guest/GuestMeals.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import ServiceRequest from '#lib/guest/mystay/ServiceRequest.svelte';
-	import type { Service } from '#lib/guest/mystay/mystay.ts';
+	import { statusTone, type Request, type Service } from '#lib/guest/mystay/mystay.ts';
 	import ArrivalCard from '#lib/guest/ArrivalCard.svelte';
 	import type { Arrival } from '#lib/guest/arrival.ts';
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
@@ -43,6 +43,7 @@
 		hotel: string;
 		room: string;
 		requests?: string;
+		serviceRequests?: Request[];
 		arrivalTime?: string;
 		email: string;
 		source: string; long?: boolean; holdEnded?: boolean;
@@ -229,6 +230,9 @@
 			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
 			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
 			{#if view.requests}<p>{t('guest.manage.requests')}: {view.requests}</p>{/if}
+			{#each view.serviceRequests ?? [] as r (r.id)}
+				<p>{r.service}{#if r.time} <bdi>{r.time}</bdi>{/if} <StatusChip tone={statusTone(r.status)} text={t(`guest.service.status.${r.status}`)} /></p>
+			{/each}
 			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
 			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>

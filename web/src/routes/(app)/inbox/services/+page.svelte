@@ -21,6 +21,7 @@
 	let mode = $state<'' | 'decline' | 'move'>('');
 	let target = $state<Row | null>(null);
 	let reason = $state('');
+	let pickup = $state<Record<string, string>>({});
 	let date = $state('');
 	let time = $state('');
 
@@ -95,7 +96,8 @@
 							</div>
 							<div class="row">
 								{#if r.status === 'pending'}
-									<Button disabled={busy} onclick={() => act(r, 'accept')}>{t('requests.accept')}</Button>
+									{#if !r.date}<Field label={t('requests.pickup')} type="time" bind:value={pickup[r.id]} />{/if}
+									<Button disabled={busy} onclick={() => act(r, 'accept', { time: pickup[r.id] ?? '' })}>{t('requests.accept')}</Button>
 									{#if r.date}<Button variant="secondary" onclick={() => ask(r, 'move')}>{t('requests.move')}</Button>{/if}
 									<Button variant="quiet" onclick={() => ask(r, 'decline')}>{t('requests.decline')}</Button>
 								{:else if r.status === 'confirmed'}

@@ -95,6 +95,13 @@ func SeedMeals(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID)
 				}
 			}
 		}
+		// The breakfast buffet guests book counts as breakfast portions in the kitchen.
+		if _, err := tx.Exec(ctx, `update extra set meal_slot = 'breakfast', meal_dish_id = $2 where property_id = $1 and name = 'Breakfast buffet'`, property, dishID["Eggs and bread"]); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update extra set needs_arranging = true where property_id = $1 and name in ('Airport transfer', 'Hoi An old town tour')`, property); err != nil {
+			return err
+		}
 		// A part with no dish is a named item with its cost; parts of one choice are "pick 1 of".
 		type sold struct {
 			dish, item string
