@@ -29,7 +29,8 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	await expect(row).toContainText(/Owes ₫[\d,]+\./);
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Walk In Guest/ });
-	// The panel already offers a room that is free and ready for these nights.
+	// The panel lists the rooms that are free and ready for these nights; the desk picks one, none is preselected.
+	await panel.getByLabel('Room').selectOption({ index: 1 });
 	await panel.getByRole('button', { name: 'Assign room' }).click();
 	await closePanel(page);
 

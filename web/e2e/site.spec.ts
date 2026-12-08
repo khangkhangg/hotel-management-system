@@ -36,8 +36,11 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	await expect(page.getByRole('status').filter({ hasText: 'The English text is saved.' })).toBeVisible();
 	await page.getByRole('button', { name: 'Edit amenities' }).click();
 	const amenities = page.getByRole('dialog', { name: 'Amenities' });
-	await amenities.getByLabel('Pool', { exact: true }).check();
-	await amenities.getByLabel('Wi-Fi').check();
+	for (const name of ['Pool', 'Wi-Fi']) {
+		// The label covers the box with a 44 px target, so a guest taps the label.
+		await amenities.getByText(name, { exact: true }).click();
+		await expect(amenities.getByLabel(name, { exact: true })).toBeChecked();
+	}
 	await amenities.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'The amenities are saved.' })).toBeVisible();
 	await page.locator('section', { hasText: 'Photos' }).getByLabel('Caption').fill('Pool view');

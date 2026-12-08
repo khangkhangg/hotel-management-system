@@ -26,7 +26,7 @@ test('a guest books a room and pays at the hotel', async ({ page }) => {
 	await tickPolicies(page);
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
-	await expect(page.getByText('Booking code')).toBeVisible();
+	await expect(page.getByText(/^Booking code/)).toBeVisible();
 });
 
 test('a bank transfer booking shows the bank details and a hold', async ({ page }) => {
@@ -56,7 +56,8 @@ test('the owner turns a payment type off and guests stop seeing it', async ({ pa
 	expect(res.status()).toBe(204);
 	await page.goto('/booking-site');
 	const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Card online' }) });
-	await card.getByLabel('Offer this to guests').uncheck();
+	await card.getByText('Offer this to guests').click();
+	await expect(card.getByLabel('Offer this to guests')).not.toBeChecked();
 	await card.getByRole('button', { name: 'Save' }).click();
 	await expect(card.getByRole('status')).toHaveText('Saved');
 	await page.goto('/book/main-hotel');

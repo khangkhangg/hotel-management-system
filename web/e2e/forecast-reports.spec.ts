@@ -36,7 +36,7 @@ test('the owner reads the answers, the numbers, the forecast and what to change'
 	await expect(next.getByRole('row')).toHaveCount(4);
 
 	// a tile opens the parts
-	await page.getByRole('button', { name: /^Revenue/ }).first().click();
+	await page.getByRole('button', { name: /^Room revenue/ }).first().click();
 	await expect(page.getByRole('dialog').getByText('Rooms', { exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
 

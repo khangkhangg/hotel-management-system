@@ -63,7 +63,8 @@ test('ask to confirm: holds the message for 10 seconds so it can be undone, and 
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByRole('button', { name: 'Send to Felix' })).toBeVisible();
 	expect(bodies).toHaveLength(0);
-	await page.getByLabel('Also send by email').check();
+	await page.getByText('Also send by email').click();
+	await expect(page.getByLabel('Also send by email')).toBeChecked();
 	await page.getByRole('button', { name: 'Send to Felix' }).click();
 	await expect.poll(() => bodies.length, { timeout: 20_000 }).toBe(1);
 	expect(bodies[0]).toMatchObject({ email: true });

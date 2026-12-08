@@ -98,11 +98,14 @@ test('F10: a check-out after the cut-off shows the late fee before it is confirm
 	await arriving.getByRole('button').first().click();
 	const panel = page.getByRole('dialog').first();
 	await panel.getByRole('button', { name: 'Check out' }).click();
-	const ask = page.getByRole('dialog', { name: /^Check out / });
+	// The folio has a balance, so the desk is asked once about the money before the late fee.
+	await page.getByRole('dialog', { name: 'Check out with money owed?' }).getByRole('button', { name: 'Check out anyway' }).click();
+	const ask = page.getByRole('dialog', { name: /^Check out (?!with)/ });
 	await expect(ask.getByText('A late fee of ₫3,000 will be added to the folio.', { exact: false })).toBeVisible();
 	await ask.getByRole('button', { name: 'Keep the guest in' }).click();
 	await expect(panel.getByRole('button', { name: 'Check out' })).toBeVisible();
 	await panel.getByRole('button', { name: 'Check out' }).click();
+	await page.getByRole('dialog', { name: 'Check out with money owed?' }).getByRole('button', { name: 'Check out anyway' }).click();
 	await page.getByRole('button', { name: 'Check out and add ₫3,000' }).click();
 	await expect(page.getByText('Checked out. A late fee of ₫3,000 was added to the folio.')).toBeVisible();
 	// A reload still being patched would fail the next test.

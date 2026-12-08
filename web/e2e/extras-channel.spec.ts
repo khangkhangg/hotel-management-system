@@ -27,7 +27,9 @@ test('the owner sets a seller price, hides an extra there and sells a package; t
 
 	// not sold on a seller hides it there, and the table says so in words
 	await page.getByRole('button', { name: 'City tour' }).click();
-	await page.getByLabel('Not sold here').check();
+	// The label covers the box with a 44 px target, so a guest taps the label.
+	await page.getByText('Not sold here').click();
+	await expect(page.getByLabel('Not sold here')).toBeChecked();
 	await expect(page.getByText('Hidden from Saigon Tours.')).toBeVisible();
 	await page.getByRole('button', { name: 'Save City tour' }).click();
 	await expect(row).toContainText('not on Saigon Tours');
@@ -37,7 +39,8 @@ test('the owner sets a seller price, hides an extra there and sells a package; t
 	await page.getByLabel('Package name').fill('Tour plan');
 	await page.getByLabel('Seller', { exact: true }).selectOption({ label: 'Saigon Tours' });
 	await page.getByLabel('Room price for the stay').fill('100');
-	await page.getByLabel('City tour', { exact: true }).check();
+	await page.getByText('City tour', { exact: true }).click();
+	await expect(page.getByLabel('City tour', { exact: true })).toBeChecked();
 	await page.getByLabel('Price the guest sees').fill('150');
 	await expect(page.getByText('Commission 12%')).toBeVisible();
 	await page.getByRole('button', { name: 'Save package' }).click();

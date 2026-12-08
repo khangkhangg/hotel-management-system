@@ -122,7 +122,7 @@ test('a room that needs inspection has a checklist: all ticked passes it, anythi
 		await page.getByRole('button', { name: `Inspect room ${room.number}` }).click();
 		const send = page.getByRole('button', { name: /^Send back to cleaning \(5 to fix\)$/ });
 		await expect(send).toBeVisible();
-		for (const item of ['Bed made, linen fresh', 'Bathroom clean, towels fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked']) await page.getByLabel(item).check();
+		for (const item of ['Bed made, linen fresh', 'Bathroom clean, towels fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked']) { await page.getByText(item, { exact: true }).click(); await expect(page.getByLabel(item)).toBeChecked(); }
 		await expect(page.getByRole('button', { name: 'Send back to cleaning (1 to fix)' })).toBeVisible();
 		await page.getByRole('button', { name: 'Send back to cleaning (1 to fix)' }).click();
 		await expect(page.getByText(`Room ${room.number} goes back to cleaning.`)).toBeVisible();
@@ -131,7 +131,7 @@ test('a room that needs inspection has a checklist: all ticked passes it, anythi
 		await setStatus('inspect');
 		await page.reload();
 		await page.getByRole('button', { name: `Inspect room ${room.number}` }).click();
-		for (const item of ['Bed made, linen fresh', 'Bathroom clean, towels fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) await page.getByLabel(item).check();
+		for (const item of ['Bed made, linen fresh', 'Bathroom clean, towels fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) { await page.getByText(item, { exact: true }).click(); await expect(page.getByLabel(item)).toBeChecked(); }
 		await page.getByRole('button', { name: 'Pass inspection' }).click();
 		await expect(page.getByText(`Room ${room.number} passed and is clean.`)).toBeVisible();
 		expect(await roomStatus()).toBe('clean');
