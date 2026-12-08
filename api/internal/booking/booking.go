@@ -415,5 +415,7 @@ func voidExtras(ctx context.Context, tx pgx.Tx, res uuid.UUID, now time.Time) er
 			return err
 		}
 	}
-	return nil
+	// What the desk has not done yet will not be done, so the guest reads "declined", not "waiting".
+	_, err = tx.Exec(ctx, `update service_request set status = 'declined', reason = 'The booking was cancelled.', decided_at = $2 where reservation_id = $1 and status in ('pending', 'confirmed')`, res, now)
+	return err
 }

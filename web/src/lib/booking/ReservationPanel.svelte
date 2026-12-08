@@ -132,6 +132,7 @@
 			rooms = await api.get<Room[]>('/api/rooms');
 		await suggestRooms(res);
 			await offerMoves(res);
+			serviceRequests = await api.get<ServiceRequest[]>('/api/service-requests').then((rows) => rows.filter((x) => x.code === res!.code), () => []);
 			extras = await api.get<Extra[]>(`/api/extras?source=${encodeURIComponent(res.source)}`).catch(() => []);
 			extraId = extras[0]?.id ?? '';
 			stay = res.status === 'confirmed' || res.status === 'pending' ? await api.get<StayState>(`/api/reservations/${reservation}/stay-state`).catch(() => null) : null;
@@ -354,6 +355,13 @@
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${status(r.status)})` }));
 	const word = status;
 	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);
+	// What the desk answered to an extra the hotel arranges, shown next to its bill line.
+	type ServiceRequest = { code: string; service: string; status: 'pending' | 'confirmed' | 'declined' | 'done'; time: string };
+	let serviceRequests = $state<ServiceRequest[]>([]);
+	const requestNote = (line: FolioLine) => {
+		const q = serviceRequests.find((x) => x.service === line.description);
+		return q ? ` · ${t(`panel.request.${q.status}`)}${q.time ? ` ${q.time}` : ''}` : '';
+	};
 	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
 	// A long stay month shows its total, and below it what is in there besides the room.
 	const monthNote = (periodId: string, dueOn: string) => {
@@ -483,7 +491,7 @@
 
 			{#if folio?.lines.some((l) => l.kind === 'extra')}
 				<PanelSection title={t('panel.services')}>
-					<ul class="svc">{#each folio.lines.filter((l) => l.kind === 'extra') as l (l.id)}<li>{lineText(l)}</li>{/each}</ul>
+					<ul class="svc">{#each folio.lines.filter((l) => l.kind === 'extra') as l (l.id)}<li>{lineText(l)}{requestNote(l)}</li>{/each}</ul>
 				</PanelSection>
 			{/if}
 

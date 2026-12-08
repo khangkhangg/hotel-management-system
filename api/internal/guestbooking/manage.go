@@ -251,6 +251,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		Email       string    `json:"email"`
 		Source      string    `json:"source"`
 		Requests    string    `json:"requests,omitempty"`    // what the guest asked for when booking
+		ServiceRequests []requestOut `json:"serviceRequests,omitempty"` // what the guest asked the hotel to arrange, and its answer
 		ArrivalTime string    `json:"arrivalTime,omitempty"` // when they expect to arrive, HH:MM
 		Long        bool      `json:"long,omitempty"`        // billed by the month, see /bills
 		HoldEnded   bool      `json:"holdEnded,omitempty"`   // the transfer hold ran out unpaid
@@ -291,6 +292,10 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		return err
 	}
 	out.Email = maskEmail(a.email)
+	var err error
+	if out.ServiceRequests, err = serviceRequestsOf(r.Context(), tx, a.res); err != nil {
+		return err
+	}
 	if err := tx.QueryRow(ctx, `select exists (select 1 from long_stay where reservation_id = $1),
 			coalesce((select status = 'cancelled' and hold_until <= cancelled_at from reservation where id = $1), false)`, a.res).Scan(&out.Long, &out.HoldEnded); err != nil {
 		return err

@@ -13,6 +13,7 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/extras"
 	"hotelpms/api/internal/guestbooking"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/meals"
@@ -27,7 +28,7 @@ type mealHotel struct {
 
 func newMealHotel(t *testing.T, more ...string) *mealHotel {
 	t.Helper()
-	h := &mealHotel{orderHotel: newOrderHotel(t, guestbooking.Mount(nil, uuid.Nil), longstay.Mount)}
+	h := &mealHotel{orderHotel: newOrderHotel(t, guestbooking.Mount(nil, uuid.Nil), longstay.Mount, extras.Mount)}
 	h.kind = h.one(t, `select id::text from room_type`)
 	h.flexible = h.one(t, `select id::text from rate_plan`)
 	for n := range 11 {
@@ -225,4 +226,18 @@ func TestReservationMealOtherOrganizationSeesNothing(t *testing.T) {
 	if a, b := rowsSeen(t, h.w, h.w.OrgA, "reservation_meal"), rowsSeen(t, h.w, h.w.OrgB, "reservation_meal"); a != 3 || b != 0 {
 		t.Errorf("reservation_meal: own organization sees %d, the other %d", a, b)
 	}
+}
+
+func TestABookedExtraThatIsAMealCountsAsPortions(t *testing.T) {
+	h := newMealHotel(t)
+	buffet := decode[made](t, h.owner.Do("POST", "/api/extras", &h.w.A1, `{"name":"Breakfast buffet","kind":"service","unit":"per_person_night","price":1200}`).Want(t, 201)).ID
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update extra set meal_slot = 'breakfast', meal_dish_id = $2 where id = $1`, buffet, h.eggs)
+		return err
+	}))
+	stay := h.book(t, h.flexible, "2026-12-03", "2026-12-04", 2, 0, "")
+	h.owner.Do("POST", "/api/reservations/"+stay+"/extras", &h.w.A1, fmt.Sprintf(`{"extraId":%q,"quantity":1}`, buffet)).Want(t, 201)
+	h.wantCounts(t, "2026-12-04", "2026-12-04", "2026-12-04 breakfast Eggs and bread 2+0")
+	h.owner.Do("POST", "/api/reservations/"+stay+"/cancel", &h.w.A1, "").Want(t, 204)
+	h.wantCounts(t, "2026-12-04", "2026-12-04", "")
 }
