@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { tickPolicies } from './auto-helpers.ts';
+import { tickPolicies, pickStay, selectRoom } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -9,12 +9,8 @@ async function openManage(page: Page, name: string) {
 	const email = `${name.toLowerCase().replace(/\W/g, '')}@example.com`;
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
-	const change = page.getByRole('button', { name: /Change$/ });
-	if (await change.isVisible()) await change.click();
-	await page.getByLabel('Arrival').fill(day(10));
-	await page.getByLabel('Departure').fill(day(12));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(10), day(12));
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill(name);
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
@@ -58,12 +54,8 @@ test('the manage page changes language and reads right to left in Arabic', async
 test('a bank transfer hold counts down on the manage page and the guest can ask for the mail again', async ({ page }) => {
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
-	const change = page.getByRole('button', { name: /Change$/ });
-	if (await change.isVisible()) await change.click();
-	await page.getByLabel('Arrival').fill(day(14));
-	await page.getByLabel('Departure').fill(day(15));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(14), day(15));
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill('Ines Costa');
 	await page.getByLabel('Email').fill('inescosta@example.com');
 	await page.getByRole('radio', { name: /Bank transfer/ }).check();

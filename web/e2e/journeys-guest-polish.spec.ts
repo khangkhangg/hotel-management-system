@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { selectRoom } from './auto-helpers.ts';
 
 // Live run 3 findings on the guest booking page, one test.
 test('the guest form flags a bad phone, counts text and keeps a long request inside the page', async ({ page }) => {
@@ -16,7 +17,7 @@ test('the guest form flags a bad phone, counts text and keeps a long request ins
 	await page.getByRole('button', { name: 'Show rooms' }).click();
 	await expect(page.getByText('That code is not valid').first()).toBeVisible();
 
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await selectRoom(page);
 	await page.getByLabel('Phone').fill('12');
 	await page.getByLabel('Phone').blur();
 	await expect(page.getByText('Enter a phone number with 7 to 15 digits')).toBeVisible();

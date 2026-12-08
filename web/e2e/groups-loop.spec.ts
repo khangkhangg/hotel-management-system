@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tickPolicies } from './auto-helpers.ts';
+import { pickStay, selectRoom, tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 async function loginAs(page: Page, email: string) {
@@ -45,10 +45,8 @@ test('adding a booking updates the count at once, and a booking can be taken out
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
-	await page.getByLabel('Arrival').fill(day(175));
-	await page.getByLabel('Departure').fill(day(177));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(175), day(177));
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill('Gina Grouped');
 	await page.getByLabel('Email').fill('gina.grouped@example.com');
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tickPolicies } from './auto-helpers.ts';
+import { pickStay, selectRoom, tickPolicies } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -11,10 +11,8 @@ async function loginAs(page: Page, email: string) {
 async function bookGuest(page: Page, name: string, email: string, offset: number) {
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
-	await page.getByLabel('Arrival').fill(day(offset));
-	await page.getByLabel('Departure').fill(day(offset + 2));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(offset), day(offset + 2));
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill(name);
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();

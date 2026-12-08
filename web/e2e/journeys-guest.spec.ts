@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { personPage, tickPolicies } from './auto-helpers';
+import { personPage, pickDays, tickPolicies, selectRoom } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen } from './journey-checks';
 
@@ -16,15 +16,13 @@ test('G1, G2 and G4: a guest books direct, then from the emailed link asks for o
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { name: 'Main hotel', level: 1 })).toBeVisible();
-	await page.getByRole('button', { name: /Change$/ }).click(); // on a phone the stay bar opens the fields
-	await page.getByLabel('Arrival').fill(day(40));
-	await page.getByLabel('Departure').fill(day(42));
+	await pickDays(page, day(40), day(42)); // the sheet stays open, so Show rooms is the first act
 	await countActs(page);
 	await resetActs(page);
 
 	// G1: dates, rooms, a room, the details, pay at the hotel, confirmed.
 	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill(name);
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();

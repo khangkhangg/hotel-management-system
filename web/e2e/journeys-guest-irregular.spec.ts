@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addDays, api, hotelToday, personPage } from './auto-helpers';
+import { addDays, api, hotelToday, personPage, pickStay, selectRoom } from './auto-helpers';
 import { expectCleanScreen } from './journey-checks';
 
 // Guest side, the irregular days: no rooms, bad codes, dead links, slow phones, a hotel with nothing set up.
@@ -23,10 +23,7 @@ const watch = (page: Page) => {
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 async function search(page: Page, from: string, to: string) {
-	await page.getByRole('button', { name: /Change/ }).click();
-	await page.getByLabel('Arrival').fill(from);
-	await page.getByLabel('Departure').fill(to);
-	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await pickStay(page, from, to);
 }
 
 // Every sign-in screen in the languages the hotel staff read, at the phone and desktop widths.
@@ -86,7 +83,7 @@ test('guest on a 320 px phone books at the hotel from search to confirmation', a
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
 	await expectCleanScreen(page, '320 rooms');
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill('Nguyễn Thị Hồng Ngọc Phương Anh');
 	await page.getByLabel('Email').fill(`narrow.${Date.now()}@example.com`);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
@@ -275,7 +272,7 @@ test('guest cancels a stay that starts tomorrow, is told the hotel keeps a fee b
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
 	await search(page, day(1), day(2));
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill('Late Canceller');
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();

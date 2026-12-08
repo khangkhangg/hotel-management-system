@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { openTrayBooking, tickPolicies } from './auto-helpers.ts';
+import { openTrayBooking, tickPolicies, pickStay, selectRoom } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -9,12 +9,8 @@ async function search(page: import('@playwright/test').Page) {
 	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live before typing
 	await expect(page.getByRole('heading', { name: 'Main hotel', level: 1 })).toBeVisible();
 	// On a phone the stay bar is 1 button that opens the fields.
-	const change = page.getByRole('button', { name: /Change$/ });
-	if (await change.isVisible()) await change.click();
-	await page.getByLabel('Arrival').fill(day(10));
-	await page.getByLabel('Departure').fill(day(12));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(10), day(12));
+	await selectRoom(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -65,10 +61,8 @@ test('the owner turns a payment type off and guests stop seeing it', async ({ pa
 	await expect(card.getByRole('status')).toHaveText('Saved');
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live before typing
-	await page.getByLabel('Arrival').fill(day(14));
-	await page.getByLabel('Departure').fill(day(15));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(14), day(15));
+	await selectRoom(page);
 	await expect(page.getByRole('radio', { name: /Card online/ })).toHaveCount(0);
 	await expect(page.getByRole('radio', { name: /Bank transfer/ })).toBeVisible();
 });

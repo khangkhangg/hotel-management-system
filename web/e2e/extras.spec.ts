@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTrayBooking, tickPolicies } from './auto-helpers.ts';
+import { openTrayBooking, tickPolicies, pickStay, selectRoom } from './auto-helpers.ts';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -16,10 +16,8 @@ test('the owner adds an extra and the front desk puts it on a stay', async ({ pa
 
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live before typing
-	await page.getByLabel('Arrival').fill(day(10));
-	await page.getByLabel('Departure').fill(day(12));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(10), day(12));
+	await selectRoom(page);
 	await page.getByRole('checkbox', { name: /Airport pickup/ }).check();
 	await expect(page.getByRole('listitem').filter({ hasText: 'Airport pickup' })).toBeVisible();
 	await page.getByLabel('Full name').fill('Eva Lindqvist');

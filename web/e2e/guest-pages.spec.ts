@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { api, loginAs } from './auto-helpers.ts';
+import { api, loginAs, pickStay, selectRoom } from './auto-helpers.ts';
 
 // Task 9: the guest pages (Book online, Manage booking, Mini-site) in every guest language and at every guest width.
 const codes = ['en', 'zh-Hans', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur'];
@@ -20,11 +20,9 @@ async function open(page: Page, path: string) {
 	await page.waitForLoadState('networkidle'); // the page is drawn on the server first, so wait until it is live
 }
 
-async function search(page: Page, from = 10, to = 12) {
-	await page.getByLabel('Arrival').fill(day(from));
-	await page.getByLabel('Departure').fill(day(to));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+async function search(page: Page, from = 10, to = 12, extra?: (sheet: Locator) => Promise<void>) {
+	await pickStay(page, day(from), day(to), { extra });
+	await selectRoom(page);
 }
 
 /** Nothing scrolls sideways, every control is 44 px high, and axe finds nothing. */
@@ -75,10 +73,8 @@ for (const code of codes) {
 			await page.setViewportSize({ width, height: 900 });
 			await sound(page, `${code} rooms at ${width}`);
 		}
-		await page.getByLabel(t(code, 'guest.arrival')).fill(day(10));
-		await page.getByLabel(t(code, 'guest.departure')).fill(day(12));
-		await page.getByRole('button', { name: t(code, 'guest.search') }).click();
-		await page.getByRole('button', { name: t(code, 'guest.select'), exact: true }).first().click();
+		await pickStay(page, day(10), day(12), { opener: new RegExp(`^(${t(code, 'guest.arrive')}|${t(code, 'guest.change')})`), go: t(code, 'guest.search') });
+		await selectRoom(page, t(code, 'guest.select'));
 		await expect(page.getByRole('button', { name: t(code, 'guest.back') })).toBeVisible();
 		for (const width of widths) {
 			await page.setViewportSize({ width, height: 900 });
@@ -105,10 +101,10 @@ test('the last room taken: the guest is told, the rooms are shown again and the 
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('alert')).toContainText('The last room was just taken');
-	await expect(page.getByRole('button', { name: 'Select room' }).first()).toBeVisible();
-	const before = await page.getByLabel('Arrival').inputValue();
+	await expect(page.locator('[data-part="room"]').first()).toBeVisible();
+	const before = await page.getByRole('button', { name: /^(Arrive|Change)/ }).first().textContent();
 	await page.getByRole('button', { name: 'See the next free dates' }).click();
-	await expect(page.getByLabel('Arrival')).not.toHaveValue(before);
+	await expect(page.getByRole('button', { name: /^(Arrive|Change)/ }).first()).not.toHaveText(before ?? '');
 });
 
 test('offline while booking: the details stay on the page, and Try again books it', async ({ page }) => {
@@ -151,7 +147,7 @@ test('the confirmation says where the email went, copies the code, and a hold th
 	await expect(page.getByRole('heading', { name: 'Your booking is cancelled' })).toBeVisible();
 	await expect(page.getByText('We let the room go because no payment arrived.')).toBeVisible();
 	await page.getByRole('button', { name: 'Book again' }).click();
-	await expect(page.getByRole('button', { name: 'Show rooms' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^(Arrive|Change)/ }).first()).toBeVisible();
 });
 
 test('the manage page says the total, what is paid and what is still to pay, and when a transfer is due', async ({ page }) => {
@@ -211,16 +207,21 @@ test('cancelling asks in a dialog that names the effect, and Keep leaves the boo
 
 test('two rooms of one type go to the hotel as two rooms, and the price says what VAT it holds', async ({ page }) => {
 	await open(page, '/book/main-hotel');
-	await page.getByLabel('Arrival').fill(day(10));
-	await page.getByLabel('Departure').fill(day(12));
-	await page.getByLabel('Adults').fill('1');
-	await page.getByLabel('Rooms').fill('2');
-	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await pickStay(page, day(10), day(12), {
+		extra: async (sheet) => {
+			await sheet.getByRole('button', { name: 'Fewer Adults' }).click();
+			await sheet.getByRole('button', { name: 'More Rooms' }).click();
+		}
+	});
 	// Two rooms need two adults, so the form raises the adults by itself (booking.flow.test.ts)
-	await expect(page.getByLabel('Adults')).toHaveValue('2');
-	await page.getByLabel('Adults').fill('3');
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(10), day(12), {
+		extra: async (sheet) => {
+			const adults = sheet.getByRole('group', { name: 'Adults' });
+			await expect(adults.locator('output')).toHaveText('2');
+			await adults.getByRole('button', { name: 'More Adults' }).click();
+		}
+	});
+	await selectRoom(page);
 	await expect(page.getByText(/^Includes VAT 8%: /)).toBeVisible();
 	await expect(page.getByText(/^2 × /)).toBeVisible();
 	await page.getByLabel('Full name').fill('Ines Costa');
@@ -273,10 +274,8 @@ test('the manage page names the room and hides most of the email', async ({ page
 for (const code of ['ar', 'ur']) {
 	test(`the ${code} confirmation with bank fields and the email panel holds at every width`, async ({ page }) => {
 		await open(page, `/book/main-hotel?lang=${code}`);
-		await page.getByLabel(t(code, 'guest.arrival')).fill(day(14));
-		await page.getByLabel(t(code, 'guest.departure')).fill(day(16));
-		await page.getByRole('button', { name: t(code, 'guest.search') }).click();
-		await page.getByRole('button', { name: t(code, 'guest.select'), exact: true }).first().click();
+		await pickStay(page, day(14), day(16), { opener: new RegExp(`^(${t(code, 'guest.arrive')}|${t(code, 'guest.change')})`), go: t(code, 'guest.search') });
+		await selectRoom(page, t(code, 'guest.select'));
 		await page.getByLabel(t(code, 'guest.name')).fill('Omar Haddad');
 		await page.getByLabel(t(code, 'guest.email'), { exact: true }).fill('omar@example.com');
 		await page.getByRole('radio', { name: new RegExp(t(code, 'guest.pay.bank_transfer')) }).check();
@@ -291,9 +290,9 @@ for (const code of ['ar', 'ur']) {
 
 test('new copy 40% longer, as in German, still fits at 320 and 390', async ({ page }) => {
 	await open(page, '/book/main-hotel');
-	await page.getByLabel('Rooms').fill('2');
-	await page.getByLabel('Adults').fill('2');
-	await search(page, 18, 20);
+	await search(page, 18, 20, async (sheet) => {
+		await sheet.getByRole('button', { name: 'More Rooms' }).click();
+	});
 	await page.getByLabel('Full name').fill('Omar Haddad');
 	await page.getByLabel('Email').fill('omar@example.com');
 	await page.getByRole('radio', { name: /Bank transfer/ }).check();
@@ -353,10 +352,8 @@ test('changing dates and messaging the hotel open in side panels, not in the pag
 
 test('a room card says its size, its beds and what is in the room', async ({ page }) => {
 	await open(page, '/book/main-hotel');
-	await page.getByLabel('Arrival').fill(day(10));
-	await page.getByLabel('Departure').fill(day(12));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	const card = page.locator('li.card', { hasText: 'Deluxe' }).first();
+	await pickStay(page, day(10), day(12));
+	const card = page.locator('[data-part="room"]', { hasText: 'Deluxe' }).first();
 	await expect(card).toContainText('24 m²');
 	await expect(card).toContainText('1 king bed');
 	await expect(card).toContainText('Wi-Fi');
@@ -369,20 +366,24 @@ test('a room card says its size, its beds and what is in the room', async ({ pag
 
 test('each child has an age, and a child of 12 or more is priced as an adult', async ({ page }) => {
 	await open(page, '/book/main-hotel');
-	await page.getByLabel('Arrival').fill(day(10));
-	await page.getByLabel('Departure').fill(day(12));
-	await page.getByLabel('Adults').fill('2');
-	await page.getByLabel('Children').fill('1');
-	const age = page.getByLabel('Age of child 1');
-	await age.fill('5');
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	const price = page.locator('li.card', { hasText: 'Deluxe' }).first().locator('strong').first();
+	const age = (sheet: Locator) => sheet.getByLabel('Age of child 1');
+	await pickStay(page, day(10), day(12), {
+		extra: async (sheet) => {
+			await sheet.getByRole('button', { name: 'More Children' }).click();
+			await age(sheet).fill('5');
+		}
+	});
+	const price = page.locator('[data-part="room"]', { hasText: 'Deluxe' }).first().locator('strong').first();
 	const young = await price.textContent();
-	await age.fill('14');
-	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await pickStay(page, day(10), day(12), {
+		extra: async (sheet) => {
+			await age(sheet).fill('14');
+		}
+	});
 	await expect(price).not.toHaveText(young ?? '');
-	await page.getByLabel('Children').fill('0');
-	await expect(age).toHaveCount(0);
+	await page.getByRole('button', { name: /^(Arrive|Change)/ }).first().click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Fewer Children' }).click();
+	await expect(age(page.getByRole('dialog'))).toHaveCount(0);
 });
 
 test('a guest adds an extra to the stay from Manage and the bill goes up', async ({ page }) => {
@@ -412,7 +413,7 @@ test('the details step says nothing is held, and after 15 minutes it asks to che
 	await page.clock.fastForward('15:05');
 	await expect(page.getByRole('alert')).toContainText('may have changed');
 	await page.getByRole('button', { name: 'Check rooms again' }).click();
-	await expect(page.getByRole('button', { name: 'Show rooms' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^(Arrive|Change)/ }).first()).toBeVisible();
 	for (const width of widths) {
 		await page.setViewportSize({ width, height: 900 });
 		await sound(page, `hold line at ${width}`);
@@ -470,9 +471,8 @@ test('the VAT line follows the rate of each night, so Tet nights carry the Tet r
 	await search(page);
 	await expect(page.getByText(/Includes VAT 10%: /)).toBeVisible();
 	await page.getByRole('button', { name: 'Back to rooms' }).click();
-	await page.getByLabel('Departure').fill(day(13));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(10), day(13));
+	await selectRoom(page);
 	await expect(page.getByText(/Includes VAT \(10% \/ 8%\): /)).toBeVisible();
 	for (const width of widths) {
 		await page.setViewportSize({ width, height: 900 });
@@ -517,12 +517,11 @@ test('a room card says how many rooms are free and how much less the website is 
 	try {
 		await page.context().clearCookies();
 		await open(page, '/book/main-hotel');
-		await page.getByLabel('Arrival').fill(day(10));
-		await page.getByLabel('Departure').fill(day(12));
-		await page.getByRole('button', { name: 'Show rooms' }).click();
+		await pickStay(page, day(10), day(12));
 		// Only 3 or fewer free rooms show a count: the sample hotel has 3 suites.
 		await expect(page.getByText(/^[1-3] left$/).first()).toBeVisible();
 		await expect(page.getByText(/\d+ of \d+ free/)).toHaveCount(0);
+		await page.locator('[data-part="rates-fold"] > summary').first().click();
 		await expect(page.getByText('5% less than on booking sites').first()).toBeVisible();
 		for (const width of widths) {
 			await page.setViewportSize({ width, height: 900 });
@@ -542,10 +541,13 @@ test("a tour agency's link shows the seller's price, takes no promo code and boo
 		await page.context().clearCookies();
 		await open(page, '/book/main-hotel');
 		await expect(page.getByText('E2E Tours price')).toHaveCount(0);
+		await page.getByRole('button', { name: /^(Arrive|Change)/ }).first().click();
 		await expect(page.getByLabel('Promo code')).toBeVisible();
 		await open(page, `/book/main-hotel?seller=${made.body.id}`);
 		await expect(page.getByText('E2E Tours price')).toBeVisible();
+		await page.getByRole('button', { name: /^(Arrive|Change)/ }).first().click();
 		await expect(page.getByLabel('Promo code')).toHaveCount(0);
+		await page.keyboard.press('Escape');
 		for (const width of widths) {
 			await page.setViewportSize({ width, height: 900 });
 			await sound(page, `seller link at ${width}`);

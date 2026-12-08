@@ -37,3 +37,25 @@ test('a name band follows the header and a hotel with no photo has no img', () =
 	expect(container.querySelector('.hero')).toBeNull();
 	expect(container.querySelector('img')).toBeNull();
 });
+
+test('the cover photo sits in a named region, so no content is outside a landmark', () => {
+	const { container } = render(theme.Home, { b: booking() });
+	const hero = container.querySelector('.hero');
+	expect(hero?.tagName).toBe('SECTION');
+	expect(hero?.getAttribute('aria-label')).toBeTruthy();
+});
+
+test('the hotel texts say when they are machine translated', () => {
+	const b = booking();
+	b.note = (field) => (field === 'description' ? 'Machine translated' : '');
+	const { container } = render(theme.Home, { b });
+	expect(container.querySelector('.welcome + .muted')?.textContent).toBe('Machine translated');
+});
+
+test('a tour agency link names the seller price next to the dates', async () => {
+	const { page } = await import('$app/state');
+	page.url = new URL('http://x/book/a1?seller=s1');
+	const { container } = render(theme.Home, { b: booking({ ...full, info: { ...full.info, sellerName: 'E2E Tours' } }) });
+	expect(container.querySelector('[data-part="search"]')?.textContent).toContain('E2E Tours price');
+	page.url = new URL('http://x/book/a1');
+});

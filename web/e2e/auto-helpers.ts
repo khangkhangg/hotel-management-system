@@ -1,4 +1,4 @@
-import { expect, type Browser, type FileChooser, type Page } from '@playwright/test';
+import { expect, type Browser, type FileChooser, type Locator, type Page } from '@playwright/test';
 
 /** The app's file button is a real button, so a test clicks it and answers the file chooser. */
 export async function pickFile(page: Page, name: string, file: Parameters<FileChooser['setFiles']>[0]) {
@@ -63,4 +63,36 @@ export async function openTrayBooking(page: Page, name: RegExp) {
 	const more = tray.getByRole('button', { name: /^Show all/ });
 	if (await more.count()) await more.click();
 	await tray.getByRole('button', { name }).first().click();
+}
+
+/** Opens the shared date sheet on a guest page and picks the two days; the sheet stays open. */
+export async function pickDays(page: Page, from: string, to: string, opener: string | RegExp = /^(Arrive|Change)/) {
+	await page.getByRole('button', { name: opener }).first().click();
+	for (const day of [from, to]) {
+		const cell = page.locator(`[data-day="${day}"]`);
+		for (let i = 0; i < 12 && !(await cell.count()); i++) await page.getByRole('button', { name: 'Next month' }).click();
+		await cell.click();
+	}
+}
+
+/** Picks the stay in the date sheet, runs `extra` on the open sheet (guests, rooms), and shows the rooms. */
+export async function pickStay(
+	page: Page,
+	from: string,
+	to: string,
+	o: { opener?: string | RegExp; go?: string; extra?: (sheet: Locator) => Promise<void> } = {}
+) {
+	await pickDays(page, from, to, o.opener);
+	const sheet = page.getByRole('dialog');
+	await o.extra?.(sheet);
+	await sheet.getByRole('button', { name: o.go ?? 'Show rooms' }).click();
+}
+
+/** Chooses the first room on a guest page. The classic theme folds the rates, so open the fold when the button is hidden. */
+export async function selectRoom(page: Page, name = 'Select room') {
+	const select = page.getByRole('button', { name, exact: true }).first();
+	const fold = page.locator('[data-part="rates-fold"] > summary').first();
+	await select.or(fold).first().waitFor();
+	if (!(await select.isVisible())) await fold.click();
+	await select.click();
 }

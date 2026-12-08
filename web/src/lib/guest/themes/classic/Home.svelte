@@ -26,7 +26,7 @@
 
 <GuestHeader {b} />
 {#if cover}
-	<div class="hero"><img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="100vw" alt={cover.caption} fetchpriority="high" /></div>
+	<section class="hero" aria-label={b.info.name}><img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="100vw" alt={cover.caption} fetchpriority="high" /></section>
 {/if}
 <main id="main" class="page">
 	<section class="band" data-part="name-band" aria-label={b.t('guest.theHotel')}>
@@ -36,9 +36,11 @@
 		{#if tagline}<p class="tagline" dir="auto">{tagline}</p>{/if}
 	</section>
 	{#if description}<p class="welcome" dir="auto">{description}</p>{/if}
+		{#if b.note('description')}<p class="muted">{b.note('description')}</p>{/if}
 	<Steps {b} />
 	<div class="cols">
 	<section class="card dates" data-part="search">
+			{#if b.seller}<p><strong>{b.t('guest.sellerPrice', { name: b.info.sellerName })}</strong> <span class="muted">{b.t('guest.sellerNote')}</span></p>{/if}
 		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.arrive')}</span><strong><bdi>{day(b.from)}</bdi></strong></button>
 		<button type="button" onclick={() => (picking = true)}><span class="label">{b.t('guest.leave')}</span><strong><bdi>{day(b.to)}</bdi></strong></button>
 		<button type="button" class="change" onclick={() => (picking = true)}>{b.t('guest.change')}</button>
@@ -121,6 +123,10 @@
 		grid-template-columns: 1fr 1fr;
 		gap: var(--space-3);
 		padding: var(--space-3);
+	}
+	.dates > p {
+		grid-column: 1 / -1;
+		margin: 0;
 	}
 	.dates button {
 		min-block-size: 64px;

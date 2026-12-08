@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAs, tickPolicies } from './auto-helpers';
+import { loginAs, pickStay, selectRoom, tickPolicies } from './auto-helpers';
 import { expectCleanScreen } from './journey-checks';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -10,10 +10,8 @@ test('Ana on a short phone tabs to the pay-at-hotel radio and it stays clear of 
 	await page.waitForLoadState('networkidle');
 	const change = page.getByRole('button', { name: /Change$/ });
 	if (await change.isVisible()) await change.click();
-	await page.getByLabel('Arrival').fill(day(60));
-	await page.getByLabel('Departure').fill(day(62));
-	await page.getByRole('button', { name: 'Show rooms' }).click();
-	await page.getByRole('button', { name: 'Select room' }).first().click();
+	await pickStay(page, day(60), day(62));
+	await selectRoom(page);
 	await page.getByLabel('Full name').fill('Ana Bar');
 	await page.getByLabel('Email').fill(`ana.bar.${Date.now()}@example.com`);
 	await page.getByLabel('Email').focus();
