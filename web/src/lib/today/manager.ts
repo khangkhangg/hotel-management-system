@@ -78,3 +78,12 @@ export function suggestedAssignments(tasks: Task[], people: Person[]) {
 // The plan before and after: each housekeeper's rooms now, and the rooms the suggestions would add.
 export const planAfter = (crew: { id: string; name: string; rooms: string[] }[], suggestions: { task: { roomNumber: string }; to: { id: string } }[]) =>
 	crew.map((p) => ({ ...p, adds: suggestions.filter((s) => s.to.id === p.id).map((s) => s.task.roomNumber) }));
+
+/** The suggestions as one row per person, so six rooms for Mai read as one line with one button. */
+export const suggestionsByPerson = (suggestions: ReturnType<typeof suggestedAssignments>) =>
+	suggestions.reduce<{ to: { id: string; name: string }; tasks: Task[] }[]>((rows, s) => {
+		const row = rows.find((r) => r.to.id === s.to.id);
+		if (row) row.tasks.push(s.task);
+		else rows.push({ to: s.to, tasks: [s.task] });
+		return rows;
+	}, []);

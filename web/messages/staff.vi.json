@@ -1477,6 +1477,8 @@
   "today.suggestTitle": "Gợi ý cho bạn ({count})",
   "today.suggestRow": "Phòng {room} chưa có người dọn. {name} có ít phòng nhất.",
   "today.suggestGive": "Giao cho {name}",
+  "today.suggestRows": "Các phòng {rooms} chưa có người dọn. {name} có ít phòng nhất.",
+  "today.suggestGiveMany": "Giao {count} phòng cho {name}",
   "today.messageTitle": "Tin nhắn từ {guest}",
   "today.messageThread": "Tin nhắn",
   "today.messageLong": "Viết câu trả lời dài hơn trong Hộp thư.",

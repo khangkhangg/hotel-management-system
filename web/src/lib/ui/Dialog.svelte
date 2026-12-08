@@ -14,6 +14,8 @@
 		if (open && !dialog.open) {
 			if (typeof dialog.showModal === 'function') dialog.showModal();
 			else dialog.setAttribute('open', '');
+			// On a touch screen the sheet itself holds focus, so no control wears a focus ring before it is touched.
+			if (!(globalThis.matchMedia?.('(pointer: fine)').matches ?? true)) dialog.focus();
 		}
 		if (!open && dialog.open) {
 			if (typeof dialog.close === 'function') dialog.close();
@@ -27,7 +29,7 @@
 	}
 </script>
 
-<dialog bind:this={dialog} class:wide class:full aria-labelledby={titleId} onclose={close} oncancel={close}>
+<dialog bind:this={dialog} tabindex="-1" class:wide class:full aria-labelledby={titleId} onclose={close} oncancel={close}>
 	<header>
 		<h2 id={titleId}>{title}</h2>
 		<Button variant="quiet" icon="close" iconOnly onclick={close}>{closeLabel}</Button>
@@ -37,6 +39,9 @@
 </dialog>
 
 <style>
+	dialog:focus {
+		outline: none;
+	}
 	dialog {
 		box-sizing: border-box;
 		inline-size: min(var(--form-width), calc(100% - 2 * var(--space-4)));

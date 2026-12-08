@@ -330,7 +330,7 @@ func TestAnOutOfOrderClashGoesToTheManager(t *testing.T) {
 	h.keep.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"Ceiling","blocksFrom":"2026-12-11","blocksTo":"2026-12-14"}`, h.roomID("101"))).Want(t, 201)
 	h.run()
 	got := h.alerts(h.mgr)
-	if len(got) != 1 || got[0].CheckKind != "out_of_order_clash" || got[0].Severity != "urgent" || !strings.Contains(got[0].Reason.Text, "Room 101") {
+	if len(got) != 1 || got[0].CheckKind != "out_of_order_clash" || got[0].Severity != "urgent" || !strings.Contains(got[0].Reason.Text, "Room 101") || !strings.Contains(got[0].Reason.Text, "from Fri, Dec 11 to Mon, Dec 14") {
 		t.Fatalf("%+v", got)
 	}
 	if len(h.alerts(h.desk)) != 0 {

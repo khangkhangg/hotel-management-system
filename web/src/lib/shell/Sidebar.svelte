@@ -108,6 +108,7 @@
 		inline-size: var(--sidebar-width);
 	}
 	.sidebar.overlay.expanded {
+		display: flex; /* the open menu shows at any width, never a bare backdrop */
 		position: fixed;
 		inset-block: 0;
 		inset-inline-start: 0;

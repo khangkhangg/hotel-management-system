@@ -1524,6 +1524,8 @@
 	"today.suggestTitle": "Suggested for you ({count})",
 	"today.suggestRow": "Room {room} has no cleaner. {name} has the fewest rooms.",
 	"today.suggestGive": "Give to {name}",
+	"today.suggestRows": "Rooms {rooms} have no cleaner. {name} has the fewest rooms.",
+	"today.suggestGiveMany": "Give {count} rooms to {name}",
 	"today.messageTitle": "Messages from {guest}",
 	"today.messageThread": "Messages",
 	"today.messageLong": "Write a longer answer in Inbox.",

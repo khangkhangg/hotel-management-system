@@ -104,7 +104,7 @@ func roomJobs(ctx context.Context, tx pgx.Tx, property uuid.UUID, l *loaded) ([]
 		join room_type rt on rt.id = rm.room_type_id
 		join housekeeping_task t on t.room_id = rm.id and t.date = $2::date and t.status <> 'done' and t.kind <> 'meter_read'
 		left join stay_registration sr on sr.reservation_id = rv.id
-		where rm.property_id = $1 and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2::date
+		where rm.property_id = $1 and x.active and rv.status in ('confirmed', 'pending') and lower(x.stay) = $2::date and not exists (select 1 from maintenance_ticket mt where mt.room_id = rm.id and mt.status <> 'done' and mt.blocks_from <= $2::date and mt.blocks_to > $2::date)
 		order by rm.id, nullif(sr.arrival_time, '')`, property, l.today)
 	if err != nil {
 		return nil, err

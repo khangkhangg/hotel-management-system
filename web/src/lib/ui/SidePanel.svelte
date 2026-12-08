@@ -32,6 +32,7 @@
 			else dialog.setAttribute('open', '');
 			// The cursor starts in the first field, not on Close. Not on a touch screen: it would open the keyboard and ring the field on arrival.
 			if (globalThis.matchMedia?.('(pointer: fine)').matches ?? true) queueMicrotask(() => dialog?.querySelector<HTMLElement>('.body input, .body select, .body textarea')?.focus());
+			else dialog.focus(); // the sheet itself, so no control wears a focus ring before it is touched
 		} else if (!open && dialog.open) {
 			if (typeof dialog.close === 'function') dialog.close();
 			else dialog.removeAttribute('open');
@@ -65,6 +66,7 @@
 </script>
 
 <dialog
+	tabindex="-1"
 	class:wide
 	bind:this={dialog}
 	aria-labelledby={titleId}
@@ -95,6 +97,9 @@
 </dialog>
 
 <style>
+	dialog:focus {
+		outline: none;
+	}
 	dialog {
 		box-sizing: border-box;
 		inset-block: 0;

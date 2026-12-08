@@ -11,6 +11,7 @@
 
 <style>
 	.check {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--gap-related);
@@ -25,6 +26,13 @@
 	input:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
 		outline-offset: var(--border-width-strong);
+	}
+	label::before {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		inline-size: var(--control-height);
 	}
 	label {
 		font: var(--font-body);

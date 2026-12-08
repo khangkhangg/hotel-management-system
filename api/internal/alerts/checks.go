@@ -311,7 +311,7 @@ func outOfOrderClash(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error
 		}
 		seen[id] = true
 		out = append(out, Finding{SubjectType: "maintenance_ticket", Subject: id, Severity: "urgent",
-			Text:  fmt.Sprintf("Room %s is out of order from %s to %s, but %s's booking %s holds it.", room, from, to, guest, code),
+			Text:  fmt.Sprintf("Room %s is out of order from %s to %s, but %s's booking %s holds it.", room, day(from), day(to), guest, code),
 			Facts: map[string]any{"room": room, "from": from, "to": to, "code": code}, Action: openAction("Move the booking or change the block", "/issues")})
 	}
 	return out, rows.Err()
@@ -546,4 +546,12 @@ func reconfirmMissing(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, erro
 			Action: openAction("Open the booking", "/calendar")})
 	}
 	return out, rows.Err()
+}
+
+// day writes a stored 2026-12-08 the way the screens do: Tue, Dec 8.
+func day(iso string) string {
+	if d, err := time.Parse("2006-01-02", iso); err == nil {
+		return d.Format("Mon, Jan 2")
+	}
+	return iso
 }

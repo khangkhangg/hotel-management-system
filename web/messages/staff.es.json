@@ -1477,6 +1477,8 @@
   "today.suggestTitle": "Sugerido para ti ({count})",
   "today.suggestRow": "La habitación {room} no tiene camarera. {name} tiene menos habitaciones.",
   "today.suggestGive": "Dar a {name}",
+  "today.suggestRows": "Las habitaciones {rooms} no tienen camarera. {name} tiene menos habitaciones.",
+  "today.suggestGiveMany": "Dar {count} habitaciones a {name}",
   "today.messageTitle": "Mensajes de {guest}",
   "today.messageThread": "Mensajes",
   "today.messageLong": "Escribe una respuesta más larga en Bandeja.",

@@ -102,7 +102,7 @@ test('a suggested room button keeps its words on a phone', async ({ page }) => {
 	await page.route(/\/api\/housekeeping\/tasks\?date=/, (r) => r.fulfill({ json: tasks }));
 	await page.goto('/today');
 	// A longer translation is stood in for by one more word.
-	const button = page.getByRole('button', { name: 'Give to Hoa Dang' }).first();
+	const button = page.getByRole('button', { name: /^Give .*to Hoa Dang/ }).first();
 	await expect(button).toBeVisible();
 	expect(await button.evaluate((e) => { e.textContent += ' Verwal'; return `${e.scrollWidth <= e.clientWidth + 1} ${e.scrollWidth}/${e.clientWidth}`; })).toMatch(/^true/);
 });

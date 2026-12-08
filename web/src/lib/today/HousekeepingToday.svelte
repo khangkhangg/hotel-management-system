@@ -44,7 +44,7 @@
 	// rooms that still need cleaning and are not mine, so an empty list can point to Rooms
 	const othersNeed = $derived(tasks.some((x) => x.status !== 'done' && x.assignedTo !== session.current?.user.id));
 	const toClean = $derived(tasks.filter((x) => x.status !== 'done' && x.assignedTo !== session.current?.user.id));
-	const why = (r: { roomId: string }) => (tasks.find((x) => x.roomId === r.roomId)?.arrivalToday ? t('today.hk.arrives') : t('today.hk.noArrival'));
+	const why = (r: { roomId: string }) => (tasks.find((x) => x.roomId === r.roomId)?.arrivalToday ? t('today.hk.arrives') : '');
 
 	const free = $derived(toClean.filter((x) => !x.assignedTo));
 	async function take(id: string, room: string) {
@@ -75,21 +75,19 @@
 		{#if shift}<p class="shift" role="status">{shift.kind === 'off' ? t('today.hk.off') : t('today.hk.' + shift.kind, { start: shift.start, end: shift.end })}</p>{/if}
 		{#each setups as s, i (i)}<p class="shift">{t('meals.setup.room', { room: s.room, time: s.time, note: s.note })}</p>{/each}
 		{#if shift?.kind !== 'off'}
-		<Section title={t('today.hk.title', { count: rooms.length })}>
-			{#if rooms.length === 0}
-				{#if othersNeed}<p class="muted">{t(toClean.length === 1 ? 'today.hk.leftOne' : 'today.hk.left', { count: toClean.length, arrivals: toClean.filter((x) => x.arrivalToday).length })}</p><p class="muted">{t('today.hk.none')} <Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></p>{#if free.length}<ul class="rooms">{#each free as r (r.id)}<li><strong class="room">{r.roomNumber}</strong><span class="why">{why(r)}</span><Button variant="secondary" onclick={() => take(r.id, r.roomNumber)}>{t('today.hk.take', { room: r.roomNumber })}</Button></li>{/each}</ul>{/if}{:else}<p class="muted">{t('today.hk.allDone')}</p>{/if}
-			{:else}
+		<Section title={rooms.length || !othersNeed ? t('today.hk.title', { count: rooms.length }) : t('today.hk.openRooms')}>
+			{#if rooms.length}
 				<ul class="rooms">
 					{#each rooms as r (r.id)}
 						<li>
 							<strong class="room">{r.roomNumber}</strong>
-							<StatusBadge tone={r.arrives ? 'warning' : 'neutral'}>{status(r.roomStatus ?? 'dirty')}</StatusBadge>
+							<StatusBadge tone={r.arrives ? 'warning' : 'neutral'}>{status(r.status === 'in_progress' ? 'in_progress' : (r.roomStatus ?? 'dirty'))}</StatusBadge>
 							<span class="why">{why(r)}</span>
-							<Button variant="secondary" onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>
+							{#if r.status !== 'in_progress'}<Button variant="secondary" onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>{/if}
 						</li>
 					{/each}
 				</ul>
-			{/if}
+			{/if}{#if othersNeed}<p class="muted">{t(toClean.length === 1 ? 'today.hk.leftOne' : 'today.hk.left', { count: toClean.length, arrivals: toClean.filter((x) => x.arrivalToday).length })}</p><p class="muted">{#if !rooms.length}{t('today.hk.none')} {/if}<Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></p>{#if free.length}<ul class="rooms">{#each free as r (r.id)}<li><strong class="room">{r.roomNumber}</strong><span class="why">{why(r)}</span><Button variant="secondary" onclick={() => take(r.id, r.roomNumber)}>{t('today.hk.take', { room: r.roomNumber })}</Button></li>{/each}</ul>{/if}{:else if !rooms.length}<p class="muted">{t('today.hk.allDone')}</p>{/if}
 		</Section>
 		{/if}
 	</div>

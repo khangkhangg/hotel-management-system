@@ -54,3 +54,17 @@ test('a room nobody has can be taken from Today, so the empty list is not a dead
 	await fireEvent.click(await screen.findByRole('button', { name: 'Take 102' }));
 	expect(patch).toHaveBeenCalledWith('/api/housekeeping/tasks/tb', { assignedTo: 'u' });
 });
+
+test('a room I started reads In progress and has no Start button', async () => {
+	serve([task('a', '102', 'in_progress', 'u')]);
+	render(HousekeepingToday, { today: '2026-12-01' });
+	expect(await screen.findByText('In progress')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Start 102' })).toBeNull();
+});
+
+test('with a room of my own, the rooms nobody has taken stay on the list', async () => {
+	serve([task('a', '102', 'todo', 'u'), task('b', '103', 'todo', null)]);
+	render(HousekeepingToday, { today: '2026-12-01' });
+	expect(await screen.findByRole('button', { name: 'Take 103' })).toBeInTheDocument();
+	expect(screen.getByRole('link', { name: 'Open rooms' })).toBeInTheDocument();
+});

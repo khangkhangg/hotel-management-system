@@ -1477,6 +1477,8 @@
   "today.suggestTitle": "为您推荐（{count}）",
   "today.suggestRow": "{room} 房没有清洁人员。{name} 的房间最少。",
   "today.suggestGive": "分配给 {name}",
+  "today.suggestRows": "{rooms} 房没有清洁人员。{name} 的房间最少。",
+  "today.suggestGiveMany": "把 {count} 间房交给 {name}",
   "today.messageTitle": "来自 {guest} 的消息",
   "today.messageThread": "消息",
   "today.messageLong": "请在收件箱中撰写更长的回复。",

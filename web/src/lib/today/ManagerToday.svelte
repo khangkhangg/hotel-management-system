@@ -8,7 +8,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { type ClockFix, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, type Person, type Task, type Ticket } from './manager.ts';
+	import { type ClockFix, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, suggestionsByPerson, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
 	import { clockTime } from './roles.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -66,8 +66,20 @@
 	const moves = $derived(movements(data, today));
 	const shift = $derived(shiftLoad(tasks, people));
 	const suggestions = $derived(suggestedAssignments(tasks, people));
+	const groups = $derived(suggestionsByPerson(suggestions));
 	let planOpen = $state(false);
 	const plan = $derived(planAfter(shiftLoad(tasks, people).crew, suggestions));
+
+	async function giveGroup(g: (typeof groups)[number]) {
+		message = '';
+		try {
+			for (const x of g.tasks) await api.patch(`/api/housekeeping/tasks/${x.id}`, { assignedTo: g.to.id });
+			toasts.show(g.tasks.length === 1 ? t('today.sent', { room: g.tasks[0].roomNumber, name: g.to.name }) : t('today.planGiven', { count: g.tasks.length }));
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 
 	async function giveAll() {
 		message = '';
@@ -137,10 +149,10 @@
 	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
 		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
 		<ul class="plain">
-			{#each suggestions as s (s.task.id)}
+			{#each groups as g (g.to.id)}
 				<li>
-					<span>{t('today.suggestRow', { room: s.task.roomNumber, name: s.to.name })}</span>
-					<Button variant="secondary" onclick={() => send(s.task, s.task.roomNumber, s.to)}>{t('today.suggestGive', { name: s.to.name })}</Button>
+					<span>{g.tasks.length === 1 ? t('today.suggestRow', { room: g.tasks[0].roomNumber, name: g.to.name }) : t('today.suggestRows', { rooms: g.tasks.map((x) => x.roomNumber).join(', '), name: g.to.name })}</span>
+					<Button variant="secondary" onclick={() => giveGroup(g)}>{g.tasks.length === 1 ? t('today.suggestGive', { name: g.to.name }) : t('today.suggestGiveMany', { count: g.tasks.length, name: g.to.name })}</Button>
 				</li>
 			{/each}
 		</ul>

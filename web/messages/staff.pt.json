@@ -1477,6 +1477,8 @@
   "today.suggestTitle": "Sugerido para você ({count})",
   "today.suggestRow": "O quarto {room} está mais limpo. {name} tem menos quartos.",
   "today.suggestGive": "Dar a {name}",
+  "today.suggestRows": "Os quartos {rooms} não têm camareira. {name} tem menos quartos.",
+  "today.suggestGiveMany": "Dar {count} quartos a {name}",
   "today.messageTitle": "Mensagens de {guest}",
   "today.messageThread": "Mensagens",
   "today.messageLong": "Escreva uma resposta mais longa na Caixa de entrada.",

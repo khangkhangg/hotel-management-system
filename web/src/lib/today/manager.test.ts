@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildToday } from './today.ts';
-import { leastBusy, movements, openIssues, planAfter, sendOption, shiftLoad, suggestedAssignments, stuckToday, type Task } from './manager.ts';
+import { leastBusy, movements, openIssues, planAfter, sendOption, shiftLoad, suggestedAssignments, suggestionsByPerson, stuckToday, type Task } from './manager.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -80,4 +80,10 @@ test('the plan shows each housekeeper with the rooms they hold and the rooms the
 		{ id: 'u1', name: 'Tuan', rooms: ['101'], adds: ['103'] },
 		{ id: 'u2', name: 'Mai', rooms: [], adds: ['102'] }
 	]);
+});
+
+test('rooms offered to the same person become one row', () => {
+	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }];
+	const rows = suggestionsByPerson(suggestedAssignments([task('101'), task('102'), task('103')], people));
+	expect(rows.map((r) => [r.to.name, r.tasks.map((x) => x.roomNumber)])).toEqual([['Tuan', ['101', '102', '103']]]);
 });
