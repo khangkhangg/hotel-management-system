@@ -49,7 +49,8 @@ test('forgetting a guest asks first, keeps the stay and removes the name and con
 	await expect(panel).toContainText('zed.forgetme@example.com');
 
 	await panel.getByRole('button', { name: 'Forget guest' }).click();
-	await page.getByRole('dialog', { name: 'Forget Zed Forgetme?' }).getByRole('button', { name: 'Forget guest' }).click();
+	// Wait for the answer: opening /guests at once would cancel the request half way, and the guest would stay as it was.
+	await Promise.all([page.waitForResponse((r) => r.url().endsWith('/forget') && r.status() === 204), page.getByRole('dialog', { name: 'Forget Zed Forgetme?' }).getByRole('button', { name: 'Forget guest' }).click()]);
 	await page.getByRole('searchbox', { name: 'Search by name, email or phone' }).fill('Former guest');
 	panel = await openGuest(page, 'Former guest');
 	await expect(panel).not.toContainText('zed.forgetme@example.com');

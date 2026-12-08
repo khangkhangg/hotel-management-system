@@ -47,6 +47,10 @@ test('the owner brands the booking page and fills in its content, and a guest se
 	await pickFile(page, 'Add a photo', png);
 	await expect(page.getByRole('status').filter({ hasText: 'The photo is added.' })).toBeVisible();
 	await expect(page.getByRole('img', { name: 'Pool view' })).toBeVisible();
+	// Classic shows the cover photo only, and earlier specs may have set another one, so pick this photo.
+	await page.goto('/booking-site');
+	await page.getByRole('button', { name: 'Choose cover photo' }).click();
+	await page.getByRole('dialog', { name: 'Cover photo' }).getByRole('button', { name: 'Pool view' }).first().click();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	await page.goto('/book/main-hotel');
