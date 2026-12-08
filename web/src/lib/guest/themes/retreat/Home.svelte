@@ -10,6 +10,7 @@
 	import Room from './Room.svelte';
 	import Sheet from './Sheet.svelte';
 	import Top from './Top.svelte';
+	import { scrollToRooms } from '../../scrollToRooms.ts';
 
 	let { b }: { b: Booking } = $props();
 	const site = $derived(b.info.site);
@@ -36,7 +37,7 @@
 
 	function seeRooms() {
 		if (!Number.isFinite(from)) sheet = true;
-		else document.getElementById('rooms')?.scrollIntoView();
+		else void scrollToRooms();
 	}
 </script>
 

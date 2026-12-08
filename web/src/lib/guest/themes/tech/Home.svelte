@@ -14,6 +14,7 @@
 	import Header from './Header.svelte';
 	import Room from './Room.svelte';
 	import DateSheet from '../../parts/DateSheet.svelte';
+	import { scrollToRooms } from '../../scrollToRooms.ts';
 
 	let { b }: { b: Booking } = $props();
 	let open = $state(false);
@@ -44,7 +45,7 @@
 		['guest.arrive', info.checkIn ? b.t('guest.checkin.time', { time: info.checkIn }) : '']
 	]);
 
-	const toRooms = () => document.getElementById('rooms')?.scrollIntoView?.();
+	const toRooms = () => void scrollToRooms();
 	async function search(event?: Event) {
 		event?.preventDefault();
 		if (b.nights < 1) {

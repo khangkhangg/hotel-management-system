@@ -37,7 +37,7 @@
 	<ul style="--count: {items.length + (more.length || user ? 1 : 0)}">
 		{#each items as item (item.id)}
 			<li>
-				<a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
+				<a href={item.href} title={item.label} aria-current={current(item.href) ? 'page' : undefined}>
 					<span class="glyph"><Icon name={item.icon} />{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{phoneCount(item.id)}</span>{/if}</span>
 						<span>{item.label}</span>
 				</a>
@@ -114,6 +114,13 @@
 		font: var(--font-caption);
 		text-decoration: none;
 		text-align: center;
+	}
+	a > span:last-child,
+	button:not(.backdrop) > span:last-child {
+		max-inline-size: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	[aria-current='page'] {
 		color: var(--color-action-ink);

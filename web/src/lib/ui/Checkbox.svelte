@@ -35,6 +35,9 @@
 		inline-size: var(--control-height);
 	}
 	label {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--control-height);
 		font: var(--font-body);
 		color: var(--color-text);
 	}

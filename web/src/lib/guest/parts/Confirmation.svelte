@@ -11,7 +11,7 @@
 	let { b, heading = 'h2' }: { b: Booking; heading?: 'h1' | 'h2' } = $props();
 	const made = $derived(b.made!);
 	// The room night comes before the extras, whatever order the server sends.
-	const roomFirst = $derived([...(made.lines ?? [])].sort((x, y) => +y.description.includes(b.typeName) - +x.description.includes(b.typeName)));
+	const roomFirst = $derived([...(made.lines ?? [])].sort((x, y) => +y.description.includes(made.room || b.typeName) - +x.description.includes(made.room || b.typeName)));
 	const cancelled = $derived(made.status === 'cancelled');
 	// shortcut: a user agent test, replace when a browser can say it cannot download a file.
 	const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|Zalo/i.test(navigator.userAgent);

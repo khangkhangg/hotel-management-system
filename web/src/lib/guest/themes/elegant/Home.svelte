@@ -44,7 +44,7 @@
 
 {#snippet links()}
 	<nav>
-		<a href="#rooms">{b.t('guest.rooms')}</a>
+		<a href="#rooms" onclick={(e) => { e.preventDefault(); void scrollToRooms(); }}>{b.t('guest.rooms')}</a>
 		{#if hotel}<a href="#hotel">{b.t('guest.theHotel')}</a>{/if}
 	</nav>
 {/snippet}
@@ -120,7 +120,7 @@
 
 <section class="reserve" class:away={roomsOn || formOn} data-part="reserve" aria-label={b.t('guest.step.book')}>
 	{#if Number.isFinite(from)}
-		<a href="#rooms"><strong>{b.t('guest.reserveFrom', { amount: b.money(from) })}</strong><span><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></span></a>
+		<a href="#rooms" onclick={(e) => { e.preventDefault(); void scrollToRooms(); }}><strong>{b.t('guest.reserveFrom', { amount: b.money(from) })}</strong><span><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></span></a>
 	{:else}
 		<button type="button" onclick={() => (sheet = true)}><strong>{b.t('guest.chooseDates')}</strong></button>
 	{/if}
