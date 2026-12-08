@@ -5253,5 +5253,20 @@
   "roomqr.none": "没有匹配的房间。",
   "today.hk.take": "接手 {room}",
   "today.hk.taken": "房间 {room} 现在由你负责。",
-  "meals.kitchen.notAsked1": "{n} 位客人尚未询问"
+  "meals.kitchen.notAsked1": "{n} 位客人尚未询问",
+  "attention.elsewhere": "{count} 个预订需要前台处理。查看今日。",
+  "attention.elsewhere.one": "1 个预订需要前台处理。查看今日。",
+  "panel.chooseARoom": "选择房间",
+  "panel.stepCheckInOpens": "入住从 {day} 开放。",
+  "panel.cancelSettled": "已取消。收取费用 {fee}，无需退款。",
+  "panel.cancelNoFee": "已取消，无费用。无需退款。",
+  "panel.settled": "已结清。无欠款。",
+  "panel.cancelRefundDue": "已取消。收取费用 {fee}，退还 {amount}。",
+  "panel.extraWhich": "哪项附加服务",
+  "panel.nothingToGiveBack": "无需退款。",
+  "panel.giveBackAmount": "应退还：{amount}",
+  "panel.owedOutTitle": "欠款未清，仍要退房？",
+  "panel.owedOut": "客人仍欠 {amount}。仍要退房吗？",
+  "panel.owedOutConfirm": "仍要退房",
+  "panel.owedOutBack": "返回"
 }

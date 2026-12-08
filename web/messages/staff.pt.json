@@ -5253,5 +5253,20 @@
   "roomqr.none": "Nenhum quarto corresponde.",
   "today.hk.take": "Pegar {room}",
   "today.hk.taken": "O quarto {room} agora é seu.",
-  "meals.kitchen.notAsked1": "{n} hóspede sem perguntar"
+  "meals.kitchen.notAsked1": "{n} hóspede sem perguntar",
+  "attention.elsewhere": "{count} reservas precisam da recepção. Ver Hoje.",
+  "attention.elsewhere.one": "1 reserva precisa da recepção. Ver Hoje.",
+  "panel.chooseARoom": "Escolha um quarto",
+  "panel.stepCheckInOpens": "O check-in abre em {day}.",
+  "panel.cancelSettled": "Cancelada. Taxa retida {fee}, nada a devolver.",
+  "panel.cancelNoFee": "Cancelada sem taxa. Nada a devolver.",
+  "panel.settled": "Quitado. Nada em aberto.",
+  "panel.cancelRefundDue": "Cancelada. Taxa retida {fee}, devolver {amount}.",
+  "panel.extraWhich": "Qual extra",
+  "panel.nothingToGiveBack": "Nada a devolver.",
+  "panel.giveBackAmount": "A devolver: {amount}",
+  "panel.owedOutTitle": "Check-out com valor em aberto?",
+  "panel.owedOut": "O hóspede ainda deve {amount}. Fazer o check-out mesmo assim?",
+  "panel.owedOutConfirm": "Fazer check-out mesmo assim",
+  "panel.owedOutBack": "Voltar"
 }

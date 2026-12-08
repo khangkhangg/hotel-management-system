@@ -117,3 +117,21 @@ func TestAnExtraCannotBeSoldOnAClosedStayOrInAnAbsurdAmount(t *testing.T) {
 	h.desk.Do("POST", "/api/reservations/"+res+"/cancel", &h.prop, "").Want(t, 204)
 	h.desk.Do("POST", "/api/reservations/"+res+"/extras", &h.prop, fmt.Sprintf(`{"extraId":%q,"quantity":1}`, x)).Want(t, 400)
 }
+
+func TestCancellingABookingVoidsItsUndeliveredExtras(t *testing.T) {
+	h := newHotel(t)
+	total := func(res string) int64 {
+		var f struct{ Total int64 }
+		testkit.Must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/reservations/"+res+"/folio", &h.prop, "").Want(t, 200).Body), &f))
+		return f.Total
+	}
+	x := id(t, h.owner.Do("POST", "/api/extras", &h.prop, `{"name":"Airport pickup","kind":"service","unit":"each","price":350000}`).Want(t, 201))
+	with, without := h.book(t), h.book(t)
+	h.desk.Do("POST", "/api/reservations/"+with+"/extras", &h.prop, fmt.Sprintf(`{"extraId":%q,"quantity":1}`, x)).Want(t, 201)
+	for _, r := range []string{with, without} {
+		h.desk.Do("POST", "/api/reservations/"+r+"/cancel", &h.prop, "").Want(t, 204)
+	}
+	if a, b := total(with), total(without); a != b {
+		t.Fatalf("cancelled booking still charges its extra: total %d against %d", a, b)
+	}
+}

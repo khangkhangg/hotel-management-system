@@ -451,3 +451,18 @@ func TestTheGuestsRequestsAreAPinnedNoteOnTheStay(t *testing.T) {
 		t.Fatalf("pinned %+v", got.Pinned)
 	}
 }
+
+func TestThePaymentsOfABookingShowInItsHistory(t *testing.T) {
+	h := newHotel(t)
+	var f struct {
+		FolioID string `json:"folioId"`
+	}
+	must(t, json.Unmarshal([]byte(h.desk.Do("GET", "/api/reservations/"+h.res+"/folio", &h.prop, "").Want(t, 200).Body), &f))
+	h.desk.Do("POST", "/api/folios/"+f.FolioID+"/payments", &h.prop, `{"method":"cash","amount":10000}`).Want(t, 201)
+	for _, it := range h.thread(h.desk).Items {
+		if it.Action == "payment.recorded" {
+			return
+		}
+	}
+	t.Fatal("the payment is missing from the booking history")
+}

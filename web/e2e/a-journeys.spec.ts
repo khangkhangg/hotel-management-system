@@ -44,6 +44,7 @@ test('F3 and F4: a guest with no room and a balance is roomed, paid and checked 
 	const open = page.getByRole('row', { name: /Chain Guest/ }).getByRole('button', { name: 'Assign room' });
 	await open.scrollIntoViewIfNeeded();
 	await open.click();
+	await page.getByRole('dialog', { name: /Chain Guest/ }).getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
 	await page.getByRole('dialog', { name: /Chain Guest/ }).getByRole('button', { name: /^Assign .*take .* and check in$/ }).click();
 	await expect(page.getByRole('dialog', { name: /Chain Guest/ }).getByText('Checked in', { exact: true })).toBeVisible();
 	await expectWithin(page, 2, 'F3 and F4');
@@ -62,6 +63,7 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 	await bookWalkIn(page, 'Phone Guest');
 	await page.getByRole('row', { name: /Phone Guest/ }).getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Phone Guest/ });
+	await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
 	const button = panel.getByRole('button', { name: /^Assign .*take .* and check in$/ });
 	await expect(button).toBeVisible();
 	const box = await button.boundingBox();
@@ -191,6 +193,7 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 	await open.click();
 	const panel = page.getByRole('dialog', { name: /Room Guest/ });
 	await panel.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' }).click();
+	await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
 	await panel.getByRole('button', { name: /^Assign .* and check in$/ }).click();
 	await panel.getByRole('button', { name: 'Check out' }).click();
 	await expect(page.getByText(/Checked out/).first()).toBeVisible();

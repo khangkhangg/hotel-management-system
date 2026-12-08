@@ -17,6 +17,7 @@ test('today lists each guest once, with everything they need, and the row opens 
 	await expect(row).toContainText('Owes ₫24,000.');
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const dialog = page.getByRole('dialog', { name: /Ana Reyes/ });
+	await dialog.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
 	await expect(dialog.getByRole('button', { name: /^Assign .*(, take .*)? and check in$/ })).toBeVisible();
 });
 

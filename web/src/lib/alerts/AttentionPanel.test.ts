@@ -32,3 +32,10 @@ test('a screen that already shows some kinds of alert can leave them out', async
 	expect(await screen.findByText('Ben has not paid.')).toBeInTheDocument();
 	expect(screen.queryByText('Ana has no room.')).not.toBeInTheDocument();
 });
+
+test('when no alert is open but Today has bookings that need the desk, it says so instead of nothing', async () => {
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : []));
+	render(AttentionPanel, { elsewhere: 4 });
+	expect(await screen.findByText('4 bookings need the desk. See Today.')).toBeInTheDocument();
+	expect(screen.queryByText(/Nothing needs attention/)).not.toBeInTheDocument();
+});

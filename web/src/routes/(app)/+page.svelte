@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { describeEntry, type Entry } from '#lib/activity.ts';
+	import { buildToday, type Waiting } from '#lib/today/today.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import LateFeeRequests from '#lib/today/LateFeeRequests.svelte';
 	import { addDays, rangeDays } from '#lib/booking/dates.ts';
@@ -35,6 +36,12 @@
 			.catch((e) => (message = errorText(e)));
 	});
 
+	// The same count Today shows as "Needs you now", so the two screens never disagree.
+	let waiting = $state<Waiting[]>([]);
+	$effect(() => {
+		api.get<Waiting[]>('/api/messages').then((w) => (waiting = w), () => {});
+	});
+	const deskNeeds = $derived(data ? buildToday(data, waiting, today, new Date()).needs.length : 0);
 	let recent = $state<Entry[] | null>(null);
 	$effect(() => {
 		if (!isOwner) return;
@@ -94,7 +101,7 @@
 
 {#if isOwner}
 	<LateFeeRequests />
-	<AttentionPanel audience="decisions" title={t('overview.decisionTitle')} />
+	<AttentionPanel elsewhere={deskNeeds} audience="decisions" title={t('overview.decisionTitle')} />
 
 	<div class="block">
 		<h2>{t('overview.monthTitle')}</h2>
@@ -132,7 +139,7 @@
 		{/if}
 	</Section>
 {:else}
-	<AttentionPanel />
+	<AttentionPanel elsewhere={deskNeeds} />
 
 	{#if moneyRole && !moneyFailed}
 		<div class="tiles">

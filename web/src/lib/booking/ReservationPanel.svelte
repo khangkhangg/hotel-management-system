@@ -84,7 +84,12 @@
 		api.get<CancelFee>(`/api/reservations/${id}/cancel-preview`).then((v) => (cancelFee = v), () => (cancelFee = 'failed'));
 	}
 	let early = $state<ComponentProps<typeof EarlyCheckOut>['cost'] | null>(null);
-	async function checkOutClick() {
+	function checkOutClick() {
+		if (folio && folio.balance > 0) owedOutAsk = true;
+		else void doCheckOut();
+	}
+	async function doCheckOut() {
+		owedOutAsk = false;
 		// A long stay left early keeps paying for a while, so the cost is shown first.
 		if (folio?.longStay && res!.rooms.some((r) => r.to > session.today)) {
 			const cost = await api.post<NonNullable<typeof early>>(`/api/reservations/${id}/check-out`, { preview: true }).catch((e) => void (message = errorText(e)));
@@ -169,11 +174,18 @@
 			if (answered) freeIds[rr.id] = new Set(free.map((x) => x.id));
 			const first = free.find((x) => !used.has(x.id));
 			// The desk may have chosen a room while the answer was on its way; their choice wins.
-			if (first && !pick[rr.id]) (pick[rr.id] = first.id), used.add(first.id);
+			if (first && !pick[rr.id]) used.add(first.id);
 		}
 	}
 
 	const toAssign = $derived(res ? res.rooms.filter((r) => !r.roomNumber && pick[r.id]) : []);
+	// What the booking still owes back: a cancelled stay keeps its fee, so only the overpaid part goes back.
+	const giveBack = $derived.by(() => {
+		if (!folio) return 0;
+		const paid = folio.payments.filter((p) => p.method !== 'deposit').reduce((a, p) => a + p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((b, r) => b + r.amount, 0), 0);
+		return res?.status === 'cancelled' ? Math.min(paid, Math.max(0, -folio.balance)) : paid;
+	});
+	let owedOutAsk = $state(false);
 	const unfilled = $derived(res ? res.rooms.some((r) => !r.roomNumber && !pick[r.id]) : false);
 	const owed = $derived(session.effectiveRole !== 'revenue' && folio && folio.balance > 0 ? folio.balance : 0);
 	// The footer method also offers Pay later, so a guest can check in and settle at check-out.
@@ -183,8 +195,12 @@
 	const arrival = $derived(res ? res.rooms.map((r) => r.from).sort()[0] : '');
 	const later = $derived(arrival > session.today);
 	// Rare and risky actions sit in a More menu, away from the main button (design system, Detail 1).
+	// The next step comes from what the booking shows now, so it changes as soon as a room or a payment is added.
+	const stepKey = $derived(
+		!res || (res.status !== 'confirmed' && res.status !== 'pending') ? '' : res.rooms.some((r) => !r.roomNumber) ? 'assign' : folio && folio.balance > 0 ? 'take_payment' : 'check_in'
+	);
 	const stepText = $derived(
-		stay?.step === 'assign' ? t('panel.stepAssign') : stay?.step === 'take_payment' ? t('panel.stepTake') : stay?.step === 'check_in' ? t('panel.stepCheckIn') : ''
+		stepKey === 'assign' ? t('panel.stepAssign') : stepKey === 'take_payment' ? t('panel.stepTake') : stepKey === 'check_in' ? (res?.status === 'confirmed' && arrival > session.today ? t('panel.stepCheckInOpens', { day: formatDay(arrival) }) : t('panel.stepCheckIn')) : ''
 	);
 	const moreItems = $derived(
 		res?.status === 'confirmed'
@@ -383,7 +399,7 @@
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
 			{#if res.policyVersion}<span>{t('panel.policyVersion', { version: res.policyVersion })}</span>{/if}
-			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? `${t('panel.creditToReturn')} ${money(-folio.balance)}` : t('panel.paidInFull')}</strong>{/if}
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? (res.status === 'cancelled' ? t('panel.cancelRefundDue', { fee: money(folio.total), amount: money(-folio.balance) }) : `${t('panel.creditToReturn')} ${money(-folio.balance)}`) : t(res.status === 'cancelled' ? (folio.total > 0 ? 'panel.cancelSettled' : 'panel.cancelNoFee') : res.status === 'no_show' || res.status === 'checked_out' ? 'panel.settled' : 'panel.paidInFull', { fee: money(folio.total) })}</strong>{/if}
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -396,7 +412,7 @@
 		<Segmented options={tabs} bind:value={tab} />
 
 		{#if tab === 'booking'}
-			{#if stay && stepText}<p class="steps" data-step={stay.step}>{stepText}</p>{/if}
+			{#if stepText}<p class="steps" data-step={stepKey}>{stepText}</p>{/if}
 
 			{#each res.rooms as room (room.id)}
 				<PanelSection title={t('panel.stay')}>
@@ -418,7 +434,7 @@
 					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
-							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
+							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.chooseARoom') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
 							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
 						</div>
 						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
@@ -552,7 +568,7 @@
 			{#if extras.length && res.status !== 'cancelled' && res.status !== 'no_show' && res.status !== 'checked_out'}
 				<PanelSection title={t('panel.extra')}>
 					<form class="take" onsubmit={sellExtra}>
-						<div class="method"><Select label={t('panel.extra')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} /></div>
+						<div class="method"><Select label={t('panel.extraWhich')} options={extras.map((x) => ({ id: x.id, label: `${x.name} (${money(x.price)})` }))} bind:value={extraId} /></div>
 						<Field label={t('panel.extraQty')} inputmode="numeric" bind:value={extraQty} />
 						<Button type="submit" variant="secondary" disabled={!Number(extraQty)}>{t('panel.addExtra')}</Button>
 					</form>
@@ -562,6 +578,7 @@
 			{#if folio.payments.some((p) => p.method !== 'deposit')}
 				<details>
 					<summary>{t('panel.refund')}</summary>
+					{#if giveBack === 0}<p class="muted">{t('panel.nothingToGiveBack')}</p>{:else}<p class="due-line">{t('panel.giveBackAmount', { amount: money(giveBack) })}</p>
 					<Field label={t('panel.refundReason')} bind:value={reason} maxlength={500} />
 				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
@@ -580,7 +597,7 @@
 						{/if}
 						{/each}
 					</p>
-				</details>
+{/if}</details>
 			{/if}
 		{:else if tab === 'documents' && canDocs}
 			<RegistrationForm id={res.id} guestName={res.guest.name} onsaved={() => onchange?.()} />
@@ -664,6 +681,16 @@
 			>
 			{#if canWaive}<Button variant="secondary" disabled={!waiveReason.trim()} onclick={waiveAndCheckOut}>{t('lateFee.waive')}</Button>{/if}
 			<Button variant="secondary" onclick={() => (lateFee = null)}>{t('lateFee.keep')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+{#if owedOutAsk && folio}
+	<Dialog title={t('panel.owedOutTitle')} open={true} onclose={() => (owedOutAsk = false)}>
+		<p class="due-line">{t('panel.owedOut', { amount: money(folio.balance) })}</p>
+		{#snippet actions()}
+			<Button variant="secondary" onclick={() => void doCheckOut()}>{t('panel.owedOutConfirm')}</Button>
+			<Button onclick={() => (owedOutAsk = false)}>{t('panel.owedOutBack')}</Button>
 		{/snippet}
 	</Dialog>
 {/if}
