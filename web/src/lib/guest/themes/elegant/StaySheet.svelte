@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -13,6 +13,13 @@
 	const before = untrack(() => [b.from, b.to]);
 
 	// A half-picked range goes back to the old dates, and changed searches are run.
+	// A search that is already shown still takes the guest to the rooms.
+	async function show() {
+		close();
+		await tick();
+		document.getElementById('rooms')?.scrollIntoView();
+	}
+
 	function close() {
 		if (b.nights < 1) [b.from, b.to] = before;
 		if (!b.searched) b.search();
@@ -26,6 +33,7 @@
 			<p><span>{b.t('guest.arriving')}</span><bdi>{day(b.from)}</bdi></p>
 			<p><span>{b.t('guest.leaving')}</span><bdi>{day(b.to)}</bdi></p>
 		</div>
+		{#if b.nights > 0}<p class="nights">{b.t('guest.nights', { count: b.nights })}</p>{/if}
 		<Calendar {b} months={narrow.current ? 1 : 2} />
 		<div>
 			<Stepper {b} label={b.t('guest.adults')} bind:value={b.adults} min={1} max={16} />
@@ -36,7 +44,7 @@
 			<Field label={b.t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={() => age, (v) => b.setAge(i, v)} />
 		{/each}
 		{#if !b.seller}<Field label={b.t('guest.promo')} bind:value={b.promo} error={b.promoError ? b.t('guest.promo.invalid') : undefined} />{/if}
-		<Button block disabled={b.nights < 1} onclick={close}>{b.t('guest.search')}</Button>
+		<Button block disabled={b.nights < 1} onclick={show}>{b.t('guest.search')}</Button>
 	</div>
 </Dialog>
 
@@ -59,6 +67,12 @@
 		border-block-end: 1px solid var(--color-border);
 		font: 400 22px/32px var(--elegant-display);
 	}
+	.nights {
+		margin: 0;
+		font: var(--font-control);
+		color: var(--color-text-muted);
+	}
+
 	.dates span {
 		font: var(--font-control);
 		color: var(--color-text-muted);

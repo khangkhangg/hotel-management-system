@@ -93,6 +93,7 @@
 
 	/* Sizes */
 	--control-height: 44px;
+	--target-min: 44px; /* the smallest touch target, which themes that grow --control-height do not change */
 	--control-height-compact: 36px;
 	--control-height-big: 56px;
 	--control-height-tall: 64px;

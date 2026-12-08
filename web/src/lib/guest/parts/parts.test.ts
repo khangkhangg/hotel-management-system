@@ -68,7 +68,7 @@ test('Stepper stays between its limits', async () => {
 	expect(screen.getByRole('button', { name: 'More Adults' })).toBeDisabled();
 });
 
-test('ConfirmBar names what is missing, and hides while a text field has focus', async () => {
+test('ConfirmBar names what is missing, and stays while a text field has focus', async () => {
 	const b = booking();
 	await b.select('deluxe', 'p1');
 	[b.name, b.email, b.kind] = ['Ana', 'ana@example.com', 'hotel'];
@@ -83,10 +83,7 @@ test('ConfirmBar names what is missing, and hides while a text field has focus',
 	expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled(); // a click explains what is missing
 	field.focus();
 	await tick();
-	expect(container.querySelector('[data-part="confirm-bar"]')).toBeNull();
-	field.blur();
-	await tick();
-	expect(container.querySelector('[data-part="confirm-bar"]')).not.toBeNull();
+	expect(container.querySelector('[data-part="confirm-bar"]')).not.toBeNull(); // a focused field keeps the button, or the first tap only blurs
 	field.remove();
 });
 

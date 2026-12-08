@@ -10,12 +10,12 @@
 </script>
 
 <GuestHeader {b}>
-	{#snippet brand()}<h1>{b.info.name}</h1>{/snippet}
+	{#snippet brand()}<p class="wordmark">{b.info.name}</p>{/snippet}
 	{#snippet links()}<span class="mark-centre"><Mark {b} /></span>{/snippet}
 </GuestHeader>
 <main id="main">
 	<Notices {b} />
-	<Confirmation {b} />
+	<Confirmation {b} heading="h1" />
 </main>
 <GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
 

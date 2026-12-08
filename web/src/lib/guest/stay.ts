@@ -22,14 +22,14 @@ export function vatForStay(total: number, from: string, to: string, base: number
 }
 
 /** The bank text the hotel wrote, one row per line, so each value can be copied alone. */
-export function bankFields(text: string): { label?: string; value: string }[] {
+export function bankFields(text: string, bankLabel?: string): { label?: string; value: string }[] {
 	return text
 		.split(/\n|,\s+(?=[A-Z][^,:]*:)/) // a line break, or a comma that starts the next "Label:"
 		.map((l) => l.trim())
 		.filter(Boolean)
 		.map((l) => {
 			const i = l.indexOf(':');
-			return i > 0 && i < l.length - 1 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { value: l };
+			return i > 0 && i < l.length - 1 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { label: bankLabel, value: l };
 		});
 }
 

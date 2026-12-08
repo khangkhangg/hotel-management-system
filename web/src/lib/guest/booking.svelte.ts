@@ -111,6 +111,7 @@ export class Booking {
 		return this.#step;
 	}
 	set step(v) {
+		if (v !== this.#step && typeof window !== 'undefined') window.scrollTo?.(0, 0); // the new step starts at its top, not where the last one was left
 		this.#step = v;
 		// Nothing is held while the guest types, so after 15 minutes the page only warns that the room and price may have moved.
 		clearTimeout(this.#hold);

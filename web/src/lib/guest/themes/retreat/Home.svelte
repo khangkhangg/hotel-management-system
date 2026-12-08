@@ -82,7 +82,7 @@
 		{#if b.busy && !b.searched}<p aria-busy="true">{b.t('guest.loadingRooms')}</p>{/if}
 	</div>
 
-	<button type="button" class="chip" onclick={() => (sheet = true)}>{short(b.from)} – {short(b.to)}, {dock[2][1]}, {b.t('guest.change')}</button>
+	<button type="button" class="chip" onclick={() => (sheet = true)}>{dock[2][1]}, {b.t('guest.change')}</button>
 	<ul id="rooms" class="rooms" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
 			<Room {b} {card} />

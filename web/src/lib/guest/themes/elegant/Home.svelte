@@ -28,6 +28,11 @@
 		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `, ${b.t('guest.children')} ${b.children}` : ''}, ${b.t('guest.rooms')} ${b.rooms}`]
 	]);
 	let sheet = $state(false);
+	// The search can already be on screen, so the button also takes the guest down to it.
+	async function showRooms() {
+		await b.search();
+		document.getElementById('rooms')?.scrollIntoView();
+	}
 	let roomsOn = $state(false);
 	let formOn = $state(false); // the stay form is on screen, so the bar below must not cover its button
 	$effect(() => {
@@ -75,7 +80,7 @@
 			{#each stay as [label, value] (label)}
 				<button type="button" onclick={() => (sheet = true)}><span>{b.t(label)}</span> <bdi>{value}</bdi></button>
 			{/each}
-			<div class="go" use:onScreen={(v) => (formOn = v)}><button type="button" class="primary" disabled={b.busy || b.nights < 1} onclick={() => b.search()}>{b.t('guest.search')}</button></div>
+			<div class="go" use:onScreen={(v) => (formOn = v)}><button type="button" class="primary" disabled={b.busy || b.nights < 1} onclick={showRooms}>{b.t('guest.search')}</button></div>
 		</div>
 	</section>
 	<Times {b} />
@@ -162,7 +167,7 @@
 	.hero:not(.bare)::before {
 		inset-block-start: 0;
 		block-size: 180px;
-		background: linear-gradient(rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.6) 26%, rgb(0 0 0 / 0.36) 50%, transparent);
+		background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.7) 36%, rgb(0 0 0 / 0.4) 60%, transparent);
 	}
 	.hero:not(.bare)::after {
 		inset-block-end: 0;
@@ -187,23 +192,12 @@
 		margin-block: auto;
 	}
 	h1 {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 16px;
+		text-wrap: balance;
 		font: 400 48px/60px var(--elegant-display);
 	}
 	h1.long {
 		font-size: 36px;
 		line-height: 44px;
-	}
-	h1::before,
-	h1::after {
-		content: '';
-		flex: 1;
-		min-inline-size: 12px;
-		block-size: 1px;
-		background: currentColor;
 	}
 	.title p {
 		margin: 8px 20px 0;
@@ -436,7 +430,6 @@
 
 	@media (min-width: 744px) {
 		h1 {
-			gap: 48px;
 			font-size: 112px;
 			line-height: 124px;
 		}

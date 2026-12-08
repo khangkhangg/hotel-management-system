@@ -8,8 +8,10 @@
 	import StatusChip from './StatusChip.svelte';
 	import { guestDay, guestTime, hoursLeft, plainDates } from '../monthly.ts';
 
-	let { b }: { b: Booking } = $props();
+	let { b, heading = 'h2' }: { b: Booking; heading?: 'h1' | 'h2' } = $props();
 	const made = $derived(b.made!);
+	// The room night comes before the extras, whatever order the server sends.
+	const roomFirst = $derived([...(made.lines ?? [])].sort((x, y) => +y.description.includes(b.typeName) - +x.description.includes(b.typeName)));
 	const cancelled = $derived(made.status === 'cancelled');
 	// shortcut: a user agent test, replace when a browser can say it cannot download a file.
 	const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|Zalo/i.test(navigator.userAgent);
@@ -20,10 +22,10 @@
 	<section class="card" data-part="confirmation" data-inapp={inApp || undefined}>
 		<div class="top">
 		<span class="tick retreat-only"><Icon name="check" /></span>
-		<h2>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</h2>
+		<svelte:element this={heading}>{b.t('guest.done.title', { state: b.t(`guest.done.${made.status}`) })}</svelte:element>
 		<div class="row">
 		<p>{b.t('guest.done.code')}: <strong data-part="code"><bdi>{made.code}</bdi></strong></p>
-			<span class="copy"><Button variant="secondary" icon="copy" onclick={() => b.copy()}>{b.t('guest.copy')}</Button></span>
+			<span class="copy"><Button variant="secondary" icon="copy" onclick={() => b.copy()}><span aria-hidden="true">{b.t('guest.copy')}</span><span class="visually-hidden">{b.t('guest.copyField', { field: b.t('guest.done.code') })}</span></Button></span>
 			<span role="status">{#if b.copied}{b.t('guest.copied')}{/if}</span>
 		</div>
 		</div>
@@ -54,12 +56,12 @@
 		{/if}
 		{#if made.bankDetails}
 			<p>{b.t('guest.done.bank')}</p>
-			<ul class="plain">
-				{#each [...bankFields(made.bankDetails), { label: b.t('guest.done.reference'), value: made.monthly?.reference ?? made.code }] as f (f.label + f.value)}
+			<ul class="plain" data-part="bank">
+				{#each [...bankFields(made.bankDetails, b.t('guest.done.bankName')), { label: b.t('guest.done.reference'), value: made.monthly?.reference ?? made.code }] as f (f.label + f.value)}
 					<li class="row">
-						{#if f.label}<span class="muted">{f.label}</span>{/if}
+						<span class="muted">{f.label}</span>
 						<span><bdi>{f.value}</bdi></span>
-						{#if f.label}<Button variant="quiet" onclick={() => b.copy(f.value)}><span aria-hidden="true">{b.t('guest.copy')}</span><span class="visually-hidden">{b.t('guest.copyField', { field: f.label })}</span></Button>{/if}
+						<Button variant="quiet" onclick={() => b.copy(f.value)}><span aria-hidden="true">{b.t('guest.copy')}</span><span class="visually-hidden">{b.t('guest.copyField', { field: f.label! })}</span></Button>
 					</li>
 				{/each}
 			</ul>
@@ -70,7 +72,7 @@
 				<h3>{b.t('guest.stay.title')}</h3>
 				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
-				{#if made.lines && made.lines.length > 1}<ul class="plain">{#each made.lines as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{/if}
+				{#if made.lines && made.lines.length > 1}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
 				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}

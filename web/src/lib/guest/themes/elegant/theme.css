@@ -64,19 +64,20 @@
 	min-block-size: 64px;
 	padding-inline: max(20px, 2.6vw);
 }
-:root[data-theme='elegant'] [data-part='header'] > h1 {
+:root[data-theme='elegant'] [data-part='header'] > :is(h1, .wordmark) {
+	margin: 0;
 	flex: 1;
 	min-inline-size: 0;
 	font: 400 20px/28px var(--elegant-display);
 }
-:root[data-theme='elegant'] [data-part='header']:has(> h1) .actions {
+:root[data-theme='elegant'] [data-part='header']:has(> :is(h1, .wordmark)) .actions {
 	flex: 1;
 	justify-content: flex-end;
 }
-:root[data-theme='elegant'] [data-part='header']:has(> h1) .actions .button {
+:root[data-theme='elegant'] [data-part='header']:has(> :is(h1, .wordmark)) .actions .button {
 	display: none;
 }
-:root[data-theme='elegant'] [data-part='header']:has(> h1) select {
+:root[data-theme='elegant'] [data-part='header']:has(> :is(h1, .wordmark)) select {
 	border: 0;
 	background: transparent;
 	font: var(--font-control);
@@ -299,23 +300,23 @@
 	padding: 32px 24px;
 	border-color: var(--color-border);
 }
-:root[data-theme='elegant'] [data-part='confirmation'] > h2 {
+:root[data-theme='elegant'] [data-part='confirmation'] > :is(h1, h2) {
 	order: 1;
 	padding-block-start: 16px;
 	border-block-start: 4px double var(--color-text);
 	text-align: center;
 	font: 400 26px/36px var(--elegant-display);
 }
-:root[data-theme='elegant'] [data-part='confirmation'] > h2 ~ * {
+:root[data-theme='elegant'] [data-part='confirmation'] > :is(h1, h2) ~ * {
 	order: 2;
 }
-:root[data-theme='elegant'] [data-part='confirmation'] > h2 + p {
+:root[data-theme='elegant'] [data-part='confirmation'] > :is(h1, h2) + p {
 	order: 0;
 	text-align: center;
 	font: var(--font-control);
 	color: var(--color-text-muted);
 }
-:root[data-theme='elegant'] [data-part='confirmation'] > h2 + p strong {
+:root[data-theme='elegant'] [data-part='confirmation'] > :is(h1, h2) + p strong {
 	display: block;
 	font: 400 40px/52px var(--elegant-display);
 	color: var(--color-text);
@@ -339,9 +340,22 @@
 	text-align: end;
 	overflow-wrap: anywhere;
 }
+:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li {
+	display: grid;
+	grid-template-columns: 7rem 1fr auto;
+	justify-content: start;
+	gap: 12px;
+}
+
+:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > span:last-of-type {
+	margin-inline-start: 0;
+	text-align: start;
+}
+
 :root[data-theme='elegant'] [data-part='confirmation'] li.line > span {
 	margin-inline-start: 0;
 	text-align: start;
+	text-wrap: balance;
 }
 :root[data-theme='elegant'] [data-guest] > footer.legal {
 	align-items: center;

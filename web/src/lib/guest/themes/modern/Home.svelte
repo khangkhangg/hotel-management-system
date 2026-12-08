@@ -24,7 +24,6 @@
 	const second = $derived(photos.find((p) => p !== cover));
 	const tagline = $derived(b.siteText('tagline'));
 	const description = $derived(b.siteText('description'));
-	const amenities = $derived(new Intl.ListFormat(b.locale, { type: 'unit', style: 'short' }).format(b.info.site.amenities.map((a) => b.t(`amenity.${a}`))));
 	const reviews = $derived(b.info.reviews);
 	// The first sentence past 160 characters ends the visible part; the rest folds behind See more.
 	const cut = $derived.by(() => {
@@ -122,7 +121,7 @@
 	{#if b.info.site.amenities.length}
 		<section class="amenities">
 			<h2>{b.t('guest.amenities')}</h2>
-			<p>{amenities}.</p>
+			<ul>{#each b.info.site.amenities as a (a)}<li>{b.t(`amenity.${a}`)}</li>{/each}</ul>
 		</section>
 	{/if}
 
@@ -386,10 +385,20 @@
 		padding: 16px var(--modern-pad);
 		background: var(--modern-apricot);
 	}
-	.amenities p {
+	.amenities ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 		max-inline-size: 1200px;
-		margin: 8px 0 0;
-		font: 600 22px / 30px var(--modern-serif);
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.amenities li {
+		padding: 6px 14px;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		font: 600 16px / 24px var(--modern-serif);
 	}
 	.figure {
 		margin: 0;
@@ -530,9 +539,9 @@
 		.amenities {
 			padding-block: 96px;
 		}
-		.amenities p {
-			font-size: 32px;
-			line-height: 44px;
+		.amenities li {
+			font-size: 20px;
+			line-height: 28px;
 		}
 		.big {
 			font-size: 40px;

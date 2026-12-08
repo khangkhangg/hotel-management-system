@@ -75,6 +75,11 @@
 </form>
 
 <style>
+	/* The error line has its place already, so the form does not jump when it comes and goes. */
+	:global([data-part='form'] .field:not(:has(.error)))::after {
+		content: '\00a0';
+		font: var(--font-caption);
+	}
 	fieldset {
 		border: 0;
 		margin: 0;

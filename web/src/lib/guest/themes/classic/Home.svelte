@@ -76,7 +76,7 @@
 	{/if}
 	{#if reviews.count > 0}
 		<section data-part="reviews"><h2 class="heading">{b.t('guest.reviews')}</h2>
-			<p><strong><bdi>{reviews.average}</bdi></strong> {b.t('guest.reviewRating', { rating: reviews.average })}, {b.t('guest.reviewsCount', { count: reviews.count })}</p>
+			<p><strong>{b.t('guest.reviewRating', { rating: reviews.average })}, {b.t('guest.reviewsCount', { count: reviews.count })}</strong></p>
 			{#each reviews.recent.slice(0, 1) as r (r.createdAt + r.name)}{#if r.comment}<blockquote dir="auto">{r.comment}<cite>{r.name}</cite></blockquote>{/if}{/each}
 		</section>
 	{/if}
@@ -91,6 +91,10 @@
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
 	}
+	blockquote {
+		text-wrap: balance;
+	}
+
 	.band {
 		text-align: center;
 		background: var(--classic-paper);

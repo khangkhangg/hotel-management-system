@@ -4,9 +4,6 @@
 
 	let { b }: { b: Booking } = $props();
 	const monthly = $derived(b.current?.monthly);
-	// The bar goes while a text field has focus, so the keyboard never covers the form.
-	const typing = (el: Element | null) => !!el?.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])');
-	let hidden = $state(false);
 	let height = $state(0);
 	// A focused control scrolls clear of the bar, whatever height the bar has (it wraps on a narrow phone).
 	$effect(() => {
@@ -15,9 +12,7 @@
 	});
 </script>
 
-<svelte:window onfocusin={(e) => (hidden = typing(e.target as Element))} onfocusout={(e) => (hidden = typing(e.relatedTarget as Element | null))} />
-
-{#if b.current && !hidden}
+{#if b.current}
 	<section class="bar" data-part="confirm-bar" bind:offsetHeight={height} aria-label={b.t('guest.total')}>
 		<p class="what">
 			{#if monthly}{b.t('monthly.bar', { amount: b.money(monthly.today), deposit: b.money(monthly.deposit) })}

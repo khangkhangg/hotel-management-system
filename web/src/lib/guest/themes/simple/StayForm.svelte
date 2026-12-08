@@ -77,7 +77,9 @@
 	}
 	.date strong {
 		display: block;
-		font: 900 56px / 58px var(--font-family);
+		white-space: nowrap; /* "Dec 10" stays on one line, so both cards match */
+		font: 900 min(56px, 10vw) / 58px var(--font-family);
+		font-variant-numeric: tabular-nums;
 	}
 	.long {
 		display: block;
@@ -92,6 +94,7 @@
 	:global(:root:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn))) .date strong {
 		font-size: 30px;
 		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 	input {
 		position: absolute;
