@@ -30,6 +30,7 @@ test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clic
 		await resetActs(lan.page);
 		await row.getByRole('button', { name: 'Assign room' }).click();
 		const panel = lan.page.getByRole('dialog', { name: /Journey Ota/ });
+		await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
 		await panel.getByRole('button', { name: /^Assign .* and check in$/ }).click();
 		await expect(panel.getByText('Checked in', { exact: true })).toBeVisible();
 		await expectWithin(lan.page, 2, 'X2 room it');

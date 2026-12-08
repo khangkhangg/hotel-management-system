@@ -19,7 +19,7 @@ test('the owner reads the answers, the numbers, the forecast and what to change'
 	await expect(page.getByRole('heading', { name: 'Ahead of last year?' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'On track for the forecast?' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'The one thing to do' })).toBeVisible();
-	for (const tile of ['Revenue', 'Occupancy', 'Average price per room sold (ADR)', 'Room revenue per room you have (RevPAR)']) {
+	for (const tile of ['Room revenue', 'Occupancy', 'Average price per room sold (ADR)', 'Room revenue per room you have (RevPAR)']) {
 		await expect(page.getByRole('button', { name: new RegExp('^' + tile.replace(/[()]/g, '.')) }).first()).toBeVisible();
 	}
 

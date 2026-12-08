@@ -11,7 +11,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	// settled: lets a screen hold its content back until the alerts have answered (or failed), so nothing jumps when they arrive.
-	let { onchange, audience = 'all', title, exclude = [], settled = $bindable(false) }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; settled?: boolean } = $props();
+	let { onchange, audience = 'all', title, exclude = [], elsewhere = 0, settled = $bindable(false) }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; elsewhere?: number; settled?: boolean } = $props();
 	let loaded = $state(false);
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
@@ -73,7 +73,9 @@
 	<h2>{title ?? t('attention.title')}</h2>
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 
-	{#if loaded && shown.length === 0}
+	{#if loaded && shown.length === 0 && elsewhere > 0}
+		<p class="muted"><a href="/today">{t(elsewhere === 1 ? 'attention.elsewhere.one' : 'attention.elsewhere', { count: elsewhere })}</a></p>
+	{:else if loaded && shown.length === 0}
 		<p class="muted">{t(title ? 'attention.noneMore' : 'attention.none')}{lastRun ? ` ${t('attention.checked', { time: time(lastRun) })}` : ''}</p>
 	{:else}
 		<ul>

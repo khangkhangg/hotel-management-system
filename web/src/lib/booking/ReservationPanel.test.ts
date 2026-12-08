@@ -39,6 +39,7 @@ beforeEach(() => { get.mockReset(); post.mockReset(); post.mockResolvedValue({})
 test('a stay with no room and nothing owed assigns the first clean room and checks in from one button', async () => {
 	serve(stay(null, null), 0);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and check in' }));
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
@@ -76,6 +77,7 @@ test('a stay with a room and a balance takes the payment, then checks in', async
 test('with no room and a balance, all three steps run in order', async () => {
 	serve(stay(null, null), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102, take $240.00 and check in' }));
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
@@ -108,6 +110,7 @@ test('choosing Pay later checks in without taking the balance, with or without a
 	serve(stay(null, null), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Pay later' }));
+	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
 	await fireEvent.click(screen.getByRole('button', { name: 'Assign 102 and check in' }));
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
 });
@@ -227,6 +230,7 @@ test('a withdrawn refund request does not use up the payment, and the list says 
 test('a stay that arrives later offers to assign or take payment, never to check in, and never takes money for a check-in that will be refused', async () => {
 	serve(stay(null, null, day(10), day(12)), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and take $240.00' }));
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign', '/api/folios/f1/payments']));
 	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
@@ -430,4 +434,27 @@ test('on a cancelled booking the refund offers only what the guest overpaid, and
 	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
 	expect(await screen.findByRole('button', { name: 'Refund the rest of $150.00' })).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Add to the stay' })).toBeNull();
+});
+
+test('a cancelled booking that is paid shows the fee outcome, no "Paid in full" and no next step', async () => {
+	serve({ ...stay('101', 'a', day(10), day(12)), status: 'cancelled' }, 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText(/Cancelled\. Fee kept/)).toBeInTheDocument();
+	expect(screen.queryByText('Paid in full')).toBeNull();
+	expect(screen.queryByText(/Next step/)).toBeNull();
+});
+
+test('a stay with no room asks to choose a room first, and a later stay says when check-in opens', async () => {
+	serve(stay(null, null, day(10), day(12)), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Next step: give a room.')).toBeInTheDocument();
+	expect(screen.getByRole('combobox', { name: 'Room' })).toHaveValue('');
+});
+
+test('checking out with money still owed asks first and names the amount', async () => {
+	serve({ ...stay('101', 'a', day(-1), day(1)), status: 'checked_in' }, 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
+	expect(await screen.findByText('The guest still owes $240.00. Check out anyway?')).toBeInTheDocument();
+	expect(calls()).not.toContain('/api/reservations/r1/check-out');
 });

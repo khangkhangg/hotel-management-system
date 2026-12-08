@@ -377,6 +377,43 @@ func Cancel(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 	if err := meals.OnStayChanged(ctx, tx, id, now); err != nil {
 		return err
 	}
+	if err := voidExtras(ctx, tx, id, now); err != nil {
+		return err
+	}
 	return record(ctx, tx, orgID, audit.Entry{Action: "reservation.cancelled", TargetType: "reservation", TargetID: id, TargetLabel: code,
 		Before: map[string]string{"status": status}, After: map[string]string{"status": "cancelled"}})
+}
+
+// voidExtras takes the extras that were not delivered off a cancelled booking's bill, so the guest pays the fee only.
+// shortcut: an extra counts as delivered when its service request is done, every other extra is voided.
+func voidExtras(ctx context.Context, tx pgx.Tx, res uuid.UUID, now time.Time) error {
+	rows, err := tx.Query(ctx, `select l.id, l.quantity * l.unit_price from folio_line l join folio f on f.id = l.folio_id
+		where f.reservation_id = $1 and l.kind = 'extra' and l.reverses is null and l.meal_order_id is null and l.quantity * l.unit_price > 0
+		and not exists (select 1 from folio_line r where r.reverses = l.id)
+		and not exists (select 1 from extra_sale s join service_request q on q.reservation_id = s.reservation_id and q.extra_id = s.extra_id and q.status = 'done' where s.folio_line_id = l.id)`, res)
+	if err != nil {
+		return err
+	}
+	type line struct {
+		id     uuid.UUID
+		amount int64
+	}
+	var lines []line
+	for rows.Next() {
+		var l line
+		if err := rows.Scan(&l.id, &l.amount); err != nil {
+			return err
+		}
+		lines = append(lines, l)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, l := range lines {
+		if err := folio.Reverse(ctx, tx, l.id, nil, l.amount, true, uuid.Nil, now); err != nil {
+			return err
+		}
+	}
+	return nil
 }

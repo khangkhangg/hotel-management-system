@@ -38,7 +38,7 @@ test('offline: the panel says so and its main action waits', async () => {
 	connection.online = false;
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	expect(await screen.findByText('No connection. You can act on this booking when you are back online.')).toBeInTheDocument();
-	expect(await screen.findByRole('button', { name: 'Assign 111 and check in' })).toBeDisabled();
+	expect(await screen.findByRole('button', { name: 'Check in' })).toBeDisabled();
 });
 
 test('an arrival whose room is not ready is offered a clean one', async () => {

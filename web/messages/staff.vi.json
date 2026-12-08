@@ -5253,5 +5253,20 @@
   "roomqr.none": "Không có phòng nào khớp.",
   "today.hk.take": "Nhận phòng {room}",
   "today.hk.taken": "Phòng {room} giờ là của bạn.",
-  "meals.kitchen.notAsked1": "{n} khách chưa được hỏi"
+  "meals.kitchen.notAsked1": "{n} khách chưa được hỏi",
+  "attention.elsewhere": "{count} đặt phòng cần quầy lễ tân. Xem Hôm nay.",
+  "attention.elsewhere.one": "1 đặt phòng cần quầy lễ tân. Xem Hôm nay.",
+  "panel.chooseARoom": "Chọn một phòng",
+  "panel.stepCheckInOpens": "Nhận phòng mở từ {day}.",
+  "panel.cancelSettled": "Đã hủy. Giữ phí {fee}, không hoàn lại.",
+  "panel.cancelNoFee": "Đã hủy, không mất phí. Không hoàn lại.",
+  "panel.settled": "Đã thanh toán xong. Không còn nợ.",
+  "panel.cancelRefundDue": "Đã hủy. Giữ phí {fee}, hoàn lại {amount}.",
+  "panel.extraWhich": "Dịch vụ nào",
+  "panel.nothingToGiveBack": "Không có gì để hoàn lại.",
+  "panel.giveBackAmount": "Cần hoàn lại: {amount}",
+  "panel.owedOutTitle": "Trả phòng khi còn nợ?",
+  "panel.owedOut": "Khách còn nợ {amount}. Vẫn trả phòng?",
+  "panel.owedOutConfirm": "Vẫn trả phòng",
+  "panel.owedOutBack": "Quay lại"
 }

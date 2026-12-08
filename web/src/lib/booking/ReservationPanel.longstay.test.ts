@@ -131,6 +131,7 @@ test('checking out a long stay early shows the rent that still runs before anyth
 	post.mockReset().mockResolvedValue({ early: true, rentTo: '2026-12-29', total: 168000, previousTotal: 280000, balance: 168000, currency: 'USD' });
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check out anyway' }));
 	expect(await screen.findByRole('dialog', { name: 'Check out early' })).toBeTruthy();
 	expect(post).toHaveBeenCalledTimes(1);
 	expect(post).toHaveBeenCalledWith('/api/reservations/r1/check-out', { preview: true });

@@ -163,7 +163,11 @@ func (h *handler) thread(w http.ResponseWriter, r *http.Request) {
 		}
 		events, err := tx.Query(ctx,
 			`select case when l.actor_role = 'system:automation' then 'Automatic' else coalesce(u.name, 'The system') end, l.action, l.target_label, l.occurred_at, l.actor_role = 'system:automation' from audit_log l left join app_user u on u.id = l.actor_user_id
-			 where l.organization_id = $1 and l.target_type = 'reservation' and l.target_id = $2 order by l.seq`, a.OrgID, res)
+			 where l.organization_id = $1 and (
+			   (l.target_type = 'reservation' and l.target_id = $2)
+			   or (l.target_type = 'folio' and l.target_id in (select id from folio where reservation_id = $2))
+			   or (l.target_type = 'payment' and l.target_id in (select p.id from payment p join folio f on f.id = p.folio_id where f.reservation_id = $2))
+			 ) order by l.seq`, a.OrgID, res)
 		if err != nil {
 			return err
 		}
