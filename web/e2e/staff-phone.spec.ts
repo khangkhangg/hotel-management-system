@@ -48,6 +48,8 @@ async function localize(page: Page, m: (typeof modes)[number]) {
 async function check(page: Page, where: string, narrow: boolean) {
 	// the dev server adds each component's CSS as its module loads: measure once the buttons have their size rule
 	await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('main button, dialog[open] button')].every((e) => parseFloat(getComputedStyle(e).minHeight) > 0));
+	// a row menu can mount after that rule check: give every button a moment to reach its size
+	await page.waitForFunction((narrow) => !narrow || [...document.querySelectorAll<HTMLElement>('main button, dialog[open] button')].every((e) => !e.offsetParent || e.getBoundingClientRect().height >= 44), narrow, { timeout: 3000 }).catch(() => {});
 	const r = await page.evaluate((narrow) => {
 		const w = document.documentElement.clientWidth;
 		const wide = [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > w + 1 && !e.closest('[hidden]')).map((e) => `${e.tagName.toLowerCase()}.${e.className}`).slice(0, 5);

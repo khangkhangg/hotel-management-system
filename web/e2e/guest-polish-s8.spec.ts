@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { pickStay, selectRoom } from './auto-helpers.ts';
+
+const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
 const room = '/book/main-hotel?preview=1';
 
@@ -33,8 +36,10 @@ for (const width of [320, 390]) {
 		});
 
 		test('the details step has no empty footer', async ({ page }) => {
-			await page.goto(`${room}&theme=classic`);
-			await page.locator('[data-part="rate"]').getByRole('button').first().click();
+			await page.goto('/book/main-hotel?theme=classic');
+			await page.waitForLoadState('networkidle'); // the page is drawn on the server first
+			await pickStay(page, day(20), day(22));
+			await selectRoom(page);
 			await expect(page.locator('footer.legal:empty, footer.legal p.small:empty')).toHaveCount(0);
 		});
 
@@ -54,7 +59,7 @@ test.describe('no-cover heroes, tech language select and manage loading', () => 
 	for (const theme of ['retreat', 'busy']) {
 		test(`${theme} with no cover photo has a short hero`, async ({ page }) => {
 			await page.goto(`${room}&theme=${theme}`);
-			const hero = page.locator('.cover, .hero').first();
+			const hero = page.locator('.cover, .hero, .mosaic').first();
 			await expect(hero).toBeVisible();
 			// Another spec may have given the shared hotel a cover photo; this check is for hotels without one.
 			test.skip((await hero.locator('img').count()) > 0, 'the hotel has a cover photo');
