@@ -125,11 +125,11 @@ test('the date chip above the rooms opens the same date sheet', async () => {
 	expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
-test('a retreat preview hides Select room and shows one muted line; facts keep 4 pills; the gallery is one column on a phone', async () => {
+test('a retreat preview hides Select room and shows one muted line; facts keep 4 pills; the gallery is a swipe strip on a phone', async () => {
 	const theme = await css('theme.css');
 	expect(theme).toMatch(/\[data-part='rates'\]\[data-off\] \.buy > \.button \{\s*display: none;/);
 	expect(theme).toMatch(/room-facts'\] li:nth-child\(n \+ 5\) \{\s*display: none;/);
-	expect(theme).toMatch(/max-width: 743px\) \{\s*:root\[data-theme='retreat'\] \.gallery ul \{\s*grid-template-columns: 1fr;/);
+	expect(theme).toMatch(/max-width: 743px\) \{\s*:root\[data-theme='retreat'\] \.gallery ul \{\s*display: flex;\s*overflow-x: auto;/);
 });
 
 test('an in-app browser (Facebook, Zalo) gets the Google Calendar link in place of the download', async () => {
@@ -182,3 +182,20 @@ test('below 360px the price is a block, so the price and "with taxes" wrap inste
 	expect(await css('theme.css')).toMatch(/\.buy strong \{\s*display: block;\s*font-size: 36px/);
 	expect(await css('Home.svelte')).not.toMatch(/\.point bdi \{[^}]*white-space: nowrap/);
 });
+
+test('on phones the room photo is a short 3:2 crop and the rates sit in a fold', () => {
+	const c = home()
+	expect(c.querySelector('[data-part="room"] details[data-part="rates-fold"]')).not.toBeNull()
+})
+
+test('phone room photos are 3:2, the tall arch returns from 744 up', async () => {
+	const room = await css('Room.svelte')
+	expect(room).toMatch(/\.arch \{[^}]*aspect-ratio: 3 \/ 2/)
+	expect(room).toMatch(/@media \(min-width: 744px\) \{\s*\.arch \{\s*aspect-ratio: 5 \/ 6/)
+})
+
+test('the hotel photo pair is a horizontal strip on phones, staggered from 744 up', async () => {
+	const home = await css('Home.svelte')
+	expect(home).toMatch(/\.pair \{[^}]*overflow-x: auto/)
+	expect(home).toMatch(/@media \(min-width: 744px\) \{[\s\S]*\.pair \{[^}]*overflow: visible/)
+})

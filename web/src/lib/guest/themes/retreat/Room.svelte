@@ -47,7 +47,7 @@
 			<RoomFacts {b} {type} />
 			<button bind:this={opener} type="button" class="details" aria-expanded={open} aria-controls={id} onclick={() => (open = !open)}>{b.t('guest.roomDetails')}</button>
 			{#if card.left}<p class="left"><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}
-			<RateList {b} {card} />
+			<RateList {b} {card} collapsed />
 		</div>
 	</div>
 	<div {id}>
@@ -67,7 +67,7 @@
 <style>
 	.room {
 		background: var(--color-page);
-		padding: 44px 16px;
+		padding: 28px 16px;
 	}
 	.room:nth-child(even) {
 		background: var(--color-surface);
@@ -75,18 +75,18 @@
 	.band {
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: 16px;
 	}
 	.arch {
 		display: block;
 		align-items: center;
 		justify-content: center;
-		aspect-ratio: 4 / 5;
+		aspect-ratio: 3 / 2;
 		position: relative;
 		inline-size: 100%;
 		max-inline-size: 480px;
 		margin-inline: auto;
-		--room-photo-ratio: 4 / 5;
+		--room-photo-ratio: 3 / 2;
 		overflow: hidden;
 		/* A half circle on top of a 4:5 box. Huge radii would shrink the 32px corners with them. */
 		border-radius: var(--retreat-arch);
@@ -218,7 +218,7 @@
 		font: var(--font-control);
 	}
 	@media (min-width: 744px) {
-		.arch { aspect-ratio: 5 / 6; }
+		.arch { aspect-ratio: 5 / 6; --room-photo-ratio: 4 / 5; }
 		.about { max-inline-size: 560px; margin-inline: auto; }
 	}
 </style>

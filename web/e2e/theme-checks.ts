@@ -5,6 +5,7 @@ import type { ThemeName } from '../src/lib/guest/themes/names';
 import ar from '../messages/guest.ar.json' with { type: 'json' };
 import en from '../messages/guest.en.json' with { type: 'json' };
 import hi from '../messages/guest.hi.json' with { type: 'json' };
+import { selectRoom } from './auto-helpers';
 
 const words = { en, ar, hi } as unknown as Record<string, Record<string, string>>;
 // Font bytes on the rooms screen, per language, in KB. The dong sign in the prices pulls in each face's latin-ext file (about 20 KB a face).
@@ -34,7 +35,7 @@ async function sound(page: Page, where: string) {
 	expect(small, `${where}: targets under 44px`).toEqual([]);
 }
 
-const rooms = (page: Page) => page.locator('[data-part="rate"]').first();
+const rooms = (page: Page) => page.locator('[data-part="rate"], [data-part="rates-fold"] > summary').first();
 
 export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 	const elsewhere: string[] = [];
@@ -64,7 +65,7 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 			expect(bytes / 1024, `${at}: font KB`).toBeLessThanOrEqual(fontKB[lang] + (extraKB[name] ?? 0));
 			await sound(page, `${at} rooms`);
 
-			await page.locator('[data-part="rate"]').getByRole('button', { name: t['guest.select'] }).first().click();
+			await selectRoom(page, t['guest.select']);
 			await expect(page.locator('[data-part="summary"]'), at).toBeVisible();
 			await sound(page, `${at} details`);
 

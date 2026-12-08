@@ -499,10 +499,21 @@
 	display: none;
 }
 
-/* The gallery is one column on a phone and 2 offset columns from 744. */
+/* The gallery is one swipe strip of 4:3 photos on a phone and 2 offset columns from 744. */
 @media (max-width: 743px) {
 	:root[data-theme='retreat'] .gallery ul {
-		grid-template-columns: 1fr;
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+	:root[data-theme='retreat'] .gallery li {
+		flex: none;
+		inline-size: 78%;
+		scroll-snap-align: center;
+	}
+	:root[data-theme='retreat'] .gallery img {
+		aspect-ratio: 4 / 3;
 	}
 	:root[data-theme='retreat'] .gallery li:nth-child(even) {
 		margin-block-start: 0;

@@ -148,7 +148,7 @@
 		padding: 24px 16px 56px;
 	}
 	.ledge p { font: 500 20px/28px var(--retreat-display); overflow-wrap: anywhere; }
-	.cover { aspect-ratio: 3 / 4; inline-size: 100%; background: var(--retreat-water); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
+	.cover { aspect-ratio: 5 / 4; inline-size: 100%; background: var(--retreat-water); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
 	.cover.bare { aspect-ratio: auto; block-size: 160px; }
 	.cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 	/* The cover rises in a rounded tab between the 2 ledge columns. It is a shape only, two mask layers, never stretched. */
@@ -194,7 +194,7 @@
 	.hotel {
 		position: relative;
 		overflow: hidden;
-		padding: 56px 16px 120px;
+		padding: 48px 16px 56px;
 		background: var(--color-text);
 		color: var(--color-surface);
 	}
@@ -216,23 +216,21 @@
 		position: relative;
 		z-index: 1;
 		display: flex;
-		flex-direction: column;
+		gap: 12px;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
 		margin-block-start: 32px;
 	}
 	.pair img {
-		inline-size: 66%;
-		aspect-ratio: 4 / 5;
+		flex: none;
+		inline-size: 78%;
+		aspect-ratio: 4 / 3;
 		object-fit: cover;
 		border-radius: 32px;
+		scroll-snap-align: center;
 	}
-	.pair img + img {
-		align-self: flex-end;
-		inline-size: 55%;
-		margin-block-start: -48px;
-		border: 8px solid var(--color-text);
-		border-radius: 50%;
-		box-sizing: border-box;
-	}
+	.pair img + img { border-radius: 50% 50% 32px 32px / 40% 40% 32px 32px; }
 	.water {
 		position: absolute;
 		inset-block-end: 0;
@@ -259,10 +257,10 @@
 		}
 	}
 	.amenities {
-		padding: 88px 16px 0;
+		padding: 48px 16px 0;
 	}
 	.gallery {
-		padding: 88px 16px 0;
+		padding: 48px 16px 0;
 	}
 	.amenities {
 		text-align: center;
@@ -277,7 +275,7 @@
 	.foot {
 		position: relative;
 		overflow: hidden;
-		padding: 56px 0 160px;
+		padding: 40px 0 48px;
 		background: var(--retreat-water);
 	}
 	.name,
@@ -352,9 +350,9 @@
 		.headline span:nth-child(2) { padding-inline-start: 16%; }
 		.ledge .find p { max-inline-size: 40ch; }
 		.hotel { display: grid; grid-template-columns: 420px 1fr; gap: 100px; padding: 160px 120px 200px; }
-		.pair { flex-direction: row; align-items: flex-start; margin: 0; }
-		.pair img { inline-size: 520px; max-inline-size: 66%; }
-		.pair img + img { inline-size: 400px; max-inline-size: 50%; margin: 320px 0 0; margin-inline-start: -100px; }
+		.pair { overflow: visible; gap: 0; align-items: flex-start; margin: 0; }
+		.pair img { inline-size: 520px; max-inline-size: 66%; aspect-ratio: 4 / 5; }
+		.pair img + img { inline-size: 400px; max-inline-size: 50%; margin: 320px 0 0; margin-inline-start: -100px; border: 8px solid var(--color-text); border-radius: 50%; box-sizing: border-box; }
 		h2 { font-size: 64px; line-height: 68px; }
 		.gallery, .amenities { padding: 128px 120px 0; }
 		.foot { padding: 120px 0 160px; }
