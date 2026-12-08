@@ -37,6 +37,7 @@ func TestAnExtraTheHotelArrangesBecomesARequestTheDeskConfirms(t *testing.T) {
 	if len(list) != 1 || list[0].Status != "pending" || list[0].Service != "Airport transfer" {
 		t.Fatalf("requests: %+v", list)
 	}
+	h.mgr.Do("GET", "/api/service-requests", h.prop, "").Want(t, 200, `"folioLineId":"`) // the panel matches a request to its bill line
 	h.mgr.Do("POST", "/api/service-requests/"+list[0].ID+"/accept", h.prop, `{"time":"soon"}`).Want(t, 400)
 	h.mgr.Do("POST", "/api/service-requests/"+list[0].ID+"/accept", h.prop, `{"time":"09:30"}`).Want(t, 204)
 	if got := h.requests(t); got[0].Status != "confirmed" || got[0].Time != "09:30" {

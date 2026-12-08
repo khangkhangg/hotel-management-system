@@ -39,3 +39,10 @@ test('when no alert is open but Today has bookings that need the desk, it says s
 	expect(await screen.findByText('4 bookings need the desk. See Today.')).toBeInTheDocument();
 	expect(screen.queryByText(/Nothing needs attention/)).not.toBeInTheDocument();
 });
+
+test('a screen that lists bookings needing the desk never says nothing needs attention', async () => {
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : []));
+	render(AttentionPanel, { onScreen: 3 });
+	expect(await screen.findByText(/No other decisions/)).toBeInTheDocument();
+	expect(screen.queryByText(/Nothing needs attention/)).not.toBeInTheDocument();
+});

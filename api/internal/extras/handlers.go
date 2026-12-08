@@ -65,10 +65,15 @@ type extraIn struct {
 	Cost          int64    `json:"cost"`
 	ChannelPrices []chanIn `json:"channelPrices"`
 	Service
-	NeedsArranging bool `json:"needsArranging"` // the hotel arranges it once a guest has booked it
+	NeedsArranging bool       `json:"needsArranging"` // the hotel arranges it once a guest has booked it
+	MealSlot       string     `json:"mealSlot"`       // "" or breakfast, lunch, dinner: a booked extra counts as portions of its dish
+	MealDishID     *uuid.UUID `json:"mealDishId"`
 }
 
 func (in *extraIn) valid() bool {
+	if !mealSlotOK(in.MealSlot) {
+		return false
+	}
 	for _, c := range in.ChannelPrices {
 		if !c.valid() {
 			return false
@@ -151,8 +156,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	id := ids.New()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit, needs_arranging) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0), $17)`,
-			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit, needs_arranging, meal_slot, meal_dish_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0), $17, $18, $19)`,
+			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging, in.MealSlot, in.MealDishID); err != nil {
 			return err
 		}
 		if err := saveChannelPrices(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ChannelPrices); err != nil {
@@ -187,6 +192,8 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		Description    *string  `json:"description"`
 		NeedsSlot      *bool    `json:"needsSlot"`
 		NeedsArranging *bool    `json:"needsArranging"`
+		MealSlot       *string  `json:"mealSlot"`
+		MealDishID     *string  `json:"mealDishId"` // "" takes the dish off
 		LeadHours      *int     `json:"leadHours"`
 		OpenFrom       *string  `json:"openFrom"` // "" clears the hour
 		OpenTo         *string  `json:"openTo"`
@@ -196,7 +203,7 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The database refuses a free price on anything but a service by request.
-	bad := (in.Price != nil && (*in.Price < 0 || *in.Price > 1e9)) || !patchOK(in.Description, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay)
+	bad := (in.MealSlot != nil && !mealSlotOK(*in.MealSlot)) || (in.MealDishID != nil && *in.MealDishID != "" && uuid.Validate(*in.MealDishID) != nil) || (in.Price != nil && (*in.Price < 0 || *in.Price > 1e9)) || !patchOK(in.Description, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay)
 	bad = bad || (in.Name != nil && (strings.TrimSpace(*in.Name) == "" || len(*in.Name) > 100))
 	bad = bad || (in.Cost != nil && (*in.Cost < 0 || *in.Cost > 1e9))
 	for _, c := range in.ChannelPrices {
@@ -208,11 +215,11 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), active = coalesce($5, active),
-			   name = coalesce(nullif(btrim($6), ''), name), description = coalesce($7, description), needs_slot = coalesce($8, needs_slot), needs_arranging = coalesce($13, needs_arranging), notice_hours = coalesce($9, notice_hours),
+			   name = coalesce(nullif(btrim($6), ''), name), description = coalesce($7, description), needs_slot = coalesce($8, needs_slot), needs_arranging = coalesce($13, needs_arranging), meal_slot = coalesce($14, meal_slot), meal_dish_id = case when $15::text is null then meal_dish_id else nullif($15::text, '')::uuid end, notice_hours = coalesce($9, notice_hours),
 			   open_from = case when $10::text is null then open_from else nullif($10, '')::time end, open_to = case when $11::text is null then open_to else nullif($11, '')::time end,
 			   daily_limit = case when $12::int is null then daily_limit else nullif($12, 0) end
 			 where id = $1 and property_id = $2`,
-			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging)
+			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging, in.MealSlot, in.MealDishID)
 		if err != nil {
 			return err
 		}
@@ -436,3 +443,5 @@ func AddSale(ctx context.Context, tx pgx.Tx, org, prop, reservation, extra, by u
 	_, err = tx.Exec(ctx, `update folio_line set vat_percent = $2 where id = $1`, line, in.VATPercent)
 	return line, err
 }
+
+func mealSlotOK(s string) bool { return s == "" || s == "breakfast" || s == "lunch" || s == "dinner" }

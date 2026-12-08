@@ -43,6 +43,29 @@ func ExpireSessions(ctx context.Context, pool *pgxpool.Pool, now time.Time) (n i
 	return
 }
 
+func arrangeDemo(ctx context.Context, pool *pgxpool.Pool) error {
+	var org *uuid.UUID
+	if err := db.WithoutOrg(ctx, pool, func(tx pgx.Tx) error { return tx.QueryRow(ctx, `select demo_org_id()`).Scan(&org) }); err != nil || org == nil {
+		return err
+	}
+	return ArrangeExtras(ctx, pool, *org)
+}
+
+// ArrangeExtras sets the two fields that make the Riverside extras work: the tour and the transfer are
+// arranged by the hotel, and the breakfast buffet counts as portions of "Eggs and bread". It does nothing
+// twice, so the upkeep can run it on every tick and a demo seeded before these fields existed catches up.
+func ArrangeExtras(ctx context.Context, pool *pgxpool.Pool, org uuid.UUID) error {
+	return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `update extra set needs_arranging = true where not needs_arranging and name in ('Airport transfer', 'Hoi An old town tour')`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `update extra set meal_slot = 'breakfast', meal_dish_id = d.id from dish d
+			where extra.name = 'Breakfast buffet' and d.property_id = extra.property_id and d.name = 'Eggs and bread'
+			and (extra.meal_slot <> 'breakfast' or extra.meal_dish_id is distinct from d.id)`)
+		return err
+	})
+}
+
 // Run keeps the demo tidy until ctx ends: it ends old visits every few minutes and resets the hotel every night at 3 am hotel time.
 func Run(ctx context.Context, pool *pgxpool.Pool, now func() time.Time) {
 	zone := time.FixedZone("ICT", 7*3600)
@@ -62,6 +85,9 @@ func Run(ctx context.Context, pool *pgxpool.Pool, now func() time.Time) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
+		}
+		if err := arrangeDemo(ctx, pool); err != nil {
+			log.Printf("demo: extras: %v", err)
 		}
 		if _, err := ExpireSessions(ctx, pool, now()); err != nil {
 			log.Printf("demo: end old visits: %v", err)

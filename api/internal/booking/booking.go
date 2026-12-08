@@ -388,10 +388,7 @@ func Cancel(ctx context.Context, tx pgx.Tx, orgID, propertyID, id uuid.UUID, now
 // Only one-off extras sold from the catalog are voided, not hand-typed lines or monthly charges.
 // shortcut: an extra counts as delivered when its service request is done, every other extra is voided.
 func voidExtras(ctx context.Context, tx pgx.Tx, res uuid.UUID, now time.Time) error {
-	rows, err := tx.Query(ctx, `select l.id, l.quantity * l.unit_price from folio_line l join folio f on f.id = l.folio_id join extra_sale es on es.folio_line_id = l.id
-		where f.reservation_id = $1 and l.kind = 'extra' and l.recurring_charge_id is null and l.billing_period_id is null and l.reverses is null and l.meal_order_id is null and l.quantity * l.unit_price > 0
-		and not exists (select 1 from folio_line r where r.reverses = l.id)
-		and not exists (select 1 from extra_sale s join service_request q on q.reservation_id = s.reservation_id and q.extra_id = s.extra_id and q.status = 'done' where s.folio_line_id = l.id)`, res)
+	rows, err := tx.Query(ctx, `select l.id, l.quantity * l.unit_price from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1 and `+folio.VoidableExtra, res)
 	if err != nil {
 		return err
 	}

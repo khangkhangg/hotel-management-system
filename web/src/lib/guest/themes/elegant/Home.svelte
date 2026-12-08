@@ -4,6 +4,7 @@
 		import GuestFooter from '../../GuestFooter.svelte';
 	import { onScreen } from '../../onScreen.ts';
 	import { roomsSeen } from '../../roomsSeen.ts';
+	import { scrollToRooms } from '../../scrollToRooms.ts';
 	import { AboutBottom, Amenities, Gallery, Reviews, Times } from '../../parts/AboutParts.svelte';
 	import GuestHeader from '../../parts/GuestHeader.svelte';
 	import Notices from '../../parts/Notices.svelte';
@@ -31,7 +32,7 @@
 	// The search can already be on screen, so the button also takes the guest down to it.
 	async function showRooms() {
 		await b.search();
-		document.getElementById('rooms')?.scrollIntoView();
+		await scrollToRooms();
 	}
 	let roomsOn = $state(false);
 	let formOn = $state(false); // the stay form is on screen, so the bar below must not cover its button

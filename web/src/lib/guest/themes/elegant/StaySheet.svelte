@@ -5,6 +5,7 @@
 	import Field from '#lib/ui/Field.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
 	import { below } from '../../narrow.ts';
+	import { scrollToRooms } from '../../scrollToRooms.ts';
 	import Calendar from '../../parts/Calendar.svelte';
 	import Stepper from '../../parts/Stepper.svelte';
 
@@ -17,7 +18,7 @@
 	async function show() {
 		close();
 		await tick();
-		document.getElementById('rooms')?.scrollIntoView();
+		await scrollToRooms();
 	}
 
 	function close() {

@@ -22,7 +22,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 
 	type Price = { channelId: string; channelName: string; price: number | null; sold: boolean };
-	type Extra = { id: string; name: string; kind: string; unit: string; price: number; active: boolean; cost?: number; marginPct?: number; prices: Price[] };
+	type Extra = { id: string; name: string; kind: string; unit: string; price: number; active: boolean; needsArranging?: boolean; mealSlot?: string; mealDishId?: string | null; cost?: number; marginPct?: number; prices: Price[] };
 	type Channel = { id: string; name: string; commissionBp: number };
 	type Item = { extraId: string; quantity: number };
 	type Pkg = { id: string; name: string; channelId: string | null; channelName: string; nights: number; roomPrice: number; guestPrice: number; active: boolean; items: Item[]; effect?: { commission: number; cost: number; kept: number; without: number } };
@@ -140,6 +140,10 @@
 	let editing = $state<Extra | null>(null);
 	let name = $state('');
 	let kind = $state('service');
+	let arranged = $state(false);
+	let mealSlot = $state('');
+	let mealDish = $state('');
+	const mealSlots = ['breakfast', 'lunch', 'dinner'];
 	let unit = $state('each');
 	let price = $state('');
 	let cost = $state('');
@@ -151,6 +155,9 @@
 		message = '';
 		name = x?.name ?? '';
 		kind = x?.kind ?? 'service';
+		arranged = x?.needsArranging ?? false;
+		mealSlot = x?.mealSlot ?? '';
+		mealDish = x?.mealDishId ?? '';
 		unit = x?.unit ?? 'each';
 		price = x ? groupedAmount(x.price, currency) : '';
 		cost = x?.cost ? groupedAmount(x.cost, currency) : '';
@@ -165,7 +172,7 @@
 	const costCents = $derived(cost.trim() === '' ? 0 : parseMoney(cost, currency));
 	const marginPct = $derived(cents && costCents !== null ? Math.round(((cents - costCents) * 100) / cents) : null);
 	const hiddenFrom = $derived(channels.filter((c) => rowsBy[c.id]?.notSold).map((c) => c.name));
-	const canSave = $derived(!saving && cents !== null && costCents !== null && (editing !== null || name.trim() !== ''));
+	const canSave = $derived(!saving && (!mealSlot || !!mealDish) && cents !== null && costCents !== null && (editing !== null || name.trim() !== ''));
 
 	async function saveExtra(event: SubmitEvent) {
 		event.preventDefault();
@@ -184,8 +191,8 @@
 		}
 		saving = true;
 		try {
-			if (editing) await api.patch(`/api/extras/${editing.id}`, { price: cents, cost: costCents, channelPrices });
-			else await api.post('/api/extras', { name: name.trim(), kind, unit, price: cents, cost: costCents, channelPrices });
+			if (editing) await api.patch(`/api/extras/${editing.id}`, { price: cents, cost: costCents, channelPrices, needsArranging: arranged, mealSlot, mealDishId: mealSlot ? mealDish : '' });
+			else await api.post('/api/extras', { name: name.trim(), kind, unit, price: cents, cost: costCents, channelPrices, needsArranging: arranged, mealSlot, mealDishId: mealSlot ? mealDish : null });
 			panel = false;
 			await load();
 		} catch (e) {
@@ -408,7 +415,13 @@
 		{/if}
 		<Field label={t('extras.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} />
 		<Field label={t('extras.cost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={cost} />
-		{#if marginPct !== null && costCents}<p class="muted">{t('extras.margin', { pct: marginPct })}</p>{:else if cents}<p class="muted">{t('extras.marginNone')}</p>{/if}
+		<Checkbox label={t('extras.arranged')} bind:checked={arranged} describedby="arranged-hint" />
+			<small id="arranged-hint" class="muted">{t('extras.arrangedHint')}</small>
+			{#if dishes.length}
+				<Select label={t('extras.mealSlot')} options={[{ id: '', label: t('extras.mealSlotNone') }, ...mealSlots.map((k) => ({ id: k, label: t(`meals.slot.${k}`) }))]} bind:value={mealSlot} />
+				{#if mealSlot}<Select label={t('extras.mealDish')} options={dishes.map((d) => ({ id: d.id, label: d.name }))} bind:value={mealDish} />{/if}
+			{/if}
+			{#if marginPct !== null && costCents}<p class="muted">{t('extras.margin', { pct: marginPct })}</p>{:else if cents}<p class="muted">{t('extras.marginNone')}</p>{/if}
 		{#if channels.length}
 			<h3>{t('extras.sectionSellers')}</h3>
 			<p class="muted">{t('extras.sellersNote')}</p>

@@ -41,23 +41,24 @@ func (h *handler) mountRequests(mux *http.ServeMux) {
 }
 
 type requestOut struct {
-	ID        uuid.UUID `json:"id"`
-	Service   string    `json:"service"`
-	Date      string    `json:"date"`
-	Time      string    `json:"time"`
-	People    int       `json:"people"`
-	Note      string    `json:"note"`
-	Status    string    `json:"status"`
-	Reason    string    `json:"reason"`
-	Price     int64     `json:"price"`
-	Unit      string    `json:"unit"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID        uuid.UUID  `json:"id"`
+	Service   string     `json:"service"`
+	Date      string     `json:"date"`
+	Time      string     `json:"time"`
+	People    int        `json:"people"`
+	Note      string     `json:"note"`
+	Status    string     `json:"status"`
+	Reason    string     `json:"reason"`
+	Price     int64      `json:"price"`
+	Unit      string     `json:"unit"`
+	CreatedAt time.Time  `json:"createdAt"`
+	Line      *uuid.UUID `json:"folioLineId"` // the bill line an extra booked with the stay put on the bill
 }
 
-const requestCols = `q.id, e.name, coalesce(to_char(q.slot_date, 'YYYY-MM-DD'), ''), coalesce(to_char(q.slot_time, 'HH24:MI'), ''), q.people, q.note, q.status, q.reason, e.price, e.unit, q.created_at`
+const requestCols = `q.id, e.name, coalesce(to_char(q.slot_date, 'YYYY-MM-DD'), ''), coalesce(to_char(q.slot_time, 'HH24:MI'), ''), q.people, q.note, q.status, q.reason, e.price, e.unit, q.created_at, q.folio_line_id`
 
 func (r *requestOut) scan(row pgx.Row) error {
-	return row.Scan(&r.ID, &r.Service, &r.Date, &r.Time, &r.People, &r.Note, &r.Status, &r.Reason, &r.Price, &r.Unit, &r.CreatedAt)
+	return row.Scan(&r.ID, &r.Service, &r.Date, &r.Time, &r.People, &r.Note, &r.Status, &r.Reason, &r.Price, &r.Unit, &r.CreatedAt, &r.Line)
 }
 
 // serviceRequestsOf is what a stay asked the hotel for, newest first, and how the hotel answered.
@@ -233,7 +234,7 @@ func (h *handler) serviceRequests(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var x requestRow
-			if err := rows.Scan(&x.ID, &x.Service, &x.Date, &x.Time, &x.People, &x.Note, &x.Status, &x.Reason, &x.Price, &x.Unit, &x.CreatedAt, &x.Code, &x.Guest, &x.Cur, &x.Room); err != nil {
+			if err := rows.Scan(&x.ID, &x.Service, &x.Date, &x.Time, &x.People, &x.Note, &x.Status, &x.Reason, &x.Price, &x.Unit, &x.CreatedAt, &x.Line, &x.Code, &x.Guest, &x.Cur, &x.Room); err != nil {
 				return err
 			}
 			out = append(out, x)

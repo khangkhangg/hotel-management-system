@@ -1,9 +1,10 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get }, errorText: (e: unknown) => String(e) }));
+const patch = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get, patch }, errorText: (e: unknown) => String(e) }));
 vi.mock('#lib/session.svelte.ts', () => ({ session: { role: 'owner', effectiveRole: 'owner', currency: 'USD', today: '2026-11-30' } }));
 
 test('Add extra waits for the sales channels, because the panel has one price field for each', () => {
@@ -107,4 +108,23 @@ test('price and cost boxes group thousands as you type', async () => {
 	const cost = screen.getByLabelText('Cost to you');
 	await fireEvent.input(cost, { target: { value: '1200000' } });
 	expect(cost).toHaveValue('1,200,000');
+});
+
+test('an extra can be marked as arranged by the hotel and linked to a meal and a dish', async () => {
+	patch.mockResolvedValue({});
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/extras?all=1') return [{ id: 'e1', name: 'Breakfast buffet', kind: 'service', unit: 'per_person_night', price: 120000, active: true, prices: [] }];
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		if (url === '/api/meals/dishes') return { dishes: [{ id: 'd1', name: 'Eggs and bread' }] };
+		return [];
+	});
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Breakfast buffet' }));
+	await fireEvent.click(await screen.findByLabelText('The hotel arranges this'));
+	expect(screen.getByText('A request goes to the front desk when a guest books it')).toBeInTheDocument();
+	await fireEvent.change(screen.getByLabelText('Meal slot'), { target: { value: 'breakfast' } });
+	await fireEvent.change(await screen.findByLabelText('Dish'), { target: { value: 'd1' } });
+	await fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+	await waitFor(() => expect(patch).toHaveBeenCalledWith('/api/extras/e1', expect.objectContaining({ needsArranging: true, mealSlot: 'breakfast', mealDishId: 'd1' })));
 });

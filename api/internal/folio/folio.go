@@ -192,14 +192,21 @@ type taxLine struct {
 }
 
 // extraTaxes is what the tax rules for extras add on top of the stay's extra lines, and the percent already inside them.
-func extraTaxes(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUID) (onTop []taxLine, inclusiveP100 int64, err error) {
+// VoidableExtra picks the folio lines (alias l) that cancelling a booking takes off the bill: one-off extras sold
+// from the catalog and not delivered. The cancel and its preview both use it, so they give the same figure.
+const VoidableExtra = `l.kind = 'extra' and l.recurring_charge_id is null and l.billing_period_id is null and l.reverses is null
+	and l.meal_order_id is null and l.quantity * l.unit_price > 0 and exists (select 1 from extra_sale es where es.folio_line_id = l.id)
+	and not exists (select 1 from folio_line r where r.reverses = l.id)
+	and not exists (select 1 from extra_sale s join service_request q on q.reservation_id = s.reservation_id and q.extra_id = s.extra_id and q.status = 'done' where s.folio_line_id = l.id)`
+
+func extraTaxes(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.UUID, afterVoid bool) (onTop []taxLine, inclusiveP100 int64, err error) {
 	rules, inclusiveP100, err := taxRules(ctx, tx, propertyID, "extra")
 	if err != nil {
 		return nil, 0, err
 	}
 	var total int64
 	if err := tx.QueryRow(ctx, `select coalesce(sum(l.quantity * l.unit_price), 0)::bigint from folio_line l join folio f on f.id = l.folio_id
-		where f.reservation_id = $1 and l.kind = 'extra'`, reservationID).Scan(&total); err != nil {
+		where f.reservation_id = $1 and l.kind = 'extra' and (not $2 or not (`+VoidableExtra+`))`, reservationID, afterVoid).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	net := (total*10000*2 + (10000 + inclusiveP100)) / (2 * (10000 + inclusiveP100))
@@ -213,7 +220,7 @@ func extraTaxes(ctx context.Context, tx pgx.Tx, propertyID, reservationID uuid.U
 
 // syncExtraTax writes those taxes. The caller has just dropped the automatic lines.
 func syncExtraTax(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, reservationID uuid.UUID, now time.Time) error {
-	onTop, inclusiveP100, err := extraTaxes(ctx, tx, propertyID, reservationID)
+	onTop, inclusiveP100, err := extraTaxes(ctx, tx, propertyID, reservationID, false)
 	if err != nil {
 		return err
 	}

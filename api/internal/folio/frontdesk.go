@@ -111,13 +111,13 @@ func CancelPreviewFor(ctx context.Context, tx pgx.Tx, propertyID, reservationID 
 	}
 	var manual int64 // extras and adjustments people added by hand stay on a cancelled folio
 	if err = tx.QueryRow(ctx, `select
-		coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1 and not l.auto and l.recurring_charge_id is null), 0),
+		coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1 and not l.auto and l.recurring_charge_id is null and not (`+VoidableExtra+`)), 0),
 		coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay'), 0)
 		- coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id join folio f on f.id = p.folio_id where f.reservation_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
 		reservationID).Scan(&manual, &v.Paid); err != nil {
 		return
 	}
-	taxes, _, err := extraTaxes(ctx, tx, propertyID, reservationID)
+	taxes, _, err := extraTaxes(ctx, tx, propertyID, reservationID, true)
 	if err != nil {
 		return
 	}

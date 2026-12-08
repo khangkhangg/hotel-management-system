@@ -254,7 +254,7 @@
 {/if}
 
 <!-- The people come first; the alerts below are about other things than the guests above. -->
-{#if !decider}<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
+{#if !decider}<AttentionPanel bind:settled={attentionReady} onchange={load} onScreen={view.needs.length} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
 </div>
 {/if}
 

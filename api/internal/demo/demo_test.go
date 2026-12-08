@@ -254,3 +254,31 @@ func callAs(srv *httptest.Server, method, path, body, ctype string, c *http.Cook
 	b, _ := io.ReadAll(res.Body)
 	return res, string(b)
 }
+
+func TestTheUpkeepArrangesTheRiversideExtrasOnceAndForAll(t *testing.T) {
+	w := testkit.New(t)
+	run := func() { testkit.Must(t, demo.ArrangeExtras(ctx, w.Pool, w.OrgA)) }
+	state := func() (got string) {
+		testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `select string_agg(name || ':' || needs_arranging || ':' || meal_slot || ':' || (meal_dish_id is not null), ' ' order by name) from extra`).Scan(&got)
+		}))
+		return
+	}
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `insert into dish (id, organization_id, property_id, name) values (gen_random_uuid(), $1, $2, 'Eggs and bread')`, w.OrgA, w.A1); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `insert into extra (id, organization_id, property_id, name, kind, unit, price, created_at)
+			select gen_random_uuid(), $1, $2, n, 'service', 'each', 1000, now() from unnest(array['Airport transfer', 'Breakfast buffet', 'Spa massage']) n`, w.OrgA, w.A1)
+		return err
+	}))
+	run()
+	want := "Airport transfer:true::false Breakfast buffet:false:breakfast:true Spa massage:false::false"
+	if got := state(); got != want {
+		t.Fatalf("got %s", got)
+	}
+	run()
+	if got := state(); got != want {
+		t.Fatalf("second run changed it: %s", got)
+	}
+}

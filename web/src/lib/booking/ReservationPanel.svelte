@@ -186,6 +186,8 @@
 		const paid = folio.payments.filter((p) => p.method !== 'deposit').reduce((a, p) => a + p.amount - p.refunds.filter((r) => r.status === 'done' || r.status === 'pending').reduce((b, r) => b + r.amount, 0), 0);
 		return res?.status === 'cancelled' ? Math.min(paid, Math.max(0, -folio.balance)) : paid;
 	});
+	// A refund that waits for approval is already asked for, so the headline stops saying "give back".
+	const pendingRefund = $derived(folio ? folio.payments.reduce((a, p) => a + p.refunds.filter((r) => r.status === 'pending').reduce((b, r) => b + r.amount, 0), 0) : 0);
 	let owedOutAsk = $state(false);
 	const unfilled = $derived(res ? res.rooms.some((r) => !r.roomNumber && !pick[r.id]) : false);
 	const owed = $derived(session.effectiveRole !== 'revenue' && folio && folio.balance > 0 ? folio.balance : 0);
@@ -356,10 +358,10 @@
 	const word = status;
 	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);
 	// What the desk answered to an extra the hotel arranges, shown next to its bill line.
-	type ServiceRequest = { code: string; service: string; status: 'pending' | 'confirmed' | 'declined' | 'done'; time: string };
+	type ServiceRequest = { code: string; folioLineId: string | null; service: string; status: 'pending' | 'confirmed' | 'declined' | 'done'; time: string };
 	let serviceRequests = $state<ServiceRequest[]>([]);
 	const requestNote = (line: FolioLine) => {
-		const q = serviceRequests.find((x) => x.service === line.description);
+		const q = serviceRequests.find((x) => x.folioLineId === line.id);
 		return q ? ` · ${t(`panel.request.${q.status}`)}${q.time ? ` ${q.time}` : ''}` : '';
 	};
 	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
@@ -407,7 +409,7 @@
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
 			{#if res.policyVersion}<span>{t('panel.policyVersion', { version: res.policyVersion })}</span>{/if}
-			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? (res.status === 'cancelled' ? t('panel.cancelRefundDue', { fee: money(folio.total), amount: money(-folio.balance) }) : `${t('panel.creditToReturn')} ${money(-folio.balance)}`) : t(res.status === 'cancelled' ? (folio.total > 0 ? 'panel.cancelSettled' : 'panel.cancelNoFee') : res.status === 'no_show' || res.status === 'checked_out' ? 'panel.settled' : 'panel.paidInFull', { fee: money(folio.total) })}</strong>{/if}
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? (res.status === 'cancelled' ? (pendingRefund > 0 && giveBack === 0 ? t('panel.cancelRefundWaits', { fee: money(folio.total), amount: money(pendingRefund) }) : t('panel.cancelRefundDue', { fee: money(folio.total), amount: money(-folio.balance) })) : `${t('panel.creditToReturn')} ${money(-folio.balance)}`) : t(res.status === 'cancelled' ? (folio.total > 0 ? 'panel.cancelSettled' : 'panel.cancelNoFee') : res.status === 'no_show' || res.status === 'checked_out' ? 'panel.settled' : 'panel.paidInFull', { fee: money(folio.total) })}</strong>{/if}
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -431,7 +433,7 @@
 						<dd>{room.roomTypeName}</dd>
 						<dt>{t('panel.guests')}</dt>
 						<dd>{guestsText(room.adults, room.children)}</dd>
-						{#if room.roomNumber}
+						{#if room.roomNumber && res.status !== 'cancelled'}
 							<dt>{t('panel.chooseRoom')}</dt>
 							<dd>{t('panel.room', { number: room.roomNumber })}</dd>
 						{/if}

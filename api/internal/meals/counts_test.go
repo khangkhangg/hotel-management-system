@@ -228,13 +228,23 @@ func TestReservationMealOtherOrganizationSeesNothing(t *testing.T) {
 	}
 }
 
+func TestAnExtraKeepsItsMealLinkAndItsArrangingFlag(t *testing.T) {
+	h := newMealHotel(t)
+	id := decode[made](t, h.owner.Do("POST", "/api/extras", &h.w.A1, fmt.Sprintf(`{"name":"Breakfast buffet","kind":"service","unit":"per_person_night","price":1200,"needsArranging":true,"mealSlot":"breakfast","mealDishId":%q}`, h.eggs)).Want(t, 201)).ID
+	list := func() string { return h.owner.Do("GET", "/api/extras", &h.w.A1, "").Want(t, 200).Body }
+	if got := list(); !strings.Contains(got, `"needsArranging":true`) || !strings.Contains(got, `"mealSlot":"breakfast"`) || !strings.Contains(got, h.eggs) {
+		t.Fatalf("saved: %s", got)
+	}
+	h.owner.Do("PATCH", "/api/extras/"+id, &h.w.A1, `{"needsArranging":false,"mealSlot":"","mealDishId":""}`).Want(t, 200)
+	if got := list(); strings.Contains(got, `"needsArranging":true`) || strings.Contains(got, h.eggs) {
+		t.Fatalf("cleared: %s", got)
+	}
+	h.owner.Do("POST", "/api/extras", &h.w.A1, `{"name":"Odd","kind":"service","unit":"each","price":10,"mealSlot":"brunch"}`).Want(t, 400)
+}
+
 func TestABookedExtraThatIsAMealCountsAsPortions(t *testing.T) {
 	h := newMealHotel(t)
-	buffet := decode[made](t, h.owner.Do("POST", "/api/extras", &h.w.A1, `{"name":"Breakfast buffet","kind":"service","unit":"per_person_night","price":1200}`).Want(t, 201)).ID
-	testkit.Must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
-		_, err := tx.Exec(testkit.Ctx, `update extra set meal_slot = 'breakfast', meal_dish_id = $2 where id = $1`, buffet, h.eggs)
-		return err
-	}))
+	buffet := decode[made](t, h.owner.Do("POST", "/api/extras", &h.w.A1, fmt.Sprintf(`{"name":"Breakfast buffet","kind":"service","unit":"per_person_night","price":1200,"mealSlot":"breakfast","mealDishId":%q}`, h.eggs)).Want(t, 201)).ID
 	stay := h.book(t, h.flexible, "2026-12-03", "2026-12-04", 2, 0, "")
 	h.owner.Do("POST", "/api/reservations/"+stay+"/extras", &h.w.A1, fmt.Sprintf(`{"extraId":%q,"quantity":1}`, buffet)).Want(t, 201)
 	h.wantCounts(t, "2026-12-04", "2026-12-04", "2026-12-04 breakfast Eggs and bread 2+0")

@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import ReservationPanel from './ReservationPanel.svelte';
+import { session } from '#lib/session.svelte.ts';
 import BookingDialog from './BookingDialog.svelte';
 import { connection } from '#lib/shell/connection.svelte.ts';
 
@@ -66,4 +67,19 @@ test('New booking offers the details of a returning guest', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Use these details' }));
 	expect(screen.getByLabelText('Email')).toHaveValue('liam@example.com');
 	expect(screen.queryByRole('button', { name: 'Use these details' })).toBeNull();
+});
+
+test('a cancelled booking with a refund waiting says so and keeps no room', async () => {
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'front_desk' }], viewAs: '' };
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return { ...stay('direct', '205'), status: 'cancelled' };
+		if (path.endsWith('/folio')) return { folioId: 'f1', currency: 'USD', lines: [], payments: [{ id: 'p1', method: 'cash', amount: 20000, refunds: [{ id: 'x1', amount: 20000, status: 'pending' }] }], total: 0, paid: 20000, refunded: 0, balance: -20000 };
+		if (path === '/api/rooms') return rooms;
+		if (path.includes('/free-rooms')) return [];
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText(/waiting for approval/)).toBeInTheDocument();
+	expect(screen.queryByText('Room 205')).toBeNull();
 });
