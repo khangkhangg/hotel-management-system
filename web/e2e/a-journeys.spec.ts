@@ -196,6 +196,7 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 	await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
 	await panel.getByRole('button', { name: /^Assign .* and check in$/ }).click();
 	await panel.getByRole('button', { name: 'Check out' }).click();
+	await page.getByRole('button', { name: 'Check out anyway' }).click(); // the balance is still owed, so the desk confirms
 	await expect(page.getByText(/Checked out/).first()).toBeVisible();
 
 	await page.request.get('/api/test/login?email=mai@hotel.com');
