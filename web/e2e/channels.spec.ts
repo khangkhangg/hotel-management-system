@@ -88,7 +88,7 @@ test('steps 2 to 4 open in their own panels, and close when saved', async ({ pag
 	await panel.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'The connection is saved.' })).toBeVisible();
 	await expect(panel).toBeHidden();
-	await expect(steps.getByRole('listitem').nth(0).getByText('Done')).toBeVisible();
+	await expect(steps.getByRole('listitem').nth(0).getByText('Saved, not tested')).toBeVisible();
 
 	await steps.getByRole('button', { name: /Step 3/ }).click();
 	await page.getByRole('dialog', { name: /Step 3/ }).getByRole('button', { name: 'Find matches' }).click();
