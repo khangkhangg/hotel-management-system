@@ -20,6 +20,5 @@
 		margin: 0;
 		color: var(--color-text-muted);
 		font: var(--font-body);
-		text-align: center;
 	}
 </style>

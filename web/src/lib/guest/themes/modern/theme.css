@@ -253,21 +253,22 @@
 	gap: 8px;
 	padding: 32px var(--modern-pad);
 	border: 0;
-	background: var(--modern-apricot);
+	background: var(--modern-navy);
+	color: var(--modern-on-navy);
 }
 :root[data-theme='modern'] [data-part='summary'] .muted,
 :root[data-theme='modern'] [data-part='summary'] summary {
-	color: var(--color-text);
+	color: var(--modern-apricot);
 }
 :root[data-theme='modern'] [data-part='summary'] h2 {
 	font: 600 32px / 38px var(--modern-serif);
 }
 :root[data-theme='modern'] [data-part='summary'] details {
-	border-block: 1px solid var(--modern-navy);
+	border-block: 1px solid var(--modern-on-navy);
 }
 :root[data-theme='modern'] [data-part='summary'] > ul {
 	padding-block: 12px;
-	border-block: 1px solid var(--modern-navy);
+	border-block: 1px solid var(--modern-on-navy);
 }
 /* The total comes before its lines. */
 :root[data-theme='modern'] [data-part='summary'] > * {

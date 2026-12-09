@@ -125,6 +125,11 @@
 	}
 	/* On a phone the menu is an icon and the language box is short, so the name gets the row. */
 	@media (max-width: 479px) {
+		.brand {
+			gap: 8px;
+			font-size: 14px;
+			line-height: 18px;
+		}
 		.mtext {
 			position: absolute;
 			inline-size: var(--size-hidden);

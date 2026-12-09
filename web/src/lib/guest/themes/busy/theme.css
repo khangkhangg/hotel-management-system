@@ -187,7 +187,8 @@
 	grid-row: 2;
 	order: 3;
 	min-block-size: 52px;
-	min-inline-size: 108px;
+	justify-self: end;
+	inline-size: 144px;
 	margin-block-start: 8px;
 	white-space: normal;
 }

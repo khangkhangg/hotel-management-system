@@ -70,7 +70,7 @@
 
 <section class="hero" class:bare={!cover} bind:this={hero} aria-label={b.t('guest.theHotel')}>
 	<div class="headline">
-		<h1 dir="auto">{#if tagline}<span class="hidden">{b.info.name}. </span>{tagline}{:else}{b.info.name}{/if}</h1>
+		{#if tagline}<h1 class="hidden">{b.info.name}</h1><p class="slogan" dir="auto">{tagline}</p>{:else}<h1 dir="auto">{b.info.name}</h1>{/if}
 		{#if b.note('tagline')}<p>{b.note('tagline')}</p>{/if}
 	</div>
 	{#if cover}<button type="button" class="heroPhoto" aria-label={cover.caption || b.t('guest.photos')} onclick={() => (viewing = true)}><img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="(min-width: 1024px) 50vw, 100vw" alt={cover.caption} fetchpriority="high" /></button>{#if viewing}<PhotoViewer photos={[{ src: photoSrc(b.slug, cover.id, 1600), caption: cover.caption }]} start={0} t={b.t} onclose={() => (viewing = false)} />{/if}{/if}
@@ -275,7 +275,8 @@
 		background: var(--modern-navy);
 		color: var(--modern-on-navy);
 	}
-	h1 {
+	h1,
+	.headline .slogan {
 		margin: 0;
 		font: 600 32px / 36px var(--modern-serif);
 		letter-spacing: -0.02em;
@@ -488,7 +489,8 @@
 		.headline {
 			padding-block: 40px;
 		}
-		h1 {
+		h1,
+		.headline .slogan {
 			font-size: 80px;
 			line-height: 84px;
 		}

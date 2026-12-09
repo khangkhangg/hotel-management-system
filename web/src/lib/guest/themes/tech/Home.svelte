@@ -18,6 +18,7 @@
 
 	let { b }: { b: Booking } = $props();
 	let open = $state(false);
+	let allText = $state(false);
 	let picked = $state('');
 	let consoleSeen = $state(true);
 
@@ -69,9 +70,10 @@
 	{#if cover}
 		<img src={photoSrc(b.slug, cover.id, 800)} srcset={photoSet(b.slug, cover.id)} sizes="100vw" alt={cover.caption} fetchpriority="high" />
 	{/if}
-	<h1>
-		{#if tagline}<span class="visually-hidden">{info.name}: </span><bdi>{tagline}</bdi>{:else}{info.name}{/if}
+	<h1 class:visually-hidden={tagline}>
+		{info.name}
 	</h1>
+	{#if tagline}<p class="slogan"><bdi>{tagline}</bdi></p>{/if}
 	{#if b.note('tagline')}<p class="machine">{b.note('tagline')}</p>{/if}
 </section>
 
@@ -136,7 +138,8 @@
 		<section class="band hotel">
 			<div>
 				<h2>{b.t('guest.theHotel')}</h2>
-				<div class="words"><Description {b} /></div>
+				<div class="words" class:all={allText}><Description {b} /></div>
+				{#if b.siteText('description') && !allText}<button type="button" class="read" onclick={() => (allText = true)}>{b.t('guest.seeMore')}</button>{/if}
 			</div>
 			<div class="tiles"><Amenities {b} /></div>
 		</section>
@@ -212,7 +215,8 @@
 		block-size: 100%;
 		object-fit: cover;
 	}
-	.hero h1 {
+	.hero h1,
+	.hero .slogan {
 		position: relative;
 		margin: auto 0 0;
 		padding: 72px 16px 16px;
@@ -221,6 +225,10 @@
 		font: 300 32px / 40px var(--tech-sans);
 		letter-spacing: -0.03em;
 		overflow-wrap: anywhere;
+	}
+	.hero h1.visually-hidden {
+		position: absolute;
+		padding: 0;
 	}
 	.machine {
 		position: relative;
@@ -286,8 +294,6 @@
 		align-items: center;
 		gap: 6px;
 		min-block-size: 44px;
-		flex-direction: column;
-		align-items: flex-start;
 		justify-content: center;
 		padding-block: 6px;
 		max-inline-size: 180px;
@@ -366,6 +372,21 @@
 		margin-block-start: 24px;
 		color: var(--palette-text-subtle);
 		font: 300 18px / 30px var(--tech-sans);
+	}
+	.words.all :global(.text) {
+		display: block;
+		-webkit-line-clamp: unset;
+		line-clamp: unset;
+	}
+	.read {
+		min-block-size: 44px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--color-action-ink);
+		font: 500 16px / 24px var(--tech-sans);
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	.tiles :global(ul) {
 		display: flex;
@@ -487,7 +508,8 @@
 			aspect-ratio: auto;
 			block-size: 480px;
 		}
-		.hero h1 {
+		.hero h1,
+		.hero .slogan {
 			padding: 160px max(24px, calc((100% - 1200px) / 2)) 32px;
 			font: 300 60px / 68px var(--tech-sans);
 			max-inline-size: none;

@@ -84,13 +84,6 @@ test('the dock sits in the page, under the headline, and never follows the guest
 	expect(await css('Home.svelte')).not.toMatch(/position:\s*(fixed|sticky)/);
 });
 
-test('the hero tab is a fixed size shape with a rounded corner fallback, never stretched', async () => {
-	const home = await css('Home.svelte');
-	expect(home).toMatch(/@supports \(mask-image/);
-	expect(home).toMatch(/--tab-w: 160px/);
-	expect(home).not.toMatch(/mask-size: 240px/);
-});
-
 test('arch boxes share one recipe and the room photo fills its arch', async () => {
 	const theme = await css('theme.css');
 	expect(theme).toMatch(/--retreat-arch: 50% 50% var\(--radius-md\) var\(--radius-md\) \/ 40% 40% var\(--radius-md\) var\(--radius-md\)/);

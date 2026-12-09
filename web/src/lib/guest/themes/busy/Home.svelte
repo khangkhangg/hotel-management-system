@@ -176,7 +176,7 @@
 					{#each amenities as a (a)}<li>{b.t(`amenity.${a}`)}</li>{/each}
 				</ul>
 				{#if info.site.amenities.length > 8}
-					<button type="button" class="more-chips" data-part="amenities-more" aria-expanded={moreAmenities} onclick={() => (moreAmenities = !moreAmenities)}>{moreAmenities ? b.t('guest.close') : `+${info.site.amenities.length - 8}`}</button>
+					<button type="button" class="more-chips" data-part="amenities-more" aria-expanded={moreAmenities} onclick={() => (moreAmenities = !moreAmenities)}>{moreAmenities ? b.t('guest.close') : `${b.t('guest.seeMore')} (+${info.site.amenities.length - 8})`}</button>
 				{/if}
 			</section>
 		{/if}
@@ -396,6 +396,15 @@
 	}
 	.count {
 		color: var(--color-text-muted);
+	}
+	/* a phone has room for the five names, not their counts too */
+	@media (max-width: 639px) {
+		.contents a {
+			padding-inline: 8px;
+		}
+		.contents .count {
+			display: none;
+		}
 	}
 	.band {
 		padding: 8px 16px 16px;

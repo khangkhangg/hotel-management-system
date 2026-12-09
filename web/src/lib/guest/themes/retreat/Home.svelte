@@ -67,11 +67,11 @@
 		<button type="button" class="see" onclick={seeRooms}>{b.t('guest.seeRooms')}</button>
 	</div>
 </section>
-	<div class="ledge" class:notched={b.info.checkIn || b.info.address}>
+	<div class="ledge">
 		{#if b.info.checkIn}<div><strong>{b.t('guest.checkinLabel')}</strong><p>{b.info.checkIn}</p></div>{/if}
 		{#if b.info.address}<div class="find"><strong>{b.t('guest.findUs')}</strong><p dir="auto">{b.info.address}</p></div>{/if}
 	</div>
-	<div class="cover" class:notched={b.info.checkIn || b.info.address} class:bare={!cover}>
+	<div class="cover" class:bare={!cover}>
 		{#if cover}<img src={photoSrc(b.slug, cover.id, 1600)} srcset={photoSet(b.slug, cover.id)} sizes="100vw" alt={cover.caption} fetchpriority="high" />{/if}
 	</div>
 </section>
@@ -146,28 +146,12 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
-		padding: 24px 16px 56px;
+		padding: 24px 16px;
 	}
 	.ledge p { font: 500 20px/28px var(--retreat-display); overflow-wrap: anywhere; }
 	.cover { aspect-ratio: 5 / 4; inline-size: 100%; background: var(--retreat-water); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
 	.cover.bare { aspect-ratio: auto; block-size: 160px; }
 	.cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
-	/* The cover rises in a rounded tab between the 2 ledge columns. It is a shape only, two mask layers, never stretched. */
-	@supports (mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000)) {
-		.cover.notched {
-			--tab: 40px;
-			--tab-w: 96px;
-			border-radius: 0;
-			margin-block-start: calc(-1 * var(--tab));
-			-webkit-mask: var(--tab-mask);
-			mask: var(--tab-mask);
-			--tab-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='40'%3E%3Cpath d='M0 40V16a16 16 0 0 1 16-16h64a16 16 0 0 1 16 16v24z'/%3E%3C/svg%3E");
-			--tab-mask:
-				linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--tab)) no-repeat,
-				var(--tab-img) 50% 0 / var(--tab-w) var(--tab) no-repeat;
-		}
-		@media (min-width: 360px) { .cover.notched { --tab-w: 160px; --tab-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Cpath d='M0 40V16a16 16 0 0 1 16-16h128a16 16 0 0 1 16 16v24z'/%3E%3C/svg%3E"); } }
-	}
 
 	/* Bands */
 	.chip {
@@ -328,12 +312,11 @@
 		.headline[data-size='76'] { font-size: 48px; }
 		.headline[data-size='56'] { font-size: 40px; }
 		.machine, .dock { padding-inline: 32px; }
-		.ledge { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 32px 32px 56px; }
+		.ledge { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 32px; }
 		.ledge p { font-size: 34px; line-height: 40px; }
 		.find { grid-column: auto; text-align: end; }
 		.cover { aspect-ratio: auto; block-size: 720px; }
 		.cover.bare { block-size: 160px; }
-		.cover.notched { --tab: 40px; }
 		.summary { display: none; }
 		.pill { inline-size: auto; padding-block: 10px; }
 		.point { display: block; padding: 4px 24px; border-inline-end: 1px solid var(--color-border); }
