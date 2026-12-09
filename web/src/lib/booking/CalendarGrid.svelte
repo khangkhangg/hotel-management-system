@@ -154,7 +154,7 @@
 		</div>
 		{#if free}
 			<div class="row free" role="group" aria-label={t('calendar.freePerNight')}>
-				<div class="label"><small>{t('calendar.freeShort')}</small></div>
+				<div class="label" title={t('calendar.freeNote')}><small>{t('calendar.freeShort')}</small></div>
 				{#each free as n, i (i)}
 					<div class="free-n" class:none={n === 0}>
 						<HoverCard title={`${weekday(days[i])} ${formatDay(days[i])}`} badge={n === 0 ? t('calendar.full') : undefined} tone="danger" note={n === 0 ? t('calendar.noRoom') : undefined}

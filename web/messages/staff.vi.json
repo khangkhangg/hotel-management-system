@@ -5334,5 +5334,7 @@
 	"alerts.text.refund_waiting": "Khoản hoàn tiền {amount} đang chờ duyệt: {reason}.",
 	"alerts.text.booking_review": "Đặt phòng {code} có vẻ rủi ro (điểm {score}). Hãy kiểm tra rồi duyệt hoặc từ chối.",
 	"alerts.text.price_parity": "Các trang đặt phòng nhận giá thấp hơn trang đặt phòng của bạn trong {nights} đêm của 14 ngày tới.",
-	"alerts.text.reconfirm_missing": "{name} chưa xác nhận lại đặt phòng {code}. Hãy gọi và chỉ trả phòng nếu không ai trả lời."
+	"alerts.text.reconfirm_missing": "{name} chưa xác nhận lại đặt phòng {code}. Hãy gọi và chỉ trả phòng nếu không ai trả lời.",
+	"occupancy.definition": "Số phòng có khách hoặc đã đặt mỗi đêm, trên tổng số phòng. Tối đa 100%.",
+	"calendar.freeNote": "Số phòng không có khách đêm đó, trên tổng số phòng. Công suất ở màn khác đếm ngược lại: phòng có khách hoặc đã đặt."
 }

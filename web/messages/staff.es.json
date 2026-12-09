@@ -5334,5 +5334,7 @@
 	"alerts.text.refund_waiting": "Un reembolso de {amount} espera aprobación: {reason}.",
 	"alerts.text.booking_review": "La reserva {code} parece arriesgada (puntuación {score}). Revísala y apruébala o recházala.",
 	"alerts.text.price_parity": "Los sitios de reservas reciben un precio menor que tu página de reservas en {nights} noches de los próximos 14 días.",
-	"alerts.text.reconfirm_missing": "{name} no ha reconfirmado la reserva {code}. Llámale y libera la habitación solo si no contesta."
+	"alerts.text.reconfirm_missing": "{name} no ha reconfirmado la reserva {code}. Llámale y libera la habitación solo si no contesta.",
+	"occupancy.definition": "Habitaciones ocupadas o reservadas cada noche, sobre el total. Se detiene en 100%.",
+	"calendar.freeNote": "Habitaciones sin estancia esa noche, sobre el total. La ocupación en otras pantallas cuenta lo contrario: habitaciones ocupadas o reservadas."
 }

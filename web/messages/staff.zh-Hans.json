@@ -5334,5 +5334,7 @@
 	"alerts.text.refund_waiting": "一笔 {amount} 的退款等待批准：{reason}。",
 	"alerts.text.booking_review": "预订 {code} 看起来有风险（评分 {score}）。请检查后批准或拒绝。",
 	"alerts.text.price_parity": "在未来 14 天中有 {nights} 晚，订房网站收到的价格低于您的预订页面。",
-	"alerts.text.reconfirm_missing": "{name} 尚未再次确认预订 {code}。请致电，只有无人接听时才释放房间。"
+	"alerts.text.reconfirm_missing": "{name} 尚未再次确认预订 {code}。请致电，只有无人接听时才释放房间。",
+	"occupancy.definition": "每晚已入住或已预订的房间数占全部房间的比例，最高 100%。",
+	"calendar.freeNote": "当晚没有住宿的房间数，占全部房间。其他页面的入住率则相反：已入住或已预订的房间。"
 }

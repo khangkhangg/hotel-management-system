@@ -5334,5 +5334,7 @@
 	"alerts.text.refund_waiting": "A refund of {amount} waits for approval: {reason}.",
 	"alerts.text.booking_review": "Booking {code} looks risky (score {score}). Check it, then approve or decline it.",
 	"alerts.text.price_parity": "The booking sites are sent a lower price than your booking page on {nights} nights in the next 14 days.",
-	"alerts.text.reconfirm_missing": "{name} has not reconfirmed booking {code}. Call them, and release the room only if there is no answer."
+	"alerts.text.reconfirm_missing": "{name} has not reconfirmed booking {code}. Call them, and release the room only if there is no answer.",
+	"occupancy.definition": "Rooms held each night, checked in or booked, out of all rooms. It stops at 100%.",
+	"calendar.freeNote": "Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked."
 }
