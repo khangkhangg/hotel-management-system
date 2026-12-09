@@ -13,7 +13,9 @@ test('the owner sets legal details, footer contact and the cover photo in panels
 	const lobby = `Lobby ${Date.now()}`; // a new caption each run, so photos left by earlier runs never match twice
 	for (const caption of ['Pool', lobby]) {
 		await page.locator('section', { hasText: 'Photos' }).getByLabel('Caption').fill(caption);
+		const saved = page.waitForResponse((r) => r.url().endsWith('/api/site/photos') && r.request().method() === 'POST');
 		await pickFile(page, 'Add a photo', { name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+		expect((await saved).ok()).toBe(true);
 		await expect(page.getByRole('status')).toHaveText('The photo is added.');
 	}
 	await page.goto('/booking-site');
