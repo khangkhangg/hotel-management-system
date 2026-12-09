@@ -5338,5 +5338,6 @@
 	"occupancy.definition": "Rooms held each night, checked in or booked, out of all rooms. It stops at 100%.",
 	"calendar.freeNote": "Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked.",
 	"longStay.packSame": "Same as the pack",
-	"longStayPlan.feeIs": "late fee {amount}"
+	"longStayPlan.feeIs": "late fee {amount}",
+	"groups.bookRoom": "Book a room for this group"
 }

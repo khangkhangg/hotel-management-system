@@ -5338,5 +5338,6 @@
 	"occupancy.definition": "Habitaciones ocupadas o reservadas cada noche, sobre el total. Se detiene en 100%.",
 	"calendar.freeNote": "Habitaciones sin estancia esa noche, sobre el total. La ocupación en otras pantallas cuenta lo contrario: habitaciones ocupadas o reservadas.",
 	"longStay.packSame": "Igual que el paquete",
-	"longStayPlan.feeIs": "recargo por demora de {amount}"
+	"longStayPlan.feeIs": "recargo por demora de {amount}",
+	"groups.bookRoom": "Reservar una habitación para este grupo"
 }

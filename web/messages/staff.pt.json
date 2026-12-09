@@ -5338,5 +5338,6 @@
 	"occupancy.definition": "Quartos ocupados ou reservados em cada noite, sobre o total. Para em 100%.",
 	"calendar.freeNote": "Quartos sem estadia nessa noite, sobre o total. A ocupação em outras telas conta o contrário: quartos ocupados ou reservados.",
 	"longStay.packSame": "Igual ao pacote",
-	"longStayPlan.feeIs": "taxa de atraso de {amount}"
+	"longStayPlan.feeIs": "taxa de atraso de {amount}",
+	"groups.bookRoom": "Reservar um quarto para este grupo"
 }

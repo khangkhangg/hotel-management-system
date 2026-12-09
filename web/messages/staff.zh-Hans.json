@@ -5338,5 +5338,6 @@
 	"occupancy.definition": "每晚已入住或已预订的房间数占全部房间的比例，最高 100%。",
 	"calendar.freeNote": "当晚没有住宿的房间数，占全部房间。其他页面的入住率则相反：已入住或已预订的房间。",
 	"longStay.packSame": "与默认包相同",
-	"longStayPlan.feeIs": "滞纳费 {amount}"
+	"longStayPlan.feeIs": "滞纳费 {amount}",
+	"groups.bookRoom": "为此团体订房"
 }

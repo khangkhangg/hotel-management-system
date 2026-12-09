@@ -5338,5 +5338,6 @@
 	"occupancy.definition": "Số phòng có khách hoặc đã đặt mỗi đêm, trên tổng số phòng. Tối đa 100%.",
 	"calendar.freeNote": "Số phòng không có khách đêm đó, trên tổng số phòng. Công suất ở màn khác đếm ngược lại: phòng có khách hoặc đã đặt.",
 	"longStay.packSame": "Giống gói mặc định",
-	"longStayPlan.feeIs": "phí trễ {amount}"
+	"longStayPlan.feeIs": "phí trễ {amount}",
+	"groups.bookRoom": "Đặt phòng cho nhóm này"
 }

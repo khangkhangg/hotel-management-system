@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import BookingDialog from '#lib/booking/BookingDialog.svelte';
 	import { session } from '#lib/session.svelte.ts';
 	import { t } from '#lib/i18n.ts';
@@ -12,4 +13,4 @@
 </script>
 
 <h1 class="visually-hidden">{t('booking.new')}</h1>
-<BookingDialog bind:open from={session.today} onsaved={() => goto('/calendar')} />
+<BookingDialog bind:open from={page.url.searchParams.get('from') || session.today} to={page.url.searchParams.get('to') || ''} onsaved={() => goto('/calendar')} />

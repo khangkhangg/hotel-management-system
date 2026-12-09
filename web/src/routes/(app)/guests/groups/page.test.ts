@@ -40,3 +40,9 @@ test('a group with no stays can be deleted after a confirmation', async () => {
 	await fireEvent.click(await screen.findByRole('button', { name: 'Delete this group' }));
 	await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/api/group-bookings/g1'));
 });
+
+test('the panel offers to book a room for the group on the group dates', async () => {
+	const panel = await openPanel();
+	const link = within(panel).getByRole('link', { name: 'Book a room for this group' });
+	expect(link.getAttribute('href')).toBe('/bookings/new?from=2026-12-10&to=2026-12-12');
+});
