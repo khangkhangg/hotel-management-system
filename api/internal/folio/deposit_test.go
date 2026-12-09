@@ -152,7 +152,10 @@ func TestADepositRefundAboveTheRoleLimitWaits(t *testing.T) {
 
 	var waiting struct{ PendingRefunds []struct{ ID string } }
 	must(t, json.Unmarshal([]byte(h.mgr.Do("GET", "/api/payments?from="+today(h)+"&to=2026-11-24", &h.prop, "").Want(t, 200).Body), &waiting))
-	h.mgr.Do("POST", "/api/refunds/"+waiting.PendingRefunds[0].ID+"/reject", &h.prop, `{}`).Want(t, 204)
+	h.mgr.Do("POST", "/api/refunds/"+waiting.PendingRefunds[0].ID+"/reject", &h.prop, `{"reason":"The guest agreed to a credit"}`).Want(t, 204)
+	if h.count(`select count(*) from audit_log where action = 'refund.rejected' and reason = $1`, "The guest agreed to a credit") != 1 {
+		t.Fatal("the reason for the rejection was not recorded")
+	}
 	if h.held(res) != 5000 {
 		t.Fatalf("a rejected refund frees the deposit, held %d", h.held(res))
 	}

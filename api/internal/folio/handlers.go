@@ -2,7 +2,9 @@ package folio
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -439,8 +441,13 @@ func (h *handler) decide(approve bool) http.HandlerFunc {
 		if !ok {
 			return
 		}
+		// The body is optional: a rejection may say why.
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		_ = json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
 		err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-			return DecideVia(r.Context(), tx, a.PropertyID, id, a.UserID, approve, h.Clock(), h.pay())
+			return DecideVia(r.Context(), tx, a.PropertyID, id, a.UserID, approve, strings.TrimSpace(in.Reason), h.Clock(), h.pay())
 		})
 		if !fail(w, err) {
 			w.WriteHeader(http.StatusNoContent)

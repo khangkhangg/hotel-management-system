@@ -435,12 +435,12 @@ func RefundVia(ctx context.Context, tx pgx.Tx, orgID, propertyID, paymentID, by 
 
 // Decide approves or rejects a waiting refund. Only people with refund approval rights call it.
 func Decide(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, approve bool, now time.Time) error {
-	return DecideVia(ctx, tx, propertyID, refundID, by, approve, now, nil)
+	return DecideVia(ctx, tx, propertyID, refundID, by, approve, "", now, nil)
 }
 
 // DecideVia is Decide for a server that has a card provider. An approved card refund goes to the provider first,
 // and if the provider refuses it stays waiting.
-func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, approve bool, now time.Time, pay Pay) error {
+func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUID, approve bool, reason string, now time.Time, pay Pay) error {
 	var status string
 	var paymentID uuid.UUID
 	var amount int64
@@ -476,7 +476,7 @@ func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUI
 	if approve {
 		action = "refund.approved"
 	}
-	return audit.Record(ctx, tx, audit.Entry{Action: action, TargetType: "payment", TargetID: paymentID, After: map[string]any{"refundId": refundID, "amount": amount}})
+	return audit.Record(ctx, tx, audit.Entry{Action: action, TargetType: "payment", TargetID: paymentID, Reason: reason, After: map[string]any{"refundId": refundID, "amount": amount}})
 }
 
 // Withdraw takes back a refund request that is still waiting. Only the person who asked can, and a refund that

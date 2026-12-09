@@ -91,3 +91,12 @@ func TestWeeklyNumbersAreComparedWithTheWeekBefore(t *testing.T) {
 	desk.Do("GET", "/api/reports/weekly", &w.A1, "").Want(t, 403)
 	desk.Do("GET", "/api/reports/weekly.csv", &w.A1, "").Want(t, 403)
 }
+
+func TestOccupancyStopsAtOneHundredWhenOverbooked(t *testing.T) {
+	if got := reports.OccupancyPercent(30, 24); got != 100 {
+		t.Fatalf("30 of 24 read %v, want 100", got)
+	}
+	if got := reports.OccupancyPercent(11, 24); got != 45.8 {
+		t.Fatalf("11 of 24 read %v, want 45.8", got)
+	}
+}

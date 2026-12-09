@@ -1,6 +1,7 @@
 package guestbooking
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -224,6 +225,11 @@ func (h *handler) linkGroupStay(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(r.Context(), `select id from reservation where upper(code) = upper(btrim($1)) and property_id = $2`, in.Code, a.PropertyID).Scan(&res); err != nil {
 			return errNoBooking
 		}
+		if out, err := outsideGroup(r.Context(), tx, id, res); err != nil {
+			return err
+		} else if out {
+			return errOutsideGroup
+		}
 		tag, err := tx.Exec(r.Context(), `insert into group_booking_stay (group_id, organization_id, reservation_id, linked_at) values ($1, $2, $3, $4) on conflict (reservation_id) do nothing`, id, a.OrgID, res, h.Clock())
 		if err != nil {
 			return err
@@ -303,11 +309,20 @@ func (h *handler) unlinkGroupStay(w http.ResponseWriter, r *http.Request) {
 }
 
 var errNoBooking = errors.New("no booking has this code")
+var errOutsideGroup = errors.New("booking is outside the group dates")
+
+// outsideGroup says whether a night of the booking falls outside the group's arrival and departure.
+func outsideGroup(ctx context.Context, tx pgx.Tx, group, res uuid.UUID) (out bool, err error) {
+	err = tx.QueryRow(ctx, `select exists (select 1 from reservation_room x, group_booking g where x.reservation_id = $1 and x.active and g.id = $2 and not (x.stay <@ daterange(g.arrival, g.departure)))`, res, group).Scan(&out)
+	return
+}
 
 func groupWrite(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errNoBooking):
 		httpx.Error(w, http.StatusNotFound, "not_found", "No booking has this code.")
+	case errors.Is(err, errOutsideGroup):
+		httpx.Error(w, http.StatusConflict, "outside_group", "This stay is not inside the group's dates. Change the group dates or the stay first.")
 	case errors.Is(err, errAlreadyLinked):
 		httpx.Error(w, http.StatusConflict, "already_linked", "This booking is already in a group.")
 	case errors.Is(err, errGroupReleased):
@@ -363,6 +378,12 @@ func (h *handler) uploadRoomingList(w http.ResponseWriter, r *http.Request) {
 			var res uuid.UUID
 			if err := tx.QueryRow(r.Context(), `select id from reservation where upper(code) = upper($1) and property_id = $2`, code, a.PropertyID).Scan(&res); err != nil {
 				bad = append(bad, roomingError{i + 1, code, "not_found"})
+				continue
+			}
+			if out, err := outsideGroup(r.Context(), tx, id, res); err != nil {
+				return err
+			} else if out {
+				bad = append(bad, roomingError{i + 1, code, "outside_group"})
 				continue
 			}
 			tag, err := tx.Exec(r.Context(), `insert into group_booking_stay (group_id, organization_id, reservation_id, linked_at) values ($1, $2, $3, $4) on conflict (reservation_id) do nothing`, id, a.OrgID, res, h.Clock())
