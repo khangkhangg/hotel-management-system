@@ -107,7 +107,7 @@
 						<li>
 							<div class="what">
 								<button type="button" class="name" onclick={() => ((shown = row), (panelOpen = true))}>{t(`setup.row.${row.id}`)}</button>
-								<span class="muted">{t(`setup.row.${row.id}.note`)}</span>
+								{#if !row.done}<span class="muted">{t(`setup.row.${row.id}.note`)}</span>{/if}
 							</div>
 							{#if !row.done || row.set !== t('setup.set.yes')}<span class="muted">{row.set}</span>{/if}
 							<StatusBadge tone={row.done ? 'success' : 'warning'}>{row.done ? t('setup.done') : t('setup.todo')}</StatusBadge>
