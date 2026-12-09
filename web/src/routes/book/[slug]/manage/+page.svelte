@@ -26,6 +26,7 @@
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 
 	type View = {
+		guest: string; adults: number; children: number;
 		total: number;
 		due: number;
 		holdUntil?: string;
@@ -229,6 +230,7 @@
 			<p class="muted">{view.address}</p>
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
 			<p><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi></p>
+			{#if view.guest}<p>{view.guest} · {t('guest.stay.guests', { adults: view.adults || 1, children: view.children || 0 })} · {t('guest.nights', { count: Math.round((Date.parse(view.to) - Date.parse(view.from)) / 86400000) })}</p>{/if}
 			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
 			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
 			{#if view.requests}<p>{t('guest.manage.requests')}: {view.requests}</p>{/if}
@@ -286,7 +288,6 @@
 			{/if}
 			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
 			{#if view.cancellable && !confirming}<div class="row"><Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button></div>{/if}
-			<div class="row">{#if view.cancellable && !confirming}<Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}</div>
 		</section>
 	{/if}
 	{#if view && token && meals?.on}

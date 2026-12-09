@@ -253,6 +253,9 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 		Requests    string    `json:"requests,omitempty"`    // what the guest asked for when booking
 		ServiceRequests []requestOut `json:"serviceRequests,omitempty"` // what the guest asked the hotel to arrange, and its answer
 		ArrivalTime string    `json:"arrivalTime,omitempty"` // when they expect to arrive, HH:MM
+		Guest       string    `json:"guest"`
+		Adults      int       `json:"adults"`
+		Children    int       `json:"children"`
 		Long        bool      `json:"long,omitempty"`        // billed by the month, see /bills
 		HoldEnded   bool      `json:"holdEnded,omitempty"`   // the transfer hold ran out unpaid
 		Arrival     *Arrival  `json:"arrival"`               // null until the hotel's release rule is met
@@ -293,6 +296,9 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 	}
 	out.Email = maskEmail(a.email)
 	var err error
+	if err = tx.QueryRow(r.Context(), `select g.name, coalesce((select sum(adults) from reservation_room where reservation_id = r.id and active), 0), coalesce((select sum(children) from reservation_room where reservation_id = r.id and active), 0) from reservation r join guest g on g.id = r.guest_id and g.organization_id = r.organization_id where r.id = $1`, a.res).Scan(&out.Guest, &out.Adults, &out.Children); err != nil {
+		return err
+	}
 	if out.ServiceRequests, err = serviceRequestsOf(r.Context(), tx, a.res); err != nil {
 		return err
 	}

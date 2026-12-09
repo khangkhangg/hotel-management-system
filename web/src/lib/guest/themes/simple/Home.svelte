@@ -274,7 +274,7 @@
 	}
 	.amenities ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
 		gap: 0 var(--simple-pad);
 	}
 	.amenities li {

@@ -39,6 +39,8 @@ func (h *hotel) paidCard(t *testing.T, from, to string) made {
 
 type view struct {
 	Room, Email, Source string
+	Guest               string
+	Adults, Children    int
 	Code                string
 	Status              string
 	Cancellable         bool
@@ -79,6 +81,9 @@ func TestTheLinkShowsTheBookingAndWhatCancellingWouldGive(t *testing.T) {
 	v := h.view(t, token, 200)
 	if v.Code != m.Code || v.Status != "confirmed" || !v.Cancellable || v.Paid != m.Total || v.Refund != m.Total || v.Penalty != 0 {
 		t.Fatalf("%+v", v)
+	}
+	if v.Guest == "" || v.Adults < 1 {
+		t.Fatalf("the page names no guest or party size: %+v", v)
 	}
 	// Looking is not cancelling.
 	if got := h.row(t, `select status from reservation where code = $1`, m.Code); got != "confirmed" {

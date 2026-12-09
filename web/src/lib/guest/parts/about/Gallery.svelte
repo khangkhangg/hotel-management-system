@@ -28,7 +28,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(var(--card-min), 100%), 1fr));
 		gap: var(--gap-related);
 	}
 	figure {

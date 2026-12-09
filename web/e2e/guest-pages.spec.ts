@@ -395,6 +395,7 @@ test('a guest adds an extra to the stay from Manage and the bill goes up', async
 	await page.getByRole('button', { name: 'Add to your stay' }).click();
 	const panel = page.getByRole('dialog', { name: 'Add to your stay' });
 	await panel.getByRole('button', { name: 'Add Station pickup' }).click();
+	await panel.getByRole('button', { name: /^Add for / }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page.getByText('Station pickup is on your stay.')).toBeVisible();
 	await expect(page.getByText(/Still to pay/).first()).not.toHaveText(owed ?? '');

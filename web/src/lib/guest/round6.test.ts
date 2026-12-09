@@ -72,6 +72,20 @@ describe('words the hotel wrote and labels', () => {
 	});
 });
 
+describe('more layout', () => {
+	test('14: the manage page names the guest, the party and the nights', () => {
+		expect(manage).toMatch(/view\.guest/);
+		expect(manage).toMatch(/guest\.nights/);
+	});
+	test('30: a refused Confirm shows its reason in the sticky bar', () => {
+		expect(read('parts/ConfirmBar.svelte')).toMatch(/\{#if b\.error\}/);
+	});
+	test('22: the photo grid and the amenity list cannot be wider than the phone', () => {
+		expect(read('parts/about/Gallery.svelte')).toMatch(/minmax\(min\(var\(--card-min\), 100%\), 1fr\)/);
+		expect(read('themes/simple/Home.svelte')).toMatch(/minmax\(min\(280px, 100%\), 1fr\)/);
+	});
+});
+
 describe('manage page', () => {
 	test('5: after a cancel the page loads the booking again and states the refund', () => {
 		expect(manage).toMatch(/await load\(\);\s*confirming = false/);
@@ -88,6 +102,7 @@ describe('manage page', () => {
 		expect(manage).toMatch(/manage\.extras\.confirm/);
 	});
 	test('14: Cancel booking comes last, after the other buttons', () => {
+		expect(manage.split("t('manage.cancel')}</Button>")).toHaveLength(2);
 		expect(manage.indexOf("t('manage.cancel')}</Button>")).toBeGreaterThan(manage.indexOf('<CheckInOnline'));
 	});
 	test('15: the hold deadline uses the guest date format, not the raw locale string', () => {
