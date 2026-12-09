@@ -468,3 +468,11 @@ test('checking out before the last night first shows the new total and the credi
 	expect(screen.getByText('Credit to return $160.00.')).toBeInTheDocument();
 	expect(post.mock.calls).toEqual([['/api/reservations/r1/check-out', { preview: true }]]);
 });
+
+test('an empty preview answer still goes on to the owed-money question', async () => {
+	serve({ ...stay('101', 'a', day(-1), day(2)), status: 'checked_in' }, 24000);
+	post.mockResolvedValue(undefined);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
+	expect(await screen.findByText('The guest still owes $240.00. Check out anyway?')).toBeInTheDocument();
+});

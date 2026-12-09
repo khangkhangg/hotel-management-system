@@ -88,8 +88,8 @@
 	async function checkOutClick() {
 		// leaving before the last night shortens the stay, so the new total is shown first
 		if (!folio?.longStay && res!.rooms.some((r) => r.to > session.today)) {
-			const cost = await api.post<NonNullable<typeof early>>(`/api/reservations/${id}/check-out`, { preview: true }).catch((e) => void (message = errorText(e)));
-			if (cost === undefined) return;
+			const cost = await api.post<NonNullable<typeof early>>(`/api/reservations/${id}/check-out`, { preview: true }).catch((e) => ((message = errorText(e)), false as const));
+			if (cost === false) return;
 			if (cost && cost.total !== cost.previousTotal) return void (shorter = cost);
 		}
 		if (folio && folio.balance > 0) owedOutAsk = true;
