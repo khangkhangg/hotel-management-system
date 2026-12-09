@@ -87,7 +87,10 @@ type alert struct {
 	CheckKind  string
 	Severity   string
 	TargetRole string
-	Reason     struct{ Text string }
+	Reason     struct {
+		Text  string
+		Facts map[string]any
+	}
 	Action     *struct {
 		Kind, Label string
 		Changes     []string
@@ -141,6 +144,9 @@ func TestAnUnassignedArrivalRaisesOneAlertForTheFrontDeskOnly(t *testing.T) {
 	got := h.of(h.desk, "unassigned_arrival")
 	if len(got) != 1 || got[0].CheckKind != "unassigned_arrival" || !strings.Contains(got[0].Reason.Text, "Mai Pham arrives today") || got[0].Action == nil || got[0].Action.Kind != "assign_room" {
 		t.Fatalf("%+v", got)
+	}
+	if got[0].Reason.Facts["guest"] != "Mai Pham" {
+		t.Fatalf("the facts do not name the guest, so the screen cannot translate the sentence: %+v", got[0].Reason.Facts)
 	}
 	if !strings.Contains(got[0].Action.Changes[0], "Mai Pham gets room 101") {
 		t.Fatalf("the preview does not name the room: %+v", got[0].Action)

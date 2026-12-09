@@ -5317,5 +5317,6 @@
 	"automation.noShow.confirmYes": "Bật",
 	"meals.serve.future": "Bữa này vào {date}. Chỉ phục vụ được đúng ngày.",
 	"payments.askedBy": "Người yêu cầu",
-	"panel.refundRejectedWhy": "Đã từ chối: {reason}"
+	"panel.refundRejectedWhy": "Đã từ chối: {reason}",
+	"alerts.text.unassigned_arrival": "{guest} đến hôm nay và chưa có số phòng."
 }

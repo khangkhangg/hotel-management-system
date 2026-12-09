@@ -83,7 +83,7 @@ export type Alert = {
 	id: string;
 	checkKind: string;
 	severity: 'urgent' | 'warning' | 'info';
-	reason: { text: string };
+	reason: { text: string; facts?: Record<string, unknown> };
 	action: { kind: string; label: string; changes?: string[]; params?: Record<string, unknown> } | null;
 	targetRole: string;
 };

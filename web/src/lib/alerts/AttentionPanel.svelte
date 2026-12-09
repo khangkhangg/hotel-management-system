@@ -16,6 +16,8 @@
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
 	// A screen that already shows some kinds of alert as its own rows leaves them out here.
+	// The server writes English. Where the facts carry what the sentence needs, the screen writes it in the staff language.
+	const alertText = (a: Alert) => (a.checkKind === 'unassigned_arrival' && typeof a.reason.facts?.guest === 'string' ? t('alerts.text.unassigned_arrival', { guest: a.reason.facts.guest }) : a.reason.text);
 	const wanted = $derived(alerts.filter((a) => !exclude.includes(a.checkKind)));
 	const shown = $derived(audience === 'decisions' ? wanted.filter((a) => a.targetRole === 'owner' || a.targetRole === 'manager') : wanted);
 	const others = $derived(wanted.length - shown.length);
@@ -81,7 +83,7 @@
 		<ul>
 			{#each shown as a (a.id)}
 				<li class={a.severity}>
-					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{a.reason.text}</span></p>
+					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{alertText(a)}</span></p>
 					<p class="row">
 						{#if a.action}<Button variant={a.action.kind === 'open' ? 'secondary' : 'primary'} onclick={() => choose(a)}>{a.action.label}</Button>{/if}
 						<Button variant="quiet" onclick={() => run(`/api/alerts/${a.id}/snooze`, { hours: 3 })}>{t('attention.snooze')}</Button>

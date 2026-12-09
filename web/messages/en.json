@@ -5317,5 +5317,6 @@
 	"automation.noShow.confirmYes": "Turn on",
 	"meals.serve.future": "This meal is on {date}. It can be served on the day.",
 	"payments.askedBy": "Asked by",
-	"panel.refundRejectedWhy": "Rejected: {reason}"
+	"panel.refundRejectedWhy": "Rejected: {reason}",
+	"alerts.text.unassigned_arrival": "{guest} arrives today and has no room number."
 }

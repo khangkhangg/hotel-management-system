@@ -130,7 +130,7 @@ func unassignedArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, err
 			return nil, err
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-			Text: fmt.Sprintf("%s arrives today and has no room number.", a.guest), Facts: map[string]any{"code": a.code}, Action: act})
+			Text: fmt.Sprintf("%s arrives today and has no room number.", a.guest), Facts: map[string]any{"code": a.code, "guest": a.guest}, Action: act})
 	}
 	return out, nil
 }
@@ -281,7 +281,7 @@ func likelyNoShow(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 				Params: map[string]any{"reservationId": a.id}}
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "info",
-			Text: fmt.Sprintf("%s has not arrived by %s and has not paid.", a.guest, clock(sc.th["fromHour"])), Facts: map[string]any{"code": a.code}, Action: act})
+			Text: fmt.Sprintf("%s has not arrived by %s and has not paid.", a.guest, clock(sc.th["fromHour"])), Facts: map[string]any{"code": a.code, "guest": a.guest}, Action: act})
 	}
 	return out, nil
 }

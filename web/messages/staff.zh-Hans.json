@@ -5317,5 +5317,6 @@
 	"automation.noShow.confirmYes": "开启",
 	"meals.serve.future": "这顿餐在 {date}。当天才能供餐。",
 	"payments.askedBy": "申请人",
-	"panel.refundRejectedWhy": "已拒绝：{reason}"
+	"panel.refundRejectedWhy": "已拒绝：{reason}",
+	"alerts.text.unassigned_arrival": "{guest} 今天抵达，还没有房号。"
 }

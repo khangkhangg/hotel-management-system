@@ -46,3 +46,11 @@ test('a screen that lists bookings needing the desk never says nothing needs att
 	expect(await screen.findByText(/No other decisions/)).toBeInTheDocument();
 	expect(screen.queryByText(/Nothing needs attention/)).not.toBeInTheDocument();
 });
+
+test('an alert about an arrival without a room is written from its facts, so it follows the staff language', async () => {
+	const server = 'Ana Reyes llega hoy sin habitación.';
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : [{ ...alert('1', 'front_desk', server), checkKind: 'unassigned_arrival', reason: { text: server, facts: { guest: 'Ana Reyes', code: 'AB12' } } }]));
+	render(AttentionPanel, {});
+	expect(await screen.findByText('Ana Reyes arrives today and has no room number.')).toBeInTheDocument();
+	expect(screen.queryByText(server)).toBeNull();
+});
