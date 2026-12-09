@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { readBase64 } from '#lib/file.ts';
+	import { shrinkPhoto } from '#lib/photo.ts';
 	import { locales, translate } from '#lib/guest/locale.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -145,7 +146,7 @@
 
 	const addPhoto = (file: File) =>
 		run(async () => {
-			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'gallery', caption, data: await readBase64(file) });
+			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'gallery', caption, data: await readBase64(await shrinkPhoto(file, 1200)) });
 			photos = [...photos, { id: made.id, caption: caption.trim() }];
 			caption = '';
 		}, t('siteContent.photoAdded'));

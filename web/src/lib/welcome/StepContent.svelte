@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { readBase64 } from '#lib/file.ts';
+	import { shrinkPhoto } from '#lib/photo.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -28,7 +29,7 @@
 		busy = true;
 		notice = '';
 		try {
-			await api.post('/api/site/photos', { kind: 'gallery', caption: '', data: await readBase64(file) });
+			await api.post('/api/site/photos', { kind: 'gallery', caption: '', data: await readBase64(await shrinkPhoto(file, 1200)) });
 			photos += 1;
 		} catch (e) {
 			notice = errorText(e);
