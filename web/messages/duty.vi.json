@@ -28,7 +28,7 @@
   "duty.weekHeading": "7 ngày tới, {from} đến {to}",
   "duty.off": "Nghỉ",
   "duty.weekNone": "Tuần sau: chưa công bố.",
-  "duty.weekNoneNow": "Quản lý chưa công bố lịch tuần.",
+  "duty.weekNoneNow": "Chưa công bố tuần nào nên chưa có danh sách ngày. Ca hôm nay ở trên vẫn tính.",
   "duty.askLeave": "Xin nghỉ",
   "duty.leaveTitle": "Xin nghỉ",
   "duty.leaveDay": "Ngày",

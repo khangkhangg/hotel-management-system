@@ -71,3 +71,21 @@ test('the slash key opens a collapsed search and Escape closes it', async () => 
 	await fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
 	expect(root).not.toHaveAttribute('data-open');
 });
+
+test('a slow answer to an earlier keystroke does not replace the answer to the full code', async () => {
+	const slow: ((v: unknown) => void)[] = [];
+	get.mockImplementation((path: string) => {
+		if (path.includes('q=ab1')) return Promise.resolve([hit('r2', 'Abe Lim', 'AB1234')]);
+		return new Promise((r) => slow.push((v) => r(path.startsWith('/api/reservations') ? v : [])));
+	});
+	render(GlobalSearch, { onpick: vi.fn(), delay: 0 });
+	const box = screen.getByRole('searchbox');
+	await fireEvent.input(box, { target: { value: 'ab' } });
+	await new Promise((r) => setTimeout(r, 20));
+	await fireEvent.input(box, { target: { value: 'ab1' } });
+	expect(await screen.findByText('Abe Lim')).toBeInTheDocument();
+	slow.forEach((f) => f([hit('r1', 'Ana Reyes', 'ABC123')]));
+	await new Promise((r) => setTimeout(r, 20));
+	expect(screen.queryByText('Ana Reyes')).toBeNull();
+	expect(screen.getByText('Abe Lim')).toBeInTheDocument();
+});
