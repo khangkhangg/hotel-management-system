@@ -38,6 +38,8 @@ func TestRiversideHotelHasEverythingAVisitorShouldSee(t *testing.T) {
 		`select count(*) from reservation where code not like 'HIST%'`:                                                                       40,
 		`select count(*) from reservation where status = 'checked_in'`:                                                                       4,
 		`select count(*) from reservation where status = 'confirmed'`:                                                                        8,
+		`select count(*) from app_user where last_sign_in_at is not null and email like '%@riverside.invalid'`:                               5,
+		`select count(*) from profit_pay_rate`:                                                                                               3,
 		`select count(*) from reservation where status = 'checked_out'`:                                                                      5,
 		`select count(*) from reservation_room rr join rate_plan p on p.id = rr.rate_plan_id join long_stay_plan l on l.rate_plan_id = p.id`: 3,
 		`select count(*) from review`:                                                                                                        3,
