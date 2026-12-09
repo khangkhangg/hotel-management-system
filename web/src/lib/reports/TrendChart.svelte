@@ -98,12 +98,12 @@
 		<rect x="0" y="0" width={W} height={H} fill="transparent" onclick={tap} />
 		{#each points as p, i (i)}
 			{#if i % every === 0}<text class="small" x={x(i)} y={H - 8} text-anchor="middle">{p.label}</text>{/if}
-			<circle class="hit" cx={x(i)} cy={y(p.value)} r="12" role="button" tabindex="0" aria-label="{p.label} {format(p.value)}" onclick={() => onpick(`a${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`a${i}`))} />
+			<circle class="hit" cx={x(i)} cy={y(p.value)} r="12" role="button" tabindex="0" aria-label="{p.label} {format(p.value)}" onclick={() => onpick(`a${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`a${i}`))}><title>{`${p.label} ${format(p.value)}`}</title></circle>
 			<circle class="dot" class:picked={picked === `a${i}`} cx={x(i)} cy={y(p.value)} r={p.partial ? 5 : 4} pointer-events="none" />
 		{/each}
 		{#each forecast as fc, i (i)}
 			{#if (points.length + i) % every === 0}<text class="small" x={x(points.length + i)} y={H - 8} text-anchor="middle">{fc.label}</text>{/if}
-			<circle class="hit" cx={x(points.length + i)} cy={y(fc.value)} r="12" role="button" tabindex="0" aria-label="{fc.label} {t('forecast.forecastWord')} {format(fc.value)}" onclick={() => onpick(`f${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`f${i}`))} />
+			<circle class="hit" cx={x(points.length + i)} cy={y(fc.value)} r="12" role="button" tabindex="0" aria-label="{fc.label} {t('forecast.forecastWord')} {format(fc.value)}" onclick={() => onpick(`f${i}`)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onpick(`f${i}`))}><title>{`${fc.label} ${t('forecast.forecastWord')} ${format(fc.value)}`}</title></circle>
 			<circle class="dot ghost" class:picked={picked === `f${i}`} cx={x(points.length + i)} cy={y(fc.value)} r="4" pointer-events="none" />
 		{/each}
 		</svg>

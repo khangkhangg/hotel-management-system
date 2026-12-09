@@ -91,7 +91,7 @@ type alert struct {
 		Text  string
 		Facts map[string]any
 	}
-	Action     *struct {
+	Action *struct {
 		Kind, Label string
 		Changes     []string
 		Params      map[string]any
@@ -211,6 +211,9 @@ func TestARoomThatIsNotReadyAlertsBeforeArrival(t *testing.T) {
 	got := h.of(h.desk, "room_not_ready")
 	if len(got) != 1 || got[0].CheckKind != "room_not_ready" || !strings.Contains(got[0].Reason.Text, "room 101 is dirty") || got[0].Action == nil || !strings.Contains(got[0].Action.Label, "102") {
 		t.Fatalf("%+v", got)
+	}
+	if f := got[0].Reason.Facts; f["guest"] == nil || f["time"] != "14:00" {
+		t.Fatalf("the facts lack the guest or the arrival time, so the screen cannot word and format the sentence: %+v", f)
 	}
 	// Cleaning the room closes it.
 	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {

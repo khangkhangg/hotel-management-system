@@ -157,7 +157,7 @@ func roomNotReady(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
 			Text:  fmt.Sprintf("%s arrives at %s and room %s is %s.", a.guest, clock(sc.th["checkInHour"]), *a.roomNumber, *a.roomStatus),
-			Facts: map[string]any{"room": *a.roomNumber, "roomStatus": *a.roomStatus, "checkInHour": sc.th["checkInHour"]}, Action: act})
+			Facts: map[string]any{"room": *a.roomNumber, "roomStatus": *a.roomStatus, "checkInHour": sc.th["checkInHour"], "guest": a.guest, "time": clock(sc.th["checkInHour"])}, Action: act})
 	}
 	return out, nil
 }
@@ -252,7 +252,7 @@ func lateCheckout(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		if next > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
 				Text:  fmt.Sprintf("%s is still in room %s after %s, and another guest arrives there today.", a.guest, *a.roomNumber, clock(sc.th["checkOutHour"])),
-				Facts: map[string]any{"room": *a.roomNumber}, Action: openAction("Call the room or charge late checkout", "/arrivals")})
+				Facts: map[string]any{"room": *a.roomNumber, "guest": a.guest, "time": clock(sc.th["checkOutHour"])}, Action: openAction("Call the room or charge late checkout", "/arrivals")})
 		}
 	}
 	return out, nil
@@ -281,7 +281,7 @@ func likelyNoShow(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 				Params: map[string]any{"reservationId": a.id}}
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "info",
-			Text: fmt.Sprintf("%s has not arrived by %s and has not paid.", a.guest, clock(sc.th["fromHour"])), Facts: map[string]any{"code": a.code, "guest": a.guest}, Action: act})
+			Text: fmt.Sprintf("%s has not arrived by %s and has not paid.", a.guest, clock(sc.th["fromHour"])), Facts: map[string]any{"code": a.code, "guest": a.guest, "time": clock(sc.th["fromHour"])}, Action: act})
 	}
 	return out, nil
 }
@@ -312,7 +312,7 @@ func outOfOrderClash(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error
 		seen[id] = true
 		out = append(out, Finding{SubjectType: "maintenance_ticket", Subject: id, Severity: "urgent",
 			Text:  fmt.Sprintf("Room %s is out of order from %s to %s, but %s's booking %s holds it.", room, day(from), day(to), guest, code),
-			Facts: map[string]any{"room": room, "from": from, "to": to, "code": code}, Action: openAction("Move the booking or change the block", "/issues")})
+			Facts: map[string]any{"room": room, "from": from, "to": to, "code": code, "guest": guest}, Action: openAction("Move the booking or change the block", "/issues")})
 	}
 	return out, rows.Err()
 }
@@ -356,7 +356,7 @@ func returningGuest(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error)
 		}
 		if last != nil {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "info",
-				Text: fmt.Sprintf("%s has stayed before. The last stay ended %s.", a.guest, *last), Facts: map[string]any{"lastStay": *last}})
+				Text: fmt.Sprintf("%s has stayed before. The last stay ended %s.", a.guest, *last), Facts: map[string]any{"lastStay": *last, "guest": a.guest}})
 		}
 	}
 	return out, nil
@@ -408,7 +408,7 @@ func tagNotAnswered(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error)
 		}
 		out = append(out, Finding{SubjectType: "note", Subject: id, Severity: "info", Role: access.Role(role),
 			Text:  fmt.Sprintf("%d tag(s) from %s's note have no answer after %d hours: %q", open, author, int(sc.th["hours"]), snippet),
-			Facts: map[string]any{"open": open}, Action: openAction("Open the booking", "/calendar")})
+			Facts: map[string]any{"open": open, "author": author, "hours": int(sc.th["hours"]), "snippet": snippet}, Action: openAction("Open the booking", "/calendar")})
 	}
 	return out, rows.Err()
 }
