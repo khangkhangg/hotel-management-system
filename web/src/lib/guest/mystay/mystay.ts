@@ -11,7 +11,7 @@ export type Service = {
 	hasPhoto: boolean;
 };
 
-export type Request = { id: string; service: string; date: string; time: string; people: number; note: string; status: 'pending' | 'confirmed' | 'declined' | 'done'; reason: string; price: number; unit: string };
+export type Request = { id: string; service: string; date: string; time: string; people: number; note: string; status: 'pending' | 'confirmed' | 'declined' | 'done' | 'cancelled'; reason: string; price: number; unit: string };
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -28,7 +28,8 @@ export function slotTimes(from: string, to: string): string[] {
 /** What a request will cost: a per-person service is charged for each person who asked. */
 export const askTotal = (price: number, unit: string, people: number) => (unit === 'per_person' ? price * people : price);
 
-export const statusTone = (status: Request['status']): 'info' | 'warning' => (status === 'declined' ? 'warning' : 'info');
+/** Waiting shows a clock, an answer of yes a check, and a no or a cancel an alert, so the icon agrees with the words. */
+export const statusTone = (status: Request['status']): 'info' | 'warning' | 'error' => (status === 'pending' ? 'warning' : status === 'declined' || status === 'cancelled' ? 'error' : 'info');
 
 export const stayTokenKey = (code: string) => `guest-stay-token-${code}`;
 

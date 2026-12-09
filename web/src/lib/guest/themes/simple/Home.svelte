@@ -109,7 +109,7 @@
 					<li>
 						{#if r.comment}<p class="said" dir="auto">{r.comment}</p>{/if}
 						<p><strong><bdi>{r.name}</bdi>, {b.t('guest.reviewRating', { rating: r.rating })}</strong></p>
-						{#if r.reply}<p class="reply"><strong>{b.t('guest.hotelReply')}.</strong> {r.reply}</p>{/if}
+						{#if r.reply}<p class="reply"><strong>{b.t('guest.hotelReply')}.</strong> <bdi>{r.reply}</bdi></p>{/if}
 					</li>
 				{/each}
 			</ul>

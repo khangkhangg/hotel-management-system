@@ -59,7 +59,7 @@ test('elegant: no tick marks at the title edges, balanced title, nights shown wh
 	expect(home).not.toMatch(/h1::before/);
 	expect(home).toMatch(/h1 \{\s*text-wrap: balance/);
 	expect(css('themes/elegant/StaySheet.svelte')).toContain("b.t('guest.nights'");
-	expect(css('parts/Calendar.svelte')).toContain('minmax(var(--target-min), 1fr)');
+	expect(css('parts/Calendar.svelte')).toContain('repeat(7, minmax(0, 1fr))');
 });
 
 test('classic reviews say the rating once', () => {

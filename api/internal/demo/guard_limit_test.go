@@ -38,4 +38,10 @@ func TestGuardLimitsWritesPerDemoSession(t *testing.T) {
 			t.Fatal("a visitor without a demo session was limited")
 		}
 	}
+	// guest booking calls, sign-out and demo login never count (finding 2 and 10)
+	for _, p := range []string{"/api/public/quote", "/api/public/book", "/api/sign-out", "/api/demo/login"} {
+		if res, _ := callAs(srv, "POST", p, "{}", "application/json", c); res.StatusCode == 429 {
+			t.Errorf("%s was limited", p)
+		}
+	}
 }

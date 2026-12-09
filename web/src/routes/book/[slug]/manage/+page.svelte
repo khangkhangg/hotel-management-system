@@ -6,7 +6,7 @@
 	import { pickLocale } from '#lib/guest/locale.ts';
 	import { createBooking } from '#lib/guest/booking.svelte.ts';
 	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
-	import { guestDay } from '#lib/guest/monthly.ts';
+	import { guestDay, guestTime } from '#lib/guest/monthly.ts';
 	import { timeLeft } from '#lib/guest/countdown.ts';
 	import { cancelNote } from '#lib/guest/cancellation.ts';
 	import GuestVoice from '#lib/guest/GuestVoice.svelte';
@@ -83,6 +83,7 @@
 	let extras = $state<{ id: string; name: string; unit: string; price: number }[]>([]);
 	let services = $state<Service[]>([]);
 	let busy = $state(false);
+	let pick = $state('');
 	let meals = $state<Meals | null>(null);
 	const loadMeals = () =>
 		api
@@ -158,6 +159,7 @@
 		try {
 			await api.post(`/api/manage/${token}/extras`, { id: x.id, quantity: 1 });
 			panel = '';
+			pick = '';
 			message = t('manage.extras.added', { name: x.name });
 			load();
 		} catch {
@@ -171,7 +173,7 @@
 		try {
 			const r = await api.post<{ refund: number; penalty: number; refundPending: boolean }>(`/api/manage/${token}/cancel`);
 			message = (view?.hotelRefund ?? 0) > 0 ? t('manage.cancelledPaidHotel', { amount: money(view?.hotelRefund ?? 0) }) : r.refundPending ? t('manage.cancelledPending') : r.refund > 0 ? t('manage.cancelledRefund', { amount: money(r.refund) }) : t('manage.cancelled');
-			if (view) view = { ...view, status: 'cancelled', cancellable: false };
+			await load();
 			confirming = false;
 		} catch {
 			message = t('guest.error.generic');
@@ -231,22 +233,24 @@
 			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
 			{#if view.requests}<p>{t('guest.manage.requests')}: {view.requests}</p>{/if}
 			{#each view.serviceRequests ?? [] as r (r.id)}
-				<p>{r.service}{#if r.time} <bdi>{r.time}</bdi>{/if} <StatusChip tone={statusTone(r.status)} text={t(`guest.service.status.${r.status}`)} /></p>
+				{@const status = view.status === 'cancelled' && r.status !== 'done' ? 'cancelled' : r.status}
+				<p>{r.service}{#if r.date}{' · '}<bdi>{guestDay(r.date, locale)}</bdi>{/if}{#if r.time}{' '}<bdi>{r.time}</bdi>{/if} <StatusChip tone={statusTone(status)} text={t(`guest.service.status.${status}`)} /></p>
 			{/each}
 			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
 			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
 			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
 			{#if !view.long}<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>{/if}
+			{#if view.status === 'cancelled' && !view.long && view.paid > view.total}<p>{t('manage.refundAsked', { amount: money(view.paid - view.total) })}</p>{/if}
 			{#if view.holdEnded}
 				<StatusChip tone="warning" text={t('monthly.holdEnded')} />
 				<div><Button variant="secondary" href={`/book/${slug}`}>{t('monthly.bookAgain')}</Button></div>
 			{/if}
 			{#if bills}<Bills token={token!} {locale} {t} data={bills} onchange={load} />{/if}
-			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: new Date(view.holdUntil).toLocaleString(locale) })}</p>
+			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: guestTime(view.holdUntil, locale, b.info.timeZone ?? '') })}</p>
 				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
 				{#if view.status !== 'cancelled'}<Button variant="secondary" block onclick={resend}>{t('manage.resend')}</Button>{/if}
-				{#if view.cancellable && !confirming}<Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}
+				
 			</div>
 			{#if confirming}
 				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
@@ -265,7 +269,7 @@
 					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
 						<ul class="stack plain">
 							{#each extras as x (x.id)}
-								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> <Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.add', { name: x.name })}</Button></li>
+								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> {#if pick === x.id}<Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.confirm', { amount: money(x.price) })}</Button> <Button variant="quiet" onclick={() => (pick = '')}>{t('manage.extras.back')}</Button>{:else}<Button disabled={busy} onclick={() => (pick = x.id)}>{t('manage.extras.add', { name: x.name })}</Button>{/if}</li>
 							{/each}
 						</ul>
 						{#if services.length}<ServiceRequest token={token!} slug={slug!} {services} currency={view.currency} {locale} {t} onsent={() => { panel = ''; message = t('guest.service.sent'); }} />{/if}
@@ -277,10 +281,12 @@
 					<ChangeDates {token} {locale} from={view.from} to={view.to} pending={view.changeRequest ?? null} {t} onsent={() => { panel = ''; message = t('manage.dates.sent'); load(); }} />
 				</SidePanel>
 			{/if}
-			{:else}
+			{:else if view.status !== 'cancelled'}
 				<p class="muted">{t('manage.change')}</p>
 			{/if}
 			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
+			{#if view.cancellable && !confirming}<div class="row"><Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button></div>{/if}
+			<div class="row">{#if view.cancellable && !confirming}<Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button>{/if}</div>
 		</section>
 	{/if}
 	{#if view && token && meals?.on}

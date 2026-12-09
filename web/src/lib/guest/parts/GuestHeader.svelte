@@ -53,6 +53,8 @@
 	}
 	h1 {
 		display: flex;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 		align-items: center;
 		gap: var(--space-2);
 	}

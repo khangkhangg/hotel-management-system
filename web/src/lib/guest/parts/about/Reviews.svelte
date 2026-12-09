@@ -16,7 +16,7 @@
 					{#each [1, 2, 3, 4, 5] as n (n)}<span class:on={n <= r.rating}><Icon name="star" /></span>{/each}
 				</span>
 				{#if r.comment}<p class="text" dir="auto">{r.comment}</p>{/if}
-				{#if r.reply}<p class="text muted" dir="auto"><em>{b.t('guest.hotelReply')}.</em> {r.reply}</p>{/if}
+				{#if r.reply}<p class="text muted" dir="auto"><em>{b.t('guest.hotelReply')}.</em> <bdi>{r.reply}</bdi></p>{/if}
 			</li>
 		{/each}
 	</ul>

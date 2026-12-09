@@ -25,7 +25,7 @@
 <form id="guest-form" class="stack" data-part="form" onsubmit={b.book} novalidate onfocusout={leave} oninput={() => (b.touched = true)}>
 	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} maxlength={200} />
 	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={emailError} />
-	<Field label={b.t('guest.phone')} type="tel" autocomplete="tel" bind:value={b.phone} error={phoneError} />
+	<Field label={b.t('guest.phoneOptional')} type="tel" autocomplete="tel" bind:value={b.phone} error={phoneError} />
 	<Field label={b.t('guest.arrivalTime')} type="time" bind:value={b.arrival} />
 	<Field label={b.t('guest.requests')} rows={3} maxlength={1000} bind:value={b.requests} />
 	{#if b.chosen?.offer}
@@ -80,6 +80,9 @@
 		content: '\00a0';
 		font: var(--font-caption);
 	}
+	:global([data-part='form'] .error) {
+		font: var(--font-body);
+	}
 	fieldset {
 		border: 0;
 		margin: 0;
@@ -99,8 +102,8 @@
 	}
 	legend {
 		padding: 0;
-		font: var(--font-label);
-		color: var(--color-text-subtle);
+		font: var(--font-heading);
+		color: var(--color-text);
 	}
 	.policy {
 		color: var(--color-action-ink);

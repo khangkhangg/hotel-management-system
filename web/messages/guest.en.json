@@ -226,7 +226,7 @@
 	"manage.checkin.received": "We have your registration. To change it, send it again with the same document number.",
 	"manage.checkin.add": "Add another person",
 	"manage.checkin.people": "People registered: {count}",
-	"manage.checkin.photoDays": "Days the hotel keeps your document photo after check-out: {days}. The typed details stay in the hotel's records.",
+	"manage.checkin.photoDays": "The hotel keeps your document photo for {days} days after check-out. The typed details stay in the hotel's records.",
 	"manage.checkin.verified": "The hotel has checked your registration.",
 	"manage.checkin.missing": "Fill in your name, date of birth, sex, nationality and document number.",
 	"guest.error.already_verified": "The hotel has already checked your registration. Tell the front desk if something changed.",
@@ -280,7 +280,7 @@
 	"guest.done.retry": "Try again",
 	"guest.machine": "Machine translated",
 	"guest.sellerPrice": "{name} price",
-	"guest.sellerNote": "The room rate, with no promo code.",
+	"guest.sellerNote": "The hotel's usual room rate, with no promo code. This booking is credited to the agency.",
 	"monthly.forNights": "{amount} for {count} nights",
 	"monthly.fromMonth": "From {amount} per month",
 	"monthly.todayLine": "Pay today {amount} (rent, fees and a deposit of {deposit} returned later)",
@@ -696,5 +696,11 @@
 	"guest.extra.name.breakfast_buffet": "Breakfast buffet",
 	"guest.totalForNights": "total for {count} nights",
 	"guest.done.next": "Next step: manage your booking to check in online and add extras.",
-	"reconfirm.invalidNext": "Contact the hotel that sent you this email, and they will confirm your stay."
+	"reconfirm.invalidNext": "Contact the hotel that sent you this email, and they will confirm your stay.",
+	"guest.error.demo_limit": "The demo hotel is busy. Wait a few minutes, then try again.",
+	"manage.extras.confirm": "Add for {amount}",
+	"manage.extras.back": "Not now",
+	"manage.refundAsked": "Refund requested: {amount}.",
+	"guest.service.status.cancelled": "Cancelled",
+	"guest.phoneOptional": "Phone (optional)"
 }

@@ -80,6 +80,14 @@ test('a failed save keeps the choice and says so', async () => {
 	expect(screen.getByText('Live now: Classic')).toBeInTheDocument();
 });
 
+test('a rate limit says to wait, not that the theme failed', async () => {
+	put.mockRejectedValue(Object.assign(new Error('slow'), { status: 429, retryAfter: 600 }));
+	show();
+	await fireEvent.click(screen.getByRole('radio', { name: /Retreat/ }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Use this theme' }));
+	expect(await screen.findByText('Too many changes just now. Wait 10 minutes, then save again.')).toBeInTheDocument();
+});
+
 test('shows at most 3 hints', async () => {
 	get.mockResolvedValue([{ photos: [] }, { photos: [] }]);
 	show(bare);

@@ -80,7 +80,7 @@
 			</div>
 			<div class="stack" role="group" aria-label={b.t('guest.checkin.title')}>
 				<h3>{b.t('guest.checkin.title')}</h3>
-				{#if b.info.address}<p>{b.info.address}</p>{/if}
+				{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}
 				{#if b.info.legal.phone}<p><a href={`tel:${b.info.legal.phone.replace(/[^+\d]/g, '')}`}>{b.info.legal.phone}</a></p>{/if}
 				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
 				{#if b.info.visit?.checkOut}<p>{b.t('guest.mystay.checkOut', { time: b.info.visit.checkOut })}</p>{/if}
@@ -127,6 +127,22 @@
 	}
 	.retreat-only { display: none; }
 	:global([data-guest='retreat']) .retreat-only { display: inline-flex; }
+	p + div {
+		margin-block-start: var(--space-3);
+	}
+	:global([data-part='bank'] li) {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		column-gap: var(--space-3);
+	}
+	:global([data-part='bank'] li > :first-child) {
+		grid-column: 1 / -1;
+	}
+	:global([data-part='bank'] li > :nth-child(2)) {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
 	.copy :global(.icon) { display: none; }
 	:global([data-guest='retreat']) .copy :global(.icon) { display: inline-flex; }
 	:global([data-guest='retreat']) .copy :global(.button > span:not(.icon)) { position: absolute; inline-size: var(--size-hidden); block-size: var(--size-hidden); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

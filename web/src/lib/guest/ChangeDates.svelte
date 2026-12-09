@@ -43,7 +43,7 @@
 
 <section class="stack" aria-label={t('manage.dates.title')}>
 	{#if pending}
-		<p role="status">{t('manage.dates.waiting', { from: pending.from, to: pending.to })}</p>
+		<p role="status">{t('manage.dates.waiting', { from: guestDay(pending.from, locale), to: guestDay(pending.to, locale) })}</p>
 	{:else}
 		<form class="stack" onsubmit={send}>
 			<p class="muted">{t('manage.dates.intro')}</p>

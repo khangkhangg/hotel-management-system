@@ -68,7 +68,7 @@ describe.each(Object.values(themes))('$name', (theme) => {
 		expect(text(container)).toContain(b.money(f.quotes.p1.total));
 		expect(text(container)).toContain(rule);
 		expect(text(container)).toContain('Includes VAT 8%:');
-		expect(labels(container).map((l) => l.split(/(?<=[a-z])(?=[A-Z])/)[0])).toEqual(['Full name', 'Email', 'Phone', 'Expected arrival time (optional)', 'Special requests (optional)', 'How would you like to pay?', 'Bank transfer', 'Pay at the hotel']);
+		expect(labels(container).map((l) => l.split(/(?<=[a-z])(?=[A-Z])/)[0])).toEqual(['Full name', 'Email', 'Phone (optional)', 'Expected arrival time (optional)', 'Special requests (optional)', 'How would you like to pay?', 'Bank transfer', 'Pay at the hotel']);
 		expect(emptyImages(container)).toEqual([]);
 	});
 
@@ -83,7 +83,7 @@ describe.each(Object.values(themes))('$name', (theme) => {
 		expect(page).toContain('Contains Eggs, Gluten');
 		expect(page).toContain('I agree that the hotel uses these allergy answers to prepare our meals.');
 		expect(page).toContain('Kitchen and hotel staff can read them, and they are erased with our guest details.');
-		const at = ['Full name', 'Email', 'Phone', 'Guest 1: dish', 'Guest 1: allergies', 'I agree', 'How would you like to pay?'].map((s) => page.indexOf(s));
+		const at = ['Full name', 'Email', 'Phone (optional)', 'Guest 1: dish', 'Guest 1: allergies', 'I agree', 'How would you like to pay?'].map((s) => page.indexOf(s));
 		expect(at).toEqual([...at].sort((x, y) => x - y));
 		expect(at).not.toContain(-1);
 	});

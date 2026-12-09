@@ -127,13 +127,18 @@
 	}
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(7, minmax(var(--target-min), 1fr));
+		grid-template-columns: repeat(7, minmax(0, 1fr));
 		text-align: center;
 		font: var(--font-body);
 	}
+	.grid span {
+		min-inline-size: 0;
+		overflow: hidden;
+		white-space: nowrap;
+	}
 	button {
 		min-block-size: var(--control-height);
-		min-inline-size: var(--target-min);
+		min-inline-size: 0;
 		padding: 0;
 		border: 0;
 		border-radius: var(--radius-control);

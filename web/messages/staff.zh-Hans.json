@@ -3820,7 +3820,7 @@
   "guestDetails.saveVat": "保存增值税时段",
   "guestDetails.sellers": "卖家链接",
   "guestDetails.sellersNote": "给旅行社一个链接。使用该链接的客人会在房价上看到该旅行社的价格，无需优惠码，预订会计入该旅行社名下。",
-  "guestDetails.sellersNone": "还没有启用的旅行社。请在“渠道”中添加一个，其链接就会显示在这里。",
+  "guestDetails.sellersNone": "还没有启用的旅行社。请在“价格”的“渠道与销售”中添加一个，其链接就会显示在这里。",
   "guestDetails.link": "{name} 的链接",
   "guestDetails.copy": "复制链接",
   "rules.region": "地区（可选）",
@@ -5297,5 +5297,6 @@
 	"issues.reportedBy": "报告人：{name}",
 	"rooms.allMineDoneNote.one": "今天已打扫 1 间。如能多帮忙，请告诉经理。",
 	"meals.dish.summary.one": "1 种原料，每份 {cost}",
-	"meals.dish.count.one": "1 种原料"
+	"meals.dish.count.one": "1 种原料",
+  "theme.slowDown": "刚才修改太频繁。请等待 {minutes} 分钟后再保存。"
 }

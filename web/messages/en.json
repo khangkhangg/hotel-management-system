@@ -4006,7 +4006,7 @@
 	"guestDetails.saveVat": "Save VAT periods",
 	"guestDetails.sellers": "Seller links",
 	"guestDetails.sellersNote": "Give a tour agency its link. Guests who use it see the agency's price at the room rate, with no promo code, and the booking is counted under the agency.",
-	"guestDetails.sellersNone": "No active tour agency yet. Add one in Channels and its link shows here.",
+	"guestDetails.sellersNone": "No active tour agency yet. Add one under Prices, Channels and sales, and its link shows here.",
 	"guestDetails.link": "Link for {name}",
 	"guestDetails.copy": "Copy link",
 	"rules.region": "Region (optional)",
@@ -5297,5 +5297,6 @@
 	"issues.reportedBy": "Reported by {name}",
 	"rooms.allMineDoneNote.one": "1 room cleaned today. Tell your manager if you can help with more.",
 	"meals.dish.summary.one": "1 ingredient, {cost} a portion",
-	"meals.dish.count.one": "1 ingredient"
+	"meals.dish.count.one": "1 ingredient",
+	"theme.slowDown": "Too many changes just now. Wait {minutes} minutes, then save again."
 }

@@ -60,7 +60,7 @@ export const guestDay = (iso: string, locale: string): string => {
 
 /** A moment in the hotel's time zone, in the guest's language, with the zone named. */
 export const guestTime = (iso: string, locale: string, zone: string): string =>
-	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'long', timeZone: zone || 'UTC' }).format(new Date(iso));
+	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: zone || 'UTC' }).format(new Date(iso));
 
 /** Whole hours until a moment, rounded up, and never below 0. */
 export const hoursLeft = (iso: string, now = Date.now()): number => Math.max(0, Math.ceil((Date.parse(iso) - now) / 3600000));

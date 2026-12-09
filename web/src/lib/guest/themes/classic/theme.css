@@ -284,3 +284,17 @@
 :root[data-theme='classic'] main.page > section.card.stack > p:not([data-part='countdown']):has(> strong:only-child) > strong {
 	order: 2;
 }
+
+/* The bank lines: label on top, value and Copy below, with no leader (the same pattern as every theme). */
+:root[data-theme='classic'] [data-part='confirmation'] [data-part='bank'] li.row {
+	display: grid;
+}
+:root[data-theme='classic'] [data-part='confirmation'] [data-part='bank'] li.row::after {
+	display: none;
+}
+
+/* A wrong field gets a thick red underline, since the form has underlines only. */
+:root[data-theme='classic'] [data-part='form'] input[aria-invalid='true'] {
+	border-width: 0 0 3px;
+	border-color: var(--color-status-danger-dot);
+}

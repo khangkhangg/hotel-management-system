@@ -13,7 +13,7 @@
 	<span class="label">{b.t(key)}</span>
 	<span class="figure">{part(iso, { day: 'numeric' }) || '–'}</span>
 	<span class="long">{part(iso, { weekday: 'long' })}{iso ? ', ' : ''}{part(iso, { month: 'long' })}</span>
-	<span class="short">{part(iso, { weekday: 'short' })}{iso ? ', ' : ''}{part(iso, { month: 'short' })}</span>
+	<span class="short">{part(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
 {/snippet}
 
 <div class="nights">

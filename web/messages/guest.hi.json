@@ -226,7 +226,7 @@
 	"manage.checkin.received": "हमें आपका पंजीकरण मिल गया है। बदलने के लिए उसी दस्तावेज़ संख्या के साथ फिर भेजें।",
 	"manage.checkin.add": "एक और व्यक्ति जोड़ें",
 	"manage.checkin.people": "पंजीकृत व्यक्ति: {count}",
-	"manage.checkin.photoDays": "चेक-आउट के बाद होटल आपके दस्तावेज़ की फ़ोटो इतने दिन रखता है: {days}। लिखी गई जानकारी होटल के रिकॉर्ड में रहती है।",
+	"manage.checkin.photoDays": "चेक-आउट के बाद होटल आपके दस्तावेज़ की फ़ोटो {days} दिन रखता है। लिखी गई जानकारी होटल के रिकॉर्ड में रहती है।",
 	"manage.checkin.verified": "होटल ने आपका पंजीकरण जाँच लिया है।",
 	"manage.checkin.missing": "अपना नाम, जन्म तिथि, लिंग, राष्ट्रीयता और दस्तावेज़ संख्या भरें।",
 	"guest.error.already_verified": "होटल आपका पंजीकरण पहले ही जाँच चुका है। कुछ बदला हो तो फ़्रंट डेस्क को बताएँ।",
@@ -280,7 +280,7 @@
 	"guest.done.retry": "फिर कोशिश करें",
 	"guest.machine": "मशीन अनुवाद",
 	"guest.sellerPrice": "{name} की कीमत",
-	"guest.sellerNote": "कमरे की सामान्य दर, प्रोमो कोड के बिना।",
+	"guest.sellerNote": "होटल की सामान्य कमरा दर, प्रोमो कोड के बिना। यह बुकिंग एजेंसी के नाम दर्ज होगी।",
 	"monthly.forNights": "{count} रातों के लिए {amount}",
 	"monthly.fromMonth": "{amount} प्रति माह से",
 	"monthly.todayLine": "आज {amount} दें (किराया, शुल्क और बाद में लौटने वाली {deposit} जमा राशि)",
@@ -696,5 +696,11 @@
 	"guest.extra.name.breakfast_buffet": "नाश्ते का बुफ़े",
 	"guest.totalForNights": "{count} रातों का कुल",
 	"guest.done.next": "अगला कदम: ऑनलाइन चेक-इन करने और अतिरिक्त सेवाएँ जोड़ने के लिए अपनी बुकिंग खोलें।",
-	"reconfirm.invalidNext": "जिस होटल ने आपको यह ईमेल भेजा है, उससे संपर्क करें। वे आपका ठहरना पक्का कर देंगे।"
+	"reconfirm.invalidNext": "जिस होटल ने आपको यह ईमेल भेजा है, उससे संपर्क करें। वे आपका ठहरना पक्का कर देंगे।",
+	"guest.error.demo_limit": "डेमो होटल अभी व्यस्त है। कुछ मिनट रुककर फिर कोशिश करें।",
+	"manage.extras.confirm": "{amount} में जोड़ें",
+	"manage.extras.back": "अभी नहीं",
+	"manage.refundAsked": "रिफ़ंड का अनुरोध किया गया: {amount}।",
+	"guest.service.status.cancelled": "रद्द",
+	"guest.phoneOptional": "फ़ोन (वैकल्पिक)"
 }

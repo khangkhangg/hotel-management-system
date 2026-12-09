@@ -17,7 +17,7 @@
 			<blockquote dir="auto">{review.comment}</blockquote>
 			<figcaption>
 				<strong>{review.name}</strong> {b.t('guest.reviewRating', { rating: review.rating })}
-				{#if review.reply}<p dir="auto"><strong>{b.t('guest.hotelReply')}</strong> {review.reply}</p>{/if}
+				{#if review.reply}<p dir="auto"><strong>{b.t('guest.hotelReply')}</strong> <bdi>{review.reply}</bdi></p>{/if}
 			</figcaption>
 		</figure>
 		{#if total > 1}

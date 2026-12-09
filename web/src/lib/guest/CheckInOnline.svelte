@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { errorText } from './errors.ts';
 	import RegistrationFields from '#lib/registration/RegistrationFields.svelte';
@@ -35,10 +36,13 @@
 		adding = true;
 	}
 
+	// The error shows beside Send, so the focus goes to the first required field that is still empty.
+	const firstEmpty = () => [...document.querySelectorAll<HTMLInputElement>('#checkin-form input')].find((i) => !i.value && i.labels?.[0]?.textContent?.trim().endsWith('*'));
+
 	async function send(event: SubmitEvent) {
 		event.preventDefault();
 		error = '';
-		if (missingField(value, form)) { error = t(form.country ? 'reg.missingMarked' : 'manage.checkin.missing'); return; }
+		if (missingField(value, form)) { error = t(form.country ? 'reg.missingMarked' : 'manage.checkin.missing'); await tick(); firstEmpty()?.focus(); return; }
 		busy = true;
 		try {
 			await api.put(`/api/manage/${token}/registration`, registrationBody(value));
@@ -67,10 +71,10 @@
 			{#if people}<p>{t('manage.checkin.people', { count: people })}</p>{/if}
 			{#if photoDays !== undefined}<p class="muted">{t('manage.checkin.photoDays', { days: photoDays })}</p>{/if}
 			<RegistrationFields bind:value {t} {form} onerror={(m) => (error = m)} />
-			{#if error}<p class="error" role="alert">{error}</p>{/if}
-		</form>
+			</form>
 	{/if}
 	{#snippet actions()}
+		{#if error}<p class="error" role="alert">{error}</p>{/if}
 		{#if people && !adding}<Button variant="secondary" onclick={addPerson}>{t('manage.checkin.add')}</Button>{/if}
 		<Button type="submit" form="checkin-form" disabled={busy}>{t('manage.checkin.send')}</Button>
 	{/snippet}
@@ -80,7 +84,7 @@
 	.row { display: flex; align-items: center; gap: var(--gap-group); inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) 0; background: none; border: 0; border-block: var(--border-width) solid var(--color-border); font: inherit; color: inherit; text-align: start; cursor: pointer; }
 	.text { display: flex; flex-direction: column; flex: 1; }
 	p { margin: 0; font: var(--font-body); }
-	.stack { display: flex; flex-direction: column; gap: var(--space-4); }
+	.stack { display: flex; flex-direction: column; gap: var(--space-4); max-inline-size: var(--manage-width); margin-inline: auto; }
 	.muted { color: var(--color-text-muted); }
 	.error { color: var(--color-status-danger-fg); }
 </style>

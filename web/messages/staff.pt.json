@@ -3820,7 +3820,7 @@
   "guestDetails.saveVat": "Salvar períodos de IVA",
   "guestDetails.sellers": "Links de vendedores",
   "guestDetails.sellersNote": "Dê a uma agência de turismo o link dela. Os hóspedes que o usam veem o preço da agência pela tarifa do quarto, sem código promocional, e a reserva é contada na agência.",
-  "guestDetails.sellersNone": "Nenhuma agência de turismo ativa ainda. Adicione uma em Canais e o link dela aparece aqui.",
+  "guestDetails.sellersNone": "Nenhuma agência de turismo ativa ainda. Adicione uma em Preços, Canais e vendas e o link dela aparece aqui.",
   "guestDetails.link": "Link de {name}",
   "guestDetails.copy": "Copiar link",
   "rules.region": "Região (opcional)",
@@ -5297,5 +5297,6 @@
 	"issues.reportedBy": "Relatado por {name}",
 	"rooms.allMineDoneNote.one": "1 quarto limpo hoje. Avise seu gerente se puder ajudar com mais.",
 	"meals.dish.summary.one": "1 ingrediente, {cost} por porção",
-	"meals.dish.count.one": "1 ingrediente"
+	"meals.dish.count.one": "1 ingrediente",
+  "theme.slowDown": "Muitas alterações seguidas. Espere {minutes} minutos e salve de novo."
 }

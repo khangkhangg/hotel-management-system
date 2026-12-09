@@ -8,7 +8,7 @@
 
 {#if chips.length}
 	<ul class="facts" data-part="room-facts">
-		{#each chips as chip}<li>{chip}</li>{/each}
+		{#each chips as chip}<li><bdi>{chip}</bdi></li>{/each}
 	</ul>
 {/if}
 

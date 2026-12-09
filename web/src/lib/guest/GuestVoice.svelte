@@ -95,7 +95,7 @@
 			{#each messages as m, i (i)}
 				<li class={m.sender}>
 					<strong>{m.sender === 'guest' ? t('manage.chat.you') : t('manage.chat.hotel')}</strong>
-					<span class="muted">{new Date(m.createdAt).toLocaleString(locale)}</span>
+					<span class="muted">{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(m.createdAt))}</span>
 					<p>{m.body}</p>
 				</li>
 			{/each}

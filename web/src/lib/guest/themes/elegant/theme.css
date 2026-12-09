@@ -143,12 +143,6 @@
 :root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header h2 {
 	font: 400 48px/60px var(--elegant-display);
 }
-:root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header button .visually-hidden {
-	position: static;
-	inline-size: auto;
-	block-size: auto;
-	clip-path: none;
-}
 :root[data-theme='elegant'] [data-guest] dialog:has([data-part='folio']) > header button {
 	padding-inline: 8px;
 }
@@ -350,6 +344,19 @@
 :root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > span:last-of-type {
 	margin-inline-start: 0;
 	text-align: start;
+}
+:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > :first-child {
+	grid-column: auto;
+}
+/* On a phone the label sits on its own line and the value and Copy share the next one. */
+@media (max-width: 600px) {
+	:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li {
+		grid-template-columns: 1fr auto;
+		gap: 4px 12px;
+	}
+	:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > :first-child {
+		grid-column: 1 / -1;
+	}
 }
 
 :root[data-theme='elegant'] [data-part='confirmation'] li.line > span {

@@ -94,7 +94,7 @@ func Guard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				httpx.Error(w, http.StatusForbidden, "demo_blocked", why+" This is a demo hotel.")
 				return
 			}
-			if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && !uncounted(r.URL.Path) {
 				if wait := writes.take(session.ReadCookie(r)); wait > 0 {
 					w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
 					httpx.Error(w, http.StatusTooManyRequests, "demo_limit", "This demo session has made a lot of changes this hour. Please wait a little, or come back later. The demo hotel resets every night.")
@@ -133,6 +133,11 @@ func Guard(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// uncounted: guests searching and booking, signing out and demo login must work even over the limit.
+func uncounted(p string) bool {
+	return strings.HasPrefix(p, "/api/public/") || strings.HasPrefix(p, "/api/sign-out") || strings.HasPrefix(p, "/api/demo/")
 }
 
 // blocked names what is switched off for a demo session at this address, or says nothing for an address that is fine.

@@ -318,10 +318,7 @@
 }
 :root[data-theme='busy'] [data-part='form'] legend {
 	padding: 0;
-}
-:root[data-theme='busy'] [data-part='form'] fieldset:has(input[name='kind']) > legend {
 	margin-block: 16px 8px;
-	font: var(--font-heading);
 }
 :root[data-theme='busy'] [data-part='form'] .list {
 	display: grid;

@@ -226,7 +226,7 @@
 	"manage.checkin.received": "Recebemos o seu registo. Para o alterar, envie-o outra vez com o mesmo número de documento.",
 	"manage.checkin.add": "Adicionar outra pessoa",
 	"manage.checkin.people": "Pessoas registadas: {count}",
-	"manage.checkin.photoDays": "Dias que o hotel guarda a foto do seu documento após o check-out: {days}. Os dados escritos ficam nos registos do hotel.",
+	"manage.checkin.photoDays": "O hotel guarda a foto do seu documento por {days} dias após o check-out. Os dados escritos ficam nos registos do hotel.",
 	"manage.checkin.verified": "O hotel verificou o seu registo.",
 	"manage.checkin.missing": "Indique o nome, a data de nascimento, o sexo, a nacionalidade e o número do documento.",
 	"guest.error.already_verified": "O hotel já verificou o seu registo. Avise a receção se algo mudou.",
@@ -280,7 +280,7 @@
 	"guest.done.retry": "Tentar de novo",
 	"guest.machine": "Tradução automática",
 	"guest.sellerPrice": "Preço da {name}",
-	"guest.sellerNote": "A tarifa do quarto, sem código promocional.",
+	"guest.sellerNote": "A tarifa normal do quarto do hotel, sem código promocional. Esta reserva é creditada à agência.",
 	"monthly.forNights": "{amount} por {count} noites",
 	"monthly.fromMonth": "A partir de {amount} por mês",
 	"monthly.todayLine": "Pague hoje {amount} (aluguel, taxas e um depósito de {deposit} devolvido depois)",
@@ -696,5 +696,11 @@
 	"guest.extra.name.breakfast_buffet": "Café da manhã buffet",
 	"guest.totalForNights": "total para {count} noites",
 	"guest.done.next": "Próximo passo: abra a sua reserva para fazer o check-in online e adicionar extras.",
-	"reconfirm.invalidNext": "Entre em contato com o hotel que enviou este e-mail e ele confirmará a sua estadia."
+	"reconfirm.invalidNext": "Entre em contato com o hotel que enviou este e-mail e ele confirmará a sua estadia.",
+	"guest.error.demo_limit": "O hotel de demonstração está ocupado. Espere alguns minutos e tente de novo.",
+	"manage.extras.confirm": "Adicionar por {amount}",
+	"manage.extras.back": "Agora não",
+	"manage.refundAsked": "Reembolso pedido: {amount}.",
+	"guest.service.status.cancelled": "Cancelado",
+	"guest.phoneOptional": "Telefone (opcional)"
 }

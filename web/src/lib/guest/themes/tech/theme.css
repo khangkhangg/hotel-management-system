@@ -464,3 +464,18 @@
 
 /* Manage: the buttons outside the card line up with the ones inside it (card padding 20). */
 :root[data-theme='tech'] [data-guest] .page > :is(button, a) { margin-inline: 20px; }
+
+/* On a phone the capsule may take a second line, so the name never runs under the language box. */
+@media (max-width: 479px) {
+	:root[data-theme='tech'] [data-part='header'] {
+		flex-wrap: wrap;
+	}
+}
+:root[data-theme='tech'] dialog > header .button {
+	flex: none;
+	white-space: nowrap;
+}
+:root[data-theme='tech'] dialog > header h2 {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}

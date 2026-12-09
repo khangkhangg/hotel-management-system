@@ -31,4 +31,6 @@ test('tapping the row opens the form with one Send button in the bottom bar, and
 	// the required fields are still empty, so nothing is sent and the form says what is missing
 	expect(put).not.toHaveBeenCalled();
 	expect(await screen.findByRole('alert')).toHaveTextContent('manage.checkin.missing');
+	// the first empty required field takes the focus, so the message and the field are both on screen
+	expect(screen.getByLabelText(/reg.dateOfBirth/)).toHaveFocus();
 });

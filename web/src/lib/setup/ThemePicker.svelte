@@ -25,6 +25,8 @@
 	let chosen = $state(untrack(() => live));
 	let busy = $state(false);
 	let failed = $state(false);
+	// Minutes the server asked the owner to wait, when the save was refused for going too fast.
+	let wait = $state(0);
 	let open = $state(false);
 	const phone = below(640);
 
@@ -35,7 +37,9 @@
 			await api.put('/api/site/theme', { theme: name });
 			live = chosen = name;
 			return true;
-		} catch {
+		} catch (e) {
+			const slow = e as { status?: number; retryAfter?: number };
+			wait = slow.status === 429 ? Math.max(1, Math.ceil((slow.retryAfter ?? 300) / 60)) : 0;
 			failed = true;
 			return false;
 		} finally {
@@ -116,7 +120,7 @@
 
 {#snippet useButton()}
 	<Button disabled={busy} onclick={use}>{t('theme.use')}</Button>
-	{#if failed}<span role="alert"><StatusBadge tone="danger">{t('theme.saveFailed')}</StatusBadge></span>{/if}
+	{#if failed}<span role="alert"><StatusBadge tone="danger">{wait ? t('theme.slowDown', { minutes: wait }) : t('theme.saveFailed')}</StatusBadge></span>{/if}
 {/snippet}
 
 <Section title={t('theme.title')}>

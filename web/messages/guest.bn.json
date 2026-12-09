@@ -226,7 +226,7 @@
 	"manage.checkin.received": "আমরা আপনার নিবন্ধন পেয়েছি। বদলাতে চাইলে একই নথি নম্বর দিয়ে আবার পাঠান।",
 	"manage.checkin.add": "আরেকজন যোগ করুন",
 	"manage.checkin.people": "নিবন্ধিত ব্যক্তি: {count}",
-	"manage.checkin.photoDays": "চেক-আউটের পর হোটেল আপনার নথির ছবি যত দিন রাখে: {days}। লেখা তথ্য হোটেলের রেকর্ডে থাকে।",
+	"manage.checkin.photoDays": "চেক-আউটের পর হোটেল আপনার নথির ছবি {days} দিন রাখে। লেখা তথ্য হোটেলের রেকর্ডে থাকে।",
 	"manage.checkin.verified": "হোটেল আপনার নিবন্ধন যাচাই করেছে।",
 	"manage.checkin.missing": "আপনার নাম, জন্ম তারিখ, লিঙ্গ, জাতীয়তা ও নথির নম্বর লিখুন।",
 	"guest.error.already_verified": "হোটেল আপনার নিবন্ধন আগেই যাচাই করেছে। কিছু বদলালে ফ্রন্ট ডেস্ককে জানান।",
@@ -280,7 +280,7 @@
 	"guest.done.retry": "আবার চেষ্টা করুন",
 	"guest.machine": "মেশিন অনুবাদ",
 	"guest.sellerPrice": "{name} মূল্য",
-	"guest.sellerNote": "ঘরের নিয়মিত ভাড়া, প্রোমো কোড ছাড়া।",
+	"guest.sellerNote": "হোটেলের নিয়মিত ঘরের ভাড়া, প্রোমো কোড ছাড়া। এই বুকিং এজেন্সির নামে গণ্য হবে।",
 	"monthly.forNights": "{count} রাতের জন্য {amount}",
 	"monthly.fromMonth": "মাসে {amount} থেকে",
 	"monthly.todayLine": "আজ {amount} দিন (ভাড়া, ফি এবং পরে ফেরতযোগ্য {deposit} জামানত)",
@@ -696,5 +696,11 @@
 	"guest.extra.name.breakfast_buffet": "সকালের বুফে",
 	"guest.totalForNights": "{count} রাতের মোট",
 	"guest.done.next": "পরের ধাপ: অনলাইনে চেক-ইন করতে ও অতিরিক্ত সেবা যোগ করতে আপনার বুকিং খুলুন।",
-	"reconfirm.invalidNext": "যে হোটেল আপনাকে এই ইমেল পাঠিয়েছে, তাদের সঙ্গে যোগাযোগ করুন। তারা আপনার থাকা নিশ্চিত করবে।"
+	"reconfirm.invalidNext": "যে হোটেল আপনাকে এই ইমেল পাঠিয়েছে, তাদের সঙ্গে যোগাযোগ করুন। তারা আপনার থাকা নিশ্চিত করবে।",
+	"guest.error.demo_limit": "ডেমো হোটেল এখন ব্যস্ত। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+	"manage.extras.confirm": "{amount} দিয়ে যোগ করুন",
+	"manage.extras.back": "এখন নয়",
+	"manage.refundAsked": "টাকা ফেরতের অনুরোধ করা হয়েছে: {amount}।",
+	"guest.service.status.cancelled": "বাতিল",
+	"guest.phoneOptional": "ফোন (ঐচ্ছিক)"
 }

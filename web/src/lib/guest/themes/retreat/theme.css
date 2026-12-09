@@ -555,7 +555,7 @@
 }
 :root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) {
 	align-items: center;
-	padding: 56px 24px 40px;
+	padding: 72px 24px 40px;
 	border: 0;
 	border-radius: var(--retreat-arch);
 	background: var(--retreat-water);
@@ -600,4 +600,9 @@
 	:root[data-theme='retreat'] [data-guest] .page > .title {
 		margin-inline: 0;
 	}
+}
+
+/* Days before today are dimmed, so they do not look pickable. */
+:root[data-theme='retreat'] [data-part='calendar'] button[data-day]:disabled {
+	opacity: 0.4;
 }

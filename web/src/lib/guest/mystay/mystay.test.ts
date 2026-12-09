@@ -31,8 +31,8 @@ describe('askTotal', () => {
 
 describe('statusTone', () => {
 	it('shows a waiting request as info, a decline as a warning and the rest as done', () => {
-		expect(statusTone('pending')).toBe('info');
-		expect(statusTone('declined')).toBe('warning');
+		expect(statusTone('pending')).toBe('warning');
+		expect(statusTone('declined')).toBe('error');
 		expect(statusTone('confirmed')).toBe('info');
 		expect(statusTone('done')).toBe('info');
 	});

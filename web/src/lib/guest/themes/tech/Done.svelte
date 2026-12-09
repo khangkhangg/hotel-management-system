@@ -12,11 +12,11 @@
 <Header {b} />
 <main id="main">
 	<Notices {b} />
-	<Confirmation {b} />
-	<!-- The dates are known only when this device made the search. -->
+		<!-- The dates are known only when this device made the search. -->
 	{#if b.from && b.to && b.made?.status !== 'cancelled'}
 		<div class="strip"><Nights {b} /></div>
 	{/if}
+	<Confirmation {b} />
 </main>
 <GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
 

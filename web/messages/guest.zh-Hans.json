@@ -226,7 +226,7 @@
 	"manage.checkin.received": "我们已收到您的登记。如需修改，请用相同的证件号码再次提交。",
 	"manage.checkin.add": "添加另一位入住人",
 	"manage.checkin.people": "已登记人数：{count}",
-	"manage.checkin.photoDays": "退房后酒店保留您证件照片的天数：{days}。填写的信息会保留在酒店记录中。",
+	"manage.checkin.photoDays": "退房后酒店会保留您的证件照片 {days} 天。填写的信息会保留在酒店记录中。",
 	"manage.checkin.verified": "酒店已核对您的登记。",
 	"manage.checkin.missing": "请填写姓名、出生日期、性别、国籍和证件号码。",
 	"guest.error.already_verified": "酒店已核对您的登记。如有变化请告知前台。",
@@ -280,7 +280,7 @@
 	"guest.done.retry": "重试",
 	"guest.machine": "机器翻译",
 	"guest.sellerPrice": "{name} 价格",
-	"guest.sellerNote": "客房标准价，不适用优惠码。",
+	"guest.sellerNote": "酒店的常规房价，不适用优惠码。此预订将记在该旅行社名下。",
 	"monthly.forNights": "{count} 晚共 {amount}",
 	"monthly.fromMonth": "每月 {amount} 起",
 	"monthly.todayLine": "今天支付 {amount}（含房租、费用和日后退还的押金 {deposit}）",
@@ -696,5 +696,11 @@
 	"guest.extra.name.breakfast_buffet": "自助早餐",
 	"guest.totalForNights": "{count} 晚总价",
 	"guest.done.next": "下一步：打开您的预订，在线办理入住并添加附加服务。",
-	"reconfirm.invalidNext": "请联系给您发送此邮件的酒店，他们会为您确认入住。"
+	"reconfirm.invalidNext": "请联系给您发送此邮件的酒店，他们会为您确认入住。",
+	"guest.error.demo_limit": "演示酒店现在较忙。请等几分钟后再试。",
+	"manage.extras.confirm": "以 {amount} 添加",
+	"manage.extras.back": "暂不",
+	"manage.refundAsked": "已申请退款：{amount}。",
+	"guest.service.status.cancelled": "已取消",
+	"guest.phoneOptional": "电话（选填）"
 }

@@ -3820,7 +3820,7 @@
   "guestDetails.saveVat": "Lưu các giai đoạn VAT",
   "guestDetails.sellers": "Liên kết người bán",
   "guestDetails.sellersNote": "Hãy đưa liên kết của đại lý tour cho họ. Khách dùng liên kết sẽ thấy giá của đại lý ở mức giá phòng, không có mã khuyến mãi, và đặt phòng được tính cho đại lý.",
-  "guestDetails.sellersNone": "Chưa có đại lý tour nào đang hoạt động. Hãy thêm trong Kênh bán phòng, liên kết sẽ hiện ở đây.",
+  "guestDetails.sellersNone": "Chưa có đại lý tour nào đang hoạt động. Hãy thêm trong Giá, mục Kênh bán và doanh số, liên kết sẽ hiện ở đây.",
   "guestDetails.link": "Liên kết của {name}",
   "guestDetails.copy": "Sao chép liên kết",
   "rules.region": "Vùng (tùy chọn)",
@@ -5297,5 +5297,6 @@
 	"issues.reportedBy": "{name} đã báo",
 	"rooms.allMineDoneNote.one": "Hôm nay đã dọn 1 phòng. Báo quản lý nếu bạn có thể làm thêm.",
 	"meals.dish.summary.one": "1 nguyên liệu, {cost} một suất",
-	"meals.dish.count.one": "1 nguyên liệu"
+	"meals.dish.count.one": "1 nguyên liệu",
+  "theme.slowDown": "Bạn vừa đổi quá nhiều lần. Hãy đợi {minutes} phút rồi lưu lại."
 }
