@@ -36,15 +36,16 @@ let { label, type = 'text', value = $bindable(), placeholder, autocomplete, inpu
 	{:else}
 	<input
 		{id}
-		type={reveal && shown ? 'text' : type}
+		type={(reveal && shown) || type === 'time' ? 'text' : type}
+			pattern={type === 'time' ? '([01][0-9]|2[0-3]):[0-5][0-9]' : undefined}
 		dir={reveal || ['email', 'tel', 'number'].includes(type) ? 'ltr' : undefined}
 		{value}
-		{placeholder}
+		placeholder={type === 'time' ? 'HH:MM' : placeholder}
 		{autocomplete}
-		{inputmode}
+		inputmode={type === 'time' ? 'numeric' : inputmode}
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={describedby}
-			{maxlength}
+			maxlength={type === 'time' ? 5 : maxlength}
 		oninput={(event) => {
 			const el = event.currentTarget;
 			if (!format) return void (value = el.value);

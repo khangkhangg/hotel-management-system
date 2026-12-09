@@ -98,6 +98,14 @@ describe('Segmented', () => {
 });
 
 describe('Field', () => {
+	test('a time field is 24 hour text, so it reads the same as the rest of the page on any device', () => {
+		render(Field, { label: 'Cut-off', type: 'time', value: '18:00' });
+		const input = screen.getByLabelText('Cut-off');
+		expect(input).toHaveAttribute('type', 'text');
+		expect(input).toHaveAttribute('placeholder', 'HH:MM');
+		expect(input).toHaveAttribute('pattern', '([01][0-9]|2[0-3]):[0-5][0-9]');
+		expect(input).toHaveAttribute('maxlength', '5');
+	});
 	test('shows its error and links it to the input', () => {
 		render(Field, { label: 'Email', error: 'Enter an email address like name@example.com' });
 		const input = screen.getByLabelText('Email');
