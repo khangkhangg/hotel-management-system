@@ -405,7 +405,7 @@
 	.grip {
 		position: absolute;
 		inset-block: 0;
-		inline-size: var(--space-2);
+		inline-size: var(--space-4);
 		cursor: ew-resize;
 	}
 	.grip.start {
