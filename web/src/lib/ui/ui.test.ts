@@ -640,6 +640,12 @@ describe('OccupancyBars', () => {
 		expect(screen.getByLabelText('Fri Nov 27: 4 of 4')).toBeInTheDocument();
 	});
 
+	test('has a short scale and a tooltip for each night', () => {
+		const { container } = render(OccupancyBars, { label: 'Next 14 nights', nights });
+		expect(container.querySelector('[data-part="scale"]')?.textContent).toBe('100%0');
+		expect(screen.getByTitle('Fri Nov 27: 4 of 4')).toBeInTheDocument();
+	});
+
 	test('says an overbooked night is overbooked, not just full', () => {
 		render(OccupancyBars, { label: 'Next 14 nights', nights: [{ date: '2026-11-27', booked: 27, total: 24, percent: 100 }] });
 		expect(screen.getByLabelText('Fri Nov 27: 27 of 24, overbooked')).toBeInTheDocument();

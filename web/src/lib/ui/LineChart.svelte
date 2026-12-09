@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Line } from '../chart.ts';
+	import { locale } from '#lib/i18n.ts';
 	// Chart card with direct labels (COMPONENTS 3.15): each line is named at its end, no legend. Points are buttons,
 	// so a keyboard or a finger reads a value without hover; the chosen point is written under the plot.
 	type Props = { label: string; lines: Line[]; xLabels: string[]; format: (v: number) => string };
@@ -13,6 +14,8 @@
 	const max = $derived(Math.max(1, ...lines.flatMap((l) => l.values)));
 	const x = (i: number) => left + (xLabels.length < 2 ? 0 : (i * (W - left - right)) / (xLabels.length - 1));
 	const y = (v: number) => top + (1 - v / max) * (H - top - bottom);
+	// short forms (1.5M) only on the axis; the full amount is in the tooltip
+	const short = (v: number) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 	const grid = $derived([0, 0.5, 1].map((f) => f * max));
 	const stroke = (l: Line) => (l.tone === 'main' ? 'var(--color-ink)' : l.tone === 'brand' ? 'var(--brand)' : 'var(--color-text-muted)');
 	const bold = (l: Line) => l.tone === 'main' || l.tone === 'brand';
@@ -28,6 +31,7 @@
 
 <div class="chart" bind:clientWidth={box}>
 	<svg viewBox="0 0 {W} {H}" width="100%" role="group" aria-label={label}>
+		{#each [max, 0] as v}<text class="yaxis" x={left + 4} y={y(v) + (v === 0 ? -4 : -2)}>{short(v)}<title>{format(v)}</title></text>{/each}
 		{#each grid as g}
 			<line x1={left} x2={W - right} y1={y(g)} y2={y(g)} stroke="var(--color-divider)" />
 		{/each}
@@ -71,7 +75,8 @@
 		display: block;
 		max-inline-size: 100%;
 	}
-	.axis {
+	.axis,
+	.yaxis {
 		font: var(--font-caption);
 		fill: var(--color-text-muted);
 	}

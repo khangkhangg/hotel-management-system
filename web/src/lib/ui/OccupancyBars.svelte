@@ -8,17 +8,22 @@
 	const weekend = (date: string) => ['Fri', 'Sat'].includes(weekday(date));
 </script>
 
+<div class="plot">
+	<p class="scale" data-part="scale" aria-hidden="true"><span>100%</span><span>0</span></p>
 <ul class="bars" aria-label={label}>
 	{#each nights as n (n.date)}
-		<li aria-label={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`} data-weekend={weekend(n.date) ? 'true' : undefined} data-over={n.booked > n.total ? 'true' : undefined}>
+		<li title={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`} aria-label={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`} data-weekend={weekend(n.date) ? 'true' : undefined} data-over={n.booked > n.total ? 'true' : undefined}>
 			<span class="track" aria-hidden="true"><span class="bar" style="--pct: {n.percent}"></span></span>
 			<span class="day" aria-hidden="true">{weekday(n.date).slice(0, 1)}</span>
 			<span class="num" aria-hidden="true">{n.date.slice(8)}</span>
 		</li>
 	{/each}
 </ul>
+</div>
 
 <style>
+	.plot { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); }
+	.scale { margin: 0; display: flex; flex-direction: column; justify-content: space-between; block-size: var(--field-min); font: var(--font-caption); color: var(--color-text-muted); }
 	.bars {
 		list-style: none;
 		margin: 0;

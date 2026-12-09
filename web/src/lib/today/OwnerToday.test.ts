@@ -77,5 +77,5 @@ test('more stays than rooms tonight reads as overbooked, with the percent held a
 	});
 	render(OwnerToday, { today: '2026-11-27' });
 	expect(await screen.findByText('3 of 2, overbooked', { selector: 'strong' })).toBeInTheDocument();
-	expect(screen.getByText(/^100%/)).toBeInTheDocument();
+	expect(screen.getByText(/^100%./)).toBeInTheDocument();
 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { weekday } from '#lib/booking/dates.ts';
+	import { formatDay, weekday } from '#lib/booking/dates.ts';
 	import type { Night } from '#lib/booking/occupancy.ts';
 	import { t } from '#lib/i18n.ts';
 	import Section from '#lib/ui/Section.svelte';
@@ -9,9 +9,11 @@
 </script>
 
 <Section {title} note={t('occupancy.definition')}>
-	<ol class="bars" aria-label={title}>
+	<div class="plot">
+	<p class="scale" data-part="scale" aria-hidden="true"><span>100%</span><span>0</span></p>
+<ol class="bars" aria-label={title}>
 		{#each nights as n, i (n.date)}
-			<li>
+			<li title={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`}>
 				<span class="bar" aria-hidden="true"><span class="fill" class:over={n.booked > n.total} style:block-size="{n.percent}%"></span></span>
 				<span class="count full">{t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}</span><span class="count short" aria-hidden="true" class:over={n.booked > n.total}>{n.booked}/{n.total}</span>
 				<span class="day">{weekday(n.date)} {Number(n.date.slice(8))}</span>
@@ -19,9 +21,12 @@
 			</li>
 		{/each}
 	</ol>
+</div>
 </Section>
 
 <style>
+	.plot { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); }
+	.scale { margin: 0; display: flex; flex-direction: column; justify-content: space-between; block-size: var(--control-height-tall); font: var(--font-caption); color: var(--color-text-muted); }
 	.bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: var(--space-1); }
 	li { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-inline-size: 0; }
 	.bar { display: flex; align-items: flex-end; inline-size: 100%; block-size: var(--control-height-tall); background: var(--color-surface-sunken); border-radius: var(--radius-control); overflow: hidden; }
