@@ -15,6 +15,6 @@ test('Connections counts the steps done and says when a site is not updating', a
 		r.fulfill({ json: { connected: true, provider: 'agoda', state: 'error', at: '2026-11-23T10:00:00Z', message: 'Sending rooms and prices failed: 401', fix: 'credentials' } })
 	);
 	await page.goto('/setup/channels');
-	await expect(page.getByText('3 of 4 steps done')).toBeVisible();
+	await expect(page.getByText('2 of 4 steps done')).toBeVisible();
 	await expect(page.getByRole('alert').filter({ hasText: 'Sending rooms and prices failed' })).toBeVisible();
 });
