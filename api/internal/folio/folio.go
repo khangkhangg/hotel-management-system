@@ -461,7 +461,7 @@ func DecideVia(ctx context.Context, tx pgx.Tx, propertyID, refundID, by uuid.UUI
 	if approve {
 		next = "done"
 	}
-	if _, err := tx.Exec(ctx, `update refund set status = $2, approved_by = $3, decided_at = $4 where id = $1`, refundID, next, by, now); err != nil {
+	if _, err := tx.Exec(ctx, `update refund set status = $2, approved_by = $3, decided_at = $4, decided_reason = $5 where id = $1`, refundID, next, by, now, reason); err != nil {
 		return err
 	}
 	if err := closeRefundAlert(ctx, tx, refundID, by, now); err != nil {

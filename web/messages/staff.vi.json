@@ -5315,5 +5315,7 @@
 	"automation.noShow.confirmTitle": "Bật tự động ghi nhận khách không đến?",
 	"automation.noShow.confirmBody": "Mọi khách đã xác nhận chưa đến trước {time} sẽ bị ghi là không đến và phòng được mở bán lại.",
 	"automation.noShow.confirmYes": "Bật",
-	"meals.serve.future": "Bữa này vào {date}. Chỉ phục vụ được đúng ngày."
+	"meals.serve.future": "Bữa này vào {date}. Chỉ phục vụ được đúng ngày.",
+	"payments.askedBy": "Người yêu cầu",
+	"panel.refundRejectedWhy": "Đã từ chối: {reason}"
 }

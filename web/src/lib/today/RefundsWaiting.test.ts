@@ -51,3 +51,10 @@ test('the Reject button opens the panel and needs a reason before it rejects', a
 	await fireEvent.click(reject);
 	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/refunds/r1/reject', { reason: 'Guest agreed to a credit' }));
 });
+
+test('the panel says who asked for the refund', async () => {
+	api.get.mockResolvedValue({ pendingRefunds: [{ ...refund, askedBy: 'Lan Pham' }] });
+	render(RefundsWaiting);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Pham Linh (AB12)' }));
+	expect(within(screen.getByRole('dialog', { name: 'Refund for Pham Linh' })).getByText('Lan Pham')).toBeTruthy();
+});

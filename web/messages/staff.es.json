@@ -5315,5 +5315,7 @@
 	"automation.noShow.confirmTitle": "¿Activar las ausencias automáticas?",
 	"automation.noShow.confirmBody": "Todo huésped confirmado que no haya llegado a las {time} se marcará como ausente y la habitación volverá a la venta.",
 	"automation.noShow.confirmYes": "Activar",
-	"meals.serve.future": "Esta comida es el {date}. Se puede servir ese día."
+	"meals.serve.future": "Esta comida es el {date}. Se puede servir ese día.",
+	"payments.askedBy": "Solicitado por",
+	"panel.refundRejectedWhy": "Rechazado: {reason}"
 }

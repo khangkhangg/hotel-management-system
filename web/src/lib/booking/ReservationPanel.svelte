@@ -577,7 +577,7 @@
 						<div class="pay">
 							<span>{p.method === 'deposit' ? t('deposit.title') : methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
 							<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{word(p.status)}</StatusBadge>
-							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{/each}
+							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{#if r.status === 'rejected' && r.decidedReason}<small class="muted">{t('panel.refundRejectedWhy', { reason: r.decidedReason })}</small>{/if}{/each}
 						</div>
 					{/each}
 				</PanelSection>

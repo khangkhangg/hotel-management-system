@@ -12,7 +12,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import RefundPanel from './RefundPanel.svelte';
 
-	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string };
+	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string; askedBy?: string };
 
 	// The refunds that wait for a decision, decided in one click where the manager or owner already is.
 	let { onchange, loaded = $bindable(false), count = $bindable(0), failed = $bindable(false) }: { onchange?: () => void; loaded?: boolean; count?: number; failed?: boolean } = $props();

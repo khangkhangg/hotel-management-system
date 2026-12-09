@@ -5315,5 +5315,7 @@
 	"automation.noShow.confirmTitle": "Ativar os no-shows automáticos?",
 	"automation.noShow.confirmBody": "Todo hóspede confirmado que não chegar até {time} será marcado como no-show e o quarto volta à venda.",
 	"automation.noShow.confirmYes": "Ativar",
-	"meals.serve.future": "Esta refeição é em {date}. Ela pode ser servida no dia."
+	"meals.serve.future": "Esta refeição é em {date}. Ela pode ser servida no dia.",
+	"payments.askedBy": "Pedido por",
+	"panel.refundRejectedWhy": "Recusado: {reason}"
 }

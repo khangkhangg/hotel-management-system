@@ -168,6 +168,8 @@ type refundOut struct {
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	Method    string    `json:"method"`
+	// DecidedReason is why a manager rejected the refund, so the desk can tell the guest.
+	DecidedReason string `json:"decidedReason"`
 }
 
 type paymentOut struct {
@@ -244,13 +246,13 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for i := range out.Payments {
-			rs, err := tx.Query(ctx, `select id, amount, reason, status, created_at, method from refund where payment_id = $1 order by created_at, id`, out.Payments[i].ID)
+			rs, err := tx.Query(ctx, `select id, amount, reason, status, created_at, method, decided_reason from refund where payment_id = $1 order by created_at, id`, out.Payments[i].ID)
 			if err != nil {
 				return err
 			}
 			for rs.Next() {
 				var x refundOut
-				if err := rs.Scan(&x.ID, &x.Amount, &x.Reason, &x.Status, &x.CreatedAt, &x.Method); err != nil {
+				if err := rs.Scan(&x.ID, &x.Amount, &x.Reason, &x.Status, &x.CreatedAt, &x.Method, &x.DecidedReason); err != nil {
 					rs.Close()
 					return err
 				}
@@ -607,6 +609,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		Reason        string    `json:"reason"`
 		Currency      string    `json:"currency"`
 		Mine          bool      `json:"mine"`
+	AskedBy       string `json:"askedBy"`
 		Method        string    `json:"method"`
 	}
 	out := struct {
@@ -663,8 +666,8 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		rs, err := tx.Query(r.Context(),
-			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency, rf.requested_by = $2, rf.method
-			 from refund rf join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
+			`select rf.id, r.id, r.code, g.name, rf.amount, rf.reason, f.currency, rf.requested_by = $2, rf.method, coalesce(u.name, '')
+			 from refund rf left join app_user u on u.id = rf.requested_by join payment p on p.id = rf.payment_id join folio f on f.id = p.folio_id join reservation r on r.id = f.reservation_id join guest g on g.id = r.guest_id
 			 where f.property_id = $1 and rf.status = 'pending' order by rf.created_at`, a.PropertyID, a.UserID)
 		if err != nil {
 			return err
@@ -672,7 +675,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		defer rs.Close()
 		for rs.Next() {
 			var x waiting
-			if err := rs.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Amount, &x.Reason, &x.Currency, &x.Mine, &x.Method); err != nil {
+			if err := rs.Scan(&x.ID, &x.ReservationID, &x.Code, &x.GuestName, &x.Amount, &x.Reason, &x.Currency, &x.Mine, &x.Method, &x.AskedBy); err != nil {
 				return err
 			}
 			out.PendingRefunds = append(out.PendingRefunds, x)
