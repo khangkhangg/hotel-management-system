@@ -72,6 +72,11 @@ func SeedSources(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 }
 
 func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID uuid.UUID, code, source, status, campaign string, total int64, nights int, at, today time.Time) error {
+	// A stay with no room cannot be checked in: one that has begun is a past stay, so it must not wait at the desk.
+	if status == "confirmed" && !at.After(today) {
+		status = "checked_out"
+		nights = max(1, min(nights, int(today.Sub(at).Hours()/24)))
+	}
 	guest, res := uuid.New(), uuid.New()
 	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, 'Imported guest', $3)`, guest, org, today); err != nil {
 		return err

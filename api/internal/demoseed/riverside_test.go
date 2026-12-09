@@ -140,3 +140,15 @@ func TestRiversideUsesPhotosFromTheFolderWhenThereAreAny(t *testing.T) {
 		t.Errorf("rooms with the supplied picture: %d, want 1", n)
 	}
 }
+
+// An imported stay with no room that is over, or still running, must not wait to be checked in.
+func TestImportedStaysWithNoRoomAreNeverOfferedCheckIn(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	n := count(t, w, org, `select count(*) from reservation r join reservation_room rr on rr.reservation_id = r.id
+		where r.code like 'SRC-%' and r.status in ('confirmed', 'pending') and rr.room_id is null and lower(rr.stay) < current_date + 1`)
+	if n != 0 {
+		t.Errorf("%d imported stays with no room are over or running but still wait for check-in", n)
+	}
+}
