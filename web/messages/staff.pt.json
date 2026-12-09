@@ -5336,5 +5336,6 @@
 	"alerts.text.price_parity": "Os sites de reservas recebem um preço menor que o da sua página de reservas em {nights} noites dos próximos 14 dias.",
 	"alerts.text.reconfirm_missing": "{name} não reconfirmou a reserva {code}. Ligue e libere o quarto só se não houver resposta.",
 	"occupancy.definition": "Quartos ocupados ou reservados em cada noite, sobre o total. Para em 100%.",
-	"calendar.freeNote": "Quartos sem estadia nessa noite, sobre o total. A ocupação em outras telas conta o contrário: quartos ocupados ou reservados."
+	"calendar.freeNote": "Quartos sem estadia nessa noite, sobre o total. A ocupação em outras telas conta o contrário: quartos ocupados ou reservados.",
+	"longStay.packSame": "Igual ao pacote"
 }

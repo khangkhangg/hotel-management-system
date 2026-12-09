@@ -110,3 +110,9 @@ test('a rule that still has the pack default does not repeat it under the value'
 	const row = (await screen.findByText('Minimum nights')).closest('tr')!;
 	expect(row).not.toHaveTextContent('Pack default');
 });
+
+test('a rule that matches the pack says so, so the pack column is never empty', async () => {
+	as('owner');
+	render(Page);
+	expect((await screen.findAllByText('Same as the pack')).length).toBeGreaterThan(3);
+});
