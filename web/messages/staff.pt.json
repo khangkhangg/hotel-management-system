@@ -4013,8 +4013,8 @@
   "longStayPlan.terms": "Termos",
   "longStayPlan.billing": "Faturado a cada 30 noites a partir da entrada. Um último mês mais curto custa o aluguel / 30 por noite.",
   "longStayPlan.dueDays": "Aluguel vence, dias após o início de cada período",
-  "longStayPlan.rules": "Regras do hotel: {min} a {max} noites. Aviso de {notice} dias. Tolerância de {grace} dias, depois multa por atraso de {fee}. Cancelamento gratuito até {free} dias antes da entrada, depois {cost}.",
-  "longStayPlan.noFee": "nenhuma",
+  "longStayPlan.rules": "Regras do hotel: de {min} a {max} noites. Aviso de {notice} dias. Carência de {grace} dias, depois {fee}. Cancelamento grátis até {free} dias antes da entrada, depois {cost}.",
+  "longStayPlan.noFee": "sem taxa de atraso",
   "longStayPlan.cost.first_month": "primeiro mês",
   "longStayPlan.cost.whole_stay": "estadia inteira",
   "longStayPlan.cost.nothing": "nada",
@@ -5337,5 +5337,6 @@
 	"alerts.text.reconfirm_missing": "{name} não reconfirmou a reserva {code}. Ligue e libere o quarto só se não houver resposta.",
 	"occupancy.definition": "Quartos ocupados ou reservados em cada noite, sobre o total. Para em 100%.",
 	"calendar.freeNote": "Quartos sem estadia nessa noite, sobre o total. A ocupação em outras telas conta o contrário: quartos ocupados ou reservados.",
-	"longStay.packSame": "Igual ao pacote"
+	"longStay.packSame": "Igual ao pacote",
+	"longStayPlan.feeIs": "taxa de atraso de {amount}"
 }

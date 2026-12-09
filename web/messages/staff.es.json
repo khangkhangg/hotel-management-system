@@ -4013,8 +4013,8 @@
   "longStayPlan.terms": "Condiciones",
   "longStayPlan.billing": "Se factura cada 30 noches desde la entrada. Un último mes más corto cuesta alquiler / 30 por noche.",
   "longStayPlan.dueDays": "Alquiler con vencimiento, días tras empezar cada período",
-  "longStayPlan.rules": "Reglas del hotel: de {min} a {max} noches. Aviso {notice} días. Gracia {grace} días y luego recargo {fee}. Cancelación gratuita hasta {free} días antes de la entrada y luego {cost}.",
-  "longStayPlan.noFee": "ninguno",
+  "longStayPlan.rules": "Reglas del hotel: de {min} a {max} noches. Aviso de {notice} días. Gracia de {grace} días, luego {fee}. Cancelación gratis hasta {free} días antes de la entrada, luego {cost}.",
+  "longStayPlan.noFee": "sin recargo por demora",
   "longStayPlan.cost.first_month": "primer mes",
   "longStayPlan.cost.whole_stay": "estancia completa",
   "longStayPlan.cost.nothing": "nada",
@@ -5337,5 +5337,6 @@
 	"alerts.text.reconfirm_missing": "{name} no ha reconfirmado la reserva {code}. Llámale y libera la habitación solo si no contesta.",
 	"occupancy.definition": "Habitaciones ocupadas o reservadas cada noche, sobre el total. Se detiene en 100%.",
 	"calendar.freeNote": "Habitaciones sin estancia esa noche, sobre el total. La ocupación en otras pantallas cuenta lo contrario: habitaciones ocupadas o reservadas.",
-	"longStay.packSame": "Igual que el paquete"
+	"longStay.packSame": "Igual que el paquete",
+	"longStayPlan.feeIs": "recargo por demora de {amount}"
 }

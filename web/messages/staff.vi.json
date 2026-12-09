@@ -4013,8 +4013,8 @@
   "longStayPlan.terms": "Điều khoản",
   "longStayPlan.billing": "Lập hóa đơn mỗi 30 đêm kể từ ngày dọn vào. Tháng cuối ngắn hơn tính tiền thuê / 30 mỗi đêm.",
   "longStayPlan.dueDays": "Tiền thuê đến hạn, số ngày sau khi mỗi kỳ bắt đầu",
-  "longStayPlan.rules": "Quy định khách sạn: {min} đến {max} đêm. Báo trước {notice} ngày. Ân hạn {grace} ngày, sau đó tính phí trễ hạn {fee}. Hủy miễn phí đến {free} ngày trước ngày dọn vào, sau đó {cost}.",
-  "longStayPlan.noFee": "không",
+  "longStayPlan.rules": "Quy định khách sạn: từ {min} đến {max} đêm. Báo trước {notice} ngày. Ân hạn {grace} ngày, sau đó {fee}. Hủy miễn phí đến {free} ngày trước khi vào, sau đó {cost}.",
+  "longStayPlan.noFee": "không có phí trễ",
   "longStayPlan.cost.first_month": "tháng đầu",
   "longStayPlan.cost.whole_stay": "cả kỳ lưu trú",
   "longStayPlan.cost.nothing": "không có gì",
@@ -5337,5 +5337,6 @@
 	"alerts.text.reconfirm_missing": "{name} chưa xác nhận lại đặt phòng {code}. Hãy gọi và chỉ trả phòng nếu không ai trả lời.",
 	"occupancy.definition": "Số phòng có khách hoặc đã đặt mỗi đêm, trên tổng số phòng. Tối đa 100%.",
 	"calendar.freeNote": "Số phòng không có khách đêm đó, trên tổng số phòng. Công suất ở màn khác đếm ngược lại: phòng có khách hoặc đã đặt.",
-	"longStay.packSame": "Giống gói mặc định"
+	"longStay.packSame": "Giống gói mặc định",
+	"longStayPlan.feeIs": "phí trễ {amount}"
 }

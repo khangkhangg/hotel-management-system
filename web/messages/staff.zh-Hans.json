@@ -4013,8 +4013,8 @@
   "longStayPlan.terms": "条款",
   "longStayPlan.billing": "从入住起每 30 晚开一次账单。较短的最后一个月按房租 / 30 乘以每晚计费。",
   "longStayPlan.dueDays": "房租到期日（每个周期开始后的天数）",
-  "longStayPlan.rules": "酒店规则：{min} 至 {max} 晚。通知 {notice} 天。宽限 {grace} 天，之后收滞纳金 {fee}。入住前 {free} 天可免费取消，之后收 {cost}。",
-  "longStayPlan.noFee": "无",
+  "longStayPlan.rules": "酒店规定：{min} 至 {max} 晚。提前 {notice} 天通知。宽限 {grace} 天，之后{fee}。入住前 {free} 天免费取消，之后{cost}。",
+  "longStayPlan.noFee": "无滞纳费",
   "longStayPlan.cost.first_month": "首月",
   "longStayPlan.cost.whole_stay": "整个住宿",
   "longStayPlan.cost.nothing": "无",
@@ -5337,5 +5337,6 @@
 	"alerts.text.reconfirm_missing": "{name} 尚未再次确认预订 {code}。请致电，只有无人接听时才释放房间。",
 	"occupancy.definition": "每晚已入住或已预订的房间数占全部房间的比例，最高 100%。",
 	"calendar.freeNote": "当晚没有住宿的房间数，占全部房间。其他页面的入住率则相反：已入住或已预订的房间。",
-	"longStay.packSame": "与默认包相同"
+	"longStay.packSame": "与默认包相同",
+	"longStayPlan.feeIs": "滞纳费 {amount}"
 }

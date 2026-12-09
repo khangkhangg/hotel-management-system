@@ -116,3 +116,14 @@ test('money fields group thousands as you type and keep the typed amount when sa
 	await fireEvent.input(dep, { target: { value: '12000' } });
 	expect(dep).toHaveValue('12,000');
 });
+
+test('the rules line says "no late fee" when there is none, not "late fee none"', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/long-stay-plans/new') return { ...blank, rules: { ...blank.rules, lateFeeFlat: 0, lateFeePercent: 0 } };
+		if (path === '/api/room-types') return [{ id: 't', name: 'Studio' }];
+		if (path === '/api/rate-plans') return [{ id: 'n', roomTypeId: 't', name: 'Flexible' }];
+		return { price: 7000 };
+	});
+	render(Page);
+	expect(await screen.findByText(/Grace 5 days, then no late fee\./)).toBeInTheDocument();
+});

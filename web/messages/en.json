@@ -4199,8 +4199,8 @@
 	"longStayPlan.terms": "Terms",
 	"longStayPlan.billing": "Billed every 30 nights from move in. A shorter last month costs rent / 30 a night.",
 	"longStayPlan.dueDays": "Rent due, days after each period starts",
-	"longStayPlan.rules": "Hotel rules: {min} to {max} nights. Notice {notice} days. Grace {grace} days, then late fee {fee}. Free cancel until {free} days before move in, then {cost}.",
-	"longStayPlan.noFee": "none",
+	"longStayPlan.rules": "Hotel rules: {min} to {max} nights. Notice {notice} days. Grace {grace} days, then {fee}. Free cancel until {free} days before move in, then {cost}.",
+	"longStayPlan.noFee": "no late fee",
 	"longStayPlan.cost.first_month": "first month",
 	"longStayPlan.cost.whole_stay": "whole stay",
 	"longStayPlan.cost.nothing": "nothing",
@@ -5337,5 +5337,6 @@
 	"alerts.text.reconfirm_missing": "{name} has not reconfirmed booking {code}. Call them, and release the room only if there is no answer.",
 	"occupancy.definition": "Rooms held each night, checked in or booked, out of all rooms. It stops at 100%.",
 	"calendar.freeNote": "Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked.",
-	"longStay.packSame": "Same as the pack"
+	"longStay.packSame": "Same as the pack",
+	"longStayPlan.feeIs": "late fee {amount}"
 }
