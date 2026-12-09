@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
@@ -140,8 +141,10 @@
 		{ id: 'name', label: t('team.today.col.name'), value: (m: Member) => m.name, priority: 'main' as const },
 		{ id: 'role', label: t('team.today.col.role'), value: (m: Member) => roleLabels[m.role as Role] ?? m.role, priority: 'detail' as const },
 		{ id: 'status', label: t('team.today.col.status'), value: (m: Member) => (m.status === 'starts' ? t('team.status.starts', { time: clock(m.at) }) : t('team.status.on_shift')), priority: 'status' as const },
-		{ id: 'since', label: t('team.today.col.since'), value: (m: Member) => (m.status === 'on_shift' ? clock(m.at) : ''), priority: 'extra' as const, align: 'end' as const }
+		{ id: 'since', label: t('team.today.col.since'), value: (m: Member) => (m.status === 'on_shift' ? since(m.at) : ''), priority: 'extra' as const, align: 'end' as const }
 	];
+	// A shift that began on an earlier day says which day.
+	const since = (iso?: string) => (iso && new Date(iso).toDateString() !== new Date().toDateString() ? `${formatDay(new Date(iso).toLocaleDateString('en-CA'))} ${clock(iso)}` : clock(iso));
 	const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 
 	const onShift = $derived((data?.today ?? []).filter((m) => m.status === 'on_shift'));

@@ -75,3 +75,9 @@ test('the count in a group title is the rows that match the search', async () =>
 	await fireEvent.input(screen.getByRole('searchbox'), { target: { value: '102' } });
 	await waitFor(() => expect(screen.getByRole('heading', { name: /\(1\)/ })).toBeInTheDocument());
 });
+
+test('a shift that started on an earlier day says the day, not a bare time', async () => {
+	get.mockResolvedValue({ ...now, onShift: 1, groups: [], today: [{ id: 'b', name: 'Bao Tran', role: 'front_desk', status: 'on_shift', at: new Date(2026, 11, 4, 18, 50).toISOString() }] });
+	render(Page);
+	expect(await screen.findByText(/Dec 4 18:50/)).toBeInTheDocument();
+});
