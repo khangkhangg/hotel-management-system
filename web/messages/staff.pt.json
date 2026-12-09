@@ -5339,5 +5339,11 @@
 	"calendar.freeNote": "Quartos sem estadia nessa noite, sobre o total. A ocupação em outras telas conta o contrário: quartos ocupados ou reservados.",
 	"longStay.packSame": "Igual ao pacote",
 	"longStayPlan.feeIs": "taxa de atraso de {amount}",
-	"groups.bookRoom": "Reservar um quarto para este grupo"
+	"groups.bookRoom": "Reservar um quarto para este grupo",
+	"alerts.text.room_not_ready": "{guest} chega às {time} e o quarto {room} está {roomStatus}.",
+	"alerts.text.late_checkout": "{guest} ainda está no quarto {room} depois das {time}, e outro hóspede chega hoje.",
+	"alerts.text.likely_no_show": "{guest} não chegou até as {time} e não pagou.",
+	"alerts.text.out_of_order_clash": "O quarto {room} está fora de serviço de {from} a {to}, mas a reserva {code} de {guest} o ocupa.",
+	"alerts.text.returning_guest": "{guest} já se hospedou antes. A última estadia terminou em {lastStay}.",
+	"alerts.text.tag_not_answered": "{open} marcação(ões) da nota de {author} sem resposta após {hours} horas: \"{snippet}\""
 }

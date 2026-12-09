@@ -18,3 +18,12 @@ test('an alert without the facts it needs keeps the server sentence', () => {
 	expect(alertText(a('unpaid_arrival', {}))).toBe('SERVER ENGLISH');
 	expect(alertText(a('something_new', { guest: 'Ana' }))).toBe('SERVER ENGLISH');
 });
+
+test('the alerts that carry an hour or a date are worded in 24 hour time and the project date style', () => {
+	expect(alertText(a('room_not_ready', { guest: 'Ana', time: '14:00', room: '101', roomStatus: 'dirty' }))).toBe('Ana arrives at 14:00 and room 101 is dirty.');
+	expect(alertText(a('late_checkout', { guest: 'Ana', room: '101', time: '11:00' }))).toBe('Ana is still in room 101 after 11:00, and another guest arrives there today.');
+	expect(alertText(a('likely_no_show', { guest: 'Ana', code: 'AB12', time: '22:00' }))).toBe('Ana has not arrived by 22:00 and has not paid.');
+	expect(alertText(a('out_of_order_clash', { room: '101', from: '2026-12-10', to: '2026-12-12', guest: 'Ana', code: 'AB12' }))).toBe("Room 101 is out of order from Dec 10 to Dec 12, but Ana's booking AB12 holds it.");
+	expect(alertText(a('returning_guest', { guest: 'Ana', lastStay: '2026-10-02' }))).toBe('Ana has stayed before. The last stay ended Oct 2.');
+	expect(alertText(a('tag_not_answered', { open: 2, author: 'Mai', hours: 4, snippet: 'call me' }))).toBe('2 tag(s) from Mai\'s note have no answer after 4 hours: "call me"');
+});

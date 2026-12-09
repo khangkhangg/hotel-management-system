@@ -5339,5 +5339,11 @@
 	"calendar.freeNote": "Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked.",
 	"longStay.packSame": "Same as the pack",
 	"longStayPlan.feeIs": "late fee {amount}",
-	"groups.bookRoom": "Book a room for this group"
+	"groups.bookRoom": "Book a room for this group",
+	"alerts.text.room_not_ready": "{guest} arrives at {time} and room {room} is {roomStatus}.",
+	"alerts.text.late_checkout": "{guest} is still in room {room} after {time}, and another guest arrives there today.",
+	"alerts.text.likely_no_show": "{guest} has not arrived by {time} and has not paid.",
+	"alerts.text.out_of_order_clash": "Room {room} is out of order from {from} to {to}, but {guest}'s booking {code} holds it.",
+	"alerts.text.returning_guest": "{guest} has stayed before. The last stay ended {lastStay}.",
+	"alerts.text.tag_not_answered": "{open} tag(s) from {author}'s note have no answer after {hours} hours: \"{snippet}\""
 }

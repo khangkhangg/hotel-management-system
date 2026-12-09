@@ -5339,5 +5339,11 @@
 	"calendar.freeNote": "当晚没有住宿的房间数，占全部房间。其他页面的入住率则相反：已入住或已预订的房间。",
 	"longStay.packSame": "与默认包相同",
 	"longStayPlan.feeIs": "滞纳费 {amount}",
-	"groups.bookRoom": "为此团体订房"
+	"groups.bookRoom": "为此团体订房",
+	"alerts.text.room_not_ready": "{guest} 将于 {time} 抵达，房间 {room} 状态为 {roomStatus}。",
+	"alerts.text.late_checkout": "{guest} 在 {time} 后仍在房间 {room}，今天还有其他客人入住该房。",
+	"alerts.text.likely_no_show": "{guest} 到 {time} 仍未抵达，也未付款。",
+	"alerts.text.out_of_order_clash": "房间 {room} 从 {from} 到 {to} 停用，但 {guest} 的预订 {code} 占用了它。",
+	"alerts.text.returning_guest": "{guest} 以前住过。上次住宿于 {lastStay} 结束。",
+	"alerts.text.tag_not_answered": "{author} 备注中的 {open} 个提及在 {hours} 小时后仍无回复：\"{snippet}\""
 }
