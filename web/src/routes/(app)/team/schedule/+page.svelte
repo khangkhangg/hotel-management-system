@@ -78,7 +78,7 @@
 	const dayMinutes = (d: string) =>
 		week?.shifts.filter((s) => s.day === d && s.userId && !askedOn(s.userId, d)).reduce((n, s) => n + s.end - s.start, 0) ?? 0;
 	const teamMinutes = (team: Team) => week?.days.reduce((n, d) => n + week!.cover[d][team].ifApprovedMinutes, 0) ?? 0;
-	const freeDays = (p: Person) => p.freeDays.map((n) => weekDay(addDays(start, n - 1)).split(' ')[0]).join(', ');
+	const freeDays = (p: Person) => p.freeDays.map((n) => dayShort(addDays(start, n - 1))).join(', ');
 	const tone = (f: Fix) => (f.kind === 'short' ? 'danger' : f.kind === 'leave' ? 'warning' : 'neutral');
 	const dayShort = (d: string) => dayParts(d).weekday;
 

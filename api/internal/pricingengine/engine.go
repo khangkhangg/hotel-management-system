@@ -203,7 +203,7 @@ where t.property_id = $1 and i.date >= $2::date - 28 and i.date < $2::date and i
 		if plans[c.roomType] > 1 {
 			title += " (" + c.planName + ")"
 		}
-		title += ", " + c.date.Format("Mon 2 Jan")
+		title += ", " + c.date.Format("Mon, Jan 2")
 		expires := nightExpires(c.date, loc, now)
 		change := map[string]any{"ratePlanId": c.plan, "date": ds, "from": c.price, "to": res.Price, "wanted": res.Wanted, "parts": res.Parts, "limit": res.Limit, "left": c.total - c.taken}
 		if _, err := suggest.Add(ctx, tx, org, suggest.Input{PropertyID: property, Kind: "price", Target: c.roomName + " " + ds, Title: title, Change: change,

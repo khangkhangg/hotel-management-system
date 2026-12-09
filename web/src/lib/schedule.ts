@@ -1,6 +1,7 @@
 // The staff schedule's numbers and times. Times are minutes from midnight; the day track runs 06 to 22.
 import { addDays } from './booking/dates.ts';
-import { locale, t } from './i18n.ts';
+import { dateFormat } from './format.ts';
+import { t } from './i18n.ts';
 
 const DAY_START = 360;
 const DAY_END = 1320;
@@ -28,11 +29,11 @@ export const mondayOf = (date: string) => addDays(date, -weekdayIndex(date));
 
 export const nextMonday = (date: string) => addDays(mondayOf(date), 7);
 
-// Weekday and date in the staff language: "Mon 30 Nov" in English.
-const dayFormat = () => new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale === 'zh-Hans' ? 'zh-CN' : locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+// Weekday and date as every other screen writes them: "Mon, Nov 30" in English.
+const dayFormat = () => dateFormat({ weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const dayParts = (date: string) => {
 	const parts = dayFormat().formatToParts(new Date(date + 'T00:00:00Z'));
 	const of = (type: string) => parts.find((x) => x.type === type)?.value ?? '';
 	return { weekday: of('weekday'), number: of('day') };
 };
-export const weekDay = (date: string) => dayFormat().format(new Date(date + 'T00:00:00Z')).replace(',', '');
+export const weekDay = (date: string) => dayFormat().format(new Date(date + 'T00:00:00Z'));

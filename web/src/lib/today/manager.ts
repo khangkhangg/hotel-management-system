@@ -41,6 +41,8 @@ export function shiftLoad(tasks: Task[], people: Person[]) {
 	};
 }
 
+export const doneBy = (tasks: Task[], id: string) => tasks.filter((x) => x.status === 'done' && x.assignedTo === id).length;
+
 // The housekeeper with the fewest open rooms. A tie goes to the first name in the list.
 export const leastBusy = <T extends { rooms: string[] }>(crew: T[]): T | undefined => crew.reduce<T | undefined>((best, p) => (!best || p.rooms.length < best.rooms.length ? p : best), undefined);
 

@@ -26,9 +26,9 @@ test('a long list of things to fix shows a few and offers the rest', async () =>
 test('the week arrows sit beside the date range, and an empty plan does not say 0 h planned', async () => {
 	get.mockResolvedValue(week);
 	render(Page);
-	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	await screen.findAllByText(/Mon, Dec 7 to Sun, Dec 13/);
 	const bar = document.querySelector('.weekbar')!;
-	expect(bar.textContent).toContain('Mon 7 Dec to Sun 13 Dec');
+	expect(bar.textContent).toContain('Mon, Dec 7 to Sun, Dec 13');
 	expect(bar).toBeTruthy();
 	expect(within(bar as HTMLElement).getByRole('button', { name: 'Previous week' })).toBeTruthy();
 	expect(within(bar as HTMLElement).getByRole('button', { name: 'Next week' })).toBeTruthy();
@@ -38,7 +38,7 @@ test('the week arrows sit beside the date range, and an empty plan does not say 
 test('a published week with no changes hides Publish changes instead of showing it greyed out', async () => {
 	get.mockResolvedValue({ ...week, published: true, changed: false });
 	render(Page);
-	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	await screen.findAllByText(/Mon, Dec 7 to Sun, Dec 13/);
 	expect(screen.queryByRole('button', { name: /^Publish/ })).toBeNull();
 	expect(screen.getByRole('button', { name: 'Add shift' })).toBeTruthy();
 });
@@ -46,7 +46,7 @@ test('a published week with no changes hides Publish changes instead of showing 
 test('a short day with nobody free gives one button to add an open shift, not a paragraph of advice', async () => {
 	get.mockResolvedValue(week);
 	render(Page);
-	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	await screen.findAllByText(/Mon, Dec 7 to Sun, Dec 13/);
 	expect(screen.queryByText(/^Fix:/)).toBeNull();
 	expect(screen.getAllByRole('button', { name: 'Add an open shift' }).length).toBeGreaterThan(0);
 });
@@ -54,6 +54,6 @@ test('a short day with nobody free gives one button to add an open shift, not a 
 test('the phone day strip explains the red dot', async () => {
 	get.mockResolvedValue(week);
 	render(Page);
-	await screen.findAllByText(/Mon 7 Dec to Sun 13 Dec/);
+	await screen.findAllByText(/Mon, Dec 7 to Sun, Dec 13/);
 	expect(document.querySelector('.phonekey')!.textContent).toContain('Short');
 });

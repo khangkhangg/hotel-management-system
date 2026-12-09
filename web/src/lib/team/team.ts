@@ -60,4 +60,15 @@ export function waitText(minutes: number): string {
 	return m ? t('team.hoursMinutes', { h, m }) : t('team.hours', { h });
 }
 
+/** Three or more cleaning tasks that differ only by room become the first one, carrying all of them in `same`. */
+export function collapseTasks(items: Item[]): (Item & { same?: Item[] })[] {
+	const key = (i: Item) => (i.kind === 'housekeeping_task' ? `${i.owner?.id}|${i.suggested?.id}|${i.pastTarget}` : '');
+	const alike = Map.groupBy(items, key);
+	return items.flatMap((i) => {
+		const same = alike.get(key(i))!;
+		if (!key(i) || same.length < 3) return [i];
+		return same[0] === i ? [{ ...i, same }] : [];
+	});
+}
+
 export const groupKey = (role: string) => `team.group.${role}`;

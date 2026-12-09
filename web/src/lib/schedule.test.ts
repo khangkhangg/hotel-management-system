@@ -32,7 +32,7 @@ describe('schedule', () => {
 	});
 
 	test('days read the way the hotel says them', () => {
-		expect(weekDay('2026-11-30')).toBe('Mon 30 Nov');
+		expect(weekDay('2026-11-30')).toBe('Mon, Nov 30');
 	});
 });
 

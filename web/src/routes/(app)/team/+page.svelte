@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { groupKey, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
+	import { collapseTasks, groupKey, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -112,8 +112,10 @@
 		});
 
 	const matches = (i: Item) => (view === 'mine' ? i.owner?.id === me : true) && (!search.trim() || `${itemName(i)}`.toLowerCase().includes(search.trim().toLowerCase()));
-	const rows = (g: Group) => g.items.filter(matches).slice(0, limits[g.role] ?? PAGE);
-	const total = (g: Group) => g.items.filter(matches).length;
+	let each = $state<Record<string, boolean>>({});
+	const listed = (g: Group) => (each[g.role] || search.trim() ? g.items.filter(matches) : collapseTasks(g.items.filter(matches)));
+	const rows = (g: Group): (Item & { same?: Item[] })[] => listed(g).slice(0, limits[g.role] ?? PAGE);
+	const total = (g: Group) => listed(g).length;
 	const waitingIn = (g: Group) => g.items.filter((i) => !i.owner).length;
 
 	const itemColumns = [
@@ -205,6 +207,10 @@
 								<span class="who">{i.suggested.name}</span>
 								<span class="reason">{reasonLine(i.suggested.reasons)}</span>
 							{/if}
+						{:else if column.id === 'item' && i.same}
+							{t('team.sameTasks', { item: t(`team.kind.${i.kind}`), n: i.same.length, rooms: i.same.map((x) => x.subject).join(', ') })}
+						{:else if column.id === 'actions' && i.same}
+							<Button variant="secondary" onclick={() => (each[g.role] = true)}>{t('team.showEach', { n: i.same.length })}</Button>
 						{:else if column.id === 'actions'}
 							<span class="row-actions">
 								{#if i.owner}

@@ -8,7 +8,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { type ClockFix, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, suggestionsByPerson, type Person, type Task, type Ticket } from './manager.ts';
+	import { type ClockFix, doneBy, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, suggestionsByPerson, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
 	import { clockTime } from './roles.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -197,7 +197,7 @@
 	{:else}
 		<ul class="plain">
 			{#each shift.crew as p (p.id)}
-				<li><strong>{p.name}</strong><span class="muted">{roomList(p.rooms)}</span></li>
+				<li><strong>{p.name}</strong><span class="muted">{!p.rooms.length && doneBy(tasks, p.id) ? t('today.shiftDone', { n: doneBy(tasks, p.id) }) : roomList(p.rooms)}</span></li>
 			{/each}
 			{#if shift.unheld.length}<li><strong>{t('today.unheld', { list: shift.unheld.join(', ') })}</strong></li>{/if}
 		</ul>

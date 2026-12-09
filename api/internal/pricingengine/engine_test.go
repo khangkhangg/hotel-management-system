@@ -33,7 +33,7 @@ var calBase = func() time.Time {
 }()
 
 func iso(n int) string { return calBase.AddDate(0, 0, n).Format("2006-01-02") }
-func dl(n int) string  { return calBase.AddDate(0, 0, n).Format("Mon 2 Jan") }
+func dl(n int) string  { return calBase.AddDate(0, 0, n).Format("Mon, Jan 2") }
 
 // moveClock puts the hotel clock at noon on the Monday that day 0 stands for.
 func moveClock(w *testkit.World) { w.Advance(calBase.Add(12 * time.Hour).Sub(w.Now)) }
