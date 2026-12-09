@@ -5326,5 +5326,6 @@
 	"groups.delete": "Eliminar grupo",
 	"groups.deleteTitle": "¿Eliminar {name}?",
 	"groups.deleteBody": "El grupo no tiene estancias. Las habitaciones que aún retiene vuelven a la venta. No se puede deshacer.",
-	"groups.deleteConfirm": "Eliminar este grupo"
+	"groups.deleteConfirm": "Eliminar este grupo",
+	"calendar.moveRoom": "Habitación {number}"
 }

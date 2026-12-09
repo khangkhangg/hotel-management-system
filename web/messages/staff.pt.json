@@ -5326,5 +5326,6 @@
 	"groups.delete": "Excluir grupo",
 	"groups.deleteTitle": "Excluir {name}?",
 	"groups.deleteBody": "O grupo não tem estadias. Os quartos que ainda reserva voltam à venda. Isto não pode ser desfeito.",
-	"groups.deleteConfirm": "Excluir este grupo"
+	"groups.deleteConfirm": "Excluir este grupo",
+	"calendar.moveRoom": "Quarto {number}"
 }

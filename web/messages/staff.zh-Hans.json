@@ -5326,5 +5326,6 @@
 	"groups.delete": "删除团体",
 	"groups.deleteTitle": "删除 {name}？",
 	"groups.deleteBody": "该团体没有住宿。仍保留的房间将重新开售。此操作无法撤销。",
-	"groups.deleteConfirm": "删除此团体"
+	"groups.deleteConfirm": "删除此团体",
+	"calendar.moveRoom": "房间 {number}"
 }

@@ -5326,5 +5326,6 @@
 	"groups.delete": "Xóa nhóm",
 	"groups.deleteTitle": "Xóa {name}?",
 	"groups.deleteBody": "Nhóm không có đặt phòng nào. Các phòng đang giữ sẽ được bán lại. Không thể hoàn tác.",
-	"groups.deleteConfirm": "Xóa nhóm này"
+	"groups.deleteConfirm": "Xóa nhóm này",
+	"calendar.moveRoom": "Phòng {number}"
 }

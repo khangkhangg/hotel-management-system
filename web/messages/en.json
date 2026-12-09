@@ -5326,5 +5326,6 @@
 	"groups.delete": "Delete group",
 	"groups.deleteTitle": "Delete {name}?",
 	"groups.deleteBody": "The group has no stays. Rooms it still holds go back on sale. This cannot be undone.",
-	"groups.deleteConfirm": "Delete this group"
+	"groups.deleteConfirm": "Delete this group",
+	"calendar.moveRoom": "Room {number}"
 }
