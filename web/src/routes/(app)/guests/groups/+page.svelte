@@ -187,7 +187,7 @@
 		{ id: 'name', label: t('groups.name'), value: (g: Group) => g.name, priority: 'main' as const },
 		{ id: 'dates', label: t('groups.dates'), value: (g: Group) => t('common.dayRange', { from: formatDay(g.arrival), to: formatDay(g.departure) }), priority: 'detail' as const },
 		{ id: 'rooms', label: t('groups.rooms'), value: (g: Group) => t('groups.roomsOf', { taken: g.roomsTaken, rooms: g.rooms }), priority: 'status' as const },
-		{ id: 'state', label: t('groups.state'), value: (g: Group) => (g.status === 'released' ? t('groups.status.released') : ''), priority: 'detail' as const }
+		{ id: 'state', label: t('groups.state'), value: (g: Group) => t(`groups.status.${g.status}`), priority: 'detail' as const }
 	];
 </script>
 

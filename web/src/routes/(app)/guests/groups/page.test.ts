@@ -46,3 +46,9 @@ test('the panel offers to book a room for the group on the group dates', async (
 	const link = within(panel).getByRole('link', { name: 'Book a room for this group' });
 	expect(link.getAttribute('href')).toBe('/bookings/new?from=2026-12-10&to=2026-12-12');
 });
+
+test('the list says whether each group is open or released', async () => {
+	render(Page);
+	const row = (await screen.findByText('Pham wedding')).closest('tr')!;
+	expect(within(row).getByText('Open')).toBeInTheDocument();
+});
