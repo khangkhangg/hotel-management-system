@@ -111,6 +111,16 @@
 	[data-night]:last-child::after {
 		inset-inline: auto 0;
 	}
+	/* On a phone the count takes its own line, so it never wraps a letter at a time between the two dates. */
+	@media (max-width: 479px) {
+		.nights {
+			flex-wrap: wrap;
+		}
+		.joint {
+			order: 3;
+			flex: 1 1 100%;
+		}
+	}
 	@media (min-width: 640px) {
 		.figure {
 			font-size: 80px;

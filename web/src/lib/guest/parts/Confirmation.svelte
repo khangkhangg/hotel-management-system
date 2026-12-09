@@ -58,7 +58,7 @@
 			<p>{b.t('guest.done.bank')}</p>
 			<ul class="plain" data-part="bank">
 				{#each [...bankFields(made.bankDetails, b.t('guest.done.bankName')), { label: b.t('guest.done.reference'), value: made.monthly?.reference ?? made.code }] as f (f.label + f.value)}
-					<li class="row">
+					<li>
 						<span class="muted">{f.label}</span>
 						<span><bdi>{f.value}</bdi></span>
 						<Button variant="quiet" onclick={() => b.copy(f.value)}><span aria-hidden="true">{b.t('guest.copy')}</span><span class="visually-hidden">{b.t('guest.copyField', { field: f.label! })}</span></Button>
@@ -130,16 +130,17 @@
 	p + div {
 		margin-block-start: var(--space-3);
 	}
-	:global([data-part='bank'] li) {
+	/* One bank-row pattern in every theme: the label on its own line, then the value and Copy. The repeated :root outranks the theme rules for list rows. */
+	:global(:root:root:root [data-part='bank'] > li) {
 		display: grid;
 		grid-template-columns: 1fr auto;
 		align-items: center;
 		column-gap: var(--space-3);
 	}
-	:global([data-part='bank'] li > :first-child) {
+	:global(:root:root:root [data-part='bank'] > li > :first-child) {
 		grid-column: 1 / -1;
 	}
-	:global([data-part='bank'] li > :nth-child(2)) {
+	:global(:root:root:root [data-part='bank'] > li > :nth-child(2)) {
 		min-inline-size: 0;
 		overflow-wrap: anywhere;
 	}

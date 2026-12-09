@@ -335,8 +335,6 @@
 	overflow-wrap: anywhere;
 }
 :root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li {
-	display: grid;
-	grid-template-columns: 7rem 1fr auto;
 	justify-content: start;
 	gap: 12px;
 }
@@ -344,19 +342,6 @@
 :root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > span:last-of-type {
 	margin-inline-start: 0;
 	text-align: start;
-}
-:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > :first-child {
-	grid-column: auto;
-}
-/* On a phone the label sits on its own line and the value and Copy share the next one. */
-@media (max-width: 600px) {
-	:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li {
-		grid-template-columns: 1fr auto;
-		gap: 4px 12px;
-	}
-	:root[data-theme='elegant'] [data-part='confirmation'] [data-part='bank'] li > :first-child {
-		grid-column: 1 / -1;
-	}
 }
 
 :root[data-theme='elegant'] [data-part='confirmation'] li.line > span {

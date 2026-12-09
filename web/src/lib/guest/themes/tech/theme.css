@@ -420,8 +420,8 @@
 	letter-spacing: 0.04em;
 }
 
-:root[data-theme='tech'] [data-part='confirmation'] .rest > .row .button,
-:root[data-theme='tech'] [data-part='confirmation'] .rest > div .button {
+:root[data-theme='tech'] [data-part='confirmation'] .rest > .row .button:not(.retreat-only),
+:root[data-theme='tech'] [data-part='confirmation'] .rest > div .button:not(.retreat-only) {
 	display: flex;
 	justify-content: flex-start;
 	inline-size: 100%;
@@ -478,4 +478,9 @@
 :root[data-theme='tech'] dialog > header h2 {
 	min-inline-size: 0;
 	overflow-wrap: anywhere;
+}
+:root[data-theme='tech'] [data-part='confirmation'] .rest > .row > .button:first-child {
+	background: var(--color-action);
+	border-color: var(--color-action);
+	color: var(--color-action-text);
 }

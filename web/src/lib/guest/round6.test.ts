@@ -7,12 +7,12 @@ const read = (p: string) => readFileSync(`src/lib/guest/${p}`, 'utf8');
 const manage = readFileSync('src/routes/book/[slug]/manage/+page.svelte', 'utf8');
 
 describe('layout', () => {
-	test('1: the elegant bank rows stack label, value and copy on a phone', () => {
-		expect(read('themes/elegant/theme.css')).toMatch(/@media \(max-width: 600px\) \{[^@]*\[data-part='bank'\] li \{[^}]*grid-template-columns: 1fr auto/);
-	});
-	test('29: classic bank rows are one pattern, with no dotted leader beside a wrapped value', () => {
-		expect(read('themes/classic/theme.css')).toMatch(/\[data-part='bank'\] li\.row::after \{\s*display: none/);
-		expect(read('parts/Confirmation.svelte')).toMatch(/:global\(\[data-part='bank'\] li\) \{[^}]*grid-template-columns: 1fr auto/);
+	test('1, 21 and 29: every theme gets one bank-row pattern, with no theme-only grid or dotted leader', () => {
+		const conf = read('parts/Confirmation.svelte');
+		expect(conf).toMatch(/:root:root:root \[data-part='bank'\] > li\) \{[^}]*grid-template-columns: 1fr auto/);
+		expect(conf).not.toMatch(/<li class="row">\s*<span class="muted">\{f\.label\}/);
+		expect(read('themes/elegant/theme.css')).not.toMatch(/\[data-part='bank'\] li \{[^}]*grid-template-columns/);
+		expect(read('themes/classic/theme.css')).not.toMatch(/\[data-part='bank'\]/);
 	});
 	test('7: the elegant room dialog does not un-hide the close text', () => {
 		expect(read('themes/elegant/theme.css')).not.toMatch(/header button \.visually-hidden/);
@@ -83,6 +83,23 @@ describe('more layout', () => {
 	test('22: the photo grid and the amenity list cannot be wider than the phone', () => {
 		expect(read('parts/about/Gallery.svelte')).toMatch(/minmax\(min\(var\(--card-min\), 100%\), 1fr\)/);
 		expect(read('themes/simple/Home.svelte')).toMatch(/minmax\(min\(280px, 100%\), 1fr\)/);
+	});
+});
+
+describe('tech confirmation', () => {
+	const tech = read('themes/tech/theme.css');
+	test('19: the hidden Google Calendar link does not become a tile, and Manage a booking is the primary one', () => {
+		expect(tech).toMatch(/\.rest > \.row \.button:not\(\.retreat-only\),/);
+		expect(tech).toMatch(/\.rest > \.row > \.button:first-child \{[^}]*background: var\(--color-action\)/);
+	});
+	test('34: the nights card puts the count on its own line on a phone', () => {
+		expect(read('themes/tech/Nights.svelte')).toMatch(/@media \(max-width: 479px\) \{[^@]*\.joint \{[^}]*flex: 1 1 100%/);
+	});
+});
+
+describe('28: long hotel names', () => {
+	test('the header name takes a row of its own before it wraps to many lines', () => {
+		expect(read('parts/GuestHeader.svelte')).toMatch(/h1 \{[^}]*flex: 1 1 10rem/);
 	});
 });
 

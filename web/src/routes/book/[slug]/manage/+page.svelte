@@ -295,6 +295,7 @@
 						<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
 					</SidePanel>
 				{/if}
+			{/if}
 			{#if view.cancellable && !confirming}<div class="row"><Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button></div>{/if}
 		</section>
 	{/if}
@@ -306,7 +307,6 @@
 				</SidePanel>
 			{/if}
 		{/if}
-	{/if}
 </main>
 </ManageShell>
 
