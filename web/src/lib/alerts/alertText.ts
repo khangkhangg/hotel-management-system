@@ -27,5 +27,5 @@ export function alertText(a: Alert): string {
 	const want = needs[a.checkKind];
 	if (!want || want.some((k) => f[k] === undefined || f[k] === null)) return a.reason.text;
 	const cur = String(f.currency ?? '');
-	return t(`alerts.text.${a.checkKind}`, { ...f, amount: typeof f.amount === 'number' ? formatMoney(f.amount, cur) : '', balance: typeof f.balance === 'number' ? formatMoney(f.balance, cur) : '', from: typeof f.from === 'string' ? formatDay(f.from) : '', to: typeof f.to === 'string' ? formatDay(f.to) : '', lastStay: typeof f.lastStay === 'string' ? formatDay(f.lastStay) : '', status: f.roomStatus });
+	return t(`alerts.text.${a.checkKind}`, { ...f, amount: typeof f.amount === 'number' ? formatMoney(f.amount, cur) : '', balance: typeof f.balance === 'number' ? formatMoney(f.balance, cur) : '', from: typeof f.from === 'string' ? formatDay(f.from) : '', to: typeof f.to === 'string' ? formatDay(f.to) : '', lastStay: typeof f.lastStay === 'string' ? formatDay(f.lastStay) : '' });
 }
