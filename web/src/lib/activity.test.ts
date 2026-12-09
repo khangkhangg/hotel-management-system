@@ -50,3 +50,14 @@ test('an alert the system opened reads as a sentence with the alert text, not it
 	expect(describeEntry(e)).toBe('raised an alert: Room 101 arrives today and has not paid');
 	expect(describeEntry(entry({ action: 'alert.opened', target: { type: 'alert', id: 'a', label: 'unpaid_arrival' } }))).toBe('raised an alert: unpaid arrival');
 });
+
+test('stay, money and team actions read as plain sentences, never as the raw action name', () => {
+	const say = (action: string, label: string) => describeEntry(entry({ action, target: { type: 'x', id: '1', label } }));
+	expect(say('team.assign', 'refund Pia Novak')).toBe('assigned refund Pia Novak');
+	expect(say('folio.line_added', 'Pia Novak')).toBe('added a charge to Pia Novak');
+	expect(say('refund.approved', 'Pia Novak')).toBe('approved the refund for Pia Novak');
+	expect(say('refund.rejected', 'Pia Novak')).toBe('rejected the refund for Pia Novak');
+	expect(say('payment.recorded', 'Pia Novak')).toBe('recorded a payment for Pia Novak');
+	expect(say('reservation.checked_in', 'Pia Novak')).toBe('checked in Pia Novak');
+	expect(say('reservation.cancelled', 'Pia Novak')).toBe('cancelled the booking of Pia Novak');
+});
