@@ -22,7 +22,7 @@
 </div>
 
 <style>
-	.plot { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); }
+	.plot { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); }
 	.scale { margin: 0; display: flex; flex-direction: column; justify-content: space-between; block-size: var(--field-min); font: var(--font-caption); color: var(--color-text-muted); }
 	.bars {
 		list-style: none;
@@ -30,7 +30,7 @@
 		padding: 0;
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
+		grid-auto-columns: minmax(0, 1fr);
 		gap: var(--gap-tight);
 	}
 	li {
