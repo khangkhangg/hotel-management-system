@@ -53,7 +53,7 @@
 	}
 	h1 {
 		display: flex;
-		flex: 1 1 10rem;
+		flex: 1 1 calc(var(--control-height) * 4);
 		min-inline-size: 0;
 		overflow-wrap: anywhere;
 		align-items: center;

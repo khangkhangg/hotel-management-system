@@ -99,7 +99,7 @@ describe('tech confirmation', () => {
 
 describe('28: long hotel names', () => {
 	test('the header name takes a row of its own before it wraps to many lines', () => {
-		expect(read('parts/GuestHeader.svelte')).toMatch(/h1 \{[^}]*flex: 1 1 10rem/);
+		expect(read('parts/GuestHeader.svelte')).toMatch(/h1 \{[^}]*flex: 1 1 calc\(var\(--control-height\) \* 4\)/);
 	});
 });
 
