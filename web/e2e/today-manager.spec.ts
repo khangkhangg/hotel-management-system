@@ -49,7 +49,7 @@ test('the manager sends a room to a housekeeper from the stuck list', async ({ p
 	await withArrival(page, 'Mgr Walkin');
 	await page.goto('/today');
 	const row = page.getByRole('table', { name: /Stuck today/ }).getByRole('row', { name: /Mgr Walkin/ });
-	await expect(row).toContainText(/Room 1[01]\d is dirty\./);
+	await expect(row).toContainText(/Room 1[01]\d is not ready \(dirty\)\./);
 	await row.getByRole('button', { name: 'Send to Tuan Le' }).click();
 	await expect(page.getByText(/Room 1[01]\d sent to Tuan Le\./)).toBeVisible();
 	expect(patched).toHaveLength(1);
