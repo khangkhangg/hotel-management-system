@@ -5357,5 +5357,6 @@
 	"today.notReadyBare": "La habitación {room} no está lista.",
 	"longStayPlan.depositHow": "Depósito expresado en",
 	"longStayPlan.cleaningHow": "Limpieza",
-	"site.coverAdd": "Añadir fotos en Contenido del sitio"
+	"site.coverAdd": "Añadir fotos en Contenido del sitio",
+	"reports.occupancyDef": "Noches vendidas sobre noches a la venta en este periodo. El calendario, Hoy y el Resumen cuentan las habitaciones ocupadas cada noche sobre el total, así que una noche puede variar."
 }

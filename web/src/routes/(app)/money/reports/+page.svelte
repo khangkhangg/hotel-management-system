@@ -304,7 +304,7 @@
 				<StatTile label={t('forecast.tileRevenue')} value={money(summary.now.revenue)} note={note('revenue')} tone={tone(summary.now.revenue, summary.before?.revenue)} />
 			</button>
 			<button class="tilebutton" type="button" onclick={() => (panel = 'occupancy')}>
-				<StatTile label={t('reports.occupancy')} value={`${summary.now.occupancy}%`} note={ptsNote} tone={tone(summary.now.occupancy, summary.before?.occupancy)} />
+				<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={`${summary.now.occupancy}%`} note={ptsNote} tone={tone(summary.now.occupancy, summary.before?.occupancy)} />
 			</button>
 			<button class="tilebutton" type="button" onclick={() => (panel = 'adr')}>
 				<StatTile label={t('forecast.tileAdr')} value={money(summary.now.adr)} note={note('adr')} tone={tone(summary.now.adr, summary.before?.adr)} />
@@ -348,7 +348,7 @@
 			{@const wmoney = (n: number) => money(n)}
 			<Section fold title={t('reports.weekly')} note={t('reports.weeklyNote', { from: formatDay(w.thisWeek.from), to: formatDay(addDays(w.thisWeek.to, -1)) })}>
 				<div class="tiles" data-four="true">
-					<StatTile label={t('reports.occupancy')} value={`${w.thisWeek.occupancy.toFixed(1)}%`} note={t('reports.lastWeek', { value: `${w.lastWeek.occupancy.toFixed(1)}%` })} />
+					<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={`${w.thisWeek.occupancy.toFixed(1)}%`} note={t('reports.lastWeek', { value: `${w.lastWeek.occupancy.toFixed(1)}%` })} />
 					<StatTile label={t('reports.adr')} value={wmoney(w.thisWeek.adr)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.adr) })} />
 					<StatTile label={t('reports.revpar')} value={wmoney(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.revpar) })} />
 					<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />

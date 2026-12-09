@@ -1,9 +1,9 @@
 <script lang="ts">
-	type Props = { label: string; value: string; unit?: string; note?: string; tone?: 'plain' | 'up' | 'down'; loading?: boolean };
-	let { label, value, unit = '', note = '', tone = 'plain', loading = false }: Props = $props();
+	type Props = { label: string; value: string; unit?: string; note?: string; title?: string; tone?: 'plain' | 'up' | 'down'; loading?: boolean };
+	let { label, value, unit = '', note = '', title, tone = 'plain', loading = false }: Props = $props();
 </script>
 
-<div class="tile">
+<div class="tile" {title}>
 	<div class="label" data-line>{label}</div>
 	{#if loading}
 		<div class="value" data-line aria-busy="true"><span class="visually-hidden">Loading</span><span class="placeholder" aria-hidden="true"></span></div>

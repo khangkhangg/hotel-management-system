@@ -5357,5 +5357,6 @@
 	"today.notReadyBare": "房间 {room} 尚未准备好。",
 	"longStayPlan.depositHow": "押金按",
 	"longStayPlan.cleaningHow": "清洁",
-	"site.coverAdd": "在“网站内容”中添加照片"
+	"site.coverAdd": "在“网站内容”中添加照片",
+	"reports.occupancyDef": "本期已售房晚占可售房晚的比例。日历、今日和概览按每晚占用房间数占全部房间数计算，所以单晚数字可能不同。"
 }

@@ -38,3 +38,15 @@ test('the likely range shows both ends in full', async () => {
 	render(Page);
 	expect(await screen.findByText(/758,000,000.*899,199,268/)).toBeInTheDocument();
 });
+
+test('the occupancy tile says what it counts, because the calendar counts it another way', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' } as never;
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/reports/summary') ? { currency: 'VND', period: 'month', from: '2026-12-05', to: '2026-12-05', compareFrom: '2025-12-05', compareTo: '2025-12-05', now: n(27000000, 24), before: n(30000000, 45) }
+		: path.startsWith('/api/reports/trend') ? { points: [], lastYear: [] }
+		: path === '/api/forecast' ? { enough: false, months: [], changes: [], holidays: [] }
+		: { currency: 'VND', thisWeek: week, lastWeek: week, nights: [], pickup: 0, pickupBefore: 0 });
+	render(Page);
+	expect((await screen.findAllByTitle(/Nights sold out of nights on sale/)).length).toBeGreaterThan(0);
+});
