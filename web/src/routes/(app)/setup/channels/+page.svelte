@@ -263,7 +263,7 @@
 	</Section>
 
 {#if loaded}
-	<Section title={t('channels.calendarTitle')}>
+	<Section fold title={t('channels.calendarTitle')}>
 		<p class="muted">{t('channels.calendarNote')}</p>
 		{#each links as l (l.roomTypeId)}
 			<div class="feed">

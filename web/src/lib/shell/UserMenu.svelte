@@ -10,6 +10,8 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { shortcutState } from './shortcuts.svelte.ts';
+	// keyboard shortcuts mean nothing on a touch screen
+	const touch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 	let { onsignout, demo = false, viewing = '', onback, status }: { onsignout: () => void; demo?: boolean; viewing?: string; onback?: () => void; status?: Snippet } = $props();
 
@@ -77,7 +79,7 @@
 					</div>
 				{/if}
 			{#if offered().length > 1}<LanguagePicker />{:else}<p class="row" role="none"><span>{t('shell.language')}</span><span>{t('shell.languageName')}</span></p>{/if}
-			<button type="button" role="menuitem" onclick={() => choose(() => (shortcutState.help = true))}>{t('shell.help')}</button>
+			{#if !touch}<button type="button" role="menuitem" onclick={() => choose(() => (shortcutState.help = true))}>{t('shell.help')}</button>{/if}
 			{#if session.role === 'owner'}
 				<div role="group" aria-label={t('shell.viewAs')}>
 					<p class="group" role="none">{t('shell.viewAs')}</p>

@@ -2,8 +2,8 @@ import { render, screen, fireEvent, within, waitFor } from '@testing-library/sve
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
-const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
+const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post, patch } }));
 const session = vi.hoisted(() => ({ today: '2026-11-27', effectiveRole: 'manager' }));
 vi.mock('#lib/session.svelte.ts', () => ({ session }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://x/issues') } }));
@@ -105,4 +105,17 @@ test('the out of sale dates show on a phone too, not only on wide screens', asyn
 	render(Page);
 	const cell = (await screen.findByText('Out of sale Dec 7 to Dec 9')).closest('td')!;
 	expect(cell.getAttribute('data-priority')).toBe('detail');
+});
+
+test('an open problem can be started, and its row opens the details', async () => {
+	session.effectiveRole = 'manager';
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/maintenance-tickets') return [{ id: 'k1', roomId: 'r', roomNumber: '208', floor: 2, description: 'Not cooling', status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: 'Tuan', stoppedBy: '', escalated: false, waitingMin: 0 }];
+		return [];
+	});
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /Start work/ }))[0]);
+	expect(patch).toHaveBeenCalledWith('/api/maintenance-tickets/k1', { status: 'in_progress', expected: 'open' });
+	await fireEvent.click((await screen.findAllByText('208'))[0]);
+	expect(await screen.findByText('Reported by Tuan')).toBeInTheDocument();
 });

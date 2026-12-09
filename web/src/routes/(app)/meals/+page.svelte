@@ -182,7 +182,7 @@
 		<div class="actions">
 			<Button variant="secondary" onclick={load}>{t('meals.kitchen.refresh')}</Button>
 			<Button variant="secondary" onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
-			{#if closes && !meal.closed && meal.date <= session.today}<Button disabled={offline} onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
+			{#if closes && !meal.closed && meal.date <= session.today}<Button variant={meal.total ? 'primary' : 'secondary'} disabled={offline} onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
 		</div>
 	{/if}
 {/if}

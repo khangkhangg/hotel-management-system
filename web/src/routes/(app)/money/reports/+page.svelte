@@ -331,7 +331,7 @@
 			{/if}
 		</Section>
 
-		<Section title={t('forecast.nextTitle')} note={holidayNote}>
+		<Section fold title={t('forecast.nextTitle')} note={holidayNote}>
 			{#if outlook.enough}
 				<DataTable flush labelled label={t('forecast.nextTitle')} rows={nextRows} columns={nextColumns} rowKey={(m) => m.month} />
 			{:else}
@@ -345,7 +345,7 @@
 		{#if weekly}
 			{@const w = weekly}
 			{@const wmoney = (n: number) => money(n)}
-			<Section title={t('reports.weekly')} note={t('reports.weeklyNote', { from: formatDay(w.thisWeek.from), to: formatDay(addDays(w.thisWeek.to, -1)) })}>
+			<Section fold title={t('reports.weekly')} note={t('reports.weeklyNote', { from: formatDay(w.thisWeek.from), to: formatDay(addDays(w.thisWeek.to, -1)) })}>
 				<div class="tiles" data-four="true">
 					<StatTile label={t('reports.occupancy')} value={`${w.thisWeek.occupancy.toFixed(1)}%`} note={t('reports.lastWeek', { value: `${w.lastWeek.occupancy.toFixed(1)}%` })} />
 					<StatTile label={t('reports.adr')} value={wmoney(w.thisWeek.adr)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.adr) })} />
@@ -360,7 +360,7 @@
 
 	{#if canExport}
 		<div id="exports" class="stack">
-			<Section title={t('reports.reservations')} note={t('reports.reservationsNote')}>
+			<Section fold title={t('reports.reservations')} note={t('reports.reservationsNote')}>
 				{#if exportMessage}<p class="notice danger" role="alert">{exportMessage}</p>{/if}
 				{#if done}<p class="notice success" role="status">{done}</p>{/if}
 				<form class="stack" onsubmit={download}>

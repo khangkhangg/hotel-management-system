@@ -379,7 +379,7 @@
 <MeterReads />
 <LoadState {loaded} {message} what={t('rooms.title')} onretry={load} rows={5} shape="table" />
 {#if plan && rooms.length && !planIdle(plan)}<PlanBlock {plan} onchange={load} />{/if}
-{#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t('rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
+{#if loaded && allDone(groups.yours)}<EmptyState title={t('rooms.allMineDone')} text={t(groups.yours.length === 1 ? 'rooms.allMineDoneNote.one' : 'rooms.allMineDoneNote', { n: groups.yours.length })} />{/if}
 {#if canSetUp && housekeepers.length}
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
 {/if}

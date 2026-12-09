@@ -48,6 +48,7 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<p>{shift ? t('shift.started', { time: since }) : t('shift.notInHelp')}</p>
 		{#snippet actions()}
+			<Button variant="quiet" href="/shift" onclick={() => (open = false)}>{t('nav.shift')}</Button>
 			{#if shift}
 				<Button variant="secondary" onclick={() => act(shift.onBreak ? '/api/duty/break/end' : '/api/duty/break/start')}>{shift.onBreak ? t('shift.endBreak') : t('shift.takeBreak')}</Button>
 				<Button onclick={() => act('/api/duty/end')}>{t('shift.clockOut')}</Button>

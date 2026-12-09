@@ -253,8 +253,8 @@
 		{#if name.trim() === ''}<small>{t('booking.needName')}</small>{:else if crowded}<small>{t('booking.tooMany', crowded)}</small>{:else if !allAvailable}<small>{t('booking.needRoom')}</small>{/if}
 		<Button variant="quiet" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 		<!-- A guest at the desk now is the common case, so then Book and check in is the main button and a plain booking is quieter. -->
-		<Button type="submit" form="booking-form" variant={canWalkIn ? 'secondary' : 'primary'} disabled={saving || (selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>
-		{#if canWalkIn}<Button disabled={saving || (selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''} onclick={() => create(true)}>{t('booking.createAndCheckIn')}</Button>{/if}
+		<Button type="submit" form="booking-form" variant={canWalkIn ? 'secondary' : 'primary'} busy={saving} disabled={(selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''}>{t('booking.create')}</Button>
+		{#if canWalkIn}<Button busy={saving} disabled={(selling && dietUnfinished(diet)) || !allAvailable || name.trim() === ''} onclick={() => create(true)}>{t('booking.createAndCheckIn')}</Button>{/if}
 	{/snippet}
 </SidePanel>
 

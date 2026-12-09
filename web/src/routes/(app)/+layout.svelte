@@ -120,8 +120,9 @@
 		await signOut();
 	}
 	async function signOut() {
+		onUnauthorized(null); // a poll that answers 401 during sign-out is not an expired session
 		await api.post('/api/sign-out').catch(() => {});
-		session.clear();
+		session.leave();
 		await goto('/sign-in');
 	}
 

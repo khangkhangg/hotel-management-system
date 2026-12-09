@@ -48,7 +48,7 @@
 					<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
 						<Icon name={item.icon} />
 						<span class="label">{item.label}</span>
-						{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{counts[item.id].text}</span>{/if}
+						{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger} title={item.id === 'inbox' ? t('nav.inboxCount', { n: counts[item.id].text }) : undefined}>{counts[item.id].text}</span>{/if}
 					</a>
 				</li>
 			{/each}
@@ -72,7 +72,7 @@
 							<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
 								<Icon name={item.icon} />
 								<span class="label">{item.label}</span>
-						{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{counts[item.id].text}</span>{/if}
+						{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger} title={item.id === 'inbox' ? t('nav.inboxCount', { n: counts[item.id].text }) : undefined}>{counts[item.id].text}</span>{/if}
 							</a>
 						</li>
 					{/each}

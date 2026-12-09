@@ -11,6 +11,8 @@ class Toasts {
 
 	show(message: string, options: { ms?: number; undo?: Toast['undo'] } = {}) {
 		const id = this.next++;
+		// the same news twice is one message; a message with Undo is its own action, so it stays
+		for (const old of this.items) if (!options.undo && !old.undo && old.message === message) this.dismiss(old.id);
 		this.items = [...this.items, { id, message, undo: options.undo }].slice(-MOST);
 		this.timers.set(id, setTimeout(() => this.dismiss(id), options.ms ?? TOAST_MS));
 	}

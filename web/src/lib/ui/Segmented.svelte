@@ -77,7 +77,7 @@
 		outline-offset: calc(-1 * var(--border-width-strong));
 	}
 	/* Design system, Screen sizes: controls are 44px on phones and tablets, so a thumb can hit each segment. */
-	@media not all and (min-width: 1024px) {
+	@media not all and (min-width: 1024px), (pointer: coarse) {
 		.segmented {
 			min-block-size: calc(var(--control-height) + var(--space-1) * 2);
 		}

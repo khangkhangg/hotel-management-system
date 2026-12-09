@@ -9,12 +9,12 @@
 		icon?: IconName;
 		iconOnly?: boolean;
 		block?: boolean;
-		disabled?: boolean;
+		disabled?: boolean; busy?: boolean;
 		href?: string;
 		onclick?: (event: MouseEvent) => void;
 		children: Snippet;
 	};
-	let { variant = 'primary', type = 'button', form, icon, iconOnly = false, block = false, disabled = false, href, onclick, children }: Props = $props();
+	let { variant = 'primary', type = 'button', form, icon, iconOnly = false, block = false, disabled = false, busy = false, href, onclick, children }: Props = $props();
 </script>
 
 {#snippet inner()}
@@ -25,7 +25,7 @@
 {#if href}
 	<a class="button {variant}" class:block class:icon-only={iconOnly} {href}>{@render inner()}</a>
 {:else}
-	<button {type} {form} class="button {variant}" class:block class:icon-only={iconOnly} {disabled} {onclick}>{@render inner()}</button>
+	<button {type} {form} class="button {variant}" class:block class:icon-only={iconOnly} disabled={disabled || busy} aria-busy={busy || undefined} {onclick}>{@render inner()}</button>
 {/if}
 
 <style>
@@ -101,5 +101,19 @@
 		border-color: var(--color-disabled-bg);
 		color: var(--color-disabled-text);
 		cursor: not-allowed;
+	}
+	.button[aria-busy='true']::before {
+		content: '';
+		inline-size: var(--space-4);
+		block-size: var(--space-4);
+		border: var(--border-width-strong) solid currentColor;
+		border-block-start-color: transparent;
+		border-radius: 50%;
+		animation: spin var(--duration-skeleton) linear infinite;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(1turn);
+		}
 	}
 </style>

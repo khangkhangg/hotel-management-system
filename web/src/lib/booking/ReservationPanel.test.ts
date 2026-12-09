@@ -456,5 +456,15 @@ test('checking out with money still owed asks first and names the amount', async
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
 	expect(await screen.findByText('The guest still owes $240.00. Check out anyway?')).toBeInTheDocument();
-	expect(calls()).not.toContain('/api/reservations/r1/check-out');
+	expect(post.mock.calls.filter((c) => !(c[1] as { preview?: boolean })?.preview)).toEqual([]);
+});
+
+test('checking out before the last night first shows the new total and the credit', async () => {
+	serve({ ...stay('101', 'a', day(-1), day(2)), status: 'checked_in' }, 0);
+	post.mockResolvedValue({ early: false, rentTo: '', total: 8000, previousTotal: 24000, balance: -16000, currency: 'USD' });
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
+	expect(await screen.findByText('The stay ends today. New total $80.00 instead of $240.00.')).toBeInTheDocument();
+	expect(screen.getByText('Credit to return $160.00.')).toBeInTheDocument();
+	expect(post.mock.calls).toEqual([['/api/reservations/r1/check-out', { preview: true }]]);
 });

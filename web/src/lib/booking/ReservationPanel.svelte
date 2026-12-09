@@ -84,7 +84,14 @@
 		api.get<CancelFee>(`/api/reservations/${id}/cancel-preview`).then((v) => (cancelFee = v), () => (cancelFee = 'failed'));
 	}
 	let early = $state<ComponentProps<typeof EarlyCheckOut>['cost'] | null>(null);
-	function checkOutClick() {
+	let shorter = $state<typeof early>(null);
+	async function checkOutClick() {
+		// leaving before the last night shortens the stay, so the new total is shown first
+		if (!folio?.longStay && res!.rooms.some((r) => r.to > session.today)) {
+			const cost = await api.post<NonNullable<typeof early>>(`/api/reservations/${id}/check-out`, { preview: true }).catch((e) => void (message = errorText(e)));
+			if (cost === undefined) return;
+			if (cost && cost.total !== cost.previousTotal) return void (shorter = cost);
+		}
 		if (folio && folio.balance > 0) owedOutAsk = true;
 		else void doCheckOut();
 	}
@@ -408,7 +415,7 @@
 			<StatusBadge tone={tones[res.status]}>{status(res.status)}</StatusBadge>
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
-			{#if res.policyVersion}<span>{t('panel.policyVersion', { version: res.policyVersion })}</span>{/if}
+			{#if res.policyVersion}<span>{t('panel.policyAccepted')}</span>{/if}
 			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? (res.status === 'cancelled' ? (pendingRefund > 0 && giveBack === 0 ? t('panel.cancelRefundWaits', { fee: money(folio.total), amount: money(pendingRefund) }) : t('panel.cancelRefundDue', { fee: money(folio.total), amount: money(-folio.balance) })) : `${t('panel.creditToReturn')} ${money(-folio.balance)}`) : t(res.status === 'cancelled' ? (folio.total > 0 ? 'panel.cancelSettled' : 'panel.cancelNoFee') : res.status === 'no_show' || res.status === 'checked_out' ? 'panel.settled' : 'panel.paidInFull', { fee: money(folio.total) })}</strong>{/if}
 		{/if}
 	{/snippet}
@@ -691,6 +698,17 @@
 			>
 			{#if canWaive}<Button variant="secondary" disabled={!waiveReason.trim()} onclick={waiveAndCheckOut}>{t('lateFee.waive')}</Button>{/if}
 			<Button variant="secondary" onclick={() => (lateFee = null)}>{t('lateFee.keep')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+{#if shorter}
+	<Dialog title={t('earlyOut.title')} open={true} onclose={() => (shorter = null)}>
+		<p>{t('earlyOut.shorter', { total: money(shorter.total), before: money(shorter.previousTotal) })}</p>
+		{#if shorter.balance}<p class="due-line">{t(shorter.balance > 0 ? 'earlyOut.owes' : 'earlyOut.credit', { amount: money(Math.abs(shorter.balance)) })}</p>{/if}
+		{#snippet actions()}
+			<Button onclick={() => { shorter = null; void run('check-out', undefined, t('panel.checkedOut')); }}>{t('panel.checkOut')}</Button>
+			<Button variant="quiet" onclick={() => (shorter = null)}>{t('panel.owedOutBack')}</Button>
 		{/snippet}
 	</Dialog>
 {/if}

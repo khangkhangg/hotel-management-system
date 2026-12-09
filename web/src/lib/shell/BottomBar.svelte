@@ -38,7 +38,7 @@
 		{#each items as item (item.id)}
 			<li>
 				<a href={item.href} title={item.label} aria-current={current(item.href) ? 'page' : undefined}>
-					<span class="glyph"><Icon name={item.icon} />{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger}>{phoneCount(item.id)}</span>{/if}</span>
+					<span class="glyph"><Icon name={item.icon} />{#if counts[item.id]}<span class="count" class:danger={counts[item.id].danger} title={item.id === 'inbox' ? t('nav.inboxCount', { n: counts[item.id].text }) : undefined}>{phoneCount(item.id)}</span>{/if}</span>
 						<span>{item.label}</span>
 				</a>
 			</li>

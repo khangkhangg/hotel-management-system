@@ -23,7 +23,9 @@
 		const rtl = getComputedStyle(root).direction === 'rtl';
 		const w = list.offsetWidth;
 		// the list lines up with the button's far edge; a button near the near edge would push it off screen, so it opens the other way
-		const cutOff = rtl ? t.left + w > innerWidth : t.right - w < 0;
+		// inside a side panel the panel's edge counts, not the screen's
+		const box = root.closest('dialog')?.getBoundingClientRect();
+		const cutOff = rtl ? t.left + w > (box?.right || innerWidth) : t.right - w < (box?.left ?? 0);
 		const side = cutOff ? `inset-inline-start:${Math.max(0, rtl ? innerWidth - t.right : t.left)}px` : rtl ? `inset-inline-end:${Math.max(0, t.left)}px` : `inset-inline-end:${Math.max(0, innerWidth - t.right)}px`;
 		place = `${side};${goBelow ? `inset-block-start:${t.bottom + gap}px` : `inset-block-end:${innerHeight - t.top + gap}px`}`;
 	}

@@ -32,6 +32,7 @@
 	let message = $state('');
 	let problemError = $state('');
 	let stopping = $state<Ticket | null>(null);
+	let shown = $state<Ticket | null>(null);
 	let open = $state(false);
 	let room = $state('');
 	let roomFind = $state('');
@@ -180,7 +181,7 @@
 			</ul>
 		</section>
 	{/if}
-	<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id}>
+	<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id} onopen={(x) => (shown = x)}>
 		{#snippet cell(ticket, column)}
 			{#if column.id === 'status'}
 				<StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
@@ -194,7 +195,8 @@
 			{:else if column.id === 'actions'}
 			<span class="row-actions">
 			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
-				{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
+				{#if canWrite && ticket.status === 'open'}<Button variant="secondary" onclick={() => takeIn(ticket)}>{t('issues.start')}<span class="visually-hidden"> {ticket.roomNumber}</span></Button>{/if}
+						{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			</span>
 			{:else}
 				{column.value(ticket)}
@@ -207,6 +209,17 @@
 	{/snippet}
 	</DataTable>
 {/if}
+
+<SidePanel title={shown ? t('issues.detailTitle', { room: shown.roomNumber }) : ''} open={!!shown} onclose={() => (shown = null)}>
+	{#if shown}
+		<p>{shown.description}</p>
+		<p><StatusBadge tone={shown.status === 'done' ? 'success' : 'warning'}>{word(shown.status)}</StatusBadge></p>
+		{#if shown.askedBy}<p class="muted">{t('issues.reportedBy', { name: shown.askedBy })}</p>{/if}
+		{#if shown.blocksFrom && shown.blocksTo}<p>{t('issues.blockedRange', { from: formatDay(shown.blocksFrom), to: formatDay(shown.blocksTo) })}</p>{/if}
+		{#if shown.resolution}<p>{shown.resolution}</p>{/if}
+		{#if shown.hasPhoto}<TicketPhoto id={shown.id} label={t('issues.photoOf', { room: shown.roomNumber })} />{/if}
+	{/if}
+</SidePanel>
 
 {#if stopping}
 	{@const room = stopping.roomNumber}

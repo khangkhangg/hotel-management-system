@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.ts';
 	import type { Snippet } from 'svelte';
 
 	// One block of a screen: a heading, a line that says what it is for, and the content. Every screen builds from these,
 	// so spacing, borders and headings are the same everywhere.
-	type Props = { title: string; note?: string; actions?: Snippet; children: Snippet };
-	let { title, note, actions, children }: Props = $props();
+	type Props = { title: string; note?: string; actions?: Snippet; children: Snippet; fold?: boolean };
+	let { title, note, actions, children, fold = false }: Props = $props();
+	// a long page folds some blocks on a phone, so the guest of the screen finds the next heading
+	const phone = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 639px)').matches;
 </script>
 
 <section class="section">
@@ -15,10 +18,22 @@
 		</div>
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	</header>
-	{@render children()}
+	{#if fold && phone}
+		<details><summary>{t('common.show')}</summary>{@render children()}</details>
+	{:else}
+		{@render children()}
+	{/if}
 </section>
 
 <style>
+	summary {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--target-min);
+		color: var(--color-action-ink);
+		font: var(--font-control);
+		cursor: pointer;
+	}
 	.section {
 		display: flex;
 		flex-direction: column;

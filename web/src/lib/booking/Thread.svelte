@@ -7,6 +7,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { listen } from '#lib/sse.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import type { Colleague, Thread, ThreadItem } from './types.ts';
 
 	let { reservationId, version = 0, onundo }: { reservationId: string; version?: number; onundo?: () => void } = $props();
@@ -204,7 +205,7 @@
 			<div class="row"><Button variant="secondary" onclick={() => send(true)}>{t('thread.sendAnyway')}</Button></div>
 		{/if}
 		<div class="row">
-			<label class="pinbox"><input type="checkbox" bind:checked={pinned} /> {t('thread.pinNote')}</label>
+			<div class="pinbox"><Checkbox label={t('thread.pinNote')} bind:checked={pinned} /></div>
 			<Button type="submit" disabled={sending || text.trim() === ''}>{t('thread.send')}</Button>
 		</div>
 	</form>
@@ -360,9 +361,6 @@
 		color: var(--color-text-muted);
 	}
 	.pinbox {
-		display: flex;
-		align-items: center;
-		gap: var(--gap-tight);
 		margin-inline-end: auto;
 		font: var(--font-body);
 		color: var(--color-text-subtle);
