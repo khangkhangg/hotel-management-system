@@ -36,6 +36,13 @@ test('three or more alike cleaning tasks become one row, others stay', () => {
 	expect(collapseTasks([item('101'), item('102')])).toHaveLength(2);
 });
 
+test('the same item twice shows once, and three identical imported-guest alerts become one row', () => {
+	const alert = (id: string, subject: string, text = 'Imported guest arrives today') => item(id, { kind: 'alert', subject, text, pastTarget: false });
+	expect(collapseTasks([alert('a', 'r1'), alert('a', 'r1')])).toHaveLength(1);
+	const rows = collapseTasks([alert('a', 'r1'), alert('b', 'r2'), alert('c', 'r3'), alert('d', 'r4', 'Other')]);
+	expect(rows.map((r) => [r.id, r.same?.length ?? 0])).toEqual([['a', 3], ['d', 0]]);
+});
+
 test('rooms a housekeeper has finished are counted', () => {
 	const task = (status: string, assignedTo: string) => ({ status, assignedTo }) as Task;
 	expect(doneBy([task('done', 'u1'), task('done', 'u2'), task('todo', 'u1')], 'u1')).toBe(1);

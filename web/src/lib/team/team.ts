@@ -61,8 +61,10 @@ export function waitText(minutes: number): string {
 }
 
 /** Three or more cleaning tasks that differ only by room become the first one, carrying all of them in `same`. */
-export function collapseTasks(items: Item[]): (Item & { same?: Item[] })[] {
-	const key = (i: Item) => (i.kind === 'housekeeping_task' ? `${i.owner?.id}|${i.suggested?.id}|${i.pastTarget}` : '');
+export function collapseTasks(all: Item[]): (Item & { same?: Item[] })[] {
+	const items = all.filter((i, n) => all.findIndex((o) => o.kind === i.kind && o.id === i.id) === n); // the same item never shows twice
+	// housekeeping tasks that differ only by room, and alerts with the same words, become one row
+	const key = (i: Item) => (i.kind === 'housekeeping_task' ? `${i.owner?.id}|${i.suggested?.id}|${i.pastTarget}` : i.text ? `${i.kind}|${i.text}|${i.owner?.id}` : '');
 	const alike = Map.groupBy(items, key);
 	return items.flatMap((i) => {
 		const same = alike.get(key(i))!;
