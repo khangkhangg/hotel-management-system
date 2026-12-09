@@ -1,7 +1,7 @@
 <script lang="ts">
 	type Option = { id: string; label: string };
-	type Props = { options: Option[]; value?: string; onchange?: (id: string) => void; tabs?: boolean; chips?: boolean };
-	let { options, value = $bindable(), onchange, tabs = false, chips = false }: Props = $props();
+	type Props = { options: Option[]; value?: string; onchange?: (id: string) => void; tabs?: boolean; chips?: boolean; label?: string };
+	let { options, value = $bindable(), onchange, tabs = false, chips = false, label }: Props = $props();
 
 	const index = $derived(options.findIndex((o) => o.id === value));
 
@@ -11,7 +11,7 @@
 	}
 </script>
 
-<div class="segmented" class:chips class:wide={options.length > 4} class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : undefined} class:none={index < 0} style="--count: {options.length}; --index: {index}">
+<div class="segmented" class:chips class:wide={options.length > 4} class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : label ? 'group' : undefined} aria-label={label} class:none={index < 0} style="--count: {options.length}; --index: {index}">
 	<span class="thumb"></span>
 	{#each options as option (option.id)}
 		<button type="button" role={tabs ? 'tab' : undefined} aria-pressed={tabs ? undefined : option.id === value} aria-selected={tabs ? option.id === value : undefined} onclick={() => pick(option.id)}>{option.label}</button>

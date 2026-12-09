@@ -223,7 +223,7 @@
 			<Section title={t('longStayPlan.money')}>
 				<div class="choices">
 					<div class="term">
-						<Segmented options={['amount', 'months'].map((k) => ({ id: k, label: t(`longStayPlan.deposit.${k}`) }))} bind:value={form.depositKind} />
+						<Segmented options={['amount', 'months'].map((k) => ({ id: k, label: t(`longStayPlan.deposit.${k}`) }))} bind:value={form.depositKind} label={t('longStayPlan.depositHow')} />
 						{#if form.depositKind === 'amount'}
 							<Field label={t('longStayPlan.depositAmount', { currency: plan.currency })} inputmode="decimal" bind:value={form.deposit} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
 						{:else}
@@ -236,7 +236,7 @@
 						{@render pack(changed('cleaningFee'), price(def.cleaningFee))}
 					</div>
 					<div class="term">
-						<Segmented options={['every', 'request'].map((k) => ({ id: k, label: t(`longStayPlan.cleaning.${k}`) }))} bind:value={form.cleaning} />
+						<Segmented options={['every', 'request'].map((k) => ({ id: k, label: t(`longStayPlan.cleaning.${k}`) }))} bind:value={form.cleaning} label={t('longStayPlan.cleaningHow')} />
 						{#if form.cleaning === 'every'}
 							<Field label={t('longStayPlan.everyDays')} inputmode="numeric" bind:value={form.everyDays} />
 						{:else}

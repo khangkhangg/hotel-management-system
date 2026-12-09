@@ -153,6 +153,7 @@
 <SidePanel title={panel === 'legal' ? t('site.legalTitle') : panel === 'footer' ? t('site.footerTitle') : t('site.coverTitle')} bind:open>
 {#if panel === 'cover'}
 <p class="muted">{t('site.coverHelp')}</p>
+			<p><a href="/setup/site-content">{t('site.coverAdd')}</a></p>
 <ul class="photos">
 {#each site.photos as p (p.id)}
 <li><button type="button" class="photo" aria-pressed={p.cover} onclick={() => chooseCover(p)}>

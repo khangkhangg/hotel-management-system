@@ -76,3 +76,11 @@ test('machine drafts are named and link to the texts', async () => {
 	expect(await screen.findByText(/Machine drafts: Español/)).toBeInTheDocument();
 	expect(screen.getByRole('link', { name: 'Check the drafts' })).toHaveAttribute('href', '/setup/site-content');
 });
+
+test('the cover panel links to Site content for adding a photo', async () => {
+	feed();
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Choose cover photo' }));
+	const panel = await screen.findByRole('dialog', { name: 'Cover photo' });
+	expect(within(panel).getByRole('link', { name: 'Add photos in Site content' })).toHaveAttribute('href', '/setup/site-content');
+});

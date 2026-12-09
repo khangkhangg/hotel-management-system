@@ -66,6 +66,11 @@ describe('Icon', () => {
 });
 
 describe('Segmented', () => {
+	test('a label names the group for a screen reader', () => {
+		render(Segmented, { options: [{ id: 'a', label: 'Amount' }, { id: 'b', label: 'Months' }], value: 'a', label: 'Deposit given as' });
+		expect(screen.getByRole('group', { name: 'Deposit given as' })).toBeInTheDocument();
+	});
+
 	const options = [
 		{ id: 'frontdesk', label: 'Front desk' },
 		{ id: 'revenue', label: 'Revenue' },
