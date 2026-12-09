@@ -51,7 +51,7 @@
 	const priced = $derived(costShown && rows.every((r) => r.item.unitCost !== undefined));
 	const total = $derived(Math.round(rows.reduce((sum, r) => sum + (r.item.unitCost ?? 0) * toQuantity(r.line.amount, r.item.unit), 0) / 1000));
 	const summary = $derived(
-		priced ? t('meals.dish.summary', { n: lines.length, cost: money(total) }) : t('meals.dish.count', { n: lines.length })
+		priced ? t(lines.length === 1 ? 'meals.dish.summary.one' : 'meals.dish.summary', { n: lines.length, cost: money(total) }) : t(lines.length === 1 ? 'meals.dish.count.one' : 'meals.dish.count', { n: lines.length })
 	);
 	const choices = $derived([...new Set([...allergens, ...picked])]);
 
