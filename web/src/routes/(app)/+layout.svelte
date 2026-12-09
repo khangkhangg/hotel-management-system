@@ -250,6 +250,11 @@
 		gap: var(--gap-section);
 		animation: arrive var(--duration-screen) var(--ease-standard);
 	}
+	@media (prefers-reduced-motion: reduce) {
+		.screen {
+			animation: none;
+		}
+	}
 	@keyframes arrive {
 		from {
 			opacity: 0;
