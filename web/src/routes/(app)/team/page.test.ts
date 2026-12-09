@@ -59,3 +59,19 @@ test('Money at stake is a column only for a group where something has money', as
 	await screen.findAllByRole('table');
 	expect(screen.getAllByRole('columnheader', { name: 'Money at stake' }).length).toBe(1);
 });
+
+test('the Suggested column is left out of a group where nobody has a suggestion', async () => {
+	get.mockResolvedValue({ ...now, onShift: 0, groups: [{ role: 'front_desk', nobodyOnDuty: true, items: [{ ...task('y'), kind: 'chat', id: 'c1', role: 'front_desk', suggested: null }] }] });
+	render(Page);
+	await screen.findAllByRole('table');
+	expect(screen.queryByRole('columnheader', { name: 'Suggested' })).toBeNull();
+});
+
+test('the count in a group title is the rows that match the search', async () => {
+	get.mockResolvedValue({ ...now, groups: [{ role: 'housekeeping', nobodyOnDuty: false, items: [task('102'), { ...task('x'), subject: 'x', kind: 'chat', id: 'c9' }] }] });
+	render(Page);
+	await screen.findAllByRole('table');
+	expect(screen.getByRole('heading', { name: /\(2\)/ })).toBeInTheDocument();
+	await fireEvent.input(screen.getByRole('searchbox'), { target: { value: '102' } });
+	await waitFor(() => expect(screen.getByRole('heading', { name: /\(1\)/ })).toBeInTheDocument());
+});

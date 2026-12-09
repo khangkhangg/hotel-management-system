@@ -116,7 +116,7 @@
 	const listed = (g: Group) => (each[g.role] || search.trim() ? g.items.filter(matches) : collapseTasks(g.items.filter(matches)));
 	const rows = (g: Group): (Item & { same?: Item[] })[] => listed(g).slice(0, limits[g.role] ?? PAGE);
 	const total = (g: Group) => listed(g).length;
-	const waitingIn = (g: Group) => g.items.filter((i) => !i.owner).length;
+	const waitingIn = (g: Group) => g.items.filter((i) => !i.owner && matches(i)).length;
 
 	const itemColumns = [
 		{ id: 'item', label: t('team.col.item'), value: (i: Item) => itemName(i), priority: 'main' as const },
@@ -126,7 +126,7 @@
 		{ id: 'actions', label: t('team.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
 	];
 	// a Money at stake column with nothing in it is only noise
-	const columnsFor = (g: Group) => (showMoney && g.items.some((i) => i.money) ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
+	const columnsFor = (g: Group) => itemColumns.filter((c) => (c.id !== 'money' || (showMoney && g.items.some((i) => i.money))) && (c.id !== 'suggested' || g.items.some((i) => i.suggested)));
 
 	const roomColumns = [
 		{ id: 'room', label: t('team.rooms.col.room'), value: (r: Room) => r.number, priority: 'main' as const },
