@@ -5354,5 +5354,8 @@
 	"roomState.dirty": "dirty",
 	"roomState.inspect": "waiting for inspection",
 	"roomState.out_of_order": "out of order",
-	"today.notReadyBare": "Room {room} is not ready."
+	"today.notReadyBare": "Room {room} is not ready.",
+	"longStayPlan.depositHow": "Deposit given as",
+	"longStayPlan.cleaningHow": "Cleaning",
+	"site.coverAdd": "Add photos in Site content"
 }

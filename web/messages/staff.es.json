@@ -5354,5 +5354,8 @@
 	"roomState.dirty": "sucia",
 	"roomState.inspect": "esperando inspección",
 	"roomState.out_of_order": "fuera de servicio",
-	"today.notReadyBare": "La habitación {room} no está lista."
+	"today.notReadyBare": "La habitación {room} no está lista.",
+	"longStayPlan.depositHow": "Depósito expresado en",
+	"longStayPlan.cleaningHow": "Limpieza",
+	"site.coverAdd": "Añadir fotos en Contenido del sitio"
 }

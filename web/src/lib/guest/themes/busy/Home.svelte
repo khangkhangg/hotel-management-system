@@ -8,7 +8,7 @@
 	import Reviews from '../../parts/about/Reviews.svelte';
 	import Times from '../../parts/about/Times.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
-	import { cancellationTerms } from '../../cancellation.ts';
+	import { ruleLines } from '../../cancellation.ts';
 	import { offered } from '../../locale.ts';
 	import { photoSet, photoSrc } from '../../photos.ts';
 	import Crest from './Crest.svelte';
@@ -37,7 +37,7 @@
 	const priced = $derived(Number.isFinite(from) ? b.t('guest.roomsFrom', { amount: b.money(from) }) : '');
 	const rating = $derived(info.reviews.count > 0 ? b.t('guest.reviewRating', { rating: info.reviews.average }) : '');
 	const payments = $derived(info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', '));
-	const rules = $derived([...new Set(info.ratePlans.filter((p) => !p.monthly).map((p) => b.t(cancellationTerms(p).key, cancellationTerms(p).params)))]);
+	const rules = $derived(ruleLines(info.ratePlans.filter((p) => !p.monthly), b.t));
 	const policies = $derived(
 		[
 			['guest.cancelling', rules.join(' ')],

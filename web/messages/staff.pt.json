@@ -5354,5 +5354,8 @@
 	"roomState.dirty": "suja",
 	"roomState.inspect": "aguardando inspeção",
 	"roomState.out_of_order": "fora de serviço",
-	"today.notReadyBare": "O quarto {room} não está pronto."
+	"today.notReadyBare": "O quarto {room} não está pronto.",
+	"longStayPlan.depositHow": "Caução expressa em",
+	"longStayPlan.cleaningHow": "Limpeza",
+	"site.coverAdd": "Adicionar fotos em Conteúdo do site"
 }

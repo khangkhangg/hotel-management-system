@@ -5354,5 +5354,8 @@
 	"roomState.dirty": "bẩn",
 	"roomState.inspect": "đang chờ kiểm tra",
 	"roomState.out_of_order": "ngưng sử dụng",
-	"today.notReadyBare": "Phòng {room} chưa sẵn sàng."
+	"today.notReadyBare": "Phòng {room} chưa sẵn sàng.",
+	"longStayPlan.depositHow": "Tiền đặt cọc tính theo",
+	"longStayPlan.cleaningHow": "Dọn phòng",
+	"site.coverAdd": "Thêm ảnh trong Nội dung trang"
 }

@@ -5354,5 +5354,8 @@
 	"roomState.dirty": "脏房",
 	"roomState.inspect": "等待检查",
 	"roomState.out_of_order": "停用",
-	"today.notReadyBare": "房间 {room} 尚未准备好。"
+	"today.notReadyBare": "房间 {room} 尚未准备好。",
+	"longStayPlan.depositHow": "押金按",
+	"longStayPlan.cleaningHow": "清洁",
+	"site.coverAdd": "在“网站内容”中添加照片"
 }
