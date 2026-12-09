@@ -110,3 +110,12 @@ test('every language row has the same short Edit button, so the badges line up; 
 	expect(button.querySelector('.visually-hidden')?.textContent).toBe('Español');
 	expect(button.textContent?.replace('Español', '').trim()).toBe('Edit');
 });
+
+test('the caption field and photo picker come before the photo list, and photos have alt text', async () => {
+	get.mockResolvedValue(site);
+	render(Page);
+	const caption = (await screen.findAllByLabelText('Caption'))[0];
+	const list = document.querySelector('ul.gallery')!;
+	expect(caption.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	expect(list.querySelector('img')!.getAttribute('alt')).toBeTruthy();
+});
