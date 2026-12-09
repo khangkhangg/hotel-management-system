@@ -47,6 +47,7 @@
 	let loaded = $state(false);
 	let ok = $state('');
 	let busy = $state(false);
+	let linkMessage = $state('');
 	// A new link stops the old one, so replacing a working link asks first.
 	let replacing = $state<{ body: { roomTypeId: string } | { roomId: string }; name: string } | null>(null);
 	let replaceOpen = $state(false);
@@ -171,14 +172,14 @@
 	}
 
 	async function makeLink(body: { roomTypeId: string } | { roomId: string }) {
-		message = ok = '';
+		message = ok = linkMessage = '';
 		busy = true;
 		try {
 			await api.post('/api/channel/ical', body);
 			links = await api.get<Link[]>('/api/channel/ical');
 			ok = t('channels.linkMade');
 		} catch (e) {
-			message = errorText(e);
+			linkMessage = errorText(e);
 		}
 		busy = false;
 	}
@@ -265,6 +266,7 @@
 {#if loaded}
 	<Section fold title={t('channels.calendarTitle')}>
 		<p class="muted">{t('channels.calendarNote')}</p>
+		{#if linkMessage}<p class="notice danger" role="alert">{linkMessage}</p>{/if}
 		{#each links as l (l.roomTypeId)}
 			<div class="feed">
 				<strong>{l.name}</strong>

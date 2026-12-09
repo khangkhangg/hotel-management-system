@@ -49,3 +49,13 @@ test('a saved connection that was never tested says so, and does not count as do
 	expect(await screen.findByText('Saved, not tested')).toBeInTheDocument();
 	expect(screen.getByText('1 of 4 steps done')).toBeInTheDocument();
 });
+
+test('a refusal to make a link shows beside the links, not at the top of the page', async () => {
+	get.mockImplementation(async (p: string) => (p === '/api/channel/ical' ? [{ roomTypeId: 'u', name: 'Suite', token: '', rooms: [] }] : p === '/api/channel' ? { connection: null, maps: [] } : []));
+	post.mockRejectedValue(new Error('The demo hotel allows 2 links.'));
+	render(Page);
+	const button = await screen.findByRole('button', { name: 'Make link' });
+	await fireEvent.click(button);
+	const alert = await screen.findByText(/The demo hotel allows 2 links./);
+	expect(alert.closest('section')).toBe(button.closest('section'));
+});
