@@ -296,7 +296,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request, tx pgx.Tx, a book
 	}
 	out.Email = maskEmail(a.email)
 	var err error
-	if err = tx.QueryRow(r.Context(), `select g.name, coalesce((select sum(adults) from reservation_room where reservation_id = r.id and active), 0), coalesce((select sum(children) from reservation_room where reservation_id = r.id and active), 0) from reservation r join guest g on g.id = r.guest_id and g.organization_id = r.organization_id where r.id = $1`, a.res).Scan(&out.Guest, &out.Adults, &out.Children); err != nil {
+	if err = tx.QueryRow(r.Context(), `select g.name, coalesce((select sum(adults) from reservation_room where reservation_id = r.id and (active or r.status = 'cancelled')), 0), coalesce((select sum(children) from reservation_room where reservation_id = r.id and (active or r.status = 'cancelled')), 0) from reservation r join guest g on g.id = r.guest_id and g.organization_id = r.organization_id where r.id = $1`, a.res).Scan(&out.Guest, &out.Adults, &out.Children); err != nil {
 		return err
 	}
 	if out.ServiceRequests, err = serviceRequestsOf(r.Context(), tx, a.res); err != nil {

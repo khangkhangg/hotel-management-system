@@ -118,6 +118,10 @@ func TestCancellingInsideThePolicyRefundsTheCardThroughTheProvider(t *testing.T)
 	if got := h.row(t, `select status from reservation where code = $1`, m.Code); got != "cancelled" {
 		t.Fatalf("%s", got)
 	}
+	// the page still names the whole party once the rooms are released
+	if v := h.view(t, token, 200); v.Adults < 1 {
+		t.Fatalf("a cancelled booking lost its party size: %+v", v)
+	}
 	if got := h.row(t, `select coalesce(sum(sold),0)::text from inventory`); got != "0" {
 		t.Fatalf("sold %s", got)
 	}
