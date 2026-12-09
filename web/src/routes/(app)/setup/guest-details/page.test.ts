@@ -13,7 +13,7 @@ function setup() {
 		if (path === '/api/vat-periods') return { periods: [{ from: '2027-02-05', to: '2027-02-09', percent: 10 }] };
 		if (path === '/api/sales-channels')
 			return [
-				{ id: 'c1', name: 'Saigon Tours', kind: 'tour_agency', active: true },
+				{ id: 'c1', name: 'Saigon Tours', kind: 'tour_agency', active: true, priceRuleKind: 'percent', priceRuleValue: 1000 },
 				{ id: 'c2', name: 'Booking.com', kind: 'booking_site', active: true },
 				{ id: 'c3', name: 'Old Tours', kind: 'tour_agency', active: false }
 			];
@@ -35,6 +35,7 @@ test('shows what the guest pages show today', async () => {
 test('gives a booking link for each active tour agency only', async () => {
 	setup();
 	expect(await screen.findByLabelText('Link for Saigon Tours')).toHaveValue(`${location.origin}/book/inn?seller=c1`);
+	expect(screen.getByText('Your price + 10%')).toBeInTheDocument();
 	expect(screen.queryByLabelText('Link for Booking.com')).toBeNull();
 	expect(screen.queryByLabelText('Link for Old Tours')).toBeNull();
 });

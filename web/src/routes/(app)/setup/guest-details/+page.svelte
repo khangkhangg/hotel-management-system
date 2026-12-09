@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
+	import { numberFormat } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -27,7 +28,8 @@
 	let whatsapp = $state('');
 	let periods = $state<Period[]>([]);
 	let baseVat = $state(0);
-	let sellers = $state<{ name: string; link: string }[]>([]);
+	let sellers = $state<{ name: string; link: string; rate: string }[]>([]);
+	const percent = numberFormat({ style: 'percent', maximumFractionDigits: 2 });
 	let error = $state<Record<string, string>>({});
 
 	async function load() {
@@ -37,10 +39,10 @@
 				api.get<Contact>('/api/public-contact'),
 				api.get<{ periods: { from: string; to: string; percent: number }[] }>('/api/vat-periods'),
 				api.get<{ vatPercent: number }>('/api/invoice-settings'),
-				api.get<{ id: string; name: string; kind: string; active: boolean }[]>('/api/sales-channels'),
+				api.get<{ id: string; name: string; kind: string; active: boolean; priceRuleKind: string; priceRuleValue: number }[]>('/api/sales-channels'),
 				api.get<{ slug: string }>('/api/site')
 			]);
-			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ name: x.name, link: `${location.origin}/book/${site.slug}?seller=${x.id}` }));
+			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ name: x.name, link: `${location.origin}/book/${site.slug}?seller=${x.id}`, rate: x.priceRuleKind === 'net' ? t('sales.rule.net') : x.priceRuleValue ? t('sales.rule.percent', { pct: percent.format(x.priceRuleValue / 10000) }) : t('sales.ownRule') }));
 			({ phone, email, checkIn } = c);
 			[checkOut, address, mapLink, whatsapp] = [c.checkOut ?? '', c.address ?? '', c.mapLink ?? '', c.whatsapp ?? ''];
 			deskHours = c.deskHours ?? '';
@@ -143,6 +145,7 @@
 					<Field label={t('guestDetails.link', { name: s.name })} value={s.link} />
 					<Button variant="secondary" icon="link" onclick={() => navigator.clipboard.writeText(s.link)}>{t('guestDetails.copy')}</Button>
 				</div>
+				<p class="muted">{s.rate}</p>
 			{/each}
 		</Section>
 	</div>
