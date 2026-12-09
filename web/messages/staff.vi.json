@@ -5358,5 +5358,6 @@
 	"longStayPlan.depositHow": "Tiền đặt cọc tính theo",
 	"longStayPlan.cleaningHow": "Dọn phòng",
 	"site.coverAdd": "Thêm ảnh trong Nội dung trang",
-	"reports.occupancyDef": "Số đêm đã bán trên số đêm có thể bán trong kỳ này. Lịch, Hôm nay và Tổng quan đếm số phòng được giữ mỗi đêm trên tổng số phòng, nên từng đêm có thể khác."
+	"reports.occupancyDef": "Số đêm đã bán trên số đêm có thể bán trong kỳ này. Lịch, Hôm nay và Tổng quan đếm số phòng được giữ mỗi đêm trên tổng số phòng, nên từng đêm có thể khác.",
+	"log.times": "({n} lần)"
 }

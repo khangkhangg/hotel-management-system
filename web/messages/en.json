@@ -5358,5 +5358,6 @@
 	"longStayPlan.depositHow": "Deposit given as",
 	"longStayPlan.cleaningHow": "Cleaning",
 	"site.coverAdd": "Add photos in Site content",
-	"reports.occupancyDef": "Nights sold out of nights on sale in this period. The calendar, Today and Overview count rooms held each night out of all rooms, so a single night can differ."
+	"reports.occupancyDef": "Nights sold out of nights on sale in this period. The calendar, Today and Overview count rooms held each night out of all rooms, so a single night can differ.",
+	"log.times": "({n} times)"
 }

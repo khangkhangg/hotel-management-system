@@ -13,7 +13,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
-	type Line = { id: string; channel: string; reason: string; direction: string; status: string; message: string; at: string };
+	type Line = { id: string; channel: string; reason: string; direction: string; status: string; message: string; at: string; times?: number };
 
 	let lines = $state<Line[]>([]);
 	let loaded = $state(false);
@@ -25,7 +25,15 @@
 
 	// A busy log is thousands of rows, so the first 50 show and the rest fold.
 	let all = $state(false);
-	const shown = $derived(show === 'error' ? lines.filter((l) => l.status === 'error') : lines);
+	// The same send repeated one after another is one row with a count.
+	const shown = $derived(
+		(show === 'error' ? lines.filter((l) => l.status === 'error') : lines).reduce<Line[]>((out, l) => {
+			const last = out[out.length - 1];
+			if (last && last.channel === l.channel && last.direction === l.direction && last.status === l.status && last.message === l.message) last.times = (last.times ?? 1) + 1;
+			else out.push({ ...l });
+			return out;
+		}, [])
+	);
 
 	function load() {
 		message = '';
@@ -41,7 +49,7 @@
 	const columns = [
 		{ id: 'at', label: t('log.col.time'), value: (l: Line) => formatWhen(l.at), priority: 'detail' as const },
 		{ id: 'site', label: t('log.col.site'), value: (l: Line) => site(l.channel), priority: 'detail' as const },
-		{ id: 'what', label: t('log.col.what'), value: (l: Line) => l.message, priority: 'main' as const },
+		{ id: 'what', label: t('log.col.what'), value: (l: Line) => (l.times ? `${l.message} ${t('log.times', { n: l.times })}` : l.message), priority: 'main' as const },
 		{ id: 'why', label: t('log.col.why'), value: why, priority: 'detail' as const },
 		{ id: 'status', label: t('log.col.status'), value: (l: Line) => t(`log.status.${l.status}`), priority: 'status' as const }
 	];

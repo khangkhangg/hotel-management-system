@@ -5358,5 +5358,6 @@
 	"longStayPlan.depositHow": "Caução expressa em",
 	"longStayPlan.cleaningHow": "Limpeza",
 	"site.coverAdd": "Adicionar fotos em Conteúdo do site",
-	"reports.occupancyDef": "Noites vendidas sobre noites à venda neste período. O calendário, Hoje e a Visão geral contam os quartos ocupados em cada noite sobre o total, então uma noite pode diferir."
+	"reports.occupancyDef": "Noites vendidas sobre noites à venda neste período. O calendário, Hoje e a Visão geral contam os quartos ocupados em cada noite sobre o total, então uma noite pode diferir.",
+	"log.times": "({n} vezes)"
 }
