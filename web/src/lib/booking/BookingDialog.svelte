@@ -221,6 +221,8 @@
 						{t('booking.pickDates')}
 					{/if}
 				</p>
+				{@const rent = l.quote ? plans.find((p) => p.id === l.ratePlan)?.monthlyRent : undefined}
+				{#if rent && l.quote}<p class="notice">{t('booking.longStayTerms', { rent: formatMoney(rent, l.quote.currency) })}</p>{/if}
 				{@const options = offersFor(l)}
 				{#if l.quote && options.length}
 					<Choice

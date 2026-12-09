@@ -291,6 +291,13 @@
 	}
 }
 
+/* Tablets are 1024 wide and touch: compact controls grow to 44px below 1280 and on any touch screen. Desktop keeps 36px. */
+@media not all and (min-width: 1280px), (pointer: coarse) {
+	:root {
+		--control-height-compact: var(--control-height);
+	}
+}
+
 /* Density is a per-person setting. Set data-density="compact" on the root. */
 [data-density="compact"] {
 	--row-height: var(--row-height-compact);

@@ -125,3 +125,9 @@ test('history with nothing closed says so, and a failed load offers Retry', asyn
 	await fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 	expect(await screen.findByText('No meal was closed on these dates.')).toBeInTheDocument();
 });
+
+test('a meal on a later day cannot be served yet, and says why', () => {
+	render(ServeView, { meal: { ...(meal as Record<string, unknown>), date: '2026-12-02' } as never, onchange: vi.fn() });
+	expect((screen.getByRole('button', { name: 'Served 2 205' }) as HTMLButtonElement).disabled).toBe(true);
+	expect(screen.getByText(/can be served on the day/)).toBeInTheDocument();
+});

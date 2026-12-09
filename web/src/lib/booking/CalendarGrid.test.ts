@@ -36,3 +36,14 @@ test('a clean room shows no status word, a dirty room does', () => {
 	expect(screen.queryByText('clean')).toBeNull();
 	expect(screen.getByText('Dirty')).toBeTruthy();
 });
+
+test('the resize grips are wider than 8 pixels so a finger or mouse can find them', async () => {
+	const { readFileSync } = await import('node:fs');
+	const css = readFileSync('src/lib/booking/CalendarGrid.svelte', 'utf8');
+	expect(css).toMatch(/\.grip \{[^}]*inline-size: var\(--space-4\);/);
+});
+
+test('the Free row says what it counts', async () => {
+	render(CalendarGrid, { ...props([room('a', '101', 'clean')]), free: [1] });
+	expect(await screen.findByTitle('Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked.')).toBeInTheDocument();
+});

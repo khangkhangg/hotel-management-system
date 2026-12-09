@@ -289,10 +289,13 @@ func TestARefundAboveTheRolesLimitWaitsForApproval(t *testing.T) {
 
 func TestARejectedRefundFreesItsShare(t *testing.T) {
 	h := newHotel(t)
-	f := h.folio(h.desk, h.reservation()).FolioID
+	res := h.reservation()
+	f := h.folio(h.desk, res).FolioID
 	p := pay(t, h, f, 20000)
 	refund := idOf(t, h.desk.Do("POST", "/api/payments/"+p+"/refunds", &h.prop, `{"amount":9000,"reason":"guest unhappy"}`).Want(t, 201, "pending"))
-	h.mgr.Do("POST", "/api/refunds/"+refund+"/reject", &h.prop, "").Want(t, 204)
+	h.mgr.Do("POST", "/api/refunds/"+refund+"/reject", &h.prop, `{"reason":"Guest agreed to wait"}`).Want(t, 204)
+	// The desk sees why, so it can tell the guest.
+	h.desk.Do("GET", "/api/reservations/"+res+"/folio", &h.prop, "").Want(t, 200, `"decidedReason":"Guest agreed to wait"`)
 	h.mgr.Do("POST", "/api/payments/"+p+"/refunds", &h.prop, `{"amount":20000,"reason":"all of it"}`).Want(t, 201)
 }
 

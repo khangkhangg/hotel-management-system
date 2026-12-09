@@ -154,7 +154,7 @@
 		</div>
 		{#if free}
 			<div class="row free" role="group" aria-label={t('calendar.freePerNight')}>
-				<div class="label"><small>{t('calendar.freeShort')}</small></div>
+				<div class="label" title={t('calendar.freeNote')}><small>{t('calendar.freeShort')}</small></div>
 				{#each free as n, i (i)}
 					<div class="free-n" class:none={n === 0}>
 						<HoverCard title={`${weekday(days[i])} ${formatDay(days[i])}`} badge={n === 0 ? t('calendar.full') : undefined} tone="danger" note={n === 0 ? t('calendar.noRoom') : undefined}
@@ -243,6 +243,7 @@
 <style>
 	.scroll {
 		overflow-x: auto;
+		max-block-size: 80dvh; /* the board scrolls inside, so the date row can stay on top */
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: var(--color-surface);
@@ -283,6 +284,9 @@
 		color: var(--color-status-warning-fg);
 	}
 	.head {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: calc(var(--layer-raised) + 1);
 		background: var(--color-surface-muted);
 	}
 	.free { background: var(--color-surface-muted); }
@@ -401,7 +405,7 @@
 	.grip {
 		position: absolute;
 		inset-block: 0;
-		inline-size: var(--space-2);
+		inline-size: var(--space-4);
 		cursor: ew-resize;
 	}
 	.grip.start {

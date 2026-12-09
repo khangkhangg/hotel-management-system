@@ -5,6 +5,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import type { Alert } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
+	import { alertText } from './alertText.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -81,7 +82,7 @@
 		<ul>
 			{#each shown as a (a.id)}
 				<li class={a.severity}>
-					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{a.reason.text}</span></p>
+					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{alertText(a)}</span></p>
 					<p class="row">
 						{#if a.action}<Button variant={a.action.kind === 'open' ? 'secondary' : 'primary'} onclick={() => choose(a)}>{a.action.label}</Button>{/if}
 						<Button variant="quiet" onclick={() => run(`/api/alerts/${a.id}/snooze`, { hours: 3 })}>{t('attention.snooze')}</Button>

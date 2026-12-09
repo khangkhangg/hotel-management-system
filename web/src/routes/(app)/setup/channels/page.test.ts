@@ -37,3 +37,25 @@ test('a new link replaces one that works, so it asks first, and a first link doe
 	await fireEvent.click(within(dialog).getByRole('button', { name: 'Replace link' }));
 	expect(post).toHaveBeenCalledWith('/api/channel/ical', { roomTypeId: 't' });
 });
+
+test('a saved connection that was never tested says so, and does not count as done', async () => {
+	const profile = { id: 'fake', mode: 'channel_manager', name: 'Demo', recommended: true, fields: [], steps: [], reaches: [], verified: false, secretHint: '', bookings: true, access: '', connectable: true, markets: [], kind: 'channel_manager', connect: 'ask', commission: '' };
+	get.mockImplementation(async (p: string) => {
+		if (p === '/api/channel/providers') return [profile];
+		if (p === '/api/channel') return { connection: { provider: 'fake', enabled: true, externalHotelId: 'DEMO', baseUrl: '' }, maps: [] };
+		return [];
+	});
+	render(Page);
+	expect(await screen.findByText('Saved, not tested')).toBeInTheDocument();
+	expect(screen.getByText('1 of 4 steps done')).toBeInTheDocument();
+});
+
+test('a refusal to make a link shows beside the links, not at the top of the page', async () => {
+	get.mockImplementation(async (p: string) => (p === '/api/channel/ical' ? [{ roomTypeId: 'u', name: 'Suite', token: '', rooms: [] }] : p === '/api/channel' ? { connection: null, maps: [] } : []));
+	post.mockRejectedValue(new Error('The demo hotel allows 2 links.'));
+	render(Page);
+	const button = await screen.findByRole('button', { name: 'Make link' });
+	await fireEvent.click(button);
+	const alert = await screen.findByText(/The demo hotel allows 2 links./);
+	expect(alert.closest('section')).toBe(button.closest('section'));
+});

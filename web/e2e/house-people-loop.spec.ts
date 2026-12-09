@@ -42,7 +42,7 @@ test('the Next 7 days tab on a phone shows the week a manager published', async 
 	await hoaPage.page.goto('/shift');
 	await hoaPage.page.getByText('Next 7 days').first().click();
 	await expect(hoaPage.page.getByText('07:00 - 15:00')).toBeVisible();
-	await expect(hoaPage.page.getByText('Your manager has not published a week yet.')).toHaveCount(0);
+	await expect(hoaPage.page.getByText('No week is published yet, so the days are not listed.')).toHaveCount(0);
 	await hoaPage.ctx.close();
 });
 

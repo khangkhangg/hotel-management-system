@@ -104,3 +104,16 @@ test('a done row says Done once: the bare "Set" text beside the badge is left ou
 	expect(row).toHaveTextContent('Done');
 	expect(within(row as HTMLElement).queryByText('Set')).toBeNull();
 });
+
+test('the overall count leaves out the optional step', async () => {
+	mock();
+	render(Page);
+	expect(await screen.findByText(/^\d+ of 10 done$/)).toBeInTheDocument();
+});
+
+test('a step that is done folds to its name and status, without its explanation', async () => {
+	mock();
+	render(Page);
+	expect(await screen.findByText('3 rooms')).toBeInTheDocument();
+	expect(screen.queryByText('Add each room so it can be booked.')).toBeNull();
+});

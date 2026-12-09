@@ -19,15 +19,18 @@
 	const words: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled', no_show: 'No-show' };
 	let wrap: HTMLDivElement;
 
+	let latest = 0; // an older, slower answer must not replace the answer to what is typed now
 	async function search(q: string) {
+		const mine = ++latest;
 		query = q.trim();
 		asked = query !== '';
 		const term = query;
-		[hits, people, found] = await Promise.all([
+		const answer = await Promise.all([
 			asked ? api.get<Hit[]>(`/api/reservations?q=${encodeURIComponent(term)}&limit=8`).catch(() => []) : [],
 			asked && guests ? api.get<{ id: string; name: string }[]>(`/api/guests?q=${encodeURIComponent(term)}`).catch(() => []) : [],
 			asked && rooms ? api.get<{ id: string; number: string }[]>('/api/rooms').then((l) => l.filter((r) => r.number.toLocaleLowerCase('en').includes(term.toLocaleLowerCase('en'))), () => []) : []
 		]);
+		if (mine === latest) [hits, people, found] = answer;
 	}
 	function close() {
 		hits = [];

@@ -87,6 +87,15 @@ func Accounts(ctx context.Context, pool *pgxpool.Pool) (org, property uuid.UUID,
 				return e
 			}
 		}
+		// A hotel that has been in use: people have signed in, and the owner has entered what staff are paid, so Setup and Profit read as lived in.
+		if _, e := tx.Exec(ctx, `update app_user set last_sign_in_at = now() - (random() * interval '36 hours') where email like '%@' || $1 and last_sign_in_at is null`, DemoMailDomain); e != nil {
+			return e
+		}
+		if _, e := tx.Exec(ctx, `insert into profit_pay_rate (property_id, user_id, organization_id, rate)
+			select m.property_id, m.user_id, m.organization_id, 45000 from membership m join app_user u on u.id = m.user_id
+			where m.property_id = $1 and m.role <> 'owner' and u.email like '%@' || $2 on conflict do nothing`, property, DemoMailDomain); e != nil {
+			return e
+		}
 		return nil
 	})
 	return

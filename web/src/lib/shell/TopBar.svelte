@@ -46,7 +46,7 @@
 </script>
 
 <header class="topbar">
-	<div class="where">{#if canSite}<span class="mark"><HotelLogo /></span>{/if}<span class="name">{session.propertyName}</span></div>
+	<div class="where">{#if canSite}<span class="mark"><HotelLogo /></span>{/if}<span class="name" title={session.propertyName}>{session.propertyName}</span></div>
 	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end">
 		{#if !phone.current}{#if demo}<HoverCard title={t('shell.demoChip')} lines={[]} note={t('shell.demoBanner')}>{#snippet trigger(attrs)}<span class="chip" {...attrs} tabindex="0"><StatusBadge tone="info">{t('shell.demoChip')}</StatusBadge></span>{/snippet}</HoverCard>{/if}
@@ -92,8 +92,8 @@
 		min-inline-size: 0;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 		overflow-wrap: anywhere;
 		font: var(--font-heading);

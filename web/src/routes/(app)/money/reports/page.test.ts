@@ -23,3 +23,18 @@ test('a one day report says "same day", not "same 1 days"', async () => {
 	expect(await screen.findByText(/for the same day\./)).toBeInTheDocument();
 	expect(screen.queryByText(/1 days/)).toBeNull();
 });
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), replaceState: vi.fn(), pushState: vi.fn() }));
+
+test('the likely range shows both ends in full', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' } as never;
+	session.activeProperty = 'p';
+	const month = { month: '2027-01', forecast: 800_000_000, low: 758_000_000, high: 899_199_268, target: 0, lastYear: 0, booked: 0, bookedPct: 0, pace: 0, occupancy: 50 };
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/reports/summary') ? { currency: 'VND', period: 'month', from: '2026-12-05', to: '2026-12-05', now: n(27000000, 24), before: n(30000000, 45) }
+		: path.startsWith('/api/reports/trend') ? { step: 'month', points: [{ ...n(27000000, 24), from: '2026-12-01', days: 30 }], lastYear: [] }
+		: path === '/api/forecast' ? { currency: 'VND', enough: true, months: [month], accuracy: { within: 0, of: 0, error: 0 }, changes: [], holidays: [] }
+		: { currency: 'VND', thisWeek: week, lastWeek: week, nights: [], pickup: 0, pickupBefore: 0 });
+	render(Page);
+	expect(await screen.findByText(/758,000,000.*899,199,268/)).toBeInTheDocument();
+});

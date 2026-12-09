@@ -8,7 +8,7 @@
 	let { nights, title, lastYear }: { nights: Night[]; title: string; lastYear?: Night[] } = $props();
 </script>
 
-<Section {title}>
+<Section {title} note={t('occupancy.definition')}>
 	<ol class="bars" aria-label={title}>
 		{#each nights as n, i (n.date)}
 			<li>

@@ -55,7 +55,7 @@ export type Reservation = {
 	rooms: ReservationRoom[];
 };
 export type FolioLine = { id: string; kind: string; description: string; quantity: number; unitPrice: number; amount: number; periodId?: string };
-export type Refund = { id: string; amount: number; reason: string; status: 'pending' | 'done' | 'rejected' | 'withdrawn' };
+export type Refund = { id: string; amount: number; reason: string; decidedReason?: string; status: 'pending' | 'done' | 'rejected' | 'withdrawn' };
 export type Payment = { id: string; method: string; amount: number; note: string; status: string; createdAt: string; refunds: Refund[] };
 export type BillingPeriod = { id: string; seq: number; from: string; to: string; dueOn: string; status: 'upcoming' | 'draft' | 'open' | 'issued'; total: number; owed: number; lateFee?: number; waiverId?: string | null; waiverMine?: boolean };
 export type Deposit = { due: number; held: number; waiting: number; applied: number; returned: number; back?: number; uses?: string[] };
@@ -83,7 +83,7 @@ export type Alert = {
 	id: string;
 	checkKind: string;
 	severity: 'urgent' | 'warning' | 'info';
-	reason: { text: string };
+	reason: { text: string; facts?: Record<string, unknown> };
 	action: { kind: string; label: string; changes?: string[]; params?: Record<string, unknown> } | null;
 	targetRole: string;
 };

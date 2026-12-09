@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import type { Member, Now } from '#lib/team/team.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -10,7 +11,9 @@
 	let { now }: { now: Now } = $props();
 
 	const hhmm = (at?: string) => (at ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
-	const since = (m: Member) => (m.status === 'starts' ? t('today.starts', { time: hhmm(m.at) }) : m.status === 'on_shift' ? t('today.since', { time: hhmm(m.at) }) : '');
+	// A shift that began on an earlier day says which day, so "Since 18:50" is never a guess.
+	const when = (at?: string) => (at && new Date(at).toDateString() !== new Date().toDateString() ? `${formatDay(new Date(at).toLocaleDateString('en-CA'))} ${hhmm(at)}` : hhmm(at));
+	const since = (m: Member) => (m.status === 'starts' ? t('today.starts', { time: hhmm(m.at) }) : m.status === 'on_shift' ? t('today.since', { time: when(m.at) }) : '');
 	const columns = [
 		{ id: 'person', label: t('today.col.person'), value: (m: Member) => m.name, priority: 'main' as const },
 		{ id: 'role', label: t('today.col.role'), value: (m: Member) => roleLabels[m.role as Role] ?? m.role, priority: 'detail' as const },

@@ -86,14 +86,7 @@
 		load();
 	});
 
-	// Amounts read short, like "300k" and "4.4m", when the hotel prices in whole dong.
-	function short(n: number): string {
-		if (currency !== 'VND') return formatMoney(n, currency);
-		const abs = Math.abs(n);
-		if (abs >= 1e6) return `${+(n / 1e6).toFixed(2)}m`;
-		if (abs >= 1e3) return `${+(n / 1e3).toFixed(1)}k`;
-		return String(n);
-	}
+	const short = (n: number) => formatMoney(n, currency);
 	const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 	const summary = $derived.by(() => {

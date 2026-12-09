@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { collapseTasks, groupKey, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
+	import { collapseTasks, groupKey, sentence, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -69,7 +69,7 @@
 	const path = (i: Item, action: string) => `/api/team/items/${i.kind}/${i.id}/${action}`;
 	// An alert's subject is its check name, such as likely_no_show; it is shown as words.
 	const subject = (i: Item) => (i.kind === 'alert' ? i.subject.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : i.subject);
-	const itemName = (i: Item) => (i.kind === 'alert' ? i.text || subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
+	const itemName = (i: Item) => (i.kind === 'alert' ? sentence(i) || subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
 
 	const assign = (i: Item, who: { id: string; name: string }) =>
 		run(async () => {
@@ -116,7 +116,7 @@
 	const listed = (g: Group) => (each[g.role] || search.trim() ? g.items.filter(matches) : collapseTasks(g.items.filter(matches)));
 	const rows = (g: Group): (Item & { same?: Item[] })[] => listed(g).slice(0, limits[g.role] ?? PAGE);
 	const total = (g: Group) => listed(g).length;
-	const waitingIn = (g: Group) => g.items.filter((i) => !i.owner).length;
+	const waitingIn = (g: Group) => g.items.filter((i) => !i.owner && matches(i)).length;
 
 	const itemColumns = [
 		{ id: 'item', label: t('team.col.item'), value: (i: Item) => itemName(i), priority: 'main' as const },
@@ -126,7 +126,7 @@
 		{ id: 'actions', label: t('team.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
 	];
 	// a Money at stake column with nothing in it is only noise
-	const columnsFor = (g: Group) => (showMoney && g.items.some((i) => i.money) ? itemColumns : itemColumns.filter((c) => c.id !== 'money'));
+	const columnsFor = (g: Group) => itemColumns.filter((c) => (c.id !== 'money' || (showMoney && g.items.some((i) => i.money))) && (c.id !== 'suggested' || g.items.some((i) => i.suggested)));
 
 	const roomColumns = [
 		{ id: 'room', label: t('team.rooms.col.room'), value: (r: Room) => r.number, priority: 'main' as const },
@@ -162,7 +162,7 @@
 		{#if data.onShift === 0}
 			<EmptyState title={t('team.noShift.title')} text={t('team.noShift.text')}>
 				{#snippet action()}
-					{#if canAssign}<Button href="/team/schedule" icon="calendar">{t('team.noShift.set')}</Button>{:else if session.effectiveRole === 'front_desk'}<Button icon="clock" disabled={busy} onclick={() => run(() => api.post('/api/duty/start', {}))}>{t('team.noShift.start')}</Button>{/if}
+					{#if canAssign}<Button href="/team/schedule?day=today" icon="calendar">{t('team.noShift.set')}</Button>{:else if session.effectiveRole === 'front_desk'}<Button icon="clock" disabled={busy} onclick={() => run(() => api.post('/api/duty/start', {}))}>{t('team.noShift.start')}</Button>{/if}
 				{/snippet}
 			</EmptyState>
 		{/if}
@@ -250,8 +250,8 @@
 
 <SidePanel title={t('team.panel.title')} open={!!someone} onclose={() => (someone = null)}>
 	{#if someone}
-		{@const sentence = someone.kind === 'alert' && someone.text}
-		{@const key = `team.panel.${sentence ? 'alert' + (someone.pastTarget ? 'Past' : 'Waiting') : someone.pastTarget ? 'past' : 'waiting'}`}
+		{@const words = someone.kind === 'alert' && sentence(someone)}
+		{@const key = `team.panel.${words ? 'alert' + (someone.pastTarget ? 'Past' : 'Waiting') : someone.pastTarget ? 'past' : 'waiting'}`}
 		<p>{t(key, { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
 		{#if onShift.length}
 			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.filter((m) => m.role !== 'kitchen').map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />

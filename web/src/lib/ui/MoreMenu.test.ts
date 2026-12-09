@@ -64,3 +64,17 @@ test('a menu with no actions shows no button, so it cannot open an empty box', (
 	render(MoreMenu, { label: 'More actions', items: [] });
 	expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
 });
+
+test('inside a side panel the menu stays within the panel, not at the screen edge', async () => {
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300);
+	const host = document.createElement('dialog');
+	host.getBoundingClientRect = () => ({ left: 721, right: 1280, top: 0, bottom: 800, width: 559, height: 800, x: 721, y: 0, toJSON: () => ({}) });
+	document.body.append(host);
+	render(MoreMenu, { target: host, props: { label: 'More actions', items: items() } });
+	const button = screen.getByRole('button', { name: 'More actions', hidden: true });
+	button.getBoundingClientRect = () => ({ left: 740, right: 784, top: 20, bottom: 64, width: 44, height: 44, x: 740, y: 20, toJSON: () => ({}) });
+	await fireEvent.click(button);
+	await vi.waitFor(() => expect(screen.getByRole('menu', { hidden: true }).getAttribute('style')).toMatch(/inset-inline-start: 740px/));
+	vi.restoreAllMocks();
+	host.remove();
+});

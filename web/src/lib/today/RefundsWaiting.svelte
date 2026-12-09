@@ -12,7 +12,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import RefundPanel from './RefundPanel.svelte';
 
-	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string };
+	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string; askedBy?: string };
 
 	// The refunds that wait for a decision, decided in one click where the manager or owner already is.
 	let { onchange, loaded = $bindable(false), count = $bindable(0), failed = $bindable(false) }: { onchange?: () => void; loaded?: boolean; count?: number; failed?: boolean } = $props();
@@ -33,10 +33,10 @@
 		loaded = true;
 	}
 
-	async function decide(r: Waiting, action: 'approve' | 'reject') {
+	async function decide(r: Waiting, action: 'approve' | 'reject', reason = '') {
 		message = '';
 		try {
-			await api.post(`/api/refunds/${r.id}/${action}`);
+			await api.post(`/api/refunds/${r.id}/${action}`, ...(action === 'reject' ? [{ reason }] : []));
 			toasts.show(t(action === 'approve' ? 'today.refundApproved' : 'today.refundRejected'));
 			opened = null;
 			await load();
@@ -72,7 +72,7 @@
 				{#if column.id === 'actions'}
 					<span class="row-actions">
 						<Button onclick={() => { message = ''; opened = r; }}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}<span class="visually-hidden"> {r.guestName}</span></Button>
-						<Button variant="secondary" onclick={() => decide(r, 'reject')}>{t('payments.reject')}<span class="visually-hidden"> {r.guestName}</span></Button>
+						<Button variant="secondary" onclick={() => { message = ''; opened = r; }}>{t('payments.reject')}<span class="visually-hidden"> {r.guestName}</span></Button>
 					</span>
 				{:else}
 					{column.value(r)}
@@ -83,7 +83,7 @@
 {/if}
 
 {#if opened}
-	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action) => decide(opened!, action)} />
+	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action, reason) => decide(opened!, action, reason)} />
 {/if}
 
 <style>

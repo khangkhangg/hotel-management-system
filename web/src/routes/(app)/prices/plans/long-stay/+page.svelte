@@ -146,7 +146,7 @@
 	const rulesLine = $derived.by(() => {
 		if (!plan) return '';
 		const r = plan.rules;
-		const fee = r.lateFeeFlat ? price(r.lateFeeFlat) : r.lateFeePercent ? `${r.lateFeePercent}%` : t('longStayPlan.noFee');
+		const fee = r.lateFeeFlat ? t('longStayPlan.feeIs', { amount: price(r.lateFeeFlat) }) : r.lateFeePercent ? t('longStayPlan.feeIs', { amount: `${r.lateFeePercent}%` }) : t('longStayPlan.noFee');
 		return t('longStayPlan.rules', { min: r.minNights, max: r.maxNights, notice: r.noticeDays, grace: r.graceDays, fee, free: r.freeCancelDays, cost: t(`longStayPlan.cost.${r.lateCancelCost}`) });
 	});
 	const canSetRules = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');

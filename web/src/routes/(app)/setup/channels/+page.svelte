@@ -47,6 +47,7 @@
 	let loaded = $state(false);
 	let ok = $state('');
 	let busy = $state(false);
+	let linkMessage = $state('');
 	// A new link stops the old one, so replacing a working link asks first.
 	let replacing = $state<{ body: { roomTypeId: string } | { roomId: string }; name: string } | null>(null);
 	let replaceOpen = $state(false);
@@ -67,8 +68,8 @@
 	const here = (p: Profile) => market !== '' && p.markets.includes(market);
 	const inMarket = (p: Profile) => market === '' || here(p) || p.markets.includes('ALL');
 	const shown = $derived(profiles.filter((p) => p.connectable && inMarket(p)).sort((a, b) => Number(here(b)) - Number(here(a))));
-	// Steps 1 and 2 are done once a connection is saved, step 3 once any plan is matched, step 4 once it is on.
-	const stepsDone = $derived(saved ? 2 + (Object.values(codes).some((c) => c.room) ? 1 : 0) + (enabled && Object.values(codes).some((c) => c.room) ? 1 : 0) : 0);
+	// Step 1 is done once a connection is saved, step 2 once the test passed, step 3 once any plan is matched, step 4 once it is on.
+	const stepsDone = $derived(saved ? 1 + (tested?.ok ? 1 : 0) + (Object.values(codes).some((c) => c.room) ? 1 : 0) + (enabled && Object.values(codes).some((c) => c.room) ? 1 : 0) : 0);
 	const offered = (p: Profile) => !p.connectable && p.kind !== 'calendar';
 	const sites = $derived(profiles.filter((p) => offered(p) && p.kind !== 'channel_manager' && inMarket(p)));
 	const partners = $derived(profiles.filter((p) => offered(p) && p.kind === 'channel_manager' && inMarket(p)));
@@ -171,14 +172,14 @@
 	}
 
 	async function makeLink(body: { roomTypeId: string } | { roomId: string }) {
-		message = ok = '';
+		message = ok = linkMessage = '';
 		busy = true;
 		try {
 			await api.post('/api/channel/ical', body);
 			links = await api.get<Link[]>('/api/channel/ical');
 			ok = t('channels.linkMade');
 		} catch (e) {
-			message = errorText(e);
+			linkMessage = errorText(e);
 		}
 		busy = false;
 	}
@@ -265,6 +266,7 @@
 {#if loaded}
 	<Section fold title={t('channels.calendarTitle')}>
 		<p class="muted">{t('channels.calendarNote')}</p>
+		{#if linkMessage}<p class="notice danger" role="alert">{linkMessage}</p>{/if}
 		{#each links as l (l.roomTypeId)}
 			<div class="feed">
 				<strong>{l.name}</strong>
@@ -292,10 +294,10 @@
 
 {#if profile}
 	<ol class="stepList" aria-label={t('channels.stepsLabel')}>
-		{#each [{ title: t('channels.step2', { name: profile.name }), done: saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: Object.values(codes).some((c) => c.room), can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: saved && enabled, can: saved, go: () => (open4 = true) }] as st (st.title)}
+		{#each [{ title: t('channels.step2', { name: profile.name }), done: saved && !!tested?.ok, saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: Object.values(codes).some((c) => c.room), can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: saved && enabled, can: saved, go: () => (open4 = true) }] as st (st.title)}
 			<li>
 				<Button variant="quiet" disabled={!st.can} onclick={st.go}>{st.title}</Button>
-				<StatusBadge tone={st.done ? 'success' : 'neutral'}>{st.done ? t('channels.stepDone') : t('channels.stepTodo')}</StatusBadge>
+				<StatusBadge tone={st.done ? 'success' : st.saved ? 'warning' : 'neutral'}>{st.done ? t('channels.stepDone') : st.saved ? t('channels.stepUntested') : t('channels.stepTodo')}</StatusBadge>
 			</li>
 		{/each}
 	</ol>

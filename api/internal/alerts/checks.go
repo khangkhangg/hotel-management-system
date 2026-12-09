@@ -130,7 +130,7 @@ func unassignedArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, err
 			return nil, err
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-			Text: fmt.Sprintf("%s arrives today and has no room number.", a.guest), Facts: map[string]any{"code": a.code}, Action: act})
+			Text: fmt.Sprintf("%s arrives today and has no room number.", a.guest), Facts: map[string]any{"code": a.code, "guest": a.guest}, Action: act})
 	}
 	return out, nil
 }
@@ -157,7 +157,7 @@ func roomNotReady(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
 			Text:  fmt.Sprintf("%s arrives at %s and room %s is %s.", a.guest, clock(sc.th["checkInHour"]), *a.roomNumber, *a.roomStatus),
-			Facts: map[string]any{"room": *a.roomNumber, "roomStatus": *a.roomStatus, "checkInHour": sc.th["checkInHour"]}, Action: act})
+			Facts: map[string]any{"room": *a.roomNumber, "roomStatus": *a.roomStatus, "checkInHour": sc.th["checkInHour"], "guest": a.guest, "time": clock(sc.th["checkInHour"])}, Action: act})
 	}
 	return out, nil
 }
@@ -179,7 +179,7 @@ func unpaidArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 		}
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
+				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur, "guest": a.guest},
 				Action: openAction("Take payment at check-in", "/arrivals?reservation="+a.id.String())})
 		}
 	}
@@ -225,7 +225,7 @@ func unpaidDeparture(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error
 		}
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-				Text: fmt.Sprintf("%s checks out today with %s unpaid.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur},
+				Text: fmt.Sprintf("%s checks out today with %s unpaid.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur, "guest": a.guest},
 				Action: openAction("Take payment before checkout", "/arrivals")})
 		}
 	}
@@ -252,7 +252,7 @@ func lateCheckout(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		if next > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
 				Text:  fmt.Sprintf("%s is still in room %s after %s, and another guest arrives there today.", a.guest, *a.roomNumber, clock(sc.th["checkOutHour"])),
-				Facts: map[string]any{"room": *a.roomNumber}, Action: openAction("Call the room or charge late checkout", "/arrivals")})
+				Facts: map[string]any{"room": *a.roomNumber, "guest": a.guest, "time": clock(sc.th["checkOutHour"])}, Action: openAction("Call the room or charge late checkout", "/arrivals")})
 		}
 	}
 	return out, nil
@@ -281,7 +281,7 @@ func likelyNoShow(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 				Params: map[string]any{"reservationId": a.id}}
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "info",
-			Text: fmt.Sprintf("%s has not arrived by %s and has not paid.", a.guest, clock(sc.th["fromHour"])), Facts: map[string]any{"code": a.code}, Action: act})
+			Text: fmt.Sprintf("%s has not arrived by %s and has not paid.", a.guest, clock(sc.th["fromHour"])), Facts: map[string]any{"code": a.code, "guest": a.guest, "time": clock(sc.th["fromHour"])}, Action: act})
 	}
 	return out, nil
 }
@@ -312,7 +312,7 @@ func outOfOrderClash(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error
 		seen[id] = true
 		out = append(out, Finding{SubjectType: "maintenance_ticket", Subject: id, Severity: "urgent",
 			Text:  fmt.Sprintf("Room %s is out of order from %s to %s, but %s's booking %s holds it.", room, day(from), day(to), guest, code),
-			Facts: map[string]any{"room": room, "from": from, "to": to, "code": code}, Action: openAction("Move the booking or change the block", "/issues")})
+			Facts: map[string]any{"room": room, "from": from, "to": to, "code": code, "guest": guest}, Action: openAction("Move the booking or change the block", "/issues")})
 	}
 	return out, rows.Err()
 }
@@ -335,7 +335,7 @@ func repeatIssue(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 			return nil, err
 		}
 		out = append(out, Finding{SubjectType: "room", Subject: id, Severity: "info",
-			Text: fmt.Sprintf("Room %s has had %d maintenance tickets in %d days.", number, n, int(sc.th["days"])), Facts: map[string]any{"room": number, "tickets": n},
+			Text: fmt.Sprintf("Room %s has had %d maintenance tickets in %d days.", number, n, int(sc.th["days"])), Facts: map[string]any{"room": number, "tickets": n, "days": int(sc.th["days"])},
 			Action: openAction("Open the room history", "/issues")})
 	}
 	return out, rows.Err()
@@ -356,7 +356,7 @@ func returningGuest(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error)
 		}
 		if last != nil {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "info",
-				Text: fmt.Sprintf("%s has stayed before. The last stay ended %s.", a.guest, *last), Facts: map[string]any{"lastStay": *last}})
+				Text: fmt.Sprintf("%s has stayed before. The last stay ended %s.", a.guest, *last), Facts: map[string]any{"lastStay": *last, "guest": a.guest}})
 		}
 	}
 	return out, nil
@@ -379,7 +379,7 @@ func refundWaiting(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 			return nil, err
 		}
 		out = append(out, Finding{SubjectType: "refund", Subject: id, Severity: "warning",
-			Text: fmt.Sprintf("A refund of %s waits for approval: %s.", money.Format(amount, cur), reason), Facts: map[string]any{"amount": amount, "currency": cur},
+			Text: fmt.Sprintf("A refund of %s waits for approval: %s.", money.Format(amount, cur), reason), Facts: map[string]any{"amount": amount, "currency": cur, "reason": reason},
 			Action: openAction("Review the refund", "/payments")})
 	}
 	return out, rows.Err()
@@ -408,7 +408,7 @@ func tagNotAnswered(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error)
 		}
 		out = append(out, Finding{SubjectType: "note", Subject: id, Severity: "info", Role: access.Role(role),
 			Text:  fmt.Sprintf("%d tag(s) from %s's note have no answer after %d hours: %q", open, author, int(sc.th["hours"]), snippet),
-			Facts: map[string]any{"open": open}, Action: openAction("Open the booking", "/calendar")})
+			Facts: map[string]any{"open": open, "author": author, "hours": int(sc.th["hours"]), "snippet": snippet}, Action: openAction("Open the booking", "/calendar")})
 	}
 	return out, rows.Err()
 }
@@ -498,7 +498,7 @@ func bookingReview(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: id, Severity: "warning",
 			Text:   fmt.Sprintf("Booking %s looks risky (score %d). Check it, then approve or decline it.", code, score),
-			Facts:  map[string]any{"score": score},
+			Facts:  map[string]any{"score": score, "code": code},
 			Action: openAction("Open the review queue", "/risk")})
 	}
 	return out, rows.Err()
@@ -543,6 +543,7 @@ func reconfirmMissing(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, erro
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: id, Severity: "warning",
 			Text:   fmt.Sprintf("%s has not reconfirmed booking %s. Call them, and release the room only if there is no answer.", name, code),
+			Facts:  map[string]any{"name": name, "code": code},
 			Action: openAction("Open the booking", "/calendar")})
 	}
 	return out, rows.Err()

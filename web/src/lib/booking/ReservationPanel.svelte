@@ -63,6 +63,8 @@
 	let cancelFee = $state<CancelFee | 'failed' | null>(null);
 	let lateFee = $state<{ fee: number; cutoff: string } | null>(null);
 	let overPay = $state<{ balance: number; amount: number } | null>(null);
+	// A long stay payment above what is due now waits for a yes.
+	let ahead = $state<{ amount: number; due: number } | null>(null);
 	let waiveReason = $state('');
 	const canWaive = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
 	async function waiveAndCheckOut() {
@@ -135,7 +137,7 @@
 			signed = !!folio.longStay?.agreementOn;
 			signedOn = folio.longStay?.agreementOn ?? session.today;
 			// The usual payment is what is still owed, so it starts filled in.
-			if (amount === '' && folio.balance > 0) amount = groupedAmount(folio.balance, res.currency);
+			if (amount === '' && dueNow > 0) amount = groupedAmount(dueNow, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
 		await suggestRooms(res);
 			await offerMoves(res);
@@ -197,7 +199,15 @@
 	const pendingRefund = $derived(folio ? folio.payments.reduce((a, p) => a + p.refunds.filter((r) => r.status === 'pending').reduce((b, r) => b + r.amount, 0), 0) : 0);
 	let owedOutAsk = $state(false);
 	const unfilled = $derived(res ? res.rooms.some((r) => !r.roomNumber && !pick[r.id]) : false);
-	const owed = $derived(session.effectiveRole !== 'revenue' && folio && folio.balance > 0 ? folio.balance : 0);
+	// A long stay asks for the open months now and the later months when they fall due, never the whole stay at once.
+	const dueNow = $derived.by(() => {
+		if (!folio || folio.balance <= 0) return 0;
+		const ls = folio.longStay;
+		if (!ls) return folio.balance;
+		const months = ls.periods.filter((m) => m.status === 'open' || m.status === 'issued').reduce((a, m) => a + m.owed, 0);
+		return Math.min(months + ls.otherOwed, folio.balance);
+	});
+	const owed = $derived(session.effectiveRole !== 'revenue' ? dueNow : 0);
 	// The footer method also offers Pay later, so a guest can check in and settle at check-out.
 	let chainMethod = $state('cash');
 	const owes = $derived(chainMethod === 'later' ? 0 : owed);
@@ -299,7 +309,7 @@
 	}
 
 	let paying = $state(false); // a second press while the first is saving would record the money twice
-	async function takePayment(event: SubmitEvent | null, acceptCredit = false) {
+	async function takePayment(event: SubmitEvent | null, acceptCredit = false, aheadOk = false) {
 		event?.preventDefault();
 		if (paying) return;
 		message = '';
@@ -308,6 +318,7 @@
 			message = t('panel.badAmount');
 			return;
 		}
+		if (folio?.longStay && !aheadOk && cents > dueNow) return void (ahead = { amount: cents, due: dueNow });
 		try {
 			paying = true;
 			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note, ...(acceptCredit ? { acceptCredit } : {}) }, crypto.randomUUID());
@@ -416,7 +427,7 @@
 			<span>{res.code}</span>
 			<span>{t('panel.source', { source: sourceName(res.source) })}</span>
 			{#if res.policyVersion}<span>{t('panel.policyAccepted')}</span>{/if}
-			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? (res.status === 'cancelled' ? (pendingRefund > 0 && giveBack === 0 ? t('panel.cancelRefundWaits', { fee: money(folio.total), amount: money(pendingRefund) }) : t('panel.cancelRefundDue', { fee: money(folio.total), amount: money(-folio.balance) })) : `${t('panel.creditToReturn')} ${money(-folio.balance)}`) : t(res.status === 'cancelled' ? (folio.total > 0 ? 'panel.cancelSettled' : 'panel.cancelNoFee') : res.status === 'no_show' || res.status === 'checked_out' ? 'panel.settled' : 'panel.paidInFull', { fee: money(folio.total) })}</strong>{/if}
+			{#if canMoney && folio}<strong class="due-line">{folio.balance > 0 ? t(res.status === 'cancelled' ? 'panel.cancelFeeDue' : res.status === 'no_show' ? 'panel.noShowFeeDue' : 'panel.balanceDue', { amount: money(folio.balance) }) : folio.balance < 0 ? (res.status === 'cancelled' ? (pendingRefund > 0 && giveBack === 0 ? t('panel.cancelRefundWaits', { fee: money(folio.total), amount: money(pendingRefund) }) : t('panel.cancelRefundDue', { fee: money(folio.total), amount: money(-folio.balance) })) : `${t('panel.creditToReturn')} ${money(-folio.balance)}`) : t(res.status === 'cancelled' ? (folio.total > 0 ? 'panel.cancelSettled' : 'panel.cancelNoFee') : res.status === 'no_show' || res.status === 'checked_out' ? 'panel.settled' : pendingRefund > 0 ? 'panel.refundWaitsHead' : folio.paid > 0 ? 'panel.paidInFull' : 'panel.nothingPaid', { fee: money(folio.total), amount: money(pendingRefund) })}</strong>{/if}
 		{/if}
 	{/snippet}
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -430,6 +441,7 @@
 
 		{#if tab === 'booking'}
 			{#if stepText}<p class="steps" data-step={stepKey}>{stepText}</p>{/if}
+		{#if folio?.longStay}<p class="notice">{folio.longStay.deposit.due ? t('panel.longStayNoteDeposit', { amount: money(folio.longStay.deposit.due) }) : t('panel.longStayNote')}</p>{/if}
 
 			{#each res.rooms as room (room.id)}
 				<PanelSection title={t('panel.stay')}>
@@ -528,7 +540,7 @@
 					<tbody>
 						{#each folio.longStay?.periods ?? [] as m (m.id)}
 							<tr>
-								<td><span class="mtitle">{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })}</span> <span class="mmeta"><StatusBadge tone="neutral">{t(`panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></span>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
+								<td><span class="mtitle">{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })}</span> <span class="mmeta"><StatusBadge tone="neutral">{t(m.owed === 0 && m.total > 0 ? 'panel.bill.paid' : `panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></span>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
 								<td class="num">{money(m.total)}</td>
 							</tr>
 						{/each}
@@ -565,7 +577,7 @@
 						<div class="pay">
 							<span>{p.method === 'deposit' ? t('deposit.title') : methods.find((m) => m.id === p.method)?.label} {money(p.amount)}{p.note ? `, ${p.note}` : ''}</span>
 							<StatusBadge tone={p.status === 'paid' ? 'success' : 'neutral'}>{word(p.status)}</StatusBadge>
-							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{/each}
+							{#each p.refunds as r (r.id)}<small class="muted">{t('panel.refundLine', { amount: money(r.amount) })}</small><StatusBadge tone={refundTones[r.status]}>{word(r.status)}</StatusBadge>{#if r.status === 'rejected' && r.decidedReason}<small class="muted">{t('panel.refundRejectedWhy', { reason: r.decidedReason })}</small>{/if}{/each}
 						</div>
 					{/each}
 				</PanelSection>
@@ -595,7 +607,7 @@
 			{#if folio.payments.some((p) => p.method !== 'deposit')}
 				<details>
 					<summary>{t('panel.refund')}</summary>
-					{#if giveBack === 0}<p class="muted">{t('panel.nothingToGiveBack')}</p>{:else}<p class="due-line">{t('panel.giveBackAmount', { amount: money(giveBack) })}</p>
+					{#if giveBack === 0}<p class="muted">{pendingRefund > 0 ? t('panel.refundWaitsHead', { amount: money(pendingRefund) }) : t('panel.nothingToGiveBack')}</p>{:else}<p class="due-line">{t('panel.giveBackAmount', { amount: money(giveBack) })}</p>
 					<Field label={t('panel.refundReason')} bind:value={reason} maxlength={500} />
 				{#if reason.trim() === ''}<small class="muted">{t('panel.refundNeedsReason')}</small>{/if}
 					<p class="row">
@@ -663,6 +675,7 @@
 				{#if cancelFee.refund}<p>{t('cancelFee.refund', { refund: money(cancelFee.refund) })}</p>{/if}
 				{#if cancelFee.owed}<p>{t('cancelFee.owed', { owed: money(cancelFee.owed) })}</p>{/if}
 			{/if}
+			{#if folio?.longStay && folio.longStay.deposit.held > 0}<p>{t('panel.cancelDeposit', { amount: money(folio.longStay.deposit.held) })}</p>{/if}
 		</div>
 		{#snippet actions()}
 			<Button
@@ -723,13 +736,23 @@
 	</Dialog>
 {/if}
 
+{#if ahead}
+	<Dialog title={t('panel.aheadTitle')} open={true} onclose={() => (ahead = null)}>
+		<p>{t('panel.aheadBody', { amount: money(ahead.amount), due: money(ahead.due) })}</p>
+		{#snippet actions()}
+			<Button onclick={() => { ahead = null; void takePayment(null, false, true); }}>{t('panel.aheadConfirm', { amount: money(ahead?.amount ?? 0) })}</Button>
+			<Button variant="secondary" onclick={() => (ahead = null)}>{t('panel.changeAmount')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
 {#if overPay}
 	<Dialog title={t('panel.overTitle')} open={true} onclose={() => (overPay = null)}>
 		<p>{t('panel.balanceDue', { amount: money(overPay.balance) })}</p>
 		<p>{t('panel.overEntered', { amount: money(overPay.amount) })}</p>
 		<p>{t('error.over_balance', { amount: money(overPay.amount - overPay.balance) })}</p>
 		{#snippet actions()}
-			<Button onclick={() => void takePayment(null, true)}>{t('panel.recordCredit')}</Button>
+			<Button onclick={() => void takePayment(null, true, true)}>{t('panel.recordCredit')}</Button>
 			<Button variant="secondary" onclick={() => (overPay = null)}>{t('panel.changeAmount')}</Button>
 		{/snippet}
 	</Dialog>

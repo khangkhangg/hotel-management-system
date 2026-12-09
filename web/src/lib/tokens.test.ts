@@ -190,3 +190,9 @@ test('text colours reach 4.5:1 on every surface they sit on', () => {
 		if (contrast(hex(`--palette-${tone}-fg`), hex(`--palette-${tone}-bg`)) < 4.5) low.push(`${tone} fg on bg`);
 	expect(low).toEqual([]);
 });
+
+test('compact controls are 44px on tablets and touch screens and stay 36px on desktop', () => {
+	expect(tokens).toMatch(/--control-height-compact: 36px/);
+	expect(tokens).toMatch(/@media not all and \(min-width: 1280px\), \(pointer: coarse\) \{\s*:root \{\s*--control-height-compact: var\(--control-height\);/);
+	expect(tokens).toMatch(/--control-height: 44px/);
+});

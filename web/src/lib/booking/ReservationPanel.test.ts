@@ -476,3 +476,14 @@ test('an empty preview answer still goes on to the owed-money question', async (
 	await fireEvent.click(await screen.findByRole('button', { name: 'Check out' }));
 	expect(await screen.findByText('The guest still owes $240.00. Check out anyway?')).toBeInTheDocument();
 });
+
+test('a rejected refund shows the reason the manager gave', async () => {
+	serve(stay('b', '102'), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => {
+		const v = await base(path);
+		return path.endsWith('/folio') ? { ...v, payments: [{ id: 'p1', method: 'cash', amount: 9000, note: '', status: 'paid', createdAt: '', refunds: [{ id: 'rf', amount: 9000, reason: 'unhappy', decidedReason: 'Guest agreed to wait', status: 'rejected' }] }] } : v;
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByText(/^Money/)); expect(await screen.findByText(/Guest agreed to wait/)).toBeInTheDocument();
+});

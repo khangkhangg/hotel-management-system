@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { readBase64 } from '#lib/file.ts';
+	import { shrinkPhoto } from '#lib/photo.ts';
 	import { locales, translate } from '#lib/guest/locale.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -145,7 +146,7 @@
 
 	const addPhoto = (file: File) =>
 		run(async () => {
-			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'gallery', caption, data: await readBase64(file) });
+			const made = await api.post<{ id: string }>('/api/site/photos', { kind: 'gallery', caption, data: await readBase64(await shrinkPhoto(file, 1200)) });
 			photos = [...photos, { id: made.id, caption: caption.trim() }];
 			caption = '';
 		}, t('siteContent.photoAdded'));
@@ -237,11 +238,14 @@
 	<section class="card" id="photos">
 		<h2>{t('siteContent.photos')}</h2>
 		<p class="muted">{t('siteContent.photosNote')}</p>
+		<Field label={t('siteContent.caption')} bind:value={caption} />
+		<p class="muted">{t('siteContent.captionFirst')}</p>
+		<div class="row"><FileButton label={t('siteContent.choosePhoto')} accept="image/png,image/jpeg,image/webp" onfile={addPhoto} disabled={busy} /></div>
 		{#if photos.length}
 			<ul class="gallery">
 				{#each photos as p (p.id)}
 					<li>
-						<img src={`/api/public/${slug}/photos/${p.id}`} alt={p.caption} loading="lazy" />
+						<img src={`/api/public/${slug}/photos/${p.id}`} alt={p.caption || t('siteContent.photos')} loading="lazy" />
 						{#if p.caption}<span class="muted">{p.caption}</span>{/if}
 						<div class="row">
 							<Button variant="secondary" onclick={() => editCaption(p)}>{t('siteContent.editCaption')}</Button>
@@ -251,9 +255,6 @@
 				{/each}
 			</ul>
 		{/if}
-		<Field label={t('siteContent.caption')} bind:value={caption} />
-		<p class="muted">{t('siteContent.captionFirst')}</p>
-		<div class="row"><FileButton label={t('siteContent.choosePhoto')} accept="image/png,image/jpeg,image/webp" onfile={addPhoto} disabled={busy} /></div>
 	</section>
 
 	<div id="rooms"><RoomContent {slug} /></div>

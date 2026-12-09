@@ -23,6 +23,8 @@
 	let picked = $state<Line | null>(null);
 	let busy = $state(false);
 
+	// A busy log is thousands of rows, so the first 50 show and the rest fold.
+	let all = $state(false);
 	const shown = $derived(show === 'error' ? lines.filter((l) => l.status === 'error') : lines);
 
 	function load() {
@@ -78,7 +80,7 @@
 	{:else}
 		<Segmented options={[{ id: 'all', label: t('log.filter.all') }, { id: 'error', label: t('log.filter.error') }]} value={show} onchange={(id) => (show = id)} />
 		<p class="count">{t('log.count', { n: shown.length })}</p>
-		<DataTable label={t('log.title')} rows={shown} {columns} rowKey={(l) => l.id} onopen={pick}>
+		<DataTable label={t('log.title')} rows={all ? shown : shown.slice(0, 50)} {columns} rowKey={(l) => l.id} onopen={pick}>
 			{#snippet cell(l, c)}
 				{#if c.id === 'status'}
 					<StatusBadge tone={l.status === 'ok' ? 'success' : 'danger'}>{t(`log.status.${l.status}`)}</StatusBadge>
@@ -87,6 +89,7 @@
 				{/if}
 			{/snippet}
 		</DataTable>
+		{#if shown.length > 50}<Button variant="quiet" onclick={() => (all = !all)}>{all ? t('calendar.unassignedLess') : t('calendar.unassignedMore', { n: shown.length })}</Button>{/if}
 	{/if}
 
 <SidePanel title={t('log.panel.title')} bind:open>

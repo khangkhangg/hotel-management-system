@@ -11,6 +11,9 @@ describe('stay summary in English', () => {
 	test('range, nights and guests', () => {
 		expect(plain(stayText('2026-12-03', '2026-12-05', 2))).toBe('Dec 3 – 5 (2 nights)');
 		expect(plain(stayText('2026-12-03', '2026-12-04', 1))).toBe('Dec 3 – 4 (1 night)');
+		// a booking that lists no nights still counts them from its dates, and never says 0
+		expect(plain(stayText('2026-12-03', '2026-12-05', 0))).toBe('Dec 3 – 5 (2 nights)');
+		expect(plain(stayText('2026-12-03', '2026-12-03', 0))).toBe('Dec 3');
 		expect(guestsText(2, 0)).toBe('2 adults');
 		expect(guestsText(1, 1)).toBe('1 adult, 1 child');
 		expect(guestsText(2, 3)).toBe('2 adults, 3 children');

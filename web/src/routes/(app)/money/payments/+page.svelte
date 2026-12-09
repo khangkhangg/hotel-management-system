@@ -158,10 +158,10 @@
 	});
 
 	let opened = $state<Waiting | null>(null);
-	async function decide(r: Waiting, action: 'approve' | 'reject' | 'withdraw') {
+	async function decide(r: Waiting, action: 'approve' | 'reject' | 'withdraw', reason = '') {
 		message = '';
 		try {
-			await api.post(`/api/refunds/${r.id}/${action}`);
+			await api.post(`/api/refunds/${r.id}/${action}`, ...(action === 'reject' ? [{ reason }] : []));
 			if (action !== 'withdraw') toasts.show(t(action === 'approve' ? 'today.refundApproved' : 'today.refundRejected'));
 			opened = null;
 			await load();
@@ -241,7 +241,7 @@
 						<span class="row-actions">
 							{#if canApprove}
 								<Button disabled={!connection.online} onclick={() => { message = ''; opened = r; }}>{t('payments.approveAmount', { amount: formatMoney(r.amount, r.currency) })}</Button>
-								<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'reject')}>{t('payments.reject')}</Button>
+								<Button variant="secondary" disabled={!connection.online} onclick={() => { message = ''; opened = r; }}>{t('payments.reject')}</Button>
 							{/if}
 							{#if r.mine}<Button variant="secondary" disabled={!connection.online} onclick={() => decide(r, 'withdraw')}>{t('payments.withdraw')}</Button>{/if}
 						</span>
@@ -256,7 +256,7 @@
 {/snippet}
 {#if loaded && canApprove}{@render refunds()}{/if}
 {#if opened}
-	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action) => decide(opened!, action)} />
+	<RefundPanel refund={opened} {message} onclose={() => (opened = null)} ondecide={(action, reason) => decide(opened!, action, reason)} />
 {/if}
 <LoadState {loaded} {message} what={t('payments.title')} onretry={load} />
 

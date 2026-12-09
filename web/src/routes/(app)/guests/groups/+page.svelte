@@ -33,6 +33,9 @@
 	let open = $state(false);
 	let creating = $state(false);
 	let releasing = $state(false);
+	let editing = $state(false);
+	let deleting = $state(false);
+	let edit = $state({ name: '', contactName: '', contactEmail: '' });
 	let code = $state('');
 	let form = $state({ name: '', contactName: '', contactEmail: '', arrival: session.today, departure: '', rooms: '5', releaseOn: '', roomTypeId: '' });
 	let types = $state<{ id: string; name: string }[]>([]);
@@ -135,6 +138,34 @@
 		}
 	}
 
+	function openEdit() {
+		if (!detail) return;
+		edit = { name: detail.group.name, contactName: detail.contact?.name ?? '', contactEmail: detail.contact?.email ?? '' };
+		editing = true;
+	}
+	async function saveEdit() {
+		if (!detail) return;
+		try {
+			await api.put(`/api/group-bookings/${detail.group.id}`, edit);
+			editing = false;
+			await show(detail.group.id);
+			await load();
+		} catch (e) {
+			actionError = errorText(e);
+		}
+	}
+	async function removeGroup() {
+		if (!detail) return;
+		try {
+			await api.delete(`/api/group-bookings/${detail.group.id}`);
+			deleting = false;
+			open = false;
+			await load();
+		} catch (e) {
+			deleting = false;
+			actionError = errorText(e);
+		}
+	}
 	async function release() {
 		if (!detail) return;
 		try {
@@ -216,6 +247,9 @@
 		</PanelSection>
 	{/if}
 	{#snippet actions()}
+		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}`}>{t('groups.bookRoom')}</Button>{/if}
+		{#if canEdit && detail}<Button variant="secondary" onclick={openEdit}>{t('groups.edit')}</Button>{/if}
+		{#if canEdit && detail && detail.stays.length === 0}<Button variant="secondary" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
 		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" onclick={() => (releasing = true)}>{t('groups.release')}</Button>{/if}
 	{/snippet}
 </SidePanel>
@@ -240,6 +274,24 @@
 	{#snippet actions()}
 		<Button variant="secondary" onclick={() => (removeCode = '')}>{t('common.cancel')}</Button>
 		<Button onclick={removeStay}>{t('groups.removeConfirm')}</Button>
+	{/snippet}
+</Dialog>
+
+<Dialog title={t('groups.edit')} bind:open={editing}>
+	<Field label={t('groups.name')} bind:value={edit.name} maxlength={200} />
+	<Field label={t('groups.contactName')} bind:value={edit.contactName} maxlength={200} />
+	<Field label={t('groups.contactEmail')} type="email" bind:value={edit.contactEmail} maxlength={200} />
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (editing = false)}>{t('common.cancel')}</Button>
+		<Button disabled={!edit.name.trim()} onclick={saveEdit}>{t('groups.saveChanges')}</Button>
+	{/snippet}
+</Dialog>
+
+<Dialog title={t('groups.deleteTitle', { name: detail?.group.name ?? '' })} bind:open={deleting}>
+	<p>{t('groups.deleteBody')}</p>
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (deleting = false)}>{t('common.cancel')}</Button>
+		<Button onclick={removeGroup}>{t('groups.deleteConfirm')}</Button>
 	{/snippet}
 </Dialog>
 

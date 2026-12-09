@@ -46,6 +46,11 @@ type Weekly struct {
 	PickupBefore int     `json:"pickupBefore"`
 }
 
+// OccupancyPercent is the percent of rooms sold, one decimal. An overbooked night stops at 100.
+func OccupancyPercent(sold, available int) float64 {
+	return math.Round(float64(min(sold, available))*1000/float64(available)) / 10
+}
+
 func ratio(num, den int64) int64 {
 	if den == 0 {
 		return 0
@@ -63,7 +68,7 @@ func window(r *http.Request, tx pgx.Tx, property uuid.UUID, from, to time.Time) 
 		       (select coalesce(sum(i.total - i.blocked), 0) from inventory i join room_type t on t.id = i.room_type_id
 		        where t.property_id = $1 and i.date >= $2 and i.date < $3)`, property, from, to).Scan(&p.Sold, &p.Revenue, &p.Available)
 	if p.Available > 0 {
-		p.Occupancy = math.Round(float64(p.Sold)*1000/float64(p.Available)) / 10
+		p.Occupancy = OccupancyPercent(p.Sold, p.Available)
 	}
 	p.ADR, p.RevPAR = ratio(p.Revenue, int64(p.Sold)), ratio(p.Revenue, int64(p.Available))
 	return

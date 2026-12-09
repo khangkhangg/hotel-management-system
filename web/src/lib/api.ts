@@ -1,4 +1,5 @@
 import { has, t } from './i18n.ts';
+import { toasts } from './ui/toast.svelte.ts';
 
 export class ApiError extends Error {
 	constructor(
@@ -92,6 +93,11 @@ export const api = {
 
 /** Words for an error: the screen's own copy for a known code, else the server's message. */
 export function errorText(e: unknown): string {
-	if (e instanceof ApiError) return has(`error.${e.code}`) ? t(`error.${e.code}`) : e.message;
+	if (e instanceof ApiError) {
+		const text = has(`error.${e.code}`) ? t(`error.${e.code}`) : e.message;
+		// The demo limit is a message at the top of the page, far from the pressed button, so it is also a toast.
+		if (e.code === 'demo_limit') toasts.show(text);
+		return text;
+	}
 	return t(e instanceof TypeError ? 'error.network' : 'error.unknown');
 }

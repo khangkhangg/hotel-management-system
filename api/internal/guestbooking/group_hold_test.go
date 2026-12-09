@@ -116,3 +116,12 @@ func TestRemovingALinkedBookingPutsItsRoomBackInTheHold(t *testing.T) {
 	desk.Do("DELETE", "/api/group-bookings/"+id+"/link/"+a.Code, h.prop, "").Want(t, 404)
 	h.w.Member(h.w.OrgA, h.prop, "housekeeping").Do("DELETE", "/api/group-bookings/"+id+"/link/"+a.Code, h.prop, "").Want(t, 403)
 }
+
+func TestAStayOutsideTheGroupDatesCannotBeLinked(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	late := h.book(t, "hotel", "2026-12-20", "2026-12-22")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, late.Code)).Want(t, 409, "outside_group")
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"roomsTaken":0`)
+}

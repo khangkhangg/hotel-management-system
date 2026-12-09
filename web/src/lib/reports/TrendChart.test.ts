@@ -46,3 +46,17 @@ test('a tap anywhere on the plot picks the nearest point, since a finger is wide
 	await fireEvent.click(plot, { clientX: 340 });
 	expect(onpick).toHaveBeenLastCalledWith('f3');
 });
+
+test('the value axis uses short forms, and the full amount is in the tooltip', () => {
+	const big = { ...props, points: months.map((label, i) => ({ label, value: 1_500_000 + i * 100_000 })), forecast: [] };
+	const { container } = render(TrendChart, big);
+	const top = container.querySelector('text.axis')!;
+	expect(top.firstChild!.textContent).toBe('2.6M');
+	expect(top.querySelector('title')!.textContent).toBe(String(Math.max(...big.points.map((p) => p.value))));
+});
+
+test('each point has a tooltip with its full label and amount', () => {
+	const { container } = render(TrendChart, props);
+	const first = container.querySelector('circle.hit')!;
+	expect(first.querySelector('title')!.textContent).toBe(`${props.points[0].label} 100`);
+});

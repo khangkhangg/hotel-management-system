@@ -21,7 +21,7 @@ const folio = (agreementNeeded: boolean) => ({
 		{ id: 'l3', kind: 'room', description: 'Studio, 2026-12-31 to 2027-01-14', quantity: 1, unitPrice: 70000, amount: 70000, periodId: 'm2' },
 		{ id: 'l4', kind: 'extra', description: 'Parking', quantity: 1, unitPrice: 2000, amount: 2000 }
 	],
-	longStay: {
+	longStay: { otherTotal: 2000, otherOwed: 0,
 		agreementNeeded, agreementOn: null, deposit: { due: 150000, held: 0, waiting: 0, applied: 0, returned: 0 },
 		periods: [
 			{ id: 'm1', seq: 1, from: '2026-12-01', to: '2026-12-30', dueOn: '2026-12-01', status: 'upcoming', total: 154000 },
@@ -135,6 +135,52 @@ test('checking out a long stay early shows the rent that still runs before anyth
 	expect(await screen.findByRole('dialog', { name: 'Check out early' })).toBeTruthy();
 	expect(post).toHaveBeenCalledTimes(1);
 	expect(post).toHaveBeenCalledWith('/api/reservations/r1/check-out', { preview: true });
+});
+
+const paymentInput = async () => {
+	await screen.findAllByRole('button', { name: 'Take payment' });
+	return document.querySelector('#payment-form input[inputmode="decimal"]')!;
+};
+
+test('a long stay payment box does not start with the whole stay', async () => {
+	serve(false);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const amount = (await paymentInput()) as HTMLInputElement;
+	expect(amount.value).toBe('');
+});
+
+test('a long stay payment above what is due now asks first', async () => {
+	serve(false);
+	post.mockRejectedValue(new Error('stop here'));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const amount = await paymentInput();
+	await fireEvent.input(amount, { target: { value: '300' } });
+	await fireEvent.submit(document.getElementById('payment-form')!);
+	expect(await screen.findByRole('dialog', { name: 'Payment is more than is due now' })).toBeTruthy();
+	expect(post).not.toHaveBeenCalledWith('/api/folios/f1/payments', expect.anything(), expect.anything());
+	await fireEvent.click(screen.getByRole('button', { name: /Take .* now/ }));
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/folios/f1/payments', expect.objectContaining({ amount: 30000 }), expect.anything()));
+});
+
+test('a month paid in advance reads Paid, and the cancel dialog names the held deposit', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) {
+			const f = folio(false);
+			return { ...f, longStay: { ...f.longStay, deposit: { ...f.longStay.deposit, held: 150000 }, periods: [{ ...f.longStay.periods[0], owed: 0 }, f.longStay.periods[1]] } };
+		}
+		if (path.endsWith('/cancel-preview')) return { free: true, what: '', fee: 0, paid: 0, owed: 0, refund: 0 };
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const table = await screen.findByRole('table', { name: 'Monthly bills' });
+	expect(within(table).getAllByRole('row')[0].textContent).toContain('Paid');
+	await fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+	await fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancel booking' }));
+	expect(await screen.findByText(/held deposit of .* stays held/)).toBeTruthy();
 });
 
 test('the booking tab shows the meals of the stay to the desk', async () => {
