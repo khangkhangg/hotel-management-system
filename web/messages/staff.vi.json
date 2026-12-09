@@ -5319,5 +5319,6 @@
 	"payments.askedBy": "Người yêu cầu",
 	"panel.refundRejectedWhy": "Đã từ chối: {reason}",
 	"alerts.text.unassigned_arrival": "{guest} đến hôm nay và chưa có số phòng.",
-	"channels.stepUntested": "Đã lưu, chưa thử"
+	"channels.stepUntested": "Đã lưu, chưa thử",
+	"booking.longStayTerms": "Lưu trú dài hạn, tính tiền theo tháng với {rent} một tháng. Tiền cọc, phí dọn dẹp và quy định hủy theo gói giá này."
 }

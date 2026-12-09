@@ -5319,5 +5319,6 @@
 	"payments.askedBy": "Pedido por",
 	"panel.refundRejectedWhy": "Recusado: {reason}",
 	"alerts.text.unassigned_arrival": "{guest} chega hoje e ainda não tem número de quarto.",
-	"channels.stepUntested": "Salvo, não testado"
+	"channels.stepUntested": "Salvo, não testado",
+	"booking.longStayTerms": "Estadia longa, cobrada mês a mês a {rent} por mês. O depósito, a taxa de limpeza e as regras de cancelamento vêm desta tarifa."
 }

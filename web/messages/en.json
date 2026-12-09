@@ -5319,5 +5319,6 @@
 	"payments.askedBy": "Asked by",
 	"panel.refundRejectedWhy": "Rejected: {reason}",
 	"alerts.text.unassigned_arrival": "{guest} arrives today and has no room number.",
-	"channels.stepUntested": "Saved, not tested"
+	"channels.stepUntested": "Saved, not tested",
+	"booking.longStayTerms": "Long stay, billed month by month at {rent} a month. The deposit, cleaning fee and cancel rules come from this rate plan."
 }

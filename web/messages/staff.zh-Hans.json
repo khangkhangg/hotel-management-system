@@ -5319,5 +5319,6 @@
 	"payments.askedBy": "申请人",
 	"panel.refundRejectedWhy": "已拒绝：{reason}",
 	"alerts.text.unassigned_arrival": "{guest} 今天抵达，还没有房号。",
-	"channels.stepUntested": "已保存，未测试"
+	"channels.stepUntested": "已保存，未测试",
+	"booking.longStayTerms": "长住，按月结算，每月 {rent}。押金、清洁费和取消规则由此价格方案决定。"
 }
