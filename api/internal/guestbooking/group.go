@@ -31,7 +31,7 @@ func (h *handler) mountGroups(mux *http.ServeMux) {
 		http.MethodGet:  wrap(access.ReservationsView, h.listGroups),
 		http.MethodPost: wrap(access.ReservationsEdit, h.createGroup),
 	}))
-	mux.HandleFunc("/api/group-bookings/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(access.ReservationsView, h.getGroup)}))
+	mux.HandleFunc("/api/group-bookings/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: wrap(access.ReservationsView, h.getGroup), http.MethodPut: wrap(access.ReservationsEdit, h.editGroup), http.MethodDelete: wrap(access.ReservationsEdit, h.deleteGroup)}))
 	mux.HandleFunc("/api/group-bookings/{id}/link", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.linkGroupStay)}))
 	mux.HandleFunc("/api/group-bookings/{id}/link/{code}", httpx.Methods(map[string]http.HandlerFunc{http.MethodDelete: wrap(access.ReservationsEdit, h.unlinkGroupStay)}))
 	mux.HandleFunc("/api/group-bookings/{id}/rooming-list", httpx.Methods(map[string]http.HandlerFunc{http.MethodPost: wrap(access.ReservationsEdit, h.uploadRoomingList)}))
@@ -309,6 +309,80 @@ func (h *handler) unlinkGroupStay(w http.ResponseWriter, r *http.Request) {
 }
 
 var errNoBooking = errors.New("no booking has this code")
+var errNoGroup = errors.New("guestbooking: no such group")
+var errGroupHasStays = errors.New("guestbooking: the group still has stays")
+
+// editGroup renames a group and changes who to contact. Dates and rooms stay as they are.
+func (h *handler) editGroup(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	var in struct {
+		Name         string `json:"name"`
+		ContactName  string `json:"contactName"`
+		ContactEmail string `json:"contactEmail"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	name := strings.TrimSpace(in.Name)
+	if name == "" || len(name) > 200 || len(in.ContactName) > 200 || len(in.ContactEmail) > 200 {
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "Give the group a name of up to 200 characters.")
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), `update group_booking set name = $3, contact_name = $4, contact_email = $5 where id = $1 and property_id = $2`, id, a.PropertyID, name, strings.TrimSpace(in.ContactName), strings.TrimSpace(in.ContactEmail))
+		if err == nil && tag.RowsAffected() == 0 {
+			return errNoGroup
+		}
+		return err
+	})
+	groupWrite(w, err)
+}
+
+// deleteGroup removes a group that has no stays linked. Rooms it still held go back on sale.
+func (h *handler) deleteGroup(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFoundHere(w)
+		return
+	}
+	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		var open string
+		if err := tx.QueryRow(r.Context(), `select status from group_booking where id = $1 and property_id = $2 for update`, id, a.PropertyID).Scan(&open); err != nil {
+			return errNoGroup
+		}
+		var linked int
+		if err := tx.QueryRow(r.Context(), `select count(*) from group_booking_stay where group_id = $1`, id).Scan(&linked); err != nil {
+			return err
+		}
+		if linked > 0 {
+			return errGroupHasStays
+		}
+		if open == "open" {
+			if err := giveBackHold(r.Context(), tx, id); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(r.Context(), `delete from group_hold_night where group_id = $1`, id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(r.Context(), `delete from group_booking where id = $1`, id)
+		return err
+	})
+	groupWrite(w, err)
+}
+
 var errOutsideGroup = errors.New("booking is outside the group dates")
 
 // outsideGroup says whether a night of the booking falls outside the group's arrival and departure.
@@ -321,6 +395,10 @@ func groupWrite(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errNoBooking):
 		httpx.Error(w, http.StatusNotFound, "not_found", "No booking has this code.")
+	case errors.Is(err, errNoGroup):
+		httpx.Error(w, http.StatusNotFound, "not_found", "No such group.")
+	case errors.Is(err, errGroupHasStays):
+		httpx.Error(w, http.StatusConflict, "group_has_stays", "Take the stays out of the group first.")
 	case errors.Is(err, errOutsideGroup):
 		httpx.Error(w, http.StatusConflict, "outside_group", "This stay is not inside the group's dates. Change the group dates or the stay first.")
 	case errors.Is(err, errAlreadyLinked):

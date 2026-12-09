@@ -60,3 +60,18 @@ func TestRoomingListLinksEachCodeAndNamesTheBadLines(t *testing.T) {
 	desk.Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, strings.Repeat("x\n", 501)).Want(t, 400)
 	h.w.Member(h.w.OrgA, h.prop, "housekeeping").Do("POST", "/api/group-bookings/"+id+"/rooming-list", h.prop, list).Want(t, 403)
 }
+
+func TestAGroupCanBeRenamedAndDeletedOnlyWhileNoStayIsLinked(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, newGroup).Want(t, 201))
+	desk.Do("PUT", "/api/group-bookings/"+id, h.prop, `{"name":"Pham family","contactName":"Lan Pham","contactEmail":"lan@example.com"}`).Want(t, 204)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"name":"Pham family"`)
+	desk.Do("PUT", "/api/group-bookings/"+id, h.prop, `{"name":""}`).Want(t, 400)
+	a := h.book(t, "hotel", "2026-12-10", "2026-12-12")
+	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, a.Code)).Want(t, 204)
+	desk.Do("DELETE", "/api/group-bookings/"+id, h.prop, "").Want(t, 409, "group_has_stays")
+	desk.Do("DELETE", "/api/group-bookings/"+id+"/link/"+a.Code, h.prop, "").Want(t, 204)
+	desk.Do("DELETE", "/api/group-bookings/"+id, h.prop, "").Want(t, 204)
+	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 404)
+}
