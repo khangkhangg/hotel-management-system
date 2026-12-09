@@ -80,7 +80,9 @@
 
 	// A row shows only when the role can open where it leads.
 	const rows = $derived((checked ?? []).filter((r) => role && allowed(role, r.href)));
-	const done = $derived(rows.filter((r) => r.done).length);
+	// The optional step is not part of the count, so 100% means the hotel can sell.
+	const counted = $derived(rows.filter((r) => !steps.find((x) => x.id === 'optional')!.rows.includes(r.id)));
+	const done = $derived(counted.filter((r) => r.done).length);
 </script>
 
 <svelte:head><title>{t('setup.title')} · {t('app.name')}</title></svelte:head>
@@ -89,11 +91,11 @@
 <LoadState loaded={!!checked} {message} what={t('setup.title')} onretry={load} />
 
 {#if checked}
-	<p class="progress" id="setup-progress">{t('setup.progress', { done, total: rows.length })}</p>
-	<div class="bar" role="progressbar" aria-labelledby="setup-progress" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>
-		<span style="--share: {rows.length ? done / rows.length : 0}"></span>
+	<p class="progress" id="setup-progress">{t('setup.progress', { done, total: counted.length })}</p>
+	<div class="bar" role="progressbar" aria-labelledby="setup-progress" aria-valuemin={0} aria-valuemax={counted.length} aria-valuenow={done}>
+		<span style="--share: {counted.length ? done / counted.length : 0}"></span>
 	</div>
-	{#if done === rows.length}<p role="status" class="muted">{t('setup.allDone')}</p>{/if}
+	{#if done === counted.length}<p role="status" class="muted">{t('setup.allDone')}</p>{/if}
 	{#each steps as step (step.id)}
 		{@const list = rows.filter((r) => step.rows.includes(r.id))}
 		{#if list.length}
