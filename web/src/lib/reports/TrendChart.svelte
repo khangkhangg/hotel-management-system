@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/i18n.ts';
+	import { locale, t } from '#lib/i18n.ts';
 
 	type Pt = { label: string; value: number; partial?: boolean };
 	type Fc = { label: string; value: number; low: number; high: number; all?: number; note?: string };
@@ -46,6 +46,9 @@
 	const line = (vs: (number | null)[], from = 0) =>
 		vs.map((v, i) => (v === null ? '' : `${i === 0 || vs[i - 1] === null ? 'M' : 'L'}${x(i + from).toFixed(1)},${y(v).toFixed(1)}`)).join(' ');
 	const last = $derived(points.length - 1);
+	// short forms (1.5M) only on the axis; the full amount is in the title
+	const short = (v: number) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+	const ends = $derived(points.length ? [Math.max(...points.map((p) => p.value)), Math.min(...points.map((p) => p.value))] : []);
 	const todayX = $derived(x(last));
 	// the part-way point is drawn separately, with a short step to where it should end
 	const solid = $derived(points.map((p) => (p.partial ? null : p.value)));
@@ -69,7 +72,8 @@
 <div class="chart" bind:clientWidth={width}>
 	<svg width={W} height={H} role="group" aria-label={label}>
 		{#if band}<path class="band" d={band}><title>{t('forecast.range')}</title></path>{/if}
-		{#if lastYear.length}<path class="ly" d={line(lastYear)} />{/if}
+		{#each ends as v, k (k)}{#if k === 0 || v !== ends[0]}<text class="small axis" x={left + 4} y={y(v) + (k === 0 ? -6 : 14)}>{short(v)}<title>{format(v)}</title></text>{/if}{/each}
+	{#if lastYear.length}<path class="ly" d={line(lastYear)} />{/if}
 		<path class="actual" d={line(solid)} />
 		{#if partial && expected}
 			<path class="forecast" d="M{x(last).toFixed(1)},{y(partial.value).toFixed(1)} L{x(last).toFixed(1)},{y(expected).toFixed(1)}" />
