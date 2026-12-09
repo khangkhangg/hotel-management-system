@@ -5327,5 +5327,12 @@
 	"groups.deleteTitle": "Excluir {name}?",
 	"groups.deleteBody": "O grupo não tem estadias. Os quartos que ainda reserva voltam à venda. Isto não pode ser desfeito.",
 	"groups.deleteConfirm": "Excluir este grupo",
-	"calendar.moveRoom": "Quarto {number}"
+	"calendar.moveRoom": "Quarto {number}",
+	"alerts.text.unpaid_arrival": "{guest} chega hoje com {balance} por pagar.",
+	"alerts.text.unpaid_departure": "{guest} sai hoje com {balance} em aberto.",
+	"alerts.text.repeat_issue": "O quarto {room} teve {tickets} chamados de manutenção em {days} dias.",
+	"alerts.text.refund_waiting": "Um reembolso de {amount} aguarda aprovação: {reason}.",
+	"alerts.text.booking_review": "A reserva {code} parece arriscada (pontuação {score}). Verifique e aprove ou recuse.",
+	"alerts.text.price_parity": "Os sites de reservas recebem um preço menor que o da sua página de reservas em {nights} noites dos próximos 14 dias.",
+	"alerts.text.reconfirm_missing": "{name} não reconfirmou a reserva {code}. Ligue e libere o quarto só se não houver resposta."
 }

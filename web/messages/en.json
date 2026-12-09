@@ -5327,5 +5327,12 @@
 	"groups.deleteTitle": "Delete {name}?",
 	"groups.deleteBody": "The group has no stays. Rooms it still holds go back on sale. This cannot be undone.",
 	"groups.deleteConfirm": "Delete this group",
-	"calendar.moveRoom": "Room {number}"
+	"calendar.moveRoom": "Room {number}",
+	"alerts.text.unpaid_arrival": "{guest} arrives today with {balance} still to pay.",
+	"alerts.text.unpaid_departure": "{guest} checks out today with {balance} unpaid.",
+	"alerts.text.repeat_issue": "Room {room} has had {tickets} maintenance tickets in {days} days.",
+	"alerts.text.refund_waiting": "A refund of {amount} waits for approval: {reason}.",
+	"alerts.text.booking_review": "Booking {code} looks risky (score {score}). Check it, then approve or decline it.",
+	"alerts.text.price_parity": "The booking sites are sent a lower price than your booking page on {nights} nights in the next 14 days.",
+	"alerts.text.reconfirm_missing": "{name} has not reconfirmed booking {code}. Call them, and release the room only if there is no answer."
 }

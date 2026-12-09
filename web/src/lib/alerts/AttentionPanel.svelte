@@ -5,6 +5,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import type { Alert } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
+	import { alertText } from './alertText.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -16,8 +17,6 @@
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
 	// A screen that already shows some kinds of alert as its own rows leaves them out here.
-	// The server writes English. Where the facts carry what the sentence needs, the screen writes it in the staff language.
-	const alertText = (a: Alert) => (a.checkKind === 'unassigned_arrival' && typeof a.reason.facts?.guest === 'string' ? t('alerts.text.unassigned_arrival', { guest: a.reason.facts.guest }) : a.reason.text);
 	const wanted = $derived(alerts.filter((a) => !exclude.includes(a.checkKind)));
 	const shown = $derived(audience === 'decisions' ? wanted.filter((a) => a.targetRole === 'owner' || a.targetRole === 'manager') : wanted);
 	const others = $derived(wanted.length - shown.length);

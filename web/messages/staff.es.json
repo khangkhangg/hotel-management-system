@@ -5327,5 +5327,12 @@
 	"groups.deleteTitle": "¿Eliminar {name}?",
 	"groups.deleteBody": "El grupo no tiene estancias. Las habitaciones que aún retiene vuelven a la venta. No se puede deshacer.",
 	"groups.deleteConfirm": "Eliminar este grupo",
-	"calendar.moveRoom": "Habitación {number}"
+	"calendar.moveRoom": "Habitación {number}",
+	"alerts.text.unpaid_arrival": "{guest} llega hoy con {balance} por pagar.",
+	"alerts.text.unpaid_departure": "{guest} sale hoy con {balance} sin pagar.",
+	"alerts.text.repeat_issue": "La habitación {room} ha tenido {tickets} incidencias de mantenimiento en {days} días.",
+	"alerts.text.refund_waiting": "Un reembolso de {amount} espera aprobación: {reason}.",
+	"alerts.text.booking_review": "La reserva {code} parece arriesgada (puntuación {score}). Revísala y apruébala o recházala.",
+	"alerts.text.price_parity": "Los sitios de reservas reciben un precio menor que tu página de reservas en {nights} noches de los próximos 14 días.",
+	"alerts.text.reconfirm_missing": "{name} no ha reconfirmado la reserva {code}. Llámale y libera la habitación solo si no contesta."
 }

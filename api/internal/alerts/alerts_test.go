@@ -390,6 +390,9 @@ func TestARefundWaitingGoesToTheManagerAndClosesWhenDecided(t *testing.T) {
 	if got := h.kinds(h.mgr); len(got) != 1 || got[0] != "refund_waiting" {
 		t.Fatalf("%v", got)
 	}
+	if f := h.of(h.mgr, "refund_waiting")[0].Reason.Facts; f["reason"] != "unhappy" {
+		t.Fatalf("the facts do not carry the reason, so the screen cannot translate the sentence: %+v", f)
+	}
 	h.mgr.Do("POST", "/api/refunds/"+r+"/approve", &h.prop, "").Want(t, 204)
 	h.run()
 	if len(h.alerts(h.mgr)) != 0 {
