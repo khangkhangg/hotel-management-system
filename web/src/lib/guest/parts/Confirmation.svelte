@@ -144,6 +144,11 @@
 		min-inline-size: 0;
 		overflow-wrap: anywhere;
 	}
+	@media (width < 640px) {
+		:global(:root:root:root [data-part='bank'] > li) { grid-template-columns: 1fr; }
+		:global(:root:root:root [data-part='bank'] > li > :first-child) { grid-column: auto; }
+		:global(:root:root:root [data-part='bank'] > li > .button) { min-block-size: var(--target-min); justify-self: start; }
+	}
 	.copy :global(.icon) { display: none; }
 	:global([data-guest='retreat']) .copy :global(.icon) { display: inline-flex; }
 	:global([data-guest='retreat']) .copy :global(.button > span:not(.icon)) { position: absolute; inline-size: var(--size-hidden); block-size: var(--size-hidden); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
