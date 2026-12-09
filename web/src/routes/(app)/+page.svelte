@@ -80,7 +80,9 @@
 	const inHouse = $derived(stays.filter((s) => s.status === 'checked_in' && s.from <= today && s.to > today).length);
 	const dirty = $derived(data?.rooms.filter((r) => r.status === 'dirty').length ?? 0);
 	const rooms = $derived(data?.rooms.length ?? 0);
-	const occupancy = $derived(rooms ? Math.min(100, Math.round((inHouse * 100) / rooms)) : 0);
+	// The calendar's definition: rooms held tonight, checked in or booked, over rooms. It stops at 100 and says overbooked.
+	const tonight = $derived(nightlyOccupancy(stays, rooms, [today])[0]);
+	const occupancy = $derived(tonight?.percent ?? 0);
 
 	// The owner's view of pace: the last 14 nights as they were, the next 14 as they are booked.
 	const past = $derived(data ? nightlyOccupancy(stays, rooms, rangeDays(addDays(today, -14), 14)) : []);
@@ -150,7 +152,7 @@
 
 	<div class="tiles">
 		<StatTile loading={!data} label={t('overview.inHouse')} value={String(inHouse)} note={t('overview.tonight')} />
-		<StatTile loading={!data} label={t('overview.occupancy')} value={`${occupancy}%`} note={t(inHouse > rooms ? 'overview.occupancyOver' : 'overview.occupancyNote', { count: inHouse, n: rooms })} />
+		<StatTile loading={!data} label={t('overview.occupancy')} value={`${occupancy}%`} note={t((tonight?.booked ?? 0) > rooms ? 'overview.occupancyOver' : 'overview.occupancyNote', { count: tonight?.booked ?? 0, n: rooms })} />
 		<StatTile loading={!data} label={t('overview.dirty')} value={String(dirty)} note={t('overview.ofRooms', { n: rooms })} />
 	</div>
 
