@@ -5314,5 +5314,6 @@
 	"guests.searchHint": "姓名、邮箱或电话",
 	"automation.noShow.confirmTitle": "开启自动标记未到店？",
 	"automation.noShow.confirmBody": "所有已确认但在 {time} 前未到店的客人将被标记为未到店，客房重新开放销售。",
-	"automation.noShow.confirmYes": "开启"
+	"automation.noShow.confirmYes": "开启",
+	"meals.serve.future": "这顿餐在 {date}。当天才能供餐。"
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { session } from '#lib/session.svelte.ts';
+	import { formatDay } from '#lib/booking/dates.ts';
 	import { liveQuantity, parseQuantity } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -16,6 +18,8 @@
 	let { meal, onchange, offline = false }: { meal: KitchenMeal; onchange: () => void; offline?: boolean } = $props();
 
 	const sum = (rooms: KitchenServing[], key: 'portions' | 'served') => rooms.reduce((n, r) => n + r.dishes.reduce((m, d) => m + d[key], 0), 0);
+	// A meal on a later day cannot be served yet.
+	const future = $derived(meal.date > session.today);
 	const waiting = $derived(meal.serving.filter((r) => r.status === 'waiting'));
 	const ticked = $derived(meal.serving.filter((r) => r.status !== 'waiting'));
 	const count = (key: string, n: number) => t(n === 1 ? `${key}1` : key, { n });
@@ -77,6 +81,7 @@
 	<h3>{t('meals.serve.progress', { served: sum(ticked, 'served'), n: sum(meal.serving, 'portions') })}</h3>
 	{#if waiting.length}
 		<Section title={t(`meals.serve.waiting${waiting.length === 1 ? '1' : ''}`, { rooms: waiting.length, n: sum(waiting, 'portions') })}>
+			{#if future}<p class="muted">{t('meals.serve.future', { date: formatDay(meal.date) })}</p>{/if}
 			<ul>
 				{#each waiting as r (r.stay + r.room)}
 					<li>
@@ -91,7 +96,7 @@
 							<span>{r.dishes.map((d) => `${d.name} ${d.portions}`).join(', ')}</span>
 						</div>
 						<div class="actions">
-							<Button disabled={saving} onclick={() => (risky(r) ? (ask = r) : serve(r, sum([r], 'portions')))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
+							<Button disabled={saving || future} onclick={() => (risky(r) ? (ask = r) : serve(r, sum([r], 'portions')))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 							{#if sum([r], 'portions') > 1}<Button variant="secondary" disabled={saving} onclick={() => openPart(r)}>{t('meals.serve.part')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
 							<Button variant="quiet" disabled={saving || offline} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 						</div>
