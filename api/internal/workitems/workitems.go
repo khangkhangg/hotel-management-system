@@ -61,22 +61,24 @@ type Suggestion struct {
 }
 
 type Item struct {
-	Kind           string      `json:"kind"`
-	ID             string      `json:"id"`
-	Subject        string      `json:"subject"`
-	Text           string      `json:"text,omitempty"` // an alert's sentence, with the guest in it
-	Detail         string      `json:"detail,omitempty"`
-	Role           access.Role `json:"role"`
-	Since          time.Time   `json:"since"`
-	WaitingMinutes int         `json:"waitingMinutes"`
-	Due            *time.Time  `json:"due,omitempty"`
-	PastTarget     bool        `json:"pastTarget"`
-	Money          *int64      `json:"money"`
-	Note           string      `json:"note,omitempty"`  // what the person who gave the item wrote with it
-	Draft          string      `json:"draft,omitempty"` // their half-written reply
-	Priority       int         `json:"-"`
-	Owner          *Person     `json:"owner"`
-	Suggested      *Suggestion `json:"suggested"`
+	Kind           string         `json:"kind"`
+	ID             string         `json:"id"`
+	Subject        string         `json:"subject"`
+	Text           string         `json:"text,omitempty"`      // an alert's sentence, with the guest in it
+	CheckKind      string         `json:"checkKind,omitempty"` // with Facts, what the screen writes the sentence from in the staff language
+	Facts          map[string]any `json:"facts,omitempty"`
+	Detail         string         `json:"detail,omitempty"`
+	Role           access.Role    `json:"role"`
+	Since          time.Time      `json:"since"`
+	WaitingMinutes int            `json:"waitingMinutes"`
+	Due            *time.Time     `json:"due,omitempty"`
+	PastTarget     bool           `json:"pastTarget"`
+	Money          *int64         `json:"money"`
+	Note           string         `json:"note,omitempty"`  // what the person who gave the item wrote with it
+	Draft          string         `json:"draft,omitempty"` // their half-written reply
+	Priority       int            `json:"-"`
+	Owner          *Person        `json:"owner"`
+	Suggested      *Suggestion    `json:"suggested"`
 	locale         string
 }
 
@@ -381,19 +383,20 @@ func alertTexts(ctx context.Context, tx pgx.Tx, items []Item) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `select id, coalesce(reason->>'text', '') from alert where id = any($1)`, ids)
+	rows, err := tx.Query(ctx, `select id, coalesce(reason->>'text', ''), check_kind, coalesce(reason->'facts', '{}'::jsonb) from alert where id = any($1)`, ids)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id uuid.UUID
-		var text string
-		if err := rows.Scan(&id, &text); err != nil {
+		var text, kind string
+		var facts map[string]any
+		if err := rows.Scan(&id, &text, &kind, &facts); err != nil {
 			return err
 		}
 		for _, i := range at[id] {
-			items[i].Text = text
+			items[i].Text, items[i].CheckKind, items[i].Facts = text, kind, facts
 		}
 	}
 	return rows.Err()

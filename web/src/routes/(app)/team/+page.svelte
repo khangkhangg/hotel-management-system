@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import { collapseTasks, groupKey, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
+	import { collapseTasks, groupKey, sentence, reasonLine, waitText, type Group, type Item, type Member, type Now, type Room } from '#lib/team/team.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -69,7 +69,7 @@
 	const path = (i: Item, action: string) => `/api/team/items/${i.kind}/${i.id}/${action}`;
 	// An alert's subject is its check name, such as likely_no_show; it is shown as words.
 	const subject = (i: Item) => (i.kind === 'alert' ? i.subject.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : i.subject);
-	const itemName = (i: Item) => (i.kind === 'alert' ? i.text || subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
+	const itemName = (i: Item) => (i.kind === 'alert' ? sentence(i) || subject(i) : `${t(`team.kind.${i.kind}`)}, ${subject(i)}`);
 
 	const assign = (i: Item, who: { id: string; name: string }) =>
 		run(async () => {
@@ -250,8 +250,8 @@
 
 <SidePanel title={t('team.panel.title')} open={!!someone} onclose={() => (someone = null)}>
 	{#if someone}
-		{@const sentence = someone.kind === 'alert' && someone.text}
-		{@const key = `team.panel.${sentence ? 'alert' + (someone.pastTarget ? 'Past' : 'Waiting') : someone.pastTarget ? 'past' : 'waiting'}`}
+		{@const words = someone.kind === 'alert' && sentence(someone)}
+		{@const key = `team.panel.${words ? 'alert' + (someone.pastTarget ? 'Past' : 'Waiting') : someone.pastTarget ? 'past' : 'waiting'}`}
 		<p>{t(key, { item: itemName(someone), wait: waitText(someone.waitingMinutes) })}</p>
 		{#if onShift.length}
 			<Choice label={t('team.panel.on', { n: onShift.length })} options={onShift.filter((m) => m.role !== 'kitchen').map((m) => ({ id: m.id, label: `${m.name} (${roleLabels[m.role as Role] ?? m.role})` }))} value={pick} onchange={(v) => (pick = v)} />

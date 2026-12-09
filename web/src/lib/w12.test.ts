@@ -99,3 +99,9 @@ test('theme and panel styles', () => {
 	expect(css('ui/Segmented.svelte')).toContain('(pointer: coarse)');
 	expect(css('booking/Thread.svelte')).not.toContain('type="checkbox"');
 });
+
+test('a team alert row is worded from its facts, and keeps the server sentence without them', async () => {
+	const { sentence } = await import('./team/team.ts');
+	expect(sentence(item('a', { kind: 'alert', text: 'SERVER', checkKind: 'unassigned_arrival', facts: { guest: 'Cy Dao' } }))).toBe('Cy Dao arrives today and has no room number.');
+	expect(sentence(item('a', { kind: 'alert', text: 'SERVER' }))).toBe('SERVER');
+});

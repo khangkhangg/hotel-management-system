@@ -1,4 +1,6 @@
 import { has, t, locale } from '#lib/i18n.ts';
+import { alertText } from '#lib/alerts/alertText.ts';
+import type { Alert } from '#lib/booking/types.ts';
 
 export type Person = { id: string; name: string };
 export type Suggestion = { id: string; name: string; reasons: string[] };
@@ -7,6 +9,8 @@ export type Item = {
 	id: string;
 	subject: string;
 	text?: string;
+	checkKind?: string;
+	facts?: Record<string, unknown>;
 	role: string;
 	waitingMinutes: number;
 	pastTarget: boolean;
@@ -74,3 +78,6 @@ export function collapseTasks(all: Item[]): (Item & { same?: Item[] })[] {
 }
 
 export const groupKey = (role: string) => `team.group.${role}`;
+
+/** An alert row's sentence, written in the staff language when its facts allow. */
+export const sentence = (i: Item): string => alertText({ checkKind: i.checkKind ?? '', reason: { text: i.text ?? '', facts: i.facts } } as Alert);

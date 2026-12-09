@@ -82,6 +82,8 @@ type itemJSON struct {
 	ID         uuid.UUID              `json:"id"`
 	Subject    string                 `json:"subject"`
 	Text       string                 `json:"text"`
+	CheckKind  string                 `json:"checkKind"`
+	Facts      map[string]any         `json:"facts"`
 	Waiting    int                    `json:"waitingMinutes"`
 	PastTarget bool                   `json:"pastTarget"`
 	Money      *int64                 `json:"money"`
@@ -600,12 +602,15 @@ func TestAlertRowCarriesTheSentenceWithGuestAndRoom(t *testing.T) {
 	h := newHotel(t)
 	res := h.reservation("Gina Grant", "en", 100)
 	h.exec(`insert into alert (id, organization_id, property_id, check_kind, subject_type, subject_id, severity, reason, target_role, opened_at)
-		values ($1, $2, $3, 'unassigned_arrival', 'reservation', $4, 'warning', '{"text":"Gina Grant arrives today and has no room number."}', 'front_desk', $5)`,
+		values ($1, $2, $3, 'unassigned_arrival', 'reservation', $4, 'warning', '{"text":"Gina Grant arrives today and has no room number.","facts":{"guest":"Gina Grant"}}', 'front_desk', $5)`,
 		ids.New(), h.w.OrgA, h.prop, res, h.w.Now)
 	for _, it := range get(t, h.desk, h.prop).group("front_desk") {
 		if it.Kind == "alert" {
 			if it.Text != "Gina Grant arrives today and has no room number." {
 				t.Fatalf("alert text %q", it.Text)
+			}
+			if it.CheckKind != "unassigned_arrival" || it.Facts["guest"] != "Gina Grant" {
+				t.Fatalf("the row does not carry what the sentence is made from: %q %v", it.CheckKind, it.Facts)
 			}
 			return
 		}
