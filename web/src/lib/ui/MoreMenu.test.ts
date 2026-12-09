@@ -74,7 +74,7 @@ test('inside a side panel the menu stays within the panel, not at the screen edg
 	const button = screen.getByRole('button', { name: 'More actions', hidden: true });
 	button.getBoundingClientRect = () => ({ left: 740, right: 784, top: 20, bottom: 64, width: 44, height: 44, x: 740, y: 20, toJSON: () => ({}) });
 	await fireEvent.click(button);
-	await vi.waitFor(() => expect(screen.getByRole('menu', { hidden: true }).getAttribute('style')).toMatch(/inset-inline-start:s*740px/));
+	await vi.waitFor(() => expect(screen.getByRole('menu', { hidden: true }).getAttribute('style')).toMatch(/inset-inline-start: 740px/));
 	vi.restoreAllMocks();
 	host.remove();
 });
