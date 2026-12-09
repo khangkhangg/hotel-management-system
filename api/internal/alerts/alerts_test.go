@@ -599,6 +599,9 @@ func TestPaidLateAlertsAManagerUntilTheMoneyIsGivenBack(t *testing.T) {
 	if got := h.kinds(h.mgr); len(got) != 1 || got[0] != "paid_late" {
 		t.Fatalf("%v", got)
 	}
+	if f := h.of(h.mgr, "paid_late")[0].Reason.Facts; f["variant"] != "cancelled" || f["code"] == nil {
+		t.Fatalf("paid_late facts %v", f)
+	}
 	if len(h.of(h.desk, "paid_late")) != 0 {
 		t.Fatal("front desk cannot refund, so the alert is for managers")
 	}
@@ -622,6 +625,9 @@ func TestAChannelThatStopsSyncingAlertsAManagerUntilItWorksAgain(t *testing.T) {
 	if got := h.kinds(h.mgr); len(got) != 1 || got[0] != "channel_trouble" {
 		t.Fatalf("an enabled channel that never synced: %v", got)
 	}
+	if f := h.of(h.mgr, "channel_trouble")[0].Reason.Facts; f["variant"] != "stale" {
+		t.Fatalf("channel_trouble facts %v", f)
+	}
 	exec(`insert into sync_log (id, organization_id, property_id, connection_id, direction, status, message, created_at)
 		values (gen_random_uuid(), $1, $2, '00000000-0000-4000-8000-000000000001', 'push', 'ok', 'Sent 60 nights.', $3)`, h.w.OrgA, h.w.A1, h.w.Now.Add(-time.Minute))
 	h.run()
@@ -633,6 +639,9 @@ func TestAChannelThatStopsSyncingAlertsAManagerUntilItWorksAgain(t *testing.T) {
 	h.run()
 	if len(h.of(h.mgr, "channel_trouble")) != 1 {
 		t.Fatal("a failed sync did not alert")
+	}
+	if f := h.of(h.mgr, "channel_trouble")[0].Reason.Facts; f["variant"] != "failed" {
+		t.Fatalf("channel_trouble facts %v", f)
 	}
 	exec(`update channel_connection set enabled = false`)
 	h.run()

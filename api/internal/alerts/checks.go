@@ -436,12 +436,13 @@ func paidLate(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		if held <= 0 {
 			continue
 		}
-		text := fmt.Sprintf("Booking %s was paid late and is cancelled. %s is held.", code, money.Format(held, cur))
+		text, variant := fmt.Sprintf("Booking %s was paid late and is cancelled. %s is held.", code, money.Format(held, cur)), "cancelled"
 		if status == "pending" {
+			variant = "partial"
 			text = fmt.Sprintf("Booking %s was paid, but not the full amount. %s is held.", code, money.Format(held, cur))
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: id, Severity: "warning", Text: text,
-			Facts:  map[string]any{"held": held, "currency": cur, "status": status},
+			Facts:  map[string]any{"held": held, "currency": cur, "status": status, "code": code, "variant": variant},
 			Action: openAction("Open the booking", "/calendar")})
 	}
 	return out, rows.Err()
@@ -470,12 +471,14 @@ func channelTrouble(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error)
 		if last != "error" && !stale {
 			continue
 		}
+		variant, hours := "failed", 0
 		text := "The last send of rooms and prices to your booking sites failed. Their rooms and prices may be out of date."
 		if last != "error" {
+			variant, hours = "stale", int(sc.now.Sub(lastOK).Hours())
 			text = fmt.Sprintf("Nothing has been sent to your booking sites for %d hours. Their rooms and prices may be out of date.", int(sc.now.Sub(lastOK).Hours()))
 		}
 		out = append(out, Finding{SubjectType: "channel", Subject: id, Severity: "warning", Text: text,
-			Facts: map[string]any{"provider": provider}, Action: openAction("Open the sync log", "/sync-log")})
+			Facts: map[string]any{"provider": provider, "variant": variant, "hours": hours}, Action: openAction("Open the sync log", "/sync-log")})
 	}
 	return out, rows.Err()
 }

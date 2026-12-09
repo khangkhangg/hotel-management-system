@@ -5346,5 +5346,13 @@
 	"alerts.text.likely_no_show": "{guest} chưa đến lúc {time} và chưa trả tiền.",
 	"alerts.text.out_of_order_clash": "Phòng {room} ngừng hoạt động từ {from} đến {to}, nhưng đặt phòng {code} của {guest} đang giữ phòng.",
 	"alerts.text.returning_guest": "{guest} đã từng ở. Lần ở gần nhất kết thúc ngày {lastStay}.",
-	"alerts.text.tag_not_answered": "{open} thẻ trong ghi chú của {author} chưa có phản hồi sau {hours} giờ: \"{snippet}\""
+	"alerts.text.tag_not_answered": "{open} thẻ trong ghi chú của {author} chưa có phản hồi sau {hours} giờ: \"{snippet}\"",
+	"alerts.text.paid_late.cancelled": "Đặt phòng {code} được thanh toán trễ và đã bị hủy. Đang giữ {held}.",
+	"alerts.text.paid_late.partial": "Đặt phòng {code} đã được thanh toán nhưng chưa đủ. Đang giữ {held}.",
+	"alerts.text.channel_trouble.failed": "Lần gửi phòng và giá gần nhất lên các trang đặt phòng đã thất bại. Phòng và giá có thể đã cũ.",
+	"alerts.text.channel_trouble.stale": "Đã {hours} giờ chưa gửi gì lên các trang đặt phòng. Phòng và giá có thể đã cũ.",
+	"roomState.dirty": "bẩn",
+	"roomState.inspect": "đang chờ kiểm tra",
+	"roomState.out_of_order": "ngưng sử dụng",
+	"today.notReadyBare": "Phòng {room} chưa sẵn sàng."
 }

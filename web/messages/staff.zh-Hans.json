@@ -5346,5 +5346,13 @@
 	"alerts.text.likely_no_show": "{guest} 到 {time} 仍未抵达，也未付款。",
 	"alerts.text.out_of_order_clash": "房间 {room} 从 {from} 到 {to} 停用，但 {guest} 的预订 {code} 占用了它。",
 	"alerts.text.returning_guest": "{guest} 以前住过。上次住宿于 {lastStay} 结束。",
-	"alerts.text.tag_not_answered": "{author} 备注中的 {open} 个提及在 {hours} 小时后仍无回复：\"{snippet}\""
+	"alerts.text.tag_not_answered": "{author} 备注中的 {open} 个提及在 {hours} 小时后仍无回复：\"{snippet}\"",
+	"alerts.text.paid_late.cancelled": "预订 {code} 逾期付款，已取消。已扣留 {held}。",
+	"alerts.text.paid_late.partial": "预订 {code} 已付款，但未付全额。已扣留 {held}。",
+	"alerts.text.channel_trouble.failed": "最近一次向订房网站发送房间和价格失败。房间和价格可能已过期。",
+	"alerts.text.channel_trouble.stale": "已有 {hours} 小时没有向订房网站发送任何内容。房间和价格可能已过期。",
+	"roomState.dirty": "脏房",
+	"roomState.inspect": "等待检查",
+	"roomState.out_of_order": "停用",
+	"today.notReadyBare": "房间 {room} 尚未准备好。"
 }

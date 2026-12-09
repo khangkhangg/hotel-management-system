@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notReadyText } from '#lib/alerts/alertText.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { CalendarData } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
@@ -11,7 +12,7 @@
 
 	const rows = $derived(buildToday(data, [], today, new Date()).needs.filter((n) => n.reasons.some((r) => r.kind !== 'waiting')));
 	const text = (r: Reason, currency: string) =>
-		r.kind === 'no_room' ? t('today.noRoom') : r.kind === 'owes' || r.kind === 'leaves_owing' ? t('today.owes', { amount: formatMoney(r.amount, currency) }) : r.kind === 'not_ready' ? t('today.notReady', { room: r.room, state: r.state }) : '';
+		r.kind === 'no_room' ? t('today.noRoom') : r.kind === 'owes' || r.kind === 'leaves_owing' ? t('today.owes', { amount: formatMoney(r.amount, currency) }) : r.kind === 'not_ready' ? notReadyText(r.room, r.state) : '';
 </script>
 
 <section class="strip" aria-label={t('calendar.attention')}>

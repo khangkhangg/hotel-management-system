@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notReadyText } from '#lib/alerts/alertText.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import type { CalendarData } from '#lib/booking/types.ts';
 	import { locale, status, t } from '#lib/i18n.ts';
@@ -100,7 +101,7 @@
 	});
 	const stuckWhy = (r: (typeof stuck)[number]) => {
 		const o = options.get(r.reservationId);
-		if (r.kind === 'not_ready') return t('today.notReady', { room: r.room ?? '', state: r.state });
+		if (r.kind === 'not_ready') return notReadyText(r.room ?? '', r.state);
 		return o?.kind === 'send' ? `${t('today.noRoom')} ${t('today.notReady', { room: o.task.roomNumber, state: status(o.task.roomStatus ?? 'dirty').toLocaleLowerCase(locale) })}` : t('today.noRoom');
 	};
 	const roomList = (rooms: string[]) => (rooms.length === 0 ? t('today.shiftNone') : rooms.length === 1 ? t('today.shiftRoomsOne', { list: rooms[0] }) : t('today.shiftRooms', { count: rooms.length, list: rooms.join(', ') }));

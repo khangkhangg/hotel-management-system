@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { notReadyText } from '#lib/alerts/alertText.ts';
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, weekday } from '#lib/booking/dates.ts';
@@ -96,7 +97,7 @@
 		switch (r.kind) {
 			case 'no_room': return t('today.noRoom');
 			case 'owes': return t('today.owes', { amount: money(r.amount) });
-			case 'not_ready': return t('today.notReady', { room: r.room, state: r.state });
+			case 'not_ready': return notReadyText(r.room, r.state);
 			case 'leaves_owing': return t('today.leavesOwing', { amount: money(r.amount) });
 			case 'waiting': return t('today.waiting', { wait: formatWait(r.minutes), text: r.text }) + (r.late ? ` ${t('today.pastTarget')}` : '');
 		}

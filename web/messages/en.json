@@ -5346,5 +5346,13 @@
 	"alerts.text.likely_no_show": "{guest} has not arrived by {time} and has not paid.",
 	"alerts.text.out_of_order_clash": "Room {room} is out of order from {from} to {to}, but {guest}'s booking {code} holds it.",
 	"alerts.text.returning_guest": "{guest} has stayed before. The last stay ended {lastStay}.",
-	"alerts.text.tag_not_answered": "{open} tag(s) from {author}'s note have no answer after {hours} hours: \"{snippet}\""
+	"alerts.text.tag_not_answered": "{open} tag(s) from {author}'s note have no answer after {hours} hours: \"{snippet}\"",
+	"alerts.text.paid_late.cancelled": "Booking {code} was paid late and is cancelled. {held} is held.",
+	"alerts.text.paid_late.partial": "Booking {code} was paid, but not the full amount. {held} is held.",
+	"alerts.text.channel_trouble.failed": "The last send of rooms and prices to your booking sites failed. Rooms and prices may be out of date.",
+	"alerts.text.channel_trouble.stale": "Nothing has been sent to your booking sites for {hours} hours. Rooms and prices may be out of date.",
+	"roomState.dirty": "dirty",
+	"roomState.inspect": "waiting for inspection",
+	"roomState.out_of_order": "out of order",
+	"today.notReadyBare": "Room {room} is not ready."
 }
