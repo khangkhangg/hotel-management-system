@@ -22,6 +22,9 @@
 	let note = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	// The request just sent, shown as waiting at once, before the page has loaded it back.
+	let sent = $state<{ from: string; to: string } | null>(null);
+	const waiting = $derived(pending ?? sent);
 	$effect(() => {
 		newFrom ||= from;
 		newTo ||= to;
@@ -33,6 +36,7 @@
 		error = '';
 		try {
 			await api.post(`/api/manage/${token}/change-request`, { from: newFrom, to: newTo, note });
+			sent = { from: newFrom, to: newTo };
 			onsent();
 		} catch (e) {
 			error = e instanceof ApiError ? errorText(t, e.code) : t('guest.error.generic');
@@ -42,8 +46,8 @@
 </script>
 
 <section class="stack" aria-label={t('manage.dates.title')}>
-	{#if pending}
-		<p role="status">{t('manage.dates.waiting', { from: guestDay(pending.from, locale), to: guestDay(pending.to, locale) })}</p>
+	{#if waiting}
+		<p role="status">{t('manage.dates.waiting', { from: guestDay(waiting.from, locale), to: guestDay(waiting.to, locale) })}</p>
 	{:else}
 		<form class="stack" onsubmit={send}>
 			<p class="muted">{t('manage.dates.intro')}</p>

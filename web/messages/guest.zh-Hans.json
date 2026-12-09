@@ -702,5 +702,9 @@
 	"manage.extras.back": "暂不",
 	"manage.refundAsked": "已申请退款：{amount}。",
 	"guest.service.status.cancelled": "已取消",
-	"guest.phoneOptional": "电话（选填）"
+	"guest.phoneOptional": "电话（选填）",
+	"reg.day": "日",
+	"reg.month": "月",
+	"reg.year": "年",
+	"guest.missing.more": "还有 {count} 项"
 }

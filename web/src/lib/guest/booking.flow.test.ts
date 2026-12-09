@@ -47,6 +47,18 @@ test('with more than one way to pay nothing is preselected, and Confirm says why
 	expect(b.missing).toBe('');
 });
 
+test('the bar counts what else is still missing', () => {
+	const b = make();
+	b.start();
+	b.chosen = { typeId: 't', planId: 'p' };
+	b.quotes = { p: quote() };
+	// no name, no email, no policies ticked, no way to pay
+	expect(b.missing).toBe('Enter your name');
+	expect(b.missingMore).toBe(3);
+	b.name = 'Ana';
+	expect(b.missingMore).toBe(2);
+});
+
 test('with only one way to pay it is chosen for the guest', () => {
 	post.mockResolvedValue({ plans: { p: quote() } });
 	const b = make({ ...info, payments: ['hotel'] });

@@ -711,5 +711,9 @@
 	"manage.extras.back": "ليس الآن",
 	"manage.refundAsked": "تم طلب استرداد المبلغ: {amount}.",
 	"guest.service.status.cancelled": "ملغى",
-	"guest.phoneOptional": "الهاتف (اختياري)"
+	"guest.phoneOptional": "الهاتف (اختياري)",
+	"reg.day": "اليوم",
+	"reg.month": "الشهر",
+	"reg.year": "السنة",
+	"guest.missing.more": "و{count} أخرى"
 }

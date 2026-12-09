@@ -21,3 +21,16 @@ export function cancelNote(v: { penalty: number; refund: number; hotelRefund: nu
 	if (v.hotelRefund > 0) return { key: 'manage.refundByHotel', amount: v.hotelRefund };
 	return { key: 'manage.nothingToRefund' };
 }
+
+/** One line per distinct rule. When a hotel has more than one, each line names its plans, so "Not refundable" is never nameless. */
+export function ruleLines(plans: (Terms & { name: string })[], t: (key: string, params?: Record<string, string | number>) => string): string[] {
+	const groups = new Map<string, { text: string; names: string[] }>();
+	for (const p of plans) {
+		const c = cancellationTerms(p);
+		const text = t(c.key, c.params);
+		const g = groups.get(text) ?? { text, names: [] };
+		g.names.push(p.name);
+		groups.set(text, g);
+	}
+	return [...groups.values()].map((g) => (groups.size > 1 ? `${g.names.join(', ')}: ${g.text}` : g.text));
+}

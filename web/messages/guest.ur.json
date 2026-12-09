@@ -702,5 +702,9 @@
 	"manage.extras.back": "ابھی نہیں",
 	"manage.refundAsked": "رقم کی واپسی کی درخواست کی گئی: {amount}۔",
 	"guest.service.status.cancelled": "منسوخ",
-	"guest.phoneOptional": "فون (اختیاری)"
+	"guest.phoneOptional": "فون (اختیاری)",
+	"reg.day": "دن",
+	"reg.month": "مہینہ",
+	"reg.year": "سال",
+	"guest.missing.more": "اور {count} مزید"
 }

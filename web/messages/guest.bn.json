@@ -702,5 +702,9 @@
 	"manage.extras.back": "এখন নয়",
 	"manage.refundAsked": "টাকা ফেরতের অনুরোধ করা হয়েছে: {amount}।",
 	"guest.service.status.cancelled": "বাতিল",
-	"guest.phoneOptional": "ফোন (ঐচ্ছিক)"
+	"guest.phoneOptional": "ফোন (ঐচ্ছিক)",
+	"reg.day": "দিন",
+	"reg.month": "মাস",
+	"reg.year": "বছর",
+	"guest.missing.more": "আরও {count}টি"
 }

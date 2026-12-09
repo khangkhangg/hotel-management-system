@@ -21,6 +21,16 @@ test('the guest picks new dates, adds a note and sends the request', async () =>
 	expect(onsent).toHaveBeenCalled();
 });
 
+test('right after sending, the sheet already says the request waits for the hotel', async () => {
+	render(ChangeDates, { token: 'tok', from: '2099-01-10', to: '2099-01-12', pending: null, locale: 'en', t, onsent: vi.fn() });
+	await userEvent.click(screen.getByRole('button', { name: /manage.dates.from/ }));
+	await userEvent.click(document.querySelector('[data-day="2099-01-14"]')!);
+	await userEvent.click(document.querySelector('[data-day="2099-01-16"]')!);
+	await userEvent.click(screen.getByRole('button', { name: 'manage.dates.send' }));
+	expect(screen.getByText(/manage.dates.waiting/)).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'manage.dates.send' })).toBeNull();
+});
+
 test('while the hotel has not answered, the guest sees the dates asked for and no form', () => {
 	render(ChangeDates, { token: 'tok', from: '2099-01-10', to: '2099-01-12', pending: { from: '2099-01-14', to: '2099-01-16' }, locale: 'en', t, onsent: vi.fn() });
 	expect(screen.getByText(/manage.dates.waiting .*14.* .*16/)).toBeInTheDocument();

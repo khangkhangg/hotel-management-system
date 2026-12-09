@@ -707,5 +707,9 @@
 	"manage.extras.back": "Не сейчас",
 	"manage.refundAsked": "Возврат запрошен: {amount}.",
 	"guest.service.status.cancelled": "Отменено",
-	"guest.phoneOptional": "Телефон (необязательно)"
+	"guest.phoneOptional": "Телефон (необязательно)",
+	"reg.day": "День",
+	"reg.month": "Месяц",
+	"reg.year": "Год",
+	"guest.missing.more": "и ещё {count}"
 }

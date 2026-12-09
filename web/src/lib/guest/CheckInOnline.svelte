@@ -10,8 +10,8 @@
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 
 	// The guest's own registration for the stay: the same fields the desk types, sent the day before arrival.
-	type Props = { token: string; t: (key: string, params?: Record<string, string | number>) => string };
-	let { token, t }: Props = $props();
+	type Props = { token: string; locale?: string; t: (key: string, params?: Record<string, string | number>) => string };
+	let { token, locale, t }: Props = $props();
 
 	let value = $state(emptyRegistration());
 	let status = $state('');
@@ -37,7 +37,7 @@
 	}
 
 	// The error shows beside Send, so the focus goes to the first required field that is still empty.
-	const firstEmpty = () => [...document.querySelectorAll<HTMLInputElement>('#checkin-form input')].find((i) => !i.value && i.labels?.[0]?.textContent?.trim().endsWith('*'));
+	const firstEmpty = () => [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('#checkin-form input, #checkin-form select')].find((i) => !i.value && (i.closest('fieldset')?.querySelector('legend') ?? i.labels?.[0])?.textContent?.trim().endsWith('*'));
 
 	async function send(event: SubmitEvent) {
 		event.preventDefault();
@@ -70,7 +70,7 @@
 			{#if status === 'verified'}<p role="status">{t('manage.checkin.verified')}</p>{:else if status === 'received'}<p role="status">{t('manage.checkin.received')}</p>{/if}
 			{#if people}<p>{t('manage.checkin.people', { count: people })}</p>{/if}
 			{#if photoDays !== undefined}<p class="muted">{t('manage.checkin.photoDays', { days: photoDays })}</p>{/if}
-			<RegistrationFields bind:value {t} {form} onerror={(m) => (error = m)} />
+			<RegistrationFields bind:value {t} {form} {locale} onerror={(m) => (error = m)} />
 			</form>
 	{/if}
 	{#snippet actions()}

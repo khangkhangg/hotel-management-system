@@ -2,17 +2,21 @@
 	import Field from '#lib/ui/Field.svelte';
 	import FormGrid from '#lib/ui/FormGrid.svelte';
 	import Select from '#lib/ui/Select.svelte';
+	import DateField from './DateField.svelte';
 	import FileButton from '#lib/ui/FileButton.svelte';
 	import { genericForm, photoUrl, type Registration, type RegistrationForm } from './registration.ts';
 
 	// The same fields for the desk and for the guest, so each passes its own words. The form says which fields the hotel's country asks for.
-	type Props = { value: Registration; t: (key: string, params?: Record<string, string | number>) => string; onerror: (message: string) => void; form?: RegistrationForm; shared?: boolean };
-	let { value = $bindable(), t, onerror, form = genericForm, shared = false }: Props = $props();
+	type Props = { value: Registration; t: (key: string, params?: Record<string, string | number>) => string; onerror: (message: string) => void; form?: RegistrationForm; shared?: boolean; locale?: string };
+	let { value = $bindable(), t, onerror, form = genericForm, shared = false, locale }: Props = $props();
 
 	const sexes = ['', 'female', 'male', 'other'].map((id) => ({ id, label: t(id ? `reg.sex.${id}` : 'reg.choose') }));
 	const documents = $derived(form.documents.map((id) => ({ id, label: t(`reg.document.${id}`) })));
 	const show = (key: string) => form.fields.includes(key) && !(shared && ['signedName', 'arrivalTime', 'requests'].includes(key));
 	// A needed field carries a star; the note under the form says what it means.
+	// With a locale the date is three selects in the guest's language; without one the browser's own date box.
+	const year = new Date().getFullYear();
+	const range = (key: string): [number, number] => (key === 'dateOfBirth' ? [year, year - 110] : key === 'entryDate' ? [year - 1, year + 1] : [year, year + 20]);
 	const label = (key: string) => t(`reg.${key}`) + (form.required.includes(key) ? ' *' : '');
 
 	async function pick(file: File) {
@@ -24,15 +28,15 @@
 
 <FormGrid>
 	<div class="wide"><Field label={label('fullName')} autocomplete={shared ? 'off' : 'name'} bind:value={value.fullName} /></div>
-	<Field autocomplete={shared ? 'off' : undefined} label={label('dateOfBirth')} type="date" bind:value={value.dateOfBirth} />
+	{#if locale}<DateField label={label('dateOfBirth')} {locale} {t} from={range('dateOfBirth')[0]} to={range('dateOfBirth')[1]} bind:value={value.dateOfBirth} />{:else}<Field autocomplete={shared ? 'off' : undefined} label={label('dateOfBirth')} type="date" bind:value={value.dateOfBirth} />{/if}
 	<Select label={label('sex')} options={sexes} bind:value={value.sex} />
 	<Field autocomplete={shared ? 'off' : undefined} label={label('nationality')} bind:value={value.nationality} />
 	<Select label={label('documentType')} options={documents} bind:value={value.documentType} />
 	<Field autocomplete={shared ? 'off' : undefined} label={label('documentNumber')} bind:value={value.documentNumber} />
-	<Field autocomplete={shared ? 'off' : undefined} label={label('documentExpiry')} type="date" bind:value={value.documentExpiry} />
+	{#if locale}<DateField label={label('documentExpiry')} {locale} {t} from={range('documentExpiry')[0]} to={range('documentExpiry')[1]} bind:value={value.documentExpiry} />{:else}<Field autocomplete={shared ? 'off' : undefined} label={label('documentExpiry')} type="date" bind:value={value.documentExpiry} />{/if}
 	{#if show('visaType')}<Field autocomplete={shared ? 'off' : undefined} label={label('visaType')} bind:value={value.visaType} />{/if}
-	{#if show('visaExpiry')}<Field autocomplete={shared ? 'off' : undefined} label={label('visaExpiry')} type="date" bind:value={value.visaExpiry} />{/if}
-	{#if show('entryDate')}<Field autocomplete={shared ? 'off' : undefined} label={label('entryDate')} type="date" bind:value={value.entryDate} />{/if}
+	{#if show('visaExpiry')}{#if locale}<DateField label={label('visaExpiry')} {locale} {t} from={range('visaExpiry')[0]} to={range('visaExpiry')[1]} bind:value={value.visaExpiry} />{:else}<Field autocomplete={shared ? 'off' : undefined} label={label('visaExpiry')} type="date" bind:value={value.visaExpiry} />{/if}{/if}
+	{#if show('entryDate')}{#if locale}<DateField label={label('entryDate')} {locale} {t} from={range('entryDate')[0]} to={range('entryDate')[1]} bind:value={value.entryDate} />{:else}<Field autocomplete={shared ? 'off' : undefined} label={label('entryDate')} type="date" bind:value={value.entryDate} />{/if}{/if}
 	{#if show('portOfEntry')}<Field autocomplete={shared ? 'off' : undefined} label={label('portOfEntry')} bind:value={value.portOfEntry} />{/if}
 	{#if show('purposeOfStay')}<Field autocomplete={shared ? 'off' : undefined} label={label('purposeOfStay')} bind:value={value.purposeOfStay} />{/if}
 	{#if show('arrivalTime')}<Field autocomplete={shared ? 'off' : undefined} label={label('arrivalTime')} type="time" bind:value={value.arrivalTime} />{/if}

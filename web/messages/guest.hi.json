@@ -702,5 +702,9 @@
 	"manage.extras.back": "अभी नहीं",
 	"manage.refundAsked": "रिफ़ंड का अनुरोध किया गया: {amount}।",
 	"guest.service.status.cancelled": "रद्द",
-	"guest.phoneOptional": "फ़ोन (वैकल्पिक)"
+	"guest.phoneOptional": "फ़ोन (वैकल्पिक)",
+	"reg.day": "दिन",
+	"reg.month": "महीना",
+	"reg.year": "वर्ष",
+	"guest.missing.more": "और {count}"
 }

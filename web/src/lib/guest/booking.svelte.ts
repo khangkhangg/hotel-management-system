@@ -238,13 +238,22 @@ export class Booking {
 		const n = this.phone.replace(/\D/g, '').length;
 		return this.phone.trim() !== '' && (n < 7 || n > 15);
 	});
-	missing = $derived.by(() => {
-		const key = !this.name.trim() ? 'name' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) ? 'email' : this.phoneBad ? 'phoneBad' : this.needsConsent ? 'consent' : this.info.site.policyAck && !this.policiesRead ? 'policies' : !this.kind && !this.current?.monthly ? 'payment' : '';
-		return key ? this.t(`guest.missing.${key}`) : '';
-	});
+	missingKeys = $derived(
+		[
+			!this.name.trim() && 'name',
+			!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim()) && 'email',
+			this.phoneBad && 'phoneBad',
+			this.needsConsent && 'consent',
+			this.info.site?.policyAck && !this.policiesRead && 'policies',
+			!this.kind && !this.current?.monthly && 'payment'
+		].filter(Boolean) as string[]
+	);
+	missing = $derived(this.missingKeys.length ? this.t(`guest.missing.${this.missingKeys[0]}`) : '');
+	missingMore = $derived(Math.max(0, this.missingKeys.length - 1));
 	touched = $state(false); // the guest has started the form, so an off button may say why
 	tried = $state(false); // the guest pressed Confirm with something missing
 	why = $derived(this.touched || this.tried ? this.missing : '');
+	whyMore = $derived(this.touched || this.tried ? this.missingMore : 0);
 	// A long stay is billed by the month.
 	limits = $derived(this.info.longStay && this.info.ratePlans.some((p) => p.monthly) ? this.info.longStay : undefined);
 	tooLong = $derived(!!this.limits && this.nights > this.limits.maxNights);

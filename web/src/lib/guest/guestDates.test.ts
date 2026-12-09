@@ -11,7 +11,8 @@ test('a day reads as weekday, month and day, and carries the year only when it i
 test('a moment is told in the hotel time zone, in the guest language, with the zone named', () => {
 	const t = guestTime('2026-12-17T10:00:00Z', 'en', 'Asia/Ho_Chi_Minh');
 	expect(t).toContain('5:00 PM');
-	expect(t).toContain('GMT+7');
+	expect(t).toContain('Indochina Time');
+	expect(guestTime('2026-12-17T10:00:00Z', 'vi', 'Asia/Ho_Chi_Minh')).toContain('GMT+7');
 	expect(hoursLeft('2026-12-17T10:00:00Z', Date.parse('2026-12-16T11:30:00Z'))).toBe(23);
 	expect(hoursLeft('2026-12-17T10:00:00Z', Date.parse('2026-12-18T00:00:00Z'))).toBe(0);
 	expect(guestTime('2026-12-17T10:00:00Z', 'en', 'America/New_York')).toContain('5:00 AM');

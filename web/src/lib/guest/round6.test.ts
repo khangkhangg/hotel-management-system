@@ -105,6 +105,13 @@ describe('manage page', () => {
 		expect(manage.split("t('manage.cancel')}</Button>")).toHaveLength(2);
 		expect(manage.indexOf("t('manage.cancel')}</Button>")).toBeGreaterThan(manage.indexOf('<CheckInOnline'));
 	});
+	test('11: a date request that waits shows on the page itself', () => {
+		expect(manage).toMatch(/view\.changeRequest\}[^\n]*manage\.dates\.waiting/);
+	});
+	test('14: Messages sits inside the booking card, above Cancel', () => {
+		expect(manage.indexOf('manage.chat.open')).toBeLessThan(manage.indexOf('</section>'));
+		expect(manage.indexOf('manage.chat.open')).toBeLessThan(manage.indexOf("t('manage.cancel')}</Button>"));
+	});
 	test('15: the hold deadline uses the guest date format, not the raw locale string', () => {
 		expect(manage).not.toMatch(/toLocaleString/);
 	});

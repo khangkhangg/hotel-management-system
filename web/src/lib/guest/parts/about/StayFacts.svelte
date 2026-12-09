@@ -3,14 +3,14 @@
 	import Fold from './Fold.svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../../booking.svelte.ts';
-	import { cancellationTerms } from '../../cancellation.ts';
+	import { ruleLines } from '../../cancellation.ts';
 	import { hoursText } from '../../visit.ts';
 
 	let { b }: { b: Booking } = $props();
 
 	const times = $derived(hoursText(b.info.checkIn, b.info.visit?.checkOut ?? ''));
 	// One line per distinct rule, so a hotel with two rates does not show the same sentence twice.
-	const rules = $derived([...new Set(b.info.ratePlans.filter((p) => !p.monthly).map((p) => b.t(cancellationTerms(p).key, cancellationTerms(p).params)))]);
+	const rules = $derived(ruleLines(b.info.ratePlans.filter((p) => !p.monthly), b.t));
 	const facts = $derived(
 		(
 			[

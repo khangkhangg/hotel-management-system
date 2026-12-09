@@ -702,5 +702,9 @@
 	"manage.extras.back": "Để sau",
 	"manage.refundAsked": "Đã yêu cầu hoàn tiền: {amount}.",
 	"guest.service.status.cancelled": "Đã hủy",
-	"guest.phoneOptional": "Số điện thoại (không bắt buộc)"
+	"guest.phoneOptional": "Số điện thoại (không bắt buộc)",
+	"reg.day": "Ngày",
+	"reg.month": "Tháng",
+	"reg.year": "Năm",
+	"guest.missing.more": "và {count} mục nữa"
 }

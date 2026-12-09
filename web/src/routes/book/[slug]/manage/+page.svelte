@@ -230,6 +230,7 @@
 			<p class="muted">{view.address}</p>
 			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
 			<p><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi></p>
+			{#if view.changeRequest}<p role="status">{t('manage.dates.waiting', { from: guestDay(view.changeRequest.from, locale), to: guestDay(view.changeRequest.to, locale) })}</p>{/if}
 			{#if view.guest}<p>{view.guest} · {t('guest.stay.guests', { adults: view.adults || 1, children: view.children || 0 })} · {t('guest.nights', { count: Math.round((Date.parse(view.to) - Date.parse(view.from)) / 86400000) })}</p>{/if}
 			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
 			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
@@ -286,7 +287,14 @@
 			{:else if view.status !== 'cancelled'}
 				<p class="muted">{t('manage.change')}</p>
 			{/if}
-			{#if view.cancellable}<CheckInOnline {token} {t} />{/if}
+			{#if view.cancellable}<CheckInOnline {token} {locale} {t} />{/if}
+			{#if token}
+				<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
+				{#if panel === 'chat'}
+					<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
+						<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
+					</SidePanel>
+				{/if}
 			{#if view.cancellable && !confirming}<div class="row"><Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button></div>{/if}
 		</section>
 	{/if}
@@ -297,13 +305,6 @@
 					<GuestMeals {token} data={meals} {locale} {t} onchange={() => { loadMeals(); load(); }} />
 				</SidePanel>
 			{/if}
-		{/if}
-	{#if view && token}
-		<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
-		{#if panel === 'chat'}
-			<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
-				<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
-			</SidePanel>
 		{/if}
 	{/if}
 </main>

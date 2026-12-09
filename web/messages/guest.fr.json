@@ -702,5 +702,9 @@
 	"manage.extras.back": "Pas maintenant",
 	"manage.refundAsked": "Remboursement demandé : {amount}.",
 	"guest.service.status.cancelled": "Annulé",
-	"guest.phoneOptional": "Téléphone (facultatif)"
+	"guest.phoneOptional": "Téléphone (facultatif)",
+	"reg.day": "Jour",
+	"reg.month": "Mois",
+	"reg.year": "Année",
+	"guest.missing.more": "et {count} autres"
 }
