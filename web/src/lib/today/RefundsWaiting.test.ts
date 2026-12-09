@@ -39,3 +39,15 @@ test('the guest opens a panel with the detail, and it can be approved there', as
 	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/refunds/r1/approve'));
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+test('the Reject button opens the panel and needs a reason before it rejects', async () => {
+	render(RefundsWaiting);
+	await fireEvent.click(await screen.findByRole('button', { name: /^Reject/ }));
+	const panel = screen.getByRole('dialog', { name: 'Refund for Pham Linh' });
+	expect(api.post).not.toHaveBeenCalled();
+	const reject = within(panel).getByRole('button', { name: 'Reject' });
+	expect((reject as HTMLButtonElement).disabled).toBe(true);
+	await fireEvent.input(within(panel).getByLabelText(/Reason for rejecting/), { target: { value: 'Guest agreed to a credit' } });
+	await fireEvent.click(reject);
+	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/refunds/r1/reject', { reason: 'Guest agreed to a credit' }));
+});

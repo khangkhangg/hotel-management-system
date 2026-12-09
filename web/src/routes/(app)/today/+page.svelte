@@ -107,7 +107,7 @@
 		else open(n.reservationId, n.open === 'money' ? 'money' : undefined);
 	}
 
-	const owedText = (s: Stay) => ((s.balance ?? 0) > 0 ? t('arrivals.due', { amount: money(s.balance!, s.currency) }) : t('arrivals.paid'));
+	const owedText = (s: Stay) => ((s.balance ?? 0) > 0 ? t('arrivals.due', { amount: money(s.balance!, s.currency) }) : s.total > 0 ? t('arrivals.paid') : '');
 	const owes = (s: Stay) => (s.balance ?? 0) > 0;
 	const roomOf = (s: Stay) => data.rooms.find((r) => r.id === s.roomId);
 
@@ -188,7 +188,7 @@
 		<DataTable label={t('today.arrivingTitle', { count: view.arriving.length })} rows={view.arriving} rowKey={(s) => s.id} columns={[...stayCols.filter((c) => c.id !== 'status' && c.id !== 'actions'), registrationCol, ...stayCols.filter((c) => c.id === 'actions')]} onopen={(s) => open(s.reservationId)}>
 			{#snippet cell(s, column)}
 				{#if column.id === 'actions'}
-					<span class="row-actions"><Button variant="secondary" onclick={() => act(s, 'check-in')}>{t('panel.checkIn')}</Button></span>
+					<span class="row-actions"><Button variant="secondary" onclick={() => (s.roomId ? act(s, 'check-in') : open(s.reservationId))}>{s.roomId ? t('panel.checkIn') : t('panel.assign')}</Button></span>
 				{:else if column.id === 'registration'}
 					{#if s.needsRegistration}<StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge>{/if}
 				{:else}

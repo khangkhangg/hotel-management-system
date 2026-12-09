@@ -265,7 +265,7 @@
 	{/snippet}
 </PageHeader>
 {#if canBook}<p class="muted">{t('registrations.exportNote')}</p>{/if}
-<SearchBox focus label={t('guests.search')} bind:value={q} onsearch={search} />
+<SearchBox focus label={t('guests.search')} placeholder={t('guests.searchHint')} bind:value={q} onsearch={search} />
 <Segmented
 	options={[
 		{ id: 'all', label: t('guests.filter.all') },

@@ -22,7 +22,7 @@ test('today so far shows money taken, last night, arrivals done, the month and l
 	});
 	render(OwnerToday, { today: '2026-11-27' });
 	expect(await screen.findByText('$384.00')).toBeInTheDocument();
-	expect(screen.getByText('$15.00 still to collect')).toBeInTheDocument();
+	expect(screen.getByText('$15.00 owed on all open stays')).toBeInTheDocument();
 	expect(screen.getByText('100%, last night 1 of 2')).toBeInTheDocument();
 	expect(screen.getByText('1 of 2', { selector: 'strong' })).toBeInTheDocument();
 	expect(screen.getByText('November so far')).toBeInTheDocument();

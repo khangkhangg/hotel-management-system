@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
@@ -24,13 +25,15 @@
 
 	const TEAMS: Team[] = ['housekeeping', 'front_desk'];
 
-	let start = $state(nextMonday(session.today));
+	// "Set today's shift" arrives with ?day=today: this week, one day.
+	const forToday = page.url.searchParams.get('day') === 'today';
+	let start = $state(nextMonday(forToday ? addDays(session.today, -7) : session.today));
 	let week = $state<Week | null>(null);
 	let message = $state('');
 	let busy = $state(false);
 	let allFixes = $state(false);
-	let view = $state('week');
-	let day = $state('');
+	let view = $state(forToday ? 'day' : 'week');
+	let day = $state(forToday ? session.today : '');
 	let pop = $state<{ day: string; team: Team } | null>(null);
 	let leaveId = $state<string | null>(null);
 	let publishing = $state(false);
@@ -928,6 +931,7 @@
 		flex-direction: column;
 		gap: var(--space-1);
 		inline-size: 100%;
+		min-inline-size: 0;
 		padding: 0;
 		border: 0;
 		background: transparent;
@@ -936,11 +940,15 @@
 		text-align: start;
 		cursor: pointer;
 	}
+	/* The time stays inside its day cell: the bar below it shows where the shift falls. */
 	.shift .time {
-		padding-inline-start: var(--from);
+		padding-inline-start: 0;
+		max-inline-size: 100%;
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
-	@media (width < 1024px) { .shift:not(.wide) .time { padding-inline-start: 0; white-space: normal; } }
+	@media (width < 1024px) { .shift:not(.wide) .time { white-space: normal; } }
 	.shift.wide .time {
 		padding-inline-start: 0;
 		margin-inline-start: var(--from);

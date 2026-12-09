@@ -8,6 +8,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 
 	type Setting = { kind: string; enabled: boolean; cutoff: string };
@@ -37,6 +38,10 @@
 		load();
 	});
 
+	// Marking guests as no-shows changes a booking and can charge a fee, so turning it on asks first.
+	let askNoShow = $state(false);
+	const toggle = (kind: string, on: boolean) => (kind === 'no_show' && on ? (askNoShow = true) : void save(kind, on));
+
 	async function save(kind: string, enabled: boolean, time = '') {
 		busy = true;
 		message = '';
@@ -62,8 +67,8 @@
 	<div class="stack">
 		{#each settings as s (s.kind)}
 			<Section title={t(titles[s.kind])} note={t(notes[s.kind])}>
-				<div class="switch-row"><Switch label={t(titles[s.kind])} checked={s.enabled} on={t('automation.on')} off={t('automation.off')} disabled={busy} onchange={(v) => save(s.kind, v)} /></div>
-				{#if s.kind === 'no_show'}
+				<div class="switch-row"><Switch label={t(titles[s.kind])} checked={s.enabled} on={t('automation.on')} off={t('automation.off')} disabled={busy} onchange={(v) => toggle(s.kind, v)} /></div>
+				{#if s.kind === 'no_show' && s.enabled}
 					<form
 						class="cutoff"
 						onsubmit={(e) => {
@@ -79,6 +84,16 @@
 			</Section>
 		{/each}
 	</div>
+{/if}
+
+{#if askNoShow}
+	<Dialog title={t('automation.noShow.confirmTitle')} open={true} onclose={() => (askNoShow = false)}>
+		<p>{t('automation.noShow.confirmBody', { time: cutoff })}</p>
+		{#snippet actions()}
+			<Button onclick={() => { askNoShow = false; void save('no_show', true); }}>{t('automation.noShow.confirmYes')}</Button>
+			<Button variant="secondary" onclick={() => (askNoShow = false)}>{t('common.cancel')}</Button>
+		{/snippet}
+	</Dialog>
 {/if}
 
 <style>

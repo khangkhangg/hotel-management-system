@@ -237,11 +237,14 @@
 	<section class="card" id="photos">
 		<h2>{t('siteContent.photos')}</h2>
 		<p class="muted">{t('siteContent.photosNote')}</p>
+		<Field label={t('siteContent.caption')} bind:value={caption} />
+		<p class="muted">{t('siteContent.captionFirst')}</p>
+		<div class="row"><FileButton label={t('siteContent.choosePhoto')} accept="image/png,image/jpeg,image/webp" onfile={addPhoto} disabled={busy} /></div>
 		{#if photos.length}
 			<ul class="gallery">
 				{#each photos as p (p.id)}
 					<li>
-						<img src={`/api/public/${slug}/photos/${p.id}`} alt={p.caption} loading="lazy" />
+						<img src={`/api/public/${slug}/photos/${p.id}`} alt={p.caption || t('siteContent.photos')} loading="lazy" />
 						{#if p.caption}<span class="muted">{p.caption}</span>{/if}
 						<div class="row">
 							<Button variant="secondary" onclick={() => editCaption(p)}>{t('siteContent.editCaption')}</Button>
@@ -251,9 +254,6 @@
 				{/each}
 			</ul>
 		{/if}
-		<Field label={t('siteContent.caption')} bind:value={caption} />
-		<p class="muted">{t('siteContent.captionFirst')}</p>
-		<div class="row"><FileButton label={t('siteContent.choosePhoto')} accept="image/png,image/jpeg,image/webp" onfile={addPhoto} disabled={busy} /></div>
 	</section>
 
 	<div id="rooms"><RoomContent {slug} /></div>

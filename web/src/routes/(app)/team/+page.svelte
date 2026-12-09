@@ -162,7 +162,7 @@
 		{#if data.onShift === 0}
 			<EmptyState title={t('team.noShift.title')} text={t('team.noShift.text')}>
 				{#snippet action()}
-					{#if canAssign}<Button href="/team/schedule" icon="calendar">{t('team.noShift.set')}</Button>{:else if session.effectiveRole === 'front_desk'}<Button icon="clock" disabled={busy} onclick={() => run(() => api.post('/api/duty/start', {}))}>{t('team.noShift.start')}</Button>{/if}
+					{#if canAssign}<Button href="/team/schedule?day=today" icon="calendar">{t('team.noShift.set')}</Button>{:else if session.effectiveRole === 'front_desk'}<Button icon="clock" disabled={busy} onclick={() => run(() => api.post('/api/duty/start', {}))}>{t('team.noShift.start')}</Button>{/if}
 				{/snippet}
 			</EmptyState>
 		{/if}

@@ -243,6 +243,7 @@
 <style>
 	.scroll {
 		overflow-x: auto;
+		max-block-size: 80dvh; /* the board scrolls inside, so the date row can stay on top */
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: var(--color-surface);
@@ -283,6 +284,9 @@
 		color: var(--color-status-warning-fg);
 	}
 	.head {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: calc(var(--layer-raised) + 1);
 		background: var(--color-surface-muted);
 	}
 	.free { background: var(--color-surface-muted); }

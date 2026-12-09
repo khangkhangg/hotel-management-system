@@ -8,7 +8,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
-		compact, pctChange, signedCompact, signedPct, stepFor, tracked,
+		pctChange, signedPct, stepFor, tracked,
 		type Change, type Compare, type Numbers, type Outlook, type Period, type Summary, type Trend
 	} from '#lib/reports/reports.ts';
 	import TrendChart from '#lib/reports/TrendChart.svelte';
@@ -63,6 +63,7 @@
 	const cur = $derived(summary?.currency ?? session.currency);
 	// Full amounts, grouped, so a tile never shows "246m" for a price the guest knows as 1,150,000.
 	const money = (v: number) => formatMoney(v, cur);
+	const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
 	const fmt = $derived({ revenue: money, adr: money, occupancy: (v: number) => `${v}%` }[metric]);
 	const empty = $derived(loaded && !message && summary && trend && summary.now.revenue === 0 && trend.points.every((p) => p.revenue === 0));
 	const days = $derived(summary ? daysBetween(summary.from, summary.to) + 1 : 0);
@@ -112,7 +113,7 @@
 		const b = summary?.before;
 		if (!b || !summary) return t('forecast.noteNone');
 		const diff = summary.now[key] - b[key];
-		return t('forecast.noteMoney', { diff: signedCompact(diff, cur), pct: signedPct(pctChange(summary.now[key], b[key]) ?? 0), before: money(b[key]) });
+		return t('forecast.noteMoney', { diff: signed(diff), pct: signedPct(pctChange(summary.now[key], b[key]) ?? 0), before: money(b[key]) });
 	}
 	const tone = (now: number, before?: number): 'up' | 'down' | 'plain' => (before === undefined || now === before ? 'plain' : now > before ? 'up' : 'down');
 	const ptsNote = $derived.by(() => {
@@ -167,7 +168,7 @@
 	// ---- tables
 	const whereLabel = (kind: string) => t(`forecast.where${kind}`);
 	const nextRows = $derived(outlook?.months ?? []);
-	const range = (m: { low: number; high: number }) => `${compact(m.low, cur).replace(/m$/, '')} ${t('forecast.to')} ${money(m.high)}`;
+	const range = (m: { low: number; high: number }) => `${money(m.low)} ${t('forecast.to')} ${money(m.high)}`;
 	const holidayNote = $derived.by(() => {
 		const h = outlook?.holidays.find((x) => nextRows.some((m) => x.from.slice(0, 7) <= m.month.slice(0, 7) && x.to.slice(0, 7) >= m.month.slice(0, 7)));
 		return h ? t('forecast.holiday', { name: h.name, year: h.from.slice(0, 4), date: `${dateFormat({ weekday: 'short', timeZone: 'UTC' }).format(new Date(`${h.from}T00:00:00Z`))} ${formatDay(h.from)}` }) : '';
@@ -246,7 +247,7 @@
 	]);
 	const changeColumns = $derived([
 		{ id: 'title', label: t('forecast.colChange'), value: (c: Change) => c.title, priority: 'main' as const },
-		{ id: 'effect', label: t('forecast.colEffect'), value: (c: Change) => signedCompact(c.effect, cur), align: 'end' as const },
+		{ id: 'effect', label: t('forecast.colEffect'), value: (c: Change) => signed(c.effect), align: 'end' as const },
 		{ id: 'where', label: t('forecast.colWhere'), value: (c: Change) => whereLabel(c.kind), priority: 'detail' as const },
 		{ id: 'open', label: t('forecast.open'), hideLabel: true, value: () => '', align: 'end' as const }
 	]);
@@ -290,7 +291,7 @@
 			<div class="answer">
 				<h2>{t('forecast.qDo')}</h2>
 				{#if top}
-					<p>{doText[top.kind] ?? t('forecast.review')}. {t('forecast.doDetail', { n: changes.length, total: signedCompact(total, cur), title: top.title, effect: signedCompact(top.effect, cur) })}</p>
+					<p>{doText[top.kind] ?? t('forecast.review')}. {t('forecast.doDetail', { n: changes.length, total: signed(total), title: top.title, effect: signed(top.effect) })}</p>
 					<Button variant="quiet" onclick={() => goto(top.href)}>{t('forecast.review')}</Button>
 				{:else}
 					<p>{t('forecast.doNothing')}</p>
@@ -321,7 +322,7 @@
 			{#if trend.step === 'month' && !outlook.enough}<p class="muted">{t('forecast.noForecast')}</p>{/if}
 		</Section>
 
-		<Section title={t('forecast.changeTitle', { n: changes.length })} note={changes.length ? t('forecast.changeNote', { total: signedCompact(total, cur), n: changes.length }) : t('forecast.changeNone')}>
+		<Section title={t('forecast.changeTitle', { n: changes.length })} note={changes.length ? t('forecast.changeNote', { total: signed(total), n: changes.length }) : t('forecast.changeNone')}>
 			{#if changes.length}
 				<DataTable flush label={t('forecast.changeTitle', { n: changes.length })} rows={changes} columns={changeColumns} rowKey={(c) => c.kind + c.title} onopen={(c) => goto(c.href)}>
 					{#snippet cell(c, column)}
