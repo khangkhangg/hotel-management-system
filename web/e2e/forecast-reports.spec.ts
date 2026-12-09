@@ -70,6 +70,7 @@ for (const width of [375, 744, 1280]) {
 		await page.goto('/money/reports');
 		await expect(page.getByRole('heading', { name: 'Ahead of last year?' })).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running')); // axe reads colours mid-fade otherwise
 		const results = await new AxeBuilder({ page }).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 	});

@@ -279,6 +279,7 @@ for (const width of [390, 744, 1280]) {
 			await page.waitForTimeout(300); // let the screen animation finish before axe measures contrast
 			const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 			expect(fits, `${path} scrolls sideways at ${width}`).toBe(true);
+			await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running')); // axe reads colours mid-fade otherwise
 			const result = await new AxeBuilder({ page }).analyze();
 			expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), path).toEqual([]);
 		}
