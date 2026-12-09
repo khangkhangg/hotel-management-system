@@ -609,7 +609,7 @@ func (h *handler) listPayments(w http.ResponseWriter, r *http.Request) {
 		Reason        string    `json:"reason"`
 		Currency      string    `json:"currency"`
 		Mine          bool      `json:"mine"`
-	AskedBy       string `json:"askedBy"`
+	AskedBy string `json:"askedBy"`
 		Method        string    `json:"method"`
 	}
 	out := struct {

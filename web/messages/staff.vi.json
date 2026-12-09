@@ -5318,5 +5318,6 @@
 	"meals.serve.future": "Bữa này vào {date}. Chỉ phục vụ được đúng ngày.",
 	"payments.askedBy": "Người yêu cầu",
 	"panel.refundRejectedWhy": "Đã từ chối: {reason}",
-	"alerts.text.unassigned_arrival": "{guest} đến hôm nay và chưa có số phòng."
+	"alerts.text.unassigned_arrival": "{guest} đến hôm nay và chưa có số phòng.",
+	"channels.stepUntested": "Đã lưu, chưa thử"
 }
