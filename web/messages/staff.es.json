@@ -5320,5 +5320,11 @@
 	"panel.refundRejectedWhy": "Rechazado: {reason}",
 	"alerts.text.unassigned_arrival": "{guest} llega hoy y no tiene número de habitación.",
 	"channels.stepUntested": "Guardado, sin probar",
-	"booking.longStayTerms": "Estancia larga, se factura mes a mes a {rent} al mes. El depósito, la tarifa de limpieza y las reglas de cancelación vienen de esta tarifa."
+	"booking.longStayTerms": "Estancia larga, se factura mes a mes a {rent} al mes. El depósito, la tarifa de limpieza y las reglas de cancelación vienen de esta tarifa.",
+	"groups.edit": "Editar grupo",
+	"groups.saveChanges": "Guardar cambios",
+	"groups.delete": "Eliminar grupo",
+	"groups.deleteTitle": "¿Eliminar {name}?",
+	"groups.deleteBody": "El grupo no tiene estancias. Las habitaciones que aún retiene vuelven a la venta. No se puede deshacer.",
+	"groups.deleteConfirm": "Eliminar este grupo"
 }

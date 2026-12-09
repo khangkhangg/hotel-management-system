@@ -5320,5 +5320,11 @@
 	"panel.refundRejectedWhy": "Recusado: {reason}",
 	"alerts.text.unassigned_arrival": "{guest} chega hoje e ainda não tem número de quarto.",
 	"channels.stepUntested": "Salvo, não testado",
-	"booking.longStayTerms": "Estadia longa, cobrada mês a mês a {rent} por mês. O depósito, a taxa de limpeza e as regras de cancelamento vêm desta tarifa."
+	"booking.longStayTerms": "Estadia longa, cobrada mês a mês a {rent} por mês. O depósito, a taxa de limpeza e as regras de cancelamento vêm desta tarifa.",
+	"groups.edit": "Editar grupo",
+	"groups.saveChanges": "Salvar alterações",
+	"groups.delete": "Excluir grupo",
+	"groups.deleteTitle": "Excluir {name}?",
+	"groups.deleteBody": "O grupo não tem estadias. Os quartos que ainda reserva voltam à venda. Isto não pode ser desfeito.",
+	"groups.deleteConfirm": "Excluir este grupo"
 }

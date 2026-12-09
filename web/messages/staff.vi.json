@@ -5320,5 +5320,11 @@
 	"panel.refundRejectedWhy": "Đã từ chối: {reason}",
 	"alerts.text.unassigned_arrival": "{guest} đến hôm nay và chưa có số phòng.",
 	"channels.stepUntested": "Đã lưu, chưa thử",
-	"booking.longStayTerms": "Lưu trú dài hạn, tính tiền theo tháng với {rent} một tháng. Tiền cọc, phí dọn dẹp và quy định hủy theo gói giá này."
+	"booking.longStayTerms": "Lưu trú dài hạn, tính tiền theo tháng với {rent} một tháng. Tiền cọc, phí dọn dẹp và quy định hủy theo gói giá này.",
+	"groups.edit": "Sửa nhóm",
+	"groups.saveChanges": "Lưu thay đổi",
+	"groups.delete": "Xóa nhóm",
+	"groups.deleteTitle": "Xóa {name}?",
+	"groups.deleteBody": "Nhóm không có đặt phòng nào. Các phòng đang giữ sẽ được bán lại. Không thể hoàn tác.",
+	"groups.deleteConfirm": "Xóa nhóm này"
 }
