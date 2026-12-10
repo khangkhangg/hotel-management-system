@@ -3,7 +3,7 @@ import { addDays, api, hotelToday, personPage } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen } from './journey-checks';
 
-test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clicks, and the desk rooms it in 2', async ({ browser, baseURL }) => {
+test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clicks, and the desk rooms it in 3', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
 	const mgr = await personPage(browser, baseURL, 'mai@hotel.com', { width: 1280, height: 900 });
 	const lan = await personPage(browser, baseURL, 'lan@hotel.com', { width: 1280, height: 900 });
@@ -31,9 +31,10 @@ test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clic
 		await row.getByRole('button', { name: 'Assign room' }).click();
 		const panel = lan.page.getByRole('dialog', { name: /Journey Ota/ });
 		await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
-		await panel.getByRole('button', { name: /^Assign .* and check in$/ }).click();
+		await panel.getByRole('button', { name: 'Assign room' }).click();
+		await panel.getByRole('button', { name: /^(Take .* and check in|Check in)$/ }).click();
 		await expect(panel.getByText('Checked in', { exact: true })).toBeVisible();
-		await expectWithin(lan.page, 2, 'X2 room it');
+		await expectWithin(lan.page, 3, 'X2 room it');
 		await expectCleanScreen(lan.page, 'X2');
 	} finally {
 		await mgr.ctx.close();

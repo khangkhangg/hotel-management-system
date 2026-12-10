@@ -23,7 +23,7 @@ vi.mock('#lib/session.svelte.ts', () => ({ session: { effectiveRole: 'revenue', 
 test('a held group with no release date still shows in the Groups tab', async () => {
 	window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList;
 	render(Page);
-	await userEvent.click(await screen.findByRole('button', { name: 'Groups (1)' }));
+	await userEvent.click(await screen.findByRole('button', { name: 'Held groups (1)' }));
 	expect(screen.getByText('Pham wedding')).toBeInTheDocument();
 });
 

@@ -36,12 +36,14 @@ const calls = () => post.mock.calls.map((c) => c[0] as string);
 
 beforeEach(() => { get.mockReset(); post.mockReset(); post.mockResolvedValue({}); });
 
-test('a stay with no room and nothing owed assigns the first clean room and checks in from one button', async () => {
+test('a stay with no room and nothing owed offers no Check in, only the room step, then Check in', async () => {
 	serve(stay(null, null), 0);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
-	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
-	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+	await fireEvent.change(await screen.findByRole('combobox', { name: 'Room' }) as HTMLSelectElement, { target: { value: 'b' } });
+	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
+	expect(screen.getByText('Next step: choose a room.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Assign room' }));
+	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign']));
 });
 
 test('the room choice for a stay with no room lists only rooms the server says are free', async () => {
@@ -74,12 +76,12 @@ test('a stay with a room and a balance takes the payment, then checks in', async
 	expect(post.mock.calls[0][1]).toMatchObject({ method: 'cash', amount: 24000 });
 });
 
-test('with no room and a balance, all three steps run in order', async () => {
+test('with no room and a balance, the footer offers no payment or Check in until a room is assigned', async () => {
 	serve(stay(null, null), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
-	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
-	await fireEvent.click(await screen.findByRole('button', { name: 'Assign 102, take $240.00 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+	await fireEvent.change(await screen.findByRole('combobox', { name: 'Room' }) as HTMLSelectElement, { target: { value: 'b' } });
+	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
+	expect(calls()).toEqual([]);
 });
 
 test('a payment that fails stops the chain, so the guest is not checked in', async () => {
@@ -106,13 +108,11 @@ test('the footer lets the desk pick how the balance is paid before the chain run
 	await waitFor(() => expect(post.mock.calls[0][1]).toMatchObject({ method: 'card_terminal', amount: 24000 }));
 });
 
-test('choosing Pay later checks in without taking the balance, with or without a room to assign', async () => {
+test('choosing Pay later with no room still offers no Check in', async () => {
 	serve(stay(null, null), 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByRole('button', { name: 'Pay later' }));
-	await fireEvent.change((await screen.findByRole('combobox', { name: 'Room' })) as HTMLSelectElement, { target: { value: 'b' } });
-	await fireEvent.click(screen.getByRole('button', { name: 'Assign 102 and check in' }));
-	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/take-payment-and-check-in']));
+	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
 });
 
 test('Pay later on a stay that already has a room offers the plain Check in', async () => {
@@ -134,7 +134,8 @@ test('a room the desk chose is not replaced when the suggestion arrives late', a
 	await fireEvent.change(select, { target: { value: 'a' } });
 	release([{ id: 'b', number: '102' }]);
 	await new Promise((r) => setTimeout(r, 50));
-	expect(screen.getByRole('button', { name: 'Assign 101 and check in' })).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Assign room' }));
+	expect(post.mock.calls[0][1]).toMatchObject({ roomId: 'a' });
 });
 
 test('cancelling and marking a no-show each leave an Undo that puts the booking back', async () => {
@@ -447,7 +448,7 @@ test('a cancelled booking that is paid shows the fee outcome, no "Paid in full" 
 test('a stay with no room asks to choose a room first, and a later stay says when check-in opens', async () => {
 	serve(stay(null, null, day(10), day(12)), 0);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
-	expect(await screen.findByText('Next step: give a room.')).toBeInTheDocument();
+	expect(await screen.findByText('Next step: choose a room.')).toBeInTheDocument();
 	expect(screen.getByRole('combobox', { name: 'Room' })).toHaveValue('');
 });
 

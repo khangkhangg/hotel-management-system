@@ -140,3 +140,20 @@ test('a cancelled meal with nothing on the bill has no review', async () => {
 	expect(await screen.findByText('Eggs and bread 1')).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Review charge' })).toBeNull();
 });
+
+test('an ordered meal is cancelled from its row after a confirmation, every order of it', async () => {
+	meals.orders = [{ date: '2026-12-01', slot: 'breakfast', packageName: 'Hotel breakfast', status: 'ordered', enteredBy: 'Lan', lateReason: '', amount: 800, dishes: [{ name: 'Eggs and bread', portions: 1 }], source: 'staff', orderIds: ['o1', 'o2'] }];
+	open(false);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Cancel meal' }));
+	expect(post).not.toHaveBeenCalled();
+	await fireEvent.click(screen.getByRole('button', { name: 'Cancel order' }));
+	await waitFor(() => expect(post.mock.calls.map((c) => c[0])).toEqual(['/api/meals/orders/o1/cancel', '/api/meals/orders/o2/cancel']));
+});
+
+test('a room offer meal has no cancel link, because it is part of the room', async () => {
+	meals.orders = [{ date: '2026-12-01', slot: 'breakfast', packageName: 'Hotel breakfast', status: 'ordered', enteredBy: 'Lan', lateReason: '', amount: 800, dishes: [{ name: 'Eggs and bread', portions: 1 }], source: 'offer', orderIds: ['o1'] }];
+	open(false);
+	await screen.findByText('Dec 1, Breakfast');
+	expect(screen.queryByRole('button', { name: 'Cancel meal' })).toBeNull();
+});
+

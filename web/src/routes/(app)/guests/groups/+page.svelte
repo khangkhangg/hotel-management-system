@@ -247,7 +247,7 @@
 		</PanelSection>
 	{/if}
 	{#snippet actions()}
-		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}`}>{t('groups.bookRoom')}</Button>{/if}
+		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}`}>{t('groups.bookRoom')}</Button>{/if}
 		{#if canEdit && detail}<Button variant="secondary" onclick={openEdit}>{t('groups.edit')}</Button>{/if}
 		{#if canEdit && detail && detail.stays.length === 0}<Button variant="secondary" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
 		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" onclick={() => (releasing = true)}>{t('groups.release')}</Button>{/if}

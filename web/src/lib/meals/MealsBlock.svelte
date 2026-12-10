@@ -10,6 +10,7 @@
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DietFields from '#lib/meals/DietFields.svelte';
 	import { dietAnswer, dietDraft, dietUnfinished, type Diet, type DietDraft } from '#lib/meals/diet.ts';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
@@ -131,6 +132,28 @@
 		}
 	}
 
+	// A meal that is not served yet can be cancelled here: its folio line is voided. After the cut-off the server asks for a reason.
+	let cancelling = $state<Order | null>(null);
+	let cancelOpen = $state(false);
+	let cancelLate = $state(false);
+	let cancelReason = $state('');
+	let cancelFailed = $state('');
+	async function cancelMeal() {
+		cancelFailed = '';
+		saving = true;
+		try {
+			for (const o of cancelling!.orderIds) await api.post(`/api/meals/orders/${o}/cancel`, ...(cancelLate ? [{ reason: cancelReason }] : []));
+			cancelOpen = false;
+			await load();
+			onchange?.();
+		} catch (e) {
+			cancelLate ||= e instanceof ApiError && e.code === 'late';
+			cancelFailed = errorText(e);
+		} finally {
+			saving = false;
+		}
+	}
+
 	let draft = $state<DietDraft[] | null>(null);
 	let dietMessage = $state('');
 
@@ -195,6 +218,7 @@
 					</span>
 					<span class="end">
 						{#if order.lateReason}<StatusBadge tone="warning">{t('meals.order.late')}</StatusBadge>{/if}
+						{#if order.status === 'ordered' && order.source !== 'offer' && order.orderIds?.length}<Button variant="quiet" onclick={() => { cancelling = order; cancelLate = false; cancelReason = cancelFailed = ''; cancelOpen = true; }}>{t('meals.order.cancelMeal')}</Button>{/if}
 						{#if order.status !== 'ordered'}<StatusBadge tone="neutral">{t(`meals.order.status.${order.status}`)}</StatusBadge>{/if}
 						{#if order.amount}<span>{money(order.amount)}</span>{/if}
 						{#if order.status === 'cancelled' && order.amount > 0}<Button variant="quiet" onclick={() => ask(order)}>{t('meals.charge.review')}</Button>{/if}
@@ -267,6 +291,18 @@
 		{/if}
 	{/if}
 </PanelSection>
+
+{#if cancelOpen}
+<Dialog title={t('meals.orders.cancel', { name: cancelling?.packageName ?? '' })} bind:open={cancelOpen}>
+	<p>{t('meals.orders.cancelText')}</p>
+	{#if cancelLate}<Field label={t('meals.orders.lateReason')} bind:value={cancelReason} />{/if}
+	{#if cancelFailed}<p class="error" role="alert">{cancelFailed}</p>{/if}
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (cancelOpen = false)}>{t('meals.orders.keep')}</Button>
+		<Button disabled={saving} onclick={cancelMeal}>{t('meals.orders.confirmCancel')}</Button>
+	{/snippet}
+</Dialog>
+{/if}
 
 <style>
 	ul {

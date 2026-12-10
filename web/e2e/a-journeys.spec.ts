@@ -35,7 +35,7 @@ async function bookWalkIn(page: import('@playwright/test').Page, name: string) {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-test('F3 and F4: a guest with no room and a balance is roomed, paid and checked in in 2 actions', async ({ page }) => {
+test('F3 and F4: a guest with no room and a balance is roomed, paid and checked in in 3 actions', async ({ page }) => {
 	await countActs(page);
 	await page.request.get('/api/test/login?email=lan@hotel.com');
 	await page.goto('/today');
@@ -45,9 +45,11 @@ test('F3 and F4: a guest with no room and a balance is roomed, paid and checked 
 	await open.scrollIntoViewIfNeeded();
 	await open.click();
 	await page.getByRole('dialog', { name: /Chain Guest/ }).getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
-	await page.getByRole('dialog', { name: /Chain Guest/ }).getByRole('button', { name: /^Assign .*take .* and check in$/ }).click();
+	const chain = page.getByRole('dialog', { name: /Chain Guest/ });
+	await chain.getByRole('button', { name: 'Assign room' }).click();
+	await chain.getByRole('button', { name: /^Take .* and check in$/ }).click();
 	await expect(page.getByRole('dialog', { name: /Chain Guest/ }).getByText('Checked in', { exact: true })).toBeVisible();
-	await expectWithin(page, 2, 'F3 and F4');
+	await expectWithin(page, 3, 'F3 and F4');
 	await expect(page.getByRole('dialog', { name: /Chain Guest/ }).getByText('Paid in full')).toBeVisible();
 	// The confirmation toast must not sit on top of the next step's button.
 	const toast = await page.getByText('Checked in.').boundingBox();
@@ -64,7 +66,8 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 	await page.getByRole('row', { name: /Phone Guest/ }).getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Phone Guest/ });
 	await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
-	const button = panel.getByRole('button', { name: /^Assign .*take .* and check in$/ });
+	await panel.getByRole('button', { name: 'Assign room' }).click();
+	const button = panel.getByRole('button', { name: /^Take .* and check in$/ });
 	await expect(button).toBeVisible();
 	const box = await button.boundingBox();
 	expect(box!.x, 'button starts inside the screen').toBeGreaterThanOrEqual(0);
@@ -194,7 +197,8 @@ test('M3: a manager gives a room to a housekeeper, who then sees it first as the
 	const panel = page.getByRole('dialog', { name: /Room Guest/ });
 	await panel.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' }).click();
 	await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
-	await panel.getByRole('button', { name: /^Assign .* and check in$/ }).click();
+	await panel.getByRole('button', { name: 'Assign room' }).click();
+	await panel.getByRole('button', { name: /^(Take .* and check in|Check in)$/ }).click();
 	await panel.getByRole('button', { name: 'Check out' }).click();
 	await page.getByRole('button', { name: 'Check out anyway' }).click(); // the balance is still owed, so the desk confirms
 	await expect(page.getByText(/Checked out/).first()).toBeVisible();

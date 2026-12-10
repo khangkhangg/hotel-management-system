@@ -35,7 +35,7 @@ function serve(res: ReturnType<typeof stay>) {
 beforeEach(() => { get.mockReset(); post.mockReset(); post.mockResolvedValue({ total: 1, previousTotal: 1 }); connection.online = true; });
 
 test('offline: the panel says so and its main action waits', async () => {
-	serve(stay('direct'));
+	serve(stay('direct', 'a'));
 	connection.online = false;
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	expect(await screen.findByText('No connection. You can act on this booking when you are back online.')).toBeInTheDocument();

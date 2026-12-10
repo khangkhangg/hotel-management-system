@@ -44,7 +44,7 @@ test('a group with no stays can be deleted after a confirmation', async () => {
 test('the panel offers to book a room for the group on the group dates', async () => {
 	const panel = await openPanel();
 	const link = within(panel).getByRole('link', { name: 'Book a room for this group' });
-	expect(link.getAttribute('href')).toBe('/bookings/new?from=2026-12-10&to=2026-12-12');
+	expect(link.getAttribute('href')).toBe('/bookings/new?from=2026-12-10&to=2026-12-12&group=g1');
 });
 
 test('the list says whether each group is open or released', async () => {

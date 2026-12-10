@@ -198,6 +198,8 @@
 	// A refund that waits for approval is already asked for, so the headline stops saying "give back".
 	const pendingRefund = $derived(folio ? folio.payments.reduce((a, p) => a + p.refunds.filter((r) => r.status === 'pending').reduce((b, r) => b + r.amount, 0), 0) : 0);
 	let owedOutAsk = $state(false);
+	// A stay with no room never offers Check in: the per-room Assign comes first, then Check in appears.
+	const roomless = $derived(res ? res.rooms.some((r) => !r.roomNumber) : false);
 	const unfilled = $derived(res ? res.rooms.some((r) => !r.roomNumber && !pick[r.id]) : false);
 	// A long stay asks for the open months now and the later months when they fall due, never the whole stay at once.
 	const dueNow = $derived.by(() => {
@@ -643,9 +645,9 @@
 			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
 				<Button type="submit" form="payment-form" disabled={paying || amount.trim() === ''}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
-				{#if unfilled}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{/if}
+				
 				<div class="chain">
-					{#if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
+					{#if roomless && !later}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
 				</div>
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>

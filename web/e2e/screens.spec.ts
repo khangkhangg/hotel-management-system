@@ -18,7 +18,7 @@ test('today lists each guest once, with everything they need, and the row opens 
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const dialog = page.getByRole('dialog', { name: /Ana Reyes/ });
 	await dialog.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
-	await expect(dialog.getByRole('button', { name: /^Assign .*(, take .*)? and check in$/ })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Assign room' })).toBeVisible();
 });
 
 test('for a manager and an owner Today opens with the decisions, then the guests', async ({ page }) => {
