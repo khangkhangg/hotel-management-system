@@ -91,7 +91,7 @@ test('calendar: the Groups tab lists held group rooms with the release date and 
 		await route.fulfill({ json: { ...body, holds: [{ id: 'h1', name: 'Alpha Tours', from: date(), to: date(), rooms: 4, unlinked: 3, releaseOn: date() }] } });
 	});
 	await page.goto('/calendar');
-	await page.getByRole('button', { name: /^Groups/ }).click();
+	await page.getByRole('button', { name: /^Held groups/ }).click();
 	const row = page.getByRole('row').filter({ hasText: 'Alpha Tours' });
 	await expect(row).toContainText('4');
 	await expect(row).toContainText('3 not yet assigned');
