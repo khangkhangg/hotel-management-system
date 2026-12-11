@@ -51,7 +51,7 @@ test('all twelve likely cancellations are listed and the heading says twelve', a
 
 test('a likely cancellation row opens its booking', async () => {
 	const booking = { id: 'up0', code: 'SRC-0', status: 'confirmed', total: 0, currency: 'USD', source: 'direct', createdAt: '', guest: { id: 'g', name: 'Guest 0' }, rooms: [] };
-	get.mockImplementation(async (path: string) => (path.startsWith('/api/cancel-risk') ? upcoming(1) : path === '/api/reservations/up0' ? booking : path.endsWith('/folio') ? { lines: [], payments: [], periods: [], total: 0, paid: 0, refunded: 0, balance: 0, currency: 'USD' } : path.endsWith('/cancel-risk') ? { score: 50, level: 'medium', reasons: [] } : []));
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/cancel-risk') ? upcoming(1) : path === '/api/reservations/up0' ? booking : path.endsWith('/folio') ? { lines: [], payments: [], periods: [], total: 0, paid: 0, refunded: 0, balance: 0, currency: 'USD' } : path.endsWith('/cancel-risk') ? { score: 50, level: 'medium', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
 	render(Page);
 	await fireEvent.click(await screen.findByRole('button', { name: /SRC-0/ }));
 	await waitFor(() => expect(get).toHaveBeenCalledWith('/api/reservations/up0'));

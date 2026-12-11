@@ -5,6 +5,7 @@ import Page from './+page.svelte';
 
 const post = vi.hoisted(() => vi.fn());
 vi.mock('$app/state', () => ({ page: { params: { slug: 'a1' }, url: new URL('http://x/book/a1?checkin=2027-01-10&checkout=2027-04-10') } }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get: vi.fn(), post } }));
 
 const monthly = { model: 'all_in', includes: '', rent: 140000, cleaningFee: 6000, deposit: 50000, extras: [], today: 196000, stayCost: 426000, periods: [{ from: '2027-01-10', to: '2027-02-08', dueOn: '2027-01-10', amount: 146000 }, { from: '2027-02-09', to: '2027-03-10', dueOn: '2027-02-09', amount: 140000 }, { from: '2027-03-11', to: '2027-04-09', dueOn: '2027-03-11', amount: 140000 }], freeCancelDays: 7, lateCancelCost: 'first_month', noticeDays: 30, graceDays: 5, lateFee: 0, lateFeePercent: 0, depositReturnDays: 7 };
