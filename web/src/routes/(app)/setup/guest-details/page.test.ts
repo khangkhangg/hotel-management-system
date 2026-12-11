@@ -13,7 +13,7 @@ function setup() {
 		if (path === '/api/vat-periods') return { periods: [{ from: '2027-02-05', to: '2027-02-09', percent: 10 }] };
 		if (path === '/api/sales-channels')
 			return [
-				{ id: 'c1', name: 'Saigon Tours', kind: 'tour_agency', active: true, priceRuleKind: 'percent', priceRuleValue: 1000 },
+				{ id: 'c1', name: 'Saigon Tours', kind: 'tour_agency', active: true, priceRuleKind: 'percent', priceRuleValue: 1000, commissionBp: 1200 },
 				{ id: 'c2', name: 'Booking.com', kind: 'booking_site', active: true },
 				{ id: 'c3', name: 'Old Tours', kind: 'tour_agency', active: false }
 			];
@@ -80,4 +80,25 @@ test('adds and removes VAT periods, then saves them', async () => {
 	expect(screen.getAllByLabelText('Starts on')).toHaveLength(1);
 	await userEvent.click(screen.getByRole('button', { name: 'Save VAT periods' }));
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/vat-periods', { periods: [{ from: '2027-02-05', to: '2027-02-09', percent: 10 }] }));
+});
+
+test('shows each agency its price rule and lets the agency rate change', async () => {
+	setup();
+	const rate = await screen.findByLabelText('Agency rate for Saigon Tours (%)');
+	expect(rate).toHaveValue('12');
+	await userEvent.clear(rate);
+	await userEvent.type(rate, '15');
+	await userEvent.click(screen.getByRole('button', { name: 'Save rate for Saigon Tours' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/sales-channels/c1', expect.objectContaining({ id: 'c1', name: 'Saigon Tours', commissionBp: 1500 })));
+});
+
+test('refuses an agency rate that is not a percent', async () => {
+	setup();
+	put.mockClear();
+	const rate = await screen.findByLabelText('Agency rate for Saigon Tours (%)');
+	await userEvent.clear(rate);
+	await userEvent.type(rate, 'abc');
+	await userEvent.click(screen.getByRole('button', { name: 'Save rate for Saigon Tours' }));
+	expect(await screen.findByText('Type a percent between 0 and 100, such as 12 or 12.5.')).toBeInTheDocument();
+	expect(put).not.toHaveBeenCalled();
 });

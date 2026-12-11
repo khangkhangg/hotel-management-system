@@ -311,7 +311,7 @@
 	.revenue {
 		display: grid;
 		grid-template-columns: 1fr auto;
-		gap: var(--space-1, 4px) var(--space-3, 12px);
+		gap: var(--gap-related) var(--gap-group);
 		margin: 0;
 	}
 	.revenue dd {

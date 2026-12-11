@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { numberFormat } from '#lib/format.ts';
+	import { numberFormat, toBp } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -28,7 +28,8 @@
 	let whatsapp = $state('');
 	let periods = $state<Period[]>([]);
 	let baseVat = $state(0);
-	let sellers = $state<{ name: string; link: string; rate: string }[]>([]);
+	type Channel = { id: string; name: string; kind: string; active: boolean; priceRuleKind: string; priceRuleValue: number; commissionBp: number };
+	let sellers = $state<{ ch: Channel; link: string; rate: string; commission: string; error: string }[]>([]);
 	const percent = numberFormat({ style: 'percent', maximumFractionDigits: 2 });
 	let error = $state<Record<string, string>>({});
 
@@ -39,10 +40,10 @@
 				api.get<Contact>('/api/public-contact'),
 				api.get<{ periods: { from: string; to: string; percent: number }[] }>('/api/vat-periods'),
 				api.get<{ vatPercent: number }>('/api/invoice-settings'),
-				api.get<{ id: string; name: string; kind: string; active: boolean; priceRuleKind: string; priceRuleValue: number }[]>('/api/sales-channels'),
+				api.get<Channel[]>('/api/sales-channels'),
 				api.get<{ slug: string }>('/api/site')
 			]);
-			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ name: x.name, link: `${location.origin}/book/${site.slug}?seller=${x.id}`, rate: x.priceRuleKind === 'net' ? t('sales.rule.net') : x.priceRuleValue ? t('sales.rule.percent', { pct: percent.format(x.priceRuleValue / 10000) }) : t('sales.ownRule') }));
+			sellers = ch.filter((x) => x.kind === 'tour_agency' && x.active).map((x) => ({ ch: x, commission: String(x.commissionBp / 100), error: '', link: `${location.origin}/book/${site.slug}?seller=${x.id}`, rate: x.priceRuleKind === 'net' ? t('sales.rule.net') : x.priceRuleValue ? t('sales.rule.percent', { pct: percent.format(x.priceRuleValue / 10000) }) : t('sales.ownRule') }));
 			({ phone, email, checkIn } = c);
 			[checkOut, address, mapLink, whatsapp] = [c.checkOut ?? '', c.address ?? '', c.mapLink ?? '', c.whatsapp ?? ''];
 			deskHours = c.deskHours ?? '';
@@ -55,6 +56,19 @@
 		}
 	}
 	onMount(load);
+
+	async function saveRate(s: (typeof sellers)[number]) {
+		const bp = toBp(s.commission);
+		s.error = bp === null ? t('sales.badPercent') : '';
+		if (bp === null) return;
+		try {
+			await api.put(`/api/sales-channels/${s.ch.id}`, { ...s.ch, commissionBp: bp });
+			s.ch.commissionBp = bp;
+			toasts.show(t('guestDetails.agencyRateSaved'));
+		} catch (e) {
+			s.error = errorText(e);
+		}
+	}
 
 	async function save(what: 'contact' | 'vat') {
 		error = {};
@@ -142,10 +156,14 @@
 			{#if !sellers.length}<p class="muted">{t('guestDetails.sellersNone')}</p>{/if}
 			{#each sellers as s (s.link)}
 				<div class="row">
-					<Field label={t('guestDetails.link', { name: s.name })} value={s.link} />
+					<Field label={t('guestDetails.link', { name: s.ch.name })} value={s.link} />
 					<Button variant="secondary" icon="link" onclick={() => navigator.clipboard.writeText(s.link)}>{t('guestDetails.copy')}</Button>
 				</div>
 				<p class="muted">{s.rate}</p>
+				<div class="row">
+					<Field label={t('guestDetails.agencyRate', { name: s.ch.name })} inputmode="decimal" bind:value={s.commission} error={s.error || undefined} />
+					<Button variant="secondary" onclick={() => saveRate(s)}>{t('guestDetails.agencyRateSave', { name: s.ch.name })}</Button>
+				</div>
 			{/each}
 		</Section>
 	</div>

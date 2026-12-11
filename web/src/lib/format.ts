@@ -19,3 +19,10 @@ export function formatClock(at: Date, timeZone?: string): string {
 
 /** A time of day in the hotel's zone, such as "3:47 AM", in the same style as the header clock. Every screen shows times through this. */
 export const formatTime = (at: Date, timeZone?: string): string => dateFormat({ hour: 'numeric', minute: '2-digit', timeZone: timeZone || undefined }).format(at);
+
+/** "12" or "12,5" as basis points; null when it is not a percent from 0 to 100. */
+export const toBp = (s: string): number | null => {
+	const m = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(s.trim());
+	const bp = m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : NaN;
+	return bp <= 10000 ? bp : null;
+};

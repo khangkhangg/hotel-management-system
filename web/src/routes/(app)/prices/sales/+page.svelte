@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { numberFormat } from '#lib/format.ts';
+	import { numberFormat, toBp } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
@@ -76,12 +76,6 @@
 	let errors = $state<Record<string, string>>({});
 	let preview = $state<Quote | null>(null);
 
-	// "12" or "12,5" as basis points; null when it is not a percent from 0 to 100.
-	const toBp = (s: string) => {
-		const m = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(s.trim());
-		const bp = m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : NaN;
-		return bp <= 10000 ? bp : null;
-	};
 	const planName = (p: RatePlan) => `${types.find((x) => x.id === p.roomTypeId)?.name ?? ''} · ${p.name}`;
 	const ruleText = (c: Channel) => (c.priceRuleKind === 'net' ? t('sales.rule.net') : c.priceRuleValue ? t('sales.rule.percent', { pct: percent.format(c.priceRuleValue / 10000) }) : t('sales.ownRule'));
 	const money = (n: number) => formatMoney(n, currency);
