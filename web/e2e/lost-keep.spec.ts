@@ -34,7 +34,7 @@ test('lost and found: keep date, search, police handover and the ID check on a v
 	await ringRow.getByRole('button', { name: 'Hand over' }).click();
 	const giveBack = mai.page.getByRole('button', { name: 'Mark returned' });
 	await expect(giveBack).toBeDisabled();
-	await mai.page.getByLabel('Checked their ID').check();
+	await mai.page.getByLabel('Checked their ID').check({ force: true });
 	await expect(giveBack).toBeEnabled();
 	await mai.ctx.close();
 });

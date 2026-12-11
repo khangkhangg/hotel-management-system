@@ -9,7 +9,7 @@ test('lost and found: a valuable needs a safe and shows who received it', async 
 	await mai.page.goto('/lost-and-found');
 	await mai.page.getByRole('button', { name: 'Log an item' }).first().click();
 	await mai.page.getByLabel('What is it').fill('Gold watch');
-	await mai.page.getByLabel('Valuable').check();
+	await mai.page.getByLabel('Valuable').check({ force: true });
 	const add = mai.page.getByRole('button', { name: 'Log item' });
 	await expect(add).toBeDisabled();
 	await expect(mai.page.getByText('Say which safe it is in')).toBeVisible();

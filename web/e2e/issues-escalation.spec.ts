@@ -30,6 +30,7 @@ test('issues: the row says who stopped selling tonight', async ({ browser, baseU
 	await lan.page.goto('/issues');
 	const row = lan.page.getByRole('row', { name: /Window will not close/ });
 	await row.getByRole('button', { name: 'Stop selling tonight' }).click();
+	await lan.page.getByRole('dialog').getByRole('button', { name: 'Stop selling tonight' }).click();
 	await expect(row).toContainText('Out of sale tonight');
 	await expect(row).toContainText('Stopped by Lan');
 	// closing the problem gives the night back, so the booking specs still find the room

@@ -48,7 +48,8 @@ test('rooms manager: marking a cleaner off sick shows on the plan and can be und
 
 test('rooms phone: the cleaner card says what the arriving guest asked for', async ({ browser, baseURL }) => {
 	const mai = await signIn(browser, baseURL, 'mai@hotel.com');
-	const hoa = await signIn(browser, baseURL, 'hoa@hotel.com', 390);
+	// a service worker answers the task list from its own copy, which skips the route below
+	const hoa = await personPage(browser, baseURL, 'hoa@hotel.com', { width: 390, height: 900 }, 'block');
 	const today = (await api<{ today: string }[]>(mai.page, 'GET', '/api/properties')).body[0].today;
 	const hoaId = (await api<{ id: string }[]>(mai.page, 'GET', '/api/colleagues?q=Hoa')).body![0].id;
 	const todo = (await api<Task[]>(mai.page, 'GET', `/api/housekeeping/tasks?date=${today}`)).body!.find((x) => x.status === 'todo')!;
@@ -80,7 +81,7 @@ test('inspection: a second inspector sees why the room was sent back', async ({ 
 	await mai.page.goto('/rooms');
 	await mai.page.getByRole('row').filter({ hasText: new RegExp(`\\b${room.number}\\b`) }).getByRole('button', { name: /Inspect room/ }).click();
 	await expect(mai.page.getByText('Second look')).toBeVisible();
-	await expect(mai.page.getByText(/Sent back by Mai Pham at \d\d:\d\d: Bathroom/)).toBeVisible();
+	await expect(mai.page.getByText(/Sent back by Mai Pham at \d{1,2}:\d\d( [AP]M)?: Bathroom/)).toBeVisible();
 	await mai.ctx.close();
 });
 
@@ -93,7 +94,7 @@ test('inspection: the front desk reads the inspections of a room and cannot chan
 	// The button names its room. A room with two cleaning tasks has two rows, and either opens the room.
 	await lan.page.getByRole('button', { name: new RegExp(`^Details ${room.number}$`) }).first().click();
 	await expect(lan.page.getByRole('heading', { name: 'Inspections today' })).toBeVisible();
-	await expect(lan.page.getByText(/Mai Pham, \d\d:\d\d: sent back, Bathroom/)).toBeVisible();
+	await expect(lan.page.getByText(/Mai Pham, \d{1,2}:\d\d( [AP]M)?: sent back, Bathroom/)).toBeVisible();
 	await mai.ctx.close();
 	await lan.ctx.close();
 });

@@ -14,8 +14,8 @@ export async function loginAs(page: Page, email: string) {
 }
 
 /** A signed-in page of one person, in its own browser context. */
-export async function personPage(browser: Browser, baseURL: string | undefined, email: string, viewport = { width: 390, height: 900 }) {
-	const ctx = await browser.newContext({ baseURL, viewport });
+export async function personPage(browser: Browser, baseURL: string | undefined, email: string, viewport = { width: 390, height: 900 }, serviceWorkers: 'allow' | 'block' = 'allow') {
+	const ctx = await browser.newContext({ baseURL, viewport, serviceWorkers });
 	const page = await ctx.newPage();
 	await loginAs(page, email);
 	return { ctx, page };

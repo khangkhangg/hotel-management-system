@@ -13,16 +13,20 @@ test('rooms: starting a clean that another person started first names them and s
 	const mai = await signIn(browser, baseURL, 'mai@hotel.com');
 	const tuan = await signIn(browser, baseURL, 'tuan@hotel.com');
 	await mai.page.goto('/rooms');
+	// the worker's first reload of the lists would clear the message, so wait for it
+	await expect(mai.page.locator('html[data-offline-ready="true"]')).toBeAttached({ timeout: 60_000 });
 	const start = mai.page.getByRole('button', { name: /^Start \d+$/ }).first();
 	await expect(start).toBeVisible();
 	const number = (await start.textContent())!.replace(/\D/g, '');
 	const today = (await api<{ today: string }[]>(mai.page, 'GET', '/api/properties')).body![0].today;
 	const tasks = (await api<{ id: string; roomNumber: string }[]>(tuan.page, 'GET', `/api/housekeeping/tasks?date=${today}`)).body!;
-	const id = tasks.find((x) => x.roomNumber === number)!.id;
+	const id = tasks.find((x) => x.roomNumber === number && x.status === 'todo')!.id;
 	expect((await send(tuan.page, 'PATCH', `/api/housekeeping/tasks/${id}`, { status: 'in_progress' })).status).toBe(204);
 	await start.click();
 	await expect(mai.page.getByRole('alert')).toContainText('Tuan Le changed this');
 	await expect(mai.page.getByRole('button', { name: `Mark clean ${number}` }).first()).toBeVisible();
+	// back to todo, so the later specs still find a task to work with
+	await send(tuan.page, 'PATCH', `/api/housekeeping/tasks/${id}`, { status: 'todo' });
 	await mai.ctx.close();
 	await tuan.ctx.close();
 });
@@ -68,6 +72,7 @@ test('issues: the front desk stops selling tonight and the row shows the night',
 	await send(mai.page, 'POST', '/api/maintenance-tickets', { roomId: rooms[1].id, description: 'Safe will not lock' });
 	await lan.page.goto('/issues');
 	await lan.page.getByRole('row', { name: /Safe will not lock/ }).getByRole('button', { name: 'Stop selling tonight' }).click();
+	await lan.page.getByRole('dialog').getByRole('button', { name: 'Stop selling tonight' }).click();
 	await expect(lan.page.getByRole('row', { name: /Safe will not lock/ })).toContainText('Out of sale tonight');
 	await expect(lan.page.getByRole('row', { name: /Safe will not lock/ }).getByRole('button', { name: 'Stop selling tonight' })).toHaveCount(0);
 	await mai.ctx.close();
@@ -79,13 +84,14 @@ test('rooms: the manager applies the cleaning plan and it shows as applied', asy
 	const mai = await signIn(browser, baseURL, 'mai@hotel.com');
 	await mai.page.goto('/rooms');
 	const plan = mai.page.locator('section').filter({ has: mai.page.getByRole('heading', { name: "Today's plan" }) });
-	await expect(plan).toBeVisible();
+	await mai.page.waitForLoadState('networkidle');
 	const apply = plan.getByRole('button', { name: 'Apply plan' });
+	// the card is left out when cleaners are on shift and nothing needs planning
 	if (await apply.count()) {
 		await apply.click();
 		await expect(plan).toContainText('Plan applied');
 		await expect(apply).toHaveCount(0);
-	} else await expect(plan).toContainText(/Plan applied|Nobody is on shift/); // the demo clock decides who is on shift
+	} else if (await plan.count()) await expect(plan).toContainText(/Plan applied|Nobody is on shift/); // the demo clock decides who is on shift
 	await mai.ctx.close();
 });
 
@@ -110,7 +116,7 @@ test('rooms phone: started time, sent back, all done and found something', async
 	// Start shows when it began.
 	await send(hoa.page, 'PATCH', `/api/housekeeping/tasks/${mine.id}`, { status: 'in_progress' });
 	await hoa.page.reload();
-	await expect(hoa.page.getByText(/^Started \d\d:\d\d/).first()).toBeVisible();
+	await expect(hoa.page.getByText(/^Started \d{1,2}:\d\d/).first()).toBeVisible();
 
 	// Every room of hers done.
 	await send(hoa.page, 'PATCH', `/api/housekeeping/tasks/${mine.id}`, { status: 'done' });

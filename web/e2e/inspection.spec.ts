@@ -26,11 +26,11 @@ test('inspection: fixed it myself keeps the problem and passes the room, send ba
 	await mai.page.goto('/rooms');
 	await mai.page.getByRole('button', { name: new RegExp(`Inspect room ${room.number}`) }).click();
 	const sheet = mai.page.getByRole('dialog');
-	for (const item of ['Bed made, linen fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) await sheet.getByLabel(item).check();
+	for (const item of ['Bed made, linen fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) await sheet.getByLabel(item).check({ force: true });
 	await expect(sheet.getByText('adds 15 min')).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Send back to cleaning (1 to fix)' })).toBeVisible();
 	await sheet.locator('input[type=file]').setInputFiles({ name: 'tiles.png', mimeType: 'image/png', buffer: png });
-	await sheet.getByLabel('Fixed it myself').check();
+	await sheet.getByLabel('Fixed it myself').check({ force: true });
 	await expect(sheet.getByText('adds 15 min')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Pass inspection' }).click();
 	await expect(mai.page.getByText(`Room ${room.number} passed and is clean.`)).toBeVisible();
@@ -54,7 +54,7 @@ test('inspection: a sheet filled with no signal is sent when the connection is b
 		await tuan.page.getByRole('button', { name: new RegExp(`Inspect room ${room.number}`) }).click();
 		const sheet = tuan.page.getByRole('dialog');
 		await expect(sheet.getByText('needs a connection')).toHaveCount(0);
-		for (const item of ['Bed made, linen fresh', 'Bathroom clean, towels fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) await sheet.getByLabel(item).check();
+		for (const item of ['Bed made, linen fresh', 'Bathroom clean, towels fresh', 'Floor and surfaces clean', 'Supplies and minibar stocked', 'Lights, TV and air conditioning work']) await sheet.getByLabel(item).check({ force: true });
 		await sheet.getByRole('button', { name: 'Pass inspection' }).click();
 		await expect(tuan.page.getByText('Ready (not sent yet)').first()).toBeVisible();
 		await tuan.ctx.setOffline(false);

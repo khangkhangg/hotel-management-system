@@ -17,6 +17,7 @@ test('issues: stopping the night says how many rooms of the type are left', asyn
 	await send(mai.page, 'POST', '/api/maintenance-tickets', { roomId: rooms[3].id, description: 'Safe will not lock either' });
 	await lan.page.goto('/issues');
 	await lan.page.getByRole('row', { name: /Safe will not lock either/ }).getByRole('button', { name: 'Stop selling tonight' }).click();
+	await lan.page.getByRole('dialog').getByRole('button', { name: 'Stop selling tonight' }).click();
 	await expect(lan.page.getByText(/left tonight \d+ to \d+/)).toBeVisible();
 	await mai.ctx.close();
 	await lan.ctx.close();
