@@ -145,7 +145,7 @@ Channel secrets are also read from the environment, under the variable name ente
 | Browser tests | `web` | `npm run test:e2e` |
 | Design check | repository root | `npx --yes @enmera/ai-design-check web/src` |
 
-Browser tests start their own API and web server on ports 8080 and 5173. They use the installed Microsoft Edge, or Chrome with `E2E_BROWSER=chrome`. Some specs are skipped unless `HOTEL_DEMO=1` is set.
+Browser tests start their own API and web server on ports 8080 and 5173. They use the installed Microsoft Edge, or Chrome with `E2E_BROWSER=chrome`. Some specs are skipped unless `HOTEL_DEMO=1` is set. `npm run test:demo` in `web` runs just those specs with `HOTEL_DEMO=1` and `E2E_DEMO=1` set for both the API and the specs; add Playwright arguments after `--`, for example `-- --project=screens`.
 
 ## Project layout
 
