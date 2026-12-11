@@ -16,6 +16,8 @@ const axe = async (page: Page) => {
 	expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
 };
 
+test.use({ reducedMotion: 'reduce' }); // the screen fades in over 200 ms, and axe reads half-faded text as low contrast
+
 test('a housekeeper clocks in and out on her phone in Vietnamese, and the leave sheet works', async ({ browser, baseURL }) => {
 	test.setTimeout(120_000);
 	const { ctx, page } = await personPage(browser, baseURL, 'hoa@hotel.com');

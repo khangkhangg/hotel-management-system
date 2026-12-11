@@ -1,11 +1,14 @@
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { session } from '#lib/session.svelte.ts';
-import { expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ApiError } from '#lib/api.ts';
 import Page from './+page.svelte';
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put } }));
+// the grids hold 2026-12 nights, so "today" stays put and they never turn into past nights
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-08T12:00:00')); });
+afterEach(() => vi.useRealTimers());
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
 test('a refused second save names the other editor, keeps what was typed and then saves over the fresh price', async () => {

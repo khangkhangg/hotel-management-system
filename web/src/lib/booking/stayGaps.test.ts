@@ -76,6 +76,7 @@ test('a cancelled booking with a refund waiting says so and keeps no room', asyn
 		if (path.endsWith('/folio')) return { folioId: 'f1', currency: 'USD', lines: [], payments: [{ id: 'p1', method: 'cash', amount: 20000, refunds: [{ id: 'x1', amount: 20000, status: 'pending' }] }], total: 0, paid: 20000, refunded: 0, balance: -20000 };
 		if (path === '/api/rooms') return rooms;
 		if (path.includes('/free-rooms')) return [];
+		if (path.endsWith('/meals')) return { from: '2027-01-10', to: '2027-01-12', orders: [] };
 		if (path.endsWith('/thread')) return { pinned: [], items: [] };
 		return [];
 	});
