@@ -22,7 +22,7 @@
 	type Detail = {
 		group: Group;
 		stays: { code: string; guest: string; status: string; total: number; currency: string }[];
-		revenue: { total: number; currency: string };
+		revenue: { rooms: number; extras: number; total: number; currency: string };
 		contact?: { name: string; email: string };
 	};
 
@@ -219,7 +219,11 @@
 			{#if detail.contact}<p class="muted">{detail.contact.name} {detail.contact.email}</p>{/if}
 		</PanelSection>
 		<PanelSection title={t('groups.revenue')}>
-			<p>{formatMoney(detail.revenue.total, detail.revenue.currency)}</p>
+			<dl class="revenue">
+				<dt>{t('groups.revenue.rooms')}</dt><dd>{formatMoney(detail.revenue.rooms, detail.revenue.currency)}</dd>
+				<dt>{t('groups.revenue.extras')}</dt><dd>{formatMoney(detail.revenue.extras, detail.revenue.currency)}</dd>
+				<dt>{t('groups.revenue.total')}</dt><dd><strong>{formatMoney(detail.revenue.total, detail.revenue.currency)}</strong></dd>
+			</dl>
 		</PanelSection>
 		<PanelSection title={t('groups.stays')}>
 			{#if detail.stays.length === 0}
@@ -304,6 +308,16 @@
 </Dialog>
 
 <style>
+	.revenue {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--space-1, 4px) var(--space-3, 12px);
+		margin: 0;
+	}
+	.revenue dd {
+		margin: 0;
+		text-align: end;
+	}
 	p {
 		margin: 0;
 	}

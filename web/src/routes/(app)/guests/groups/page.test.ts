@@ -13,7 +13,7 @@ beforeEach(() => {
 	api.get.mockImplementation(async (p: string) => {
 		if (p === '/api/room-types') return [];
 		if (p === '/api/group-bookings') return [group];
-		return { group, stays: [], revenue: { total: 0, currency: 'USD' }, contact: { name: 'Mai Pham', email: 'mai@example.com' } };
+		return { group, stays: [], revenue: { rooms: 800000, extras: 400000, total: 1200000, currency: 'USD' }, contact: { name: 'Mai Pham', email: 'mai@example.com' } };
 	});
 	api.put.mockResolvedValue(undefined);
 	api.delete.mockResolvedValue(undefined);
@@ -51,4 +51,10 @@ test('the list says whether each group is open or released', async () => {
 	render(Page);
 	const row = (await screen.findByText('Pham wedding')).closest('tr')!;
 	expect(within(row).getByText('Open')).toBeInTheDocument();
+});
+
+test('the panel shows room revenue, extras and the total', async () => {
+	const panel = await openPanel();
+	for (const label of ['Room revenue', 'Extras', 'Total']) expect(within(panel).getByText(label)).toBeInTheDocument();
+	expect(within(panel).getByText(/12,000|1,200,000/)).toBeInTheDocument();
 });

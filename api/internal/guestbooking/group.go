@@ -158,7 +158,7 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 	var g groupRow
 	var contactName, contactEmail, currency string
 	stays := []stay{}
-	var revenue int64
+	var revenue, extras int64
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency,
 			coalesce((select max(h.rooms) from group_hold_night h where h.group_id = g.id), 0),
@@ -167,18 +167,21 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency, &g.Held, &g.RoomsTaken); err != nil {
 			return errNoGuest
 		}
-		rows, err := tx.Query(r.Context(), `select r.code, gu.name, r.status, r.total, r.currency from group_booking_stay s join reservation r on r.id = s.reservation_id join guest gu on gu.id = r.guest_id where s.group_id = $1 order by r.code`, id)
+		rows, err := tx.Query(r.Context(), `select r.code, gu.name, r.status, r.total, r.currency,
+			coalesce((select sum(l.quantity * l.unit_price) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = r.id and l.kind = 'extra'), 0) from group_booking_stay s join reservation r on r.id = s.reservation_id join guest gu on gu.id = r.guest_id where s.group_id = $1 order by r.code`, id)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var s stay
-			if err := rows.Scan(&s.Code, &s.Guest, &s.Status, &s.Total, &s.Currency); err != nil {
+			var x int64
+			if err := rows.Scan(&s.Code, &s.Guest, &s.Status, &s.Total, &s.Currency, &x); err != nil {
 				return err
 			}
 			if s.Status != "cancelled" {
 				revenue += s.Total
+				extras += x
 			}
 			stays = append(stays, s)
 		}
@@ -189,7 +192,7 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 		finishGuestWrite(w, err)
 		return
 	}
-	out := map[string]any{"group": g, "stays": stays, "revenue": map[string]any{"total": revenue, "currency": currency}}
+	out := map[string]any{"group": g, "stays": stays, "revenue": map[string]any{"rooms": revenue, "extras": extras, "total": revenue + extras, "currency": currency}}
 	// The contact is a guest's contact detail, so it stays with the roles that see those.
 	if access.Can(a.Role, access.GuestContactView) {
 		out["contact"] = map[string]string{"name": contactName, "email": contactEmail}
