@@ -28,6 +28,10 @@ func Unauthenticated(w http.ResponseWriter) {
 }
 
 func InternalError(w http.ResponseWriter, err error) {
+	if errors.Is(err, context.Canceled) { // the browser gave up on the request: nobody reads the answer, and it is no server fault
+		w.WriteHeader(499)
+		return
+	}
 	log.Printf("internal error: %v", err)
 	Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
 }
