@@ -120,6 +120,12 @@ func unassignedArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, err
 	if err != nil {
 		return nil, err
 	}
+	// A booking still waiting for its deposit arrives too, and the desk sees it on Today.
+	pending, err := arrivals(ctx, tx, sc, "pending")
+	if err != nil {
+		return nil, err
+	}
+	list = append(list, pending...)
 	var out []Finding
 	for _, a := range list {
 		if a.roomID != uuid.Nil {

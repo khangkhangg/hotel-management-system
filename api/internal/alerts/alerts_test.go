@@ -663,3 +663,16 @@ func TestAlertsOpenedTogetherKeepOneOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestAPendingArrivalWithNoRoomRaisesTheAlertToo(t *testing.T) {
+	h := newHotel(t, 2)
+	res := h.book("2026-11-23", "2026-11-25")
+	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update reservation set status = 'pending' where id = $1`, res)
+		return err
+	}))
+	h.run()
+	if got := h.of(h.desk, "unassigned_arrival"); len(got) != 1 {
+		t.Fatalf("a pending arrival with no room raised %d alerts", len(got))
+	}
+}

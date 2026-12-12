@@ -24,7 +24,7 @@
 	type Item = { id: string; description: string; location: string; foundOn: string; status: string; ownerName: string; ownerContact: string; note: string; valuable: boolean; keepUntil: string; policeRecord: string; receivedBy: string; foundIn: string; lastGuest: string; hasPhoto: boolean };
 
 	// Housekeeping, managers and owners may log and close items. The front desk may only look.
-	const canEdit = $derived(['owner', 'manager', 'housekeeping'].includes(session.role ?? ''));
+	const canEdit = $derived(['owner', 'manager', 'front_desk', 'housekeeping'].includes(session.role ?? ''));
 
 	let items = $state<Item[]>([]);
 	let description = $state('');
@@ -148,7 +148,6 @@
 <LoadState {loaded} {message} what={t('lost.title')} onretry={load} />
 
 {#if loaded}
-	{#if items.length && !canEdit}<p class="muted">{t('lost.viewOnly')}</p>{/if}
 	{#if items.length}<SearchBox label={t('lost.search')} bind:value={query} />{/if}
 <DataTable label={t('lost.items')} rows={shown} {columns} rowKey={(i) => i.id} {marked}>
 	{#snippet cell(i, column)}

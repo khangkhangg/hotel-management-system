@@ -58,7 +58,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 		return httpx.Wrap(access.Require(d, access.HousekeepingView)(f))
 	}
 	edit := func(f http.HandlerFunc) http.HandlerFunc {
-		return httpx.Wrap(access.Require(d, access.HousekeepingUpdate)(f))
+		return httpx.Wrap(access.Require(d, access.LostFoundEdit)(f))
 	}
 	mux.HandleFunc("/api/lost-items", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: view(h.list), http.MethodPost: edit(h.create)}))
 	mux.HandleFunc("/api/lost-items/{id}", httpx.Methods(map[string]http.HandlerFunc{http.MethodPut: edit(h.put)}))

@@ -9,11 +9,12 @@ vi.mock('#lib/session.svelte.ts', () => ({ session }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://x/issues') } }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
-test('empty issues do not tell the front desk to report one', async () => {
+test('empty issues invite the front desk to report a problem, and show the button', async () => {
 	session.effectiveRole = 'front_desk';
 	get.mockImplementation(async () => []);
 	render(Page);
-	expect(await screen.findByText('Housekeeping or a manager reports problems here.')).toBeInTheDocument();
+	expect(await screen.findByText('Use Report a problem when a room needs fixing.')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Report a problem' })).toBeInTheDocument();
 	session.effectiveRole = 'manager';
 });
 

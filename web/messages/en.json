@@ -5383,6 +5383,5 @@
 	"alerts.action.yield": "Open the yield rules",
 	"today.collectNote": "The whole balance of each stay, including long stays not yet billed. Payments shows only what is due now.",
 	"guests.countMore": "Showing the first {n} guests. There are more: load them or search by name.",
-	"team.today.none": "Nobody is on the schedule today. Add shifts in Schedule.",
-	"lost.viewOnly": "You can look items up here. Housekeeping or a manager hands them back or gives them away."
+	"team.today.none": "Nobody is on the schedule today. Add shifts in Schedule."
 }

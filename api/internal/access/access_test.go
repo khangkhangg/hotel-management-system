@@ -44,6 +44,7 @@ func TestMatrixMatchesSpec(t *testing.T) {
 		"housekeeping.view":         {O, M, F, H},
 		"housekeeping.update":       {O, M, H},
 		"housekeeping.stop_selling": {O, M, F, H},
+		"issues.report": {O, M, F, H}, "lostfound.edit": {O, M, F, H}, // front desk may report a problem and hand a lost item back
 		"extras.manage":             {O, M},
 		"reports.view":              {O, M},
 		"reports.revenue.view":      {O, M, R},

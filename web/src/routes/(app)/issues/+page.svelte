@@ -82,6 +82,7 @@
 		}
 	}
 	const canWrite = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager' || session.effectiveRole === 'housekeeping');
+	const canReport = $derived(canWrite || session.effectiveRole === 'front_desk'); // front desk reports problems but does not start or close them
 
 	const columns = [
 		{ id: 'room', label: t('rooms.number'), value: (x: Ticket) => x.roomNumber, priority: 'main' as const },
@@ -100,7 +101,7 @@
 			room = room || rooms[0]?.id || '';
 			// Coming from a room card, the form opens with that room chosen.
 			const wanted = page.url.searchParams.get('room');
-			if (wanted && canWrite && !asked && rooms.some((r) => r.id === wanted)) {
+			if (wanted && canReport && !asked && rooms.some((r) => r.id === wanted)) {
 				room = wanted;
 				open = true;
 				asked = true;
@@ -163,7 +164,7 @@
 <svelte:head><title>{t('issues.title')} · {t('app.name')}</title></svelte:head>
 
 <PageHeader title={t('issues.title')} note={session.effectiveRole === 'housekeeping' ? t('issues.mineNote') : t('issues.note')}>
-	{#snippet primary()}{#if canWrite && tickets.length}<Button icon="plus" disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
+	{#snippet primary()}{#if canReport && tickets.length}<Button icon="plus" disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
 </PageHeader>
 <LoadState {loaded} {message} what={t('issues.title')} onretry={load} />
 
@@ -203,8 +204,8 @@
 			{/if}
 		{/snippet}
 		{#snippet empty()}
-		<EmptyState title={t('issues.emptyTitle')} text={t(canWrite ? 'issues.empty' : 'issues.emptyReadOnly')}>
-			{#snippet action()}{#if canWrite}<Button disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
+		<EmptyState title={t('issues.emptyTitle')} text={t(canReport ? 'issues.empty' : 'issues.emptyReadOnly')}>
+			{#snippet action()}{#if canReport}<Button disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
 		</EmptyState>
 	{/snippet}
 	</DataTable>
