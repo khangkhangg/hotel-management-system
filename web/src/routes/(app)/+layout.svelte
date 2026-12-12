@@ -53,6 +53,8 @@
 		path;
 		overlayOpen = false;
 	});
+	// The desk kiosk is for the next person to clock in, so the staff menu and search stay out of it.
+	const kiosk = $derived(path === '/kiosk');
 	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
 	const noAccess = $derived({ screen: (path.startsWith('/setup') ? deniedName(path) : role ? accessName(role, path) : deniedName(path)) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
@@ -165,9 +167,9 @@
 	</main>
 {:else if ready && role}
 	<div class="shell">
-		<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} moreLabel={role ? moreLabel(role) : ''} />
+		{#if !kiosk}<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} moreLabel={role ? moreLabel(role) : ''} />{/if}
 		<div class="main">
-			<TopBar onsignout={requestSignOut} {demo} viewing={session.viewingAs ? roleLabels[session.viewingAs] : ''} onback={() => session.setViewAs('')} />
+			<TopBar {kiosk} onsignout={requestSignOut} {demo} viewing={session.viewingAs ? roleLabels[session.viewingAs] : ''} onback={() => session.setViewAs('')} />
 			<main id="main">
 				{#key path}
 					<div class="screen">
@@ -182,7 +184,7 @@
 				{/key}
 			</main>
 		</div>
-		<BottomBar {items} {counts} more={role ? moreGrouped(role) : []} user={session.current?.user.name ?? ''} role={viewingLabel} moreLabel={role ? moreLabel(role) : ''} onsignout={requestSignOut} />
+		{#if !kiosk}<BottomBar {items} {counts} more={role ? moreGrouped(role) : []} user={session.current?.user.name ?? ''} role={viewingLabel} moreLabel={role ? moreLabel(role) : ''} onsignout={requestSignOut} />{/if}
 		<Toaster />
 		<ConnectionBanner wide={expanded && desktop.current} />
 		<Dialog title={connection.kept.length === 1 ? t('signout.titleOne') : t('signout.title', { n: connection.kept.length })} bind:open={confirmSignOut}>

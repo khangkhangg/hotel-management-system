@@ -95,7 +95,7 @@ test('calendar: the Groups tab lists held group rooms with the release date and 
 	const row = page.getByRole('row').filter({ hasText: 'Alpha Tours' });
 	await expect(row).toContainText('4');
 	await expect(row).toContainText('3 not yet assigned');
-	await expect(row.getByRole('link', { name: /Open group/ })).toHaveAttribute('href', '/guests/groups');
+	await expect(row.getByRole('link', { name: /Open group/ })).toHaveAttribute('href', /^\/guests\/groups\?open=[\w-]+$/);
 	await expect(page.getByRole('region', { name: 'Calendar' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Board' }).click();
 	await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();

@@ -236,6 +236,11 @@
 			grid-column: 2 / -1;
 			grid-row: 2;
 		}
+		/* two or more buttons take a line of their own under the rest of the row */
+		tr:has(td[data-action] :global(.button) ~ :global(.button)) td[data-priority][data-action] {
+			grid-column: 1 / -1;
+			grid-row: auto;
+		}
 		/* no status cell: the name and its one button share the first line */
 		tr:has(td[data-action]):not(:has(td[data-priority='status'])) td[data-priority='main'] {
 			grid-column: 1;
@@ -260,6 +265,7 @@
 		}
 		td[data-priority='detail'] {
 			grid-column: 1 / -1;
+			padding-block: 0; /* the line sits right under the name */
 			color: var(--color-text-muted);
 		}
 		td[data-priority='detail'][data-align] {

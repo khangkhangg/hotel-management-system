@@ -101,7 +101,7 @@
 		.many.fit { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many.fit button { padding-inline: var(--space-1); }
 		.many .thumb { display: none; }
-		.many button { white-space: nowrap; padding-inline: var(--space-3); }
+		.many button { white-space: nowrap; padding-inline: var(--space-2); } /* four tab names still share one row in Vietnamese */
 		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-action); }
 	}
 </style>

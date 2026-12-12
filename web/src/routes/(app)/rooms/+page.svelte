@@ -32,9 +32,10 @@
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import Dialog from '#lib/ui/Dialog.svelte';
 
 	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string; openIssue?: boolean };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -299,6 +300,16 @@
 	const assign = (task: Task, person: string) => give([task], person, byPerson ? t('rooms.moved', { room: task.roomNumber, name: personName(person) }) : t('rooms.assigned'));
 	const moveAll = (from: string, person: string) => give(tasks.filter((x) => x.assignedTo === from && x.status !== 'done'), person, t('rooms.movedAll', { name: personName(person) }));
 	const setTask = (task: Task, status: string) => change(taskChange(task, status));
+	// A room with an open issue asks first, so nobody walks into a broken room unwarned.
+	let issueTask = $state<{ task: Task; status: string } | null>(null);
+	function moveTask(task: Task, status: string) {
+		if (task.openIssue) issueTask = { task, status };
+		else void doTask(task, status);
+	}
+	async function doTask(task: Task, status: string) {
+		await setTask(task, status);
+		if (status === 'done' && !message) toasts.show(t('rooms.markedClean', { room: task.roomNumber }));
+	}
 
 	// What a guest reads about a room type before choosing it. A type's own extras stay listed even when they are not in this list.
 	// Saved under the English name guests read today; staff see it in their own language.
@@ -386,10 +397,10 @@
 {/if}
 
 {#snippet mainAction(r: Line, single = false)}{#if !isDesk}
-		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'quiet'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId || r.task ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
-			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'quiet'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'quiet'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{:else}
 			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'quiet'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.status === 'Dirty' && !single}<Button variant="quiet" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -620,12 +631,13 @@
 		{#each items as item (item)}
 			<div class="point">
 				<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-				{#if !ok[item]}<div class="fixedit"><Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} /></div>{/if}
+				{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} short={t('inspect.fixedShort')} bind:checked={fixed[item]} />{/if}
 			</div>
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
 				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
+				<span class="muted">{t('inspect.photoHelp')}</span>
 			</div>
 		{/if}
 		{#if missing.length}<p class="muted">{t('inspect.addsMinutes', { n: extraMinutes })}</p>{/if}
@@ -633,10 +645,26 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{:else if !offline.online}<p class="notice" role="status">{t('inspect.offlineNote')}</p>{/if}
 	</form>
 	{#snippet actions()}
-		<Button variant="quiet" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
+		<Button variant="secondary" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant={missing.length === 0 ? 'primary' : 'secondary'} type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
 	{/snippet}
 </SidePanel>
+
+{#if issueTask}
+	<Dialog title={t('rooms.issueWarnTitle', { room: issueTask.task.roomNumber })} open={true} onclose={() => (issueTask = null)}>
+		<p>{t('rooms.issueWarnBody')}</p>
+		{#snippet actions()}
+			<Button variant="secondary" onclick={() => (issueTask = null)}>{t('common.cancel')}</Button>
+			<Button
+				onclick={() => {
+					const x = issueTask!;
+					issueTask = null;
+					void doTask(x.task, x.status);
+				}}>{t(issueTask?.status === 'done' ? 'rooms.markClean' : 'rooms.start')}</Button
+			>
+		{/snippet}
+	</Dialog>
+{/if}
 
 <SidePanel title={t('rooms.sickTitle', { name: sickFor?.name ?? '' })} bind:open={sickOpen}>
 	<form id="sick-form" class="stack" onsubmit={markSick}>
@@ -677,11 +705,11 @@
 		}
 	}
 	.point {
-		display: grid;
-		gap: var(--space-1);
-	}
-	.fixedit {
-		padding-inline-start: var(--space-6);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		border-block-end: var(--border-width) solid var(--color-divider);
 	}
 	.amenities {
 		display: grid;
@@ -804,8 +832,14 @@
 		color: var(--color-text);
 		font: var(--font-body-strong);
 	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
 	.foot :global(.button.button) {
-		inline-size: 100%;
+		flex: 1 1 auto;
+		inline-size: auto;
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}

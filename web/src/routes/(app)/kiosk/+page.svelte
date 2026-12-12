@@ -140,7 +140,9 @@
 <svelte:head><title>{t('kiosk.title')} · {t('app.name')}</title></svelte:head>
 <svelte:window onkeydown={keys} />
 
-<PageHeader title={t('kiosk.title')} note={t('kiosk.note')} />
+<PageHeader title={t('kiosk.title')} note={t('kiosk.note')}>
+	{#snippet secondary()}<Button variant="secondary" href="/">{t('kiosk.leave')}</Button>{/snippet}
+</PageHeader>
 
 {#if done}
 	<Section title={done.text} note={t('kiosk.doneAt', { time: done.at })}>
@@ -281,6 +283,7 @@
 		gap: var(--gap-related);
 	}
 	.pin {
+		margin-inline: auto;
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-section);
@@ -322,7 +325,9 @@
 		font-size: var(--font-size-md);
 	}
 	.actions {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		inline-size: 100%;
 		gap: var(--gap-related);
 	}
 	.problem {

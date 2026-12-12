@@ -22,8 +22,8 @@
 	import { allergenLabel, type Dish, type Offer, type Package } from '#lib/meals/dishes.ts';
 
 	// `to`, `roomId` and `roomTypeId` come from nights dragged across a room's row on the calendar.
-	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; roomNumber?: string; guest?: { name: string; email?: string; phone?: string }; onsaved: (reservationId: string) => void };
-	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', roomNumber = '', guest, onsaved }: Props = $props();
+	type Props = { open: boolean; from: string; to?: string; roomId?: string; roomTypeId?: string; roomNumber?: string; groupName?: string; guest?: { name: string; email?: string; phone?: string }; onsaved: (reservationId: string) => void };
+	let { open = $bindable(false), from, to = '', roomId = '', roomTypeId = '', roomNumber = '', groupName = '', guest, onsaved }: Props = $props();
 
 	const MAX_ROOMS = 10;
 	const blank = (roomType = ''): BookingLine => ({ from: '', to: '', roomType, ratePlan: '', adults: '2', children: '0', quote: null, error: '' });
@@ -183,6 +183,7 @@
 <SidePanel title={t('booking.new')} bind:open>
 	<form id="booking-form" onsubmit={save} novalidate>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
+		{#if groupName}<p class="hint">{t('booking.forGroup', { name: groupName })}</p>{/if}
 		<PanelSection title={t('booking.sectionStay')}>
 			<FormGrid>
 				<Field label={t('booking.arrival')} type="date" bind:value={arrival} />

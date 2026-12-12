@@ -86,10 +86,18 @@ func TestGroupRevenueAddsExtrasOfTheLinkedStays(t *testing.T) {
 		select gen_random_uuid(), f.organization_id, f.id, 'extra', 'Dinner', 2, 5000, now()
 		from folio f join reservation r on r.id = f.reservation_id where r.code = $1`, a.Code)
 	rooms := h.row(t, `select total::text from reservation where code = $1`, a.Code)
+	withExtras := h.row(t, `select (total + 10000)::text from reservation where code = $1`, a.Code)
 	got := desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200)
-	for _, want := range []string{`"rooms":` + rooms, `"extras":10000`} {
+	for _, want := range []string{`"rooms":` + rooms, `"extras":10000`, `"total":` + withExtras + `,"currency"`} {
 		if !strings.Contains(got.Body, want) {
 			t.Fatalf("want %s in %s", want, got.Body)
 		}
 	}
+}
+
+func TestGroupBookingRefusesAReleaseDateInThePast(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, "2026-12-01", "2026-11-22", 1)).Want(t, 400)
+	desk.Do("POST", "/api/group-bookings", h.prop, strings.Replace(newGroup, "2026-12-01", "2026-11-23", 1)).Want(t, 201)
 }

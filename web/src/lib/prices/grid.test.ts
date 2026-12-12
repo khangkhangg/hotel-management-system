@@ -81,6 +81,10 @@ describe('the night panel', () => {
 		expect(leftEffect({ price: 185000, sold: 7, total: 10 }, 205000)).toEqual({ left: 3, delta: 60000 });
 		expect(leftEffect({ price: null, sold: 0, total: 10 }, 205000)).toEqual({ left: 10, delta: 0 });
 	});
+	test('a room type with two rate plans counts its rooms once', () => {
+		const twoPlans: Row[] = [rows[0], { ...rows[0], ratePlanId: 'other-plan' }];
+		expect(hotelTotals(twoPlans, '2026-12-02')).toEqual(hotelTotals([rows[0]], '2026-12-02'));
+	});
 	test('the whole hotel is the sum over the room types on that night', () => {
 		const two: Row[] = [rows[0], rows[1]];
 		expect(hotelTotals(two, '2026-12-02')).toEqual({ sold: 5, total: 8, percent: 63 });

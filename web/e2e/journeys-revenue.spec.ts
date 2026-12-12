@@ -135,7 +135,7 @@ test('R7: the booking sites against the booking page: Yield rules says whether a
 		await resetActs(page);
 		await page.getByRole('navigation', { name: 'Prices' }).getByRole('tab', { name: 'Automatic' }).click();
 		await page.getByRole('navigation', { name: 'Prices' }).getByRole('tab', { name: 'Yield rules' }).click();
-		await expect(page.getByRole('heading', { name: 'Prices on the booking sites' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Check channel prices' })).toBeVisible();
 		await expect(page.getByText('The booking sites show the same price as your booking page.')).toBeVisible();
 		await expectWithin(page, 2, 'R7'); // Automatic group, then Yield rules
 		await expectCleanScreen(page, 'R7');

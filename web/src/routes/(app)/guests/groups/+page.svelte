@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
@@ -19,7 +20,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import Select from '#lib/ui/Select.svelte';
 
-	type Group = { id: string; name: string; arrival: string; departure: string; rooms: number; status: string; releaseOn: string; linked: number; roomsTaken: number; held: number };
+	type Group = { id: string; name: string; arrival: string; departure: string; rooms: number; status: string; releaseOn: string; roomTypeId?: string; linked: number; roomsTaken: number; held: number };
 	type Detail = {
 		group: Group;
 		stays: { code: string; guest: string; status: string; total: number; currency: string }[];
@@ -86,6 +87,7 @@
 		if (form.contactEmail.trim() && !/^\S+@\S+\.\S+$/.test(form.contactEmail.trim())) fieldErrors.contactEmail = t('groups.errEmail');
 		if (!form.arrival) fieldErrors.arrival = t('groups.errArrival');
 		if (!form.departure || form.departure <= form.arrival) fieldErrors.departure = t('groups.errDates');
+		if (form.releaseOn && form.releaseOn < session.today) fieldErrors.releaseOn = t('groups.errReleasePast');
 		if (!Number.isInteger(rooms) || rooms < 1 || rooms > 500) fieldErrors.rooms = t('groups.errRooms');
 		if (Object.keys(fieldErrors).length) return;
 		try {
@@ -179,8 +181,12 @@
 		}
 	}
 
+	// The calendar's Held groups opens a group with ?open=<id>.
 	$effect(() => {
-		load();
+		load().then(() => {
+			const id = page.url.searchParams.get('open');
+			if (id) untrack(() => show(id));
+		});
 	});
 
 	const canEdit = $derived(['front_desk', 'manager', 'owner'].includes(session.effectiveRole ?? ''));
@@ -216,7 +222,7 @@
 			<p><span class="muted">{t('groups.rooms')}:</span> {t('groups.roomsOf', { taken: detail.group.roomsTaken, rooms: detail.group.rooms })}</p>
 			{#if detail.group.held}<p>{t('groups.held', { n: detail.group.held })}</p>{/if}
 			<span class="badge"><StatusBadge tone={detail.group.status === 'open' ? 'info' : 'neutral'}>{t(`groups.status.${detail.group.status}`)}</StatusBadge></span>
-			{#if detail.group.releaseOn}<p class="muted">{t('groups.releaseOn', { date: formatDay(detail.group.releaseOn) })}</p>{/if}
+			{#if detail.group.releaseOn}<p class="muted">{t(detail.group.status === 'released' ? 'groups.releasedOn' : 'groups.releaseOn', { date: formatDay(detail.group.releaseOn) })}</p>{/if}
 			{#if detail.contact}<p class="muted">{detail.contact.name} {detail.contact.email}</p>{/if}
 		</PanelSection>
 		<PanelSection title={t('groups.revenue')}>
@@ -250,11 +256,22 @@
 				{/if}
 			{/if}
 		</PanelSection>
-	{/if}
+		{#if canEdit && detail}
+			<div class="manage">
+				<Button variant="secondary" onclick={openEdit}>{t('groups.edit')}</Button>
+				{#if detail.stays.length === 0}<Button variant="danger" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
+			</div>
+		{/if}
+		{/if}
 	{#snippet actions()}
+<<<<<<< HEAD
 		{#if canEdit && detail?.group.status === 'open'}<Button href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}`}>{t('groups.bookRoom')}</Button>{/if}
 		{#if canEdit && detail}<MoreMenu label={t('panel.more')} items={[{ label: t('groups.edit'), onclick: openEdit }, ...(detail.group.status === 'open' ? [{ label: t('groups.release'), onclick: () => (releasing = true) }] : [])]} />{/if}
 		{#if canEdit && detail && detail.stays.length === 0}<Button variant="danger" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
+=======
+		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" onclick={() => (releasing = true)}>{t('groups.release')}</Button>{/if}
+		{#if canEdit && detail?.group.status === 'open'}<Button href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}${detail.group.roomTypeId ? `&roomType=${detail.group.roomTypeId}` : ''}`}>{t('groups.bookRoom')}</Button>{/if}
+>>>>>>> integrate-wave8
 	{/snippet}
 </SidePanel>
 
@@ -266,7 +283,7 @@
 	<Field label={t('groups.departure')} type="date" bind:value={form.departure} error={fieldErrors.departure} />
 	<Field label={t('groups.roomsBlocked')} inputmode="numeric" format={(v) => v.replace(/\D/g, '')} bind:value={form.rooms} error={fieldErrors.rooms} />
 		<Select label={t('groups.holdType')} options={[{ id: '', label: t('groups.holdNone') }, ...types.map((x) => ({ id: x.id, label: x.name }))]} bind:value={form.roomTypeId} />
-	<Field label={t('groups.releaseDate')} type="date" bind:value={form.releaseOn} />
+	<Field label={t('groups.releaseDate')} type="date" bind:value={form.releaseOn} error={fieldErrors.releaseOn} />
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 	{#snippet actions()}
 		<Button onclick={create}>{t('groups.save')}</Button>
@@ -348,6 +365,13 @@
 		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
 		font: var(--font-body-strong);
+	}
+	.manage {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--gap-group);
+		padding-block-start: var(--gap-group);
+		border-block-start: var(--border-width) solid var(--color-border);
 	}
 	.upload {
 		display: flex;

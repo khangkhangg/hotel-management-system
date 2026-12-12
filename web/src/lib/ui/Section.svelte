@@ -70,4 +70,14 @@
 		flex-wrap: wrap;
 		gap: var(--gap-related);
 	}
+	/* a search under the title starts at the title edge and fills the row */
+	@media (width < 640px) {
+		.actions:has(:global(.search)) {
+			margin-inline-start: 0;
+			inline-size: 100%;
+		}
+		.actions :global(.search) {
+			max-inline-size: none;
+		}
+	}
 </style>

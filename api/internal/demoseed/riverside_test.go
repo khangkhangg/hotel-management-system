@@ -177,3 +177,17 @@ func TestRiversideKitchenHasMealsToCook(t *testing.T) {
 		t.Errorf("%d meal orders, want at least 3", n)
 	}
 }
+
+// One person must not be credited with every payment of the demo day.
+func TestRiversidePaymentsAreTakenByMoreThanOnePerson(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var n int
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(distinct taken_by) from payment`).Scan(&n)
+	}))
+	if n < 2 {
+		t.Fatalf("all payments were taken by %d person", n)
+	}
+}

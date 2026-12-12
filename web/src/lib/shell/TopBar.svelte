@@ -19,7 +19,7 @@
 	import { shortcutState } from './shortcuts.svelte.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 
-	let { onsignout, demo = false, viewing = '', onback }: { onsignout: () => void; demo?: boolean; viewing?: string; onback?: () => void } = $props();
+	let { onsignout, demo = false, viewing = '', onback, kiosk = false }: { onsignout: () => void; demo?: boolean; viewing?: string; onback?: () => void; kiosk?: boolean } = $props();
 
 	// On a phone the chips leave the bar and live in the account menu, so the bar stays one row.
 	const phone = below(640);
@@ -47,7 +47,7 @@
 
 <header class="topbar">
 	<div class="where">{#if canSite}<span class="mark"><HotelLogo /></span>{/if}<span class="name" title={session.propertyName}>{session.propertyName}</span></div>
-	{#if canSearch}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
+	{#if canSearch && !kiosk}<div class="find"><GlobalSearch guests {rooms} onpick={(id) => (stayId = id)} onopen={(href) => goto(href)} /></div>{/if}
 	<div class="end">
 		{#if !phone.current}{#if demo}<HoverCard title={t('shell.demoChip')} lines={[]} note={t('shell.demoBanner')}>{#snippet trigger(attrs)}<span class="chip" {...attrs} tabindex="0"><StatusBadge tone="info">{t('shell.demoChip')}</StatusBadge></span>{/snippet}</HoverCard>{/if}
 		{#if viewing}<HoverCard title={t('viewAs.banner', { role: viewing })} lines={[]} hint={t('viewAs.tip', { role: viewing })}>{#snippet trigger(attrs)}<button type="button" class="chip" aria-label={t('viewAs.banner', { role: viewing })} {...attrs} onclick={onback}><StatusBadge tone="warning">{viewing}</StatusBadge></button>{/snippet}</HoverCard>{/if}{/if}

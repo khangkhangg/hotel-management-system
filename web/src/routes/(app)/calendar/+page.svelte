@@ -215,7 +215,7 @@
 		]}
 	>
 		{#snippet cell(h, column)}
-			{#if column.id === 'actions'}<Button variant="secondary" href="/guests/groups">{t('calendar.groupOpen')}</Button>{:else}{column.value(h)}{/if}
+			{#if column.id === 'actions'}<Button variant="secondary" href={`/guests/groups?open=${h.id}`}>{t('calendar.groupOpen')}</Button>{:else}{column.value(h)}{/if}
 		{/snippet}
 		{#snippet empty()}<EmptyState title={t('calendar.groupsEmptyTitle')} text={t('calendar.groupsEmpty')}>{#snippet action()}<Button href="/guests/groups">{t('calendar.groupsEmptyAction')}</Button>{/snippet}</EmptyState>{/snippet}
 	</DataTable>
