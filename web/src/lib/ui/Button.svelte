@@ -94,11 +94,6 @@
 		color: var(--color-text);
 	}
 
-	.danger {
-		background: transparent;
-		color: var(--color-status-danger-fg);
-		text-decoration: underline;
-	}
 
 	.reasoned {
 		display: inline-flex;
