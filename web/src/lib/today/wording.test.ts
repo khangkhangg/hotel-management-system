@@ -21,3 +21,8 @@ test('Today and Payments say which money each counts, so 59M and 9M do not look 
 	expect(en['today.collectTitle']).not.toBe(en['payments.toCollect']);
 	expect(page).toContain("today.collectNote");
 });
+
+test('the arrivals note counts all arrivals and the arrivals list says it holds the others', () => {
+	expect(en['today.note']).toContain('in all');
+	expect(en['today.arrivingTitle']).toMatch(/^Other arrivals/);
+});
