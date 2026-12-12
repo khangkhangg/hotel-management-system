@@ -5,6 +5,7 @@ import (
 	"context"
 	"image"
 	"image/jpeg"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -14,6 +15,7 @@ import (
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/demoseed"
 	"hotelpms/api/internal/testkit"
+	"hotelpms/api/migrations"
 )
 
 var ctx = context.Background()
@@ -216,6 +218,31 @@ func TestImportedStaysHaveGuestNames(t *testing.T) {
 	testkit.Must(t, err)
 	if n := count(t, w, org, `select count(*) from guest where name = 'Imported guest'`); n != 0 {
 		t.Errorf("%d guests are called Imported guest", n)
+	}
+}
+
+// Demo hotels seeded before the sample names keep the placeholder, so a migration names them.
+func TestOldPlaceholderGuestsGetSampleNames(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	sql, err := migrations.FS.ReadFile("0990_placeholder_guest_names.sql")
+	testkit.Must(t, err)
+	up, _, _ := strings.Cut(string(sql), "-- +goose Down")
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		for _, q := range []string{
+			`update guest set name = 'Imported guest' where id in (select guest_id from reservation where code like 'SRC-%')`,
+			`insert into guest (id, organization_id, name, created_at) values (gen_random_uuid(), current_setting('app.org_id')::uuid, 'Imported guest', now())`,
+			up,
+		} {
+			if _, err := tx.Exec(ctx, q); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
+	if n := count(t, w, org, `select count(*) from guest where name = 'Imported guest'`); n != 1 {
+		t.Errorf("%d guests are still called Imported guest, want only the one with no seeded stay", n)
 	}
 }
 

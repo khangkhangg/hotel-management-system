@@ -456,13 +456,11 @@
 	<div class="wide"><DataTable noHead={firstTable !== '' && label !== firstTable} {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
 		{#snippet cell(r, column)}
 			{#if column.id === 'room'}
-				<span class="room"><strong>{r.number}</strong>
-					{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
+				<strong>{r.number}</strong>
+				{:else if column.id === 'type'}
+				{column.value(r)}<span class="room">{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
 					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}
-					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>
-				{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
-			{:else if column.id === 'type'}
-				{column.value(r)}
+					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 			{:else if column.id === 'status'}
 				<StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge>
 			{:else if column.id === 'assign' && r.task}
@@ -747,6 +745,9 @@
 		justify-content: space-between;
 		gap: var(--gap-related);
 	}
+	.wide .line {
+		display: block;
+	}
 	.room {
 		display: flex;
 		flex-wrap: wrap;
@@ -943,13 +944,13 @@
 		table-layout: fixed;
 	}
 	.wide :global(:is(th, td):nth-child(1)) {
-		inline-size: 14%;
+		inline-size: 10%;
 	}
 	.wide :global(:is(th, td):nth-child(2)) {
-		inline-size: 34%;
+		inline-size: 33%;
 	}
 	.wide :global(:is(th, td):nth-child(3)) {
-		inline-size: 18%;
+		inline-size: 17%;
 	}
 	@media (width >= 1280px) {
 		.wide :global(:is(th, td):nth-child(1)) {

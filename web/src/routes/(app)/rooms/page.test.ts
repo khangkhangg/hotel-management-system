@@ -43,6 +43,8 @@ test('a stay-over clean is named and starting it warns that the guest is still i
 	render(Page);
 	// once on the phone card, once in the wide table
 	expect(await screen.findAllByText('Stay-over clean')).toHaveLength(2);
+	// in the table it sits in the wide room type column, not the narrow room number one
+	expect(screen.getByRole('cell', { name: /Studio/ })).toHaveTextContent('Stay-over clean');
 	expect(screen.getAllByRole('button', { name: /^Start anyway ?308$/ }).length).toBeGreaterThan(0);
 	expect(screen.queryByRole('button', { name: /^Start ?308$/ })).not.toBeInTheDocument();
 	expect(screen.queryByText(/leaves by/)).not.toBeInTheDocument();
