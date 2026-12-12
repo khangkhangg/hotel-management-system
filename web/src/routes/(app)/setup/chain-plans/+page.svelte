@@ -116,7 +116,7 @@
 <LoadState {loaded} {message} what={t('chain.title')} onretry={load} />
 
 {#if loaded}
-	<Select label={t('chain.roomType')} options={roomTypes.map((r) => ({ id: r.id, label: r.name }))} value={roomType} onchange={(id) => (roomType = id)} />
+	{#if templates.some((x) => !x.stopped)}<Select label={t('chain.roomType')} options={roomTypes.map((r) => ({ id: r.id, label: r.name }))} value={roomType} onchange={(id) => (roomType = id)} />{/if}
 	<DataTable label={t('chain.title')} rows={templates} {columns} rowKey={(x) => x.id} onopen={(x) => ((shown = x), (shownOpen = true))}>
 		{#snippet cell(x, column)}
 			{#if column.id === 'actions'}

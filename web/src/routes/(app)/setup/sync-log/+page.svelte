@@ -2,6 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
+	import { logText } from '#lib/synclog.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -49,7 +50,7 @@
 	const columns = [
 		{ id: 'at', label: t('log.col.time'), value: (l: Line) => formatWhen(l.at), priority: 'detail' as const },
 		{ id: 'site', label: t('log.col.site'), value: (l: Line) => site(l.channel), priority: 'detail' as const },
-		{ id: 'what', label: t('log.col.what'), value: (l: Line) => (l.times ? `${l.message} ${t('log.times', { n: l.times })}` : l.message), priority: 'main' as const },
+		{ id: 'what', label: t('log.col.what'), value: (l: Line) => (l.times ? `${logText(l.message)} ${t('log.times', { n: l.times })}` : logText(l.message)), priority: 'main' as const },
 		{ id: 'why', label: t('log.col.why'), value: why, priority: 'detail' as const },
 		{ id: 'status', label: t('log.col.status'), value: (l: Line) => t(`log.status.${l.status}`), priority: 'status' as const }
 	];
@@ -103,7 +104,7 @@
 <SidePanel title={t('log.panel.title')} bind:open>
 	{#if picked}
 		<PanelSection title={site(picked.channel)}>
-			<p>{picked.message}</p>
+			<p>{logText(picked.message)}</p>
 			<dl class="facts">
 				<dt>{t('log.col.time')}</dt><dd>{formatWhen(picked.at)}</dd>
 				<dt>{t('log.col.status')}</dt><dd>{t(`log.status.${picked.status}`)}</dd>

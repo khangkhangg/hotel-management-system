@@ -249,13 +249,26 @@
 		border-block-start: var(--border-width) solid var(--color-divider);
 		overflow-y: auto;
 		scrollbar-width: thin;
-		/* a soft fade at the foot says there is more below; it goes when the list is scrolled to the end */
-		background: linear-gradient(to top, var(--color-surface) 30%, transparent) bottom / 100% var(--space-8) no-repeat local, linear-gradient(to top, var(--color-border), transparent) bottom / 100% var(--space-3) no-repeat scroll;
+		/* a soft fade at either end says there is more that way; it goes when the list is scrolled to that end */
+		scroll-snap-type: y proximity;
+		background: linear-gradient(var(--color-surface) 30%, transparent) top / 100% var(--space-8) no-repeat local, linear-gradient(var(--color-border), transparent) top / 100% var(--space-3) no-repeat scroll, linear-gradient(to top, var(--color-surface) 30%, transparent) bottom / 100% var(--space-8) no-repeat local, linear-gradient(to top, var(--color-border), transparent) bottom / 100% var(--space-3) no-repeat scroll;
+	}
+	.more h2,
+	.more li {
+		scroll-snap-align: start;
+	}
+	/* room under the marked screen, so snapping to a whole row never clips it */
+	.more a {
+		scroll-margin-block-end: var(--control-height);
 	}
 	.more h2 {
 		margin: 0;
 		padding-inline: var(--space-3);
 		font: var(--font-caption);
 		color: var(--color-text-muted);
+	}
+	/* 36 px rows with a mouse on a wide screen; the token stays 44 px for touch and narrower screens */
+	.sidebar.expanded a {
+		min-block-size: var(--control-height-compact);
 	}
 </style>

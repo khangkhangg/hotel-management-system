@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { t } from '#lib/i18n.ts';
+	import { has, t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -33,7 +33,15 @@
 	let ok = $state('');
 	let busy = $state(false);
 
+	// The API describes providers in English; a key here says it in the staff language.
+	const say = (key: string, text = '') => (has(`invoicing.${key}`) ? t(`invoicing.${key}`) : text);
+	const nameOf = (p: Provider) => say(`p.${p.id}.name`, p.name);
 	const current = $derived(providers.find((p) => p.id === provider));
+	const missing = $derived(
+		(current?.fields ?? [])
+			.filter((f) => f.required && !(values[f.key] ?? '').trim() && !(f.secret && set[f.key] && provider === savedId))
+			.map((f) => say(`f.${f.key}.label`, f.label))
+	);
 	const dirty = $derived(
 		provider !== savedId ||
 			(current?.fields ?? []).some((f) => (f.secret ? (values[f.key] ?? '') !== '' : (values[f.key] ?? '') !== (savedValues[f.key] ?? '')))
@@ -111,7 +119,7 @@
 			{#each providers as p (p.id)}
 				<label class="choice" class:on={provider === p.id}>
 					<input type="radio" name="provider" value={p.id} checked={provider === p.id} onchange={() => choose(p.id)} />
-					<span><strong>{p.name}</strong><br /><span class="muted">{p.summary}</span></span>
+					<span><strong>{nameOf(p)}</strong><br /><span class="muted">{say(`p.${p.id}.summary`, p.summary)}</span></span>
 				</label>
 			{/each}
 		</div>
@@ -119,7 +127,7 @@
 	</Section>
 
 	{#if current}
-		<Section title={current.fields.length ? t('invoicing.connect', { name: current.name }) : t('invoicing.noConnect', { name: current.name })}>
+		<Section title={current.fields.length ? t('invoicing.connect', { name: nameOf(current) }) : t('invoicing.noConnect', { name: nameOf(current) })}>
 			{#if current.fields.length === 0}
 				<p class="muted">{t('invoicing.manualNote')}</p>
 			{/if}
@@ -129,23 +137,23 @@
 						{#each current.fields as f (f.key)}
 							<div class="f">
 								{#if f.options}
-									<Select label={f.label} options={f.options.map((o) => ({ id: o, label: o }))} value={values[f.key] ?? ''} onchange={(id) => (values[f.key] = id)} />
+									<Select label={say(`f.${f.key}.label`, f.label)} options={f.options.map((o) => ({ id: o, label: say(`o.${o}`, o) }))} value={values[f.key] ?? ''} onchange={(id) => (values[f.key] = id)} />
 								{:else}
 									<Field
-										label={f.label}
+										label={say(`f.${f.key}.label`, f.label)}
 										type={f.secret ? 'password' : 'text'}
 										autocomplete="off"
 										bind:value={values[f.key]}
 										placeholder={f.secret && set[f.key] && provider === savedId ? t('invoicing.kept') : undefined}
 									/>
 								{/if}
-								{#if f.help}<p class="muted help">{f.help}</p>{/if}
+								{#if f.help}<p class="muted help">{say(`f.${f.key}.help`, f.help)}</p>{/if}
 							</div>
 						{/each}
 					</div>
 				{/if}
 				<div class="row">
-					<Button type="submit" disabled={busy || !dirty}>{t('invoicing.saveConnection')}</Button>
+					<Button type="submit" disabled={busy || !dirty || missing.length > 0} reason={!dirty ? t('invoicing.noChanges') : missing.length ? t('invoicing.fillIn', { fields: missing.join(', ') }) : undefined}>{t('invoicing.saveConnection')}</Button>
 					{#if provider !== 'manual'}
 						<Button variant="secondary" disabled={busy || dirty || provider !== savedId} onclick={test}>{t('invoicing.test')}</Button>
 					{/if}
@@ -161,7 +169,7 @@
 						{#if !tested}{t('invoicing.untested')}{:else if tested.ok}{t('invoicing.lastOk')}{:else}{t('invoicing.lastFailed', { reason: tested.message })}{/if}
 					</p>
 				{/if}
-				{#if current.voidNote}<p class="muted">{t('invoicing.void', { note: current.voidNote })}</p>{/if}
+				{#if current.voidNote}<p class="muted">{t('invoicing.void', { note: say(`p.${current.id}.void`, current.voidNote) })}</p>{/if}
 			</form>
 		</Section>
 	{/if}
@@ -200,9 +208,16 @@
 		margin-block-start: var(--gap-tight);
 	}
 	.row {
+
+		align-items: flex-start;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	/* the list of missing boxes must not stretch the button */
+	.row :global(.reasoned) {
+		max-inline-size: var(--card-min);
+		align-items: flex-start;
 	}
 	.stack {
 		display: flex;
