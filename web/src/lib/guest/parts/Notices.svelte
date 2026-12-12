@@ -31,12 +31,12 @@
 		{#if noPrices}
 			<div class="card">
 				<p role="status">{b.t('guest.noPrices')}</p>
-				<div class="row"><Button variant="secondary" onclick={b.nextDates}>{b.t('guest.otherDates')}</Button></div>
+				<div class="row"><Button variant="secondary" onclick={() => b.nextDates()}>{b.t('guest.otherDates')}</Button></div>
 				{#if b.info.legal.phone}<p><a href={`tel:${b.info.legal.phone.replace(/[^+\d]/g, '')}`}><bdi>{b.info.legal.phone}</bdi></a></p>{/if}
 				{#if b.info.legal.email}<p><a href={`mailto:${b.info.legal.email}`}><bdi>{b.info.legal.email}</bdi></a></p>{/if}
 			</div>
 		{/if}
-		{#if b.lastRoomGone || b.allSoldOut}<div class="row"><Button variant="secondary" onclick={b.nextDates}>{b.t('guest.nextDates')}</Button></div>{/if}
+		{#if b.lastRoomGone || b.allSoldOut}<div class="row"><Button variant="secondary" onclick={() => b.nextDates()}>{b.t('guest.nextDates')}</Button></div>{/if}
 		{#if b.promoError}<div class="row"><StatusChip tone="warning" text={b.t('guest.promo.invalid')} /><Button variant="secondary" onclick={b.removePromo}>{b.t('guest.promo.remove')}</Button></div>{/if}
 		{#if b.noNextDates}<p role="status">{b.t('guest.nextDates.none')}</p>{/if}
 		{#if b.allSoldOut}

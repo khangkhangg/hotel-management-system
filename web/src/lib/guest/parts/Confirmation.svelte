@@ -4,7 +4,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../booking.svelte.ts';
 	import MonthlyLedger from '../MonthlyLedger.svelte';
-	import { bankFields, vatLine } from '../stay.ts';
+	import { bankFields, roomFirst, vatLine } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
 	import { guestDay, guestTime, hoursLeft, plainDates } from '../monthly.ts';
 
@@ -13,7 +13,8 @@
 	const sub = $derived(heading === 'h1' ? 'h2' : 'h3');
 	const made = $derived(b.made!);
 	// The room night comes before the extras, whatever order the server sends.
-	const roomFirst = $derived([...(made.lines ?? [])].sort((x, y) => +y.description.includes(made.room || b.typeName) - +x.description.includes(made.room || b.typeName)));
+	const lines = $derived(roomFirst(made.lines ?? [], made.room || b.typeName));
+	const checkInPolicy = $derived(b.policyItems.find(([field]) => field === 'checkIn')?.[1]);
 	$effect(() => { if (made?.code && b.email) sessionStorage.setItem(`guest-manage:${b.slug}`, JSON.stringify({ code: made.code, email: b.email })); });
 	const nights = $derived(Math.round((Date.parse(made.to || b.to) - Date.parse(made.from || b.from)) / 86400000));
 	const vat = $derived(made.total ? vatLine(b, made.total, made.from || b.from, made.to || b.to) : '');
@@ -78,7 +79,7 @@
 				<svelte:element this={sub}>{b.t('guest.stay.title')}</svelte:element>
 				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
-				{#if made.lines?.length}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted money">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
+				{#if made.lines?.length}<ul class="plain">{#each lines as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted money">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
 				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}
@@ -88,7 +89,7 @@
 				<svelte:element this={sub}>{b.t('guest.checkin.title')}</svelte:element>
 				{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}
 				{#if b.info.legal.phone}<p><a href={`tel:${b.info.legal.phone.replace(/[^+\d]/g, '')}`}>{b.info.legal.phone}</a></p>{/if}
-				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}
+				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{:else if checkInPolicy}<p dir="auto">{checkInPolicy}</p>{/if}
 				{#if b.info.visit?.checkOut}<p>{b.t('guest.mystay.checkOut', { time: b.info.visit.checkOut })}</p>{/if}
 				<p class="muted">{b.t('guest.checkin.code')}</p>
 			</div>

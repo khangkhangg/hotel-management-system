@@ -29,7 +29,8 @@ export function ruleLines(plans: (Terms & { name: string })[], t: (key: string, 
 		const c = cancellationTerms(p);
 		const text = t(c.key, c.params);
 		const g = groups.get(text) ?? { text, names: [] };
-		g.names.push(p.name);
+		// Room types share plan names, and a guest reads each name once.
+		if (!g.names.includes(p.name)) g.names.push(p.name);
 		groups.set(text, g);
 	}
 	return [...groups.values()].map((g) => (groups.size > 1 ? `${g.names.join(', ')}: ${g.text}` : g.text));

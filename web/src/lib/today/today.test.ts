@@ -46,6 +46,10 @@ test('a guest leaving today with a balance needs settling; one leaving later onl
 	expect(r.needs[0].open).toBe('money');
 	expect(r.inHouse.map((s) => s.guestName)).toEqual(['Fay', 'Hana']);
 	expect(r.collect).toEqual({ amount: 53500, guests: 2, currency: 'USD' });
+	// A guest who has not arrived owes on an open stay, but is not a guest here.
+	const due = stay('Cy', { status: 'confirmed', from: today, to: '2026-11-28', roomId: 'room102', balance: 1000 });
+	const both = buildToday({ rooms, stays: [hana, fay, due] }, [], today, now);
+	expect([both.collect.amount, both.collect.guests, both.owedOpen]).toEqual([53500, 2, 54500]);
 });
 
 test('a guest waiting for an answer with nothing else to do gets a row that opens the reply', () => {

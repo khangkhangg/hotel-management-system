@@ -495,3 +495,6 @@
 :root[data-theme='busy'] [data-guest] .page > :is(button, a) { margin-inline: 16px; }
 
 :root[data-theme='busy'] [data-part='confirm-bar'] { padding-inline: 16px; }
+
+/* Folded rows line up with the padded title. */
+:root[data-theme='busy'] [data-guest] :is([data-part='policies'], [data-part='visit']) details.fold > :not(summary) { margin-inline: 16px; }

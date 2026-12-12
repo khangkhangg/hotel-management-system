@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { errorText } from './errors.ts';
 	import RegistrationFields from '#lib/registration/RegistrationFields.svelte';
@@ -10,10 +10,10 @@
 	import StatusChip from '#lib/guest/parts/StatusChip.svelte';
 
 	// The guest's own registration for the stay: the same fields the desk types, sent the day before arrival.
-	type Props = { token: string; locale?: string; t: (key: string, params?: Record<string, string | number>) => string };
-	let { token, locale, t }: Props = $props();
+	type Props = { token: string; locale?: string; t: (key: string, params?: Record<string, string | number>) => string; name?: string };
+	let { token, locale, t, name = '' }: Props = $props();
 
-	let value = $state(emptyRegistration());
+	let value = $state(untrack(() => emptyRegistration(name)));
 	let status = $state('');
 	let people = $state(0);
 	let photoDays = $state<number>();

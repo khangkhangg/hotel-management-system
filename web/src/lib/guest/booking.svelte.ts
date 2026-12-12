@@ -573,7 +573,7 @@ export class Booking {
 	};
 
 	/** Looks ahead, a day at a time, for the first dates with a free room for the same number of nights. */
-	nextDates = async () => {
+	nextDates = async (typeId?: string) => {
 		this.busy = true;
 		this.noNextDates = false;
 		const seq = this.#seq;
@@ -582,7 +582,7 @@ export class Booking {
 				const [from, to] = [addDays(this.from, i), addDays(this.to, i)];
 				const reply = await api.post<{ plans: Record<string, Quote | null> }>(`/api/public/${this.slug}/availability`, { ...this.#stay([from, to]), paymentKind: 'hotel' });
 				if (seq !== this.#seq) return;
-				if (Object.values(reply.plans).some((q) => q && !q.soldOut)) {
+				if (Object.entries(reply.plans).some(([id, q]) => q && !q.soldOut && (!typeId || this.info.ratePlans.some((p) => p.id === id && p.roomTypeId === typeId)))) {
 					this.from = from;
 					this.to = to;
 					return this.search();

@@ -53,10 +53,10 @@ export const doneBy = (tasks: Task[], id: string) => tasks.filter((x) => x.statu
 export const leastBusy = <T extends { rooms: string[] }>(crew: T[]): T | undefined => crew.reduce<T | undefined>((best, p) => (!best || p.rooms.length < best.rooms.length ? p : best), undefined);
 
 // What the Send to button does for a room: give its open cleaning task to the least busy housekeeper.
-// With no room given, row number nth gets the nth cleaning room nobody holds, so two guests do not get the same room.
+// With no room given, row number nth gets the nth unclean room nobody holds, so two guests do not get the same room.
 export function sendOption(roomId: string | null, tasks: Task[], crew: { id: string; name: string; rooms: string[] }[], nth = 0) {
 	const open = tasks.filter((t) => t.status !== 'done');
-	const task = roomId ? open.find((t) => t.roomId === roomId) : open.filter((t) => !t.assignedTo).sort((a, b) => a.roomNumber.localeCompare(b.roomNumber))[nth];
+	const task = roomId ? open.find((t) => t.roomId === roomId) : open.filter((t) => !t.assignedTo && t.roomStatus !== 'clean').sort((a, b) => a.roomNumber.localeCompare(b.roomNumber))[nth];
 	if (!task) return { kind: 'none' as const };
 	if (task.assignedTo) return { kind: 'held' as const, by: crew.find((p) => p.id === task.assignedTo)?.name ?? '' };
 	const to = leastBusy(crew);

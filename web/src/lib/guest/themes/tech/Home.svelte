@@ -411,14 +411,16 @@
 		overflow-x: auto;
 		scroll-snap-type: x proximity;
 	}
+	/* Few photos share the row; many scroll. */
 	.strip :global(li) {
-		flex: none;
+		flex: 1 0 240px;
+		max-inline-size: 600px;
 		scroll-snap-align: start;
 	}
 	.strip :global(img) {
 		display: block;
-		inline-size: auto;
-		block-size: 120px;
+		inline-size: 100%;
+		block-size: auto;
 		aspect-ratio: 4 / 3;
 		border-radius: 12px;
 		object-fit: cover;

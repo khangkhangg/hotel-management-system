@@ -51,12 +51,10 @@ export function pickLocale(o: { url?: string; saved?: string; browser: readonly 
 /** Text for a key in a language, with {placeholders} filled and plural forms (key.one, key.other) chosen for the language. */
 export function translate(code: string, key: string, params: Record<string, string | number> = {}): string {
 	const dict = dictionaries[code] ?? en;
-	const lookup = (k: string) => dict[k] ?? (en as Record<string, string>)[k];
-	let text: string | undefined;
-	if (typeof params.count === 'number') {
-		text = lookup(`${key}.${new Intl.PluralRules(code).select(params.count)}`) ?? lookup(`${key}.other`);
-	}
-	text ??= lookup(key);
+	const keys = typeof params.count === 'number' ? [`${key}.${new Intl.PluralRules(code).select(params.count)}`, `${key}.other`, key] : [key];
+	// The language's own other form comes before any English one.
+	const find = (words: Record<string, string>) => keys.map((k) => words[k]).find((v) => v !== undefined);
+	const text = find(dict) ?? find(en);
 	if (text === undefined) return key;
 	// Numbers follow the language's own digits (Arabic-Indic in Arabic, Bengali in Bengali); money and dates arrive as ready text.
 	const word = (v: string | number) => (typeof v === 'number' ? new Intl.NumberFormat(code).format(v) : v);

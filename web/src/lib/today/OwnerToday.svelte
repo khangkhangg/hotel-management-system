@@ -83,7 +83,7 @@
 	const lastYearNights = $derived(nightlyOccupancy(lastYear.stays, lastYear.rooms.length, rangeDays(yearAgo, 14)));
 	const arriving = $derived(calendar.stays.filter((s) => s.from === today && ['confirmed', 'pending', 'checked_in'].includes(s.status)));
 	const arrived = $derived(arriving.filter((s) => s.status === 'checked_in').length);
-	const toCollect = $derived(buildToday(calendar, [], today, new Date()).collect.amount);
+	const toCollect = $derived(buildToday(calendar, [], today, new Date()).owedOpen);
 	const monthName = $derived(new Date(`${today}T00:00:00Z`).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' }));
 	const change = $derived(month?.before?.revenue ? Math.round((month.now.revenue / month.before.revenue - 1) * 100) : null);
 

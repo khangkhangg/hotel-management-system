@@ -96,3 +96,11 @@ test('a room that cannot take the arrival is answered with the clean, free rooms
 	stays.push(stay('Bo', { roomId: 'room109', status: 'checked_in', from: '2026-11-24', to: '2026-11-26' }));
 	expect(freeCleanRooms({ rooms, stays }, today, 't1')).toEqual([]);
 });
+
+test('a guest with no room is never pointed at a room that is already clean', () => {
+	const task = (roomNumber: string, roomStatus: string) => ({ id: roomNumber, roomId: roomNumber, roomNumber, status: 'pending', roomStatus, assignedTo: null });
+	const crew = [{ id: 'h1', name: 'Hoa', rooms: [] }];
+	const o = sendOption(null, [task('106', 'clean'), task('110', 'dirty')], crew);
+	expect(o.kind === 'send' && o.task.roomNumber).toBe('110');
+	expect(sendOption(null, [task('106', 'clean')], crew).kind).toBe('none');
+});

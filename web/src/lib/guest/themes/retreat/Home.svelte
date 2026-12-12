@@ -333,7 +333,7 @@
 		.machine, .dock { padding-inline: 32px; }
 		.ledge { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 32px; }
 		.ledge p { font-size: 34px; line-height: 40px; }
-		.find { grid-column: auto; text-align: end; }
+		.find { grid-column: auto; }
 		.cover { aspect-ratio: auto; block-size: 720px; }
 		.cover.bare { block-size: 160px; }
 		.summary { display: none; }

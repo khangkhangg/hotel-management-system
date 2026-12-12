@@ -61,3 +61,11 @@ test('an alert about an arrival without a room is written from its facts, so it 
 	expect(await screen.findByText('Ana Reyes arrives today and has no room number.')).toBeInTheDocument();
 	expect(screen.queryByText(server)).toBeNull();
 });
+
+test('no alert button is filled, and marking a guest as no-show reads as destructive', async () => {
+	const act = (id: string, label: string) => ({ ...alert(id, 'front_desk', label + '?'), action: { kind: 'do', label, changes: [] } });
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : [act('1', 'Mark as no-show'), act('2', 'Take payment at check-in')]));
+	const { container } = render(AttentionPanel, {});
+	expect(await screen.findByRole('button', { name: 'Mark as no-show' })).toHaveClass('danger');
+	expect(container.querySelector('.button.primary:not(dialog *)')).toBeNull();
+});

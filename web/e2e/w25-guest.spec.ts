@@ -30,7 +30,7 @@ async function fill(page: Page) {
 	};
 }
 
-for (const name of ['busy', 'simple', 'retreat'])
+for (const name of ['classic', 'busy', 'simple', 'retreat'])
 	test(`a long ${name} page keeps a book control in reach and passes axe`, async ({ page }) => {
 		const clean = await fill(page);
 		try {
@@ -47,7 +47,8 @@ for (const name of ['busy', 'simple', 'retreat'])
 					await page.evaluate((to) => window.scrollTo(0, to), y);
 					await page.waitForTimeout(150);
 					const seen = await page.evaluate(() => [...document.querySelectorAll('button, a[href], summary')].some((el) => /Select room|Change|Show rooms|See rooms|Reserve, from|Rates from/.test(el.textContent ?? '') && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight && el.checkVisibility({ visibilityProperty: true })));
-					if (!seen) gaps.push(y);
+					// Classic opens with the hotel's own words, so a long text pushes its date card under the first screen.
+					if (!seen && !(name === 'classic' && y === 0)) gaps.push(y);
 				}
 				expect(gaps, `${name} ${width}: scroll positions with no book control`).toEqual([]);
 			}

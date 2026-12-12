@@ -5,6 +5,7 @@
 	import AboutBottom from '#lib/guest/parts/about/AboutBottom.svelte';
 	import DateSheet from '#lib/guest/parts/DateSheet.svelte';
 	import GuestHeader from '#lib/guest/parts/GuestHeader.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import Notices from '#lib/guest/parts/Notices.svelte';
 	import RateList from '#lib/guest/parts/RateList.svelte';
 	import RoomDetails from '#lib/guest/parts/RoomDetails.svelte';
@@ -53,7 +54,7 @@
 		<div class="stack" aria-busy="true"><span class="loading">{b.t('guest.loadingRooms')}</span><span class="skeleton" aria-hidden="true"></span><span class="skeleton" aria-hidden="true"></span></div>
 	{/if}
 	<h2 class="heading">{b.t('guest.rooms')}</h2>
-	<ul class="plain" data-part="rooms">
+	<ul id="rooms" class="plain" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
 			<li class="plate" data-part="room">
 				<RoomPhotos {b} photos={card.type.photos ?? []} />
@@ -69,6 +70,7 @@
 		{/each}
 	</ul>
 	</div>
+	<div>
 	{#if b.info.site.amenities.length}
 		<section data-part="amenities"><h2 class="heading">{b.t('guest.amenities')}</h2>
 			<ul class="ruled">{#each b.info.site.amenities as a (a)}<li>{b.t(`amenity.${a}`)}</li>{/each}</ul>
@@ -81,10 +83,20 @@
 		</section>
 	{/if}
 	<div data-part="about"><AboutBottom {b} /></div>
+	<div class="see-again"><Button href="#rooms">{b.t('guest.seeRooms')}</Button></div>
+	</div>
 </main>
 <GuestFooter legal={b.info.legal} slug={b.slug} name={b.info.name} credit={b.info.site.photos.length > 0} t={b.t} />
 
 <style>
+	.see-again {
+		position: sticky;
+		inset-block-end: var(--space-3);
+		z-index: 4;
+		display: flex;
+		justify-content: center;
+		margin-block-end: var(--space-6);
+	}
 	.hero img {
 		display: block;
 		inline-size: 100%;

@@ -485,3 +485,6 @@
 	border-color: var(--color-action);
 	color: var(--color-action-text);
 }
+
+/* Folded rows line up with the padded title. */
+:root[data-theme='tech'] [data-guest] :is([data-part='policies'], [data-part='visit']) details.fold > :not(summary) { margin-inline: 20px; }

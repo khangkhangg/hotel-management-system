@@ -3,7 +3,7 @@
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { below } from '../narrow.ts';
 	import { guestDay, plainDates } from '../monthly.ts';
-	import { vatLine } from '../stay.ts';
+	import { roomFirst, vatLine } from '../stay.ts';
 
 	let { b }: { b: Booking } = $props();
 	const narrow = below(640);
@@ -14,7 +14,7 @@
 
 {#snippet lines()}
 	<ul class="plain">
-		{#each q?.lines ?? [] as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
+		{#each roomFirst(q?.lines ?? [], b.typeName) as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
 	</ul>
 {/snippet}
 

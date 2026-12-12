@@ -297,7 +297,7 @@
 			{:else if view.status !== 'cancelled'}
 				<p class="muted">{t('manage.change')}</p>
 			{/if}
-			{#if view.cancellable}<CheckInOnline {token} {locale} {t} />{/if}
+			{#if view.cancellable}<CheckInOnline {token} {locale} {t} name={view.guest} />{/if}
 			{#if token}
 				<Button variant="secondary" block onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
 				{#if panel === 'chat'}

@@ -19,6 +19,7 @@ export type Today = {
 	inHouse: Stay[];
 	notReady: { stay: Stay; room: Room }[];
 	collect: { amount: number; guests: number; currency: string };
+	owedOpen: number; // all open stays, arrivals included
 };
 
 const ready = (status: string) => status === 'clean' || status === 'inspect';
@@ -74,9 +75,11 @@ export function buildToday(data: CalendarData, waiting: Waiting[], today: string
 		return (bw?.kind === 'waiting' ? bw.minutes : 0) - (aw?.kind === 'waiting' ? aw.minutes : 0);
 	});
 
-	const owing = [...arrivals, ...inHouse].filter((s) => (s.balance ?? 0) > 0);
+	// "Guests here" are those checked in; every open stay also counts the arrivals still to come.
+	const owing = inHouse.filter((s) => (s.balance ?? 0) > 0);
+	const owedOpen = [...arrivals, ...inHouse].reduce((sum, s) => sum + Math.max(s.balance ?? 0, 0), 0);
 	const collect = { amount: owing.reduce((sum, s) => sum + (s.balance ?? 0), 0), guests: owing.length, currency: owing[0]?.currency ?? session.currency };
-	return { needs, arriving, inHouse, notReady, collect };
+	return { needs, arriving, inHouse, notReady, collect, owedOpen };
 }
 
 // How long a guest has waited, in the unit a person would say it in.

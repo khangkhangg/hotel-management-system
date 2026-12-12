@@ -34,7 +34,7 @@
 	<div class="row">
 		{#if photos.length}
 			<button type="button" class="thumb" aria-label={b.t('guest.openPhoto', { n: 1 })} onclick={() => (viewing = 0)}>
-				<RoomPhotos {b} {photos} />
+				<RoomPhotos {b} {photos} arrows={false} />
 			</button>
 		{:else}
 			<span class="thumb-empty" aria-hidden="true">

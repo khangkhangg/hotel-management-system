@@ -12,8 +12,8 @@
 	import ServiceRequest from './ServiceRequest.svelte';
 
 	type Stay = { hotel: string; address: string; currency: string; room: string; checkOut: string; from: string; to: string; breakfast: { from: string; to: string } | null; services: Service[]; requests: Request[]; arrival: Arrival | null };
-	type Props = { token: string; slug: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string; oninvalid: () => void };
-	let { token, slug, locale, t, oninvalid }: Props = $props();
+	type Props = { token: string; slug: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string; contact?: { phone?: string; email?: string }; oninvalid: () => void };
+	let { token, slug, locale, t, contact = {}, oninvalid }: Props = $props();
 
 	let stay = $state<Stay | null>(null);
 	let meals = $state<Meals | null>(null);
@@ -54,9 +54,13 @@
 	<div class="row">
 		{#if meals?.on}<Button variant="secondary" onclick={() => (panel = 'meals')}>{t('guest.mystay.order')}</Button>{/if}
 		<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('guest.mystay.chat')}</Button>
-		<Button variant="secondary" href={`/book/${slug}/manage?token=${token}`}>{t('guest.mystay.change')}</Button>
 		<Button variant="quiet" href={`/book/${slug}/terms`}>{t('guest.mystay.policies')}</Button>
 	</div>
+	<!-- A checked-in guest cannot change the stay online, so the way to ask is right here. -->
+	<p class="muted">{t('manage.change')}
+		{#if contact.phone}<a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}><bdi>{contact.phone}</bdi></a>{/if}
+		{#if contact.email}<a href={`mailto:${contact.email}`}><bdi>{contact.email}</bdi></a>{/if}
+	</p>
 
 	{#if stay.services.length}
 		<section class="stack" aria-labelledby="services">
