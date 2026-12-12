@@ -1,7 +1,9 @@
 package guestbooking_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -91,5 +93,15 @@ func TestGroupRevenueAddsExtrasOfTheLinkedStays(t *testing.T) {
 		if !strings.Contains(got.Body, want) {
 			t.Fatalf("want %s in %s", want, got.Body)
 		}
+	}
+	var body struct {
+		Stays []struct{ Total int64 } `json:"stays"`
+	}
+	if err := json.Unmarshal([]byte(got.Body), &body); err != nil || len(body.Stays) != 1 {
+		t.Fatalf("stays: %v %s", err, got.Body)
+	}
+	roomsTotal, _ := strconv.ParseInt(rooms, 10, 64)
+	if want := roomsTotal + 10000; body.Stays[0].Total != want {
+		t.Fatalf("the stay row shows %d, want rooms plus extras %d", body.Stays[0].Total, want)
 	}
 }

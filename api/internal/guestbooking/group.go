@@ -183,6 +183,7 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 				revenue += s.Total
 				extras += x
 			}
+			s.Total += x // the row shows rooms plus extras, like the panel total
 			stays = append(stays, s)
 		}
 		g.Linked = len(stays)

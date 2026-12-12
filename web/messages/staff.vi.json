@@ -2345,6 +2345,7 @@
   "meals.kitchen.show": "Hiện",
   "meals.kitchen.noneBooked": "Không có gì được đặt trong các ngày này.",
   "meals.kitchen.noneBookedText": "Chọn ngày khác.",
+  "meals.kitchen.expected": "Dự kiến ăn {n}",
   "meals.orders.title": "Đơn bữa ăn",
   "meals.orders.empty": "Chưa có đơn",
   "meals.orders.emptyText": "Các bữa ăn đặt cho khách sẽ hiện ở đây.",
