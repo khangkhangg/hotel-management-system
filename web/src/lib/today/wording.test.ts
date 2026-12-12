@@ -26,3 +26,8 @@ test('the arrivals note counts all arrivals and the arrivals list says it holds 
 	expect(en['today.note']).toContain('in all');
 	expect(en['today.arrivingTitle']).toMatch(/^Other arrivals/);
 });
+
+test('the overview does not say nobody leaves when everyone due today has already left', () => {
+	const overview = readFileSync('src/routes/(app)/+page.svelte', 'utf8');
+	expect(overview).toContain("leftToday ? t('today.leavingAllGone'");
+});

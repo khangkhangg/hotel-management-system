@@ -77,6 +77,7 @@
 	const stays = $derived(data?.stays ?? []);
 	const arriving = $derived(stays.filter((s) => s.from === today && (s.status === 'confirmed' || s.status === 'pending')));
 	const leaving = $derived(stays.filter((s) => s.to === today && s.status === 'checked_in'));
+	const leftToday = $derived(stays.filter((s) => s.to === today && s.status === 'checked_out').length); // Today counts these as leaving too
 	const inHouse = $derived(stays.filter((s) => s.status === 'checked_in' && s.from <= today && s.to > today).length);
 	const dirty = $derived(data?.rooms.filter((r) => r.status === 'dirty').length ?? 0);
 	const rooms = $derived(data?.rooms.length ?? 0);
@@ -157,7 +158,7 @@
 	</div>
 
 	<div class="today">
-		{#each [{ key: 'arriving', title: t('overview.arrivingToday'), list: arriving, none: t('overview.noArrivals') }, { key: 'leaving', title: t('overview.leavingToday'), list: leaving, none: t('overview.noLeaving') }] as block (block.key)}
+		{#each [{ key: 'arriving', title: t('overview.arrivingToday'), list: arriving, none: t('overview.noArrivals') }, { key: 'leaving', title: t('overview.leavingToday'), list: leaving, none: leftToday ? t('today.leavingAllGone', { total: leftToday }) : t('overview.noLeaving') }] as block (block.key)}
 			<Section title={block.title}>
 				{#if !data}
 					<SkeletonRows rows={2} />
