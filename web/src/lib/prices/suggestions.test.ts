@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { byRoom, fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from './suggestions.ts';
 
 const s = (o: Partial<Sug>): Sug => ({ id: 'x', kind: 'price', title: 'Deluxe, Fri 4 Dec', target: '', change: {}, reason: [], expectedEffect: 0, risk: 'safe', confidence: 'high', state: 'open', ...o });
@@ -51,4 +51,15 @@ describe('byRoom', () => {
 		expect(byRoom([c, a, b], 'Suite (Flexible)').list).toEqual([c]);
 		expect(byRoom([c, a, b], '').list).toHaveLength(3);
 	});
+});
+
+test('short money uses the decimal mark of the chosen language', async () => {
+	const { loadLocale, setLocale } = await import('../i18n.ts');
+	await loadLocale('vi');
+	setLocale('vi');
+	try {
+		expect(shortMoney(1850000, 'VND')).toBe('1,85m');
+	} finally {
+		setLocale('en');
+	}
 });
