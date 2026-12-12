@@ -78,12 +78,12 @@
 		<Section title={rooms.length || !othersNeed ? t('today.hk.title', { count: rooms.length }) : t('today.hk.othersTitle')}>
 			{#if rooms.length}
 				<ul class="rooms">
-					{#each rooms as r (r.id)}
+					{#each rooms as r, i (r.id)}
 						<li>
 							<strong class="room">{r.roomNumber}</strong>
 							<StatusBadge tone={r.arrives ? 'warning' : 'neutral'}>{status(r.status === 'in_progress' ? 'in_progress' : (r.roomStatus ?? 'dirty'))}</StatusBadge>
 							<span class="why">{why(r)}</span>
-							{#if r.status !== 'in_progress'}<Button variant="secondary" onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>{/if}
+							{#if r.status !== 'in_progress'}<Button variant={i === 0 ? 'primary' : 'quiet'} onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>{/if}
 						</li>
 					{/each}
 				</ul>
