@@ -5353,7 +5353,7 @@
   "panel.owedOutConfirm": "仍要退房",
   "panel.owedOutBack": "返回",
 	"common.show": "显示",
-	"nav.inboxCount": "{n} 条待回复",
+	"nav.inboxCount": "{n} 条待回复：消息、评价、提醒和变更请求",
 	"team.sameTasks": "{item} × {n}：{rooms}",
 	"team.showEach": "显示全部 {n} 项",
 	"today.shiftDone": "没有待打扫房间，已完成 {n} 间",

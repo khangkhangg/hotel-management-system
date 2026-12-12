@@ -5353,7 +5353,7 @@
   "panel.owedOutConfirm": "Hacer check-out igualmente",
   "panel.owedOutBack": "Volver",
 	"common.show": "Mostrar",
-	"nav.inboxCount": "{n} esperan respuesta",
+	"nav.inboxCount": "{n} esperan respuesta: mensajes, reseñas, alertas y solicitudes de cambio",
 	"team.sameTasks": "{item} × {n}: {rooms}",
 	"team.showEach": "Mostrar las {n}",
 	"today.shiftDone": "Sin habitaciones pendientes, {n} hechas",

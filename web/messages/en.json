@@ -5356,7 +5356,7 @@
 	"panel.owedOutConfirm": "Check out anyway",
 	"panel.owedOutBack": "Go back",
 	"common.show": "Show",
-	"nav.inboxCount": "{n} waiting for an answer",
+	"nav.inboxCount": "{n} waiting for a reply: messages, reviews, alerts and change requests",
 	"team.sameTasks": "{item} × {n}: {rooms}",
 	"team.showEach": "Show all {n}",
 	"today.shiftDone": "No open rooms, {n} done",
