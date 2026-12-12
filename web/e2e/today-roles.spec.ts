@@ -22,6 +22,8 @@ const now = (items: unknown[]) => ({
 /** The role's Today, or a skip when the shell does not give that role the screen yet (Task 1 owns nav.ts). */
 async function openToday(page: Page, email: string) {
 	await loginAs(page, email);
+	// A manager's Decisions list is left out when empty, so one waiting decision keeps the block order under test.
+	await page.route('**/api/alerts', (r) => r.fulfill({ json: [{ id: 'a1', checkKind: 'price_exception', severity: 'warning', reason: { text: 'A price above the limit' }, action: null, targetRole: 'manager' }] }));
 	await page.goto('/today');
 	const denied = page.getByRole('heading', { name: 'You cannot open Today' });
 	await page.locator('main [data-block]').or(denied).first().waitFor();

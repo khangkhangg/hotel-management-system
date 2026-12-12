@@ -14,10 +14,11 @@
 	// A shift that began on an earlier day says which day, so "Since 18:50" is never a guess.
 	const when = (at?: string) => (at && new Date(at).toDateString() !== new Date().toDateString() ? `${formatDay(new Date(at).toLocaleDateString('en-CA'))} ${hhmm(at)}` : hhmm(at));
 	const since = (m: Member) => (m.status === 'starts' ? t('today.starts', { time: hhmm(m.at) }) : m.status === 'on_shift' ? t('today.since', { time: when(m.at) }) : '');
+	// Role and start time share one quiet line, so a person is the name, a badge and one line.
+	const roleSince = (m: Member) => `${roleLabels[m.role as Role] ?? m.role} · ${since(m)}`;
 	const columns = [
 		{ id: 'person', label: t('today.col.person'), value: (m: Member) => m.name, priority: 'main' as const },
-		{ id: 'role', label: t('today.col.role'), value: (m: Member) => roleLabels[m.role as Role] ?? m.role, priority: 'detail' as const },
-		{ id: 'since', label: t('today.col.since'), value: since, priority: 'detail' as const },
+		{ id: 'role', label: t('today.col.role'), value: roleSince, priority: 'detail' as const },
 		{ id: 'status', label: t('today.col.status'), value: (m: Member) => m.status, priority: 'status' as const }
 	];
 </script>

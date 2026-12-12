@@ -113,7 +113,7 @@
 	const roomOf = (s: Stay) => data.rooms.find((r) => r.id === s.roomId);
 
 	const needCols = [
-		{ id: 'guest', label: t('arrivals.guest'), value: (n: NeedRow) => n.guest, priority: 'main' as const },
+		{ id: 'guest', label: t('arrivals.guest'), value: (n: NeedRow) => (n.stay && roomOf(n.stay) ? `${n.guest} · ${t('arrivals.room')} ${roomOf(n.stay)?.number}` : n.guest), priority: 'main' as const },
 		{ id: 'why', label: t('today.why'), value: (n: NeedRow) => n.reasons.map(reasonText).join(' '), priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
@@ -127,6 +127,15 @@
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const leavingToday = (s: Stay) => s.to === today;
+	// In the house: the name, one line for room and leaving, and a balance line only for a guest who owes, so cards without one are as tall as each other.
+	const where = (s: Stay) =>
+		[roomOf(s) ? `${t('arrivals.room')} ${roomOf(s)?.number}` : '', leavingToday(s) ? t('today.leavesToday') : t('arrivals.leaves', { date: `${weekday(s.to)} ${formatDay(s.to)}` })].filter(Boolean).join(' · ');
+	const houseCols = [
+		stayCols[0],
+		{ id: 'where', label: t('today.col.where'), value: where, priority: 'detail' as const },
+		{ ...stayCols[3], value: (s: Stay) => (owes(s) ? owedText(s) : '') },
+		stayCols[4]
+	];
 </script>
 
 <svelte:head><title>{t('today.title')} · {t('app.name')}</title></svelte:head>
@@ -158,7 +167,7 @@
 	<RefundsWaiting bind:loaded={refundsReady} />
 			<LateFeeRequests />
 				<ApprovalsWaiting />
-	<AttentionPanel bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
+	<AttentionPanel hideWhenEmpty bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
 	</div>
 {/if}
 
@@ -172,7 +181,7 @@
 		<DataTable label={t('today.needsTitle', { count: view.needs.length })} rows={view.needs} rowKey={(n) => n.reservationId} columns={needCols} onopen={(n) => go(n)}>
 			{#snippet cell(n, column)}
 				{#if column.id === 'why'}
-					<ul class="why">{#each n.reasons as r, i (i)}<li class:muted={r.kind === 'waiting'}>{reasonText(r)}</li>{/each}{#if n.stay?.needsRegistration}<li><StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge></li>{/if}</ul>
+					<span class="why"><span class="muted">{n.reasons.map(reasonText).join(' ')}</span>{#if n.stay?.needsRegistration}<StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge>{/if}</span>
 				{:else if column.id === 'actions'}
 					<span class="row-actions"><Button variant="secondary" onclick={() => go(n)}>{buttonText(n)}</Button></span>
 				{:else}
@@ -217,12 +226,10 @@
 {/if}
 		<section class="stack-tight today-list" aria-label={t('today.inHouseTitle', { count: view.inHouse.length })}>
 	<h2>{t('today.inHouseTitle', { count: view.inHouse.length })}</h2>
-	<DataTable label={t('today.inHouseTitle', { count: view.inHouse.length })} rows={view.inHouse} rowKey={(s) => s.id} columns={stayCols} onopen={(s) => open(s.reservationId)}>
+	<DataTable label={t('today.inHouseTitle', { count: view.inHouse.length })} rows={view.inHouse} rowKey={(s) => s.id} columns={houseCols} onopen={(s) => open(s.reservationId)}>
 		{#snippet cell(s, column)}
-			{#if column.id === 'status'}
-				<span class="muted">{leavingToday(s) ? t('today.leavesToday') : t('arrivals.leaves', { date: `${weekday(s.to)} ${formatDay(s.to)}` })}</span>
-			{:else if column.id === 'balance'}
-				<span class:owed={owes(s)}>{owedText(s)}</span>
+			{#if column.id === 'balance'}
+				{#if owes(s)}<span class="owed">{owedText(s)}</span>{/if}
 			{:else if column.id === 'actions'}
 				<span class="row-actions">
 					{#if owes(s)}<Button variant="secondary" onclick={() => open(s.reservationId, 'money')}>{t('panel.takePayment')}</Button>{/if}
@@ -269,7 +276,7 @@
 	.day { display: contents; }
 	.block { display: flex; flex-direction: column; gap: var(--gap-group); }
 	.day[hidden] { display: none; }
-	.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+	.why { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--gap-related); }
 	.muted { color: var(--color-text-muted); }
 	.owed { color: var(--color-status-warning-fg); font: var(--font-body-strong); }
 	.row-actions { display: inline-flex; flex-wrap: wrap; gap: var(--gap-related); justify-content: flex-end; }

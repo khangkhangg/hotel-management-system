@@ -24,6 +24,8 @@ test('today lists each guest once, with everything they need, and the row opens 
 test('for a manager and an owner Today opens with the decisions, then the guests', async ({ page }) => {
 	for (const email of ['mai@hotel.com']) {
 		await loginAs(page, email);
+		// One decision waits for the owner, so the Decisions list has something to show.
+		await page.route('**/api/alerts', (r) => r.fulfill({ json: [{ id: 'a1', checkKind: 'price_exception', severity: 'warning', reason: { text: 'A price above the limit' }, action: null, targetRole: 'manager' }] }));
 		await page.goto('/today');
 		const decisions = await page.getByRole('heading', { name: 'Decisions' }).boundingBox();
 		const guests = await page.getByRole('heading', { name: /^Stuck today/ }).boundingBox();

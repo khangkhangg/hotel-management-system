@@ -96,6 +96,7 @@
 		line-clamp: 3;
 		overflow: hidden;
 		overflow-wrap: anywhere;
+		text-wrap: balance; /* two lines of the same length, never a lone last word */
 		font: var(--font-heading);
 		color: var(--color-text);
 	}

@@ -20,7 +20,7 @@ async function withArrival(page: Page, name: string) {
 	});
 }
 
-const sections = ['Decisions', 'Stuck today', 'Arriving and leaving', 'Rooms and people on shift', 'Complaints and open issues'];
+const sections = ['Stuck today', 'Arriving and leaving', 'Rooms and people on shift', 'Complaints and open issues'];
 
 for (const email of ['mai@hotel.com']) {
 	test(`${email} sees decisions, stuck, movements, shift and issues in that order`, async ({ page }) => {
@@ -105,4 +105,12 @@ test('a suggested room button keeps its words on a phone', async ({ page }) => {
 	const button = page.getByRole('button', { name: /^Give .*to Hoa Dang/ }).first();
 	await expect(button).toBeVisible();
 	expect(await button.evaluate((e) => { e.textContent += ' Verwal'; return `${e.scrollWidth <= e.clientWidth + 1} ${e.scrollWidth}/${e.clientWidth}`; })).toMatch(/^true/);
+});
+
+test('the manager sees no Decisions section when nothing waits', async ({ page }) => {
+	await loginAs(page, 'mai@hotel.com');
+	await page.route('**/api/alerts', (r) => r.fulfill({ json: [] }));
+	await page.goto('/today');
+	await expect(page.getByRole('heading', { name: /^Stuck today/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Decisions' })).toHaveCount(0);
 });
