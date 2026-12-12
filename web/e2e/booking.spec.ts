@@ -37,7 +37,8 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	// Wait for the server to take the room, then for the panel to show it, instead of guessing how long it takes under load.
 	const assigned = page.waitForResponse((r) => /\/assign$/.test(r.url()) && r.request().method() === 'POST');
 	await p.getByRole('button', { name: 'Assign room' }).click();
-	expect((await assigned).status()).toBe(204);
+	const done = await assigned;
+	expect(done.status(), await done.text()).toBe(204);
 	await expect(p.getByText(/Room \d+/).first()).toBeVisible({ timeout: 15_000 });
 	// The guest settles at check-out, so check in without taking the balance.
 	await p.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' }).click();
