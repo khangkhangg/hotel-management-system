@@ -9,6 +9,9 @@ for (const width of [1280, 744]) {
 			const week = await (await route.fetch()).json();
 			week.people.push({ userId: 'x', name: 'Lan Vo', team: 'front_desk', kind: 'part', label: 'Part time', maxWeekMinutes: 2880, weekMinutes: 480, atLimit: false, freeDays: [] });
 			week.shifts.push({ id: 's', userId: 'x', day: week.days[1], start: 840, end: 1320, team: 'front_desk' });
+			const day = week.days[3];
+			Object.assign(week.cover[day].housekeeping, { status: 'leave', ifApprovedMinutes: 480, needMinutes: 960 });
+			week.fixes = [{ kind: 'leave', day, team: 'housekeeping', start: 420, end: 900, minutes: 480 }];
 			await route.fulfill({ json: week });
 		});
 		await page.addInitScript(() => localStorage.setItem('staffLocale', 'vi'));
@@ -20,5 +23,7 @@ for (const width of [1280, 744]) {
 		expect(cut).toEqual([]);
 		await expect(page.locator('main')).not.toContainText('Part time');
 		await page.screenshot({ path: `${process.env.SHOTS ?? 'test-results'}/schedule-after-${width}.png`, fullPage: true });
+		const lines = await page.locator('.grid.week button.cover.leave .words').first().evaluate((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+		expect(Math.round(lines), 'lines in the leave cell').toBeLessThanOrEqual(width === 744 ? 4 : 3); // a 744 column is 72 px
 	});
 }

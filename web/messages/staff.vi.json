@@ -3374,7 +3374,7 @@
   "schedule.halfDone": "Ca của {name} giờ là nửa ca.",
   "schedule.hours": "Giờ",
   "schedule.ifApproved": "Nếu được duyệt",
-  "schedule.ifLeave": "{have} trên {need} nếu nghỉ phép được duyệt",
+  "schedule.ifLeave": "{have} trên {need} nếu duyệt nghỉ",
   "schedule.keep": "Giữ",
   "schedule.keyExtra": "Nhiều hơn cần",
   "schedule.keyLeave": "Chờ nghỉ phép",
