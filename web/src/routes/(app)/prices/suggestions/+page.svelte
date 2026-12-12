@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { engineText } from '#lib/prices/engineText.ts';
 	import { localDates } from '#lib/booking/dates.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
@@ -134,7 +135,7 @@
 		...tail,
 		col('action', t('pe.colAction'), () => '', 'status', 'end')
 	].map((c) => (c.id === 'pick' || c.id === 'action' ? { ...c, hideLabel: true } : c));
-	const checkColumns = [...common, ...tail, col('limit', t('pe.colLimit'), (s) => String(s.change.limit ?? ''), 'detail'), col('action', t('pe.colAction'), () => '', 'status', 'end')].map((c) => (c.id === 'action' ? { ...c, hideLabel: true } : c));
+	const checkColumns = [...common, ...tail, col('limit', t('pe.colLimit'), (s) => engineText(String(s.change.limit ?? '')), 'detail'), col('action', t('pe.colAction'), () => '', 'status', 'end')].map((c) => (c.id === 'action' ? { ...c, hideLabel: true } : c));
 
 	const parts = (s: Sug) => (Array.isArray(s.change.parts) ? (s.change.parts as { label: string; amount: number }[]) : []);
 	const left = (s: Sug) => Number(s.change.left ?? 0);
@@ -239,14 +240,14 @@
 		<PanelSection title={t('pe.panelPrice')}>
 			<p class="lead">
 				{#if p.from != null && p.to != null}{t('pe.nowSuggested', { now: shortMoney(p.from, currency), to: shortMoney(p.to, currency) })}{/if}
-				{s.risk === 'safe' ? t('pe.insideLimits') : String(s.change.limit ?? '')}
+				{s.risk === 'safe' ? t('pe.insideLimits') : engineText(String(s.change.limit ?? ''))}
 			</p>
 		</PanelSection>
 		<PanelSection title={t('pe.panelWhy')}>
 			<dl class="reasons">
 				{#each s.reason as r (r.label + r.value)}
-					<dt>{r.label}</dt>
-					<dd>{r.value}{#if r.note}<span class="note"> ({r.note})</span>{/if}</dd>
+					<dt>{engineText(r.label)}</dt>
+					<dd>{engineText(r.value)}{#if r.note}<span class="note"> ({engineText(r.note)})</span>{/if}</dd>
 				{/each}
 			</dl>
 		</PanelSection>
@@ -254,7 +255,7 @@
 			<PanelSection title={t('pe.panelBuild')}>
 				<p class="lead">
 					{t('pe.base', { amount: shortMoney(p.from, currency) })}
-					{#each parts(s) as part (part.label)} + {part.label.toLowerCase()} {shortMoney(part.amount, currency)}{/each}
+					{#each parts(s) as part (part.label)} + {engineText(part.label).toLowerCase()} {shortMoney(part.amount, currency)}{/each}
 					= {shortMoney(Number(s.change.wanted ?? p.to), currency)}
 				</p>
 			</PanelSection>

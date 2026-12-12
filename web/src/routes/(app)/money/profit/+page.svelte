@@ -3,6 +3,7 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { dateFormat } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { barShare, changeOf, periodRange, sameDaysLastYear, type Kind } from '#lib/profit/profit.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -123,7 +124,7 @@
 	];
 
 	const forecastColumns = [
-		{ id: 'month', label: t('profit.col.month'), value: (m: Month) => m.month, priority: 'main' as const },
+		{ id: 'month', label: t('profit.col.month'), value: (m: Month) => dateFormat({ month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m.month}-01`)), priority: 'main' as const },
 		{ id: 'revenue', label: t('profit.row.revenue'), value: (m: Month) => money(m.revenue), priority: 'status' as const, align: 'end' as const },
 		{ id: 'profit', label: t('profit.row.profit'), value: (m: Month) => (m.hasStaff ? money(m.profit) : '-'), priority: 'detail' as const, align: 'end' as const }
 	];

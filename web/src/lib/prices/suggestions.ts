@@ -1,3 +1,4 @@
+import { engineText } from './engineText.ts';
 import { numberFormat } from '#lib/format.ts';
 import { plainMoney, signedMoney } from './grid.ts';
 
@@ -45,7 +46,7 @@ export function fromTo(change: Record<string, unknown>): { from: number | null; 
 
 export function reasonLine(s: Sug): string {
 	const r = s.reason[0];
-	return r ? (r.note ? `${r.value} (${r.note})` : r.value) : '';
+	return r ? (r.note ? `${engineText(r.value)} (${engineText(r.note)})` : engineText(r.value)) : '';
 }
 
 

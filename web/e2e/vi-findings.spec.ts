@@ -10,7 +10,7 @@ const screens: [string, string, RegExp?][] = [
 	['team', '/team'],
 	['channels', '/setup/channels', /channel manager/i],
 	['kiosk', '/kiosk', /Nhóm lễ tân/],
-	['profit', '/money/profit', /Room cost for|Fixed costs|Staff hours|Pay rate for/],
+	['profit', '/money/profit', /Room cost for|Fixed costs|Staff hours|Pay rate for|\d{4}-\d{2}\b/],
 	['statements', '/money/statements', /tháng Tháng/]
 ];
 

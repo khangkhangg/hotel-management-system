@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { engineText } from '#lib/prices/engineText.ts';
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
@@ -94,7 +95,7 @@
 	<SidePanel title={t('today.rev.whyTitle', { what: `${why.roomType}, ${formatDay(why.date)}` })} open onclose={() => (why = null)}>
 		<p>{t('today.rev.whyMove', { now: formatMoney(why.current, session.currency), next: formatMoney(why.price, session.currency) })}</p>
 		<ul class="why">
-			{#each why.reasons as r}<li>{r}</li>{/each}
+			{#each why.reasons as r}<li>{engineText(r)}</li>{/each}
 			<li>{why.competitor === null ? t('today.rev.whyNoComp') : t('today.rev.whyComp', { price: formatMoney(why.competitor, session.currency) })}</li>
 			{#if why.floor !== null && why.ceiling !== null}<li>{t('today.rev.whyLimits', { floor: formatMoney(why.floor, session.currency), ceiling: formatMoney(why.ceiling, session.currency) })}</li>{/if}
 		</ul>

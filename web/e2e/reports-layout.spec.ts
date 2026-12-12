@@ -26,6 +26,9 @@ for (const width of [390, 744, 1280]) {
 		const words = await page.locator('main').innerText();
 		expect(words).not.toMatch(/\d{4}-\d{2}-\d{2}|\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), /);
 		expect(words).not.toMatch(/\d\.\d(%| điểm)/);
+		const why = page.locator('.answer').last();
+		const edge = async (part: string) => (await why.locator(part).first().boundingBox())!.x;
+		expect(Math.abs((await edge('.button')) - (await edge('p')))).toBeLessThanOrEqual(1);
 		const chart = page.getByRole('group', { name: 'Xu hướng' });
 		await chart.scrollIntoViewIfNeeded();
 		const clashes = await chart.evaluate((svg) => {
