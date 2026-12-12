@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/svelte';
+import { cleanup, render, screen, fireEvent, within, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
 
@@ -118,4 +118,18 @@ test('an open problem can be started, and its row opens the details', async () =
 	expect(patch).toHaveBeenCalledWith('/api/maintenance-tickets/k1', { status: 'in_progress', expected: 'open' });
 	await fireEvent.click((await screen.findAllByText('208'))[0]);
 	expect(await screen.findByText('Reported by Tuan')).toBeInTheDocument();
+});
+
+test('a room that is already out of order is not offered to stop selling again, and the stop button is a real button', async () => {
+	session.effectiveRole = 'manager';
+	const ticket = { id: 'k1', roomId: 'r', roomNumber: '202', floor: 2, description: 'Leak', status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: '', stoppedBy: '', escalated: false, waitingMin: 0 };
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [ticket] : path === '/api/rooms' ? [{ id: 'r', number: '202', status: 'out_of_order' }] : []));
+	render(Page);
+	await screen.findByText('Leak');
+	expect(screen.queryByRole('button', { name: 'Stop selling tonight' })).toBeNull();
+	cleanup();
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [ticket] : path === '/api/rooms' ? [{ id: 'r', number: '202', status: 'clean' }] : []));
+	render(Page);
+	expect((await screen.findByRole('button', { name: 'Stop selling tonight' })).className).toMatch(/secondary/);
+	session.effectiveRole = 'manager';
 });
