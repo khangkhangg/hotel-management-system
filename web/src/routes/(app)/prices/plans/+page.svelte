@@ -35,11 +35,11 @@
 				? t('rate-plans.freeAlways')
 				: t('rate-plans.penalty', { penalty: p.lateCancelPenalty.replace('_', ' ') });
 
-	const penalties = [
-		{ id: 'none', label: 'No penalty' },
-		{ id: 'first_night', label: 'First night' },
-		{ id: 'full', label: 'Full stay' }
-	];
+	const penalties = $derived([
+		{ id: 'none', label: t('rate-plans.penaltyNone') },
+		{ id: 'first_night', label: t('rate-plans.penaltyFirstNight') },
+		{ id: 'full', label: t('rate-plans.penaltyFull') }
+	]);
 
 	const columns = [
 		{ id: 'name', label: t('rate-plans.name'), value: (p: RatePlan) => p.name, priority: 'main' as const },

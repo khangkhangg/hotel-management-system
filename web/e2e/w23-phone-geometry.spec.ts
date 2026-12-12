@@ -22,7 +22,9 @@ test('Reports: the five period choices share one row and the month names on the 
 	expect(row.length).toBe(5);
 	expect(new Set(row.map((b) => Math.round(b.y))).size).toBe(1);
 	await expect(page.getByRole('group', { name: 'Trend' })).toBeVisible();
-	const labels = (await boxes(page.locator('svg text.small:not(.axis)'))).filter((b) => b.w > 0).sort((a, b) => a.x - b.x);
+	const all = (await boxes(page.locator('svg text.small:not(.axis)'))).filter((b) => b.w > 0);
+	const bottom = Math.max(...all.map((b) => b.y));
+	const labels = all.filter((b) => Math.abs(b.y - bottom) < 2).sort((a, b) => a.x - b.x); // the month row, not the Today marker above it
 	expect(labels.length).toBeGreaterThan(1);
 	for (let i = 1; i < labels.length; i++) expect(labels[i].x, `${labels[i - 1].text} / ${labels[i].text}`).toBeGreaterThanOrEqual(labels[i - 1].x + labels[i - 1].w);
 	await page.waitForTimeout(500);
@@ -37,7 +39,7 @@ test('Housekeeping: no bottom tab label is cut off', async ({ page }) => {
 	expect(cut).toEqual([]);
 	await page.waitForTimeout(500);
 	await page.screenshot({ path: `${shots}/housekeeping-tabs-390.png` });
-	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('button', { name: /^(More|Menu)$/ }).click();
 	const head = page.locator('.sheethead');
 	await expect(head.getByRole('button', { name: /close/i })).toBeVisible();
 	await page.screenshot({ path: `${shots}/menu-sheet-390.png` });
