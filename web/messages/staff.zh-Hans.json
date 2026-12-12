@@ -2375,6 +2375,7 @@
   "meals.kitchen.show": "显示",
   "meals.kitchen.noneBooked": "这些日期没有预订。",
   "meals.kitchen.noneBookedText": "请选择其他日期。",
+  "meals.kitchen.expected": "预计吃掉 {n}",
   "meals.orders.title": "餐食订单",
   "meals.orders.empty": "还没有订单",
   "meals.orders.emptyText": "为客人订的餐会显示在这里。",

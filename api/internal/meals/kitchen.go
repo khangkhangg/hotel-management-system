@@ -93,6 +93,10 @@ type kitchenBooked struct {
 	Slot     string `json:"slot"`
 	Dish     string `json:"dish"`
 	Portions int    `json:"portions"`
+	// Expected is what to cook: ordered portions in full, plus the included ones times the show-up rate.
+	Expected int `json:"expected"`
+	dish     uuid.UUID
+	included int
 }
 
 func (h *handler) mountKitchen(mux *http.ServeMux) {
@@ -121,18 +125,27 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	if errFrom != nil || errTo != nil || to.Before(from) || to.Sub(from) > 30*24*time.Hour {
 		return nil, bad("Choose up to 31 days.")
 	}
+	showUp, err := newShowUp(ctx, tx, property, from)
+	if err != nil {
+		return nil, err
+	}
 	counts, err := Counts(ctx, tx, property, from, to)
 	if err != nil {
 		return nil, err
 	}
 	days := []kitchenBooked{}
 	for _, c := range counts { // sorted by date, meal time and dish, 1 row for each room
-		row := kitchenBooked{c.Date, c.Slot, c.Dish, c.Included + c.Ordered}
+		row := kitchenBooked{c.Date, c.Slot, c.Dish, c.Included + c.Ordered, c.Ordered, c.DishID, c.Included}
 		if n := len(days) - 1; n >= 0 && days[n].Date == row.Date && days[n].Slot == row.Slot && days[n].Dish == row.Dish {
 			days[n].Portions += row.Portions
+			days[n].Expected += row.Expected
+			days[n].included += row.included
 		} else {
 			days = append(days, row)
 		}
+	}
+	for i := range days {
+		days[i].Expected += showUp.apply(days[i])
 	}
 	return map[string]any{"days": days}, nil
 }
