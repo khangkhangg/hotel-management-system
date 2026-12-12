@@ -109,7 +109,7 @@ export const day = (offset: number) => new Date(Date.now() + offset * 86400000).
 
 /** Themes take dates in inline fields (Classic, Busy, Tech, Simple), in a calendar under the search bar (Modern) or in a sheet (Retreat, Elegant). */
 export async function pickDates(page: Page, days: string[]): Promise<void> {
-	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})|, ${en['guest.change']}$`) }).first();
+	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})|${en['guest.change']}$`) }).first();
 	if (!(await opener.count())) {
 		await page.getByLabel(en['guest.arrival']).fill(days[0]);
 		await page.getByLabel(en['guest.departure']).fill(days[1]);

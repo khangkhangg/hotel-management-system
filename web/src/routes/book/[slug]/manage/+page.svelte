@@ -387,7 +387,7 @@
 	.link {
 		border-block-end: var(--border-width) solid var(--color-border);
 	}
-	.link :global(.button) {
+	.link :global(.button.quiet) {
 		justify-content: flex-start;
 		border-radius: 0;
 		padding-inline: 0;
