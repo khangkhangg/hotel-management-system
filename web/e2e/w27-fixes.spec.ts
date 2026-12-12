@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { api } from './auto-helpers';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -39,8 +40,12 @@ for (const width of [390, 744]) {
 			await form.getByLabel('Departure').fill(day(width === 390 ? 42 : 52));
 			await form.getByLabel('Rooms in the block').fill('2');
 			const hold = form.getByLabel('Hold these rooms off sale');
-			const typeName = ((await hold.locator('option').nth(2).textContent()) ?? '').trim(); // not the first type, which is the default
-			await hold.selectOption({ index: 2 });
+			// Own data: the held type is the non-default one with the most rooms, so earlier specs that add or drop rooms cannot starve the hold.
+			const types = (await api<{ id: string; name: string }[]>(page, 'GET', '/api/room-types')).body;
+			const rooms = (await api<{ roomTypeId: string }[]>(page, 'GET', '/api/rooms')).body;
+			const held = types.slice(1).sort((a, b) => rooms.filter((r) => r.roomTypeId === b.id).length - rooms.filter((r) => r.roomTypeId === a.id).length)[0];
+			const typeName = held.name;
+			await hold.selectOption({ label: typeName });
 			await form.getByRole('button', { name: 'Save group' }).click();
 			const panel = page.getByRole('dialog', { name: `Spec panel ${width}` });
 			await expect(panel.getByText(/Rooms held off sale/)).toBeVisible();
