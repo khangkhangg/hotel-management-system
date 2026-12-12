@@ -23,7 +23,7 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 
-	type Booked = { date: string; slot: string; dish: string; portions: number; expected: number };
+	type Booked = { date: string; slot: string; dish: string; portions: number; expected: number; littleData?: boolean };
 
 	let times = $state(false);
 	const setup = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
@@ -205,7 +205,7 @@
 		<section>
 			<h3>{name}</h3>
 			{#each walkIns.filter((w) => `${formatDay(w.date)}, ${t(`meals.slot.${w.slot}`)}` === name) as w (w.date + w.slot)}<p class="row muted">{t('meals.kitchen.walkIns', { n: w.portions })}</p>{/each}
-			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t('meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
+			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t(d.littleData ? 'meals.kitchen.expectedLittle' : 'meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
 		</section>
 	{/each}
 	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')} />{/if}

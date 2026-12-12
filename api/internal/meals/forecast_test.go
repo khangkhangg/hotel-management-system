@@ -60,3 +60,13 @@ func TestForecastSettingsStayInsideTheirRange(t *testing.T) {
 		h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, bad).Want(t, 400)
 	}
 }
+
+func TestAnExpectedFigureThatRestsOnLittleDataSaysSo(t *testing.T) {
+	h, cook, _ := newKitchen(t)
+	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"showUpPercent":50}`).Want(t, 204)
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"dish":"Eggs and bread","portions":2,"expected":1,"littleData":true`)
+	h.counted(t, cook.ID, 4, 5, 0)
+	if got := h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"); strings.Contains(got, "littleData") {
+		t.Fatalf("4 counted meals are enough data: %s", got)
+	}
+}
