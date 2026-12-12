@@ -131,7 +131,7 @@
 
 <svelte:head><title>{t('today.title')} · {t('app.name')}</title></svelte:head>
 
-<PageHeader title={t('today.title')} note={!classic ? t('today.noteDate', { date: `${weekday(today)} ${formatDay(today)}` }) : t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
+<PageHeader title={t('today.title')} note={!loaded ? undefined : !classic ? t('today.noteDate', { date: `${weekday(today)} ${formatDay(today)}` }) : t('today.note', { date: `${weekday(today)} ${formatDay(today)}`, arriving: view.needs.filter((n) => n.stay?.from === today && n.stay.status !== 'checked_in').length + view.arriving.length, inHouse: view.inHouse.length })}>
 	{#snippet primary()}{#if canBook}<Button icon="plus" onclick={() => (newOpen = true)}>{t('booking.new')}</Button>{/if}{/snippet}
 </PageHeader>
 {#if ['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? '')}<MealsToday />{/if}

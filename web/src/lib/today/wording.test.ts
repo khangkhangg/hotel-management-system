@@ -31,3 +31,7 @@ test('the overview does not say nobody leaves when everyone due today has alread
 	const overview = readFileSync('src/routes/(app)/+page.svelte', 'utf8');
 	expect(overview).toContain("leftToday ? t('today.leavingAllGone'");
 });
+
+test('Today shows no header counts before the data arrives', () => {
+	expect(page).toContain('note={!loaded ? undefined');
+});
