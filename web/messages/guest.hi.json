@@ -679,6 +679,7 @@
 	"guest.facts.times": "चेक-इन और चेक-आउट",
 	"guest.checkout.time": "चेक-आउट {time} तक।",
 	"guest.policiesMore": "{count} और नीतियां दिखाएं",
+	"guest.policiesMore.one": "{count} और नीति दिखाएं",
 	"guest.footer.copyright": "© {year} {name}। सर्वाधिकार सुरक्षित।",
 	"guest.notFound.title": "यह होटल नहीं मिला",
 	"guest.notFound.body": "लिंक गलत या पुराना हो सकता है। होटल से बुकिंग लिंक दोबारा भेजने को कहें।",

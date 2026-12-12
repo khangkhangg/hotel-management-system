@@ -688,6 +688,7 @@
 	"guest.facts.times": "الوصول والمغادرة",
 	"guest.checkout.time": "المغادرة قبل {time}.",
 	"guest.policiesMore": "عرض {count} سياسات أخرى",
+	"guest.policiesMore.one": "عرض سياسة واحدة أخرى",
 	"guest.footer.copyright": "© {year} {name}. جميع الحقوق محفوظة.",
 	"guest.notFound.title": "لم نعثر على هذا الفندق",
 	"guest.notFound.body": "قد يكون الرابط خاطئًا أو قديمًا. اطلب من الفندق إعادة إرسال رابط الحجز.",

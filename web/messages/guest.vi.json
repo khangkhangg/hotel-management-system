@@ -679,6 +679,7 @@
 	"guest.facts.times": "Nhận phòng và trả phòng",
 	"guest.checkout.time": "Trả phòng trước {time}.",
 	"guest.policiesMore": "Xem thêm {count} chính sách",
+	"guest.policiesMore.one": "Xem thêm 1 chính sách",
 	"guest.footer.copyright": "© {year} {name}. Bảo lưu mọi quyền.",
 	"guest.notFound.title": "Không tìm thấy khách sạn này",
 	"guest.notFound.body": "Liên kết có thể sai hoặc đã cũ. Hãy nhờ khách sạn gửi lại liên kết đặt phòng.",

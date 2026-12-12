@@ -679,6 +679,7 @@
 	"guest.facts.times": "چیک اِن اور چیک آؤٹ",
 	"guest.checkout.time": "چیک آؤٹ {time} تک۔",
 	"guest.policiesMore": "مزید {count} پالیسیاں دکھائیں",
+	"guest.policiesMore.one": "مزید {count} پالیسی دکھائیں",
 	"guest.footer.copyright": "© {year} {name}۔ جملہ حقوق محفوظ ہیں۔",
 	"guest.notFound.title": "یہ ہوٹل نہیں ملا",
 	"guest.notFound.body": "لنک غلط یا پرانا ہو سکتا ہے۔ ہوٹل سے بکنگ لنک دوبارہ بھیجنے کو کہیں۔",

@@ -679,6 +679,7 @@
 	"guest.facts.times": "Entrada y salida",
 	"guest.checkout.time": "Salida antes de las {time}.",
 	"guest.policiesMore": "Ver {count} políticas más",
+	"guest.policiesMore.one": "Ver {count} política más",
 	"guest.footer.copyright": "© {year} {name}. Todos los derechos reservados.",
 	"guest.notFound.title": "No encontramos este hotel",
 	"guest.notFound.body": "El enlace puede ser incorrecto o estar desactualizado. Pida al hotel que le envíe de nuevo su enlace de reserva.",
