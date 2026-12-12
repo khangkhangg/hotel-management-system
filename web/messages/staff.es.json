@@ -5426,5 +5426,6 @@
 	"promo.b.suggestedNote": "Las estimaciones suponen que las habitaciones vacías de estos días se llenan gracias al código. Sus códigos de abajo muestran lo que pasó de verdad.",
 	"yield.parityGo": "Ver precios de los canales",
 	"endOfDay.countedForDay": "Efectivo contado del día",
-	"endOfDay.shiftWhy": "Escribe el efectivo contado y la hora del turno, como 14:00."
+	"endOfDay.shiftWhy": "Escribe el efectivo contado y la hora del turno, como 14:00.",
+	"groups.linkWhy": "Escribe primero el código de la reserva."
 }

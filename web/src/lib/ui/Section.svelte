@@ -30,7 +30,11 @@
 		display: flex;
 		align-items: center;
 		min-block-size: var(--target-min);
-		color: var(--color-action-ink);
+		justify-content: center;
+		padding-inline: var(--pad-control-x);
+		border: var(--border-width) solid var(--color-border-button);
+		border-radius: var(--radius-control);
+		color: var(--color-text);
 		font: var(--font-control);
 		cursor: pointer;
 	}

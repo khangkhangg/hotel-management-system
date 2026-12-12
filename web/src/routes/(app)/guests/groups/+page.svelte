@@ -244,7 +244,7 @@
 			{/if}
 			{#if canEdit && detail.group.status === 'open'}
 				<Field label={t('groups.linkCode')} bind:value={code} error={linkError || undefined} />
-				<Button variant="secondary" disabled={!code.trim()} onclick={link}>{t('groups.link')}</Button>
+				<Button variant="secondary" disabled={!code.trim()} reason={t('groups.linkWhy')} onclick={link}>{t('groups.link')}</Button>
 				<div class="upload"><FileButton label={t('groups.rooming')} accept=".csv,.txt,text/csv,text/plain" onfile={upload} /></div>
 				<p class="muted">{t('groups.roomingNote')}</p>
 				{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}

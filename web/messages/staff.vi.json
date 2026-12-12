@@ -5426,5 +5426,6 @@
 	"promo.b.suggestedNote": "Ước tính cho rằng các phòng trống những ngày này sẽ đầy nhờ mã. Các mã của bạn bên dưới cho thấy kết quả thật.",
 	"yield.parityGo": "Xem giá các kênh",
 	"endOfDay.countedForDay": "Tiền mặt đã đếm trong ngày",
-	"endOfDay.shiftWhy": "Nhập số tiền mặt đã đếm và giờ ca, ví dụ 14:00."
+	"endOfDay.shiftWhy": "Nhập số tiền mặt đã đếm và giờ ca, ví dụ 14:00.",
+	"groups.linkWhy": "Nhập mã đặt phòng trước."
 }
