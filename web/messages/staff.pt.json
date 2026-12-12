@@ -1711,7 +1711,7 @@
   "panel.cancelConfirm": "Cancelar reserva",
   "panel.keepBooking": "Manter reserva",
   "panel.pickRoomFirst": "Escolha um quarto para atribuir.",
-  "activity.count": "{n} itens exibidos",
+  "activity.count": "{n} itens exibidos.",
   "activity.moreBelow": "Carregue mais abaixo para ver os mais antigos.",
   "payments.vsYesterday": "ontem {amount}",
   "payments.refundedPart": "reembolsado {amount}",

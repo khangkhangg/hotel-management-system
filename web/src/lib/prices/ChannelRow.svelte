@@ -2,7 +2,7 @@
 	// The booking-site row: whether the last run worked and, when it did not, the error and the one action that mends it.
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
-	import { t } from '#lib/i18n.ts';
+	import { has, t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -24,7 +24,8 @@
 		try {
 			const [s, p] = await Promise.all([api.get<Status>('/api/channel/status'), api.get<{ id: string; name: string }[]>('/api/channel/providers')]);
 			status = s;
-			name = p.find((x) => x.id === s.provider)?.name ?? s.provider;
+			const key = `channels.provider.${s.provider}`;
+			name = has(key) ? t(key) : (p.find((x) => x.id === s.provider)?.name ?? s.provider);
 		} catch {
 			status = null; // a role that may not see channels sees no row
 		}

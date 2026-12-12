@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { formatClock, formatWhen, dateFormat, numberFormat } from './format.ts';
+import { formatClock, formatWhen, dateFormat, hotelDay, numberFormat } from './format.ts';
+import { session } from './session.svelte.ts';
 import { dictionaries, locales, applyLocale } from './i18n.ts';
 
 test('a missing time reads as Never', () => {
@@ -30,4 +31,13 @@ test('dates and numbers follow the chosen staff language', () => {
 	applyLocale('en');
 	locales.pop();
 	delete dictionaries.de;
+});
+
+test('without a zone a time reads in the hotel time zone, and so does its day', () => {
+	session.properties = [{ id: 'p', name: 'H', currency: 'VND', today: '2026-12-13', timeZone: 'Pacific/Auckland' }];
+	session.activeProperty = 'p';
+	expect(formatWhen('2026-12-12T21:28:00Z')).toBe('Dec 13, 2026, 10:28 AM');
+	expect(hotelDay('2026-12-12T21:28:00Z')).toBe('2026-12-13');
+	session.properties = [];
+	session.activeProperty = null;
 });

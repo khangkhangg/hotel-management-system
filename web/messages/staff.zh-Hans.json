@@ -1711,7 +1711,7 @@
   "panel.cancelConfirm": "取消预订",
   "panel.keepBooking": "保留预订",
   "panel.pickRoomFirst": "请选择要分配的房间",
-  "activity.count": "已显示 {n} 条",
+  "activity.count": "已显示 {n} 条。",
   "activity.moreBelow": "向下加载更多较早的记录。",
   "payments.vsYesterday": "昨天 {amount}",
   "payments.refundedPart": "已退款 {amount}",

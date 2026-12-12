@@ -2,7 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
-	import { dateFormat, formatWhen } from '#lib/format.ts';
+	import { dateFormat } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -63,7 +63,7 @@
 	}
 
 	const price = (r: Row) => (r.price === 0 ? t('requests.free') : formatMoney(r.unit === 'per_person' ? r.price * r.people : r.price, r.currency || session.currency));
-	const when = (r: Row) => (!r.date ? t('requests.noSlot') : r.time ? formatWhen(`${r.date}T${r.time}`) : dateFormat({ dateStyle: 'medium' }).format(new Date(`${r.date}T00:00`)));
+	const when = (r: Row) => (!r.date ? t('requests.noSlot') : r.time ? dateFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(new Date(`${r.date}T${r.time}`)) : dateFormat({ dateStyle: 'medium' }).format(new Date(`${r.date}T00:00`)));
 	const groups = $derived([
 		{ id: 'pending', rows: rows.filter((r) => r.status === 'pending') },
 		{ id: 'confirmed', rows: rows.filter((r) => r.status === 'confirmed') },
