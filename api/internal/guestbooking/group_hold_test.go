@@ -125,3 +125,26 @@ func TestAStayOutsideTheGroupDatesCannotBeLinked(t *testing.T) {
 	desk.Do("POST", "/api/group-bookings/"+id+"/link", h.prop, fmt.Sprintf(`{"code":%q}`, late.Code)).Want(t, 409, "outside_group")
 	desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200, `"roomsTaken":0`)
 }
+
+func TestCalendarDropsAHoldWhoseReleaseDateHasCome(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	desk.Do("POST", "/api/group-bookings", h.prop, holdGroup(h, 2, "2026-12-05")).Want(t, 201)
+	desk.Do("GET", "/api/calendar?from=2026-12-01&to=2026-12-20", h.prop, "").Want(t, 200, `"holds":[{`)
+	h.w.Advance(15 * 24 * time.Hour) // 2026-12-08, the sweeper has not run
+	got := desk.Do("GET", "/api/calendar?from=2026-12-01&to=2026-12-20", h.prop, "")
+	got.Want(t, 200)
+	if strings.Contains(got.Body, `"holds":[{`) {
+		t.Fatalf("a hold past its release date still shows: %s", got.Body)
+	}
+}
+
+func TestGroupDetailNamesTheHeldRoomType(t *testing.T) {
+	h := newHotel(t, 3)
+	desk := h.w.Member(h.w.OrgA, h.prop, "front_desk")
+	id := idOf(t, desk.Do("POST", "/api/group-bookings", h.prop, holdGroup(h, 2, "2026-12-01")).Want(t, 201))
+	got := desk.Do("GET", "/api/group-bookings/"+id, h.prop, "").Want(t, 200)
+	if !strings.Contains(got.Body, `"roomTypeId":"`) {
+		t.Fatalf("detail has no room type: %s", got.Body)
+	}
+}
