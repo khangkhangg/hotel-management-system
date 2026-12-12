@@ -268,6 +268,13 @@
 </SidePanel>
 
 <style>
+	/* The figures sit in a section that is already a card, so they are a flat row, not cards in a card. */
+	.tiles :global(.tile) {
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+	}
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-min-width)), 1fr));
