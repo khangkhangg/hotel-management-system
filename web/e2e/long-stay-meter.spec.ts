@@ -33,8 +33,15 @@ for (const [width, height] of [[390, 844], [744, 1133]]) {
 		const fields = panel.getByRole('textbox');
 		await fields.nth(0).fill('1200');
 		await fields.nth(1).fill('35');
+		const save = panel.getByRole('button', { name: 'Save reading' });
+		await expect(save).toBeEnabled();
+		// The colour fades in 100 ms or so; a shot taken inside the fade looked disabled.
+		await save.evaluate((b) => Promise.all(b.getAnimations().map((a) => a.finished)));
+		await expect(save).toHaveCSS('opacity', '1');
+		const bg = await save.evaluate((b) => getComputedStyle(b).backgroundColor);
+		expect(bg).not.toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-disabled-bg')));
 		if (shots) await page.screenshot({ path: `${shots}/meter-${width}.png` });
-		await panel.getByRole('button', { name: /Save/ }).click();
+		await save.click();
 		await expect(page.getByText(/saved/i).first()).toBeVisible();
 		await expectCleanScreen(page, `meter read at ${width}`);
 		if (shots) await page.screenshot({ path: `${shots}/meter-saved-${width}.png` });

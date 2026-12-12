@@ -18,9 +18,6 @@ Sources: `docs/research/long-stay-codebase-fit.md` (10 build slices), `long-stay
 
 | Gap | Source | Size |
 |---|---|---|
-| Change the rent from a later month (renewal at a new rent) | open question 8 in the codebase-fit doc, "a later feature" in the proposal | small to medium |
-| Playwright journeys: only `long-stay-rules.spec.ts` exists. No calendar bar, front desk monthly payment in 3 clicks, guest bills, or meter read at 390 | slices 1, 8, 10 test plans | medium |
-| Written agreement date, bank-hold "Hold ended" state and statement email were not confirmed in code | R19, R27, R39 | small, to verify |
 
 ## Next three slices, by value
 
@@ -34,3 +31,11 @@ Sources: `docs/research/long-stay-codebase-fit.md` (10 build slices), `long-stay
 - It starts on the first night of a month not sent yet, reprices the nights from there with the same night split as a new booking, and rebuilds those months. Sent months keep their rent. Refusals are 409 `not_a_period_start` and `period_sent`. Preview returns the cost and rolls back.
 - No migration: rent lives in `reservation_night.price`, so the numbers 1000 to 1019 are untouched.
 - Stay panel: "Change the rent" next to the notice block, month picker and new rent, "See the cost", then a confirm dialog.
+
+## Done in round 4
+
+- Slice 2: `e2e/long-stay-payment.spec.ts` (390 and 744) takes a sent month in 2 clicks and checks the guest "Your bills" page shows it paid. It found a bug: the Take payment amount added the open months on top of `otherOwed`, which already holds them. Fixed in `ReservationPanel.svelte`.
+- Slice 3: `e2e/long-stay-meter.spec.ts` (390 and 744) reads both meters as a housekeeper.
+- R19 and R39 (3-day bank hold, never past the day before move in, today waits for the front desk) were already covered by Go tests. R27 (written agreement) is covered in Go and vitest.
+- Real gap closed: the guest "hold ended" state had no test. `TestALongStayHoldsTheRoomForABankTransfer` now checks `holdEnded`.
+- The statement email (amount, due day, bank reference, stay link) is now tested in `TestTheStatementEmailStatesWhatToPayAndHow`. Nothing in the long stay list is left unverified.
