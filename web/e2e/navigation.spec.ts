@@ -110,14 +110,16 @@ test('Money tabs follow the role: front desk has three, owner has six', async ({
 	await signIn(page, 'front_desk');
 	await page.goto('/money');
 	const bar = page.getByRole('navigation', { name: 'Money' });
-	await expect(bar.getByRole('tab')).toHaveText(['Payments', 'End of day', 'Invoices']);
+	// The Statements tab appears once a long stay exists, which earlier specs may have booked.
+	const monthly = expect(bar.getByRole('tab').filter({ hasNotText: 'Statements' }));
+	await monthly.toHaveText(['Payments', 'End of day', 'Invoices']);
 	await bar.getByRole('tab', { name: 'End of day' }).click();
 	await expect(page).toHaveURL('/money/end-of-day');
 	await page.goto('/money/payouts');
 	await expect(page.getByText(/^You cannot open /)).toBeVisible();
 	await signIn(page, 'owner');
 	await page.goto('/money');
-	await expect(bar.getByRole('tab')).toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
+	await monthly.toHaveText(['Payments', 'End of day', 'Invoices', 'Payouts', 'Reports', 'Profit']);
 });
 
 test('the bare Money address opens the first tab with its content', async ({ page }) => {
@@ -146,7 +148,7 @@ for (const width of [390, 320]) {
 		await signIn(page, 'owner');
 		await page.goto('/money/payments');
 		const bar = page.getByRole('navigation', { name: 'Money' });
-		await expect(bar.getByRole('combobox', { name: 'Money' }).locator('option')).toHaveCount(tabsFor('owner', '/money').length); // one picker row, no wrapped links
+		await expect(bar.getByRole('combobox', { name: 'Money' }).locator('option').filter({ hasNotText: 'Statements' })).toHaveCount(tabsFor('owner', '/money').length); // one picker row, no wrapped links
 		expect(await bar.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
 	});
 }

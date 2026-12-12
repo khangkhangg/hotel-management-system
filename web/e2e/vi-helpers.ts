@@ -66,7 +66,7 @@ export async function viProblems(page: Page, path: string, who: string, width: n
 		const keys = await rawKeys(page);
 		if (keys.length) found.push(`${tag}: raw keys ${keys.slice(0, 5).join(', ')}`);
 		// Flexible is the sample hotel's own rate plan name, and the calendar grid scrolls inside its own box.
-		const left = (await englishLeft(page, English, viWords)).filter((w) => w !== 'Flexible');
+		const left = (await englishLeft(page, English, viWords)).filter((w) => w !== 'Flexible' && w !== 'Family') /* Family is a room type screens.spec adds */;
 		if (left.length) found.push(`${tag}: English left ${JSON.stringify(left.slice(0, 5))}`);
 		const out = path === '/calendar' ? [] : await outsideScreen(page);
 		if (out.length) found.push(`${tag}: outside the screen ${out.join(' | ')}`);

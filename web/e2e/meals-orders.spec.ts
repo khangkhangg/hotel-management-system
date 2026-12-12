@@ -7,7 +7,8 @@ async function lunchSet(page: Page): Promise<{ id: string }> {
 	await loginAs(page, 'mai@hotel.com');
 	const found = (await api<{ id: string; name: string }[]>(page, 'GET', '/api/meals/packages')).body.find((p) => p.name === 'Lunch set');
 	if (found) return found;
-	const dish = await api<{ id: string }>(page, 'POST', '/api/meals/dishes', { name: 'Chicken rice', allergensRecorded: true, allergens: [] });
+	// its own dish name: earlier specs add dishes, and a name can be used once
+	const dish = await api<{ id: string }>(page, 'POST', '/api/meals/dishes', { name: 'Order chicken rice', allergensRecorded: true, allergens: [] });
 	expect(dish.status).toBe(201);
 	const made = await api<{ id: string }>(page, 'POST', '/api/meals/packages', {
 		name: 'Lunch set', category: 'lunch', priceModel: 'order', price: 1200, active: true, mealSlot: 'lunch',
@@ -33,14 +34,14 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
 		await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
 		await page.getByRole('searchbox', { name: 'Search room, guest or dish' }).fill(guest);
 		await expect(page.getByRole('heading', { name: /^Lunch, / })).toBeVisible();
-		await expect(page.getByText('Chicken rice 2')).toBeVisible();
+		await expect(page.getByText('Order chicken rice 2')).toBeVisible();
 		await expectCleanScreen(page, `meal orders at ${width}`);
 
 		await page.getByRole('button', { name: 'No room', exact: true }).click();
 		const panel = page.getByRole('dialog', { name: `No room, ${guest}` });
 		await expect(panel.getByRole('link', { name: 'Open stay' })).toBeVisible();
-		await panel.getByRole('button', { name: 'Cancel Chicken rice' }).click();
-		const confirm = page.getByRole('dialog', { name: 'Cancel Chicken rice' });
+		await panel.getByRole('button', { name: 'Cancel Order chicken rice' }).click();
+		const confirm = page.getByRole('dialog', { name: 'Cancel Order chicken rice' });
 		await expect(confirm.getByText('The kitchen will no longer count it, and its charge comes off the bill.')).toBeVisible();
 		await confirm.getByRole('button', { name: 'Keep order' }).click();
 		await expect(confirm).toBeHidden();

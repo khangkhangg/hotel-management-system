@@ -19,7 +19,7 @@ test('n opens New booking on Today and Calendar, ? opens the help sheet, Escape 
 	await page.keyboard.press('?');
 	const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
 	await expect(help).toBeVisible();
-	await expect(help.locator('kbd')).toHaveCount(4);
+	await expect(help.locator('kbd')).toHaveCount(6); // the Calendar adds the two stay keys
 	await page.keyboard.press('Escape');
 	await expect(help).toBeHidden();
 });

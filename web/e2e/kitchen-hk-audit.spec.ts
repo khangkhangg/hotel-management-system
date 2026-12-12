@@ -32,7 +32,7 @@ for (const s of screens) for (const m of modes) {
 			await me.page.goto(s.path);
 			await me.page.waitForLoadState('networkidle');
 			// the staff app has no Arabic yet: flipping the direction shows what the logical properties do
-			if (m.label.endsWith('rtl')) await me.page.evaluate(() => (document.documentElement.dir = 'rtl'));
+			if (m.label.endsWith('rtl')) await me.page.evaluate(async () => { document.documentElement.dir = 'rtl'; await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))); }); // the segmented thumb glides to the other side
 			if (shotDir) await me.page.screenshot({ path: `${shotDir}/audit-${s.name}-${process.env.SHOT_TAG ?? 'now'}-${m.label.replace(' ', '-')}.png`, fullPage: true });
 			expect(await outsideScreen(me.page)).toEqual([]);
 			const small = await me.page.evaluate(() =>

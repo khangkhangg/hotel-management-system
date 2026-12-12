@@ -91,7 +91,7 @@
 		.many:not(.fit, .chips, [role='tablist']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.many:not(.fit, .chips, [role='tablist']) button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
 		.many.fit { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
-		.many.fit button { padding-inline: var(--space-1); }
+		.many.fit button { padding-inline: var(--space-1); white-space: normal; }
 		.many button { white-space: nowrap; padding-inline: var(--space-2); } /* four tab names still share one row in Vietnamese */
 	}
 </style>

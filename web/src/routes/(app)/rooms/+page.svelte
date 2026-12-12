@@ -761,6 +761,7 @@
 	}
 	.actions :global(.button.button:not(.menu .button)) {
 		flex: 0 0 calc(100% - var(--control-height) - var(--gap-related)); /* every action button is as wide as the cell, so they line up in a column */
+		min-inline-size: max-content; /* a narrow table cell must not squeeze a button below its words */
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}
