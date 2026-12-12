@@ -705,3 +705,10 @@ test('extras: the list sits flush in its card (one border) and a search in a sec
 	expect(fs('src/routes/(app)/extras/+page.svelte', 'utf8')).toContain("<DataTable flush label={t('extras.title')} {rows}");
 	expect(fs('src/lib/ui/Section.svelte', 'utf8')).toMatch(/\.actions:has\(:global\(\.search\)\)[^}]*margin-inline-start: 0/);
 });
+
+test('team: the title matches the menu, and an empty team today says what to do', async () => {
+	const fs = (await import('node:fs')).readFileSync;
+	const en = JSON.parse(fs('messages/en.json', 'utf8')) as Record<string, string>;
+	expect(en['team.title']).toBe(en['nav.team']);
+	expect(fs('src/routes/(app)/team/+page.svelte', 'utf8')).toMatch(/DataTable flush label=\{t\('team\.today\.title'[\s\S]*team\.today\.none/);
+});

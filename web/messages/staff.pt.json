@@ -5382,5 +5382,6 @@
   "alerts.action.reviewQueue": "Abrir a fila de revisão",
   "alerts.action.yield": "Abrir as regras de tarifas dinâmicas",
   "today.collectNote": "O saldo inteiro de cada estadia, inclusive as longas ainda sem fatura. Pagamentos mostra só o que vence agora.",
-  "guests.countMore": "Mostrando os primeiros {n} hóspedes. Há mais: carregue-os ou busque pelo nome."
+  "guests.countMore": "Mostrando os primeiros {n} hóspedes. Há mais: carregue-os ou busque pelo nome.",
+  "team.today.none": "Ninguém está na escala de hoje. Adicione turnos em Escalas."
 }

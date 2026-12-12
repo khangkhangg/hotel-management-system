@@ -3114,7 +3114,7 @@
 	"kiosk.fixed": "Shift closed.",
 	"shell.startShift": "Start shift",
 	"shell.onShift": "On shift since {time}",
-	"team.title": "Team now",
+	"team.title": "Team",
 	"team.summary": "{onShift} of {scheduled} shift staff on shift. {waiting} waiting, {past} past the 15 min target.",
 	"team.mine": "Mine",
 	"team.all": "All",
@@ -5382,5 +5382,6 @@
 	"alerts.action.reviewQueue": "Open the review queue",
 	"alerts.action.yield": "Open the yield rules",
 	"today.collectNote": "The whole balance of each stay, including long stays not yet billed. Payments shows only what is due now.",
-	"guests.countMore": "Showing the first {n} guests. There are more: load them or search by name."
+	"guests.countMore": "Showing the first {n} guests. There are more: load them or search by name.",
+	"team.today.none": "Nobody is on the schedule today. Add shifts in Schedule."
 }

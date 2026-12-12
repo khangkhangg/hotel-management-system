@@ -245,7 +245,9 @@
 		{/each}
 
 		<Section title={t('team.today.title', { n: data.today.length })}>
-			<DataTable label={t('team.today.title', { n: data.today.length })} rows={data.today} columns={teamColumns} rowKey={(m) => m.id} />
+			<DataTable flush label={t('team.today.title', { n: data.today.length })} rows={data.today} columns={teamColumns} rowKey={(m) => m.id}>
+				{#snippet empty()}<p class="muted">{t('team.today.none')}</p>{/snippet}
+			</DataTable>
 			{#if data.off.length}<p class="line">{t('team.off', { names: data.off.join(', ') })}</p>{/if}
 			{#if data.office.length}<p class="line">{t('team.office', { names: data.office.join(', ') })}</p>{/if}
 		</Section>
