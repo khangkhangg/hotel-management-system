@@ -399,14 +399,14 @@
 {/if}
 
 {#snippet mainAction(r: Line, single = false)}{#if !isDesk}
-		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId || r.task ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
 			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{:else}
-			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'quiet'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-			{#if r.status === 'Dirty' && !single}<Button variant="quiet" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-			{#if r.status === 'Clean' && !single}<Button variant="quiet" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.status === 'Dirty' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.status === 'Clean' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'dirty')}>{t('rooms.dirty')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{/if}
 {/if}{/snippet}
 
@@ -760,7 +760,7 @@
 		min-inline-size: var(--control-height);
 	}
 	.actions :global(.button.button:not(.menu .button)) {
-		flex: 1;
+		flex: 0 0 calc(100% - var(--control-height) - var(--gap-related)); /* every action button is as wide as the cell, so they line up in a column */
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}
@@ -842,7 +842,7 @@
 		gap: var(--gap-related);
 	}
 	.foot :global(.button.button) {
-		flex: 1 1 auto;
+		flex: 1 1 0;
 		inline-size: auto;
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
@@ -896,6 +896,7 @@
 		/* the same specificity as the phone rule above, or its flex: 1 stretches every button to the widest */
 		.actions :global(.button.button:not(.menu .button)) {
 			flex: none;
+			inline-size: calc(var(--control-height) * 3);
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);
 		}
