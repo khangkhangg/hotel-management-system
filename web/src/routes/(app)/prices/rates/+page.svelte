@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { engineText } from '#lib/prices/engineText.ts';
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
@@ -523,7 +524,7 @@
 						{#if nSug.competitor !== null}<dt>{t('ratesScr.rivals')}</dt><dd>{money(nSug.competitor)}</dd>{/if}
 						<dt><strong>{t('ratesScr.suggestedPrice')}</strong></dt><dd><strong>{money(nSug.price)}</strong></dd>
 					</dl>
-					<ul class="why">{#each nSug.reasons as reason (reason)}<li>{reason}</li>{/each}</ul>
+					<ul class="why">{#each nSug.reasons as reason (reason)}<li>{engineText(reason)}</li>{/each}</ul>
 				{:else}
 					<p class="muted">{t('ratesScr.noSuggestion')}</p>
 				{/if}

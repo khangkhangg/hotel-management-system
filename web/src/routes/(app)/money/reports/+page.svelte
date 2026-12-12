@@ -292,7 +292,7 @@
 				<h2>{t('forecast.qDo')}</h2>
 				{#if top}
 					<p>{doText[top.kind] ?? t('forecast.review')}. {t('forecast.doDetail', { n: changes.length, total: signed(total), title: localDates(top.title), effect: signed(top.effect) })}</p>
-					<Button variant="quiet" onclick={() => goto(top.href)}>{t('forecast.review')}</Button>
+					<Button variant="secondary" onclick={() => goto(top.href)}>{t('forecast.review')}</Button>
 				{:else}
 					<p>{t('forecast.doNothing')}</p>
 				{/if}

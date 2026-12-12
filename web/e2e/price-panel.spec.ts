@@ -13,6 +13,7 @@ for (const width of [1280, 390]) {
 		const panel = page.getByRole('dialog');
 		const field = panel.getByLabel('Giá đêm này');
 		await expect(field).toBeVisible();
+		await expect(panel).not.toContainText(/Occupancy is|competitors you entered|you set is/);
 		const save = panel.locator('button[form="night-form"]');
 		await field.fill('abc');
 		await expect(field).toHaveValue('abc');
