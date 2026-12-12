@@ -168,8 +168,8 @@ var matrix = []route{
 	{"POST", "/api/risk/" + nobody + "/ask", []access.Permission{access.RefundsApprove}},
 	// housekeeping
 	{"GET", "/api/lost-items", []access.Permission{access.HousekeepingView}},
-	{"POST", "/api/lost-items", []access.Permission{access.HousekeepingUpdate}},
-	{"PUT", "/api/lost-items/" + nobody, []access.Permission{access.HousekeepingUpdate}},
+	{"POST", "/api/lost-items", []access.Permission{access.LostFoundEdit}},
+	{"PUT", "/api/lost-items/" + nobody, []access.Permission{access.LostFoundEdit}},
 	{"GET", "/api/housekeeping/holds?date=2026-11-23", []access.Permission{access.HousekeepingView}},
 	{"PUT", "/api/housekeeping/holds/" + nobody, []access.Permission{access.HousekeepingUpdate}},
 	{"POST", "/api/rooms/" + nobody + "/inspection", []access.Permission{access.HousekeepingUpdate}},

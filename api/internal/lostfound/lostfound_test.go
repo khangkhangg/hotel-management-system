@@ -38,7 +38,7 @@ func TestHousekeepingLogsWhatItFindsAndTheFrontDeskCanSeeIt(t *testing.T) {
 	h := newHotel(t)
 	h.revenue.Do("GET", "/api/lost-items", &h.prop, "").Want(t, 403)
 	h.revenue.Do("POST", "/api/lost-items", &h.prop, `{"description":"Blue umbrella","foundOn":"2026-11-22"}`).Want(t, 403)
-	h.desk.Do("POST", "/api/lost-items", &h.prop, `{"description":"Blue umbrella","foundOn":"2026-11-22"}`).Want(t, 403) // the front desk looks and returns, housekeeping logs
+	h.desk.Do("POST", "/api/lost-items", &h.prop, `{"description":"Red scarf","foundOn":"2026-11-22"}`).Want(t, 201) // guests hand things in at the desk too
 	h.keeper.Do("POST", "/api/lost-items", &h.prop, `{"description":"Blue umbrella","location":"Room 101","foundOn":"2026-11-22"}`).Want(t, 201, `"status":"stored"`)
 	h.desk.Do("GET", "/api/lost-items", &h.prop, "").Want(t, 200, "Blue umbrella", "Room 101", `"status":"stored"`)
 }
@@ -59,7 +59,8 @@ func TestReturningAnItemRecordsWhoGotItAndAThrownAwayItemLeavesTheShelf(t *testi
 	// Once an item is returned or discarded it cannot go back to the shelf by accident.
 	h.keeper.Do("PUT", "/api/lost-items/"+id, &h.prop, `{"description":"Black wallet","foundOn":"2026-11-22","status":"stored"}`).Want(t, 409)
 	h.keeper.Do("PUT", "/api/lost-items/"+uuid.NewString(), &h.prop, `{"description":"x","foundOn":"2026-11-22","status":"stored"}`).Want(t, 404)
-	h.desk.Do("PUT", "/api/lost-items/"+id, &h.prop, `{"description":"Black wallet","foundOn":"2026-11-22","status":"returned"}`).Want(t, 403)
+	h.desk.Do("PUT", "/api/lost-items/"+id, &h.prop, `{"description":"Black wallet","foundOn":"2026-11-22","status":"returned"}`).Want(t, 200) // the desk hands items back
+	h.revenue.Do("PUT", "/api/lost-items/"+id, &h.prop, `{"description":"Black wallet","foundOn":"2026-11-22","status":"returned"}`).Want(t, 403)
 }
 
 func TestAnotherPropertyNeverSeesOrChangesThisPropertysItems(t *testing.T) {
