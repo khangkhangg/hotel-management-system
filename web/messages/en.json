@@ -1749,7 +1749,7 @@
 	"panel.cancelConfirm": "Cancel booking",
 	"panel.keepBooking": "Keep booking",
 	"panel.pickRoomFirst": "Choose a room to assign.",
-	"activity.count": "{n} entries shown",
+	"activity.count": "{n} entries shown.",
 	"activity.moreBelow": "Load more below for older ones.",
 	"payments.vsYesterday": "yesterday {amount}",
 	"payments.refundedPart": "refunded {amount}",

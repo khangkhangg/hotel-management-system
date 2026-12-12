@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
+	import { hotelDay } from '#lib/format.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { vatByRate } from '#lib/booking/vatRates.ts';
 	import { t } from '#lib/i18n.ts';
@@ -111,7 +112,7 @@
 			{#if inv.status === 'voided'}<p>{t('invoices.voidReason', { reason: inv.voidReason })}</p>{/if}
 			<dl class="facts">
 				<dt>{t('invoices.col.issued')}</dt>
-				<dd>{formatDay(inv.issuedAt.slice(0, 10))}</dd>
+				<dd>{formatDay(hotelDay(inv.issuedAt))}</dd>
 				<dt>{t('invoices.col.provider')}</dt>
 				<dd>{inv.externalSeries} {inv.externalNumber}</dd>
 			</dl>

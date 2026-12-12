@@ -15,6 +15,7 @@
 	import { clockTime } from './roles.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
+	import { hotelDay } from '#lib/format.ts';
 
 	// The manager and owner sections of Today, after the decisions (docs/target-model.md 4.1).
 	let { view, data, today, onopen }: { view: Today; data: CalendarData; today: string; onopen: (reservationId: string) => void } = $props();
@@ -187,7 +188,7 @@
 		<ul class="plain">
 			{#each fixes as f (f.shiftId)}
 				<li>
-					<span>{t('today.fixRow', { name: f.name, closed: at(f.endedAt), day: formatDay(f.endedAt.slice(0, 10)) })}</span>
+					<span>{t('today.fixRow', { name: f.name, closed: at(f.endedAt), day: formatDay(hotelDay(f.endedAt)) })}</span>
 					<span class="row-actions">
 						{#if f.suggestedEnd}<Button variant="secondary" onclick={() => fixShift(f, f.suggestedEnd!)}>{t('today.fixUse', { time: at(f.suggestedEnd) })}</Button>{/if}
 						<Button variant="quiet" onclick={() => fixShift(f, f.endedAt)}>{t('today.fixKeep', { time: at(f.endedAt) })}</Button>

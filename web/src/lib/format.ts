@@ -1,16 +1,20 @@
 import { locale } from './i18n.ts';
+import { session } from './session.svelte.ts';
 
 /** The one place that picks the language of dates and numbers: the staff language chosen in the menu. */
 export const dateFormat = (options?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
 export const numberFormat = (options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options);
 
-/** A time as a short date and time, such as "Nov 22, 2026, 8:30 AM". Null reads as "Never". */
-export function formatWhen(iso: string | null, timeZone?: string): string {
+/** A time as a short date and time, such as "Nov 22, 2026, 8:30 AM". Null reads as "Never". Without a zone it is the hotel's. */
+export function formatWhen(iso: string | null, timeZone = session.timeZone || undefined): string {
 	if (!iso) return 'Never';
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return iso;
 	return dateFormat({ dateStyle: 'medium', timeStyle: 'short', timeZone }).format(date);
 }
+
+/** The calendar day of an instant in the hotel's zone, as "YYYY-MM-DD". An ISO string starts with the UTC day, which can be yesterday. */
+export const hotelDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: session.timeZone || undefined });
 
 /** The weekday and time in the hotel's own zone, such as "Mon 3:30 AM". The zone is the hotel's, never the browser's. */
 export function formatClock(at: Date, timeZone?: string): string {

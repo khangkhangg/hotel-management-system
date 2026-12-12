@@ -1,6 +1,7 @@
 <script lang="ts">
 		import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
+	import { hotelDay } from '#lib/format.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -119,7 +120,7 @@
 		{ id: 'buyer', label: t('invoices.col.buyer'), value: (r: Row) => r.buyerName, priority: 'detail' as const },
 		{ id: 'provider', label: t('invoices.col.provider'), value: (r: Row) => `${r.externalSeries} ${r.externalNumber}`.trim(), priority: 'extra' as const },
 		{ id: 'stay', label: t('invoices.col.stay'), value: (r: Row) => r.code, priority: 'extra' as const },
-		{ id: 'issued', label: t('invoices.col.issued'), value: (r: Row) => formatDay(r.issuedAt.slice(0, 10)), priority: 'extra' as const },
+		{ id: 'issued', label: t('invoices.col.issued'), value: (r: Row) => formatDay(hotelDay(r.issuedAt)), priority: 'extra' as const },
 		{ id: 'total', label: t('invoices.col.total'), value: (r: Row) => formatMoney(r.total, r.currency), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'status', label: t('invoices.col.status'), value: (r: Row) => t(`invoices.status.${r.status}`), priority: 'status' as const }
 	]);
@@ -164,7 +165,7 @@
 			<dt>{t('invoices.col.status')}</dt><dd>{t(`invoices.status.${shown.status}`)}</dd>
 			<dt>{t('invoices.col.buyer')}</dt><dd>{shown.buyerName}</dd>
 			<dt>{t('invoices.col.stay')}</dt><dd>{shown.code}</dd>
-			<dt>{t('invoices.col.issued')}</dt><dd>{formatDay(shown.issuedAt.slice(0, 10))}</dd>
+			<dt>{t('invoices.col.issued')}</dt><dd>{formatDay(hotelDay(shown.issuedAt))}</dd>
 			<dt>{t('invoices.col.total')}</dt><dd>{formatMoney(shown.total, shown.currency)}</dd>
 		</dl>
 		{#if shown.status === 'fixed'}<p class="muted">{t('invoices.replacedBy', { number: String(shown.replacedBy).padStart(6, '0') })}</p>{/if}

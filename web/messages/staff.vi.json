@@ -1702,7 +1702,7 @@
   "panel.cancelConfirm": "Hủy đặt phòng",
   "panel.keepBooking": "Giữ đặt phòng",
   "panel.pickRoomFirst": "Hãy chọn phòng để gán.",
-  "activity.count": "Hiển thị {n} mục",
+  "activity.count": "Hiển thị {n} mục.",
   "activity.moreBelow": "Tải thêm bên dưới để xem các mục cũ hơn.",
   "payments.vsYesterday": "hôm qua {amount}",
   "payments.refundedPart": "đã hoàn {amount}",

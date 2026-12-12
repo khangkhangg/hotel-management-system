@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
+	import { hotelDay } from '#lib/format.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { allergenLabel } from '#lib/meals/dishes.ts';
@@ -76,7 +77,7 @@
 	const sourceText = (r: Row) =>
 		[...(r.ordered ? [r.amount ? t('meals.orders.paid', { amount: formatMoney(r.amount, session.currency) }) : t('meals.orders.ordered')] : []), ...r.included].join(', ');
 	// shortcut: the entry date is the UTC day, until the list sends hotel-local dates
-	const entered = (r: Row) => (r.enteredAt ? `${r.enteredBy || t('meals.orders.system')}, ${formatDay(r.enteredAt.slice(0, 10))}` : t('meals.orders.booking'));
+	const entered = (r: Row) => (r.enteredAt ? `${r.enteredBy || t('meals.orders.system')}, ${formatDay(hotelDay(r.enteredAt))}` : t('meals.orders.booking'));
 	const statusText = (r: Row) => (r.status === 'not_asked' ? t('meals.orders.status.not_askedCount', { n: r.notAsked }) : t(`meals.orders.status.${r.status}`));
 
 	type Col = { id: string; label: string; value: (r: Row) => string; priority: 'main' | 'status' | 'detail' | 'extra' };

@@ -3,7 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { actionOptions, describeChange, describeEntry, type Entry } from '#lib/activity.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatWhen } from '#lib/format.ts';
+	import { formatWhen, hotelDay } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -33,7 +33,7 @@
 	// Entries are grouped by the day they happened, so a long log can be scanned.
 	const groups = $derived.by(() => {
 		const byDay = new Map<string, Entry[]>();
-		for (const e of entries) byDay.set(e.at.slice(0, 10), [...(byDay.get(e.at.slice(0, 10)) ?? []), e]);
+		for (const e of entries) byDay.set(hotelDay(e.at), [...(byDay.get(hotelDay(e.at)) ?? []), e]);
 		return [...byDay].map(([day, items]) => ({ day, label: formatDay(day), items }));
 	});
 
