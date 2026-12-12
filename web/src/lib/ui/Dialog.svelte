@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
+	import { t } from '#lib/i18n.ts';
 
 	type Props = { title: string; open?: boolean; wide?: boolean; full?: boolean; closeLabel?: string; onclose?: () => void; children: Snippet; actions?: Snippet };
 
-	let { title, open = $bindable(false), wide = false, full = false, closeLabel = 'Close', onclose, children, actions }: Props = $props();
+	let { title, open = $bindable(false), wide = false, full = false, closeLabel, onclose, children, actions }: Props = $props();
 	let dialog = $state<HTMLDialogElement>();
 	const titleId = $props.id();
 
@@ -32,7 +33,7 @@
 <dialog bind:this={dialog} tabindex="-1" class:wide class:full aria-labelledby={titleId} onclose={close} oncancel={close}>
 	<header>
 		<h2 id={titleId}>{title}</h2>
-		<Button variant="quiet" icon="close" iconOnly onclick={close}>{closeLabel}</Button>
+		<Button variant="quiet" icon="close" iconOnly onclick={close}>{closeLabel ?? t('common.close')}</Button>
 	</header>
 	<div class="body">{@render children()}</div>
 	{#if actions}<footer>{@render actions()}</footer>{/if}
