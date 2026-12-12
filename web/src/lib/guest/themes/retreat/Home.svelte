@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Booking } from '../../booking.svelte.ts';
 		import GuestFooter from '../../GuestFooter.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import { AboutBottom, Amenities, Gallery } from '../../parts/AboutParts.svelte';
 	import Notices from '../../parts/Notices.svelte';
 	import Times from '../../parts/about/Times.svelte';
@@ -90,6 +91,7 @@
 		{/each}
 	</ul>
 
+	<div>
 	{#if description || pair.length}
 		<section id="hotel" class="hotel">
 			<div class="words">
@@ -98,7 +100,8 @@
 				{#if b.note('description')}<p>{b.note('description')}</p>{/if}
 			</div>
 			{#if pair.length}
-				<div class="pair">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (a swiped strip must scroll with the keyboard too) -->
+				<div class="pair" role="group" aria-label={b.t('guest.photos')} tabindex="0">
 					{#each pair as photo (photo.id)}
 						<img src={photoSrc(b.slug, photo.id, 800)} alt={photo.caption} loading="lazy" />
 					{/each}
@@ -112,6 +115,9 @@
 	{#if site.amenities.length}<section class="amenities"><Amenities {b} /></section>{/if}
 	{#if b.info.reviews.count}<Reviews {b} />{/if}
 	<AboutBottom {b} />
+	<!-- The dock stays up in the page; this returns a guest who read past the rooms. -->
+	<div class="see-again"><Button href="#rooms">{b.t('guest.seeRooms')}</Button></div>
+	</div>
 </main>
 
 <section class="foot" data-part="foot" aria-label={b.t('guest.theHotel')}>
@@ -124,6 +130,19 @@
 {#if sheet}<Sheet {b} onclose={() => (sheet = false)} />{/if}
 
 <style>
+	.see-again {
+		margin-block-end: var(--space-6);
+		position: sticky;
+		inset-block-end: var(--space-3);
+		z-index: 4;
+		display: flex;
+		justify-content: center;
+	}
+	@media (min-width: 744px) {
+		.see-again {
+			display: none;
+		}
+	}
 	/* Headline, dock, ledge and cover. Everything below 744px is one column in flow. */
 	.headline {
 		display: flex;

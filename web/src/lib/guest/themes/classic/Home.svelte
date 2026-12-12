@@ -122,7 +122,8 @@
 		margin: var(--space-4) auto;
 		text-align: center;
 	}
-	.dates {
+	/* Outranks the global card look whichever stylesheet loads last. */
+	.card.dates {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: var(--space-3);

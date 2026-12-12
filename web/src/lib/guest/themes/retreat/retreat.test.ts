@@ -81,7 +81,8 @@ const css = async (f: string) => (await import('node:fs')).readFileSync(`src/lib
 test('the dock sits in the page, under the headline, and never follows the guest', async () => {
 	const intro = home(full).querySelector('section.intro')!;
 	expect(intro.querySelector('[data-part="dock"]')).not.toBeNull();
-	expect(await css('Home.svelte')).not.toMatch(/position:\s*(fixed|sticky)/);
+	// Only the See rooms link far down the page may stick; the dock itself stays put.
+	expect(await css('Home.svelte')).not.toMatch(/\.(dock|pill)\b[^{}]*\{[^}]*position:\s*(fixed|sticky)/);
 });
 
 test('arch boxes share one recipe and the room photo fills its arch', async () => {
@@ -192,3 +193,10 @@ test('the hotel photo pair is a horizontal strip on phones, staggered from 744 u
 	expect(home).toMatch(/\.pair \{[^}]*overflow-x: auto/)
 	expect(home).toMatch(/@media \(min-width: 744px\) \{[\s\S]*\.pair \{[^}]*overflow: visible/)
 })
+
+test('the swiped photo pair can be reached and scrolled with the keyboard', () => {
+	const pair = home().querySelector<HTMLElement>('.pair')!;
+	expect(pair.tabIndex).toBe(0);
+	expect(pair.getAttribute('role')).toBe('group');
+	expect(pair.getAttribute('aria-label')).toBeTruthy();
+});

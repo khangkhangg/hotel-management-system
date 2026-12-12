@@ -94,7 +94,7 @@
 	<Header {b} />
 	<section class="mosaic n{Math.min(all.length, 3)}" class:bare={!all.length} id="photos" aria-label={info.name}>
 		{#each all.slice(0, 5) as photo, i (photo.id)}
-			<button type="button" class="m{i}" aria-label={b.t('guest.openPhoto', { n: i + 1 })} onclick={() => (viewing = i)}>
+			<button type="button" class="m{i}" aria-label={b.t('guest.openPhoto', { n: i + 1 }) + (i === 2 && all.length > 3 ? `, +${all.length - 3}` : '')} onclick={() => (viewing = i)}>
 				<img src={photoSrc(b.slug, photo.id, 800)} srcset={photoSet(b.slug, photo.id)} sizes="(min-width: 744px) 400px, 100vw" alt={photo.caption} fetchpriority={i === 0 ? 'high' : 'auto'} />
 				{#if i === 2 && all.length > 3}<span class="more">+{all.length - 3}</span>{/if}
 			</button>
@@ -159,6 +159,7 @@
 				</ul>
 			</section>
 
+			<div>
 			{#if facts.length}
 				<section class="band white good" id="good">
 					<h2>{b.t('guest.goodToKnow')}</h2>
@@ -183,6 +184,8 @@
 			{#if info.reviews.count > 0}<section id="reviews" class="band white reviews"><Reviews {b} /></section>{/if}
 
 			<div id="policies"><AboutBottom {b} /></div>
+			<div class="see-again"><Button href="#rooms">{b.t('guest.seeRooms')}</Button></div>
+			</div>
 		</main>
 	</div>
 
@@ -201,6 +204,19 @@
 </div>
 
 <style>
+	.see-again {
+		margin-block-end: var(--space-6);
+		position: sticky;
+		inset-block-end: var(--space-3);
+		z-index: 4;
+		display: flex;
+		justify-content: center;
+	}
+	@media (min-width: 1024px) {
+		.see-again {
+			display: none;
+		}
+	}
 	h1,
 	h2,
 	p,
