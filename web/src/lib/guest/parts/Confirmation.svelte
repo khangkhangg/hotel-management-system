@@ -52,7 +52,7 @@
 			<MonthlyLedger monthly={made.monthly} locale={b.locale} money={b.money} t={b.t} />
 		{:else if made.total !== undefined}
 			<p><span class="muted">{b.t('guest.done.totalLabel')}</span> <strong><bdi>{b.money(made.total)}</bdi></strong></p>
-			{#if vat}<p class="muted">{vat}</p>{/if}
+			{#if vat}<p class="muted money">{vat}</p>{/if}
 		{/if}
 		{#if made.holdUntil && !made.monthly}
 			{@const left = hoursLeft(made.holdUntil)}
@@ -76,7 +76,7 @@
 				<h3>{b.t('guest.stay.title')}</h3>
 				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
-				{#if made.lines?.length}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
+				{#if made.lines?.length}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted money">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
 				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}
@@ -113,6 +113,10 @@
 {/if}
 
 <style>
+	/* The amounts stay semibold like the total line, so the page needs no extra font file for the currency sign. */
+	.money {
+		font-weight: 600;
+	}
 	.row.actions {
 		gap: var(--space-3);
 	}
