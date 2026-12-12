@@ -96,7 +96,7 @@ test('Money tabs keep their order and nothing scrolls sideways on a phone', asyn
 	await page.setViewportSize({ width: 390, height: 800 });
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/money/payments');
-	const tabs = page.locator('.tabbar [role=tab]');
+	const tabs = page.locator('.tabbar [role=tab]').filter({ hasNotText: 'Statements' }); // only there once a long stay exists
 	await expect(tabs.nth(0)).toHaveText(/Payments/);
 	await expect(tabs.nth(1)).toHaveText(/End of day/);
 	await expect(tabs.nth(2)).toHaveText(/Invoices/);

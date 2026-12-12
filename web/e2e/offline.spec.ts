@@ -1,20 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, api, book, hotelToday, personPage } from './auto-helpers';
+import { roomToClean } from './journey-checks';
 
 type Task = { id: string; roomId: string; roomNumber: string; status: string };
-
-/** A room with a cleaning task today: a guest books, arrives and leaves the same day. Returns its number. */
-async function roomToClean(mgr: Page, guest: string, roomIndex: number) {
-	const today = await hotelToday(mgr);
-	const id = await book(mgr, guest, today, addDays(today, 1));
-	const types = (await api<{ id: string }[]>(mgr, 'GET', '/api/room-types')).body;
-	const rooms = (await api<{ id: string; number: string; roomTypeId: string }[]>(mgr, 'GET', '/api/rooms')).body.filter((r) => r.roomTypeId === types[0].id);
-	const room = rooms[rooms.length - 2 - roomIndex];
-	expect((await api(mgr, 'POST', `/api/reservations/${id}/assign`, { roomId: room.id })).status).toBe(204);
-	expect((await api(mgr, 'POST', `/api/reservations/${id}/check-in`)).status).toBe(204);
-	expect((await api(mgr, 'POST', `/api/reservations/${id}/check-out`)).status).toBe(204);
-	return room;
-}
 
 const tasks = async (mgr: Page) => (await api<Task[]>(mgr, 'GET', `/api/housekeeping/tasks?date=${await hotelToday(mgr)}`)).body;
 

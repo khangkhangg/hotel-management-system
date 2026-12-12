@@ -213,3 +213,16 @@ for (const width of [390, 744]) {
 		}
 	});
 }
+
+test('housekeeping room row at 744: both buttons keep their words inside', async ({ browser, baseURL }) => {
+	const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: 744, height: 900 });
+	try {
+		await inspectRoom(mai.page);
+		await expect(mai.page.locator('.actions button:visible').nth(1)).toBeVisible();
+		await mai.page.waitForLoadState('networkidle');
+		const cut = await mai.page.locator('.actions button').evaluateAll((els) => (els as HTMLElement[]).filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.textContent} ${e.scrollWidth} in ${e.clientWidth}`));
+		expect(cut).toEqual([]);
+	} finally {
+		await mai.ctx.close();
+	}
+});
