@@ -20,9 +20,10 @@
 	import SearchBox from '#lib/ui/SearchBox.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
+	import { formatWhen } from '#lib/format.ts';
 	import TicketPhoto from '#lib/housekeeping/TicketPhoto.svelte';
 
-	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string; hasPhoto: boolean; askedBy: string; stoppedBy: string; escalated: boolean; waitingMin: number };
+	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string; hasPhoto: boolean; askedBy: string; stoppedBy: string; escalated: boolean; waitingMin: number; createdAt: string };
 
 	let tickets = $state<Ticket[]>([]);
 	let rooms = $state<Room[]>([]);
@@ -84,12 +85,15 @@
 	const canWrite = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager' || session.effectiveRole === 'housekeeping');
 	const canReport = $derived(canWrite || session.effectiveRole === 'front_desk'); // front desk reports problems but does not start or close them
 
+	const outOfOrder = (x: Ticket) => rooms.find((r) => r.id === x.roomId)?.status === 'out_of_order';
+	// the ticket's own dates first; a room taken out of order on Rooms has none, so say that instead
+	const outOfSale = (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? t('issues.blockedRange', { from: formatDay(x.blocksFrom), to: formatDay(x.blocksTo) }) : x.status !== 'done' && outOfOrder(x) ? t('status.out_of_order') : '');
 	const columns = [
 		{ id: 'room', label: t('rooms.number'), value: (x: Ticket) => x.roomNumber, priority: 'main' as const },
 		{ id: 'problem', label: t('issues.problem'), value: (x: Ticket) => `${x.description}${x.resolution ? ` — ${x.resolution}` : ''}`, priority: 'detail' as const },
 		{ id: 'photo', label: t('issues.photo'), value: (x: Ticket) => (x.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (x: Ticket) => word(x.status), priority: 'status' as const },
-		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? t('issues.blockedRange', { from: formatDay(x.blocksFrom), to: formatDay(x.blocksTo) }) : ''), priority: 'detail' as const },
+		{ id: 'blocks', label: t('issues.blocks'), value: outOfSale, priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const }
 	];
 	const word = status;
@@ -190,17 +194,13 @@
 			{:else if column.id === 'problem'}
 				<ClampText text={column.value(ticket)} />
 			{:else if column.id === 'photo'}
-				{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{/if}
+				{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{:else}<span class="no-value">—</span>{/if}
 			{:else if column.id === 'room'}
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
-			<span class="row-actions">
-			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom && rooms.find((r) => r.id === ticket.roomId)?.status !== 'out_of_order'}<Button variant="secondary" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
-				{#if canWrite && ticket.status === 'open'}<Button variant="secondary" onclick={() => takeIn(ticket)}>{t('issues.start')}<span class="visually-hidden"> {ticket.roomNumber}</span></Button>{/if}
-						{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
-			</span>
+			{@render acts(ticket, false)}
 			{:else}
-				{column.value(ticket)}
+				{#if column.value(ticket)}<span class:short={column.value(ticket) === t('status.out_of_order')}>{column.value(ticket)}</span>{:else}<span class="no-value">—</span>{/if}
 			{/if}
 		{/snippet}
 		{#snippet empty()}
@@ -211,15 +211,31 @@
 	</DataTable>
 {/if}
 
+<!-- in the panel the next step is the one filled button; in a row none is -->
+{#snippet acts(ticket: Ticket, inPanel: boolean)}
+	{@const stoppable = canStop && ticket.status !== 'done' && !ticket.blocksFrom && !outOfOrder(ticket)}
+	{@const startable = canWrite && ticket.status === 'open'}
+	{@const closable = canWrite && ticket.status !== 'done'}
+	{#if stoppable || startable || closable}
+		<span class="row-actions">
+			{#if stoppable}<Button variant="secondary" onclick={() => ((shown = null), (stopping = ticket))}>{t('issues.stopTonight')}</Button>{/if}
+			{#if startable}<Button variant={inPanel ? 'primary' : 'secondary'} onclick={() => ((shown = null), takeIn(ticket))}>{t('issues.start')}<span class="visually-hidden"> {ticket.roomNumber}</span></Button>{/if}
+			{#if closable}<Button variant={inPanel && !startable ? 'primary' : 'secondary'} onclick={() => ((shown = null), (closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
+		</span>
+	{/if}
+{/snippet}
+
 <SidePanel title={shown ? t('issues.detailTitle', { room: shown.roomNumber }) : ''} open={!!shown} onclose={() => (shown = null)}>
 	{#if shown}
 		<p>{shown.description}</p>
-		<p><StatusBadge tone={shown.status === 'done' ? 'success' : 'warning'}>{word(shown.status)}</StatusBadge></p>
-		{#if shown.askedBy}<p class="muted">{t('issues.reportedBy', { name: shown.askedBy })}</p>{/if}
-		{#if shown.blocksFrom && shown.blocksTo}<p>{t('issues.blockedRange', { from: formatDay(shown.blocksFrom), to: formatDay(shown.blocksTo) })}</p>{/if}
+		<p><StatusBadge tone={shown.status === 'done' ? 'success' : 'warning'}>{word(shown.status)}</StatusBadge>{#if shown.escalated} <StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}</p>
+		<p class="muted">{shown.askedBy ? `${t('issues.reportedBy', { name: shown.askedBy })}, ${formatWhen(shown.createdAt, session.timeZone || undefined)}` : t('issues.reportedOn', { when: formatWhen(shown.createdAt, session.timeZone || undefined) })}</p>
+		
+		{#if outOfSale(shown)}<p>{outOfSale(shown)}</p>{/if}
 		{#if shown.resolution}<p>{shown.resolution}</p>{/if}
 		{#if shown.hasPhoto}<TicketPhoto id={shown.id} label={t('issues.photoOf', { room: shown.roomNumber })} />{/if}
 	{/if}
+	{#snippet actions()}{#if shown}{@render acts(shown, true)}{/if}{/snippet}
 </SidePanel>
 
 {#if stopping}
@@ -281,6 +297,13 @@
 <style>
 	/* Row buttons are not filled, so the page has one filled button, and no label wraps. */
 	.row-actions :global(.button) {
+		white-space: nowrap;
+	}
+	/* the filled button sits last, where panels keep their main action */
+	.row-actions :global(.primary) {
+		order: 1;
+	}
+	.short {
 		white-space: nowrap;
 	}
 	.row-actions {

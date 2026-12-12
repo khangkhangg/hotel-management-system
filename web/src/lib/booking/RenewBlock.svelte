@@ -18,12 +18,12 @@
 	type Cost = { from: string; monthlyRent: number; total: number; previousTotal: number; balance: number; currency: string };
 	// Months already sent keep their rent, so only the ones still upcoming or in draft are offered.
 	const months = $derived(periods.filter((m) => m.status === 'upcoming' || m.status === 'draft'));
-	let from = $state('');
+	let from = $derived(months[0]?.from ?? '');
+	const now = $derived(months.find((m) => m.from === from)?.rent);
 	let rent = $state('');
 	let cost = $state<Cost | null>(null);
 	let asking = $state(false);
 	let message = $state('');
-	const start = $derived(from || months[0]?.from || '');
 	// A cost shown for one month and rent must not stay on screen after either changes.
 	$effect(() => {
 		void [from, rent];
@@ -36,12 +36,12 @@
 		const monthlyRent = parseLive(rent, currency);
 		if (monthlyRent == null || monthlyRent < 1) return void (message = t('panel.badAmount'));
 		try {
-			const r = await api.post<Cost>(`/api/reservations/${id}/long-stay/renew`, { from: start, monthlyRent, preview });
+			const r = await api.post<Cost>(`/api/reservations/${id}/long-stay/renew`, { from, monthlyRent, preview });
 			if (preview) cost = r;
 			else {
 				asking = false;
 				cost = null;
-				toasts.show(t('renew.done', { day: formatDay(start) }));
+				toasts.show(t('renew.done', { day: formatDay(from) }));
 				onchange();
 			}
 		} catch (e) {
@@ -57,6 +57,7 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 		<form onsubmit={(e) => { e.preventDefault(); void send(true); }}>
 			<Select label={t('renew.from')} bind:value={from} options={months.map((m) => ({ id: m.from, label: t('renew.month', { seq: m.seq, from: formatDay(m.from) }) }))} />
+			{#if now}<p class="muted">{t('renew.now', { amount: money(now) })}</p>{/if}
 			<Field label={t('renew.rent')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={rent} />
 			{#if !cost}<div><Button type="submit" variant="secondary" disabled={!connection.online}>{t('renew.cost')}</Button></div>{/if}
 		</form>
@@ -66,7 +67,7 @@
 		{/if}
 	</PanelSection>
 
-	<Dialog title={cost ? t('renew.confirm', { day: formatDay(start) }) : ''} bind:open={asking}>
+	<Dialog title={cost ? t('renew.confirm', { day: formatDay(from) }) : ''} bind:open={asking}>
 		<p>{t('renew.final')}</p>
 		{#snippet actions()}
 			<Button variant="quiet" onclick={() => (asking = false)}>{t('renew.keep')}</Button>

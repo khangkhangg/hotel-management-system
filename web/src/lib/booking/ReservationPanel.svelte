@@ -42,12 +42,7 @@
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
 	const refundTones = { pending: 'warning', done: 'neutral', rejected: 'danger', withdrawn: 'neutral' } as const;
-	const methods = [
-		{ id: 'cash', label: 'Cash' },
-		{ id: 'card_terminal', label: 'Card terminal' },
-		{ id: 'bank_transfer', label: 'Bank transfer' },
-		{ id: 'other', label: 'Other' }
-	];
+	const methods = $derived(['cash', 'card_terminal', 'bank_transfer', 'other'].map((id) => ({ id, label: t(`statements.method.${id}`) })));
 
 	let open = $state(false);
 	let res = $state<Reservation | null>(null);
@@ -391,7 +386,7 @@
 	// shortcut: matched by package name in the line text, replace when folio lines carry their meal order.
 	let mealNames = $state<string[]>([]);
 	const extraLines = $derived((folio?.lines ?? []).filter((l) => l.kind === 'extra' && !mealNames.some((n) => l.description.startsWith(n))));
-	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
+	const lineText = (line: FolioLine) => line.description.replace(/night of (\d{4}-\d{2}-\d{2})/, (_, d) => t('panel.nightOf', { date: formatDay(d) })).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
 	// A long stay month shows its total, and below it what is in there besides the room.
 	const monthNote = (periodId: string, dueOn: string) => {
 		const lines = folio!.lines.filter((l) => l.periodId === periodId && l.kind !== 'room').map((l) => `${lineText(l)} ${money(l.amount)}`);
@@ -451,8 +446,8 @@
 		<Segmented options={tabs} bind:value={tab} />
 
 		{#if tab === 'booking'}
-			{#if stepText}<p class="steps" data-step={stepKey}>{stepText}</p>{/if}
-		{#if folio?.longStay}<p class="notice">{folio.longStay.deposit.due ? t('panel.longStayNoteDeposit', { amount: money(folio.longStay.deposit.due) }) : t('panel.longStayNote')}</p>{/if}
+			{#if stepText && !(stepKey === 'assign' && res.status === 'confirmed' && !later)}<p class="steps" data-step={stepKey}>{stepText}</p>{/if}
+		{#if folio?.longStay}<p>{folio.longStay.deposit.due ? t('panel.longStayNoteDeposit', { amount: money(folio.longStay.deposit.due) }) : t('panel.longStayNote')}</p>{/if}
 
 			{#each res.rooms as room (room.id)}
 				<PanelSection title={t('panel.stay')}>
@@ -474,10 +469,9 @@
 					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
-							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.chooseARoom') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
-							<Button variant="secondary" disabled={!pick[room.id]} reason={t('panel.chooseARoom')} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
+							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.noRoomYet') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
+							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
 						</div>
-						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
 					{/if}
 					{#if (res.status === 'confirmed' || res.status === 'pending' || res.status === 'checked_in') && edit[room.id]}
 						<details>
@@ -662,7 +656,9 @@
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
 			{:else if res.status === 'checked_in'}
-				<Button onclick={checkOutClick}>{t('panel.checkOut')}</Button>
+				{@const takeFirst = owed > 0 && canMoney}
+				<Button variant={!takeFirst && res.rooms.every((r) => r.to <= session.today) ? 'primary' : 'secondary'} onclick={checkOutClick}>{t('panel.checkOut')}</Button>
+				{#if takeFirst}<Button onclick={() => (tab = 'money')}>{t('panel.takePayment')}</Button>{/if}
 			{/if}
 			</fieldset>
 		{/if}

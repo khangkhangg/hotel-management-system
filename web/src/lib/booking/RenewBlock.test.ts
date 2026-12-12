@@ -33,3 +33,10 @@ test('a stay with no month left to change shows nothing', () => {
 	render(RenewBlock, { id: 'r1', periods: [periods[0]], currency: 'USD', onchange: vi.fn() });
 	expect(screen.queryByLabelText('New rent per month')).toBeNull();
 });
+
+test('the first month that can change is already picked, and its rent now is shown', () => {
+	const rented = [periods[0], { ...periods[1], rent: 140000 }];
+	render(RenewBlock, { id: 'r1', periods: rented, currency: 'USD', onchange: vi.fn() });
+	expect(screen.getByLabelText('From month')).toHaveValue('2026-12-23');
+	expect(screen.getByText('Rent now: $1,400.00 a month')).toBeInTheDocument();
+});

@@ -68,6 +68,7 @@ type longView struct {
 			ID, From, To, DueOn, Status string
 			Seq                         int
 			Total                       int64
+			Rent                        int64
 		}
 	}
 }

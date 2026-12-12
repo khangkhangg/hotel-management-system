@@ -58,3 +58,21 @@ test('the panel shows room revenue, extras and the total', async () => {
 	for (const label of ['Room revenue', 'Extras', 'Total']) expect(within(panel).getByText(label)).toBeInTheDocument();
 	expect(within(panel).getByText(/12,000|1,200,000/)).toBeInTheDocument();
 });
+
+test('a released group has no menu that only repeats Edit group', async () => {
+	api.get.mockImplementation(async (p: string) => {
+		if (p === '/api/room-types') return [];
+		if (p === '/api/group-bookings') return [{ ...group, status: 'released' }];
+		return { group: { ...group, status: 'released' }, stays: [], revenue: { rooms: 0, extras: 0, total: 0, currency: 'USD' } };
+	});
+	const panel = await openPanel();
+	expect(within(panel).getByRole('button', { name: 'Edit group' })).toBeInTheDocument();
+	expect(within(panel).queryByRole('button', { name: 'More actions' })).toBeNull();
+});
+
+test('the menu of an open group holds Release, not a second Edit group', async () => {
+	const panel = await openPanel();
+	await fireEvent.click(within(panel).getByRole('button', { name: 'More actions' }));
+	expect(screen.getByRole('menuitem', { name: /Release/ })).toBeInTheDocument();
+	expect(screen.queryByRole('menuitem', { name: 'Edit group' })).toBeNull();
+});

@@ -130,9 +130,7 @@
 		{ id: 'place', label: t('lost.col.place'), value: (i: Item) => i.location, priority: 'detail' as const },
 		{ id: 'foundIn', label: t('lost.col.foundIn'), value: (i: Item) => i.foundIn, priority: 'detail' as const },
 		{ id: 'lastGuest', label: t('lost.col.lastGuest'), value: (i: Item) => i.lastGuest, priority: 'extra' as const },
-		{ id: 'photo', label: t('lost.col.photo'), value: (i: Item) => (i.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'where', label: t('lost.col.where'), value: (i: Item) => formatDay(i.foundOn), priority: 'extra' as const },
-		{ id: 'received', label: t('lost.col.receivedBy'), value: (i: Item) => i.receivedBy, priority: 'extra' as const },
 		{ id: 'keep', label: t('lost.col.keep'), value: (i: Item) => formatDay(i.keepUntil), priority: 'extra' as const },
 		{ id: 'owner', label: t('lost.col.owner'), value: (i: Item) => i.ownerName, priority: 'extra' as const },
 		{ id: 'status', label: t('lost.col.status'), value: (i: Item) => (passed(i) ? t('lost.status.passed') : t(`lost.status.${i.status}`)), priority: 'status' as const },
@@ -159,14 +157,17 @@
 			{:else if i.status === 'stored' && canEdit}
 				<Button variant="secondary" disabled={busy} onclick={() => ((closing = i), (notice = ''), (ownerError = ''), (ownerName = ''), (ownerContact = ''), (idChecked = false))}>{t('lost.handOver')}</Button>
 			{/if}
-		{:else if column.id === 'photo'}
-			{#if i.hasPhoto}<TicketPhoto id={i.id} path="lost-items" label={t('lost.photoOf', { item: i.description })} />{/if}
 		{:else if column.id === 'item'}
 			<strong><ClampText text={i.description} /></strong>
+				{#if i.hasPhoto}<TicketPhoto id={i.id} path="lost-items" label={t('lost.photoOf', { item: i.description })} />{/if}
 		{:else if column.id === 'place'}
-			<ClampText text={column.value(i)} />
-			{:else}
-			{column.value(i)}
+			{#if column.value(i)}<ClampText text={column.value(i)} />{:else}<span class="no-value">—</span>{/if}
+			{:else if column.id === 'where'}
+			<span class="date">{column.value(i)}</span>{#if i.receivedBy}<br /><span class="muted">{t('lost.col.receivedBy')} {i.receivedBy}</span>{/if}
+		{:else if column.value(i)}
+			<span class:date={column.id === 'keep'}>{column.value(i)}</span>
+		{:else}
+			<span class="no-value">—</span>
 		{/if}
 	{/snippet}
 	{#snippet empty()}
@@ -257,6 +258,9 @@
 		flex-direction: column;
 		gap: var(--space-1);
 		font: var(--font-label);
+	}
+	.date {
+		white-space: nowrap;
 	}
 	.hint {
 		color: var(--color-text-muted);

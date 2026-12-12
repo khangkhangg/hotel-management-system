@@ -111,24 +111,9 @@
 
 	const youAreTagged = (it: ThreadItem) => it.mentions?.some((m) => !m.done && (m.name === session.current?.user.name || m.role === session.effectiveRole)) ?? false;
 	const canRemove = (it: ThreadItem) => it.mine || session.role === 'owner' || session.role === 'manager';
-	const eventWords: Record<string, string> = {
-		'reservation.created': 'created the booking',
-		'reservation.cancelled': 'cancelled the booking',
-		'reservation.checked_in': 'checked the guest in',
-		'reservation.checked_out': 'checked the guest out',
-		'reservation.no_show': 'marked a no-show',
-		'reservation.room_assigned': 'assigned a room',
-		'reservation.moved': 'moved the booking to another room type',
-		'payment.recorded': 'recorded a payment',
-		'refund.pending': 'asked for a refund',
-		'refund.done': 'gave a refund back',
-		'refund.withdrawn': 'withdrew a refund',
-		'alert.accepted': 'applied a suggested fix',
-		'reservation.room_ready_sent': 'sent the room-ready message',
-		'reservation.review_requested': 'asked for a review',
-		'reservation.automation_undone': 'took back an automatic message',
-		'reservation.restored': 'took the booking back'
-	};
+	const events = new Set(['reservation.created', 'reservation.cancelled', 'reservation.checked_in', 'reservation.checked_out', 'reservation.no_show', 'reservation.room_assigned', 'reservation.moved', 'payment.recorded', 'refund.pending', 'refund.done', 'refund.withdrawn', 'alert.accepted', 'reservation.room_ready_sent', 'reservation.review_requested', 'reservation.automation_undone', 'reservation.restored']);
+	// the server names a machine author in English
+	const who = (name: string) => (name === 'The system' ? t('thread.system') : name === 'Automatic' ? t('thread.automatic') : name);
 </script>
 
 <section class="thread" aria-label={t('thread.title')}>
@@ -147,7 +132,7 @@
 	<ol class="items">
 		{#each thread.items as it (it.type + (it.id ?? it.at + it.action))}
 			{#if it.type === 'event'}
-				<li class="event"><span>{it.author} {eventWords[it.action ?? ''] ?? it.action}</span> <span class="when"><time datetime={it.at}>{formatWhen(it.at)}</time>{#if it.undoable}<Button variant="secondary" onclick={() => act(async () => { await api.post(`/api/reservations/${reservationId}/undo`); onundo?.(); })}>{t('common.undo')}</Button>{/if}</span></li>
+				<li class="event"><span>{who(it.author)} {events.has(it.action ?? '') ? t(`thread.event.${it.action}`) : it.action}</span> <span class="when"><time datetime={it.at}>{formatWhen(it.at)}</time>{#if it.undoable}<Button variant="secondary" onclick={() => act(async () => { await api.post(`/api/reservations/${reservationId}/undo`); onundo?.(); })}>{t('common.undo')}</Button>{/if}</span></li>
 			{:else}
 				<li class="note" class:removed={it.removed}>
 					<p class="head">

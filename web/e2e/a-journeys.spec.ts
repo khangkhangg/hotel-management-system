@@ -112,7 +112,7 @@ test('F12: a cancel can be undone from the toast, in 5 actions from the arrivals
 	const foot = await panel.locator('footer').boundingBox();
 	expect(toast!.x, 'toast starts inside the panel, toast ' + JSON.stringify(toast) + ' frame ' + JSON.stringify(frame)).toBeGreaterThanOrEqual(frame!.x);
 	expect(toast!.x + toast!.width, 'toast ends inside the panel').toBeLessThanOrEqual(frame!.x + frame!.width);
-	expect(toast!.y + toast!.height, 'toast sits above the footer').toBeLessThanOrEqual(foot!.y);
+	if (foot) expect(toast!.y + toast!.height, 'toast sits above the footer').toBeLessThanOrEqual(foot.y); // a cancelled stay has no footer
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(panel.getByText('Confirmed', { exact: true })).toBeVisible();
 	await expectWithin(page, 5, 'F12 cancel and undo');

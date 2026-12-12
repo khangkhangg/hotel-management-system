@@ -260,6 +260,10 @@
 			grid-row: 1;
 			padding-block-start: 0;
 		}
+		/* a dash says nothing on a card with no column headers */
+		td :global(.no-value) {
+			display: none;
+		}
 		td[data-priority='detail']:empty {
 			display: none;
 		}

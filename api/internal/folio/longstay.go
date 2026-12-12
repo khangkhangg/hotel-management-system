@@ -364,6 +364,7 @@ type periodOut struct {
 	DueOn      string     `json:"dueOn"`
 	Status     string     `json:"status"`
 	Total      int64      `json:"total"`    // its lines, tax included
+	Rent       int64      `json:"rent"`     // a month, from the night prices
 	Owed       int64      `json:"owed"`     // still to pay before a sent month can be invoiced
 	LateFee    int64      `json:"lateFee"`  // zero once waived
 	WaiverID   *uuid.UUID `json:"waiverId"` // the request that waits
@@ -401,6 +402,8 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID
 	}
 	out.AgreementNeeded = slices.ContainsFunc(rules, func(r longstay.TaxRule) bool { return r.Agreement })
 	rows, err := tx.Query(ctx, `select p.id, p.seq, lower(p.period)::text, (upper(p.period) - 1)::text, p.due_on::text, p.status,
+		coalesce((select (sum(n.price)::bigint * 30 + count(*) / 2) / count(*) from (select rn.price from reservation_night rn join reservation_room rr on rr.id = rn.reservation_room_id
+				where rr.reservation_id = $1 and rr.active and rn.date >= lower(p.period) order by rn.date limit 30) n), 0)::bigint,
 		coalesce((select sum(quantity * unit_price) from folio_line where billing_period_id = p.id), 0)::bigint,
 			case when w.status = 'approved' then 0 else coalesce((select unit_price from folio_line where id = p.late_fee_line_id), 0) end,
 			case when w.status = 'pending' then w.id end, case when w.status = 'pending' then w.requested_by end
@@ -410,7 +413,7 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID
 		return nil, err
 	}
 	var p periodOut
-	_, err = pgx.ForEachRow(rows, []any{&p.ID, &p.Seq, &p.From, &p.To, &p.DueOn, &p.Status, &p.Total, &p.LateFee, &p.WaiverID, &p.waiverBy}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&p.ID, &p.Seq, &p.From, &p.To, &p.DueOn, &p.Status, &p.Rent, &p.Total, &p.LateFee, &p.WaiverID, &p.waiverBy}, func() error {
 		out.Periods = append(out.Periods, p)
 		return nil
 	})
