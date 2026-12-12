@@ -5367,5 +5367,18 @@
 	"site.coverAdd": "在“网站内容”中添加照片",
 	"reports.occupancyDef": "本期已售房晚占可售房晚的比例。日历、今日和概览按每晚占用房间数占全部房间数计算，所以单晚数字可能不同。",
 	"log.times": "（{n} 次）",
-  "today.leavingAllGone": "{total} 位均已离店。"
+  "today.leavingAllGone": "{total} 位均已离店。",
+  "alerts.action.assignRoom": "分配房间 {room}",
+  "alerts.action.payCheckIn": "入住时收款",
+  "alerts.action.payCheckOut": "退房前收款",
+  "alerts.action.lateCheckout": "致电客房或收取延迟退房费",
+  "alerts.action.contact": "联系客人",
+  "alerts.action.noShow": "标记为未到店",
+  "alerts.action.moveBlock": "移动预订或更改封房",
+  "alerts.action.roomHistory": "打开房间历史",
+  "alerts.action.refund": "查看退款",
+  "alerts.action.booking": "打开预订",
+  "alerts.action.syncLog": "打开同步日志",
+  "alerts.action.reviewQueue": "打开审核队列",
+  "alerts.action.yield": "打开动态定价规则"
 }

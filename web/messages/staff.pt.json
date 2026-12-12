@@ -5367,5 +5367,18 @@
 	"site.coverAdd": "Adicionar fotos em Conteúdo do site",
 	"reports.occupancyDef": "Noites vendidas sobre noites à venda neste período. O calendário, Hoje e a Visão geral contam os quartos ocupados em cada noite sobre o total, então uma noite pode diferir.",
 	"log.times": "({n} vezes)",
-  "today.leavingAllGone": "Todos os {total} saíram."
+  "today.leavingAllGone": "Todos os {total} saíram.",
+  "alerts.action.assignRoom": "Atribuir quarto {room}",
+  "alerts.action.payCheckIn": "Receber no check-in",
+  "alerts.action.payCheckOut": "Receber antes do check-out",
+  "alerts.action.lateCheckout": "Ligar para o quarto ou cobrar saída tardia",
+  "alerts.action.contact": "Contatar o hóspede",
+  "alerts.action.noShow": "Marcar como não comparecimento",
+  "alerts.action.moveBlock": "Mover a reserva ou mudar o bloqueio",
+  "alerts.action.roomHistory": "Abrir o histórico do quarto",
+  "alerts.action.refund": "Revisar o reembolso",
+  "alerts.action.booking": "Abrir a reserva",
+  "alerts.action.syncLog": "Abrir o registro de sincronização",
+  "alerts.action.reviewQueue": "Abrir a fila de revisão",
+  "alerts.action.yield": "Abrir as regras de tarifas dinâmicas"
 }

@@ -5367,5 +5367,18 @@
 	"site.coverAdd": "Añadir fotos en Contenido del sitio",
 	"reports.occupancyDef": "Noches vendidas sobre noches a la venta en este periodo. El calendario, Hoy y el Resumen cuentan las habitaciones ocupadas cada noche sobre el total, así que una noche puede variar.",
 	"log.times": "({n} veces)",
-  "today.leavingAllGone": "Ya se fueron los {total}."
+  "today.leavingAllGone": "Ya se fueron los {total}.",
+  "alerts.action.assignRoom": "Asignar habitación {room}",
+  "alerts.action.payCheckIn": "Cobrar al hacer el check-in",
+  "alerts.action.payCheckOut": "Cobrar antes del check-out",
+  "alerts.action.lateCheckout": "Llamar a la habitación o cobrar salida tardía",
+  "alerts.action.contact": "Contactar al huésped",
+  "alerts.action.noShow": "Marcar como no presentado",
+  "alerts.action.moveBlock": "Mover la reserva o cambiar el bloqueo",
+  "alerts.action.roomHistory": "Abrir el historial de la habitación",
+  "alerts.action.refund": "Revisar el reembolso",
+  "alerts.action.booking": "Abrir la reserva",
+  "alerts.action.syncLog": "Abrir el registro de sincronización",
+  "alerts.action.reviewQueue": "Abrir la cola de revisión",
+  "alerts.action.yield": "Abrir las reglas de tarifas dinámicas"
 }

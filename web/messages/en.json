@@ -5367,5 +5367,18 @@
 	"site.coverAdd": "Add photos in Site content",
 	"reports.occupancyDef": "Nights sold out of nights on sale in this period. The calendar, Today and Overview count rooms held each night out of all rooms, so a single night can differ.",
 	"log.times": "({n} times)",
-	"today.leavingAllGone": "All {total} have left."
+	"today.leavingAllGone": "All {total} have left.",
+	"alerts.action.assignRoom": "Assign room {room}",
+	"alerts.action.payCheckIn": "Take payment at check-in",
+	"alerts.action.payCheckOut": "Take payment before checkout",
+	"alerts.action.lateCheckout": "Call the room or charge late checkout",
+	"alerts.action.contact": "Contact the guest",
+	"alerts.action.noShow": "Mark as no-show",
+	"alerts.action.moveBlock": "Move the booking or change the block",
+	"alerts.action.roomHistory": "Open the room history",
+	"alerts.action.refund": "Review the refund",
+	"alerts.action.booking": "Open the booking",
+	"alerts.action.syncLog": "Open the sync log",
+	"alerts.action.reviewQueue": "Open the review queue",
+	"alerts.action.yield": "Open the yield rules"
 }

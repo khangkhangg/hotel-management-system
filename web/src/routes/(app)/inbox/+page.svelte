@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, ApiError, errorText } from '#lib/api.ts';
+	import { actionText, alertText } from '#lib/alerts/alertText.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import ReservationPanel from '#lib/booking/ReservationPanel.svelte';
 	import { t } from '#lib/i18n.ts';
@@ -186,7 +187,7 @@
 	const decide = (x: ChangeRequest, path: 'approve' | 'decline') => act(() => api.post(`/api/change-requests/${x.id}/${path}`), t(path === 'approve' ? 'inbox.request.approved' : 'inbox.request.declined'), true);
 	const alertRun = (x: AlertRow, verb: 'apply' | 'dismiss' | 'snooze') => act(() => api.post(`/api/alerts/${x.id}/${verb}`, verb === 'snooze' ? { hours: 3 } : undefined), t('inbox.done'), true);
 
-	const titleOf = (i: Item) => (i.kind === 'message' ? `${i.data.guest} · ${i.data.code}` : i.kind === 'review' ? i.data.name : i.kind === 'request' ? `${i.data.guest} · ${i.data.code}` : i.data.reason.text);
+	const titleOf = (i: Item) => (i.kind === 'message' ? `${i.data.guest} · ${i.data.code}` : i.kind === 'review' ? i.data.name : i.kind === 'request' ? `${i.data.guest} · ${i.data.code}` : alertText(i.data));
 	const lineOf = (i: Item) =>
 		i.kind === 'message'
 			? i.data.last
@@ -194,7 +195,7 @@
 				? `${t('reviews.rating', { rating: i.data.rating })}${i.data.comment ? ': ' + i.data.comment : ''}`
 				: i.kind === 'request'
 					? `${t('common.dayRange', { from: formatDay(i.data.oldFrom), to: formatDay(i.data.oldTo) })} → ${t('common.dayRange', { from: formatDay(i.data.from), to: formatDay(i.data.to) })}`
-					: i.data.action?.label ?? '';
+					: (i.data.action ? actionText(i.data) : '');
 </script>
 
 <svelte:head><title>{t('inbox.title')} · {t('app.name')}</title></svelte:head>
@@ -278,7 +279,7 @@
 		</dl>
 		<p class="muted">{t('inbox.request.effect')}</p>
 	{:else if open?.kind === 'alert'}
-		<p>{open.data.reason.text}</p>
+		<p>{alertText(open.data)}</p>
 		{#if open.data.action?.changes?.length}
 			<p class="muted">{t('inbox.alert.willDo')}</p>
 			<ul class="plain">{#each open.data.action.changes as c (c)}<li>{c}</li>{/each}</ul>
@@ -349,9 +350,9 @@
 			<Button disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'request' && decide(open.data, 'approve')}>{t('inbox.request.approve')}</Button>
 		{:else if open?.kind === 'alert'}
 			{#if open.data.action?.kind === 'open'}
-				<Button onclick={() => goto(String(open?.kind === 'alert' ? (open.data.action?.params?.path ?? '/') : '/'))}>{open.data.action.label}</Button>
+				<Button onclick={() => goto(String(open?.kind === 'alert' ? (open.data.action?.params?.path ?? '/') : '/'))}>{actionText(open.data)}</Button>
 			{:else if open.data.action}
-				<Button disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{open.data.action.label}</Button>
+				<Button disabled={off || busy || !!lockedBy} onclick={() => open?.kind === 'alert' && alertRun(open.data, 'apply')}>{actionText(open.data)}</Button>
 			{/if}
 		{/if}
 	{/snippet}

@@ -5367,5 +5367,18 @@
 	"site.coverAdd": "Thêm ảnh trong Nội dung trang",
 	"reports.occupancyDef": "Số đêm đã bán trên số đêm có thể bán trong kỳ này. Lịch, Hôm nay và Tổng quan đếm số phòng được giữ mỗi đêm trên tổng số phòng, nên từng đêm có thể khác.",
 	"log.times": "({n} lần)",
-  "today.leavingAllGone": "Cả {total} khách đã đi."
+  "today.leavingAllGone": "Cả {total} khách đã đi.",
+  "alerts.action.assignRoom": "Gán phòng {room}",
+  "alerts.action.payCheckIn": "Thu tiền khi nhận phòng",
+  "alerts.action.payCheckOut": "Thu tiền trước khi trả phòng",
+  "alerts.action.lateCheckout": "Gọi phòng hoặc tính phí trả phòng muộn",
+  "alerts.action.contact": "Liên hệ khách",
+  "alerts.action.noShow": "Đánh dấu khách không đến",
+  "alerts.action.moveBlock": "Chuyển đặt phòng hoặc đổi thời gian khóa phòng",
+  "alerts.action.roomHistory": "Mở lịch sử phòng",
+  "alerts.action.refund": "Xem lại khoản hoàn tiền",
+  "alerts.action.booking": "Mở đặt phòng",
+  "alerts.action.syncLog": "Mở nhật ký đồng bộ",
+  "alerts.action.reviewQueue": "Mở hàng đợi xem xét",
+  "alerts.action.yield": "Mở quy tắc giá linh hoạt"
 }

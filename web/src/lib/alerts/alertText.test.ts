@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { alertText, notReadyText } from './alertText.ts';
+import { actionText, alertText, notReadyText } from './alertText.ts';
 import type { Alert } from '#lib/booking/types.ts';
 
 const a = (checkKind: string, facts: Record<string, unknown>): Alert => ({ id: '1', checkKind, severity: 'warning', reason: { text: 'SERVER ENGLISH', facts }, action: null, targetRole: 'x' }) as Alert;
@@ -40,4 +40,11 @@ test('a room state is a sentence part, and a clean room is never called not read
 	expect(notReadyText('110', 'clean')).toBe('Room 110 is not ready.');
 	expect(notReadyText('106', 'inspect')).toBe('Room 106 is not ready (waiting for inspection).');
 	expect(notReadyText('101', 'dirty')).toBe('Room 101 is not ready (dirty).');
+});
+
+test('an action button is labelled from a key, so it follows the staff language', () => {
+	const withAction = (action: Record<string, unknown>) => ({ ...a('x', {}), action }) as Alert;
+	expect(actionText(withAction({ kind: 'assign_room', label: 'Assign room 108', params: { roomNumber: '108' } }))).toBe('Assign room 108');
+	expect(actionText(withAction({ kind: 'open', label: 'Take payment at check-in' }))).toBe('Take payment at check-in');
+	expect(actionText(withAction({ kind: 'open', label: 'A label from a newer server' }))).toBe('A label from a newer server');
 });

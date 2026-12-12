@@ -36,3 +36,19 @@ export function alertText(a: Alert): string {
 	const cur = String(f.currency ?? '');
 	return t(`alerts.text.${a.checkKind}${f.variant ? `.${f.variant}` : ''}`, { ...f, roomStatus: roomWord(String(f.roomStatus ?? '')), held: typeof f.held === 'number' ? formatMoney(f.held, cur) : '', amount: typeof f.amount === 'number' ? formatMoney(f.amount, cur) : '', balance: typeof f.balance === 'number' ? formatMoney(f.balance, cur) : '', from: typeof f.from === 'string' ? formatDay(f.from) : '', to: typeof f.to === 'string' ? formatDay(f.to) : '', lastStay: typeof f.lastStay === 'string' ? formatDay(f.lastStay) : '' });
 }
+
+// The server writes each action label in English; these are the ones it sends, keyed by that text.
+const actionKeys: Record<string, string> = {
+	'Take payment at check-in': 'payCheckIn', 'Take payment before checkout': 'payCheckOut', 'Call the room or charge late checkout': 'lateCheckout',
+	'Contact the guest': 'contact', 'Mark as no-show': 'noShow', 'Move the booking or change the block': 'moveBlock', 'Open the room history': 'roomHistory',
+	'Review the refund': 'refund', 'Open the booking': 'booking', 'Open the sync log': 'syncLog', 'Open the review queue': 'reviewQueue', 'Open the yield rules': 'yield'
+};
+
+/** The button label for an alert's action, in the staff language. An unknown label stays as the server wrote it. */
+export function actionText(a: Alert): string {
+	const act = a.action;
+	if (!act) return '';
+	if (act.kind === 'assign_room' && act.params?.roomNumber) return t('alerts.action.assignRoom', { room: String(act.params.roomNumber) });
+	const key = actionKeys[act.label];
+	return key ? t(`alerts.action.${key}`) : act.label;
+}

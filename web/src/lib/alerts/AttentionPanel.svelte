@@ -5,7 +5,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import type { Alert } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
-	import { alertText } from './alertText.ts';
+	import { actionText, alertText } from './alertText.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -84,7 +84,7 @@
 				<li class={a.severity}>
 					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{alertText(a)}</span></p>
 					<p class="row">
-						{#if a.action}<Button variant={a.action.kind === 'open' ? 'secondary' : 'primary'} onclick={() => choose(a)}>{a.action.label}</Button>{/if}
+						{#if a.action}<Button variant={a.action.kind === 'open' ? 'secondary' : 'primary'} onclick={() => choose(a)}>{actionText(a)}</Button>{/if}
 						<Button variant="quiet" onclick={() => run(`/api/alerts/${a.id}/snooze`, { hours: 3 })}>{t('attention.snooze')}</Button>
 						<Button variant="quiet" onclick={() => run(`/api/alerts/${a.id}/dismiss`)}>{t('attention.dismiss')}</Button>
 					</p>
@@ -95,14 +95,14 @@
 	{#if others}<p class="muted">{t(others === 1 ? 'attention.withTeam.one' : 'attention.withTeam', { n: others })}</p>{/if}
 </section>
 
-<Dialog title={confirming?.action?.label ?? ''} bind:open={confirmOpen}>
+<Dialog title={confirming ? actionText(confirming) : ''} bind:open={confirmOpen}>
 	<p class="muted">{t('attention.willDo')}</p>
 	<ul class="changes">
 		{#each confirming?.action?.changes ?? [] as c (c)}<li>{c}</li>{/each}
 	</ul>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (confirmOpen = false)}>{t('common.cancel')}</Button>
-		<Button onclick={() => confirming && run(`/api/alerts/${confirming.id}/apply`)}>{confirming?.action?.label ?? t('attention.apply')}</Button>
+		<Button onclick={() => confirming && run(`/api/alerts/${confirming.id}/apply`)}>{(confirming && actionText(confirming)) || t('attention.apply')}</Button>
 	{/snippet}
 </Dialog>
 
