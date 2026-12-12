@@ -6,12 +6,18 @@ import type { Item } from '#lib/team/team.ts';
 // Work item kinds the front desk answers. The owner Today never lists them (docs/personas.md: the owner does not do day to day work).
 export const deskKinds = ['chat', 'date_change', 'cancel_call', 'guest_care', 'arrival', 'departure', 'housekeeping_task'];
 
+/** The one "waiting" count: work nobody has picked up yet, other than the owner's own decisions. Today, Team and the menu all say it. */
+export const waitingCount = (items: Item[]) => {
+	const w = items.filter((i) => i.role !== 'owner' && !i.owner);
+	return { waiting: w.length, pastTarget: w.filter((i) => i.pastTarget).length };
+};
+
 /** What the owner decides, and the desk work as one count. */
 export function ownerView(items: Item[]) {
 	const desk = items.filter((i) => deskKinds.includes(i.kind) && i.role !== 'owner');
 	return {
 		needs: items.filter((i) => i.role === 'owner' && !deskKinds.includes(i.kind)),
-		desk: { waiting: desk.length, pastTarget: desk.filter((i) => i.pastTarget).length }
+		desk: waitingCount(desk)
 	};
 }
 

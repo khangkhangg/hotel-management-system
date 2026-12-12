@@ -104,14 +104,14 @@
 				<p class="muted">{t('setup.step.progress', { done: list.filter((r) => r.done).length, total: list.length })}</p>
 				<ul class="rows">
 					{#each list as row (row.id)}
-						<li>
+						<li class:done={row.done}>
 							<div class="what">
 								<button type="button" class="name" onclick={() => ((shown = row), (panelOpen = true))}>{t(`setup.row.${row.id}`)}</button>
 								{#if !row.done}<span class="muted">{t(`setup.row.${row.id}.note`)}</span>{/if}
+								{#if row.set && (!row.done || row.set !== t('setup.set.yes'))}<span class="muted">{row.set}</span>{/if}
 							</div>
-							{#if !row.done || row.set !== t('setup.set.yes')}<span class="muted">{row.set}</span>{/if}
 							<StatusBadge tone={row.done ? 'success' : 'warning'}>{row.done ? t('setup.done') : t('setup.todo')}</StatusBadge>
-							<Button variant={row.done ? 'quiet' : 'secondary'} href={row.href}>{row.done ? t('setup.open') : t('setup.start')}</Button>
+							<Button variant={row.done ? 'secondary' : 'primary'} href={row.href}>{row.done ? t('setup.open') : t('setup.start')}</Button>
 						</li>
 					{/each}
 				</ul>
@@ -168,8 +168,8 @@
 		list-style: none;
 	}
 	li {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: var(--gap-related);
 		padding: var(--space-4);
@@ -177,6 +177,8 @@
 		border-radius: var(--radius-card);
 		background: var(--color-surface);
 	}
+	/* a finished row is one compact line: name, badge, Open */
+	li.done { padding-block: var(--space-2); }
 	.what {
 		flex: 1 1 100%;
 		display: flex;

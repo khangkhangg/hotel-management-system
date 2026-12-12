@@ -108,7 +108,7 @@ test('a done row says Done once: the bare "Set" text beside the badge is left ou
 test('the overall count leaves out the optional step', async () => {
 	mock();
 	render(Page);
-	expect(await screen.findByText(/^\d+ of 10 done$/)).toBeInTheDocument();
+	expect(await screen.findByText(/^\d+ of 10 required steps done\./)).toBeInTheDocument();
 });
 
 test('a step that is done folds to its name and status, without its explanation', async () => {

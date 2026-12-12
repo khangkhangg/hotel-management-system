@@ -249,6 +249,8 @@
 		border-block-start: var(--border-width) solid var(--color-divider);
 		overflow-y: auto;
 		scrollbar-width: thin;
+		/* a soft fade at the foot says there is more below; it goes when the list is scrolled to the end */
+		background: linear-gradient(to top, var(--color-surface) 30%, transparent) bottom / 100% var(--space-8) no-repeat local, linear-gradient(to top, var(--color-border), transparent) bottom / 100% var(--space-3) no-repeat scroll;
 	}
 	.more h2 {
 		margin: 0;

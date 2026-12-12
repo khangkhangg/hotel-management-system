@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { openCleans } from '#lib/housekeeping.ts';
 	import { dateFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
@@ -80,6 +81,11 @@
 	const leftToday = $derived(stays.filter((s) => s.to === today && s.status === 'checked_out').length); // Today counts these as leaving too
 	const inHouse = $derived(stays.filter((s) => s.status === 'checked_in' && s.from <= today && s.to > today).length);
 	const dirty = $derived(data?.rooms.filter((r) => r.status === 'dirty').length ?? 0);
+	// The cleans still to do, counted the way Housekeeping counts them. A role that cannot read the tasks falls back to the dirty rooms.
+	let cleans = $state<number | null>(null);
+	$effect(() => {
+		api.get<{ status: string }[]>(`/api/housekeeping/tasks?date=${today}`).then((r) => (cleans = openCleans(r)), () => {});
+	});
 	const rooms = $derived(data?.rooms.length ?? 0);
 	// The calendar's definition: rooms held tonight, checked in or booked, over rooms. It stops at 100 and says overbooked.
 	const tonight = $derived(nightlyOccupancy(stays, rooms, [today])[0]);
@@ -154,7 +160,7 @@
 	<div class="tiles">
 		<StatTile loading={!data} label={t('overview.inHouse')} value={String(inHouse)} note={t('overview.tonight')} />
 		<StatTile loading={!data} label={t('overview.occupancy')} value={`${occupancy}%`} note={t((tonight?.booked ?? 0) > rooms ? 'overview.occupancyOver' : 'overview.occupancyNote', { count: tonight?.booked ?? 0, n: rooms })} />
-		<StatTile loading={!data} label={t('overview.dirty')} value={String(dirty)} note={t('overview.ofRooms', { n: rooms })} />
+		<StatTile loading={!data} label={t(cleans === null ? 'overview.dirty' : 'overview.toClean')} value={String(cleans ?? dirty)} note={cleans === null ? t('overview.ofRooms', { n: rooms }) : t('overview.toCleanNote')} />
 	</div>
 
 	<div class="today">

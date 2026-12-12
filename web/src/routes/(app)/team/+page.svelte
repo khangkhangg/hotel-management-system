@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
+	import { waitingCount } from '#lib/today/roles.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
@@ -148,7 +149,8 @@
 	const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 
 	const onShift = $derived((data?.today ?? []).filter((m) => m.status === 'on_shift'));
-	const summary = $derived(data ? t('team.summary', { onShift: data.onShift, scheduled: data.scheduled, waiting: data.waiting, past: data.pastTarget }) : '');
+	const counts = $derived(waitingCount(data?.groups.flatMap((g) => g.items) ?? []));
+	const summary = $derived(data ? t('team.summary', { onShift: data.onShift, scheduled: data.scheduled, waiting: counts.waiting, past: counts.pastTarget }) : '');
 </script>
 
 <svelte:head><title>{t('team.title')} · {t('app.name')}</title></svelte:head>

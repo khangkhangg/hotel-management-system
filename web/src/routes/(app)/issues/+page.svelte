@@ -90,7 +90,7 @@
 		{ id: 'photo', label: t('issues.photo'), value: (x: Ticket) => (x.hasPhoto ? 'yes' : ''), priority: 'detail' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (x: Ticket) => word(x.status), priority: 'status' as const },
 		{ id: 'blocks', label: t('issues.blocks'), value: (x: Ticket) => (tonight(x) ? (x.stoppedBy ? t('issues.stoppedBy', { name: x.stoppedBy }) : t('issues.stoppedTonight')) : x.blocksFrom && x.blocksTo ? t('issues.blockedRange', { from: formatDay(x.blocksFrom), to: formatDay(x.blocksTo) }) : ''), priority: 'detail' as const },
-		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
+		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const }
 	];
 	const word = status;
 
@@ -185,8 +185,8 @@
 	<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id} onopen={(x) => (shown = x)}>
 		{#snippet cell(ticket, column)}
 			{#if column.id === 'status'}
-				<StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
-				{#if ticket.escalated}<StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}
+				<span class="badges"><StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
+				{#if ticket.escalated}<StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}</span>
 			{:else if column.id === 'problem'}
 				<ClampText text={column.value(ticket)} />
 			{:else if column.id === 'photo'}
@@ -291,6 +291,8 @@
 		white-space: normal;
 		max-inline-size: 100%;
 	}
+	/* the status and the escalated badge sit side by side, right of the room number */
+	.badges { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-tight); }
 	.file {
 		display: flex;
 		flex-direction: column;

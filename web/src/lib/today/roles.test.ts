@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { deskKinds, firstBlock, myRooms, ownerView, safeChanges, channelRow, clockTime, lateChats } from './roles.ts';
+import { waitingCount, deskKinds, firstBlock, myRooms, ownerView, safeChanges, channelRow, clockTime, lateChats } from './roles.ts';
 import type { Item } from '#lib/team/team.ts';
 import type { Suggestion } from '#lib/prices/grid.ts';
 
@@ -76,4 +76,12 @@ describe('channel sync', () => {
 test('chats past their target are found by reservation', () => {
 	const it = (kind: string, id: string, pastTarget: boolean) => ({ kind, id, subject: '', role: 'front_desk', waitingMinutes: 0, pastTarget, money: null, owner: null, suggested: null });
 	expect([...lateChats([it('chat', 'a', true), it('chat', 'b', false), it('refund', 'c', true)])]).toEqual(['a']);
+});
+
+describe('waitingCount', () => {
+	test('counts only what nobody has picked up and is not the owner\'s to decide', () => {
+		const someone = { id: 'p', name: 'Lan' };
+		const w = waitingCount([item('chat', 'a', { role: 'front_desk' }), item('chat', 'b', { role: 'front_desk', owner: someone, pastTarget: true }), item('refund', 'c', { role: 'owner' }), item('chat', 'd', { role: 'front_desk', pastTarget: true })]);
+		expect(w).toEqual({ waiting: 2, pastTarget: 1 });
+	});
 });

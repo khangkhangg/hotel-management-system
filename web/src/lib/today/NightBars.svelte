@@ -6,6 +6,8 @@
 
 	// The next nights as bars, so gaps are visible. The count is written under each bar, so the bar is never the only way to read it.
 	let { nights, title, lastYear }: { nights: Night[]; title: string; lastYear?: Night[] } = $props();
+	// The same number under every night says nothing, so the line is left out.
+	const showLast = $derived(!!lastYear && new Set(lastYear.map((n) => n.booked)).size > 1);
 </script>
 
 <Section {title} note={t('occupancy.definition')}>
@@ -17,7 +19,7 @@
 				<span class="bar" aria-hidden="true"><span class="fill" class:over={n.booked > n.total} style:block-size="{n.percent}%"></span></span>
 				<span class="count full">{t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}</span><span class="count short" aria-hidden="true" class:over={n.booked > n.total}>{n.booked}/{n.total}</span>
 				<span class="day">{weekday(n.date)} {Number(n.date.slice(8))}</span>
-				{#if lastYear?.[i]?.total}<span class="day lastyear">{t('today.lastYear', { n: lastYear[i].booked })}</span>{/if}
+				{#if showLast && lastYear?.[i]?.total}<span class="day lastyear">{t('today.lastYear', { n: lastYear[i].booked })}</span>{/if}
 			</li>
 		{/each}
 	</ol>
@@ -33,6 +35,9 @@
 	.fill { inline-size: 100%; background: var(--color-action); }
 	.fill.over { background: var(--color-status-danger-dot); }
 	.short { display: none; }
+	.day { white-space: nowrap; } /* "Wed 16" stays on one line, so a night is a bar, a count and a day */
+	.lastyear { white-space: normal; text-wrap: balance; }
+	@media (width < 1024px) { .lastyear { display: none; } .scale { display: none; } .plot { grid-template-columns: minmax(0, 1fr); } }
 	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; hyphens: auto; /* a long word in another language breaks at a syllable, not anywhere */ }
 	@media (width < 640px) {
 		.short { display: block; } .full, .lastyear { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); } .short.over { color: var(--color-status-danger-fg); font-weight: 600; }

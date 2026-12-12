@@ -165,10 +165,8 @@
 				<Button variant="secondary" icon="right" iconOnly onclick={() => go(addDays(meal!.date, 1), slot)}>{t('meals.kitchen.nextDay')}</Button>
 			</div>
 			{#key refused}<Segmented options={slots} value={meal.slot} onchange={(id) => go(meal!.date, id)} />{/key}
+			<Segmented options={[{ id: 'cook', label: t('meals.serve.cook') }, { id: 'serve', label: t('meals.serve.tab') }]} bind:value={view} />
 		</div>
-	{/if}
-	{#if meal}
-		<Segmented options={[{ id: 'cook', label: t('meals.serve.cook') }, { id: 'serve', label: t('meals.serve.tab') }]} bind:value={view} />
 	{/if}
 	<LoadState loaded={!!meal} {message} what={t('meals.today.title')} onretry={load} />
 	{#if meal}

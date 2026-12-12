@@ -245,8 +245,8 @@
 	const canContact = $derived(session.effectiveRole !== 'revenue');
 	const columns = $derived([
 		{ id: 'name', label: t('guests.name'), value: (g: Guest) => g.name, priority: 'main' as const },
-		{ id: 'stays', label: t('guests.stays'), value: (g: Guest) => String(g.stays ?? 0), priority: 'status' as const },
-		{ id: 'lastStay', label: t('guests.col.lastStay'), value: (g: Guest) => (g.lastStay ? formatDay(g.lastStay) : ''), priority: 'detail' as const },
+		{ id: 'stays', label: t('guests.stays'), value: (g: Guest) => `${t('guests.stays')}: ${g.stays ?? 0}`, priority: 'status' as const },
+		{ id: 'lastStay', label: t('guests.col.lastStay'), value: (g: Guest) => (g.lastStay ? formatDay(g.lastStay) : ''), priority: 'extra' as const },
 		...(canContact
 			? [
 					{ id: 'email', label: t('guests.col.email'), value: (g: Guest) => g.email ?? '', priority: 'detail' as const },
@@ -279,7 +279,7 @@
 <LoadState {loaded} {message} what={t('guests.title')} onretry={() => search(searched)} />
 
 {#if loaded}
-	<DataTable labelled label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
+	<DataTable label={t('guests.title')} rows={guests} {columns} rowKey={(g) => g.id} onopen={(g) => show(g.id)}>
 		{#snippet empty()}
 			{#if searched}
 				<EmptyState title={t('guests.noMatchTitle')} text={t('guests.noMatch', { q: searched })}>
