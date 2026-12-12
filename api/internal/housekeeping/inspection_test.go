@@ -79,3 +79,16 @@ func TestPassingAnInspectionClosesTheCleaningTask(t *testing.T) {
 		t.Fatalf("the passed room still has a task to do: %s", got.Body)
 	}
 }
+
+// The cleaner is warned before starting a room that has an open issue, so the task list says which rooms have one.
+func TestATaskSaysWhenItsRoomHasAnOpenIssue(t *testing.T) {
+	h := newHotel(t, 1)
+	room := h.inspectRoom("101")
+	h.keeper.Do("POST", "/api/rooms/"+room+"/inspection", &h.prop, `{"failed":["bathroom"]}`).Want(h.w.T, 204) // opens a task
+	got := h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Want(h.w.T, 200, `"openIssue":false`)
+	if strings.Contains(got.Body, `"openIssue":true`) {
+		t.Fatalf("no issue yet: %s", got.Body)
+	}
+	h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, `{"roomId":"`+room+`","description":"Tap drips"}`).Want(h.w.T, 201)
+	h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Want(h.w.T, 200, `"openIssue":true`)
+}

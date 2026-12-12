@@ -99,7 +99,7 @@
 		.many button { flex: 1 1 auto; }
 		.many.wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 		.many .thumb { display: none; }
-		.many button { white-space: nowrap; padding-inline: var(--space-3); }
+		.many button { white-space: nowrap; padding-inline: var(--space-2); } /* four tab names still share one row in Vietnamese */
 		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
 	}
 </style>

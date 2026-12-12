@@ -116,3 +116,27 @@ test('meals page title follows the chosen day', async ({ browser, baseURL }) => 
 		await mai.ctx.close();
 	}
 });
+
+test('a room with an open issue asks before Start and Mark clean, and Mark clean shows a toast', async ({ browser, baseURL }) => {
+	const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: 390, height: 900 });
+	const page = mai.page;
+	try {
+		const room = await roomToClean(page, 'Issue Guest', 0);
+		expect((await api(page, 'POST', '/api/maintenance-tickets', { roomId: room.id, description: 'Tap drips' })).status).toBe(201);
+		await page.goto('/rooms');
+		const card = page.locator('li.card', { hasText: room.number }).first();
+		await card.getByRole('button', { name: 'Start' }).click();
+		const dialog = page.getByRole('dialog', { name: `Room ${room.number} has an open issue` });
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(card.getByRole('button', { name: 'Start' })).toBeVisible();
+		await card.getByRole('button', { name: 'Start' }).click();
+		await dialog.getByRole('button', { name: 'Start' }).click();
+		await expect(card.getByRole('button', { name: 'Mark clean' })).toBeVisible();
+		await card.getByRole('button', { name: 'Mark clean' }).click();
+		await dialog.getByRole('button', { name: 'Mark clean' }).click();
+		await expect(page.getByText(`Room ${room.number} is marked clean.`)).toBeVisible();
+	} finally {
+		await mai.ctx.close();
+	}
+});
