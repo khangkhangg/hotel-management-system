@@ -15,9 +15,9 @@
 		marked?: string;
 		empty?: Snippet;
 		cell?: Snippet<[T, Column]>;
-		flush?: boolean; labelled?: boolean;
+		flush?: boolean; labelled?: boolean; noHead?: boolean;
 	};
-	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false, labelled = false }: Props = $props();
+	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false, labelled = false, noHead = false }: Props = $props();
 </script>
 
 {#if rows.length === 0}
@@ -25,7 +25,7 @@
 {:else}
 	<div class="wrap" data-flush={flush ? 'true' : undefined}>
 		<table aria-label={label}>
-			<thead>
+			<thead class:quiet-head={noHead}>
 				<tr>
 					{#each columns as column (column.id)}
 						<th scope="col" data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'} aria-sort={sortBy === column.id ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
@@ -175,6 +175,14 @@
 			block-size: var(--control-height-compact);
 		}
 	}
+	/* a table under another one with the same columns keeps its header for screen readers only */
+	.quiet-head {
+		position: absolute;
+		inline-size: var(--size-hidden);
+		block-size: var(--size-hidden);
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 	.empty {
 		padding: var(--space-2) 0;
 	}
@@ -206,6 +214,7 @@
 		}
 		td[data-priority='main'] {
 			grid-column: 1;
+			padding-block-end: 0; /* the line under the name sits 4 px below it */
 		}
 		.open {
 			min-block-size: var(--control-height);

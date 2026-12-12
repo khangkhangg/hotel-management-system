@@ -98,9 +98,9 @@
 				{/if}
 			{:else if column.id === 'actions'}
 				{#if p.monthlyRent}
-					<span class="not-phone"><Button variant="quiet" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button></span>
+					<span class="not-phone"><Button variant="secondary" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button></span>
 				{:else}
-					<Button variant="quiet" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
+					<Button variant="secondary" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
 				{/if}
 			{:else}
 				{column.value(p)}
