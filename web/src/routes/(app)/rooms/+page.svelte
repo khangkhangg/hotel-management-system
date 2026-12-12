@@ -229,6 +229,13 @@
 		items.push({ label: t('rooms.report'), onclick: () => goto(`/issues?room=${r.roomId}`) });
 		return items;
 	}
+	// A table row has room for one main button: while a room waits for inspection, its cleaning step is in More.
+	function afterInspect(r: Line): { label: string; onclick: () => void }[] {
+		const task = r.task;
+		if (r.roomStatus !== 'inspect' || !task || task.status === 'done' || holdOf(r.roomId)) return [];
+		const todo = task.status === 'todo';
+		return [{ label: t(!todo ? 'rooms.markClean' : task.occupied || task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start'), onclick: () => moveTask(task, todo ? 'in_progress' : 'done') }];
+	}
 	let pickedId = $state<string | null>(null);
 	let panelOpen = $state(false);
 	let foundOpen = $state(false);
@@ -398,9 +405,9 @@
 	<Segmented options={[{ id: 'room', label: t('rooms.byRoom') }, { id: 'person', label: t('rooms.byPerson') }]} bind:value={view} />
 {/if}
 
-{#snippet mainAction(r: Line, single = false)}{#if !isDesk}
+{#snippet mainAction(r: Line, single = false, inTable = false)}{#if !isDesk}
 		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-		{#if r.task}
+		{#if r.task && !(inTable && afterInspect(r).length)}
 			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{:else}
@@ -455,17 +462,17 @@
 					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>
 				{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 			{:else if column.id === 'type'}
-				<span class="nowrap">{column.value(r)}</span>
+				{column.value(r)}
 			{:else if column.id === 'status'}
 				<StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge>
 			{:else if column.id === 'assign' && r.task}
 				<span class="assignee">{#if byPerson}<Select label={t('rooms.moveRoom', { room: r.number })} hideLabel options={[{ id: '', label: t('rooms.moveTo') }, ...housekeepers.filter((h) => h.id !== r.task!.assignedTo)]} value="" onchange={(id) => assign(r.task!, id)} />{:else}<Select label={t('rooms.assignTo')} hideLabel options={[{ id: '', label: t('rooms.unassigned') }, ...housekeepers]} value={r.task.assignedTo ?? ''} onchange={(id) => assign(r.task!, id)} />{/if}</span>
 			{:else if column.id === 'actions'}
 				<span class="actions">
-					<span class="deskonly">{@render mainAction(r, !isDesk)}</span>
+					<span class="deskonly">{@render mainAction(r, !isDesk, true)}</span>
 					<span class="deskonly"><Button variant="quiet" onclick={() => open(r)}>{t('rooms.details')}<span class="visually-hidden"> {r.number}</span></Button></span>
-					<span class="deskonly">{#if isDesk}<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>{:else}<MoreMenu below label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable, true)} />{/if}</span>
-					<span class="phoneonly">{@render mainAction(r, true)}<MoreMenu label={t('rooms.more', { room: r.number })} items={moreItems(r, assignable)} /></span>
+					<span class="deskonly">{#if isDesk}<Button variant="secondary" icon="alert" href={`/issues?room=${r.roomId}`}>{t('rooms.report')}<span class="visually-hidden"> {r.number}</span></Button>{:else}<MoreMenu below label={t('rooms.more', { room: r.number })} items={[...afterInspect(r), ...moreItems(r, assignable, true)]} />{/if}</span>
+					<span class="phoneonly">{@render mainAction(r, true, true)}<MoreMenu label={t('rooms.more', { room: r.number })} items={[...afterInspect(r), { label: t('rooms.details'), onclick: () => open(r) }, ...moreItems(r, assignable)]} /></span>
 				</span>
 			{:else}
 				{column.value(r)}
@@ -694,14 +701,10 @@
 		padding: var(--space-3) var(--space-4);
 	}
 	.typeactions {
-		margin-inline-start: calc(-1 * var(--space-3)); /* the quiet buttons keep their text under the name */
 		display: flex;
 		gap: var(--gap-related);
 	}
 	@media (min-width: 640px) {
-		.typeactions {
-			margin-inline-start: 0;
-		}
 		.typerow {
 			flex-direction: row;
 			align-items: center;
@@ -754,7 +757,7 @@
 		gap: var(--gap-related);
 		inline-size: 100%;
 	}
-	/* Under 1024px one main button fills the row and the rest sits behind More. */
+	/* Under 1280px one main button fills the row and the rest sits behind More. */
 	.actions :global(.menu .button) {
 		min-block-size: var(--control-height);
 		min-inline-size: var(--control-height);
@@ -886,10 +889,12 @@
 	.phoneonly {
 		display: contents;
 	}
+	/* The assign column needs room beside the buttons, so below 1280px its choices are in the More menu. */
+	.wide :global(th:nth-child(4):nth-last-child(2)),
 	:global(td:has(> .assignee)) {
 		display: none;
 	}
-	@media (width >= 1024px) {
+	@media (width >= 1280px) {
 		.actions {
 			justify-content: flex-end;
 			inline-size: auto;
@@ -911,6 +916,7 @@
 		.phoneonly {
 			display: none;
 		}
+		.wide :global(th:nth-child(4):nth-last-child(2)),
 		:global(td:has(> .assignee)) {
 			display: table-cell;
 		}
@@ -918,9 +924,6 @@
 	.assignee {
 		display: block;
 		min-inline-size: var(--field-min);
-	}
-	.nowrap {
-		white-space: nowrap;
 	}
 	.file {
 		display: flex;
@@ -940,10 +943,24 @@
 		inline-size: 14%;
 	}
 	.wide :global(:is(th, td):nth-child(2)) {
-		inline-size: 26%;
+		inline-size: 34%;
 	}
 	.wide :global(:is(th, td):nth-child(3)) {
-		inline-size: 16%;
+		inline-size: 18%;
+	}
+	@media (width >= 1280px) {
+		.wide :global(:is(th, td):nth-child(1)) {
+			inline-size: 10%;
+		}
+		.wide :global(:is(th, td):nth-child(2)) {
+			inline-size: 19%;
+		}
+		.wide :global(:is(th, td):nth-child(3)) {
+			inline-size: 13%;
+		}
+		.wide :global(th:nth-child(4):nth-last-child(2)) {
+			inline-size: 22%;
+		}
 	}
 	.muted {
 		color: var(--color-text-muted);

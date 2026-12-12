@@ -27,7 +27,8 @@
 		const box = root.closest('dialog')?.getBoundingClientRect();
 		const cutOff = rtl ? t.left + w > (box?.right || innerWidth) : t.right - w < (box?.left ?? 0);
 		const side = cutOff ? `inset-inline-start:${Math.max(0, rtl ? innerWidth - t.right : t.left)}px` : rtl ? `inset-inline-end:${Math.max(0, t.left)}px` : `inset-inline-end:${Math.max(0, innerWidth - t.right)}px`;
-		place = `${side};${goBelow ? `inset-block-start:${t.bottom + gap}px` : `inset-block-end:${innerHeight - t.top + gap}px`}`;
+		// a long menu that fits neither way starts at the top and scrolls
+		place = `${side};${(goBelow ? roomBelow : t.top) < h + gap ? `inset-block-start:${gap}px` : goBelow ? `inset-block-start:${t.bottom + gap}px` : `inset-block-end:${innerHeight - t.top + gap}px`}`;
 	}
 
 	function choose(item: Item) {
@@ -62,7 +63,7 @@
 
 <style>
 	.menu { position: relative; }
-	ul { position: fixed; margin: 0; padding: var(--space-1); list-style: none; min-inline-size: var(--field-min); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); box-shadow: var(--shadow-float); z-index: var(--layer-toast); }
+	ul { position: fixed; max-block-size: calc(100dvh - var(--space-4)); overflow-y: auto; margin: 0; padding: var(--space-1); list-style: none; min-inline-size: var(--field-min); background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); box-shadow: var(--shadow-float); z-index: var(--layer-toast); }
 	button[role='menuitem'] { display: block; inline-size: 100%; min-block-size: var(--control-height); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-md); background: none; color: var(--color-text); font: var(--font-control); text-align: start; cursor: pointer; }
 	button[role='menuitem']:focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: calc(-1 * var(--border-width-strong)); }
 	button[aria-disabled='true'] {

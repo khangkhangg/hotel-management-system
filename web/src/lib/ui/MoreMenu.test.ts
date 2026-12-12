@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import MoreMenu from './MoreMenu.svelte';
 
@@ -77,4 +77,15 @@ test('inside a side panel the menu stays within the panel, not at the screen edg
 	await vi.waitFor(() => expect(screen.getByRole('menu', { hidden: true }).getAttribute('style')).toMatch(/inset-inline-start: 740px/));
 	vi.restoreAllMocks();
 	host.remove();
+});
+
+// A long menu from a row in the middle of a short screen fits neither way, and its first items left the screen.
+test('a menu too tall for either side starts at the top of the screen', async () => {
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 380, bottom: 424, left: 900, right: 944 } as DOMRect);
+	window.innerHeight = 768;
+	render(MoreMenu, { label: 'More', items: [{ label: 'Details', onclick: () => {} }] });
+	await fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	await waitFor(() => expect(screen.getByRole('menu').getAttribute('style')).toContain('inset-block-start: 4px'));
+	vi.restoreAllMocks();
 });
