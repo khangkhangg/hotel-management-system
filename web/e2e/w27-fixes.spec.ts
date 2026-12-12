@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api } from './auto-helpers';
+import { addDays, addRoom, api, hotelToday } from './auto-helpers';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -76,8 +76,11 @@ for (const width of [390, 744]) {
 			await page.getByRole('button', { name: 'New group' }).first().click();
 			const form = page.getByRole('dialog', { name: 'New group' });
 			await form.getByLabel('Group name').fill(`Spec open ${width}`);
-			await form.getByLabel('Arrival').fill(day(1));
-			await form.getByLabel('Departure').fill(day(3));
+			// The hotel's day, not UTC's: a group that arrives today is already released, so the calendar leaves it out.
+			const today = await hotelToday(page);
+			await addRoom(); // one free room of the first type, whatever earlier specs booked
+			await form.getByLabel('Arrival').fill(addDays(today, 1));
+			await form.getByLabel('Departure').fill(addDays(today, 3));
 			await form.getByLabel('Rooms in the block').fill('1');
 			await form.getByLabel('Hold these rooms off sale').selectOption({ index: 1 });
 			await form.getByRole('button', { name: 'Save group' }).click();
@@ -127,11 +130,12 @@ for (const width of [390, 744]) {
 			await price.fill('99999999999');
 			await expect(dialog.getByText(/Enter a price of .* or less/)).toBeVisible();
 			await expect(save).toBeDisabled();
-			await price.fill('abc'); // the field drops letters, so nothing is left to save
-			await expect(price).toHaveValue('');
+			await price.fill('abc'); // letters stay in the field, with a reason
+			await expect(price).toHaveValue('abc');
+			await expect(dialog.getByText(/^Use digits only/)).toBeVisible();
 			await expect(save).toBeDisabled();
 			await price.fill('0');
-			await expect(dialog.getByText('Type the price as a number, such as 120.00.')).toBeVisible();
+			await expect(dialog.getByText('The price must be above 0.', { exact: false })).toBeVisible();
 			await expect(save).toBeDisabled();
 			await shot(page, 'price-panel');
 		});

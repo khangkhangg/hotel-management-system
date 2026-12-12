@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { addDays, book, hotelToday } from './auto-helpers';
 
 // Longer words than the English ones must not be cut in a choice, or push the arrivals table off the screen.
 test('a narrow choice keeps each word whole instead of cutting it', async ({ page }) => {
@@ -36,3 +37,14 @@ for (const width of [320, 390, 744, 1280]) {
 		expect(past).toEqual([]);
 	});
 }
+
+test('a long guest name waiting for a room wraps inside the calendar at 320', async ({ page }) => {
+	await page.request.get('/api/test/login?email=lan@hotel.com');
+	const today = await hotelToday(page);
+	await book(page, 'Nguyễn Hoàng Anh Thư Phương Linh', today, addDays(today, 1));
+	await page.addInitScript(() => localStorage.setItem('staffLocale', 'vi'));
+	await page.setViewportSize({ width: 320, height: 900 });
+	await page.goto('/calendar');
+	await expect(page.locator('.tray li').first()).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

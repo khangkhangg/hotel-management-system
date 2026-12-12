@@ -286,4 +286,6 @@
 		flex-wrap: wrap;
 		gap: var(--gap-related);
 	}
+	/* A long guest name wraps inside its button, so the page never scrolls sideways. */
+	.tray li :global(.button) { white-space: normal; }
 </style>

@@ -286,7 +286,7 @@
 	@media (min-width: 640px) { .today-list :global(td[data-priority='main']) { white-space: nowrap; } }
 	/* A long button label wraps between words, so the table never runs off the screen. */
 	.row-actions :global(.button) { min-inline-size: var(--size-button-min); white-space: normal; }
-	@media (min-width: 640px) { .row-actions :global(.button) { white-space: nowrap; } }
+	@media (min-width: 1024px) { .row-actions :global(.button) { white-space: nowrap; } }
 	.today-list :global(td[data-align='end']) { white-space: normal; }
 	.collect { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gap-related); }
 </style>

@@ -13,7 +13,7 @@ test('a manager logs a lost item and marks it returned, and the front desk can o
 	await expect(page.getByRole('status').filter({ hasText: 'The item is logged.' })).toBeVisible();
 	await expect(page.getByText('Blue umbrella')).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-	await page.getByRole('button', { name: 'Hand over' }).click();
+	await page.getByRole('row', { name: /Blue umbrella/ }).getByRole('button', { name: 'Hand over' }).click(); // earlier specs leave items too
 	await page.getByLabel('Given back to').fill('Kim Park');
 	await page.getByRole('button', { name: 'Mark returned' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'The item is marked returned.' })).toBeVisible();

@@ -76,9 +76,11 @@ async function asManager<T>(work: (mai: Page) => Promise<T>) {
 export async function pickPlan(scope: Page | Locator, label: string | RegExp, name: string) {
 	const list = scope.getByRole('combobox', { name: label });
 	const chip = scope.getByRole('button', { name, exact: true });
-	await list.or(chip).first().waitFor();
+	// One plan shows as a fact with nothing to press.
+	const only = scope.getByRole('group', { name: label }).getByText(name, { exact: true });
+	await list.or(chip).or(only).first().waitFor();
 	if (await list.count()) await list.selectOption(name);
-	else await chip.click();
+	else if (await chip.count()) await chip.click();
 }
 
 /** Fills a day, month and year date field with an ISO date. */

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addRoom, setTonightPrice, pickPlan, addDays, api, hotelToday, loginAs, personPage } from './auto-helpers';
 import { roomToClean, stayFromToday } from './journey-checks';
-import { rawKeys, v, viPage } from './vi-helpers';
+import { rawKeys, v, viPage, viWords } from './vi-helpers';
 
 // The main buttons of each role, pressed with the staff app in Vietnamese. Each step must also show no raw message keys.
 const noRaw = async (page: Page, where: string) => expect(await rawKeys(page), `${where} raw keys`).toEqual([]);
@@ -27,7 +27,7 @@ test('front desk books, assigns, checks in, takes payment and checks out in Viet
 		await select.selectOption((await select.locator('option', { hasText: mine }).getAttribute('value'))!);
 		await panel.getByRole('button', { name: v('Assign room') }).click();
 		await expect(panel.getByText(/\d{3}/).first()).toBeVisible();
-		await panel.getByRole('group', { name: v('Take payment at check-in') }).getByRole('button', { name: v('Pay later') }).click();
+		await pickPlan(panel, v('Take payment at check-in'), viWords['panel.payLater']); // long Vietnamese methods make a dropdown
 		await panel.getByRole('button', { name: v('Check in', true) }).click();
 		await expect(panel.getByText(v('Checked in', true)).first()).toBeVisible();
 		await noRaw(page, 'after check in');
