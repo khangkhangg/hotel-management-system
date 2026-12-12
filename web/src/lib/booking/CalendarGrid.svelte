@@ -141,7 +141,7 @@
 <svelte:window onpointermove={move} onpointerup={up} onpointercancel={() => (drag = null)} onkeydown={(e) => e.key === 'Escape' && (drag = null)} />
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- a scrolling grid must be reachable by keyboard -->
-<div class="scroll" class:busy={!!drag} role="region" aria-label="Calendar" tabindex="0" bind:this={scroller}>
+<div class="scroll" class:busy={!!drag} role="region" aria-label={t('calendar.title')} tabindex="0" bind:this={scroller}>
 	<div class="grid" style="--days: {days.length}">
 		<div class="row head">
 			<div class="label"></div>
