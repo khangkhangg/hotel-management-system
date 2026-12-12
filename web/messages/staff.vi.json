@@ -1454,7 +1454,7 @@
   "today.arrivingTitle": "Đến hôm nay ({count})",
   "today.inHouseTitle": "Đang ở ({count})",
   "today.notReadyTitle": "Phòng chưa sẵn sàng cho khách đến ({count})",
-  "today.collectTitle": "Tiền cần thu",
+  "today.collectTitle": "Số dư của khách đang ở",
   "today.collectFrom": "từ {count} khách",
   "today.collectFromOne": "từ 1 khách",
   "today.openPayments": "Mở Thanh toán",
@@ -1995,8 +1995,8 @@
   "statements.cancelledOf": "{guest}, kỳ lưu trú đã hủy",
   "statements.emptyTitle": "Chưa có hóa đơn",
   "statements.empty": "Hóa đơn xuất hiện vài ngày trước hạn.",
-  "payments.monthly": "cộng {amount} hóa đơn tháng, xem Hóa đơn tháng",
-  "payments.toCollect": "Còn phải thu",
+  "payments.monthly": "cộng {amount} hóa đơn tháng đã gửi, xem Hóa đơn tháng",
+  "payments.toCollect": "Đến hạn ngay",
   "payments.owedOne": "1 khách đi hôm nay",
   "payments.owedMany": "{n} khách đi hôm nay",
   "payments.seeWhoOwes": "Xem ai còn nợ",
@@ -5380,5 +5380,6 @@
   "alerts.action.booking": "Mở đặt phòng",
   "alerts.action.syncLog": "Mở nhật ký đồng bộ",
   "alerts.action.reviewQueue": "Mở hàng đợi xem xét",
-  "alerts.action.yield": "Mở quy tắc giá linh hoạt"
+  "alerts.action.yield": "Mở quy tắc giá linh hoạt",
+  "today.collectNote": "Toàn bộ số dư của mỗi kỳ lưu trú, gồm cả lưu trú dài chưa lập hóa đơn. Trang Thanh toán chỉ hiện khoản đến hạn."
 }

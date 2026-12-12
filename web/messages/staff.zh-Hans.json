@@ -1454,7 +1454,7 @@
   "today.arrivingTitle": "今天抵达（{count}）",
   "today.inHouseTitle": "在住（{count}）",
   "today.notReadyTitle": "有客人抵达但房间未备好（{count}）",
-  "today.collectTitle": "未结余额",
+  "today.collectTitle": "在店客人的余额",
   "today.collectFrom": "来自 {count} 位客人",
   "today.collectFromOne": "来自 1 位客人",
   "today.openPayments": "打开“付款”",
@@ -1995,8 +1995,8 @@
   "statements.cancelledOf": "{guest}，已取消的住宿",
   "statements.emptyTitle": "这里没有账单",
   "statements.empty": "账单在到期前几天出现。",
-  "payments.monthly": "另加 {amount} 月度账单，见“月结账单”",
-  "payments.toCollect": "待收",
+  "payments.monthly": "另有 {amount} 已发出的月账单，见对账单",
+  "payments.toCollect": "当前到期",
   "payments.owedOne": "今天有 1 位客人在店",
   "payments.owedMany": "今天有 {n} 位客人在店",
   "payments.seeWhoOwes": "查看谁欠款",
@@ -5380,5 +5380,6 @@
   "alerts.action.booking": "打开预订",
   "alerts.action.syncLog": "打开同步日志",
   "alerts.action.reviewQueue": "打开审核队列",
-  "alerts.action.yield": "打开动态定价规则"
+  "alerts.action.yield": "打开动态定价规则",
+  "today.collectNote": "每次入住的全部余额，包括尚未开账的长住。付款页只显示当前到期的款项。"
 }

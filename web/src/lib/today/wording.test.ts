@@ -15,3 +15,9 @@ test('one idea has one name: desk needs, calendar arrivals and system alerts dif
 	expect(new Set(names).size).toBe(3);
 	expect(names.filter((n) => /needs? (you|attention)/i.test(n))).toEqual([names[0]]);
 });
+
+test('Today and Payments say which money each counts, so 59M and 9M do not look like a mismatch', () => {
+	expect(en['today.collectNote']).toMatch(/not yet billed/);
+	expect(en['today.collectTitle']).not.toBe(en['payments.toCollect']);
+	expect(page).toContain("today.collectNote");
+});

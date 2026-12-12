@@ -1454,7 +1454,7 @@
   "today.arrivingTitle": "Chegando hoje ({count})",
   "today.inHouseTitle": "Hospedados ({count})",
   "today.notReadyTitle": "Quartos não prontos para uma chegada ({count})",
-  "today.collectTitle": "Saldos em aberto",
+  "today.collectTitle": "Saldos dos hóspedes na casa",
   "today.collectFrom": "de {count} hóspedes",
   "today.collectFromOne": "de 1 hóspede",
   "today.openPayments": "Abrir Pagamentos",
@@ -1995,8 +1995,8 @@
   "statements.cancelledOf": "{guest}, estadia cancelada",
   "statements.emptyTitle": "Nenhuma fatura aqui",
   "statements.empty": "As faturas aparecem alguns dias antes do vencimento.",
-  "payments.monthly": "mais {amount} em faturas mensais, veja Extratos",
-  "payments.toCollect": "Ainda a receber",
+  "payments.monthly": "mais {amount} em faturas mensais já enviadas, veja Extratos",
+  "payments.toCollect": "Vence agora",
   "payments.owedOne": "1 hóspede deve hoje",
   "payments.owedMany": "{n} hóspedes devem hoje",
   "payments.seeWhoOwes": "Ver quem deve",
@@ -5380,5 +5380,6 @@
   "alerts.action.booking": "Abrir a reserva",
   "alerts.action.syncLog": "Abrir o registro de sincronização",
   "alerts.action.reviewQueue": "Abrir a fila de revisão",
-  "alerts.action.yield": "Abrir as regras de tarifas dinâmicas"
+  "alerts.action.yield": "Abrir as regras de tarifas dinâmicas",
+  "today.collectNote": "O saldo inteiro de cada estadia, inclusive as longas ainda sem fatura. Pagamentos mostra só o que vence agora."
 }

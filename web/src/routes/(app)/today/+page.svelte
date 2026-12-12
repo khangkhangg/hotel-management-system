@@ -248,6 +248,7 @@
 
 {#if view.collect.amount > 0}
 	<Section title={t('today.collectTitle')}>
+		<p class="muted">{t('today.collectNote')}</p>
 		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <Button variant="secondary" href="/money/payments">{t('today.openPayments')}</Button></p>
 	</Section>
 {/if}

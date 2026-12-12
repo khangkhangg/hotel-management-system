@@ -1501,7 +1501,7 @@
 	"today.arrivingTitle": "Arriving today ({count})",
 	"today.inHouseTitle": "In the house ({count})",
 	"today.notReadyTitle": "Rooms not ready for an arrival ({count})",
-	"today.collectTitle": "Open balances",
+	"today.collectTitle": "Balances of guests here",
 	"today.collectFrom": "from {count} guests",
 	"today.collectFromOne": "from 1 guest",
 	"today.openPayments": "Open Payments",
@@ -2042,8 +2042,8 @@
 	"statements.cancelledOf": "{guest}, cancelled stay",
 	"statements.emptyTitle": "No bills here",
 	"statements.empty": "Bills appear a few days before they are due.",
-	"payments.monthly": "plus {amount} in monthly bills, see Statements",
-	"payments.toCollect": "Still to collect",
+	"payments.monthly": "plus {amount} in monthly bills already sent, see Statements",
+	"payments.toCollect": "Due now",
 	"payments.owedOne": "1 guest here today",
 	"payments.owedMany": "{n} guests here today",
 	"payments.seeWhoOwes": "See who owes",
@@ -5380,5 +5380,6 @@
 	"alerts.action.booking": "Open the booking",
 	"alerts.action.syncLog": "Open the sync log",
 	"alerts.action.reviewQueue": "Open the review queue",
-	"alerts.action.yield": "Open the yield rules"
+	"alerts.action.yield": "Open the yield rules",
+	"today.collectNote": "The whole balance of each stay, including long stays not yet billed. Payments shows only what is due now."
 }

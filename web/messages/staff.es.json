@@ -1454,7 +1454,7 @@
   "today.arrivingTitle": "Llegan hoy ({count})",
   "today.inHouseTitle": "En el hotel ({count})",
   "today.notReadyTitle": "Habitaciones no listas para una llegada ({count})",
-  "today.collectTitle": "Saldos pendientes",
+  "today.collectTitle": "Saldos de huéspedes presentes",
   "today.collectFrom": "de {count} huéspedes",
   "today.collectFromOne": "de 1 huésped",
   "today.openPayments": "Abrir Pagos",
@@ -1995,8 +1995,8 @@
   "statements.cancelledOf": "{guest}, estancia cancelada",
   "statements.emptyTitle": "No hay facturas aquí",
   "statements.empty": "Las facturas aparecen unos días antes de su vencimiento.",
-  "payments.monthly": "más {amount} en facturas mensuales, ver Extractos",
-  "payments.toCollect": "Aún por cobrar",
+  "payments.monthly": "más {amount} en facturas mensuales ya enviadas, ver Estados de cuenta",
+  "payments.toCollect": "Vence ahora",
   "payments.owedOne": "1 huésped aquí hoy",
   "payments.owedMany": "{n} huéspedes aquí hoy",
   "payments.seeWhoOwes": "Ver quién debe",
@@ -5380,5 +5380,6 @@
   "alerts.action.booking": "Abrir la reserva",
   "alerts.action.syncLog": "Abrir el registro de sincronización",
   "alerts.action.reviewQueue": "Abrir la cola de revisión",
-  "alerts.action.yield": "Abrir las reglas de tarifas dinámicas"
+  "alerts.action.yield": "Abrir las reglas de tarifas dinámicas",
+  "today.collectNote": "El saldo completo de cada estancia, incluidas las largas aún sin facturar. Pagos muestra solo lo vencido."
 }
