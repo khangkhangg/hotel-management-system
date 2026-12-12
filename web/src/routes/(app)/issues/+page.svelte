@@ -195,7 +195,7 @@
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
 			<span class="row-actions">
-			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom && rooms.find((r) => r.id === ticket.roomId)?.status !== 'out_of_order'}<Button variant="quiet" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
+			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom && rooms.find((r) => r.id === ticket.roomId)?.status !== 'out_of_order'}<Button variant="secondary" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
 				{#if canWrite && ticket.status === 'open'}<Button onclick={() => takeIn(ticket)}>{t('issues.start')}<span class="visually-hidden"> {ticket.roomNumber}</span></Button>{/if}
 						{#if canWrite && ticket.status !== 'done'}<Button variant={ticket.status === 'open' ? 'secondary' : 'primary'} onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			</span>
