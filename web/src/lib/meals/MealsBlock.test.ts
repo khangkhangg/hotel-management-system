@@ -157,3 +157,13 @@ test('a room offer meal has no cancel link, because it is part of the room', asy
 	expect(screen.queryByRole('button', { name: 'Cancel meal' })).toBeNull();
 });
 
+
+// The two outline buttons of the stay panel sat stacked at different widths.
+test('Edit dietary needs and Add meal are as wide as each other', async () => {
+	meals.diet = [person(1, 'not_asked'), person(2, 'not_asked')];
+	open();
+	const add = await screen.findByRole('button', { name: 'Add meal' });
+	const edit = await screen.findByRole('button', { name: 'Edit dietary needs' });
+	expect(edit.className).toContain('block');
+	expect(add.className).toContain('block');
+});

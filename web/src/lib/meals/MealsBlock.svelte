@@ -254,7 +254,7 @@
 				</form>
 			{:else}
 				{#each meals.diet as d (d.person)}<p>{t('meals.diet.line', { n: d.person, answer: answer(d) })}</p>{/each}
-				{#if canAdd}<div><Button variant="secondary" onclick={editDiet}>{t('meals.diet.edit')}</Button></div>{/if}
+				{#if canAdd}<div><Button block variant="secondary" onclick={editDiet}>{t('meals.diet.edit')}</Button></div>{/if}
 			{/if}
 		{/if}
 		{#if adding}
@@ -287,7 +287,7 @@
 			</form>
 		{:else}
 			{#if message}<p class="error" role="alert">{message}</p>{/if}
-			{#if canAdd}<div><Button variant="secondary" icon="plus" onclick={start}>{t('meals.order.add')}</Button></div>{/if}
+			{#if canAdd}<div><Button block variant="secondary" icon="plus" onclick={start}>{t('meals.order.add')}</Button></div>{/if}
 		{/if}
 	{/if}
 </PanelSection>
