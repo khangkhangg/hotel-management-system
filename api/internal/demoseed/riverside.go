@@ -84,6 +84,7 @@ func Riverside(ctx context.Context, pool *pgxpool.Pool, now time.Time) (org, pro
 	steps := []func() error{
 		func() error { return PopulateDemo(ctx, pool, org, property, owner, desk, today, now) },
 		func() error { return SeedMeals(ctx, pool, org, property) },
+		func() error { return seedMealOrders(ctx, pool, org, property, owner, today) },
 		func() error { return SeedSources(ctx, pool, org, property, owner, today) },
 		func() error { return SeedLongStay(ctx, pool, org, property, desk, today) },
 		func() error { return SeedHistory(ctx, pool, org, property, owner, today) },

@@ -167,3 +167,13 @@ func TestHistoryNightsCostWhatARoomCosts(t *testing.T) {
 		t.Errorf("history nights cost %d on average and up to %d, want a normal room rate under 2.5m", avg, top)
 	}
 }
+
+// The kitchen opens on a hotel with meals to cook, so its list and buy list are not empty on the demo.
+func TestRiversideKitchenHasMealsToCook(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if n := count(t, w, org, `select count(*) from meal_order where property_id = '`+property.String()+`' `); n < 3 {
+		t.Errorf("%d meal orders, want at least 3", n)
+	}
+}
