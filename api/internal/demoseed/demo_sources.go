@@ -3,6 +3,7 @@ package demoseed
 import (
 	"context"
 	"fmt"
+	"hash/crc32"
 	"time"
 
 	"github.com/google/uuid"
@@ -72,23 +73,32 @@ func SeedSources(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 }
 
 func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID uuid.UUID, code, source, status, campaign string, total int64, nights int, at, today time.Time) error {
+	rate := total / int64(max(1, nights)) / 1000 * 1000 // before a running stay is cut short, so its nights keep a room's price
 	// A stay with no room cannot be checked in: one that has begun is a past stay, so it must not wait at the desk.
 	if status == "confirmed" && !at.After(today) {
 		status = "checked_out"
 		nights = max(1, min(nights, int(today.Sub(at).Hours()/24)))
 	}
 	guest, res := uuid.New(), uuid.New()
-	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, 'Imported guest', $3)`, guest, org, today); err != nil {
+	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, $3, $4)`, guest, org, sourceGuests[crc32.ChecksumIEEE([]byte(code))%uint32(len(sourceGuests))], today); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `insert into reservation (id, organization_id, property_id, code, guest_id, source_channel, status, total, currency, created_at, utm_campaign)
 		values ($1, $2, $3, $4, $5, $6, $7, $8, 'VND', $9, $10)`, res, org, property, code, guest, source, status, total, today, campaign); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `insert into reservation_room (id, organization_id, reservation_id, room_type_id, rate_plan_id, stay, adults, active)
-		values ($1, $2, $3, $4, $5, daterange($6::date, $7::date), 2, $8)`, uuid.New(), org, res, typeID, planID, at, at.AddDate(0, 0, nights), status != "cancelled")
+	room := uuid.New()
+	if _, err := tx.Exec(ctx, `insert into reservation_room (id, organization_id, reservation_id, room_type_id, rate_plan_id, stay, adults, active)
+		values ($1, $2, $3, $4, $5, daterange($6::date, $7::date), 2, $8)`, room, org, res, typeID, planID, at, at.AddDate(0, 0, nights), status != "cancelled"); err != nil {
+		return err
+	}
+	// The reports add up room nights, not stay totals.
+	_, err := tx.Exec(ctx, `insert into reservation_night (reservation_room_id, organization_id, date, price) select $1, $2, d::date, $3 from generate_series($4::date, $5::date, '1 day') d`,
+		room, org, rate, at, at.AddDate(0, 0, nights-1))
 	return err
 }
+
+var sourceGuests = []string{"Anna Schmidt", "Minh Tran", "Lucas Martin", "Yuki Sato", "Emma Wilson", "Hoa Nguyen", "David Cohen", "Mina Kim", "Carlos Ruiz", "Linh Pham", "Oliver Brown", "Chen Wei"}
 
 func b2i(b bool) int {
 	if b {

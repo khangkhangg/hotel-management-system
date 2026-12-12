@@ -56,6 +56,12 @@
 
 	const range = $derived(periodRange(kind, session.today));
 	const lastRange = $derived(sameDaysLastYear(range));
+	// the API names each missing input in English
+	const missingText = (m: string) => {
+		const [, kind, name] = /^(Room cost|Pay rate) for (.+)$/.exec(m) ?? [];
+		if (kind) return t(kind === 'Room cost' ? 'profit.missingRoom' : 'profit.missingRate', { name });
+		return t(m === 'Staff hours' ? 'profit.missingHours' : 'profit.missingFixed');
+	};
 	const lastYearLabel = $derived(lastRange.to.slice(0, 4));
 
 	async function load() {
@@ -229,14 +235,14 @@
 				{#if report.missing.length}
 					<p class="notice" role="status">
 						<StatusBadge tone="warning">{t('profit.estimate')}</StatusBadge>
-						{t('profit.missing', { list: report.missing.join(', ') })}
+						{t('profit.missing', { list: report.missing.map(missingText).join(', ') })}
 					</p>
 				{/if}
 				<div class="tiles" data-three="true">
 					<StatTile
 						label={t('profit.tile.profit')}
 						value={money(cur.profit)}
-						note={(last?.hasStaff ? t('profit.vsLast', { change: changeText(cur.profit, last.profit), last: money(last.profit) }) + ' · ' : last ? t('profit.noLast') + ' · ' : '') + t('profit.ofRevenue', { pct: share(cur.profit) })}
+						note={(last?.hasStaff ? t('profit.vsLast', { change: changeText(cur.profit, last.profit), last: money(last.profit) }) + ' · ' : last ? t('profit.noLastHours') + ' · ' : '') + t('profit.ofRevenue', { pct: share(cur.profit) })}
 						tone={cur.profit >= 0 ? 'up' : 'down'}
 					/>
 					<StatTile label={t('profit.tile.perSold')} value={money(report.costPerRoomSold)} note={t('profit.tile.perSoldNote')} />

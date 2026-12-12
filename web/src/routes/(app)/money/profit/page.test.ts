@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
+import { applyLocale, loadLocale, setLocale } from '#lib/i18n.ts';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get } }));
@@ -20,4 +21,23 @@ test('months that need staff hours say so once, not on every row', async () => {
 	render(Page);
 	expect(await screen.findByText('3 months need staff hours to show profit.')).toBeInTheDocument();
 	expect(screen.queryAllByText('Needs staff hours')).toHaveLength(0);
+});
+
+
+test('missing costs and last year are explained in the staff language', async () => {
+	applyLocale('vi');
+	await loadLocale('vi');
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'owner' }], viewAs: '' } as never;
+	session.activeProperty = 'p';
+	get.mockImplementation(async (url: string) => {
+		if (url.includes('/report')) return { from: '2026-12-01', to: '2026-12-06', estimate: true, missing: ['Room cost for Suite', 'Pay rate for Bao', 'Staff hours', 'Fixed costs'], targetBp: 0, current: fig, last: fig, costPerRoomSold: 0, profitPerRoomHave: 0 };
+		if (url.includes('/setup')) return { staffTargetBp: 0, extrasCostBp: 0, roomCosts: [], payRates: [], fixedCosts: [{ name: 'Rent', monthly: 100 }] };
+		return [];
+	});
+	render(Page);
+	await screen.findByText(/Chưa có giờ làm năm ngoái/);
+	const text = document.body.textContent!;
+	expect(text).not.toMatch(/Room cost for|Pay rate for|Staff hours|Fixed costs|Chưa có dữ liệu năm ngoái/);
+	expect(text).toContain('Suite');
+	setLocale('en');
 });

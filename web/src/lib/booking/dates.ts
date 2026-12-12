@@ -13,6 +13,8 @@ const dayFormat = fmt({ month: 'short', day: 'numeric' });
 const weekdayFormat = fmt({ weekday: 'short' });
 export const formatDay = (date: string) => dayFormat.format(at(date));
 export const weekday = (date: string) => weekdayFormat.format(at(date));
+/** Server text such as a suggestion title carries ISO dates; show them in the staff language. */
+export const localDates = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}/g, (d) => `${weekday(d)} ${formatDay(d)}`);
 
 export type Placement = { start: number; span: number; cutLeft: boolean; cutRight: boolean };
 

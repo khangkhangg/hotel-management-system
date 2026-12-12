@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { has, t } from '#lib/i18n.ts';
+	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import Choice from '#lib/ui/Choice.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import SearchBox from '#lib/ui/SearchBox.svelte';
-	import { channelName } from '#lib/risk/risk.ts';
+	import { sourceName } from './stayText.ts';
 	import type { StayFilter } from './filter.ts';
 	import type { Room, Stay } from './types.ts';
 
@@ -14,12 +14,7 @@
 
 	const all = $derived({ id: '', label: t('calendar.filter.all') });
 	const types = $derived([all, ...Array.from(new Map(rooms.map((r) => [r.roomTypeId, r.roomTypeName])), ([id, label]) => ({ id, label }))]);
-	// a booking from our own page is stored as website; other sites keep their brand name
-	const sourceLabel = (id: string) => {
-		const key = `panel.from.${id === 'website' ? 'booking_page' : id}`;
-		return has(key) ? t(key) : channelName(id);
-	};
-	const sources = $derived([{ id: '', label: t('calendar.filter.allSources') }, ...[...new Set(stays.map((s) => s.source))].sort().map((id) => ({ id, label: sourceLabel(id) }))]);
+	const sources = $derived([{ id: '', label: t('calendar.filter.allSources') }, ...[...new Set(stays.map((s) => s.source))].sort().map((id) => ({ id, label: sourceName(id) }))]);
 	const statuses = $derived(['', 'confirmed', 'checked_in', 'pending'].map((id) => ({ id, label: id ? t(`calendar.status.${id}`) : t('calendar.filter.all') })));
 	// Under 640px the filters live in a sheet behind one button (design-system section 2).
 	let phone = $state(false);

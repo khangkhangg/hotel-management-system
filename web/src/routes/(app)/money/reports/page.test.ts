@@ -2,6 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
+import { setLocale } from '#lib/i18n.ts';
+import { formatDay, weekday } from '#lib/booking/dates.ts';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post: vi.fn() } }));
@@ -63,4 +65,23 @@ test('a revenue person is not asked for the weekly numbers they may not read', a
 	render(Page);
 	await screen.findByRole('heading', { level: 1 });
 	expect(get).not.toHaveBeenCalledWith('/api/reports/weekly');
+});
+
+
+test('a Vietnamese report writes decimals and change dates the Vietnamese way', async () => {
+	setLocale('vi');
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'revenue' }], viewAs: '' } as never;
+	session.activeProperty = 'p';
+	const change = { title: 'Deluxe (Flexible), 2026-12-26', kind: 'price', effect: 936000, href: '/prices/suggestions' };
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/reports/summary') ? { currency: 'VND', period: 'month', from: '2026-12-01', to: '2026-12-12', compareFrom: '2025-12-01', compareTo: '2025-12-12', now: n(27000000, 24), before: { ...n(30000000, 45), occupancy: 50 } }
+		: path.startsWith('/api/reports/trend') ? { step: 'month', points: [], lastYear: [] }
+		: { currency: 'VND', enough: false, months: [], changes: [change], holidays: [], accuracy: { within: 0, of: 0, error: 0 } });
+	render(Page);
+	await screen.findByText('22,6%');
+	const page = document.body.textContent!;
+	expect(page).toContain('-27,4');
+	expect(page).not.toContain('2026-12-26');
+	expect(page).toContain(`Deluxe (Flexible), ${weekday('2026-12-26')} ${formatDay('2026-12-26')}`);
+	setLocale('en');
 });

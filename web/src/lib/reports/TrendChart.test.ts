@@ -68,3 +68,14 @@ test('long names like "Tháng 12" are thinned to keep 64 pixels apart on a phone
 	const labels = [...container.querySelectorAll('text.small')].filter((n) => n.textContent?.startsWith('Tháng'));
 	expect(labels.length).toBeLessThanOrEqual(4);
 });
+
+test('holiday names sit on their own rows under the today label', () => {
+	const fc = (note: string) => ({ label: 'x', value: 2, low: 1, high: 3, note });
+	const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+	const { container } = render(TrendChart, { points: [{ label: 'a', value: 1 }], forecast: [fc('Tet'), fc('Hung Kings')], format: String, label: 'Trend', onpick: () => {} });
+	const rows = [...container.querySelectorAll('text')].filter((e) => /Today|Tet|Hung/.test(e.textContent!)).map((e) => Number(e.getAttribute('y')));
+	width.mockRestore();
+	expect(rows).toHaveLength(3);
+	expect(rows[1] - rows[0]).toBeGreaterThanOrEqual(16);
+	expect(rows[2] - rows[1]).toBeGreaterThanOrEqual(16);
+});

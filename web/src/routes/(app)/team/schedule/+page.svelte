@@ -76,6 +76,8 @@
 	const shiftsOf = (user: string, d: string) => week?.shifts.filter((s) => s.userId === user && s.day === d) ?? [];
 	const askedOn = (user: string, d: string) => week?.leave.find((l) => l.userId === user && l.state === 'asked' && l.firstDay <= d && d <= l.lastDay);
 	const fixOf = (d: string, team: Team) => week?.fixes.find((f) => f.day === d && f.team === team);
+	// A label is free text; the stock ones read in the staff language.
+	const jobLabel = (label: string) => ({ 'full time': t('schedule.kind.full'), 'part time': t('schedule.kind.part'), casual: t('schedule.kind.casual'), manager: t('role.manager') })[label.toLowerCase()] ?? label;
 	const nameOf = (id: string | null) => week?.people.find((p) => p.userId === id)?.name ?? t('schedule.open');
 	const firstName = (n: string) => n.split(' ')[0];
 	const dayMinutes = (d: string) =>
@@ -381,7 +383,7 @@
 		{#snippet personName(p: Person)}
 			<div class="name">
 				<strong class:quiet={p.kind === 'casual'}>{p.name}</strong>
-				{#if p.label}<span class="quiet">{p.label}</span>{/if}
+				{#if p.label}<span class="quiet">{jobLabel(p.label)}</span>{/if}
 				{#if p.atLimit}<StatusBadge tone="warning">{t('schedule.atLimit')}</StatusBadge>{/if}
 			</div>
 		{/snippet}
@@ -940,15 +942,11 @@
 		text-align: start;
 		cursor: pointer;
 	}
-	/* The time stays inside its day cell: the bar below it shows where the shift falls. */
+	/* The time wraps inside its day cell, so the end is never cut; the bar below shows where the shift falls. */
 	.shift .time {
 		padding-inline-start: 0;
 		max-inline-size: 100%;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
-	@media (width < 1024px) { .shift:not(.wide) .time { white-space: normal; } }
 	.shift.wide .time {
 		padding-inline-start: 0;
 		margin-inline-start: var(--from);

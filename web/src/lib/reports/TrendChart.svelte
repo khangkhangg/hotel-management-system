@@ -19,14 +19,17 @@
 	let width = $state(640);
 	const W = $derived(width);
 	const H = $derived(width < 640 ? 200 : 240);
-	const left = 12;
+	
 	const right = $derived(forecast.length ? (width < 640 ? 132 : 164) : 24);
-	const top = 28;
+	// Each holiday name gets its own row under "Today", so names never print over each other.
+	const noted = $derived(width >= 640 ? forecast.flatMap((f, i) => (f.note ? [i] : [])) : []);
+	const top = $derived(28 + noted.length * 20);
 	const bottom = 40;
 	const n = $derived(points.length + forecast.length);
 	// A name needs about 34 pixels; when the points are closer than that, only every second, third... name is drawn.
 	// width of the longest name plus a gap, so "Tháng 12" never runs into "Tháng 3"
 	const gap = $derived(Math.max(34, 7 * Math.max(0, ...points.map((p) => p.label.length), ...forecast.map((f) => f.label.length)) + 8));
+	const left = $derived(Math.max(12, Math.ceil(gap / 2) - 4)); // half a name, so the first one stays in the card
 	const every = $derived(Math.max(1, Math.ceil(gap / ((width - left - right) / Math.max(1, n - 1)))));
 	// A tap anywhere on the plot picks the nearest point: 15 points are closer than a finger.
 	function tap(e: MouseEvent) {
@@ -86,13 +89,13 @@
 			{#if hasAll}
 				<path class="forecast accept" d="M{x(last).toFixed(1)},{y(expected ?? points[last].value).toFixed(1)} {forecast.map((f, i) => `L${x(points.length + i).toFixed(1)},${y(f.all ?? f.value).toFixed(1)}`).join(' ')}" />
 			{/if}
-			<line class="today" x1={todayX} x2={todayX} y1={top - 8} y2={H - bottom} />
-			<text class="small" x={todayX + 4} y={top - 12}>{t('forecast.today')}</text>
+			<line class="today" x1={todayX} x2={todayX} y1={18} y2={H - bottom} />
+			<text class="small" x={todayX + 4} y={12}>{t('forecast.today')}</text>
 			{@const f = forecast[forecast.length - 1]}
 			<text class="end" x={x(n - 1) + 8} y={endY.a - 2}>{t('forecast.endForecast')}<tspan x={x(n - 1) + 8} dy="1.2em">{format(f.value)}</tspan></text>
 			{#if hasAll && f.all !== undefined}<text class="end" x={x(n - 1) + 8} y={endY.b - 2}>{t('forecast.endAll')}<tspan x={x(n - 1) + 8} dy="1.2em">{format(f.all)}</tspan></text>{/if}
 			{#each forecast as fc, i (i)}
-				{#if fc.note && width >= 640}<text class="small" x={x(points.length + i)} y={top - 12} text-anchor="middle">{fc.note}</text>{/if}
+				{#if noted.includes(i)}<text class="small" x={x(points.length + i)} y={32 + noted.indexOf(i) * 20} text-anchor="middle">{fc.note}</text>{/if}
 			{/each}
 		{/if}
 		<!-- under the point buttons, so a point is still hit exactly and a tap elsewhere picks the nearest -->

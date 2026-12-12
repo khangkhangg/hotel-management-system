@@ -33,8 +33,8 @@
 			? t('rate-plans.longCancel', { days: p.freeCancelDays ?? 0, cost: t(`longStayPlan.cost.${p.lateCancelCost}`) })
 			: p.lateCancelPenalty === 'none'
 				? t('rate-plans.freeAlways')
-				: p.freeCancelDays
-				? t('rate-plans.freeUntil', { days: p.freeCancelDays, cost: t(`rate-plans.cost.${p.lateCancelPenalty}`) })
+				: p.freeCancelUntilDays != null
+				? t('rate-plans.freeUntil', { days: p.freeCancelUntilDays, cost: t(`rate-plans.cost.${p.lateCancelPenalty}`) })
 				: t(`rate-plans.noFree.${p.lateCancelPenalty}`);
 
 	const penalties = $derived([
