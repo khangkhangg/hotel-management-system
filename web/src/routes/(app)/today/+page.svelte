@@ -203,7 +203,7 @@
 {#if leaving.total > 0}
 	<section class="stack-tight today-list" aria-label={t('today.leavingTitle', { count: leaving.total })}>
 		<h2>{t('today.leavingTitle', { count: leaving.total })}</h2>
-		<p class="muted">{t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>
+		<p class="muted">{leaving.stillHere === 0 ? t('today.leavingAllGone', { total: leaving.total }) : t('today.leavingLine', { gone: leaving.gone, total: leaving.total, still: leaving.stillHere })}</p>
 		<ul class="plain">
 			{#each leavers as l (l.key)}
 				<li>
