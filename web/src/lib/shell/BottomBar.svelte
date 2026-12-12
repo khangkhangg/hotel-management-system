@@ -139,8 +139,8 @@
 	}
 	.backdrop {
 		position: fixed;
-		inset: 0 0 calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
-		z-index: var(--layer-sticky);
+		inset: 0;
+		z-index: var(--layer-popover);
 		border: 0;
 		background: var(--color-ink);
 		opacity: var(--scrim-opacity);
@@ -149,7 +149,7 @@
 		position: fixed;
 		inset-inline: 0;
 		inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
-		z-index: var(--layer-sticky);
+		z-index: var(--layer-panel);
 		max-block-size: 70dvh;
 		overflow-y: auto;
 		padding: var(--space-3);
