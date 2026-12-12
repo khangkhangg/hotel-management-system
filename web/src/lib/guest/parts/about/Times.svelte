@@ -7,6 +7,10 @@
 	const h = $derived(hoursText(b.info.checkIn, b.info.visit?.checkOut ?? ''));
 </script>
 
+{#if b.isDefaultStay}
+	<p class="times" data-part="default-dates">{b.t('guest.defaultDates')}</p>
+{/if}
+
 {#if h.checkIn || h.checkOut}
 	<p class="times" data-part="times">
 		{#if h.checkIn}{b.t('guest.checkinLabel')} <bdi>{h.checkIn}</bdi>{/if}

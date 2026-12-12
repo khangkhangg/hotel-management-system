@@ -2,12 +2,12 @@
 	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 
-	type Props = { tone: 'error' | 'offline' | 'warning' | 'info'; text?: string; children?: Snippet };
-	let { tone, text, children }: Props = $props();
+	type Props = { tone: 'error' | 'offline' | 'warning' | 'info'; text?: string; children?: Snippet; compact?: boolean };
+	let { tone, text, children, compact = false }: Props = $props();
 	const icons: Record<Props['tone'], IconName> = { error: 'alert', offline: 'offline', warning: 'clock', info: 'check' };
 </script>
 
-<div class="chip {tone}" data-part="status" data-tone={tone} role={tone === 'error' || tone === 'warning' ? 'alert' : 'status'}>
+<div class="chip {tone}" class:compact data-part="status" data-tone={tone} role={tone === 'error' || tone === 'warning' ? 'alert' : 'status'}>
 	<Icon name={icons[tone]} />
 	<div class="words">
 		{#if text}<p>{text}</p>{/if}
@@ -23,6 +23,12 @@
 		padding: var(--space-3);
 		border-radius: var(--radius-control);
 		font: var(--font-body);
+	}
+	.chip.compact {
+		display: inline-flex;
+		align-items: center;
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-full);
 	}
 	.words {
 		display: flex;

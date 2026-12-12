@@ -25,7 +25,7 @@
 		<li data-part="rate">
 			<div class="rate">
 				<div class="what">
-					{#if plan.name.trim().toLowerCase() !== card.type.name.trim().toLowerCase()}<h3>{plan.name}</h3>{/if}
+					{#if plan.name.trim().toLowerCase() !== card.type.name.trim().toLowerCase()}<h3 dir="auto">{b.planName(plan.name)}</h3>{/if}
 					<p class="muted" data-rule>{m ? b.t(`monthly.cancel.${m.lateCancelCost}`, { count: m.freeCancelDays }) : rule(plan)}</p>
 					{#if !m && q.lines.length > 1}
 						<details class="nights">

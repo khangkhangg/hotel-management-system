@@ -3,7 +3,7 @@
 	import type { RoomType } from '../types.ts';
 
 	let { b, type }: { b: Booking; type: RoomType } = $props();
-	const chips = $derived([type.beds, type.sizeM2 > 0 ? b.t('guest.size', { count: type.sizeM2 }) : '', b.t('guest.upTo', { count: type.maxGuests }), ...type.amenities.map(b.amenity)].filter(Boolean));
+	const chips = $derived([b.bedText(type.beds), type.sizeM2 > 0 ? b.t('guest.size', { count: type.sizeM2 }) : '', b.t('guest.upTo', { count: type.maxGuests }), ...type.amenities.map(b.amenity)].filter(Boolean));
 </script>
 
 {#if chips.length}

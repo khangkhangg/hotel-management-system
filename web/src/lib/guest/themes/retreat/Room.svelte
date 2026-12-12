@@ -18,7 +18,7 @@
 	const facts = $derived(
 		[
 			['guest.sizeLabel', size],
-			['guest.bed', type.beds],
+			['guest.bed', b.bedText(type.beds)],
 			['guest.guests', guests],
 			['guest.inRoom', amenities]
 		].filter(([, value]) => value)
@@ -39,7 +39,7 @@
 			<div class="arch" onscrollcapture={(e) => { const el = e.target as HTMLElement; seen = Math.round(el.scrollLeft / (el.clientWidth || 1)); }}><RoomPhotos {b} {photos} />{#if photos.length > 1}<span class="count">{`${seen + 1} / ${photos.length}`}</span>{/if}</div>
 		{/if}
 		<div class="about">
-			<h2>{type.name}</h2>
+			<h2 dir="auto">{type.name}</h2>
 			{#if language}
 				<p class="text" dir="auto">{texts[language]}</p>
 				{#if type.autoDescriptions?.includes(language)}<p class="muted">{b.t('guest.machine')}</p>{/if}

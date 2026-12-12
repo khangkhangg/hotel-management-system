@@ -71,7 +71,7 @@
 		{#each stay.requests as r (r.id)}
 			<div class="card stack">
 				<p><strong>{r.service}</strong>{when(r) ? ' · ' + when(r) : ''} · {t('guest.service.peopleCount', { n: r.people })}</p>
-				<StatusChip tone={statusTone(r.status)} text={t(`guest.service.status.${r.status}`)} />
+				<StatusChip compact tone={statusTone(r.status)} text={t(`guest.service.status.${r.status}`)} />
 				{#if r.reason}<p class="muted">{r.reason}</p>{/if}
 				{#if r.price > 0}<p class="muted">{money(r.unit === 'per_person' ? r.price * r.people : r.price)}</p>{/if}
 			</div>

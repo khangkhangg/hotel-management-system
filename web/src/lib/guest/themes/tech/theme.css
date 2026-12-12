@@ -100,7 +100,7 @@
 	font: var(--font-body);
 }
 :root[data-theme='tech'] [data-guest] .card {
-	border: 0;
+	border: var(--border-width) solid var(--color-border);
 	border-radius: 20px;
 	padding: 20px;
 }
@@ -366,6 +366,7 @@
 	font: var(--font-heading);
 }
 :root[data-theme='tech'] [data-part='confirmation'].card {
+	border: 0;
 	padding: 0;
 	background: transparent;
 }

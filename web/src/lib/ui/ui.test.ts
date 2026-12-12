@@ -702,3 +702,10 @@ test('on a touch screen the search box does not grab focus, so no keyboard or ri
 	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
 	expect(screen.getByRole('searchbox', { name: 'Search guests' })).not.toHaveFocus();
 });
+
+test('a native time field uses the browser time picker', () => {
+	render(Field, { label: 'Arrival', type: 'time', native: true, value: '' });
+	const input = screen.getByLabelText('Arrival');
+	expect(input).toHaveAttribute('type', 'time');
+	expect(input).not.toHaveAttribute('maxlength');
+});

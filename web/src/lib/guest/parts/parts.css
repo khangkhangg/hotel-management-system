@@ -96,3 +96,7 @@
 [data-guest] .skip:focus {
 	inset-block-start: var(--space-2);
 }
+/* Owner text in another language keeps its own direction but lines up with the page edge, not the opposite one. */
+[dir='rtl'] [data-guest] [dir='auto'] {
+	text-align: right;
+}

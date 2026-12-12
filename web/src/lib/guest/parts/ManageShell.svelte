@@ -19,7 +19,7 @@
 	{#if name === 'busy'}<BusyHeader {b} title />
 	{:else if name === 'tech'}<TechHeader {b} />
 	{:else if name === 'retreat'}<RetreatTop {b} />
-	{:else}<GuestHeader {b} noManage />{/if}
+	{:else}<GuestHeader {b} noManage compact />{/if}
 	{@render children()}
 	<GuestFooter legal={b.info.legal} slug={b.slug} t={b.t} />
 </div>
