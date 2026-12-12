@@ -1,0 +1,55 @@
+import en from '../../../messages/en.json' with { type: 'json' };
+import { roomWord } from '../alerts/alertText.ts';
+import { has, locale, status, t } from '../i18n.ts';
+
+export type Note = { id: string; level: string; key: string; title: string; body: string; actionURL: string; count: number; openedAt: string | null; resolvedAt: string | null };
+export type Row = Note & { ids: string[] };
+
+// shortcut: the server stores English sentences, so they are matched back here; store a code and its values once these sentences change often.
+const patterns = Object.entries(en as Record<string, string>)
+	.filter(([key]) => key.startsWith('notify.say.') || key.startsWith('alerts.text.'))
+	// Longer fixed wording first, so "{name}, room {room}" wins over "{name}".
+	.sort(([, a], [, b]) => b.replace(/\{\w+\}/g, '').length - a.replace(/\{\w+\}/g, '').length)
+	.map(([key, english]) => {
+		const source = english.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, '(?<$1>.+?)');
+		return { key, match: new RegExp(`^${source}$`) };
+	});
+
+function say(text: string): string {
+	if (locale === 'en') return text;
+	for (const { key, match } of patterns) {
+		const found = match.exec(text);
+		if (!found) continue;
+		const values = { ...found.groups };
+		if (values.roomStatus) values.roomStatus = roomWord(values.roomStatus);
+		if (values.status) values.status = status(values.status).toLocaleLowerCase(locale);
+		return t(key, values);
+	}
+	return text;
+}
+
+const waiting = (n: Note) => /^(?<subject>.+) has waited (?<minutes>\d+) minutes past the (?<target>\d+) minute target\./.exec(n.body)?.groups;
+const kindOf = (n: Note) => (n.key.startsWith('workitem:') && has(`team.kind.${n.key.split(':')[1]}`) ? n.key.split(':')[1] : '');
+
+/** The notifications in the staff language, with repeats of one kind of late item as one row. */
+export function notificationRows(items: Note[]): Row[] {
+	const groups = new Map<string, Note[]>();
+	for (const n of items) {
+		const late = kindOf(n) && waiting(n) && !n.openedAt && !n.resolvedAt;
+		const id = late ? `${n.level}:${kindOf(n)}` : n.id;
+		groups.set(id, [...(groups.get(id) ?? []), n]);
+	}
+	return [...groups.values()].map((group) => {
+		const [first] = group;
+		const ids = group.map((n) => n.id);
+		const kind = kindOf(first) ? t(`team.kind.${kindOf(first)}`) : '';
+		if (group.length > 1) {
+			const late = group.map((n) => waiting(n)!);
+			const minutes = Math.max(...late.map((w) => Number(w.minutes)));
+			return { ...first, ids, count: 1, title: t('notify.group', { kind, n: group.length }), body: t('notify.groupBody', { subjects: late.map((w) => w.subject).join(', '), minutes }) };
+		}
+		const nobody = ' Nobody is on duty for it.';
+		const body = first.body.endsWith(nobody) ? `${say(first.body.slice(0, -nobody.length))} ${say(nobody.trim())}` : say(first.body);
+		return { ...first, ids, title: kind ? `${kind}: ${say(first.title)}` : say(first.title), body };
+	});
+}

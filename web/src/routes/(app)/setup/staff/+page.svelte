@@ -25,13 +25,14 @@
 		name: string;
 		email: string;
 		role: Role;
+		propertyId: string | null;
 		propertyName: string;
 		lastSignInAt: string | null;
 		status: 'active' | 'deactivated' | 'invited';
 	};
 
 	const tones = { active: 'success', deactivated: 'neutral', invited: 'info' } as const;
-	const statusLabels = { active: 'Active', deactivated: 'Deactivated', invited: 'Invited' } as const;
+	const statusLabels = { active: t('status.active'), deactivated: t('status.deactivated'), invited: t('status.invited') };
 
 	let rows = $state<Row[]>([]);
 	let loaded = $state(false);
@@ -63,7 +64,7 @@
 	const columns = $derived([
 		{ id: 'person', label: t('staff.col.person'), value: (r: Row) => r.name || r.email, priority: 'main' as const },
 		{ id: 'role', label: t('staff.col.role'), value: (r: Row) => roleLabels[r.role], priority: 'detail' as const },
-		{ id: 'property', label: t('staff.col.property'), value: (r: Row) => r.propertyName, priority: 'extra' as const },
+		{ id: 'property', label: t('staff.col.property'), value: (r: Row) => (r.propertyId ? r.propertyName : t('staff.allProperties')), priority: 'extra' as const },
 		{ id: 'last', label: t('staff.col.lastSignIn'), value: (r: Row) => (r.lastSignInAt ? formatWhen(r.lastSignInAt) : t('staff.neverSignedIn')), priority: 'extra' as const },
 		{ id: 'status', label: t('staff.col.status'), value: (r: Row) => statusLabels[r.status], priority: 'status' as const },
 		...(isOwner ? [{ id: 'pay', label: t('staff.col.pay'), value: payWords, priority: 'detail' as const }] : []),

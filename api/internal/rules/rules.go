@@ -76,7 +76,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 	a := access.ActorFrom(r.Context())
 	res := out{Packs: packs}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `select coalesce(h.country, ''), coalesce(h.vat_percent, 0), p.region from property p
+		return tx.QueryRow(r.Context(), `select coalesce(h.country, ''), p.vat_percent, p.region from property p
 			left join hotel_rules h on h.property_id = p.id where p.id = $1`, a.PropertyID).Scan(&res.Country, &res.VATPercent, &res.Region)
 	})
 	if err != nil {
@@ -107,6 +107,10 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(r.Context(), `insert into hotel_rules (property_id, organization_id, country, vat_percent) values ($1, $2, $3, $4)
 			on conflict (property_id) do update set country = excluded.country, vat_percent = excluded.vat_percent`, a.PropertyID, a.OrgID, in.Country, in.VATPercent); err != nil {
+			return err
+		}
+		// Bills and the guest site charge the property's rate, so this is the one the rules screen edits.
+		if _, err := tx.Exec(r.Context(), `update property set vat_percent = $2 where id = $1`, a.PropertyID, in.VATPercent); err != nil {
 			return err
 		}
 		if in.Region != nil {

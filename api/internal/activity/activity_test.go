@@ -265,3 +265,25 @@ func TestSearchFindsTextInActionTargetOrPerson(t *testing.T) {
 		}
 	}
 }
+
+// Every demo visitor shares one organisation, so an address there belongs to a stranger.
+func TestDemoHotelNeverReturnsAddresses(t *testing.T) {
+	w := newWorld(t)
+	must(t, db.WithOrg(ctx, w.pool, w.orgA, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update organization set is_demo = true where id = $1`, w.orgA)
+		return err
+	}))
+	owner := w.member(w.orgA, nil, "owner")
+	w.log(w.orgA, w.a1, owner.id, "owner", "user.invited", "user", owner.id)
+	for _, path := range []string{"/api/activity", "/api/activity/target/user/" + owner.id.String()} {
+		got := owner.get(path, &w.a1).page(t)
+		if len(got.Items) != 1 {
+			t.Fatalf("%s: %d rows", path, len(got.Items))
+		}
+		for _, key := range []string{"ip", "place"} {
+			if v, has := got.Items[0][key]; has {
+				t.Fatalf("%s returns %q = %v", path, key, v)
+			}
+		}
+	}
+}

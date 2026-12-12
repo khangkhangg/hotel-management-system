@@ -72,7 +72,7 @@
 	const who = (e: Entry) => {
 		if (e.actor.role.startsWith('system:')) return '';
 		const role = roleLabels[e.actor.role as Role] ?? e.actor.role;
-		return e.viewAs ? `${role}, viewing as ${roleLabels[e.viewAs as Role] ?? e.viewAs}` : role;
+		return e.viewAs ? t('activity.viewingAs', { role, as: roleLabels[e.viewAs as Role] ?? e.viewAs }) : role;
 	};
 </script>
 

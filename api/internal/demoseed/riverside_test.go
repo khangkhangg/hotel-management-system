@@ -31,8 +31,9 @@ func TestRiversideHotelHasEverythingAVisitorShouldSee(t *testing.T) {
 	testkit.Must(t, err)
 	c := func(q string) int { return count(t, w, org, q) }
 	for q, min := range map[string]int{
-		`select count(*) from room_type`: 3,
-		`select count(*) from room`:      24,
+		`select count(*) from hotel_rules where country = 'VN'`:                                                                              1,
+		`select count(*) from room_type`:                                                                                                     3,
+		`select count(*) from room`:                                                                                                          24,
 		`select count(*) from rate_plan where name not like 'Monthly%' and name <> 'Flexible'`:                                               3,
 		`select count(*) from extra where active`:                                                                                            5,
 		`select count(*) from reservation where code not like 'HIST%'`:                                                                       40,

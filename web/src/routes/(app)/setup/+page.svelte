@@ -47,7 +47,7 @@
 			ask(anyOn('/api/payment-types')),
 			ask(anyOn('/api/automations')),
 			ask(siteNow.then((s) => s.photos.length + s.amenities.length > 0)),
-			ask(api.get<{ country: string; vatPercent?: number }>('/api/rules').then((r) => !!r.country || (r.vatPercent ?? 0) > 0)),
+			ask(api.get<{ country: string }>('/api/rules').then((r) => !!r.country)),
 			ask(siteNow.then((s) => Object.values(s.texts ?? {}).some((l) => policyFields.some((f) => l[f]?.trim())))),
 			ask(siteNow.then((s) => !!s.logo)),
 			ask(api.get<{ photos: unknown[]; descriptions: Record<string, string> }[]>('/api/site/rooms').then((l) => l.length > 0 && l.every((r) => r.photos.length > 0 && Object.values(r.descriptions ?? {}).some((d) => d.trim())))),

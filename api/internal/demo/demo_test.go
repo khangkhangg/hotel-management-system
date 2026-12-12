@@ -282,3 +282,17 @@ func TestTheUpkeepArrangesTheRiversideExtrasOnceAndForAll(t *testing.T) {
 		t.Fatalf("second run changed it: %s", got)
 	}
 }
+
+func TestDemoSignInIsRecorded(t *testing.T) {
+	w, srv, org := server(t, true)
+	if res, body := call(srv, "POST", "/api/demo/login", `{"role":"owner"}`, ""); res.StatusCode != 200 {
+		t.Fatalf("login: %d %s", res.StatusCode, body)
+	}
+	var at *time.Time
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select last_sign_in_at from app_user where email = $1`, demoseed.Logins[0].Email()).Scan(&at)
+	}))
+	if at == nil || !at.Equal(w.Now.Truncate(time.Microsecond)) {
+		t.Fatalf("last sign-in %v, want %v", at, w.Now)
+	}
+}

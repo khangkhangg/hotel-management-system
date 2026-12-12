@@ -4,19 +4,20 @@
 	import { api } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
+	import { notificationRows, type Note, type Row } from './notificationText.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
-	type Item = { id: string; level: string; title: string; body: string; actionURL: string; count: number; openedAt: string | null; resolvedAt: string | null };
+	type Item = Note;
 	type Listing = { unread: number; items: Item[] };
 
 	let listing = $state<Listing>({ unread: 0, items: [] });
 	// urgent items stay until someone acts, so they sit above the rest
 	const groups = $derived.by(() => {
 		const live = (i: Item) => i.level === 'urgent' && !i.resolvedAt;
-		const urgent = listing.items.filter(live);
-		if (!urgent.length) return [{ id: 'all', title: '', items: listing.items }];
-		const rest = listing.items.filter((i) => !live(i));
+		const urgent = notificationRows(listing.items.filter(live));
+		const rest = notificationRows(listing.items.filter((i) => !live(i)));
+		if (!urgent.length) return [{ id: 'all', title: '', items: rest }];
 		return [{ id: 'urgent', title: t('bell.urgent', { n: urgent.length }), items: urgent }, ...(rest.length ? [{ id: 'other', title: t('bell.other'), items: rest }] : [])];
 	});
 	let open = $state(false);
@@ -32,9 +33,9 @@
 		return () => stream.close();
 	});
 
-	async function openItem(item: Item) {
+	async function openItem(item: Row) {
 		open = false;
-		if (!item.openedAt) await api.post(`/api/notifications/${item.id}/open`).catch(() => {});
+		if (!item.openedAt) await Promise.all(item.ids.map((id) => api.post(`/api/notifications/${id}/open`).catch(() => {})));
 		await refresh().catch(() => {});
 		if (item.actionURL) await goto(item.actionURL);
 	}
