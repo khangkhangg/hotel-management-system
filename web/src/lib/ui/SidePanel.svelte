@@ -97,6 +97,14 @@
 </dialog>
 
 <style>
+	/* a sheet with nothing to do shows no empty strip with a border */
+	footer:not(:has(button, a, span, p)) {
+		display: none;
+	}
+	/* a reason under one button must not drop its neighbour lower */
+	footer:has(:global(.reasoned)) {
+		align-items: flex-start;
+	}
 	dialog:focus {
 		outline: none;
 	}

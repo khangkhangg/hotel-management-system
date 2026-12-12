@@ -93,11 +93,11 @@ test('inspection sheet at 390: one compact row per item, a real Cancel, a label 
 		const footer = sheet.locator('footer');
 		const cancel = footer.getByRole('button').first();
 		expect(await cancel.getAttribute('class')).toContain('secondary');
-		const submit = footer.locator('button[type=submit]');
+		const submit = footer.locator('button[type=submit]').last(); // passing sits on the far side
 		const sb = await box(submit);
 		expect(sb.height, 'label on one line').toBeLessThanOrEqual(48);
 		expect(390 - (sb.x + sb.width), 'margin to the right edge').toBeGreaterThanOrEqual(8);
-		expect(await submit.getAttribute('class'), 'the sheet has one filled button').toContain('primary');
+		expect(await submit.getAttribute('class'), 'the sheet has one filled button, and it is passing').toContain('primary');
 		for (const label of await sheet.locator('.point > .check:first-child input[type=checkbox]').all()) await label.check({ force: true });
 		expect(await submit.getAttribute('class'), 'passing is the main action').toContain('primary');
 	} finally {
@@ -110,9 +110,10 @@ test('meals page title follows the chosen day', async ({ browser, baseURL }) => 
 	const page = mai.page;
 	try {
 		await page.goto('/meals');
-		await expect(page.getByRole('heading', { name: /^Meals( today)?$/, level: 1 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: /^Meals( today| tomorrow)?$/, level: 1 })).toBeVisible();
 		await page.getByRole('button', { name: 'Next day' }).click();
-		await expect(page.getByRole('heading', { name: 'Meals', level: 1, exact: true })).toBeVisible();
+		// late in the evening the page opens on tomorrow, so one step on is either tomorrow or the day after
+		await expect(page.getByRole('heading', { name: /^Meals( tomorrow)?$/, level: 1 })).toBeVisible();
 	} finally {
 		await mai.ctx.close();
 	}

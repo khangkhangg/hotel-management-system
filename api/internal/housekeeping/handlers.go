@@ -133,9 +133,10 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 		UsualMinutes   int        `json:"usualMinutes"` // median of finished cleanings of this room type, 0 when none was timed
 		SentBack       *sentBack  `json:"sentBack"`
 		ExtraMinutes   int        `json:"extraMinutes"`
-		Requests       string     `json:"requests"`  // what the arriving guest asked for, never who
-		CareNote       string     `json:"careNote"`  // what the desk passed on from the guest's care needs
-		OpenIssue      bool       `json:"openIssue"` // an issue about the room is still open
+		Requests       string     `json:"requests"`                // what the arriving guest asked for, never who
+		CareNote       string     `json:"careNote"`                // what the desk passed on from the guest's care needs
+		OpenIssue      bool       `json:"openIssue"`               // an issue about the room is still open
+		OpenIssueText  string     `json:"openIssueText,omitempty"` // the newest of them, shown in the warning
 	}
 	out := []row{}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
@@ -151,7 +152,8 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 			          where d.property_id = t.property_id and dr.room_type_id = rm.room_type_id and d.status = 'done' and d.started_at is not null and d.done_at is not null),
 			        si.failed, coalesce(si.note, ''), t.extra_minutes, to_char(pr.checkout_cutoff, 'HH24:MI'),
 				coalesce((select left(sr.requests, 140) from stay_registration sr join reservation_room q on q.reservation_id = sr.reservation_id where q.room_id = rm.id and q.active and lower(q.stay) = $2 and sr.requests <> '' order by sr.created_at limit 1), ''), t.note,
-			 exists (select 1 from maintenance_ticket mt2 where mt2.room_id = rm.id and mt2.status <> 'done') from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id join property pr on pr.id = t.property_id
+			 exists (select 1 from maintenance_ticket mt2 where mt2.room_id = rm.id and mt2.status <> 'done'),
+			    coalesce((select mt3.description from maintenance_ticket mt3 where mt3.room_id = rm.id and mt3.status <> 'done' order by mt3.created_at desc limit 1), '') from housekeeping_task t join room rm on rm.id = t.room_id join room_type rt on rt.id = rm.room_type_id join property pr on pr.id = t.property_id
 			 left join lateral (select failed, note from (select passed, failed, note from room_inspection i where i.room_id = rm.id and (i.created_at at time zone pr.time_zone)::date = t.date order by i.created_at desc limit 1) z where not z.passed and t.status <> 'done') si on true
 			 where t.property_id = $1 and t.date = $2 and t.kind <> 'meter_read' and not exists (select 1 from maintenance_ticket mt where mt.room_id = rm.id and mt.status <> 'done' and mt.blocks_from <= $2 and mt.blocks_to > $2) order by t.status = 'done', rm.floor, rm.number`, a.PropertyID, date)
 		if err != nil {
@@ -162,7 +164,7 @@ func (h *handler) listTasks(w http.ResponseWriter, r *http.Request) {
 			var x row
 			var failed []string
 			var note string
-			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note, &x.ExtraMinutes, &x.LeavesBy, &x.Requests, &x.CareNote, &x.OpenIssue); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomID, &x.RoomNumber, &x.Floor, &x.RoomType, &x.Kind, &x.Status, &x.RoomStatus, &x.AssignedTo, &x.ArrivalToday, &x.DepartureToday, &x.Occupied, &x.StartedAt, &x.UsualMinutes, &failed, &note, &x.ExtraMinutes, &x.LeavesBy, &x.Requests, &x.CareNote, &x.OpenIssue, &x.OpenIssueText); err != nil {
 				return err
 			}
 			if failed != nil {

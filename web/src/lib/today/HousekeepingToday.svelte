@@ -87,7 +87,7 @@
 						</li>
 					{/each}
 				</ul>
-			{/if}{#if othersNeed}<p class="muted">{t(toClean.length === 1 ? 'today.hk.leftOne' : 'today.hk.left', { count: toClean.length, arrivals: toClean.filter((x) => x.arrivalToday).length })}</p><p class="muted">{#if !rooms.length}{t('today.hk.none')} {/if}<Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></p>{#if free.length}<ul class="rooms">{#each free as r (r.id)}<li><strong class="room">{r.roomNumber}</strong><span class="why">{why(r)}</span><Button variant="secondary" onclick={() => take(r.id, r.roomNumber)}>{t('today.hk.take', { room: r.roomNumber })}</Button></li>{/each}</ul>{/if}{:else if !rooms.length}<p class="muted">{t('today.hk.allDone')}</p>{/if}
+			{/if}{#if othersNeed}<p class="muted">{t(toClean.length === 1 ? 'today.hk.leftOne' : 'today.hk.left', { count: toClean.length, arrivals: toClean.filter((x) => x.arrivalToday).length })}</p>{#if !rooms.length}<p class="muted">{t('today.hk.none')}</p>{/if}<div><Button variant="secondary" href="/rooms">{t('today.hk.openRooms')}</Button></div>{#if free.length}<ul class="rooms">{#each free as r (r.id)}<li><strong class="room">{r.roomNumber}</strong><span class="why">{why(r)}</span><Button variant="secondary" onclick={() => take(r.id, r.roomNumber)}>{t('today.hk.take', { room: r.roomNumber })}</Button></li>{/each}</ul>{/if}{:else if !rooms.length}<p class="muted">{t('today.hk.allDone')}</p>{/if}
 		</Section>
 		{/if}
 	</div>

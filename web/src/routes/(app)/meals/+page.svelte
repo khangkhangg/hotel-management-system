@@ -114,7 +114,7 @@
 	// the picker opens on the next meal, so a cook after dinner sees tomorrow: say so
 	const rel = (d: string) => (d === session.today ? t('meals.orders.range.today') : d === addDays(session.today, 1) ? t('meals.orders.range.tomorrow') : '');
 	// The page says "today" only while it shows today's meals.
-	const pageTitle = $derived(meal && meal.date !== session.today ? t('nav.meals') : t('meals.today.title'));
+	const pageTitle = $derived(meal && meal.date !== session.today ? t(meal.date === addDays(session.today, 1) ? 'meals.tomorrow.title' : 'nav.meals') : t('meals.today.title'));
 	let ranging = $state(false);
 	let from = $state('');
 	let to = $state('');
@@ -251,7 +251,7 @@
 		min-inline-size: 0;
 	}
 	.actions {
-		justify-content: flex-end;
+		justify-content: flex-start;
 	}
 	.offline {
 		display: flex;

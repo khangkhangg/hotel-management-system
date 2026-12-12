@@ -35,7 +35,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 
 	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string; openIssue?: boolean };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; openIssueText?: string; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string; openIssue?: boolean };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -656,14 +656,17 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{:else if !offline.online}<p class="notice" role="status">{t('inspect.offlineNote')}</p>{/if}
 	</form>
 	{#snippet actions()}
-		<Button variant="secondary" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
+		<!-- Sending a room back is never the main button: passing is, and it waits for every point. -->
+		{#if missing.length}<Button variant="secondary" type="submit" form="inspect-form">{t('inspect.sendBack', { n: missing.length })}</Button>
+		{:else}<Button variant="secondary" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>{/if}
+		<Button type="submit" form="inspect-form" disabled={missing.length > 0} reason={t('inspect.tickAll')}>{t('inspect.pass')}</Button>
 	{/snippet}
 </SidePanel>
 
 {#if issueTask}
 	<Dialog title={t('rooms.issueWarnTitle', { room: issueTask.task.roomNumber })} open={true} onclose={() => (issueTask = null)}>
 		<p>{t('rooms.issueWarnBody')}</p>
+		{#if issueTask.task.openIssueText}<p class="notice">{issueTask.task.openIssueText}</p>{/if}
 		{#snippet actions()}
 			<Button variant="secondary" onclick={() => (issueTask = null)}>{t('common.cancel')}</Button>
 			<Button
