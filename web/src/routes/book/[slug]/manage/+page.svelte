@@ -385,7 +385,8 @@
 		font-weight: 700;
 	}
 	.link {
-		border-block-end: var(--border-width) solid var(--color-border);
+		align-self: stretch;
+		display: grid;
 	}
 	.link :global(.button.quiet) {
 		justify-content: flex-start;

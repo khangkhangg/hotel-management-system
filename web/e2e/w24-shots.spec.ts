@@ -26,6 +26,8 @@ for (const theme of themes) {
 		});
 		await page.goto(`/book/main-hotel/manage?token=TOK&preview=1&theme=${theme}`);
 		await page.waitForLoadState('networkidle');
+		await page.waitForTimeout(400);
+		await page.screenshot({ path: `${out}/manage-${theme}.png`, fullPage: true });
 		await page.getByRole('button', { name: 'Add to your stay' }).click();
 		await page.waitForTimeout(600);
 		await page.screenshot({ path: `${out}/${theme}-extras.png` });
