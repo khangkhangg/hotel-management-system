@@ -80,11 +80,14 @@
 		const words = list.map((r) => t(`longStay.role.${r}`)).join(', ');
 		return words.charAt(0).toLocaleUpperCase('en') + words.slice(1);
 	};
+	// The pack's English words are stored as they are and translated only on screen. The owner's own words stay as typed.
+	const PACK_COVERS = 'Unpaid bills and damage';
+	const covers = (v: string) => (v === PACK_COVERS ? t('longStay.depositCoversDefault') : v);
 	function shown(key: string, v: Values): string {
 		if (key === 'lateFeeFlat') return t('longStay.value.lateFeeFlat', { value: formatMoney(v[key], rules!.currency) });
 		if (key === 'waiveRoles' || key in roleSets) return roles(v[key]);
 		if (key in choices) return t(`longStay.choice.${v[key]}`);
-		if (key === 'depositCovers') return v[key];
+		if (key === 'depositCovers') return covers(v[key]);
 		return t(`longStay.value.${key}`, { value: v[key] });
 	}
 
@@ -96,7 +99,7 @@
 	const ticks = (key: string, v: Values) => Object.fromEntries(roleSets[key].map((r) => [r, v[key].includes(r)]));
 	let opened = $state('');
 	const text = (key: string, v: Values) =>
-		key === 'lateFeeFlat' ? groupedAmount(v[key], rules!.currency) : Array.isArray(v[key]) ? v[key].join(',') : String(v[key]);
+		key === 'lateFeeFlat' ? groupedAmount(v[key], rules!.currency) : key === 'depositCovers' ? covers(v[key]) : Array.isArray(v[key]) ? v[key].join(',') : String(v[key]);
 	function edit(g: (typeof groups)[number]) {
 		group = g;
 		draft = Object.fromEntries(g.keys.map((k) => [k, text(k, rules!.values)]));
@@ -110,6 +113,7 @@
 		if (key === 'waiveRoles') return raw.split(',');
 		if (key in roleSets) return roleSets[key].filter((r) => ticked[key][r]);
 		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseLive(raw, rules!.currency);
+		if (key === 'depositCovers' && raw === covers(PACK_COVERS)) return PACK_COVERS;
 		if (key === 'onlineBooking') return raw === 'true';
 		if (key in choices || key === 'depositCovers') return raw || null;
 		return /^\d+$/.test(raw) ? Number(raw) : null;

@@ -9,7 +9,7 @@
 	{#if loading}
 		<div class="value" data-line aria-busy="true"><span class="visually-hidden">{t('shell.loading')}</span><span class="placeholder" aria-hidden="true"></span></div>
 	{:else}
-		<div class="value" data-line>{value}<span class="unit">{unit}</span></div>
+		<div class="value" data-line><span class="figure" style="--chars: {value.length + unit.length}">{value}<span class="unit">{unit}</span></span></div>
 		{#if note}<div class="note {tone}" data-line>{note}</div>{/if}
 	{/if}
 </div>
@@ -34,6 +34,12 @@
 	.value {
 		font: var(--font-display);
 		font-variant-numeric: tabular-nums;
+		container-type: inline-size;
+	}
+	/* A long figure shrinks to its card; 0.58 is a little over the average glyph width in em. */
+	.figure {
+		font-size: min(var(--font-size-xl), calc(100cqi / (var(--chars) * 0.58)));
+		white-space: nowrap;
 	}
 	.placeholder {
 		display: inline-block;

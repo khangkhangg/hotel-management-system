@@ -7,7 +7,7 @@
 	let open = $state(false);
 	let clamped = $state(false);
 	let noteEl = $state<HTMLElement>();
-	// A phone shows two lines of the description; the button appears only when the text is longer.
+	// A phone shows three lines of the description; the button appears only when the text is longer.
 	const measure = () => {
 		if (noteEl && !open) clamped = noteEl.scrollHeight > noteEl.clientHeight + 1;
 	};
@@ -89,8 +89,8 @@
 	.cut {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 	}
 	.more {
