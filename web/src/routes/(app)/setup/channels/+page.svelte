@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stepKey } from '#lib/channelSteps.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { copyText } from '#lib/clipboard.ts';
 	import { t } from '#lib/i18n.ts';
@@ -201,6 +202,7 @@
 		const key = /pay per click/.test(c) ? (m ? 'clickOrRange' : 'click') : m ? 'range' : '';
 		return key ? t(`channels.comm.${key}`, { a: m?.[1] ?? '', b: m?.[2] ?? '' }) : c;
 	};
+	const stepText = (s: string, name: string) => { const k = stepKey(s, name); return k ? t(k.key, { name }) : s; };
 	const pname = (p: { id: string; name: string }) => (t(`channels.provider.${p.id}`) === `channels.provider.${p.id}` ? p.name : t(`channels.provider.${p.id}`));
 </script>
 
@@ -211,7 +213,7 @@
 			<StatusBadge tone={p.connect === 'ask' ? 'neutral' : 'info'}>{connectLabel(p)}</StatusBadge>
 			{#if p.commission}<span class="muted">{t('channels.commission', { c: comm(p.commission) })}</span>{/if}
 		</summary>
-		<ol class="steps">{#each p.steps as s}<li>{s}</li>{/each}</ol>
+		<ol class="steps">{#each p.steps as s}<li>{stepText(s, p.name)}</li>{/each}</ol>
 	</details>
 {/snippet}
 
@@ -233,7 +235,7 @@
 	{/snippet}
 </Dialog>
 
-{#if loaded}<p class="muted">{t('channels.stepsDone', { n: stepsDone })}</p>{/if}
+{#if loaded}<p class="muted">{stepsDone > 0 && stepsDone < 4 ? t('channels.stepsNext', { n: stepsDone, next: t(`channels.step${stepsDone + 1}`, { name: pname(profile ?? { id: provider, name: '' }) }) }) : t('channels.stepsDone', { n: stepsDone })}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 
 <Section title={t('channels.step1')}>
@@ -315,7 +317,7 @@
 		{#if !profile.verified}<p class="notice" role="note">{t('channels.unverified')}</p>{/if}
 		{#if !profile.bookings}<p class="notice" role="note">{t('channels.noBookings')}</p>{/if}
 		<ol class="steps">
-			{#each profile.steps as s (s)}<li>{s}</li>{/each}
+			{#each profile.steps as s (s)}<li>{stepText(s, profile.name)}</li>{/each}
 		</ol>
 		<FormGrid>
 		{#if profile.fields.includes('hotelId')}<Field label={t('channels.hotelId')} bind:value={hotelId} />{/if}
