@@ -3,6 +3,7 @@ import { createRawSnippet } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import Dialog from './Dialog.svelte';
 import SidePanel from './SidePanel.svelte';
+import { applyLocale, loadLocale, t } from '#lib/i18n.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,3 +18,13 @@ for (const [name, Sheet] of [['Dialog', Dialog], ['SidePanel', SidePanel]] as co
 		expect(document.activeElement).toBe(container.querySelector('dialog'));
 	});
 }
+
+test('the close button says the translated word in vi, not English', async () => {
+	await loadLocale('vi');
+	applyLocale('vi');
+	const { container } = render(Dialog, { title: 'Report', open: true, children });
+	const label = container.querySelector('header button')!.textContent!.trim();
+	expect(label).toBe(t('common.close'));
+	expect(label).not.toBe('Close');
+	applyLocale('en');
+});

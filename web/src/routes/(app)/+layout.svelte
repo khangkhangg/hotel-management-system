@@ -48,6 +48,11 @@
 	const items = $derived(role ? itemsFor(role) : []);
 	const expanded = $derived(desktop.current ? !collapsed : overlayOpen);
 	const path = $derived(page.url.pathname);
+	// The open menu ends on navigation, so its scrim never stays over the next screen.
+	$effect(() => {
+		path;
+		overlayOpen = false;
+	});
 	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
 	const noAccess = $derived({ screen: (path.startsWith('/setup') ? deniedName(path) : role ? accessName(role, path) : deniedName(path)) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
