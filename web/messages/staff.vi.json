@@ -5381,5 +5381,6 @@
   "alerts.action.syncLog": "Mở nhật ký đồng bộ",
   "alerts.action.reviewQueue": "Mở hàng đợi xem xét",
   "alerts.action.yield": "Mở quy tắc giá linh hoạt",
-  "today.collectNote": "Toàn bộ số dư của mỗi kỳ lưu trú, gồm cả lưu trú dài chưa lập hóa đơn. Trang Thanh toán chỉ hiện khoản đến hạn."
+  "today.collectNote": "Toàn bộ số dư của mỗi kỳ lưu trú, gồm cả lưu trú dài chưa lập hóa đơn. Trang Thanh toán chỉ hiện khoản đến hạn.",
+  "guests.countMore": "Đang hiện {n} khách đầu tiên. Còn nữa: tải thêm hoặc tìm theo tên."
 }

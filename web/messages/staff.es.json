@@ -5381,5 +5381,6 @@
   "alerts.action.syncLog": "Abrir el registro de sincronización",
   "alerts.action.reviewQueue": "Abrir la cola de revisión",
   "alerts.action.yield": "Abrir las reglas de tarifas dinámicas",
-  "today.collectNote": "El saldo completo de cada estancia, incluidas las largas aún sin facturar. Pagos muestra solo lo vencido."
+  "today.collectNote": "El saldo completo de cada estancia, incluidas las largas aún sin facturar. Pagos muestra solo lo vencido.",
+  "guests.countMore": "Se muestran los primeros {n} huéspedes. Hay más: cárguelos o busque por nombre."
 }

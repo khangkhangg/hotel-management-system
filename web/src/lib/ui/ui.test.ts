@@ -688,3 +688,14 @@ test('on a touch screen the search box does not grab focus, so no keyboard or ri
 	render(SearchBox, { label: 'Search guests', focus: true, onsearch: () => {} });
 	expect(screen.getByRole('searchbox', { name: 'Search guests' })).not.toHaveFocus();
 });
+
+test('a labelled phone row keeps a text value next to its label; only figures go to the far edge', async () => {
+	const css = (await import('node:fs')).readFileSync('src/lib/ui/DataTable.svelte', 'utf8');
+	expect(css).toMatch(/td\[data-label\]\[data-priority='detail'\]:not\(:empty\) \{[^}]*justify-content: flex-start/);
+	expect(css).toMatch(/\[data-align='end'\]:not\(:empty\) \{ justify-content: space-between/);
+});
+
+test('the guest list says when it shows only the first page', async () => {
+	const fs = (await import('node:fs')).readFileSync('src/routes/(app)/guests/+page.svelte', 'utf8');
+	expect(fs).toContain("hasMore ? 'guests.countMore'");
+});

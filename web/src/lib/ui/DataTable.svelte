@@ -251,10 +251,11 @@
 		/* labelled: a phone row has no header, so each value names itself */
 		td[data-label][data-priority='detail']:not(:empty) {
 			display: flex;
-			justify-content: space-between;
+			justify-content: flex-start; /* a text value sits next to its label; a figure (align end) goes to the far edge */
 			gap: var(--gap-group);
 		}
-		td[data-label][data-priority]::before {
+		td[data-label][data-priority='detail'][data-align='end']:not(:empty) { justify-content: space-between; }
+	td[data-label][data-priority]::before {
 			content: attr(data-label) ': ';
 			color: var(--color-text-muted);
 		}

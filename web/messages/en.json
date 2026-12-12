@@ -5381,5 +5381,6 @@
 	"alerts.action.syncLog": "Open the sync log",
 	"alerts.action.reviewQueue": "Open the review queue",
 	"alerts.action.yield": "Open the yield rules",
-	"today.collectNote": "The whole balance of each stay, including long stays not yet billed. Payments shows only what is due now."
+	"today.collectNote": "The whole balance of each stay, including long stays not yet billed. Payments shows only what is due now.",
+	"guests.countMore": "Showing the first {n} guests. There are more: load them or search by name."
 }

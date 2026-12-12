@@ -5381,5 +5381,6 @@
   "alerts.action.syncLog": "打开同步日志",
   "alerts.action.reviewQueue": "打开审核队列",
   "alerts.action.yield": "打开动态定价规则",
-  "today.collectNote": "每次入住的全部余额，包括尚未开账的长住。付款页只显示当前到期的款项。"
+  "today.collectNote": "每次入住的全部余额，包括尚未开账的长住。付款页只显示当前到期的款项。",
+  "guests.countMore": "显示前 {n} 位客人。还有更多：请加载或按姓名搜索。"
 }

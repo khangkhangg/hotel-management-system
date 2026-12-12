@@ -291,7 +291,7 @@
 			{/if}
 		{/snippet}
 	</DataTable>
-		{#if loaded && guests.length}<p class="muted">{t(guests.length === 1 ? 'guests.countOne' : 'guests.countMany', { n: String(guests.length) })}</p>{/if}
+		{#if loaded && guests.length}<p class="muted">{t(hasMore ? 'guests.countMore' : guests.length === 1 ? 'guests.countOne' : 'guests.countMany', { n: String(guests.length) })}</p>{/if}
 		{#if hasMore}<p><Button variant="secondary" onclick={loadMore}>{t('guests.loadMore')}</Button></p>{/if}
 {/if}
 
