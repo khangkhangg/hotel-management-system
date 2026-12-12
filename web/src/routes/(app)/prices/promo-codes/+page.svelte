@@ -310,7 +310,7 @@
 	</Section>
 {/if}
 
-{#snippet emptyAction()}<Button icon="plus" onclick={() => open(null)}>{t('promo.new')}</Button>{/snippet}
+{#snippet emptyAction()}<Button variant="secondary" icon="plus" onclick={() => open(null)}>{t('promo.new')}</Button>{/snippet}
 
 {#if removing}
 	{@const target = removing}

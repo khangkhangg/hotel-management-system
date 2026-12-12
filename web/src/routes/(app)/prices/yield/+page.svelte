@@ -281,7 +281,7 @@
 	{/if}
 {/if}
 
-{#snippet emptyAction()}<Button icon="plus" onclick={add}>{t('yield.b.newRule')}</Button>{/snippet}
+{#snippet emptyAction()}<Button variant="secondary" icon="plus" onclick={add}>{t('yield.b.newRule')}</Button>{/snippet}
 
 {#if removing}
 	{@const target = removing}
