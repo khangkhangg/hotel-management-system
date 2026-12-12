@@ -1,4 +1,4 @@
-import { expect, type Browser, type FileChooser, type Locator, type Page } from '@playwright/test';
+import { expect, request, type Browser, type FileChooser, type Locator, type Page } from '@playwright/test';
 
 /** The app's file button is a real button, so a test clicks it and answers the file chooser. */
 export async function pickFile(page: Page, name: string, file: Parameters<FileChooser['setFiles']>[0]) {
@@ -39,16 +39,72 @@ export function addDays(day: string, n: number) {
 	return new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Adds a room of the first type as the manager and returns its number. The hotel has few rooms and specs share
+ * one database, so a spec that needs a free room brings its own. */
+export async function addRoom(floor = 1) {
+	return asManager(async (mai) => {
+		const types = (await api<{ id: string }[]>(mai, 'GET', '/api/room-types')).body;
+		const number = String(900_000 + (Date.now() % 99_999)); // digits, as specs read a room number as \d+
+		const made = await api(mai, 'POST', '/api/rooms', { roomTypeId: types[0].id, number, floor });
+		expect(made.status, JSON.stringify(made.body)).toBeLessThan(300);
+		return number;
+	});
+}
+
+/** Sets tonight's price of the first type's Flexible plan, which other specs change. */
+export async function setTonightPrice(price: number) {
+	await asManager(async (mai) => {
+		const types = (await api<{ id: string }[]>(mai, 'GET', '/api/room-types')).body;
+		const plans = (await api<{ id: string; roomTypeId: string; name: string }[]>(mai, 'GET', '/api/rate-plans')).body;
+		const plan = plans.find((p) => p.roomTypeId === types[0].id && p.name === 'Flexible')!;
+		const set = await api(mai, 'PUT', '/api/price-grid', { changes: [{ ratePlanId: plan.id, date: await hotelToday(mai), price }] });
+		expect(set.status, JSON.stringify(set.body)).toBeLessThan(300);
+	});
+}
+
+/** Runs one call as the manager in a context of its own, so the page under test keeps its sign-in. */
+async function asManager<T>(work: (mai: Page) => Promise<T>) {
+	const own = await request.newContext({ baseURL: `http://127.0.0.1:${process.env.E2E_WEB_PORT ?? '5173'}` });
+	const mai = { request: own } as unknown as Page;
+	await loginAs(mai, 'mai@hotel.com');
+	const result = await work(mai);
+	await own.dispose();
+	return result;
+}
+
+/** Picks a rate plan, which is a row of buttons or, once earlier specs have added plans, a list. */
+export async function pickPlan(scope: Page | Locator, label: string | RegExp, name: string) {
+	const list = scope.getByRole('combobox', { name: label });
+	const chip = scope.getByRole('button', { name, exact: true });
+	await list.or(chip).first().waitFor();
+	if (await list.count()) await list.selectOption(name);
+	else await chip.click();
+}
+
+/** Fills a day, month and year date field with an ISO date. */
+export async function fillDate(page: Page | Locator, label: string, iso: string) {
+	const field = page.getByRole('group', { name: label });
+	const [year, month, day] = iso.split('-').map(Number);
+	await field.getByRole('combobox', { name: 'Day' }).selectOption(String(day));
+	await field.getByRole('combobox', { name: 'Month' }).selectOption(String(month));
+	await field.getByRole('combobox', { name: 'Year' }).selectOption(String(year));
+}
+
 /** Books a stay for a new guest and returns its id. */
 export async function book(page: Page, guest: string, from: string, to: string) {
 	const types = (await api<{ id: string }[]>(page, 'GET', '/api/room-types')).body;
 	const plans = (await api<{ id: string; roomTypeId: string; name: string }[]>(page, 'GET', '/api/rate-plans')).body;
 	// The chain spec adds a plan with no prices; a booking needs one that has them.
 	const plan = plans.find((p) => p.roomTypeId === types[0].id && !/chain/i.test(p.name)) ?? plans[0];
-	const r = await api<{ id: string }>(page, 'POST', '/api/reservations', {
+	const send = () => api<{ id: string }>(page, 'POST', '/api/reservations', {
 		guest: { name: guest, email: `${guest.toLowerCase().replace(/\W+/g, '.')}@example.com`, phone: '+84 90 000 0000' },
 		rooms: [{ roomTypeId: types[0].id, ratePlanId: plan.id, from, to, adults: 2, children: 0 }]
 	});
+	let r = await send();
+	if (r.status === 409) {
+		await addRoom(); // the nights are full: earlier specs hold every room
+		r = await send();
+	}
 	expect(r.status, JSON.stringify(r.body)).toBe(201);
 	return r.body.id;
 }
@@ -93,6 +149,9 @@ export async function pickStay(
 }
 
 /** Chooses the first room on a guest page. The classic theme folds the rates, so open the fold when the button is hidden. */
+/** The first way to book on the page: a Select room button, or the folded rates that hold it. */
+export const offers = (page: Page) => page.getByRole('button', { name: 'Select room', exact: true }).or(page.locator('[data-part="rates-fold"] > summary')).first();
+
 export async function selectRoom(page: Page, name = 'Select room') {
 	const select = page.getByRole('button', { name, exact: true }).first();
 	const fold = page.locator('[data-part="rates-fold"] > summary').first();

@@ -11,7 +11,7 @@ test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clic
 		// The manager connected the hotel to a booking site and mapped one rate plan to its room and rate codes.
 		const types = (await api<{ id: string }[]>(mgr.page, 'GET', '/api/room-types')).body;
 		const plans = (await api<{ id: string; roomTypeId: string; name: string }[]>(mgr.page, 'GET', '/api/rate-plans')).body;
-		const plan = plans.find((p) => p.roomTypeId === types[0].id && !/^chain/i.test(p.name)) ?? plans[0];
+		const plan = plans.find((p) => p.roomTypeId === types[0].id && p.name === 'Flexible')!; // other specs add plans with no price
 		expect((await api(mgr.page, 'PUT', '/api/channel', { mode: 'direct', provider: 'fake', externalHotelId: 'H-X2', enabled: true })).status).toBe(200);
 		expect((await api(mgr.page, 'PUT', '/api/channel/map', { ratePlanId: plan.id, externalRoomId: 'R1', externalRateId: 'P1' })).status).toBe(200);
 

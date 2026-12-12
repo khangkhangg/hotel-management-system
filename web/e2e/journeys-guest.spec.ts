@@ -51,8 +51,7 @@ test('G1, G2 and G4: a guest books direct, then from the emailed link asks for o
 	// G2: ask for other dates. The booking stays as it is until the hotel answers.
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Change dates', exact: true }).click();
-	await page.getByLabel('New arrival').fill(day(41));
-	await page.getByLabel('New departure').fill(day(43));
+	await pickDays(page, day(41), day(43), /^New arrival/); // the shared date sheet closes on the second day
 	await page.getByRole('button', { name: 'Ask for these dates' }).click();
 	await expect(page.getByText('Your request is sent. The hotel will answer by email.')).toBeVisible();
 	await expectCleanScreen(page, 'G2 and G4');

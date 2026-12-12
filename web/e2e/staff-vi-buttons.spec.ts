@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, api, hotelToday, loginAs, personPage } from './auto-helpers';
+import { addRoom, setTonightPrice, pickPlan, addDays, api, hotelToday, loginAs, personPage } from './auto-helpers';
 import { roomToClean, stayFromToday } from './journey-checks';
 import { rawKeys, v, viPage } from './vi-helpers';
 
@@ -7,19 +7,24 @@ import { rawKeys, v, viPage } from './vi-helpers';
 const noRaw = async (page: Page, where: string) => expect(await rawKeys(page), `${where} raw keys`).toEqual([]);
 
 test('front desk books, assigns, checks in, takes payment and checks out in Vietnamese', async ({ browser, baseURL }) => {
+	const mine = await addRoom(); // a room of its own: earlier specs hold the others
+	await setTonightPrice(12_000);
 	const { ctx, page } = await viPage(browser, baseURL, 'daniel@hotel.com');
 	try {
 		await page.goto('/calendar');
 		await page.getByRole('button', { name: v('New booking', true) }).click();
 		const dialog = page.getByRole('dialog', { name: v('New booking', true) });
 		await dialog.getByLabel(v('Guest name')).fill('Viet Khach');
+		// earlier specs add cheaper plans, so the one the amounts below belong to is picked
+		await pickPlan(dialog, v('Rate plan'), 'Flexible');
 		await expect(dialog.getByText(v('Available.'))).toBeVisible();
 		await noRaw(page, 'new booking dialog');
 		await dialog.getByRole('button', { name: v('Create booking') }).click();
 
 		const panel = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: v('Notes', true) }) });
 		await expect(panel.getByRole('heading', { name: /Viet Khach/ })).toBeVisible();
-		await panel.getByLabel(v('Room', true)).selectOption({ index: 1 });
+		const select = panel.getByLabel(v('Room', true));
+		await select.selectOption((await select.locator('option', { hasText: mine }).getAttribute('value'))!);
 		await panel.getByRole('button', { name: v('Assign room') }).click();
 		await expect(panel.getByText(/\d{3}/).first()).toBeVisible();
 		await panel.getByRole('group', { name: v('Take payment at check-in') }).getByRole('button', { name: v('Pay later') }).click();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addDays, api, book, hotelToday, personPage } from './auto-helpers';
+import { addRoom, addDays, api, book, hotelToday, personPage } from './auto-helpers';
 
 // The screen is /settings/automations. Until its menu entry is added the layout shows "access denied"
 // there, so a run can point at any other path that serves the same page.
@@ -71,8 +71,9 @@ test('the room-ready message goes out once when the room is clean, and undo take
 		const today = await hotelToday(mgr.page);
 		const id = await book(mgr.page, 'Rae Ready', today, addDays(today, 1));
 		const types = (await api<{ id: string }[]>(mgr.page, 'GET', '/api/room-types')).body;
-		const rooms = (await api<{ id: string; roomTypeId: string }[]>(mgr.page, 'GET', '/api/rooms')).body.filter((r) => r.roomTypeId === types[0].id);
-		const roomId = rooms[rooms.length - 1].id;
+		const mine = await addRoom(); // a room of its own: earlier specs hold the others
+		const rooms = (await api<{ id: string; number: string }[]>(mgr.page, 'GET', '/api/rooms')).body;
+		const roomId = rooms.find((r) => r.number === mine)!.id;
 		expect((await api(mgr.page, 'POST', `/api/reservations/${id}/assign`, { roomId })).status).toBe(204);
 		await api(mgr.page, 'PATCH', `/api/rooms/${roomId}/status`, { status: 'dirty' });
 		await api(mgr.page, 'PUT', '/api/automations/room_ready', { enabled: true });

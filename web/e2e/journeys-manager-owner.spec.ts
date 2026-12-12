@@ -6,8 +6,8 @@ import { expectCleanScreen, refundWaiting } from './journey-checks';
 // The manager works on a tablet (744), the owner at a desk (1280). Each test books its own guest in its own room.
 
 for (const who of [
-	{ id: 'M1 and M2', email: 'mai@hotel.com', width: 744, guest: 'Journey Mtwo Refund', room: 5, action: 1 },
-	{ id: 'O2', email: 'owner@hotel.com', width: 1280, guest: 'Journey Otwo Refund', room: 6, action: 1 }
+	{ id: 'M1 and M2', email: 'mai@hotel.com', width: 744, guest: 'Journey Mtwo Refund', room: 5, action: 2 },
+	{ id: 'O2', email: 'owner@hotel.com', width: 1280, guest: 'Journey Otwo Refund', room: 6, action: 2 }
 ]) {
 	test(`${who.id}: a refund that waits for ${who.email.split('@')[0]} is the first thing on Today, and one click decides it`, async ({ browser, baseURL }) => {
 		const guest = `${who.guest} ${Date.now().toString(36).slice(-4)}`;
@@ -23,11 +23,12 @@ for (const who of [
 			const row = page.getByRole('table', { name: 'Refunds waiting' }).getByRole('row', { name: new RegExp(guest) });
 			await expect(row).toContainText('Guest unhappy with the room');
 			// The owner has no day lists; her tiles are what follows the decisions.
-			const chores = who.id === 'O2' ? page.getByRole('list', { name: 'Today so far' }) : page.getByRole('region', { name: /Stuck today|Needs you now/ }).first();
+			const chores = who.id === 'O2' ? page.getByRole('list', { name: 'Today so far' }) : page.getByRole('region', { name: /Stuck today|need you now/ }).first();
 			const stuck = await chores.boundingBox();
 			expect((await waiting.boundingBox())!.y, 'the refund is above the day lists').toBeLessThan(stuck!.y);
 			await resetActs(page);
 			await row.getByRole('button', { name: /Approve/ }).click();
+			await page.getByRole('dialog').getByRole('button', { name: /^Approve / }).click(); // the panel confirms the amount first
 			await expect(row).toHaveCount(0);
 			await expectWithin(page, who.action, who.id);
 			await expectCleanScreen(page, who.id);

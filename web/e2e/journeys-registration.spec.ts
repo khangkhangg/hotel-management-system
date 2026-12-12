@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addDays, api, book, hotelToday, personPage } from './auto-helpers';
+import { addDays, api, book, fillDate, hotelToday, personPage } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen, stayFromToday } from './journey-checks';
 
@@ -24,6 +24,7 @@ test('F15: the desk registers a foreign guest from the Today row in 3 actions', 
 		await row.getByRole('button', { name: new RegExp(name) }).click();
 		const panel = page.getByRole('dialog', { name: new RegExp(name) });
 		await panel.getByRole('button', { name: 'Documents' }).click();
+		await expect(panel.getByText('Not registered')).toBeVisible(); // the record loads and empties the fields
 		await panel.getByLabel('Date of birth').fill('1990-04-02');
 		await panel.getByLabel('Sex').selectOption('female');
 		await panel.getByLabel('Nationality').fill('German');
@@ -101,7 +102,7 @@ test.describe('G3', () => {
 		expect(box && box.y + box.height <= 844).toBe(true);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 		await page.getByLabel('Full name *', { exact: true }).fill(name);
-		await page.getByLabel('Date of birth').fill('1990-04-02');
+		await fillDate(page, 'Date of birth', '1990-04-02');
 		await page.getByLabel('Sex').selectOption('female');
 		await page.getByLabel('Nationality').fill('German');
 		await page.getByLabel('Document number').fill('C01X00T47');
@@ -114,14 +115,14 @@ test.describe('G3', () => {
 		await row.click();
 		await expect(page.getByText('We have your registration')).toBeVisible();
 		await expect(page.getByText('People registered: 1')).toBeVisible();
-		await expect(page.getByText('after check-out: 30')).toBeVisible();
+		await expect(page.getByText('for 30 days after check-out')).toBeVisible();
 		await expectWithin(page, 5, 'G3');
 		await expectCleanScreen(page, 'G3');
 
 		// A second guest of the same booking gets an own record.
 		await page.getByRole('button', { name: 'Add another person' }).click();
 		await page.getByLabel('Full name *', { exact: true }).fill('Ben Meyer');
-		await page.getByLabel('Date of birth').fill('1992-05-03');
+		await fillDate(page, 'Date of birth', '1992-05-03');
 		await page.getByLabel('Sex').selectOption('male');
 		await page.getByLabel('Nationality').fill('German');
 		await page.getByLabel('Document number').fill('D22');

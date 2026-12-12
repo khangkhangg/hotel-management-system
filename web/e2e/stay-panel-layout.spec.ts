@@ -7,7 +7,9 @@ const SHOTS = process.env.PANEL_SHOTS;
 async function lunchSet(page: Page): Promise<{ id: string }> {
 	const found = (await api<{ id: string; name: string }[]>(page, 'GET', '/api/meals/packages')).body.find((p) => p.name === 'Panel lunch');
 	if (found) return found;
-	const dish = await api<{ id: string }>(page, 'POST', '/api/meals/dishes', { name: 'Grilled sea bass', allergensRecorded: true, allergens: [] });
+	// earlier specs may own the dish name already, and a name can be used once
+	const has = (await api<{ dishes: { id: string; name: string }[] }>(page, 'GET', '/api/meals/dishes')).body.dishes.find((d) => d.name === 'Grilled sea bass');
+	const dish = has ? { body: has } : await api<{ id: string }>(page, 'POST', '/api/meals/dishes', { name: 'Grilled sea bass', allergensRecorded: true, allergens: [] });
 	const made = await api<{ id: string }>(page, 'POST', '/api/meals/packages', {
 		name: 'Panel lunch', category: 'lunch', priceModel: 'order', price: 1200, active: true, mealSlot: 'lunch', parts: [{ dishId: dish.body.id, quantity: 1, day: 'chosen', priceShare: 100 }]
 	});

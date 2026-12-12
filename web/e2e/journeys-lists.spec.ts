@@ -8,8 +8,6 @@ test('Ana on a short phone tabs to the pay-at-hotel radio and it stays clear of 
 	await page.setViewportSize({ width: 390, height: 600 });
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
-	const change = page.getByRole('button', { name: /Change$/ });
-	if (await change.isVisible()) await change.click();
 	await pickStay(page, day(60), day(62));
 	await selectRoom(page);
 	await page.getByLabel('Full name').fill('Ana Bar');

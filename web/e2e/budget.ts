@@ -8,7 +8,11 @@ export async function countActs(page: Page) {
 	await page.addInitScript((keys) => {
 		const w = window as unknown as { __acts: number };
 		w.__acts = 0;
-		addEventListener('click', (e) => { if (e.isTrusted) w.__acts++; }, true);
+		addEventListener('click', (e) => {
+			const label = (e.target as Element).closest?.('label');
+			if (label?.control && label.control !== e.target) return; // the label passes the click on to its box
+			if (e.isTrusted) w.__acts++;
+		}, true);
 		addEventListener('keydown', (e) => {
 			const el = e.target as HTMLElement;
 			const typing = /^(input|textarea)$/i.test(el.tagName) && e.key === '/';
