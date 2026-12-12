@@ -470,7 +470,7 @@
 					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
 							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.chooseARoom') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
-							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
+							<Button variant="secondary" disabled={!pick[room.id]} reason={t('panel.chooseARoom')} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
 						</div>
 						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
 					{/if}
