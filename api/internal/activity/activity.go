@@ -172,8 +172,8 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, f filter, withWh
 	err := db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
 			`select a.seq, a.id, a.occurred_at, a.actor_user_id, coalesce(u.name, ''), a.actor_role, a.view_as, a.action, a.target_type, a.target_id,
-			        a.target_label, a.before::text, a.after::text, a.reason, a.device, a.ip, a.place, a.trace_id
-			 from audit_log a left join app_user u on u.id = a.actor_user_id
+			        a.target_label, a.before::text, a.after::text, a.reason, a.device, a.ip, a.place, a.trace_id, o.is_demo
+			 from audit_log a left join app_user u on u.id = a.actor_user_id join organization o on o.id = a.organization_id
 			 where a.organization_id = $1
 			   and ($2::uuid is null or a.property_id = $2)
 			   and ($3::uuid is null or a.actor_user_id = $3)
@@ -196,8 +196,9 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, f filter, withWh
 			var before, after *string
 			var ip, place string
 			var trace *uuid.UUID
+			var demo bool
 			if err := rows.Scan(&seq, &it.ID, &it.At, &it.Actor.ID, &it.Actor.Name, &it.Actor.Role, &it.ViewAs, &it.Action, &it.Target.Type, &it.Target.ID,
-				&it.Target.Label, &before, &after, &it.Reason, &it.Device, &ip, &place, &trace); err != nil {
+				&it.Target.Label, &before, &after, &it.Reason, &it.Device, &ip, &place, &trace, &demo); err != nil {
 				return err
 			}
 			if before != nil {
@@ -210,7 +211,8 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, f filter, withWh
 				s := trace.String()
 				it.TraceID = &s
 			}
-			if withWhere {
+			// Demo visitors share one organisation, so these belong to strangers.
+			if withWhere && !demo {
 				it.IP, it.Place = &ip, &place
 			}
 			items, seqs = append(items, it), append(seqs, seq)
