@@ -676,3 +676,17 @@ func TestAPendingArrivalWithNoRoomRaisesTheAlertToo(t *testing.T) {
 		t.Fatalf("a pending arrival with no room raised %d alerts", len(got))
 	}
 }
+
+// Activity writes the alert again in the reader's language, so the trail keeps its facts.
+func TestAnAlertEntryKeepsItsFacts(t *testing.T) {
+	h := newHotel(t, 2)
+	h.book("2026-11-23", "2026-11-25")
+	h.run()
+	var facts bool
+	must(t, db.WithOrg(ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select coalesce(bool_and(after::jsonb -> 'facts' ? 'guest'), false) from audit_log where action = 'alert.opened' and target_label = 'unassigned_arrival'`).Scan(&facts)
+	}))
+	if !facts {
+		t.Fatal("the alert.opened entry has no facts")
+	}
+}

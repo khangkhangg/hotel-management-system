@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
+import { applyLocale, loadLocale } from '#lib/i18n.ts';
+import vi_ from '../../../../../messages/staff.vi.json' with { type: 'json' };
 
 const { get, put, post } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, put, post } }));
@@ -55,4 +57,16 @@ test('reset sign-in asks before it signs somebody out everywhere', async () => {
 	expect(screen.getByText('Sign Lan Vo out of every device?')).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Sign Lan Vo out' }));
 	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/staff/s1/reset-sign-in'));
+});
+
+test('status and all properties are written in the chosen language', async () => {
+	await loadLocale('vi');
+	applyLocale('vi');
+	as('manager');
+	get.mockImplementation(async () => [{ id: 's2', name: 'An', email: 'an@x', role: 'owner', propertyId: null, propertyName: 'All properties', lastSignInAt: null, status: 'active' }]);
+	render(Page);
+	expect((await screen.findAllByText(vi_['status.active'])).length).toBeGreaterThan(0);
+	expect(screen.getAllByText(vi_['staff.allProperties']).length).toBeGreaterThan(0);
+	expect(screen.queryByText('All properties')).toBeNull();
+	applyLocale('en');
 });

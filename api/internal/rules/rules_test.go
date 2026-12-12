@@ -2,6 +2,8 @@ package rules_test
 
 import (
 	"encoding/json"
+	"github.com/jackc/pgx/v5"
+	"hotelpms/api/internal/db"
 	"strings"
 	"testing"
 
@@ -70,4 +72,19 @@ func TestManagerAsksAndOwnerAnswers(t *testing.T) {
 	owner.Do("PUT", "/api/rules/requests/"+id.ID, &w.A1, `{"status":"declined"}`).Want(t, 204)
 	owner.Do("PUT", "/api/rules/requests/"+id.ID, &w.A1, `{"status":"done"}`).Want(t, 409) // already answered
 	mgr.Do("GET", "/api/rules/requests", &w.A1, "").Want(t, 200, `"status":"declined"`)
+}
+
+// Guests are charged the property's rate, so Hotel rules must read and write that one.
+func TestRulesVATIsTheRateGuestsAreCharged(t *testing.T) {
+	w := testkit.New(t, rules.Mount)
+	owner := w.Member(w.OrgA, nil, "owner")
+	owner.Do("GET", "/api/rules", &w.A1, "").Want(t, 200, `"vatPercent":8`)
+	owner.Do("PUT", "/api/rules", &w.A1, `{"country":"VN","vatPercent":10}`).Want(t, 204)
+	var charged int
+	testkit.Must(t, db.WithOrg(testkit.Ctx, w.Pool, w.OrgA, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select vat_percent from property where id = $1`, w.A1).Scan(&charged)
+	}))
+	if charged != 10 {
+		t.Fatalf("guests are charged %d%%, the rules say 10%%", charged)
+	}
 }

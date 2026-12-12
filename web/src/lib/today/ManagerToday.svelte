@@ -4,6 +4,7 @@
 	import type { CalendarData } from '#lib/booking/types.ts';
 	import { locale, status, t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
@@ -50,6 +51,22 @@
 		} catch (e) {
 			message = errorText(e);
 		}
+	}
+
+	// The new time is the first time the clock shows it after the shift started, so night shifts need no date.
+	let changing = $state<ClockFix | null>(null);
+	let changeOpen = $state(false);
+	let newTime = $state('');
+	const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+	const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: session.timeZone || undefined }).format(new Date(iso));
+	const newEnd = $derived(changing && /^([01]\d|2[0-3]):[0-5]\d$/.test(newTime)
+		? new Date((Math.floor(Date.parse(changing.startedAt) / 60000) + ((minutes(newTime) - minutes(hhmm(changing.startedAt)) + 1440) % 1440)) * 60000).toISOString()
+		: null);
+	async function saveTime(event: SubmitEvent) {
+		event.preventDefault();
+		if (!changing || !newEnd) return;
+		changeOpen = false;
+		await fixShift(changing, newEnd);
 	}
 
 	async function send(task: Task, roomNumber: string, to: { id: string; name: string }) {
@@ -174,6 +191,7 @@
 					<span class="row-actions">
 						{#if f.suggestedEnd}<Button variant="secondary" onclick={() => fixShift(f, f.suggestedEnd!)}>{t('today.fixUse', { time: at(f.suggestedEnd) })}</Button>{/if}
 						<Button variant="quiet" onclick={() => fixShift(f, f.endedAt)}>{t('today.fixKeep', { time: at(f.endedAt) })}</Button>
+						<Button variant="quiet" onclick={() => ((changing = f), (newTime = hhmm(f.endedAt)), (changeOpen = true))}>{t('today.fixChange')}<span class="visually-hidden"> {f.name}</span></Button>
 					</span>
 				</li>
 			{/each}
@@ -221,6 +239,14 @@
 	{/if}
 	<p><Button variant="secondary" href="/issues">{t('today.openIssues')}</Button></p>
 </Section>
+
+<SidePanel title={t('today.fixChange')} bind:open={changeOpen}>
+	<form id="clock-form" class="stack-tight" onsubmit={saveTime}>
+		<p>{changing?.name}</p>
+		<Field label={t('today.fixField')} type="time" bind:value={newTime} />
+	</form>
+	{#snippet actions()}<Button type="submit" form="clock-form" disabled={!newEnd}>{t('today.fixSave')}</Button>{/snippet}
+</SidePanel>
 
 <SidePanel title={t('today.planTitle')} bind:open={planOpen}>
 	<ul class="plain">

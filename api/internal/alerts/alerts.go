@@ -257,7 +257,7 @@ func reconcile(ctx context.Context, tx pgx.Tx, sc scope, c check, found []Findin
 		if err := notify.Send(ctx, tx, notify.Input{OrgID: sc.orgID, PropertyID: sc.propertyID, ToRole: role, Level: level, Key: "alert:" + id.String(), Title: f.Text, ActionURL: "/", Now: sc.now}); err != nil {
 			return err
 		}
-		if err := audit.RecordSystem(ctx, tx, sc.orgID, "alerts", audit.Entry{Action: "alert.opened", TargetType: "alert", TargetID: id, TargetLabel: c.kind, After: map[string]any{"text": f.Text}}); err != nil {
+		if err := audit.RecordSystem(ctx, tx, sc.orgID, "alerts", audit.Entry{Action: "alert.opened", TargetType: "alert", TargetID: id, TargetLabel: c.kind, After: map[string]any{"text": f.Text, "facts": f.Facts}}); err != nil {
 			return err
 		}
 	}

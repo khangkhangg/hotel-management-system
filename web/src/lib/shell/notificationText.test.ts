@@ -1,0 +1,43 @@
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import vi from '../../../messages/staff.vi.json' with { type: 'json' };
+import { applyLocale, loadLocale } from '../i18n.ts';
+import { notificationRows, type Note } from './notificationText.ts';
+
+const note = (over: Partial<Note>): Note => ({ id: 'n', level: 'action_needed', key: 'k', title: '', body: '', actionURL: '/', count: 1, openedAt: null, resolvedAt: null, ...over });
+const waits = (id: string, room: string, kind = 'housekeeping_task') =>
+	note({ id, key: `workitem:${kind}:${id}:1`, title: 'An item waits past its target', body: `${room} has waited 45 minutes past the 15 minute target.`, actionURL: '/team' });
+
+beforeAll(async () => {
+	await loadLocale('vi');
+	applyLocale('vi');
+});
+afterAll(() => applyLocale('en'));
+
+test('a waiting item names its kind, in the staff language', () => {
+	const [row] = notificationRows([waits('1', '107')]);
+	expect(row.title).toContain(vi['team.kind.housekeeping_task']);
+	expect(row.title + row.body).not.toMatch(/waits|waited|target/);
+	expect(row.body).toContain('107');
+});
+
+test('waiting items of one kind are one row', () => {
+	const rows = notificationRows([waits('1', '107'), waits('2', '112'), waits('3', 'Mai', 'chat')]);
+	expect(rows).toHaveLength(2);
+	expect(rows[0].ids).toEqual(['1', '2']);
+	expect(rows[0].body).toContain('107, 112');
+});
+
+test('the server sentences are written again, with their names and numbers', () => {
+	const say = (title: string, body = '') => notificationRows([note({ title, body })])[0];
+	expect(say('A guest wrote about booking AB12').title).toContain('AB12');
+	expect(say('A guest wrote about booking AB12').title).not.toContain('wrote');
+	const room = say('Order rejected: Mai, room 101', 'Tell the guest. Nothing is cooked or charged.');
+	expect(room.title + room.body).not.toMatch(/Order|rejected|room|Tell/);
+	const alert = say('Mai arrives at 14:00 and room 101 is dirty.').title;
+	expect(alert).toContain('101');
+	expect(alert).not.toMatch(/arrives|dirty/);
+});
+
+test('words the app does not know stay as they are', () => {
+	expect(notificationRows([note({ title: 'Something new', body: 'Typed by a person' })])[0]).toMatchObject({ title: 'Something new', body: 'Typed by a person' });
+});

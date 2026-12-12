@@ -105,6 +105,9 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			id = s.ID
+			if err := account.TouchSignIn(ctx, tx, u.ID, now); err != nil {
+				return err
+			}
 			return session.SetOrganization(ctx, tx, s.ID, *org)
 		})
 	}
