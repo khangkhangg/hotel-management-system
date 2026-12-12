@@ -128,7 +128,7 @@
 	}
 	dialog::backdrop {
 		background: var(--color-ink);
-		opacity: 0.25;
+		opacity: var(--scrim-opacity);
 	}
 	@media (max-width: 640px) {
 		dialog {
@@ -199,8 +199,20 @@
 	/* A hint takes its own line above the buttons, instead of being squeezed into a narrow column beside them. */
 	/* On a phone the buttons share the rows evenly instead of leaving one alone at the right. */
 	@media (width < 640px) {
-		footer :global(button) { flex: 1 1 40%; }
+		footer :global(button) { flex: 1 1 auto; }
 		footer :global(.button) { white-space: normal; }
+	}
+	footer :global(.button) {
+		min-inline-size: var(--size-button-min);
+		padding-inline: var(--space-4);
+		white-space: nowrap;
+	}
+	footer :global(.quiet:not(.icon-only)) {
+		border-color: var(--color-border-button);
+		background: var(--color-button-secondary-bg);
+	}
+	footer :global(.danger) {
+		min-inline-size: 0;
 	}
 	footer :global(small) {
 		flex: 1 1 100%;

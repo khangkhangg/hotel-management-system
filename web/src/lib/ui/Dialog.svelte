@@ -69,7 +69,7 @@
 	}
 	dialog::backdrop {
 		background: var(--color-ink);
-		opacity: 0.4;
+		opacity: var(--scrim-opacity);
 	}
 	header {
 		display: flex;
@@ -93,6 +93,18 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--gap-related);
+	}
+	footer :global(.button) {
+		min-inline-size: var(--size-button-min);
+		padding-inline: var(--space-4);
+		white-space: nowrap;
+	}
+	footer :global(.quiet:not(.icon-only)) {
+		border-color: var(--color-border-button);
+		background: var(--color-button-secondary-bg);
+	}
+	footer :global(.danger) {
+		min-inline-size: 0;
 	}
 	dialog.full footer { position: sticky; inset-block-end: 0; margin-inline: calc(-1 * var(--pad-card)); margin-block-end: calc(-1 * var(--pad-card)); padding: var(--space-3) var(--pad-card); background: var(--color-surface); border-block-start: var(--border-width) solid var(--color-border); }
 </style>

@@ -144,7 +144,7 @@
 		z-index: var(--layer-sticky);
 		border: 0;
 		background: var(--color-ink);
-		opacity: 0.3;
+		opacity: var(--scrim-opacity);
 	}
 	.sheet {
 		position: fixed;

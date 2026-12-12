@@ -27,6 +27,7 @@
 		box-sizing: border-box;
 		min-block-size: var(--control-height);
 		padding: var(--space-1);
+		border: var(--border-width) solid var(--color-border-input);
 		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
 	}
@@ -40,8 +41,7 @@
 		inset-inline-start: var(--space-1);
 		inline-size: calc((100% - 2 * var(--space-1)) / var(--count));
 		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		box-shadow: var(--shadow-thumb);
+		background: var(--color-action);
 		transform: translateX(calc(max(var(--index), 0) * 100%));
 		transition: transform var(--duration-screen) var(--ease-standard);
 	}
@@ -60,7 +60,7 @@
 		border: 0;
 		border-radius: var(--radius-md);
 		background: transparent;
-		color: var(--color-text-muted);
+		color: var(--color-text);
 		font: var(--font-label);
 		font-size: var(--font-size-sm);
 		line-height: var(--line-height-sm);
@@ -69,8 +69,8 @@
 		cursor: pointer;
 		transition: color var(--duration-fast) var(--ease-out);
 	}
-	button[aria-pressed='true'] {
-		color: var(--color-text);
+	button[aria-pressed='true'], button[aria-selected='true'] {
+		color: var(--color-action-text);
 	}
 	button:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);
@@ -93,13 +93,13 @@
 	.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 	.chips .thumb { display: none; }
 	.chips button { flex: 1 1 auto; white-space: nowrap; padding-inline: var(--space-3); }
-	.chips button[aria-pressed='true'], .chips button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
+	.chips button[aria-pressed='true'], .chips button[aria-selected='true'] { background: var(--color-action); }
 	@media (width < 640px) {
 		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 		.many button { flex: 1 1 auto; }
-		.many.wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.many.wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.many .thumb { display: none; }
 		.many button { white-space: nowrap; padding-inline: var(--space-3); }
-		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-surface); box-shadow: var(--shadow-thumb); }
+		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-action); }
 	}
 </style>

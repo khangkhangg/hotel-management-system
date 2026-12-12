@@ -196,3 +196,13 @@ test('compact controls are 44px on tablets and touch screens and stay 36px on de
 	expect(tokens).toMatch(/@media not all and \(min-width: 1280px\), \(pointer: coarse\) \{\s*:root \{\s*--control-height-compact: var\(--control-height\);/);
 	expect(tokens).toMatch(/--control-height: 44px/);
 });
+
+test('every scrim reads one token and the kbd border is visible', () => {
+	for (const f of ['lib/ui/Dialog.svelte', 'lib/ui/SidePanel.svelte', 'lib/shell/Sidebar.svelte', 'lib/shell/BottomBar.svelte']) {
+		const s = readFileSync(join(src, f), 'utf8');
+		expect(s, f).toMatch(/opacity: var\(--scrim-opacity\)/);
+		expect(s, f).not.toMatch(/opacity: 0\.\d/);
+	}
+	expect(tokens).toMatch(/--scrim-opacity: 0\.4/);
+	expect(readFileSync(join(src, 'lib/shell/ShortcutHost.svelte'), 'utf8')).toMatch(/border: var\(--border-width\) solid var\(--color-border-input\)/);
+});
