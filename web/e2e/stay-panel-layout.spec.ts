@@ -5,11 +5,11 @@ import { stayFromToday } from './journey-checks';
 const SHOTS = process.env.PANEL_SHOTS;
 
 async function lunchSet(page: Page): Promise<{ id: string }> {
-	const found = (await api<{ id: string; name: string }[]>(page, 'GET', '/api/meals/packages')).body.find((p) => p.name === 'Lunch set');
+	const found = (await api<{ id: string; name: string }[]>(page, 'GET', '/api/meals/packages')).body.find((p) => p.name === 'Panel lunch');
 	if (found) return found;
 	const dish = await api<{ id: string }>(page, 'POST', '/api/meals/dishes', { name: 'Grilled sea bass', allergensRecorded: true, allergens: [] });
 	const made = await api<{ id: string }>(page, 'POST', '/api/meals/packages', {
-		name: 'Lunch set', category: 'lunch', priceModel: 'order', price: 1200, active: true, mealSlot: 'lunch', parts: [{ dishId: dish.body.id, quantity: 1, day: 'chosen', priceShare: 100 }]
+		name: 'Panel lunch', category: 'lunch', priceModel: 'order', price: 1200, active: true, mealSlot: 'lunch', parts: [{ dishId: dish.body.id, quantity: 1, day: 'chosen', priceShare: 100 }]
 	});
 	return made.body;
 }
