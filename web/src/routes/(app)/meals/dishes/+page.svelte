@@ -66,7 +66,7 @@
 	<DishEditor dish={open.dish} {dishes} {ingredients} {allergens} {costShown} onclose={() => close(false)} onsaved={() => close(true)} />
 {:else}
 	<PageHeader title={t('meals.dishes.title')} note={costShown ? t('meals.dishes.note') : undefined}>
-		{#snippet primary()}{#if edits}<Button icon="plus" disabled={!loaded} onclick={() => (open = { dish: null })}>{t('meals.dish.new')}</Button>{/if}{/snippet}
+		{#snippet primary()}{#if edits}<Button icon="plus" onclick={() => loaded && (open = { dish: null })}>{t('meals.dish.new')}</Button>{/if}{/snippet}
 	</PageHeader>
 	<LoadState {loaded} {message} what={t('meals.dishes.title')} onretry={load} />
 	{#if loaded}

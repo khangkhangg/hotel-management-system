@@ -238,8 +238,8 @@
 							{#if order.status !== 'ordered'}<StatusBadge tone="neutral">{t(`meals.order.status.${order.status}`)}</StatusBadge>{/if}
 							{#if order.amount}<strong>{money(order.amount)}</strong>{/if}
 						</span>
-						{#if order.status === 'ordered' && order.source !== 'offer' && order.orderIds?.length}<Button variant="quiet" onclick={() => { cancelling = order; cancelLate = false; cancelReason = cancelFailed = ''; cancelOpen = true; }}>{t('meals.order.cancelMeal')}</Button>{/if}
-						{#if order.status === 'cancelled' && order.amount > 0}<Button variant="quiet" onclick={() => ask(order)}>{t('meals.charge.review')}</Button>{/if}
+						{#if order.status === 'ordered' && order.source !== 'offer' && order.orderIds?.length}<Button variant="secondary" onclick={() => { cancelling = order; cancelLate = false; cancelReason = cancelFailed = ''; cancelOpen = true; }}>{t('meals.order.cancelMeal')}</Button>{/if}
+						{#if order.status === 'cancelled' && order.amount > 0}<Button variant="secondary" onclick={() => ask(order)}>{t('meals.charge.review')}</Button>{/if}
 					</span>
 				</li>
 			{/each}
@@ -273,7 +273,7 @@
 			{:else}
 				<p class="diet">
 					<span>{dietSummary(meals.diet)}</span>
-					{#if canAdd}<Button variant="quiet" onclick={editDiet}>{t('meals.diet.editShort')}<span class="visually-hidden"> {t('meals.diet.title')}</span></Button>{/if}
+					{#if canAdd}<Button variant="secondary" onclick={editDiet}>{t('meals.diet.editShort')}<span class="visually-hidden"> {t('meals.diet.title')}</span></Button>{/if}
 				</p>
 			{/if}
 		{/if}

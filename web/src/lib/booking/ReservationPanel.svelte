@@ -242,6 +242,9 @@
 		return t('panel.checkIn');
 	});
 
+	// The next step for a stay with no room is in the body, so the footer button takes the person to it.
+	const focusAssign = () => document.querySelector<HTMLElement>('dialog .assign select, dialog .assign button')?.focus();
+
 	// Assign, take the balance, then check in. Each step stops the chain when it fails, and the panel
 	// reloads either way so the button shows the step that is left.
 	async function checkInChain() {
@@ -651,7 +654,7 @@
 			{:else if res.status === 'confirmed'}
 				
 				<div class="chain">
-					{#if roomless && !later}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
+					{#if roomless && !later}<small class="muted">{t('panel.needRoomToCheckIn')}</small><Button onclick={focusAssign}>{t('panel.chooseARoom')}</Button>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
 				</div>
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
@@ -818,7 +821,7 @@
 	}
 	/* The long label may wrap on a phone, so the button grows instead of being cut. */
 	.more { margin-inline-end: auto; }
-	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
+	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
 	.steps {
 		font: var(--font-body-strong);
 	}
