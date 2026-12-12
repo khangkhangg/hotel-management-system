@@ -110,7 +110,7 @@ test('meals page title follows the chosen day', async ({ browser, baseURL }) => 
 	const page = mai.page;
 	try {
 		await page.goto('/meals');
-		await expect(page.getByRole('heading', { name: 'Meals today', level: 1 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: /^Meals( today)?$/, level: 1 })).toBeVisible();
 		await page.getByRole('button', { name: 'Next day' }).click();
 		await expect(page.getByRole('heading', { name: 'Meals', level: 1, exact: true })).toBeVisible();
 	} finally {

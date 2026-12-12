@@ -103,7 +103,9 @@ test('kitchen sees tomorrow\'s booked meal in Vietnamese', async ({ browser, bas
 		expect(made.status, JSON.stringify(made.body)).toBe(201);
 
 		await kitchen.page.goto('/meals');
-		await kitchen.page.getByRole('button', { name: v('Next day') }).click();
+		// Late in the evening the page already opens on tomorrow.
+		const opens = (await api<{ date: string }>(kitchen.page, 'GET', '/api/meals/kitchen')).body.date;
+		if (opens === (await hotelToday(lan.page))) await kitchen.page.getByRole('button', { name: v('Next day') }).click();
 		await kitchen.page.getByRole('button', { name: v('Lunch', true) }).click();
 		await expect(kitchen.page.getByText(/Viet com/).first()).toBeVisible();
 		await noRaw(kitchen.page, 'kitchen tomorrow');
