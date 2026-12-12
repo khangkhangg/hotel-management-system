@@ -86,7 +86,7 @@
 		border-block-end: var(--border-width) solid var(--color-border);
 	}
 	/* on a phone a row of screens scrolls sideways, so the last name never wraps alone onto a second row */
-	@media (max-width: 639px) {
+	@media (width < 640px) {
 		.screens { flex-wrap: nowrap; overflow-x: auto; }
 		.screens a { flex: none; }
 	}

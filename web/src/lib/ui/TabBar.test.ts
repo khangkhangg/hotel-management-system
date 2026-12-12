@@ -66,5 +66,5 @@ test('grouped screens on a phone are one picker, not a group row above a screen 
 
 test('on a phone the screens row scrolls instead of wrapping one tab onto a second row', async () => {
 	const css = (await import('node:fs')).readFileSync('src/lib/ui/TabBar.svelte', 'utf8');
-	expect(css).toMatch(/max-width: 639px\) \{\s*\.screens \{ flex-wrap: nowrap; overflow-x: auto; \}/);
+	expect(css).toMatch(/width < 640px\) \{\s*\.screens \{ flex-wrap: nowrap; overflow-x: auto; \}/);
 });
