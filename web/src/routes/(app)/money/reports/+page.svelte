@@ -3,12 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
 	import { foldQuietNights, type Night } from '#lib/money/nights.ts';
-	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
+	import { addDays, daysBetween, formatDay, localDates } from '#lib/booking/dates.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
-		holidayName, pctChange, pct1, signedPct, stepFor, tracked,
+		holidayName, num, pctChange, pct1, signedPct, stepFor, tracked,
 		type Change, type Compare, type Numbers, type Outlook, type Period, type Summary, type Trend
 	} from '#lib/reports/reports.ts';
 	import TrendChart from '#lib/reports/TrendChart.svelte';
@@ -64,7 +64,7 @@
 	// Full amounts, grouped, so a tile never shows "246m" for a price the guest knows as 1,150,000.
 	const money = (v: number) => formatMoney(v, cur);
 	const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
-	const fmt = $derived({ revenue: money, adr: money, occupancy: (v: number) => `${v}%` }[metric]);
+	const fmt = $derived({ revenue: money, adr: money, occupancy: (v: number) => `${num(v)}%` }[metric]);
 	const empty = $derived(loaded && !message && summary && trend && summary.now.revenue === 0 && trend.points.every((p) => p.revenue === 0));
 	const days = $derived(summary ? daysBetween(summary.from, summary.to) + 1 : 0);
 
@@ -120,7 +120,7 @@
 		const b = summary?.before;
 		if (!b || !summary) return t('forecast.noteNone');
 		const d = Math.round((summary.now.occupancy - b.occupancy) * 10) / 10;
-		return t('forecast.notePts', { diff: `${d > 0 ? '+' : ''}${d}`, before: b.occupancy });
+		return t('forecast.notePts', { diff: `${d > 0 ? '+' : ''}${num(d)}`, before: num(b.occupancy) });
 	});
 
 	// ---- chart
@@ -246,7 +246,7 @@
 		{ id: 'occ', label: t('forecast.colOccupancy'), value: (m: (typeof nextRows)[number]) => (m.occupancy ? `${Math.round(m.occupancy)}%` : '-'), align: 'end' as const, priority: 'extra' as const }
 	]);
 	const changeColumns = $derived([
-		{ id: 'title', label: t('forecast.colChange'), value: (c: Change) => c.title, priority: 'main' as const },
+		{ id: 'title', label: t('forecast.colChange'), value: (c: Change) => localDates(c.title), priority: 'main' as const },
 		{ id: 'effect', label: t('forecast.colEffect'), value: (c: Change) => signed(c.effect), align: 'end' as const },
 		{ id: 'where', label: t('forecast.colWhere'), value: (c: Change) => whereLabel(c.kind), priority: 'detail' as const },
 		{ id: 'open', label: t('forecast.open'), hideLabel: true, value: () => '', align: 'end' as const }
@@ -291,7 +291,7 @@
 			<div class="answer">
 				<h2>{t('forecast.qDo')}</h2>
 				{#if top}
-					<p>{doText[top.kind] ?? t('forecast.review')}. {t('forecast.doDetail', { n: changes.length, total: signed(total), title: top.title, effect: signed(top.effect) })}</p>
+					<p>{doText[top.kind] ?? t('forecast.review')}. {t('forecast.doDetail', { n: changes.length, total: signed(total), title: localDates(top.title), effect: signed(top.effect) })}</p>
 					<Button variant="quiet" onclick={() => goto(top.href)}>{t('forecast.review')}</Button>
 				{:else}
 					<p>{t('forecast.doNothing')}</p>
@@ -304,7 +304,7 @@
 				<StatTile label={t('forecast.tileRevenue')} value={money(summary.now.revenue)} note={note('revenue')} tone={tone(summary.now.revenue, summary.before?.revenue)} />
 			</button>
 			<button class="tilebutton" type="button" onclick={() => (panel = 'occupancy')}>
-				<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={`${summary.now.occupancy}%`} note={ptsNote} tone={tone(summary.now.occupancy, summary.before?.occupancy)} />
+				<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={`${num(summary.now.occupancy)}%`} note={ptsNote} tone={tone(summary.now.occupancy, summary.before?.occupancy)} />
 			</button>
 			<button class="tilebutton" type="button" onclick={() => (panel = 'adr')}>
 				<StatTile label={t('forecast.tileAdr')} value={money(summary.now.adr)} note={note('adr')} tone={tone(summary.now.adr, summary.before?.adr)} />
@@ -395,7 +395,7 @@
 					<dd>{money(summary.now.revenue)}</dd>
 				</dl>
 			{/if}
-			{#if summary.before}<p>{t('forecast.panelBefore', { value: panel === 'occupancy' ? `${summary.before.occupancy}%` : money(summary.before[panel === 'revenue' ? 'revenue' : panel]) })}</p>{/if}
+			{#if summary.before}<p>{t('forecast.panelBefore', { value: panel === 'occupancy' ? `${num(summary.before.occupancy)}%` : money(summary.before[panel === 'revenue' ? 'revenue' : panel]) })}</p>{/if}
 		</PanelSection>
 	{/if}
 </SidePanel>

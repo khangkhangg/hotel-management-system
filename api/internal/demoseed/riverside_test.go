@@ -191,3 +191,19 @@ func TestRiversidePaymentsAreTakenByMoreThanOnePerson(t *testing.T) {
 		t.Fatalf("all payments were taken by %d person", n)
 	}
 }
+
+// The reports add up room nights, so a seeded stay without them is an occupied room that earns nothing there.
+func TestEverySeededStayHasItsNightsPriced(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var bare, top int
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(*) filter (where (select count(*) from reservation_night n where n.reservation_room_id = rr.id) = 0),
+			coalesce(max((select max(n.price) from reservation_night n where n.reservation_room_id = rr.id)), 0)
+			from reservation_room rr join reservation r on r.id = rr.reservation_id where r.code like 'SRC-%' and rr.active and r.property_id = $1`, property).Scan(&bare, &top)
+	}))
+	if bare != 0 || top > 4_000_000 {
+		t.Errorf("%d imported stays have no night prices; the dearest night is %d", bare, top)
+	}
+}

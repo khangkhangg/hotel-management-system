@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { localDates } from '#lib/booking/dates.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import { byRoom, fromTo, match, reasonLine, shortMoney, signedShort, split, sumEffect, type Sug } from '#lib/prices/suggestions.ts';
@@ -89,7 +90,7 @@
 		}
 	});
 
-	const day = (s: Sug) => s.title.split(', ').slice(1).join(', ');
+	const day = (s: Sug) => localDates(s.title).split(', ').slice(1).join(', ');
 
 	const apply = (s: Sug) =>
 		run(async () => {
@@ -100,13 +101,13 @@
 	const ignore = (s: Sug) =>
 		run(async () => {
 			await api.post(`/api/suggestions/${s.id}/reject`, {});
-			toasts.show(t('pe.ignored', { title: s.title }));
+			toasts.show(t('pe.ignored', { title: localDates(s.title) }));
 		});
 
 	const askOwner = (s: Sug) =>
 		run(async () => {
 			await api.post(`/api/pricing/engine/${s.id}/ask-owner`, {});
-			toasts.show(t('pe.asked', { title: s.title }));
+			toasts.show(t('pe.asked', { title: localDates(s.title) }));
 		});
 
 	const applyMany = (list: Sug[]) =>
@@ -117,7 +118,7 @@
 
 	const col = (id: string, label: string, value: (s: Sug) => string, priority: 'main' | 'status' | 'detail' | 'extra', align?: 'end') => ({ id, label, value, priority, align });
 	const common = [
-		col('what', t('pe.colWhat'), (s) => s.title, 'main'),
+		col('what', t('pe.colWhat'), (s) => localDates(s.title), 'main'),
 		col('now', t('pe.colNow'), (s) => { const { from } = fromTo(s.change); return from == null ? '' : shortMoney(from, currency); }, 'extra', 'end'),
 		col('to', t('pe.colSuggested'), (s) => { const { to } = fromTo(s.change); return to == null ? '' : shortMoney(to, currency); }, 'detail', 'end')
 	];
@@ -185,9 +186,9 @@
 				<DataTable labelled label={t('pe.safeTitle', { n: groups.safe.length })} rows={groups.safe.slice(0, safeShown)} columns={safeColumns} rowKey={(s) => s.id} onopen={openRow} marked={open ? selected?.id : undefined}>
 					{#snippet cell(s, column)}
 						{#if column.id === 'pick'}
-							<Checkbox hideLabel label={t('pe.select', { title: s.title })} bind:checked={() => !!picked[s.id], (v) => (picked[s.id] = v)} />
+							<Checkbox hideLabel label={t('pe.select', { title: localDates(s.title) })} bind:checked={() => !!picked[s.id], (v) => (picked[s.id] = v)} />
 						{:else if column.id === 'action'}
-							<span class="actions"><Button variant="secondary" disabled={busy} onclick={() => apply(s)}>{t('pe.apply')}<span class="visually-hidden"> {s.title}</span></Button><MoreMenu label={t('pe.more', { title: s.title })} items={rowMenu(s)} /></span>
+							<span class="actions"><Button variant="secondary" disabled={busy} onclick={() => apply(s)}>{t('pe.apply')}<span class="visually-hidden"> {localDates(s.title)}</span></Button><MoreMenu label={t('pe.more', { title: localDates(s.title) })} items={rowMenu(s)} /></span>
 						{:else if column.id === 'confidence'}
 							<StatusBadge tone={tone[s.confidence]}>{column.value(s)}</StatusBadge>
 						{:else}

@@ -41,6 +41,8 @@ export const holidayName = (name: string, t: (key: string) => string): string =>
 };
 
 export const pct1 = (v: number) => `${numberFormat({ maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(v)}%`;
+/** A figure with at most one decimal, with the staff language's decimal mark. */
+export const num = (v: number) => numberFormat({ maximumFractionDigits: 1 }).format(v);
 export const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v)}%`;
 
 /** The step of the trend chart follows the period (decision 5 of the board). */
