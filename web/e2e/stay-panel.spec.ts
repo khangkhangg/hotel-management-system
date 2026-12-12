@@ -17,7 +17,8 @@ test('Stay: the booking tab names the next step', async ({ page }) => {
 	await page.request.get('/api/test/login?email=lan@hotel.com');
 	await stayFromToday(page, 'Stay Steps One', 1);
 	const panel = await openFromToday(page, /Stay Steps One/);
-	await expect(panel.getByText('Assign a room before checking in.')).toBeVisible();
+	await expect(panel.getByRole('button', { name: 'Choose a room' })).toBeVisible();
+	await expect(panel.getByText('Assign a room before checking in.')).toHaveCount(0);
 	await expectCleanScreen(page, 'Stay steps');
 });
 

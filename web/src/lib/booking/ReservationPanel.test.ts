@@ -41,7 +41,7 @@ test('a stay with no room and nothing owed offers no Check in, only the room ste
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.change(await screen.findByRole('combobox', { name: 'Room' }) as HTMLSelectElement, { target: { value: 'b' } });
 	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
-	expect(screen.getByText('Assign a room before checking in.')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Choose a room' })).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Assign room' }));
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign']));
 });
@@ -524,8 +524,9 @@ test('the long stay note lines up with the rest of the panel', async () => {
 test('a stay with no room is told to choose one once, plus the button', async () => {
 	serve(stay(null, null), 0);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
-	await screen.findByText('Assign a room before checking in.');
-	expect(document.body.textContent!.match(/choose a room/gi)).toHaveLength(1); // the footer button
+	await screen.findByRole('button', { name: 'Choose a room' });
+	expect(screen.queryByText('Assign a room before checking in.')).toBeNull();
+	expect(document.body.textContent!.match(/choose a room/gi)).toHaveLength(1); // the footer button says it once
 	expect(screen.queryByText('Next step: choose a room.')).toBeNull();
 	expect(screen.getByRole('option', { name: 'No room yet' })).toBeInTheDocument();
 });

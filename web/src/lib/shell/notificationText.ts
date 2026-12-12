@@ -1,5 +1,6 @@
 import en from '../../../messages/en.json' with { type: 'json' };
 import { roomWord } from '../alerts/alertText.ts';
+import { formatMoney } from '../booking/money.ts';
 import { has, locale, status, t } from '../i18n.ts';
 
 export type Note = { id: string; level: string; key: string; title: string; body: string; actionURL: string; count: number; openedAt: string | null; resolvedAt: string | null };
@@ -15,6 +16,16 @@ const patterns = Object.entries(en as Record<string, string>)
 		return { key, match: new RegExp(`^${source}$`) };
 	});
 
+// The server writes money in English ("₫400,000"), so it is written again the way the pages write it.
+const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₩': 'KRW', '₫': 'VND', 'A$': 'AUD', 'CA$': 'CAD' };
+const amounts = /(-?)(CA\$|A\$|[$€£¥₩₫]|\b[A-Z]{3} )(\d{1,3}(?:,\d{3})*(?:\.\d\d)?)/g;
+const localAmounts = (text: string) =>
+	text.replace(amounts, (_, sign: string, mark: string, digits: string) => {
+		const value = Number(digits.replace(/,/g, ''));
+		// The server writes two decimals exactly when the currency has a smaller unit.
+		return formatMoney((sign ? -1 : 1) * (digits.includes('.') ? Math.round(value * 100) : value), signs[mark] ?? mark.trim());
+	});
+
 function say(text: string): string {
 	if (locale === 'en') return text;
 	for (const { key, match } of patterns) {
@@ -23,9 +34,9 @@ function say(text: string): string {
 		const values = { ...found.groups };
 		if (values.roomStatus) values.roomStatus = roomWord(values.roomStatus);
 		if (values.status) values.status = status(values.status).toLocaleLowerCase(locale);
-		return t(key, values);
+		return localAmounts(t(key, values));
 	}
-	return text;
+	return localAmounts(text);
 }
 
 const waiting = (n: Note) => /^(?<subject>.+) has waited (?<minutes>\d+) minutes past the (?<target>\d+) minute target\./.exec(n.body)?.groups;
