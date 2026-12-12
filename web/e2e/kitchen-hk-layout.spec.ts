@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { api, personPage } from './auto-helpers.ts';
-import { roomToClean } from './journey-checks.ts';
+import { expectCleanScreen, roomToClean } from './journey-checks.ts';
 
 // Layout of the kitchen dishes list, the housekeeping room card and the inspection sheet on a phone and a tablet.
 // SHOT_DIR and SHOT_TAG (before/after) save a picture of each screen.
@@ -157,7 +157,9 @@ test('rooms at 744: the table has an action column and one header row for all se
 		await expect(page.getByRole('button', { name: 'Start' }).first()).toBeVisible();
 		await page.waitForLoadState('networkidle');
 		await shot(page, 'rooms', 744);
-		expect(await page.locator('thead').evaluateAll((h) => h.filter((e) => getComputedStyle(e).visibility !== 'collapse').length), 'one visible header row').toBeLessThanOrEqual(1);
+		expect(await page.locator('thead').evaluateAll((h) => h.filter((e) => e.getBoundingClientRect().height > 2).length), 'one visible header row').toBeLessThanOrEqual(1);
+		expect(await page.getByRole('columnheader', { name: 'Room', exact: true }).count(), 'every table keeps its header for screen readers').toBeGreaterThanOrEqual(2);
+		await expectCleanScreen(page, 'rooms 744');
 		const folds = page.locator('details.fold');
 		const pitch = (await box(folds.nth(1))).y - (await box(folds.nth(0))).y;
 		expect(pitch, 'floor fold rows sit close together').toBeLessThanOrEqual(52);
@@ -195,3 +197,19 @@ test('dishes at 390: the allergens line sits 4 px under the name', async ({ brow
 		await mai.ctx.close();
 	}
 });
+
+for (const width of [390, 744]) {
+	test(`plans page at ${width}: buttons are real buttons and nothing is off`, async ({ browser, baseURL }) => {
+		const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width, height: 900 });
+		try {
+			await mai.page.goto('/prices/plans');
+			await expect(mai.page.getByRole('link', { name: /Set rates/ }).first()).toBeVisible();
+			await mai.page.waitForLoadState('networkidle');
+			await shot(mai.page, 'plans', width);
+			for (const b of await mai.page.getByRole('link', { name: /Set rates|Edit/ }).all()) expect(await b.getAttribute('class')).toContain('secondary');
+			await expectCleanScreen(mai.page, `plans ${width}`);
+		} finally {
+			await mai.ctx.close();
+		}
+	});
+}

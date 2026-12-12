@@ -175,9 +175,14 @@
 			block-size: var(--control-height-compact);
 		}
 	}
-	/* a table under another one with the same columns drops its header row but keeps the column widths */
-	.quiet-head {
-		visibility: collapse;
+	/* a table under another one with the same columns shows its header row at no height: screen readers still read it and the column widths stay */
+	.quiet-head th {
+		block-size: 0;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		font-size: 0;
+		line-height: 0;
 	}
 	.empty {
 		padding: var(--space-2) 0;
