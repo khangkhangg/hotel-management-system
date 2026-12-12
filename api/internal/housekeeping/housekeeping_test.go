@@ -211,7 +211,7 @@ func TestTicketInputIsChecked(t *testing.T) {
 		h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, bad).Want(t, 400)
 	}
 	h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"x"}`, uuid.NewString())).Want(t, 404)
-	h.desk.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"x"}`, room)).Want(t, 403)
+	h.desk.Do("POST", "/api/maintenance-tickets", &h.prop, fmt.Sprintf(`{"roomId":%q,"description":"x"}`, room)).Want(t, 201) // the front desk may report an issue (access.IssuesReport)
 	h.w.Anon("GET", "/api/maintenance-tickets", "").Want(t, 401)
 	other := h.w.Member(h.w.OrgB, &h.w.B1, "housekeeping")
 	other.Do("PATCH", "/api/rooms/"+room+"/status", &h.w.B1, `{"status":"dirty"}`).Want(t, 404)
