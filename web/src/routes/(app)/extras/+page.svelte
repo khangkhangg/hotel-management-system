@@ -345,7 +345,7 @@
 	<Section title={t('extras.listTitle', { n: shown.length })}>
 		{#snippet actions()}<SearchBox landmark={t('extras.search')} label={t('extras.search')} bind:value={q} onsearch={() => (page = 0)} />{/snippet}
 		{#snippet children()}
-			<DataTable label={t('extras.title')} {rows} {columns} rowKey={(x) => x.id} onopen={manager ? openExtra : undefined}>
+			<DataTable flush label={t('extras.title')} {rows} {columns} rowKey={(x) => x.id} onopen={manager ? openExtra : undefined}>
 				{#snippet cell(x, column)}
 					{#if column.id === 'actions'}
 						<MoreMenu label={t('extras.col.actions')} items={[{ label: x.active ? t('extras.switchOff') : t('extras.switchOn'), onclick: () => toggle(x) }]} />

@@ -702,6 +702,6 @@ test('the guest list says when it shows only the first page', async () => {
 
 test('extras: the list sits flush in its card (one border) and a search in a section header fills the row', async () => {
 	const fs = (await import('node:fs')).readFileSync;
-	expect(fs('src/routes/(app)/extras/+page.svelte', 'utf8')).toContain("<DataTable flush label={t('extras.title')}");
+	expect(fs('src/routes/(app)/extras/+page.svelte', 'utf8')).toContain("<DataTable flush label={t('extras.title')} {rows}");
 	expect(fs('src/lib/ui/Section.svelte', 'utf8')).toMatch(/\.actions:has\(:global\(\.search\)\)[^}]*margin-inline-start: 0/);
 });
