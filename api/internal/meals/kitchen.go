@@ -66,10 +66,6 @@ type kitchenNext struct {
 	Date     string `json:"date"`
 	Slot     string `json:"slot"`
 	Portions int    `json:"portions"`
-	// Expected is what to cook: ordered portions in full, plus the included ones times the show-up rate.
-	Expected int `json:"expected"`
-	dish     uuid.UUID
-	included int
 }
 
 type kitchenMeal struct {

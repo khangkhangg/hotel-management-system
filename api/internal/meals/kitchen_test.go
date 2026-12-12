@@ -107,7 +107,7 @@ func TestKitchenListsChangesSinceATime(t *testing.T) {
 
 func TestAnEmptyMealNamesTheNextOne(t *testing.T) {
 	h, cook, _ := newKitchen(t)
-	wantAll(t, h.kitchen(t, cook, "date=2026-11-30&slot=lunch"), `"total":0`, `"next":{"date":"2026-12-01","slot":"breakfast","portions":3,"expected":3}`)
+	wantAll(t, h.kitchen(t, cook, "date=2026-11-30&slot=lunch"), `"total":0`, `"next":{"date":"2026-12-01","slot":"breakfast","portions":3}`)
 }
 
 func TestKitchenRangeAddsUpTheRooms(t *testing.T) {
