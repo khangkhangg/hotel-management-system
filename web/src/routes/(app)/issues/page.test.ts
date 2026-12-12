@@ -118,7 +118,7 @@ test('an open problem can be started, and its row opens the details', async () =
 	await fireEvent.click((await screen.findAllByRole('button', { name: /Start work/ }))[0]);
 	expect(patch).toHaveBeenCalledWith('/api/maintenance-tickets/k1', { status: 'in_progress', expected: 'open' });
 	await fireEvent.click((await screen.findAllByText('208'))[0]);
-	expect(await screen.findByText('Reported by Tuan')).toBeInTheDocument();
+	expect(await screen.findByText(/^Reported by Tuan, /)).toBeInTheDocument();
 });
 
 test('a room that is already out of order is not offered to stop selling again, and the stop button is a real button', async () => {
@@ -133,4 +133,30 @@ test('a room that is already out of order is not offered to stop selling again, 
 	render(Page);
 	expect((await screen.findByRole('button', { name: 'Stop selling tonight' })).className).toMatch(/secondary/);
 	session.effectiveRole = 'manager';
+});
+
+const leak = { id: 'k2', roomId: 'r2', roomNumber: '202', floor: 2, description: 'Water leaking', status: 'open', blocksFrom: null, blocksTo: null, resolution: '', hasPhoto: false, askedBy: 'Linh', stoppedBy: '', escalated: true, waitingMin: 90, createdAt: '2026-11-26T03:00:00Z' };
+const serveLeak = () => get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [leak] : path === '/api/rooms' ? [{ id: 'r2', number: '202', roomTypeId: 't', status: 'out_of_order' }] : []));
+
+test('a room that is out of order says so in the list, and empty cells have a dash', async () => {
+	cleanup();
+	session.effectiveRole = 'manager';
+	serveLeak();
+	render(Page);
+	const row = (await screen.findByText('Water leaking')).closest('tr')!;
+	await waitFor(() => expect(row).toHaveTextContent('Out of order'));
+	expect(row.querySelector('.no-value')).toHaveTextContent('—');
+});
+
+test('the problem panel shows the escalation, the date, the room state and the actions', async () => {
+	cleanup();
+	session.effectiveRole = 'manager';
+	serveLeak();
+	render(Page);
+	await fireEvent.click(await screen.findByText('Water leaking'));
+	const panel = await screen.findByRole('dialog', { name: 'Problem in room 202' });
+	for (const words of ['Asked the owner', 'Out of order']) expect(panel).toHaveTextContent(words);
+	expect(panel).toHaveTextContent(/Reported .*Nov 26/);
+	expect(within(panel).getByRole('button', { name: /Start/ })).toBeInTheDocument();
+	expect(within(panel).getByRole('button', { name: /Close|Done/ })).toBeInTheDocument();
 });

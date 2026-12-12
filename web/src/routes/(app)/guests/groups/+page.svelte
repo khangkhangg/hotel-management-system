@@ -265,7 +265,7 @@
 		{/if}
 	{#snippet actions()}
 		{#if canEdit && detail?.group.status === 'open'}<Button href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}${detail.group.roomTypeId ? `&roomType=${detail.group.roomTypeId}` : ''}`}>{t('groups.bookRoom')}</Button>{/if}
-		{#if canEdit && detail}<MoreMenu label={t('panel.more')} items={[{ label: t('groups.edit'), onclick: openEdit }, ...(detail.group.status === 'open' ? [{ label: t('groups.release'), onclick: () => (releasing = true) }] : [])]} />{/if}
+		{#if canEdit && detail?.group.status === 'open'}<MoreMenu label={t('panel.more')} items={[{ label: t('groups.release'), onclick: () => (releasing = true) }]} />{/if}
 	{/snippet}
 </SidePanel>
 

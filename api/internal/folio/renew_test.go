@@ -1,6 +1,9 @@
 package folio_test
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestRenewingAtANewRentRebuildsTheMonthsNotYetSent(t *testing.T) {
 	h := newLongHotel(t)
@@ -20,6 +23,14 @@ func TestRenewingAtANewRentRebuildsTheMonthsNotYetSent(t *testing.T) {
 		"3 2027-01-22 2027-02-20 due 2027-01-22 upcoming 200000",
 		"4 2027-02-21 2027-03-22 due 2027-02-21 upcoming 200000",
 	})
+	// the form shows the rent each month has now, beside the new one
+	var rents []int64
+	for _, m := range h.long(res).LongStay.Periods {
+		rents = append(rents, m.Rent)
+	}
+	if !slices.Equal(rents, []int64{140000, 200000, 200000, 200000}) {
+		t.Fatalf("rents %v", rents)
+	}
 }
 
 func TestARentChangeStartsOnAMonthNotYetSent(t *testing.T) {

@@ -210,7 +210,11 @@
 	/* On a phone the buttons share the rows evenly instead of leaving one alone at the right. */
 	@media (width < 640px) {
 		footer :global(button) { flex: 1 1 auto; }
-		footer :global(.button) { white-space: normal; }
+	footer :global(.button) { white-space: normal; }
+	}
+		/* a panel whose state has no action gets no empty strip */
+	footer:not(:has(:global(:is(button, a)))) {
+		display: none;
 	}
 	footer :global(.button) {
 		min-inline-size: var(--size-button-min);

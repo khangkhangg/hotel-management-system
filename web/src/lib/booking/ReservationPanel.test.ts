@@ -41,7 +41,7 @@ test('a stay with no room and nothing owed offers no Check in, only the room ste
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.change(await screen.findByRole('combobox', { name: 'Room' }) as HTMLSelectElement, { target: { value: 'b' } });
 	expect(screen.queryByRole('button', { name: /check in/i })).toBeNull();
-	expect(screen.getByText('Next step: choose a room.')).toBeInTheDocument();
+	expect(screen.getByText('Assign a room before checking in.')).toBeInTheDocument();
 	await fireEvent.click(screen.getByRole('button', { name: 'Assign room' }));
 	await waitFor(() => expect(calls()).toEqual(['/api/reservations/r1/assign']));
 });
@@ -487,4 +487,68 @@ test('a rejected refund shows the reason the manager gave', async () => {
 	});
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	await fireEvent.click(await screen.findByText(/^Money/)); expect(await screen.findByText(/Guest agreed to wait/)).toBeInTheDocument();
+});
+
+const inHouse = (to: number, balance: number) => {
+	serve({ ...stay('101', 'a', day(-1), day(to)), status: 'checked_in' }, balance);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+};
+
+test('a paid guest leaving on a later day has Check out, but not as the main action', async () => {
+	inHouse(3, 0);
+	expect((await screen.findByRole('button', { name: 'Check out' })).classList).toContain('secondary');
+});
+
+test('Check out is the main action on the departure day', async () => {
+	inHouse(0, 0);
+	expect((await screen.findByRole('button', { name: 'Check out' })).classList).toContain('primary');
+});
+
+test('while money is owed, Take payment is the main action and opens the money tab', async () => {
+	inHouse(0, 24000);
+	const take = await screen.findByRole('button', { name: 'Take payment' });
+	expect(take.classList).toContain('primary');
+	expect(screen.getByRole('button', { name: 'Check out' }).classList).toContain('secondary');
+	await fireEvent.click(take);
+	await waitFor(() => expect(document.getElementById('payment-form')).not.toBeNull());
+});
+
+test('the long stay note lines up with the rest of the panel', async () => {
+	serve(stay('101', 'a'), 0);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? { ...folio(0), longStay: { otherTotal: 0, otherOwed: 0, periods: [], agreementNeeded: false, agreementOn: null, deposit: { due: 0, held: 0, waiting: 0, applied: 0, returned: 0 } } } : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect((await screen.findByText('This is a long stay, billed month by month.')).classList).not.toContain('notice');
+});
+
+test('a stay with no room is told to choose one once, plus the button', async () => {
+	serve(stay(null, null), 0);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByText('Assign a room before checking in.');
+	expect(document.body.textContent!.match(/choose a room/gi)).toHaveLength(1); // the footer button
+	expect(screen.queryByText('Next step: choose a room.')).toBeNull();
+	expect(screen.getByRole('option', { name: 'No room yet' })).toBeInTheDocument();
+});
+
+test('in Vietnamese the methods, the night on the bill and the system note are Vietnamese', async () => {
+	await loadLocale('vi');
+	applyLocale('vi');
+	try {
+		serve(stay('101', 'a'), 24000);
+		const base = get.getMockImplementation()!;
+		get.mockImplementation(async (path: string) => {
+			if (path.endsWith('/folio')) return { ...folio(24000), lines: [{ id: 'l', kind: 'room', description: 'Deluxe, night of 2026-12-13', quantity: 1, unitPrice: 24000, amount: 24000 }] };
+			if (path.endsWith('/thread')) return { pinned: [], items: [{ type: 'event', at: '2026-12-01T00:00:00Z', author: 'The system', action: 'reservation.created' }] };
+			return base(path);
+		});
+		render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+		await fireEvent.click(await screen.findByRole('button', { name: /^Tiền/ }));
+		expect(await screen.findByText(/^Deluxe, đêm /)).toBeInTheDocument();
+		expect(screen.getAllByText('Tiền mặt').length).toBeGreaterThan(0);
+		expect(document.body.textContent).not.toMatch(/night of|Card terminal/);
+		await fireEvent.click(screen.getByRole('button', { name: /^Ghi chú/ }));
+		expect(await screen.findByText('Hệ thống đã tạo đặt phòng')).toBeInTheDocument();
+	} finally {
+		applyLocale('en');
+	}
 });

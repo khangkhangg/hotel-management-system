@@ -14,10 +14,7 @@
 	type Props = { id: string; deposit: Deposit; balance: number; currency: string; status: string; onchange: () => void };
 	let { id, deposit, balance, currency, status, onchange }: Props = $props();
 
-	const methods = [
-		{ id: 'cash', label: 'Cash' }, { id: 'card_terminal', label: 'Card terminal' },
-		{ id: 'bank_transfer', label: 'Bank transfer' }, { id: 'other', label: 'Other' }
-	];
+	const methods = $derived(['cash', 'card_terminal', 'bank_transfer', 'other'].map((id) => ({ id, label: t(`statements.method.${id}`) })));
 	const money = (n: number) => formatMoney(n, currency);
 	const role = $derived(session.effectiveRole ?? '');
 	const desk = $derived(['owner', 'manager', 'front_desk'].includes(role));

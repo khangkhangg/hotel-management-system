@@ -44,3 +44,21 @@ test('front desk can hand an item back', async () => {
 	session.effectiveRole = 'housekeeping';
 	session.role = 'housekeeping';
 });
+
+test('the words say the front desk logs items too, and that the 90 days are for valuables', async () => {
+	get.mockImplementation(async () => [item]);
+	render(Page);
+	expect(await screen.findByText('Things guests left behind. The front desk and Housekeeping log them and mark them returned or thrown away.')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Log an item' }));
+	expect(screen.getByText('Valuable items are kept 90 days, others 30.')).toBeInTheDocument();
+});
+
+test('the table has no Photo or Received by column, and an empty cell shows a dash', async () => {
+	get.mockImplementation(async () => [{ ...item, location: '', receivedBy: 'Mai' }]);
+	render(Page);
+	const row = (await screen.findByText('Blue umbrella')).closest('tr')!;
+	expect(screen.queryByRole('columnheader', { name: 'Photo' })).toBeNull();
+	expect(screen.queryByRole('columnheader', { name: 'Received by' })).toBeNull();
+	expect(row).toHaveTextContent('Received by Mai');
+	expect(row.querySelector('.no-value')).toHaveTextContent('—');
+});
