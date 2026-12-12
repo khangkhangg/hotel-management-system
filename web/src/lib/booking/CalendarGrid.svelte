@@ -53,7 +53,7 @@
 		list.filter((r) => !(byRoom[r.id] ?? []).some(({ s }) => live(s) && s.from <= today && s.to > today) && !blocks.some((b) => b.roomId === r.id && b.from <= today && b.to > today)).length;
 
 	// Dragging. A stay that is booked or in the house can change; one that has left or been cancelled cannot.
-	type Drag = { kind: 'create'; room: string; a: number; b: number } | { kind: 'move' | 'start' | 'end'; stay: Stay; origin: number; day: number; room: string };
+	type Drag = { kind: 'create'; room: string; a: number; b: number } | { kind: 'move' | 'start' | 'end'; stay: Stay; origin: number; day: number; room: string; otherType?: boolean };
 	let drag = $state<Drag | null>(null);
 	let justDragged = false;
 	let scroller: HTMLElement;
@@ -80,7 +80,10 @@
 
 	// Nights before today cannot be booked or moved to. The end of a stay already in the house can still change.
 	const past = $derived(!!preview && !!drag && drag.kind !== 'end' && preview.span.from < today);
-	const refusal = $derived(past ? 'Those nights are in the past.' : clash ? 'That room is already booked on those nights.' : '');
+	// A drop that cannot happen says why, so the bar never just springs back.
+	const inHouse = $derived(!!drag && drag.kind !== 'create' && drag.kind !== 'end' && drag.stay.status === 'checked_in');
+	const otherType = $derived(!!drag && drag.kind !== 'create' && !!drag.otherType);
+	const refusal = $derived(inHouse ? t('calendar.dropInHouse') : otherType ? t('calendar.dropType') : past ? t('calendar.dropPast') : clash ? t('calendar.dropTaken') : '');
 
 	function startCreate(e: PointerEvent, room: string, i: number) {
 		if (e.button !== 0) return;
@@ -91,7 +94,6 @@
 		if (e.button !== 0 || e.pointerType === 'touch' || !live(s) || !s.roomId) return;
 		const edge = (e.target as HTMLElement).dataset?.edge;
 		const kind = edge === 'start' && !p.cutLeft ? 'start' : edge === 'end' && !p.cutRight ? 'end' : 'move';
-		if (s.status === 'checked_in' && kind !== 'end') return; // a guest in the house keeps the arrival day and the room
 		const d = dayAt(e.clientX);
 		drag = { kind, stay: s, origin: d, day: d, room: s.roomId };
 		e.preventDefault();
@@ -104,8 +106,9 @@
 			return;
 		}
 		const r = roomAt(e.clientX, e.clientY);
-		const room = drag.kind === 'move' && r && sameType(r, drag.stay) ? r : drag.room;
-		if (d !== drag.day || room !== drag.room) drag = { ...drag, day: d, room };
+		const otherType = drag.kind === 'move' && !!r && !sameType(r, drag.stay);
+		const room = drag.kind === 'move' && r && !otherType ? r : drag.room;
+		if (d !== drag.day || room !== drag.room || otherType !== !!drag.otherType) drag = { ...drag, day: d, room, otherType };
 	}
 	function up() {
 		const d = drag;
@@ -119,7 +122,7 @@
 			return;
 		}
 		const s = d.stay;
-		if (p.span.from === s.from && p.span.to === s.to && p.room === s.roomId) return; // not moved: it was a click
+		if (p.span.from === s.from && p.span.to === s.to && p.room === s.roomId && !d.otherType) return; // not moved: it was a click
 		justDragged = true;
 		setTimeout(() => (justDragged = false));
 		if (bad) toasts.show(bad);

@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import BookingDialog from './BookingDialog.svelte';
+import { session } from '#lib/session.svelte.ts';
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -52,4 +53,10 @@ test('an offer inside its notice asks for a reason and sends it', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Create booking' }));
 	await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
 	expect(post.mock.calls[1][1].rooms[0]).toMatchObject({ offerId: 'o1', lateReason: 'Asked on the phone' });
+});
+
+test('a guest at the desk gets two footer buttons; the close button does the cancelling', () => {
+	render(BookingDialog, { open: true, from: session.today, onsaved: vi.fn() });
+	expect(screen.getByRole('button', { name: 'Book and check in' })).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 });

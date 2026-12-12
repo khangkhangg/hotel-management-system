@@ -61,6 +61,7 @@ test('a template fills in the guest name and dates, and the reply goes to the th
 	await panel.getByRole('button', { name: 'Send reply to Waiting' }).click();
 	await expect.poll(() => calls.filter((c) => c.path === 'messages').length).toBe(1);
 	expect(calls[0].body).toContain('Hello Waiting');
+	await expect(page.locator('.toast')).toContainText('The reply is sent.');
 });
 
 test('Create issue sends the description for the stay, and Offer refund opens the booking at its money tab', async ({ page }) => {

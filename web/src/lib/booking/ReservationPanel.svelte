@@ -651,7 +651,7 @@
 			{:else if res.status === 'confirmed'}
 				
 				<div class="chain">
-					{#if roomless && !later}<small class="muted">{t('panel.needRoomToCheckIn')}</small><Button onclick={focusAssign}>{t('panel.chooseARoom')}</Button>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
+					{#if roomless && !later}<Button onclick={focusAssign}>{t('panel.chooseARoom')}</Button>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
 				</div>
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>

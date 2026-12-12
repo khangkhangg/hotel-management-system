@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import vi from '../../../messages/staff.vi.json' with { type: 'json' };
 import { applyLocale, loadLocale } from '../i18n.ts';
+import { formatMoney } from '../booking/money.ts';
 import { notificationRows, type Note } from './notificationText.ts';
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', level: 'action_needed', key: 'k', title: '', body: '', actionURL: '/', count: 1, openedAt: null, resolvedAt: null, ...over });
@@ -40,4 +41,12 @@ test('the server sentences are written again, with their names and numbers', () 
 
 test('words the app does not know stay as they are', () => {
 	expect(notificationRows([note({ title: 'Something new', body: 'Typed by a person' })])[0]).toMatchObject({ title: 'Something new', body: 'Typed by a person' });
+});
+
+test('money in a server sentence is written the way the pages write it', () => {
+	const [row] = notificationRows([note({ title: 'Mai arrives today with ₫400,000 still to pay.' })]);
+	expect(row.title).toContain(formatMoney(400000, 'VND'));
+	expect(row.title).not.toContain('400,000');
+	const [usd] = notificationRows([note({ title: 'Typed $1,200.50 and THB 30.00, booking AB12' })]);
+	expect(usd.title).toBe(`Typed ${formatMoney(120050, 'USD')} and ${formatMoney(3000, 'THB')}, booking AB12`);
 });

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { t } from '#lib/i18n.ts';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 import CalendarGrid from './CalendarGrid.svelte';
 import type { Room, Stay } from './types.ts';
 
@@ -61,4 +63,33 @@ test('a stay bar card shows the balance owed, and a legend explains the red dot'
 	expect((await screen.findByRole('tooltip')).textContent).toContain('Balance');
 	expect(screen.getByRole('img', { name: 'New team notes' })).toHaveAttribute('title', 'New team notes');
 	expect(screen.getByText('Red dot: the team left new notes on this stay.')).toBeInTheDocument();
+});
+
+// jsdom lays nothing out: every day is 100px wide and the pointer is over the row named in the drop.
+async function drop(over: Partial<Stay>, dx: number, toRoom: string) {
+	toasts.clear();
+	const onchange = vi.fn();
+	const base = { id: 's1', reservationId: 'r1', code: 'C1', status: 'confirmed', guestName: 'Jun Park', roomId: 'a', roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-11-24', to: '2026-11-25', adults: 2, children: 0, total: 1000, currency: 'USD', source: 'direct', balance: 0 } as Stay;
+	const rooms = [room('a', '101', 'clean'), room('b', '102', 'clean'), { ...room('c', '201', 'clean'), roomTypeId: 'u', roomTypeName: 'Suite' }];
+	const stays = [{ ...base, ...over }, { ...base, id: 's2', guestName: 'Mai', roomId: 'b' }];
+	const { container } = render(CalendarGrid, { ...props(rooms), days: ['2026-11-23', '2026-11-24', '2026-11-25'], stays, onchange });
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100 } as DOMRect);
+	document.elementsFromPoint = () => [container.querySelector(`.row[data-room="${toRoom}"]`)!];
+	const at = (type: string, x: number, on: Element | Window) => fireEvent(on, new MouseEvent(type, { clientX: x, button: 0, bubbles: true }));
+	await at('pointerdown', 110, screen.getByRole('button', { name: /Jun Park/ }));
+	await at('pointermove', 110 + dx, window);
+	await at('pointerup', 110 + dx, window);
+	vi.restoreAllMocks();
+	return { onchange, said: toasts.items.map((x) => x.message) };
+}
+
+test.each([
+	['an occupied room', {}, 0, 'b', 'calendar.dropTaken'],
+	['a room of another type', {}, 0, 'c', 'calendar.dropType'],
+	['nights in the past', { from: '2026-11-24' }, -100, 'a', 'calendar.dropPast'],
+	['a guest in the house', { status: 'checked_in' }, 100, 'a', 'calendar.dropInHouse']
+])('a drop on %s says why nothing moved', async (_, over, dx, to, key) => {
+	const { onchange, said } = await drop(over as Partial<Stay>, dx as number, to as string);
+	expect(onchange).not.toHaveBeenCalled();
+	expect(said).toEqual([t(key as string)]);
 });
