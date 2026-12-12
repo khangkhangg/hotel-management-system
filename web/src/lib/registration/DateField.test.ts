@@ -25,3 +25,8 @@ test('a day the month does not have gives no date', async () => {
 	await userEvent.selectOptions(screen.getByLabelText('reg.day'), '30');
 	expect(onvalue).toHaveBeenLastCalledWith('');
 });
+
+test('an empty date shows what each select is for', () => {
+	render(DateFieldHost, { label: 'Birth', locale: 'en', from: 1990, to: 1992, t, onvalue: vi.fn() });
+	for (const name of ['reg.day', 'reg.month', 'reg.year']) expect((screen.getByLabelText(name) as HTMLSelectElement).options[0].text).toBe(name);
+});

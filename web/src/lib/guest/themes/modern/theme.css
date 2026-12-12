@@ -213,24 +213,24 @@
 }
 
 /* Phone search opens full screen, with a navy top half. */
-:root[data-theme='modern'] dialog.full {
+:root[data-theme='modern'] dialog.full:has(.dates) {
 	padding: 0;
 }
-:root[data-theme='modern'] dialog.full > header {
+:root[data-theme='modern'] dialog.full:has(.dates) > header {
 	padding: 8px 12px 8px 20px;
 }
 :root[data-theme='modern'] dialog.full:has(.dates) > header {
 	background: var(--modern-navy);
 	color: var(--modern-on-navy);
 }
-:root[data-theme='modern'] dialog.full > header h2 {
+:root[data-theme='modern'] dialog.full:has(.dates) > header h2 {
 	font: var(--font-body-strong);
 }
 :root[data-theme='modern'] dialog.full:has(.dates) > header .button {
 	color: var(--modern-on-navy);
 	background: transparent;
 }
-:root[data-theme='modern'] dialog.full > .body {
+:root[data-theme='modern'] dialog.full:has(.dates) > .body {
 	margin: 0;
 	gap: 0;
 }
@@ -417,6 +417,11 @@
 	background: var(--palette-surface);
 	border: 2px solid var(--modern-navy);
 	color: var(--modern-navy);
+}
+:root[data-theme='modern'] [data-part='confirmation'] .rest > .row > .button:not(.retreat-only):first-child {
+	border-color: var(--color-action);
+	background: var(--color-action);
+	color: var(--color-action-text);
 }
 @media (min-width: 1024px) {
 	:root[data-theme='modern'] [data-part='confirmation'] {

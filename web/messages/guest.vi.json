@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "Ngày hết hạn visa",
 	"reg.entryDate": "Ngày bạn nhập cảnh",
 	"reg.requiredNote": "Các mục có dấu * là bắt buộc.",
+	"reg.fieldMissing": "Hãy điền ô này.",
 	"reg.missingMarked": "Hãy điền các mục có dấu *.",
 	"reg.portOfEntry": "Cửa khẩu nhập cảnh",
 	"reg.purposeOfStay": "Mục đích lưu trú",

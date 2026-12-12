@@ -40,9 +40,11 @@ for (const theme of themes) {
 		await page.screenshot({ path: `${out}/${theme}-checkin-errors.png` });
 		await page.goto(`/book/main-hotel?preview=1&theme=${theme}`);
 		await page.waitForLoadState('networkidle');
-		const opener = page.getByRole('button', { name: /^(Arrive|Arriving)/ }).first();
-		if (await opener.count()) await opener.click();
-		else await page.getByLabel('Arrive').first().click({ timeout: 3000 }).catch(() => {}); // these themes show the dates inline
+		// Simple has date fields on the page instead of a sheet.
+		if (theme !== 'simple') {
+			await page.locator('[data-part="date-open"]:visible').or(page.getByRole('button', { name: /^(Arrive|Arriving)|Change$/ })).first().click();
+			await page.getByRole('dialog').waitFor();
+		}
 		await page.waitForTimeout(800);
 		await page.screenshot({ path: `${out}/${theme}-datesheet.png` });
 	});

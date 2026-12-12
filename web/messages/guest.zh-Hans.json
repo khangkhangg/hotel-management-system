@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "签证有效期",
 	"reg.entryDate": "入境日期",
 	"reg.requiredNote": "带 * 的项为必填。",
+	"reg.fieldMissing": "请填写此项。",
 	"reg.missingMarked": "请填写带 * 的项。",
 	"reg.portOfEntry": "入境口岸",
 	"reg.purposeOfStay": "停留目的",

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { emptyRegistration, genericForm, missingField, photoUrl, registrationBody, type RegistrationForm } from './registration.ts';
+import { emptyRegistration, genericForm, missingField, missingFields, photoUrl, registrationBody, type RegistrationForm } from './registration.ts';
 
 describe('stay registration', () => {
 	it('needs name, birth date, sex, nationality and document number', () => {
@@ -14,6 +14,10 @@ describe('stay registration', () => {
 		const card = { ...emptyRegistration('Anna Meyer'), dateOfBirth: '1990-04-02', sex: 'female', nationality: 'DE', documentNumber: 'C1', documentType: 'id_card' } as const;
 		expect(missingField(card, vn)).toBe('');
 		expect(missingField({ ...card, documentType: 'passport' }, vn)).toBe('entryDate');
+	});
+
+	it('names every missing field, so each one can be marked', () => {
+		expect(missingFields({ ...emptyRegistration('Anna'), sex: 'female' })).toEqual(['dateOfBirth', 'nationality', 'documentNumber']);
 	});
 
 	it('sends only the fields the server knows, so the room and status it returned are not sent back', () => {

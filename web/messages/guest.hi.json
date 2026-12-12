@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "वीज़ा की समाप्ति तिथि",
 	"reg.entryDate": "देश में प्रवेश की तिथि",
 	"reg.requiredNote": "* वाले फ़ील्ड ज़रूरी हैं।",
+	"reg.fieldMissing": "यह खाना भरें।",
 	"reg.missingMarked": "* वाले फ़ील्ड भरें।",
 	"reg.portOfEntry": "प्रवेश बंदरगाह",
 	"reg.purposeOfStay": "ठहरने का उद्देश्य",

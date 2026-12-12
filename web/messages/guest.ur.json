@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "ویزا کی میعاد ختم ہونے کی تاریخ",
 	"reg.entryDate": "ملک میں داخلے کی تاریخ",
 	"reg.requiredNote": "* والے خانے لازمی ہیں۔",
+	"reg.fieldMissing": "یہ خانہ پُر کریں۔",
 	"reg.missingMarked": "* والے خانے بھریں۔",
 	"reg.portOfEntry": "داخلے کا مقام",
 	"reg.purposeOfStay": "قیام کا مقصد",

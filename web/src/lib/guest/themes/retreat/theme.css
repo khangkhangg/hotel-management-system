@@ -561,14 +561,14 @@
 	background: var(--retreat-water);
 	text-align: center;
 }
-:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) h2 {
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) h2:not(dialog h2) {
 	font: 500 32px/36px var(--retreat-display);
 }
 :root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) > div.row {
 	flex-direction: column;
 	align-self: stretch;
 }
-:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) .button {
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) .button:not(dialog .button) {
 	inline-size: 100%;
 }
 :root[data-theme='retreat'] [data-guest] footer.legal a[href$='/manage'] {

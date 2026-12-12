@@ -51,6 +51,8 @@
 		border-radius: var(--radius-panel);
 		background: var(--color-surface);
 		color: var(--color-text);
+		/* A dialog opened from a centred card must not centre its own title and fields. */
+		text-align: start;
 		box-shadow: var(--shadow-float);
 	}
 	dialog.wide {

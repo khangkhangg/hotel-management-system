@@ -36,7 +36,7 @@ describe('tech phone header and dialog', () => {
 describe('forms and themes', () => {
 	test('8 and 31: guest field errors are body size and classic marks an invalid field', () => {
 		expect(read('parts/DetailsForm.svelte')).toMatch(/\[data-part='form'\] \.error\) \{\s*font: var\(--font-body\)/);
-		expect(read('themes/classic/theme.css')).toMatch(/\[data-part='form'\] input\[aria-invalid='true'\] \{[^}]*border-width: 0 0 3px/);
+		expect(read('themes/classic/theme.css')).toMatch(/\[data-part='form'\] input\[aria-invalid='true'\] \{[^}]*border-width: 2px/);
 	});
 	test('20 and 33: the section labels are one heading size, in busy too', () => {
 		expect(read('parts/DetailsForm.svelte')).toMatch(/legend \{[^}]*font: var\(--font-heading\)/);

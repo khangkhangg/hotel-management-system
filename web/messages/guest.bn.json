@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "ভিসার মেয়াদ শেষের তারিখ",
 	"reg.entryDate": "দেশে প্রবেশের তারিখ",
 	"reg.requiredNote": "* চিহ্নিত ঘরগুলো পূরণ করা আবশ্যক।",
+	"reg.fieldMissing": "এই ঘরটি পূরণ করুন।",
 	"reg.missingMarked": "* চিহ্নিত ঘরগুলো পূরণ করুন।",
 	"reg.portOfEntry": "প্রবেশের স্থান",
 	"reg.purposeOfStay": "থাকার উদ্দেশ্য",

@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "Date d'expiration du visa",
 	"reg.entryDate": "Date d'entrée dans le pays",
 	"reg.requiredNote": "Les champs marqués * sont obligatoires.",
+	"reg.fieldMissing": "Remplissez ce champ.",
 	"reg.missingMarked": "Remplissez les champs marqués *.",
 	"reg.portOfEntry": "Point d'entrée",
 	"reg.purposeOfStay": "Motif du séjour",
