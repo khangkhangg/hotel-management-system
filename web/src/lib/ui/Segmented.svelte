@@ -102,6 +102,9 @@
 		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 		.many button { flex: 1 1 auto; }
 		.many.wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		/* Tabs never leave one word alone on a second row: up to four share equal columns. */
+		.many[role='tablist']:not(.wide) { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+		.many[role='tablist']:not(.wide) button { white-space: normal; padding-inline: var(--space-1); }
 		.many.fit { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many.fit button { padding-inline: var(--space-1); }
 		.many .thumb { display: none; }
