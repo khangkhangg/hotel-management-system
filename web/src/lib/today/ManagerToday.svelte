@@ -147,8 +147,8 @@
 </section>
 
 {#if suggestions.length}
-	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
-		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
+	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: groups.length })}>
+		<h2>{t('today.suggestTitle', { count: groups.length })}</h2>
 		<ul class="plain">
 			{#each groups as g (g.to.id)}
 				<li>
