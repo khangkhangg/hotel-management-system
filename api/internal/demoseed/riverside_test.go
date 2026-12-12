@@ -152,3 +152,18 @@ func TestImportedStaysWithNoRoomAreNeverOfferedCheckIn(t *testing.T) {
 		t.Errorf("%d imported stays with no room are over or running but still wait for check-in", n)
 	}
 }
+
+// The history earns its monthly amounts, but a room night in it must still cost what a room costs, or ADR on the reports is absurd.
+func TestHistoryNightsCostWhatARoomCosts(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var avg, top int
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select coalesce(avg(n.price), 0)::bigint, coalesce(max(n.price), 0)::bigint from reservation_night n
+			join reservation_room rr on rr.id = n.reservation_room_id join reservation r on r.id = rr.reservation_id where r.code like 'HIST%' and r.property_id = $1`, property).Scan(&avg, &top)
+	}))
+	if avg > 2_500_000 || top > 4_000_000 {
+		t.Errorf("history nights cost %d on average and up to %d, want a normal room rate under 2.5m", avg, top)
+	}
+}

@@ -84,7 +84,7 @@ func SeedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 				return err
 			}
 			rented := max(1, min(sold, free))
-			price := perDay * 1000 * unit / int64(rented) // perDay is in thousands of millions
+			price := perDay * 1000 * unit / int64(sold) // perDay is in thousands of millions; shared by the rooms of a whole day, so a night never costs more than a room's share
 			price = price / 1000 * 1000
 			var res uuid.UUID
 			if err := tx.QueryRow(who, `insert into reservation (id, organization_id, property_id, code, guest_id, status, total, currency, created_at)
