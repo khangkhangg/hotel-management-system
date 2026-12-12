@@ -83,7 +83,7 @@
 	}
 	.danger {
 		background: var(--color-surface, transparent);
-		border-color: var(--color-status-danger-border);
+		border-color: var(--color-status-danger-dot);
 		color: var(--color-status-danger-fg);
 	}
 	.quiet {
