@@ -16,6 +16,10 @@
 :root[data-theme]:lang(ur) body * {
 	line-height: 2 !important;
 }
+/* Running text needs that room. The big title, often a Latin hotel name, falls apart with it. */
+:root[data-theme]:lang(ur) body h1 {
+	line-height: 1.6 !important;
+}
 :root[data-theme]:is(:lang(ar), :lang(hi), :lang(bn)) body * {
 	letter-spacing: normal !important;
 	font-stretch: normal !important;

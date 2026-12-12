@@ -17,13 +17,13 @@
 </div>
 
 <style>
+	/* No min-block-size on the box: it lets a flex column squeeze wrapped rows out of it. The buttons set the height. */
 	.segmented {
 		position: relative;
 		display: inline-grid;
 		max-inline-size: calc(var(--count) * var(--form-width) / 2); /* a wide screen does not spread the choices across the page */
 		grid-template-columns: repeat(var(--count), minmax(min-content, 1fr)); /* a column is never narrower than its longest word */
 		box-sizing: border-box;
-		min-block-size: var(--control-height);
 		padding: var(--space-1);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-control);
@@ -67,9 +67,6 @@
 	}
 	/* Design system, Screen sizes: controls are 44px on phones and tablets, so a thumb can hit each segment. */
 	@media not all and (min-width: 1024px), (pointer: coarse) {
-		.segmented {
-			min-block-size: calc(var(--control-height) + var(--space-1) * 2);
-		}
 		button {
 			min-block-size: var(--control-height);
 			min-inline-size: var(--control-height);
