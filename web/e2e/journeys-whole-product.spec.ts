@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addDays, api, hotelToday, personPage } from './auto-helpers';
+import { addDays, addRoom, api, hotelToday, personPage } from './auto-helpers';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen } from './journey-checks';
 
@@ -15,6 +15,7 @@ test('X2: a booking from an OTA arrives with no room, Today lists it with 0 clic
 		expect((await api(mgr.page, 'PUT', '/api/channel', { mode: 'direct', provider: 'fake', externalHotelId: 'H-X2', enabled: true })).status).toBe(200);
 		expect((await api(mgr.page, 'PUT', '/api/channel/map', { ratePlanId: plan.id, externalRoomId: 'R1', externalRateId: 'P1' })).status).toBe(200);
 
+		await addRoom(); // earlier specs can sell out tonight, and the import refuses to overbook
 		// The site hands over a booking for tonight. The import is the real code; only the other side is a stand-in.
 		const today = await hotelToday(mgr.page);
 		// a new id and name each run: on a database that was used before, the old booking is already imported and would match the row too

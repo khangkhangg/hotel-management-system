@@ -156,7 +156,7 @@ test('revenue: a price row opens its reasons in a side panel', async ({ page }) 
 	await page.goto('/today');
 	await page.getByRole('button', { name: 'Why' }).click();
 	const panel = page.getByRole('dialog', { name: /Why this price: Deluxe/ });
-	await expect(panel.getByText('Occupancy is 90 percent, so the price goes up 10 percent.')).toBeVisible();
+	await expect(panel.getByText('Occupancy is 90%, so the price goes up 10%.')).toBeVisible();
 	await expect(panel.getByText(/Competitors charge .* that night/)).toBeVisible();
 	await expect(panel.getByText(/Allowed range/)).toBeVisible();
 });

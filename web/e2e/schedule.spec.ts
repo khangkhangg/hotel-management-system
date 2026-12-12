@@ -43,7 +43,7 @@ test('a manager sees Thursday wait on leave, approves it with a cover, and publi
 	await expect(pop).toBeHidden();
 
 	// The leave panel shows the effect first, then approves with the cover.
-	await page.getByRole('button', { name: /Leave asked/ }).first().click();
+	await page.getByRole('button', { name: /Leave asked Tuan Le/ }).click();
 	const panel = page.getByRole('dialog', { name: /Tuan Le, leave/ });
 	await expect(panel.getByRole('heading', { name: 'Effect' })).toBeVisible();
 	await expect(panel).toContainText('Daniel Tran works 07:00 to 15:00');
