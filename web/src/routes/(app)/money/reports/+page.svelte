@@ -419,7 +419,7 @@
 		gap: var(--gap-group);
 	}
 	.control {
-		flex: 1 1 var(--form-width);
+		flex-grow: 1;
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-tight);

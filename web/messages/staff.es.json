@@ -5427,5 +5427,6 @@
 	"yield.parityGo": "Ver precios de los canales",
 	"endOfDay.countedForDay": "Efectivo contado del día",
 	"endOfDay.shiftWhy": "Escribe el efectivo contado y la hora del turno, como 14:00.",
-	"groups.linkWhy": "Escribe primero el código de la reserva."
+	"groups.linkWhy": "Escribe primero el código de la reserva.",
+	"endOfDay.waitingOpen": "Abrir pagos"
 }

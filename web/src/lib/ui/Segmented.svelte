@@ -27,7 +27,7 @@
 		box-sizing: border-box;
 		min-block-size: var(--control-height);
 		padding: var(--space-1);
-		border: var(--border-width) solid var(--color-border-input);
+		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-control);
 		background: var(--color-surface-muted);
 	}

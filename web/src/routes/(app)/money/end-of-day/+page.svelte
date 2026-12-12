@@ -133,8 +133,7 @@
 	}
 	$effect(() => void loadShifts());
 	const personColumns = [
-		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => p.name || '-', priority: 'main' as const },
-		{ id: 'count', label: t('endOfDay.count'), value: (p: Person) => (p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => `${p.name || '-'} · ${p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })}`, priority: 'main' as const },
 		{ id: 'amount', label: t('endOfDay.amount'), value: (p: Person) => money(p.amount), priority: 'status' as const, align: 'end' as const }
 	];
 	const time = (iso: string) => dateFormat({ timeStyle: 'short' }).format(new Date(iso));
@@ -197,7 +196,7 @@
 			{/if}
 		{:else}
 			{#if data.pendingRefunds}
-				<p class="muted"><a href="/money/payments">{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</a></p>
+				<p class="notice" role="status"><span>{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</span> <Button variant="secondary" href="/money/payments">{t('endOfDay.waitingOpen')}</Button></p>
 			{/if}
 			<form
 				class="count"
@@ -214,7 +213,7 @@
 				{/if}
 				<p class="muted">{data.paymentCount === 1 ? t('endOfDay.closeEffectOne', { day: formatDay(day) }) : t('endOfDay.closeEffect', { n: data.paymentCount, day: formatDay(day) })}</p>
 				<div class="actions">
-					<Button type="submit" disabled={!canClose} reason={closeWhy}>{t('endOfDay.close')}</Button>
+					<Button type="submit" block disabled={!canClose} reason={closeWhy}>{t('endOfDay.close')}</Button>
 				</div>
 			</form>
 		{/if}
@@ -227,7 +226,7 @@
 			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={shiftCash} />
 			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} maxlength={500} />
 			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
-			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())} reason={t('endOfDay.shiftWhy')}>{t('endOfDay.shiftSave')}</Button></div>
+			<div class="actions"><Button type="submit" block disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())} reason={t('endOfDay.shiftWhy')}>{t('endOfDay.shiftSave')}</Button></div>
 		</form>
 		{#if shifts.length}
 			<ol class="shifts" aria-label={t('endOfDay.shiftTitle')}>
@@ -274,6 +273,18 @@
 		border: 0;
 		border-radius: 0;
 		background: transparent;
+	}
+	.notice {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		margin: 0;
+		padding: var(--pad-card);
+		border-radius: var(--radius-control);
+		background: var(--color-status-warning-bg);
+		color: var(--color-status-warning-fg);
 	}
 	.tiles {
 		display: grid;

@@ -5427,5 +5427,6 @@
 	"yield.parityGo": "查看渠道价格",
 	"endOfDay.countedForDay": "当天清点的现金",
 	"endOfDay.shiftWhy": "请填写清点的现金和班次时间，例如 14:00。",
-	"groups.linkWhy": "请先填写预订编号。"
+	"groups.linkWhy": "请先填写预订编号。",
+	"endOfDay.waitingOpen": "打开付款"
 }

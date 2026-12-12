@@ -5427,5 +5427,6 @@
 	"yield.parityGo": "Xem giá các kênh",
 	"endOfDay.countedForDay": "Tiền mặt đã đếm trong ngày",
 	"endOfDay.shiftWhy": "Nhập số tiền mặt đã đếm và giờ ca, ví dụ 14:00.",
-	"groups.linkWhy": "Nhập mã đặt phòng trước."
+	"groups.linkWhy": "Nhập mã đặt phòng trước.",
+	"endOfDay.waitingOpen": "Mở thanh toán"
 }
