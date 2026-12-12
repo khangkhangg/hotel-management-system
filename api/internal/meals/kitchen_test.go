@@ -113,7 +113,7 @@ func TestAnEmptyMealNamesTheNextOne(t *testing.T) {
 func TestKitchenRangeAddsUpTheRooms(t *testing.T) {
 	h, cook, _ := newKitchen(t)
 	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-02"),
-		`{"date":"2026-12-01","slot":"breakfast","dish":"Eggs and bread","portions":2}`, `{"date":"2026-12-02","slot":"breakfast","dish":"Eggs and bread","portions":3}`)
+		`{"date":"2026-12-01","slot":"breakfast","dish":"Eggs and bread","portions":2,"expected":2}`, `{"date":"2026-12-02","slot":"breakfast","dish":"Eggs and bread","portions":3,"expected":3}`)
 	cook.Do("GET", "/api/meals/kitchen?from=2026-12-01&to=2027-02-01", &h.w.A1, "").Want(t, 400)
 }
 

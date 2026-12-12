@@ -23,7 +23,7 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 
-	type Booked = { date: string; slot: string; dish: string; portions: number };
+	type Booked = { date: string; slot: string; dish: string; portions: number; expected: number };
 
 	let times = $state(false);
 	const setup = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
@@ -203,7 +203,7 @@
 	{#each groups as [name, rows] (name)}
 		<section>
 			<h3>{name}</h3>
-			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b></p>{/each}
+			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t('meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
 		</section>
 	{/each}
 	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')}>{#snippet action()}<Button variant="secondary" href="/meals/dishes">{t('meals.kitchen.checkMenu')}</Button>{/snippet}</EmptyState>{/if}
