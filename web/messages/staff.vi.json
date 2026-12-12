@@ -2866,6 +2866,7 @@
   "forecast.colBooked": "Đã đặt",
   "forecast.colPace": "Tốc độ so với năm ngoái",
   "forecast.colOccupancy": "Công suất phòng",
+  "forecast.holidayName.tet": "Tết",
   "forecast.holiday": "{name} {year} bắt đầu {date}.",
   "forecast.holidayMarker": "{name} {from} đến {to}",
   "forecast.empty": "Báo cáo được lấp đầy khi các kỳ lưu trú kết thúc. Dự báo cần 3 tháng lịch sử.",

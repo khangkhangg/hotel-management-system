@@ -2869,6 +2869,7 @@
   "forecast.colBooked": "已订",
   "forecast.colPace": "对比去年的进度",
   "forecast.colOccupancy": "入住率",
+  "forecast.holidayName.tet": "春节",
   "forecast.holiday": "{name} {year} 开始于 {date}。",
   "forecast.holidayMarker": "{name} {from} 至 {to}",
   "forecast.empty": "报表随住宿结束而生成。预测需要 3 个月的历史数据。",

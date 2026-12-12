@@ -33,6 +33,13 @@ export function pctChange(now: number, before: number): number | null {
 	return before > 0 ? Math.round(((now - before) * 100) / before) : null;
 }
 
+/** The holiday list sends English names; a language that has its own word for one (forecast.holidayName.<name>) uses it. */
+export const holidayName = (name: string, t: (key: string) => string): string => {
+	const key = `forecast.holidayName.${name.toLowerCase().replace(/\W+/g, '_')}`;
+	const word = t(key);
+	return word === key ? name : word;
+};
+
 export const pct1 = (v: number) => `${numberFormat({ maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(v)}%`;
 export const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v)}%`;
 

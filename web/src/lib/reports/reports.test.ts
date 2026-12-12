@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { loadLocale, setLocale } from '../i18n.ts';
-import { compact, pct1, pctChange, signedCompact, stepFor, tracked } from './reports.ts';
+import { compact, holidayName, pct1, pctChange, signedCompact, stepFor, tracked } from './reports.ts';
 
 describe('amounts in millions', () => {
 	test('big amounts have no decimals, small ones two', () => {
@@ -50,5 +50,13 @@ describe('one decimal mark for the chosen language', () => {
 		} finally {
 			setLocale('en');
 		}
+	});
+});
+
+describe('holiday names', () => {
+	test('a holiday the language knows by name is shown by that name, any other keeps the name it came with', () => {
+		const t = (k: string) => (k === 'forecast.holidayName.tet' ? 'Tết' : k);
+		expect(holidayName('Tet', t)).toBe('Tết');
+		expect(holidayName('Midautumn', t)).toBe('Midautumn');
 	});
 });

@@ -2869,6 +2869,7 @@
   "forecast.colBooked": "Já reservado",
   "forecast.colPace": "Ritmo contra o ano passado",
   "forecast.colOccupancy": "Ocupação",
+  "forecast.holidayName.tet": "Tet",
   "forecast.holiday": "{name} {year} começa em {date}.",
   "forecast.holidayMarker": "{name} {from} a {to}",
   "forecast.empty": "Os relatórios se preenchem conforme as estadias terminam. Uma previsão precisa de 3 meses de histórico.",

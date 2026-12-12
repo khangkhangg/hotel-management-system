@@ -2930,6 +2930,7 @@
 	"forecast.colBooked": "Booked already",
 	"forecast.colPace": "Pace against last year",
 	"forecast.colOccupancy": "Occupancy",
+	"forecast.holidayName.tet": "Tet",
 	"forecast.holiday": "{name} {year} starts {date}.",
 	"forecast.holidayMarker": "{name} {from} to {to}",
 	"forecast.empty": "Reports fill as stays end. A forecast needs 3 months of history.",
