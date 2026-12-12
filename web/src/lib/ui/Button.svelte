@@ -84,6 +84,11 @@
 		border-color: var(--color-border-button);
 		color: var(--color-text);
 	}
+	.danger {
+		background: var(--color-surface, transparent);
+		border-color: var(--color-status-danger-border);
+		color: var(--color-status-danger-fg);
+	}
 	.quiet {
 		background: transparent;
 		color: var(--color-text);
@@ -121,7 +126,6 @@
 		.danger:hover:not(:disabled) {
 			background: var(--color-status-danger-bg);
 		}
-
 		.quiet:hover:not(:disabled) {
 			background: var(--color-button-quiet-bg-hover);
 		}

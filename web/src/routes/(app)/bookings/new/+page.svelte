@@ -11,6 +11,8 @@
 	// The same form as on Calendar and Today, with an address of its own. Closing or saving goes back to the calendar.
 	let open = $state(true);
 	const group = page.url.searchParams.get('group');
+	let groupName = $state('');
+	if (group) api.get<{ group: { name: string } }>(`/api/group-bookings/${group}`).then((d) => (groupName = d.group.name), () => {});
 	async function saved(id: string) {
 		if (group) await linkToGroup(api, group, id).catch((e) => toasts.show(errorText(e)));
 		void goto('/calendar');
@@ -21,4 +23,4 @@
 </script>
 
 <h1 class="visually-hidden">{t('booking.new')}</h1>
-<BookingDialog bind:open from={page.url.searchParams.get('from') || session.today} to={page.url.searchParams.get('to') || ''} onsaved={saved} />
+<BookingDialog bind:open from={page.url.searchParams.get('from') || session.today} to={page.url.searchParams.get('to') || ''} roomTypeId={page.url.searchParams.get('roomType') || ''} {groupName} onsaved={saved} />

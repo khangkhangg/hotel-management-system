@@ -245,3 +245,21 @@ func TestHousekeepingSeesRoomTypesWithoutPrices(t *testing.T) {
 	}
 	mgr.Do("GET", "/api/room-types", &w.A1, "").Want(t, 200, "extraAdultPrice")
 }
+
+// Plans of one name list their room types in the same order, so Flexible and Non-refundable line up.
+func TestRatePlansListRoomTypesInTheSameOrderForEachPlan(t *testing.T) {
+	w, mgr, _ := setup(t)
+	suite, deluxe := roomType(t, w, mgr, "Suite"), roomType(t, w, mgr, "Deluxe")
+	for _, p := range [][2]string{{suite, "Saver"}, {deluxe, "Flexible"}, {deluxe, "Saver"}, {suite, "Flexible"}} {
+		mgr.Do("POST", "/api/rate-plans", &w.A1, fmt.Sprintf(`{"roomTypeId":%q,"name":%q,"freeCancelUntilDays":2,"lateCancelPenalty":"full"}`, p[0], p[1])).Want(t, 201)
+	}
+	var got []struct{ RoomTypeID, Name string }
+	must(t, json.Unmarshal([]byte(mgr.Do("GET", "/api/rate-plans", &w.A1, "").Want(t, 200).Body), &got))
+	var order []string
+	for _, p := range got {
+		order = append(order, p.Name+"/"+map[string]string{suite: "Suite", deluxe: "Deluxe"}[p.RoomTypeID])
+	}
+	if want := "Flexible/Deluxe Flexible/Suite Saver/Deluxe Saver/Suite"; strings.Join(order, " ") != want {
+		t.Fatalf("order %v, want %s", order, want)
+	}
+}

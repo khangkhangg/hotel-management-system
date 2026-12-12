@@ -25,7 +25,7 @@ var Logins = []Login{
 	{"front_desk", "lan", "Lan Vo"},
 	{"revenue", "rita", "Rita Ho"},
 	{"housekeeping", "tuan", "Tuan Le"},
-	{"kitchen", "kitchen", "Kitchen"},
+	{"kitchen", "kitchen", "Bao Tran"},
 }
 
 // Email is the sign-in address of a demo login.

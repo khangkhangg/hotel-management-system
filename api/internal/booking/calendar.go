@@ -151,8 +151,12 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 
-		gb, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.rooms - (select count(*) from group_booking_stay s where s.group_id = g.id)::int, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), '')
-			from group_booking g where g.property_id = $1 and g.status = 'open' and g.arrival < $3 and g.departure > $2 order by g.arrival, g.name`, a.PropertyID, from, to)
+		gToday, _, err := HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock()) // a hold past its release date is as good as released
+	if err != nil {
+		return err
+	}
+	gb, err := tx.Query(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.rooms - (select count(*) from group_booking_stay s where s.group_id = g.id)::int, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), '')
+			from group_booking g where g.property_id = $1 and g.status = 'open' and g.arrival < $3 and g.departure > $2 and coalesce(g.release_on, g.arrival) > $4 order by g.arrival, g.name`, a.PropertyID, from, to, gToday)
 		if err != nil {
 			return err
 		}

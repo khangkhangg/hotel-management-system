@@ -263,8 +263,9 @@
 		</DataTable>
 	</Section>
 
+	{#if parity.length}
 	<Section title={t('yield.parity')}>
-		<p class="muted">{parity.length === 0 ? t('yield.parityNone') : t('yield.parityNote')}</p>
+		<p class="muted">{t('yield.parityNote')}</p>
 		<DataTable flush label={t('yield.parity')} rows={parity.slice(0, 30)} columns={parityColumns} rowKey={(p) => p.date + p.roomType}>
 			{#snippet cell(p, column)}
 				{#if column.id === 'status'}
@@ -275,6 +276,9 @@
 			{/snippet}
 		</DataTable>
 	</Section>
+	{:else}
+		<p class="muted">{t('yield.parityNone')} <a href="/setup/channels">{t('yield.parityGo')}</a></p>
+	{/if}
 {/if}
 
 {#snippet emptyAction()}<Button icon="plus" onclick={add}>{t('yield.b.newRule')}</Button>{/snippet}
