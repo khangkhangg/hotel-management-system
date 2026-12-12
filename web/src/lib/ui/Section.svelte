@@ -68,6 +68,10 @@
 		flex: 1 1 var(--field-min);
 		min-inline-size: 0;
 	}
+	/* A segmented control under the title runs the full width of the card. */
+	.actions:has(:global(.segmented)) {
+		flex: 1 1 100%;
+	}
 	.actions {
 		margin-inline-start: auto;
 		display: flex;
