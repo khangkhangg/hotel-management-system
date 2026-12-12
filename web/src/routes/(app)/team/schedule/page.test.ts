@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
+import { applyLocale, loadLocale } from '#lib/i18n.ts';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
@@ -56,4 +57,18 @@ test('the phone day strip explains the red dot', async () => {
 	render(Page);
 	await screen.findAllByText(/Mon, Dec 7 to Sun, Dec 13/);
 	expect(document.querySelector('.phonekey')!.textContent).toContain('Short');
+});
+
+test('a seeded job label reads in the staff language', async () => {
+	applyLocale('vi');
+	await loadLocale('vi');
+	const person = (userId: string, label: string) => ({ userId, name: userId, team: 'housekeeping', kind: 'full', label, maxWeekMinutes: 2880, weekMinutes: 0, atLimit: false, freeDays: [] });
+	get.mockResolvedValue({ ...week, people: [person('a', 'Part time'), person('b', 'Casual'), person('c', 'Manager'), person('d', 'Night lead')] });
+	render(Page);
+	await screen.findAllByText('Night lead');
+	const text = document.body.textContent!;
+	expect(text).toContain('Bán thời gian');
+	expect(text).toContain('Thời vụ');
+	expect(text).not.toMatch(/Part time|Casual|Manager/);
+	applyLocale('en');
 });

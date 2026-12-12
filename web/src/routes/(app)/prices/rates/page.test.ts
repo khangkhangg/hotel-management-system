@@ -214,3 +214,28 @@ test('on a phone a week with one night reads 1 night, not 1 nights', async () =>
 	expect(screen.getByText(/, 1 night$/)).toBeInTheDocument();
 	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
+
+const openNight = async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /Deluxe/ }));
+	return screen.getByLabelText('Price for this night');
+};
+
+test('nothing changed means nothing to save', async () => {
+	const field = await openNight();
+	const save = () => document.querySelector('button[form="night-form"]')!;
+	expect(save()).toBeDisabled();
+	expect(save()).toHaveTextContent(/^Save$/);
+	await fireEvent.input(field, { target: { value: '120' } });
+	expect(save()).toBeEnabled();
+});
+
+test('a price of zero says why, and letters stay in the field with a reason', async () => {
+	const field = await openNight();
+	await fireEvent.input(field, { target: { value: '0' } });
+	expect(screen.getByText('The price must be above 0. To stop selling this night, tick Closed.')).toBeInTheDocument();
+	await fireEvent.input(field, { target: { value: 'abc' } });
+	expect(field).toHaveValue('abc');
+	expect(screen.getByText('Use digits only, such as 100.00.')).toBeInTheDocument();
+});

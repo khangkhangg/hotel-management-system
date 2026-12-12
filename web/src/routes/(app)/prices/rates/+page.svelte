@@ -175,6 +175,9 @@
 	let rangeTo = $state('');
 	const rangeNights = $derived(rangeFrom && rangeTo ? daysBetween(rangeFrom, rangeTo) + 1 : 0);
 	const badRange = $derived((rangeFrom !== '' || rangeTo !== '') && (rangeNights < 1 || rangeNights > 366));
+	// Letters stay in the field: stripping them would empty it with nothing said.
+	const typedAmount = (v: string) => (/[^\d.,\s]/.test(v) ? v : liveAmount(v, currency));
+	const badAmount = (text: string) => (/^\s*0+([.,]0*)?\s*$/.test(text) ? t('priceGrid.zeroAmount') : t('priceGrid.badAmount', { example: nDay?.price ? groupedAmount(nDay.price, currency) : groupedAmount(10000, currency) }));
 	const tidy = (x: string) => {
 		const cents = parseMoney(typePrice[x] ?? '', currency);
 		if (cents !== null) typePrice[x] = groupedAmount(cents, currency);
@@ -254,6 +257,7 @@
 	const nTooBig = $derived(nCents !== null && nCents > MAX_NIGHT_PRICE);
 	const nBad = $derived(nightPrice.trim() !== '' && nCents === null); // 0, or text that is not a price
 	const nPast = $derived(!!nDay && nDay.date < session.today);
+	const nSame = $derived(!!nDay && nCents === nDay.price && nightClosed === nDay.closed && Number(nightMin) === nDay.minStay);
 	const nOutside = $derived(nRow && nCents !== null
 		? nRow.ceiling !== null && nCents > nRow.ceiling ? { kind: 'max', limit: nRow.ceiling }
 		: nRow.floor !== null && nCents < nRow.floor ? { kind: 'min', limit: nRow.floor } : null
@@ -278,7 +282,7 @@
 
 	async function saveNight(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || !nRow || !nDay || nCents === null || nTooBig || nPast || (nOutside && (!canOverride || reasonBad)) || badNightMin) return;
+		if (busy || nSame || !nRow || !nDay || nCents === null || nTooBig || nPast || (nOutside && (!canOverride || reasonBad)) || badNightMin) return;
 		busy = true;
 		message = '';
 		try {
@@ -474,14 +478,14 @@
 		<PanelSection title={t('ratesScr.sectionPrice')}>
 			<div class="types">
 				{#each selTypes as x (x)}
-					<Field label={x} inputmode="decimal" placeholder={t('ratesScr.now', { price: nowPrice(x) })} bind:value={typePrice[x]} unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} onblur={() => tidy(x)} />
+					<Field label={x} inputmode="decimal" placeholder={t('ratesScr.now', { price: nowPrice(x) })} bind:value={typePrice[x]} unit={currencySymbol(currency)} format={typedAmount} onblur={() => tidy(x)} />
 				{/each}
 			</div>
 			<p class="muted">{t('ratesScr.keepHint')}</p>
 			<Field label={t('ratesScr.minStayKeep')} inputmode="numeric" bind:value={setMin} />
 			{#if badMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 			<Checkbox label={t('rates.closedLabel')} bind:checked={setClosed} />
-			{#if badPrice}<p class="notice danger" role="alert">{t('priceGrid.badAmount')}</p>{/if}
+			{#if badPrice}<p class="notice danger" role="alert">{badAmount(Object.values(typePrice).find((v) => v?.trim() && parseMoney(v, currency) === null) ?? '')}</p>{/if}
 			{#if tooBigPrice}<p class="notice danger" role="alert">{t('ratesScr.priceTooHigh', { max: money(MAX_NIGHT_PRICE) })}</p>{/if}
 			{#if outside}
 				{#if canOverride && !reasonBad}<p class="muted" role="status">{t('priceGrid.override.note')}</p>{:else}<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>{/if}
@@ -536,7 +540,7 @@
 				{/if}
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
-				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={nightPrice} error={nTooBig ? t('ratesScr.priceTooHigh', { max: money(MAX_NIGHT_PRICE) }) : nBad ? t('priceGrid.badAmount') : undefined} />
+				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={typedAmount} bind:value={nightPrice} error={nTooBig ? t('ratesScr.priceTooHigh', { max: money(MAX_NIGHT_PRICE) }) : nBad ? badAmount(nightPrice) : undefined} />
 				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
 				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
@@ -553,7 +557,7 @@
 	{/if}
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (nightOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="night-form" disabled={busy || nCents === null || nTooBig || nPast || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
+		<Button type="submit" form="night-form" disabled={busy || nSame || nCents === null || nTooBig || nPast || (!!nOutside && (!canOverride || reasonBad)) || badNightMin}>{!nSame && nCents !== null && nDay ? t('ratesScr.saveNight', { price: money(nCents), day: dayLabel(nDay.date) }) : t('ratesScr.save')}</Button>
 	{/snippet}
 </SidePanel>
 
