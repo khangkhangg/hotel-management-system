@@ -6,6 +6,8 @@ import { expectCleanScreen, outsideScreen, roomToClean } from './journey-checks.
 // nothing outside the screen, every control at least 44 px tall.
 const shotDir = process.env.SHOT_DIR;
 const screens = [
+	{ name: 'dishes', path: '/meals/dishes', who: 'mai@hotel.com' },
+	{ name: 'plans', path: '/prices/plans', who: 'mai@hotel.com' },
 	{ name: 'orders', path: '/meals/orders', who: 'mai@hotel.com' },
 	{ name: 'cook', path: '/meals', who: 'mai@hotel.com' },
 	{ name: 'buy', path: '/meals/buy', who: 'mai@hotel.com' },
@@ -14,17 +16,24 @@ const screens = [
 	{ name: 'issues', path: '/issues', who: 'mai@hotel.com' },
 ];
 
-for (const s of screens) {
-	test(`${s.name} at 390 in Vietnamese`, async ({ browser, baseURL }) => {
-		const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: 390, height: 900 });
-		const me = s.who === 'mai@hotel.com' ? mai : await personPage(browser, baseURL, s.who, { width: 390, height: 900 });
+// 320 px with long Vietnamese words, and Arabic right-to-left at 390.
+const modes = [
+	{ label: '320 vi', width: 320, locale: 'vi' },
+	{ label: '390 rtl', width: 390, locale: 'en' },
+];
+for (const s of screens) for (const m of modes) {
+	test(`${s.name} at ${m.label}`, async ({ browser, baseURL }) => {
+		const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: m.width, height: 900 });
+		const me = s.who === 'mai@hotel.com' ? mai : await personPage(browser, baseURL, s.who, { width: m.width, height: 900 });
 		try {
 			const room = await roomToClean(mai.page, `Audit ${s.name}`, 0);
 			await api(mai.page, 'POST', '/api/maintenance-tickets', { roomId: room.id, description: 'Tap in the bathroom drips all night' });
-			await me.page.addInitScript(() => localStorage.setItem('staffLocale', 'vi'));
+			await me.page.addInitScript((l) => localStorage.setItem('staffLocale', l), m.locale);
 			await me.page.goto(s.path);
 			await me.page.waitForLoadState('networkidle');
-			if (shotDir) await me.page.screenshot({ path: `${shotDir}/audit-${s.name}-${process.env.SHOT_TAG ?? 'now'}-390.png`, fullPage: true });
+			// the staff app has no Arabic yet: flipping the direction shows what the logical properties do
+			if (m.label.endsWith('rtl')) await me.page.evaluate(() => (document.documentElement.dir = 'rtl'));
+			if (shotDir) await me.page.screenshot({ path: `${shotDir}/audit-${s.name}-${process.env.SHOT_TAG ?? 'now'}-${m.label.replace(' ', '-')}.png`, fullPage: true });
 			expect(await outsideScreen(me.page)).toEqual([]);
 			const small = await me.page.evaluate(() =>
 				[...document.querySelectorAll<HTMLElement>('a[href], button, input:not([type=hidden]), select')]
@@ -32,6 +41,7 @@ for (const s of screens) {
 					.map((e) => `${e.tagName} ${(e.textContent ?? '').trim().slice(0, 20)} ${Math.round(e.getBoundingClientRect().height)}`),
 			);
 			expect(small, 'controls under 44 px').toEqual([]);
+			expect(await me.page.locator('.button.primary:visible:not(nav *, [role=navigation] *)').count(), 'filled buttons').toBeLessThanOrEqual(2);
 			await expectCleanScreen(me.page, s.name);
 		} finally {
 			await mai.ctx.close();
