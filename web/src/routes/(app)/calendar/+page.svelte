@@ -142,7 +142,7 @@
 		try {
 			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId, expected: { from: s.from, to: s.to, roomId: s.roomId ?? '' } });
 			const price = r.total === r.previousTotal ? '' : ` Total ${formatMoney(r.total, s.currency)}, was ${formatMoney(r.previousTotal, s.currency)}.`;
-			toasts.show(movedText(s.guestName, data.rooms.find((x) => x.id === roomId)?.number ?? '', span, price), undoing ? {} : { undo: { label: 'Undo', run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
+			toasts.show(movedText(s.guestName, data.rooms.find((x) => x.id === roomId)?.number ?? '', span, price), undoing ? {} : { undo: { label: t('common.undo'), run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
 		} catch (e) {
 			toasts.show(changedText(e) ?? errorText(e));
 		}

@@ -47,3 +47,12 @@ test('the Free row says what it counts', async () => {
 	render(CalendarGrid, { ...props([room('a', '101', 'clean')]), free: [1] });
 	expect(await screen.findByTitle('Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked.')).toBeInTheDocument();
 });
+
+test('a stay bar card shows the balance owed, and a legend explains the red dot', async () => {
+	const stay: Stay = { id: 's1', reservationId: 'r1', code: 'C1', status: 'confirmed', guestName: 'Jun Park', roomId: 'a', roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-11-24', to: '2026-11-26', adults: 2, children: 0, total: 24000, balance: 5000, currency: 'USD', source: 'direct' } as Stay;
+	render(CalendarGrid, { ...props([room('a', '101', 'clean')]), days: ['2026-11-24', '2026-11-25', '2026-11-26'], stays: [stay], unread: ['r1'] });
+	await fireEvent.focusIn(screen.getByRole('button', { name: /Jun Park/ }));
+	expect((await screen.findByRole('tooltip')).textContent).toContain('Balance');
+	expect(screen.getByRole('img', { name: 'New team notes' })).toHaveAttribute('title', 'New team notes');
+	expect(screen.getByText('Red dot: the team left new notes on this stay.')).toBeInTheDocument();
+});

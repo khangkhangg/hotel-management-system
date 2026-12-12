@@ -430,6 +430,7 @@ func (h *handler) mountOrders(mux *http.ServeMux) {
 	mux.HandleFunc("/api/reservations/{id}/meals/charge", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodPost: httpx.Wrap(access.Require(h.Deps, access.OrdersEdit)(http.HandlerFunc(h.reviewCharge))),
 	}))
+	mux.HandleFunc("/api/reservations/{id}/meals/late", httpx.Methods(map[string]http.HandlerFunc{http.MethodGet: httpx.Wrap(access.Require(h.Deps, access.OrdersView)(http.HandlerFunc(h.lateCheck)))}))
 	mux.HandleFunc("/api/reservations/{id}/meals", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet:  httpx.Wrap(access.Require(h.Deps, access.OrdersView)(http.HandlerFunc(h.listOrders))),
 		http.MethodPost: httpx.Wrap(access.Require(h.Deps, access.OrdersEdit)(http.HandlerFunc(h.addOrder))),
@@ -596,4 +597,38 @@ func (h *holding) ask(ctx context.Context, tx pgx.Tx, in OrderInput, name string
 	}
 	_, err = tx.Exec(ctx, `update meal_order set approval_id = $2 where id = any($1)`, orders, id)
 	return err
+}
+
+// lateCheck tells the desk, before it adds a meal, whether ordering has closed, so the reason is asked for up front.
+func (h *handler) lateCheck(w http.ResponseWriter, r *http.Request) {
+	var late bool
+	h.in(w, r, func(tx pgx.Tx, a access.Actor) error {
+		ctx, q := r.Context(), r.URL.Query()
+		pkg, err := uuid.Parse(q.Get("packageId"))
+		date, derr := time.Parse("2006-01-02", q.Get("date"))
+		if err != nil || derr != nil {
+			return bad("Choose a package and a date.")
+		}
+		var cutoff, notice *int
+		var zoneName string
+		if err := tx.QueryRow(ctx, `select e.cutoff_hours, e.notice_hours, p.time_zone from extra e join property p on p.id = e.property_id where e.id = $1 and e.property_id = $2`,
+			pkg, a.PropertyID).Scan(&cutoff, &notice, &zoneName); err != nil {
+			return err
+		}
+		zone, err := time.LoadLocation(zoneName)
+		if err != nil {
+			zone = time.UTC
+		}
+		rules, err := Settings(ctx, tx, a.PropertyID)
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(rules.Slots, func(s Slot) bool { return s.Slot == q.Get("slot") })
+		if i < 0 {
+			return nil
+		}
+		now := h.Clock()
+		late = insideNotice(now, date, rules.Slots[i].From, notice, zone) || !now.Before(closes(date, rules.Slots[i], cutoff, zone))
+		return nil
+	}, func() { httpx.JSON(w, http.StatusOK, map[string]bool{"late": late}) })
 }
