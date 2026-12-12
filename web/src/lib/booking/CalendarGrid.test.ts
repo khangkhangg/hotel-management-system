@@ -47,3 +47,9 @@ test('the Free row says what it counts', async () => {
 	render(CalendarGrid, { ...props([room('a', '101', 'clean')]), free: [1] });
 	expect(await screen.findByTitle('Rooms with no stay that night, out of all rooms. Occupancy elsewhere counts the opposite: rooms held, checked in or booked.')).toBeInTheDocument();
 });
+
+test('a long room status stays on one line in the room column and keeps its full word in a title', async () => {
+	const src = (await import('node:fs')).readFileSync('src/lib/booking/CalendarGrid.svelte', 'utf8');
+	expect(src).toMatch(/small\.dirty \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
+	expect(src).toContain('<small class="dirty" title={status(room.status)}>');
+});

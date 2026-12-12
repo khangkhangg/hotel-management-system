@@ -179,7 +179,7 @@
 			</div>
 			{#each g.rooms as room (room.id)}
 				<div class="row" role="group" aria-label="Room {room.number}" data-room={room.id}>
-					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty">{status(room.status)}</small>{/if}</div>
+					<div class="label"><strong>{room.number}</strong>{#if room.status !== 'clean'}<small class="dirty" title={status(room.status)}>{status(room.status)}</small>{/if}</div>
 					{#each days as d, i (d)}
 						<!-- svelte-ignore a11y_no_static_element_interactions -- booking by pointer is a shortcut; the day buttons and New booking do the same by keyboard -->
 						<div class="cell" class:today={d === today} style="grid-column: {i + 2}" onpointerdown={(e) => startCreate(e, room.id, i)}></div>
@@ -280,7 +280,7 @@
 		font: var(--font-caption);
 		color: var(--color-text-muted);
 	}
-	small.dirty {
+	small.dirty { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; /* a long status stays on one line, the full word is in the title */
 		color: var(--color-status-warning-fg);
 	}
 	.head {
