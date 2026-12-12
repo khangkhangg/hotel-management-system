@@ -57,6 +57,17 @@ test('the money tab of a long stay shows one row for each month, then the other 
 	expect(screen.queryByRole('checkbox', { name: 'Written agreement on file' })).toBeNull();
 });
 
+test('the rent of the months not sent yet can be changed by the owner, manager or revenue, not the front desk', async () => {
+	serve(false);
+	const { unmount } = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByText('Ana Reyes');
+	expect(screen.queryByRole('heading', { name: 'Change the rent' })).toBeNull();
+	unmount();
+	session.current = { ...session.current!, memberships: [{ propertyId: '', propertyName: '', role: 'manager' }] };
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByRole('heading', { name: 'Change the rent' })).toBeInTheDocument();
+});
+
 test('a sent month that is paid is invoiced on its own', async () => {
 	get.mockImplementation(async (path: string) => {
 		if (path === '/api/reservations/r1') return res;

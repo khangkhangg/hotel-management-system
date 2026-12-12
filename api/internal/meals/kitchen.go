@@ -95,8 +95,10 @@ type kitchenBooked struct {
 	Portions int    `json:"portions"`
 	// Expected is what to cook: ordered portions in full, plus the included ones times the show-up rate.
 	Expected int `json:"expected"`
-	dish     uuid.UUID
-	included int
+	// LittleData marks a figure that differs from the booked portions without counted meals behind it.
+	LittleData bool `json:"littleData,omitempty"`
+	dish       uuid.UUID
+	included   int
 }
 
 func (h *handler) mountKitchen(mux *http.ServeMux) {
@@ -139,7 +141,7 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	}
 	days := []kitchenBooked{}
 	for _, c := range counts { // sorted by date, meal time and dish, 1 row for each room
-		row := kitchenBooked{c.Date, c.Slot, c.Dish, c.Included + c.Ordered, c.Ordered, c.DishID, c.Included}
+		row := kitchenBooked{c.Date, c.Slot, c.Dish, c.Included + c.Ordered, c.Ordered, false, c.DishID, c.Included}
 		if n := len(days) - 1; n >= 0 && days[n].Date == row.Date && days[n].Slot == row.Slot && days[n].Dish == row.Dish {
 			days[n].Portions += row.Portions
 			days[n].Expected += row.Expected
@@ -150,6 +152,7 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	}
 	for i := range days {
 		days[i].Expected += showUp.apply(days[i])
+		days[i].LittleData = days[i].Expected != days[i].Portions && showUp.counted(days[i]) == nil
 	}
 	walkIns := []kitchenNext{} // one line per meal that has booked portions, only when the hotel asks for them
 	for _, d := range days {
