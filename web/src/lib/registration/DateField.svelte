@@ -44,19 +44,20 @@
 </fieldset>
 
 <style>
-	/* A whole row, so each select has room for its Day, Month or Year word. */
+	/* A whole row, so each select has room for its Day, Month or Year word; a select that does not fit wraps. */
 	fieldset {
 		grid-column: 1 / -1;
-		display: grid;
-		grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1.4fr);
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--gap-related);
 		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
 	}
+	fieldset > :global(div) { flex: 1 1 auto; }
 	.error {
-		grid-column: 1 / -1;
+		flex-basis: 100%;
 		margin: 0;
 		font: var(--font-caption);
 		color: var(--color-status-danger-fg);
@@ -66,10 +67,5 @@
 		margin-block-end: var(--gap-tight);
 		font: var(--font-label);
 		color: var(--color-text-subtle);
-	}
-	/* At 320 the three do not fit, so the year takes its own row. */
-	@media (width < 360px) {
-		fieldset { grid-template-columns: minmax(max-content, 1fr) minmax(0, 3fr); }
-		fieldset > :global(div:last-of-type) { grid-column: 1 / -1; }
 	}
 </style>
