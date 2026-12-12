@@ -24,7 +24,7 @@ const boardWith = (codes: unknown[]) => ({ codes, suggestions: [{ kind: 'start',
 test('with no code used yet the suggestion shows no gain figure', async () => {
 	get.mockImplementation(async (path: string) => (path.includes('board') ? boardWith([]) : []));
 	render(Page);
-	await screen.findByText('Start MIDWEEK10');
+	await screen.findByText((_, el) => el?.tagName === 'STRONG' && el.textContent === 'Start MIDWEEK10'); // the code sits in its own span so it never breaks
 	expect(screen.queryByText(/45[.,]5|\+40/)).toBeNull();
 	expect(screen.getByText('Shown after a code is used')).toBeInTheDocument();
 });
@@ -32,7 +32,7 @@ test('with no code used yet the suggestion shows no gain figure', async () => {
 test('once a code has been used the gain is labelled as an estimate', async () => {
 	get.mockImplementation(async (path: string) => (path.includes('board') ? boardWith([{ ...draft, id: 'a', code: 'SPRING15', used: 10, extraNights: 10, gain: 86500 }]) : []));
 	render(Page);
-	await screen.findByText('Start MIDWEEK10');
+	await screen.findByText((_, el) => el?.tagName === 'STRONG' && el.textContent === 'Start MIDWEEK10'); // the code sits in its own span so it never breaks
 	expect(screen.getAllByText(/estimate/i).length).toBeGreaterThan(0);
 });
 

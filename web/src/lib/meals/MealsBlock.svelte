@@ -18,14 +18,15 @@
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
-	type Props = { id: string; canAdd: boolean; roomId: string | null; roomTypeId: string; roomNumber: string; guests: number; currency: string; onchange?: () => void };
-	let { id, canAdd, roomId, roomTypeId, roomNumber, guests, currency, onchange }: Props = $props();
+	type Props = { id: string; canAdd: boolean; roomId: string | null; roomTypeId: string; roomNumber: string; guests: number; currency: string; onchange?: () => void; names?: string[] };
+	let { names = $bindable([]), id, canAdd, roomId, roomTypeId, roomNumber, guests, currency, onchange }: Props = $props();
 
 	type Order = {
 		date: string; slot: string; packageName: string; status: string; source: string; enteredBy: string; lateReason: string; amount: number;
 		dishes: { name: string; portions: number }[]; orderIds: string[];
 	};
 	type Conflict = { person: number; date: string; slot: string; dishName: string; allergens: string[]; unrecorded: boolean };
+	$effect(() => { names = [...new Set(meals?.orders.map((o) => o.packageName) ?? [])]; });
 	let meals = $state<{ from: string; to: string; orders: Order[]; diet?: Diet[]; conflicts?: Conflict[]; allergens?: string[]; included?: string[] } | null>(null);
 	let loadMessage = $state('');
 	async function load() {
@@ -154,6 +155,11 @@
 		}
 	}
 
+	// One line for the whole party when every guest gave the same answer.
+	const dietSummary = (rows: Diet[]) =>
+		rows.length > 1 && rows.every((d) => answer(d) === answer(rows[0]))
+			? t('meals.diet.all', { n: rows.length, answer: answer(rows[0]) })
+			: rows.map((d) => t('meals.diet.line', { n: d.person, answer: answer(d) })).join('; ');
 	let draft = $state<DietDraft[] | null>(null);
 	let dietMessage = $state('');
 
@@ -182,6 +188,15 @@
 		}
 	}
 
+	// The desk is told as soon as the meal and date are chosen that ordering has closed, so the reason is asked for up front.
+	$effect(() => {
+		if (!adding || !packageId) return;
+		const [d, sl, p] = [date, slot, packageId];
+		api.get<{ late: boolean }>(`/api/reservations/${id}/meals/late?packageId=${p}&slot=${sl}&date=${d}`)
+			.then((r) => { if (date === d && slot === sl && packageId === p) late = r.late; })
+			.catch(() => {});
+	});
+
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
@@ -204,6 +219,7 @@
 </script>
 
 <PanelSection title={t('tabs.meals')}>
+	{#snippet action()}{#if canAdd && !adding}<Button variant="secondary" icon="plus" onclick={start}>{t('meals.order.add')}</Button>{/if}{/snippet}
 	<LoadState loaded={meals !== null} message={loadMessage} what={t('tabs.meals')} onretry={load} rows={1} />
 	{#if meals}
 		{#if !meals.orders.length}<p class="muted">{t('meals.order.none')}</p>{/if}
@@ -212,16 +228,18 @@
 				<li>
 					<span class="what">
 						<b>{formatDay(order.date)}, {slotName(order.slot)}</b>
-						<span>{order.dishes.map((d) => `${d.name} ${d.portions}`).join(', ')}</span>
+						<span>{order.dishes.map((d) => t(d.portions === 1 ? 'meals.order.portion1' : 'meals.order.portionN', { name: d.name, n: d.portions })).join('; ')}</span>
 						{#if order.enteredBy}<small class="muted">{t('meals.order.by', { name: order.enteredBy })}</small>{/if}
 						{#if order.lateReason}<small class="muted">{order.lateReason}</small>{/if}
 					</span>
 					<span class="end">
-						{#if order.lateReason}<StatusBadge tone="warning">{t('meals.order.late')}</StatusBadge>{/if}
-						{#if order.status === 'ordered' && order.source !== 'offer' && order.orderIds?.length}<Button variant="quiet" onclick={() => { cancelling = order; cancelLate = false; cancelReason = cancelFailed = ''; cancelOpen = true; }}>{t('meals.order.cancelMeal')}</Button>{/if}
-						{#if order.status !== 'ordered'}<StatusBadge tone="neutral">{t(`meals.order.status.${order.status}`)}</StatusBadge>{/if}
-						{#if order.amount}<span>{money(order.amount)}</span>{/if}
-						{#if order.status === 'cancelled' && order.amount > 0}<Button variant="quiet" onclick={() => ask(order)}>{t('meals.charge.review')}</Button>{/if}
+						<span class="amt">
+							{#if order.lateReason}<StatusBadge tone="warning">{t('meals.order.late')}</StatusBadge>{/if}
+							{#if order.status !== 'ordered'}<StatusBadge tone="neutral">{t(`meals.order.status.${order.status}`)}</StatusBadge>{/if}
+							{#if order.amount}<strong>{money(order.amount)}</strong>{/if}
+						</span>
+						{#if order.status === 'ordered' && order.source !== 'offer' && order.orderIds?.length}<Button variant="secondary" onclick={() => { cancelling = order; cancelLate = false; cancelReason = cancelFailed = ''; cancelOpen = true; }}>{t('meals.order.cancelMeal')}</Button>{/if}
+						{#if order.status === 'cancelled' && order.amount > 0}<Button variant="secondary" onclick={() => ask(order)}>{t('meals.charge.review')}</Button>{/if}
 					</span>
 				</li>
 			{/each}
@@ -253,8 +271,10 @@
 					</div>
 				</form>
 			{:else}
-				{#each meals.diet as d (d.person)}<p>{t('meals.diet.line', { n: d.person, answer: answer(d) })}</p>{/each}
-				{#if canAdd}<div><Button variant="secondary" onclick={editDiet}>{t('meals.diet.edit')}</Button></div>{/if}
+				<p class="diet">
+					<span>{dietSummary(meals.diet)}</span>
+					{#if canAdd}<Button variant="secondary" onclick={editDiet}>{t('meals.diet.editShort')}<span class="visually-hidden"> {t('meals.diet.title')}</span></Button>{/if}
+				</p>
 			{/if}
 		{/if}
 		{#if adding}
@@ -278,16 +298,16 @@
 					{#if inStay && pkg.priceModel !== 'included'}<Checkbox label={t('meals.order.included')} bind:checked={free} />{/if}
 					{#if !asIncluded}<p>{t('meals.order.adds', { amount: money(total), room: roomNumber })}</p>{/if}
 				{/if}
-				{#if late}<Field label={t('meals.order.lateReason')} bind:value={lateReason} />{/if}
+				{#if late}<p class="notice">{t('meals.order.closed')}</p><Field label={t('meals.order.lateReason')} bind:value={lateReason} />{/if}
 				{#if message}<p class="error" role="alert">{message}</p>{/if}
 				<div class="actions">
 					<Button variant="quiet" onclick={() => (adding = false)}>{t('common.cancel')}</Button>
-					<Button type="submit" disabled={saving || !pkg || portions < 1}>{asIncluded ? t('meals.order.saveChoice') : t(portions === 1 ? 'meals.order.save1' : 'meals.order.save', { n: portions, amount: money(total) })}</Button>
+					<Button type="submit" disabled={saving || !pkg || portions < 1 || (late && !lateReason.trim())}>{asIncluded ? t('meals.order.saveChoice') : t(portions === 1 ? 'meals.order.save1' : 'meals.order.save', { n: portions, amount: money(total) })}</Button>
 				</div>
 			</form>
 		{:else}
 			{#if message}<p class="error" role="alert">{message}</p>{/if}
-			{#if canAdd}<div><Button variant="secondary" icon="plus" onclick={start}>{t('meals.order.add')}</Button></div>{/if}
+			
 		{/if}
 	{/if}
 </PanelSection>
@@ -327,7 +347,37 @@
 	form {
 		gap: var(--gap-related);
 	}
-	.end,
+	.what {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-tight);
+		min-inline-size: 0;
+	}
+	.end {
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: var(--gap-tight);
+	}
+	/* The quiet buttons line their text up with the price above, not their padding. */
+	.end :global(.button.quiet),
+	.diet :global(.button.quiet) {
+		margin-inline-end: calc(-1 * var(--space-4));
+	}
+	.amt {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
+		font: var(--font-body-strong);
+		font-variant-numeric: tabular-nums;
+	}
+	.diet {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -337,7 +387,7 @@
 		gap: var(--gap-related);
 	}
 	h4 {
-		margin: 0;
+		margin: var(--gap-group) 0 0;
 		font: var(--font-body-strong);
 	}
 	p {

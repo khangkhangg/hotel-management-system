@@ -60,3 +60,11 @@ test('each point has a tooltip with its full label and amount', () => {
 	const first = container.querySelector('circle.hit')!;
 	expect(first.querySelector('title')!.textContent).toBe(`${props.points[0].label} 100`);
 });
+
+test('long names like "Tháng 12" are thinned to keep 64 pixels apart on a phone', () => {
+	withWidth(340);
+	const long = (l: string) => `Tháng ${l.length}${l}`;
+	const { container } = render(TrendChart, { ...props, points: props.points.map((p) => ({ ...p, label: long(p.label) })), forecast: props.forecast.map((p) => ({ ...p, label: long(p.label) })) });
+	const labels = [...container.querySelectorAll('text.small')].filter((n) => n.textContent?.startsWith('Tháng'));
+	expect(labels.length).toBeLessThanOrEqual(4);
+});

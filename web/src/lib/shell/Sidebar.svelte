@@ -121,7 +121,7 @@
 		z-index: var(--layer-panel);
 		border: 0;
 		background: var(--color-ink);
-		opacity: 0.3;
+		opacity: var(--scrim-opacity);
 	}
 	.head {
 		display: flex;

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"hotelpms/api/internal/access"
+	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
@@ -20,6 +21,7 @@ import (
 var (
 	errGroupReleased = errors.New("guestbooking: the group is released")
 	errAlreadyLinked = errors.New("guestbooking: the stay is already in a group")
+	errReleasePast   = errors.New("guestbooking: the release date is in the past")
 )
 
 // mountGroups adds group bookings: a party with a block of rooms, and the stays linked to it by booking code.
@@ -59,7 +61,7 @@ func (h *handler) createGroup(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(in.Name)
 	from, e1 := time.Parse(day, in.Arrival)
 	to, e2 := time.Parse(day, in.Departure)
-	_, e3 := time.Parse(day, in.ReleaseOn)
+	rel, e3 := time.Parse(day, in.ReleaseOn)
 	if name == "" || len(name) > 200 || len(in.ContactName) > 200 || len(in.ContactEmail) > 200 || e1 != nil || e2 != nil || !to.After(from) ||
 		in.Rooms < 1 || in.Rooms > 500 || (in.ReleaseOn != "" && e3 != nil) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Give the group a name, dates in order, and 1 to 500 rooms.")
@@ -72,6 +74,11 @@ func (h *handler) createGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		if today, _, err := booking.HotelToday(r.Context(), tx, a.OrgID, a.PropertyID, h.Clock()); err != nil {
+			return err
+		} else if in.ReleaseOn != "" && e3 == nil && rel.Before(today) {
+			return errReleasePast
+		}
 		if _, err := tx.Exec(r.Context(), `insert into group_booking (id, organization_id, property_id, name, contact_name, contact_email, arrival, departure, rooms, release_on, created_by, created_at, room_type_id)
 			values ($1, $2, $3, $4, $5, $6, $7::date, $8::date, $9, nullif($10, '')::date, $11, $12, $13)`,
 			id, a.OrgID, a.PropertyID, name, strings.TrimSpace(in.ContactName), strings.TrimSpace(in.ContactEmail), in.Arrival, in.Departure, in.Rooms, in.ReleaseOn, a.UserID, h.Clock(), nilUUID(typ)); err != nil {
@@ -83,6 +90,9 @@ func (h *handler) createGroup(w http.ResponseWriter, r *http.Request) {
 		return holdRooms(r.Context(), tx, a.OrgID, a.PropertyID, id, typ, in.Arrival, in.Departure, in.Rooms)
 	})
 	switch {
+	case errors.Is(err, errReleasePast):
+		httpx.Error(w, http.StatusBadRequest, "bad_request", "The release date cannot be before today.")
+		return
 	case errors.Is(err, errHoldShort):
 		httpx.Error(w, http.StatusConflict, "sold_out", "There are not enough rooms of that type on every night of the group.")
 		return
@@ -101,6 +111,7 @@ type groupRow struct {
 	Rooms      int       `json:"rooms"`
 	Status     string    `json:"status"`
 	ReleaseOn  string    `json:"releaseOn"`
+	RoomTypeID string    `json:"roomTypeId,omitempty"` // the type held off sale, when there is one
 	Linked     int       `json:"linked"`
 	RoomsTaken int       `json:"roomsTaken"`
 	Held       int       `json:"held"` // rooms still off sale for the group
@@ -160,11 +171,11 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 	stays := []stay{}
 	var revenue, extras int64
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency,
+		if err := tx.QueryRow(r.Context(), `select g.id, g.name, to_char(g.arrival, 'YYYY-MM-DD'), to_char(g.departure, 'YYYY-MM-DD'), g.rooms, g.status, coalesce(to_char(g.release_on, 'YYYY-MM-DD'), ''), g.contact_name, g.contact_email, p.currency, coalesce(g.room_type_id::text, ''),
 			coalesce((select max(h.rooms) from group_hold_night h where h.group_id = g.id), 0),
 			(select count(*) from group_booking_stay s join reservation_room x on x.reservation_id = s.reservation_id where s.group_id = g.id and x.active)
 			from group_booking g join property p on p.id = g.property_id where g.id = $1 and g.property_id = $2`, id, a.PropertyID).
-			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency, &g.Held, &g.RoomsTaken); err != nil {
+			Scan(&g.ID, &g.Name, &g.Arrival, &g.Departure, &g.Rooms, &g.Status, &g.ReleaseOn, &contactName, &contactEmail, &currency, &g.RoomTypeID, &g.Held, &g.RoomsTaken); err != nil {
 			return errNoGuest
 		}
 		rows, err := tx.Query(r.Context(), `select r.code, gu.name, r.status, r.total, r.currency,
@@ -183,6 +194,7 @@ func (h *handler) getGroup(w http.ResponseWriter, r *http.Request) {
 				revenue += s.Total
 				extras += x
 			}
+			s.Total += x // the row shows what the stay costs the group, extras included
 			stays = append(stays, s)
 		}
 		g.Linked = len(stays)

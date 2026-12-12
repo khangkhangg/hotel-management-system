@@ -130,4 +130,5 @@ test('a meal on a later day cannot be served yet, and says why', () => {
 	render(ServeView, { meal: { ...(meal as Record<string, unknown>), date: '2026-12-02' } as never, onchange: vi.fn() });
 	expect((screen.getByRole('button', { name: 'Served 2 205' }) as HTMLButtonElement).disabled).toBe(true);
 	expect(screen.getByText(/can be served on the day/)).toBeInTheDocument();
+	for (const name of ['Part served 205', 'No-show 205']) expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled, name).toBe(true);
 });

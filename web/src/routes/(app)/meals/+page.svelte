@@ -23,7 +23,7 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 
-	type Booked = { date: string; slot: string; dish: string; portions: number };
+	type Booked = { date: string; slot: string; dish: string; portions: number; expected: number; littleData?: boolean };
 
 	let times = $state(false);
 	const setup = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager');
@@ -113,16 +113,21 @@
 
 	// the picker opens on the next meal, so a cook after dinner sees tomorrow: say so
 	const rel = (d: string) => (d === session.today ? t('meals.orders.range.today') : d === addDays(session.today, 1) ? t('meals.orders.range.tomorrow') : '');
+	// The page says "today" only while it shows today's meals.
+	const pageTitle = $derived(meal && meal.date !== session.today ? t('nav.meals') : t('meals.today.title'));
 	let ranging = $state(false);
 	let from = $state('');
 	let to = $state('');
 	let days = $state<Booked[] | null>(null);
+	let walkIns = $state<{ date: string; slot: string; portions: number }[]>([]);
 	let rangeMessage = $state('');
 	async function loadRange() {
 		days = null;
 		rangeMessage = '';
 		try {
-			days = (await api.get<{ days: Booked[] }>(`/api/meals/kitchen?from=${from}&to=${to}`)).days;
+			const got = await api.get<{ days: Booked[]; walkIns: typeof walkIns }>(`/api/meals/kitchen?from=${from}&to=${to}`);
+			walkIns = got.walkIns ?? [];
+			days = got.days;
 		} catch (e) {
 			rangeMessage = errorText(e);
 		}
@@ -138,12 +143,12 @@
 	const slots = ['breakfast', 'lunch', 'dinner'].map((id) => ({ id, label: t(`meals.slot.${id}`) }));
 </script>
 
-<svelte:head><title>{t('meals.today.title')} · {t('app.name')}</title></svelte:head>
+<svelte:head><title>{pageTitle} · {t('app.name')}</title></svelte:head>
 
 {#if printing && shown}
 	<PrintSheet meal={shown} onback={() => (printing = false)} />
 {:else}
-	<PageHeader title={t('meals.today.title')}>
+	<PageHeader title={pageTitle}>
 		{#snippet secondary()}
 			<Button variant="secondary" onclick={openRange}>{t('meals.kitchen.booked')}</Button>
 			<Button variant="secondary" onclick={() => (past = true)}>{t('meals.history.button')}</Button>
@@ -201,10 +206,11 @@
 	{#each groups as [name, rows] (name)}
 		<section>
 			<h3>{name}</h3>
-			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b></p>{/each}
+			{#each walkIns.filter((w) => `${formatDay(w.date)}, ${t(`meals.slot.${w.slot}`)}` === name) as w (w.date + w.slot)}<p class="row muted">{t('meals.kitchen.walkIns', { n: w.portions })}</p>{/each}
+			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t(d.littleData ? 'meals.kitchen.expectedLittle' : 'meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
 		</section>
 	{/each}
-	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')} />{/if}
+	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')}>{#snippet action()}<Button variant="secondary" href="/meals/dishes">{t('meals.kitchen.checkMenu')}</Button>{/snippet}</EmptyState>{/if}
 </SidePanel>
 
 {#if setup}<MealTimesPanel bind:open={times} />{/if}

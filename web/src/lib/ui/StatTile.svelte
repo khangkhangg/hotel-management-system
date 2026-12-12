@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.ts';
 	type Props = { label: string; value: string; unit?: string; note?: string; title?: string; tone?: 'plain' | 'up' | 'down'; loading?: boolean };
 	let { label, value, unit = '', note = '', title, tone = 'plain', loading = false }: Props = $props();
 </script>
@@ -6,7 +7,7 @@
 <div class="tile" {title}>
 	<div class="label" data-line>{label}</div>
 	{#if loading}
-		<div class="value" data-line aria-busy="true"><span class="visually-hidden">Loading</span><span class="placeholder" aria-hidden="true"></span></div>
+		<div class="value" data-line aria-busy="true"><span class="visually-hidden">{t('shell.loading')}</span><span class="placeholder" aria-hidden="true"></span></div>
 	{:else}
 		<div class="value" data-line>{value}<span class="unit">{unit}</span></div>
 		{#if note}<div class="note {tone}" data-line>{note}</div>{/if}

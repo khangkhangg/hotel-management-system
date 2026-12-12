@@ -11,6 +11,9 @@ async function closePanel(page: Page) {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
+// A name no other run or spec has used, so an earlier failed run cannot leave a second row with it.
+const walkIn = `Walk In Guest ${Date.now().toString(36)}`;
+
 test('the front desk books a walk-in, sees what it owes, gives a room, takes payment and checks in from Today', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/today');
@@ -19,16 +22,16 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	// After the chain spec there is a second plan with no prices, so the plan is picked here instead of left to default.
 	const flexible = dialog.getByRole('button', { name: 'Flexible', exact: true });
 	if (await flexible.count()) await flexible.click();
-	await dialog.getByLabel('Guest name').fill('Walk In Guest');
+	await dialog.getByLabel('Guest name').fill(walkIn);
 	await expect(dialog.getByText('Available.')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Create booking' }).click();
 	await closePanel(page);
 
 	// The row says what is owed and offers the next step, which is a room first.
-	const row = page.getByRole('row', { name: /Walk In Guest/ });
+	const row = page.getByRole('row', { name: new RegExp(walkIn) });
 	await expect(row).toContainText(/Owes ₫[\d,]+\./);
 	await row.getByRole('button', { name: 'Assign room' }).click();
-	const panel = page.getByRole('dialog', { name: /Walk In Guest/ });
+	const panel = page.getByRole('dialog', { name: new RegExp(walkIn) });
 	// The panel lists the rooms that are free and ready for these nights; the desk picks one, none is preselected.
 	await panel.getByLabel('Room').selectOption({ index: 1 });
 	await panel.getByRole('button', { name: 'Assign room' }).click();
@@ -37,11 +40,11 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	// With a room the row offers Check in, which opens the stay, and the footer takes the balance and checks in.
 	await expect(row.getByRole('button', { name: 'Check in' })).toBeVisible();
 	await row.getByRole('button', { name: 'Check in' }).click();
-	const pay = page.getByRole('dialog', { name: /Walk In Guest/ });
+	const pay = page.getByRole('dialog', { name: new RegExp(walkIn) });
 	await pay.getByRole('button', { name: /^Take ₫[\d,]+ and check in$/ }).click();
 	await expect(pay.getByText('Checked in', { exact: true })).toBeVisible();
 	await closePanel(page);
-	await expect(page.getByRole('row', { name: /Walk In Guest/ })).toHaveCount(1);
+	await expect(page.getByRole('row', { name: new RegExp(walkIn) })).toHaveCount(1);
 	await expect(page.getByRole('heading', { name: /In the house/ })).toBeVisible();
 });
 

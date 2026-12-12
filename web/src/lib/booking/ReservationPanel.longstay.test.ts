@@ -57,6 +57,17 @@ test('the money tab of a long stay shows one row for each month, then the other 
 	expect(screen.queryByRole('checkbox', { name: 'Written agreement on file' })).toBeNull();
 });
 
+test('the rent of the months not sent yet can be changed by the owner, manager or revenue, not the front desk', async () => {
+	serve(false);
+	const { unmount } = render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await screen.findByText('Ana Reyes');
+	expect(screen.queryByRole('heading', { name: 'Change the rent' })).toBeNull();
+	unmount();
+	session.current = { ...session.current!, memberships: [{ propertyId: '', propertyName: '', role: 'manager' }] };
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByRole('heading', { name: 'Change the rent' })).toBeInTheDocument();
+});
+
 test('a sent month that is paid is invoiced on its own', async () => {
 	get.mockImplementation(async (path: string) => {
 		if (path === '/api/reservations/r1') return res;
@@ -187,4 +198,22 @@ test('the booking tab shows the meals of the stay to the desk', async () => {
 	serve(false);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	expect(await screen.findByText('No meals ordered.')).toBeInTheDocument();
+});
+
+// otherOwed already counts every open or issued month, so a sent month must not be added a second time.
+test('the amount to take is the sent month once, not the month plus the owed total', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) {
+			const f = folio(false);
+			return { ...f, balance: 3000, longStay: { ...f.longStay, otherOwed: 1000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 1000 }, f.longStay.periods[1]] } };
+		}
+		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
+		if (path.includes('/invoice')) return { invoice: null };
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	expect(await screen.findByDisplayValue('10.00')).toBeTruthy();
 });

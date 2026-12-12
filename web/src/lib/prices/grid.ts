@@ -1,6 +1,9 @@
 // The price grid: pure helpers for the selection, its effect and the suggestion lines.
 import { formatMoney } from '#lib/booking/money.ts';
 
+/** The most one night may cost in the panels, in minor units. The server accepts more, but nobody sells a room for this much. */
+export const MAX_NIGHT_PRICE = 1e9;
+
 export type Day = { date: string; price: number | null; sold: number; total: number; closed: boolean; minStay: number };
 export type Row = { ratePlanId: string; ratePlanName: string; roomTypeId: string; roomType: string; floor: number | null; ceiling: number | null; days: Day[] };
 export type Cell = { row: number; col: number };
@@ -102,7 +105,10 @@ export const leftEffect = (day: { price: number | null; sold: number; total: num
 /** Rooms sold and on sale across every room type on one night. */
 export function hotelTotals(rows: Row[], date: string) {
 	let sold = 0, total = 0;
+	const seen = new Set<string>(); // each rate plan of a room type repeats that type's rooms
 	for (const r of rows) {
+		if (seen.has(r.roomTypeId)) continue;
+		seen.add(r.roomTypeId);
 		const d = r.days.find((x) => x.date === date);
 		if (d) { sold += d.sold; total += d.total; }
 	}

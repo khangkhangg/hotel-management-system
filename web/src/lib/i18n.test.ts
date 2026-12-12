@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { t, has, status, translate, dictionaries, locales, offered, pickLocale, applyLocale, adoptLocale, loadLocale } from './i18n.ts';
+import { t, has, locale, status, translate, dictionaries, locales, offered, pickLocale, applyLocale, adoptLocale, loadLocale } from './i18n.ts';
 
 test('t returns the English text for a key', () => {
 	expect(t('signIn.title')).toBe('Sign in');
@@ -95,4 +95,15 @@ describe('staff language files load on demand', () => {
 		expect(translate('vi', 'signIn.title')).not.toBe('Sign in');
 		delete dictionaries.vi;
 	});
+});
+
+test('with no saved choice, the first paint follows the browser language, so a Vietnamese browser never flashes English', () => {
+	Object.defineProperty(navigator, 'languages', { value: ['vi-VN', 'en'], configurable: true });
+	try {
+		applyLocale(null);
+		expect(locale).toBe('vi');
+	} finally {
+		Object.defineProperty(navigator, 'languages', { value: ['en-US'], configurable: true });
+		applyLocale('en');
+	}
 });

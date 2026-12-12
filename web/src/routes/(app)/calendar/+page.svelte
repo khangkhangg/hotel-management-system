@@ -142,7 +142,7 @@
 		try {
 			const r = await api.post<{ total: number; previousTotal: number }>(`/api/reservations/${s.reservationId}/reschedule`, { reservationRoomId: s.id, from: span.from, to: span.to, roomId, expected: { from: s.from, to: s.to, roomId: s.roomId ?? '' } });
 			const price = r.total === r.previousTotal ? '' : ` Total ${formatMoney(r.total, s.currency)}, was ${formatMoney(r.previousTotal, s.currency)}.`;
-			toasts.show(movedText(s.guestName, data.rooms.find((x) => x.id === roomId)?.number ?? '', span, price), undoing ? {} : { undo: { label: 'Undo', run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
+			toasts.show(movedText(s.guestName, data.rooms.find((x) => x.id === roomId)?.number ?? '', span, price), undoing ? {} : { undo: { label: t('common.undo'), run: () => change({ ...s, from: span.from, to: span.to, roomId }, { from: s.from, to: s.to }, s.roomId ?? roomId, true) } });
 		} catch (e) {
 			toasts.show(changedText(e) ?? errorText(e));
 		}
@@ -215,7 +215,7 @@
 		]}
 	>
 		{#snippet cell(h, column)}
-			{#if column.id === 'actions'}<Button variant="secondary" href="/guests/groups">{t('calendar.groupOpen')}</Button>{:else}{column.value(h)}{/if}
+			{#if column.id === 'actions'}<Button variant="secondary" href={`/guests/groups?open=${h.id}`}>{t('calendar.groupOpen')}</Button>{:else}{column.value(h)}{/if}
 		{/snippet}
 		{#snippet empty()}<EmptyState title={t('calendar.groupsEmptyTitle')} text={t('calendar.groupsEmpty')}>{#snippet action()}<Button href="/guests/groups">{t('calendar.groupsEmptyAction')}</Button>{/snippet}</EmptyState>{/snippet}
 	</DataTable>

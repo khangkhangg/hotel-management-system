@@ -224,6 +224,28 @@ func main() {
 		})
 		reply(w, err)
 	})
+	// A spec cannot wait 4 weeks for counted meals, so this writes n counted closes of one dish on the weekdays before ?date.
+	mux.HandleFunc("/api/test/counted-closes", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		reply(w, db.WithOrg(r.Context(), pool, org, func(tx pgx.Tx) error {
+			u, err := account.ByEmail(r.Context(), tx, "owner@hotel.com")
+			if err != nil {
+				return err
+			}
+			atoi := func(v string) int { n, _ := strconv.Atoi(v); return n }
+			for i := 1; i <= atoi(q.Get("n")); i++ {
+				if _, err := tx.Exec(r.Context(), `insert into meal_close (organization_id, property_id, date, slot, kind, walk_ins, closed_by, closed_at)
+					values ($1, $2, $3::date - $4::int, $5, 'counted', 0, $6, now()) on conflict do nothing`, org, property, q.Get("date"), 7*i, q.Get("slot"), u.ID); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(r.Context(), `insert into meal_close_dish (organization_id, property_id, date, slot, dish_id, included, ordered, served)
+					values ($1, $2, $3::date - $4::int, $5, $6, $7, 0, $8)`, org, property, q.Get("date"), 7*i, q.Get("slot"), q.Get("dish"), atoi(q.Get("included")), atoi(q.Get("eaten"))); err != nil {
+					return err
+				}
+			}
+			return nil
+		}))
+	})
 	// Guests may book 5 times in 10 minutes from one address, and a whole run books more, so a spec that books clears the count first.
 	mux.HandleFunc("/api/test/clear-limits", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, db.WithoutOrg(r.Context(), pool, func(tx pgx.Tx) error {

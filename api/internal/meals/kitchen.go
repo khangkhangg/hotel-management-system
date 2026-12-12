@@ -93,6 +93,12 @@ type kitchenBooked struct {
 	Slot     string `json:"slot"`
 	Dish     string `json:"dish"`
 	Portions int    `json:"portions"`
+	// Expected is what to cook: ordered portions in full, plus the included ones times the show-up rate.
+	Expected int `json:"expected"`
+	// LittleData marks a figure that differs from the booked portions without counted meals behind it.
+	LittleData bool `json:"littleData,omitempty"`
+	dish       uuid.UUID
+	included   int
 }
 
 func (h *handler) mountKitchen(mux *http.ServeMux) {
@@ -121,20 +127,40 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	if errFrom != nil || errTo != nil || to.Before(from) || to.Sub(from) > 30*24*time.Hour {
 		return nil, bad("Choose up to 31 days.")
 	}
+	rules, err := Settings(ctx, tx, property)
+	if err != nil {
+		return nil, err
+	}
+	showUp, err := newShowUp(ctx, tx, property, from, rules)
+	if err != nil {
+		return nil, err
+	}
 	counts, err := Counts(ctx, tx, property, from, to)
 	if err != nil {
 		return nil, err
 	}
 	days := []kitchenBooked{}
 	for _, c := range counts { // sorted by date, meal time and dish, 1 row for each room
-		row := kitchenBooked{c.Date, c.Slot, c.Dish, c.Included + c.Ordered}
+		row := kitchenBooked{c.Date, c.Slot, c.Dish, c.Included + c.Ordered, c.Ordered, false, c.DishID, c.Included}
 		if n := len(days) - 1; n >= 0 && days[n].Date == row.Date && days[n].Slot == row.Slot && days[n].Dish == row.Dish {
 			days[n].Portions += row.Portions
+			days[n].Expected += row.Expected
+			days[n].included += row.included
 		} else {
 			days = append(days, row)
 		}
 	}
-	return map[string]any{"days": days}, nil
+	for i := range days {
+		days[i].Expected += showUp.apply(days[i])
+		days[i].LittleData = days[i].Expected != days[i].Portions && showUp.counted(days[i]) == nil
+	}
+	walkIns := []kitchenNext{} // one line per meal that has booked portions, only when the hotel asks for them
+	for _, d := range days {
+		if n := showUp.usualWalkIns(d.Date, d.Slot); showUp.asked && n > 0 && !slices.ContainsFunc(walkIns, func(w kitchenNext) bool { return w.Date == d.Date && w.Slot == d.Slot }) {
+			walkIns = append(walkIns, kitchenNext{Date: d.Date, Slot: d.Slot, Portions: n})
+		}
+	}
+	return map[string]any{"days": days, "walkIns": walkIns}, nil
 }
 
 // upcoming is the first meal that has not ended yet, in hotel time.

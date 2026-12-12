@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stepKey } from '#lib/channelSteps.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { copyText } from '#lib/clipboard.ts';
 	import { t } from '#lib/i18n.ts';
@@ -195,16 +196,24 @@
 		}
 		busy = false;
 	}
+	// The catalogue sends commission text in English; the numbers are read out and set in the chosen language.
+	const comm = (c: string) => {
+		const m = /(\d+)% to (\d+)%/.exec(c);
+		const key = /pay per click/.test(c) ? (m ? 'clickOrRange' : 'click') : m ? 'range' : '';
+		return key ? t(`channels.comm.${key}`, { a: m?.[1] ?? '', b: m?.[2] ?? '' }) : c;
+	};
+	const stepText = (s: string, name: string) => { const k = stepKey(s, name); return k ? t(k.key, { name }) : s; };
+	const pname = (p: { id: string; name: string }) => (t(`channels.provider.${p.id}`) === `channels.provider.${p.id}` ? p.name : t(`channels.provider.${p.id}`));
 </script>
 
 {#snippet site(p: Profile)}
 	<details class="partner">
 		<summary>
-			{p.name}
+			{pname(p)}
 			<StatusBadge tone={p.connect === 'ask' ? 'neutral' : 'info'}>{connectLabel(p)}</StatusBadge>
-			{#if p.commission}<span class="muted">{t('channels.commission', { c: p.commission })}</span>{/if}
+			{#if p.commission}<span class="muted">{t('channels.commission', { c: comm(p.commission) })}</span>{/if}
 		</summary>
-		<ol class="steps">{#each p.steps as s}<li>{s}</li>{/each}</ol>
+		<ol class="steps">{#each p.steps as s}<li>{stepText(s, p.name)}</li>{/each}</ol>
 	</details>
 {/snippet}
 
@@ -226,7 +235,7 @@
 	{/snippet}
 </Dialog>
 
-{#if loaded}<p class="muted">{t('channels.stepsDone', { n: stepsDone })}</p>{/if}
+{#if loaded}<p class="muted">{stepsDone > 0 && stepsDone < 4 ? t('channels.stepsNext', { n: stepsDone, next: t(`channels.step${stepsDone + 1}`, { name: pname(profile ?? { id: provider, name: '' }) }) }) : t('channels.stepsDone', { n: stepsDone })}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 
 <Section title={t('channels.step1')}>
@@ -237,7 +246,7 @@
 			<label class="choice" class:on={provider === p.id}>
 				<input type="radio" name="provider" value={p.id} bind:group={provider} />
 				<span>
-					<strong>{p.name}</strong>
+					<strong>{pname(p)}</strong>
 					{#if p.recommended}<StatusBadge tone="info">{t('channels.recommended')}</StatusBadge>{/if}
 					<br />
 					<span class="muted">{t(`channels.mode.${p.mode}`)}{p.reaches.length ? ` · ${p.reaches.join(', ')}` : ''}</span>
@@ -294,7 +303,7 @@
 
 {#if profile}
 	<ol class="stepList" aria-label={t('channels.stepsLabel')}>
-		{#each [{ title: t('channels.step2', { name: profile.name }), done: saved && !!tested?.ok, saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: Object.values(codes).some((c) => c.room), can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: saved && enabled, can: saved, go: () => (open4 = true) }] as st (st.title)}
+		{#each [{ title: t('channels.step2', { name: pname(profile) }), done: saved && !!tested?.ok, saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: Object.values(codes).some((c) => c.room), can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: saved && enabled, can: saved, go: () => (open4 = true) }] as st (st.title)}
 			<li>
 				<Button variant="quiet" disabled={!st.can} onclick={st.go}>{st.title}</Button>
 				<StatusBadge tone={st.done ? 'success' : st.saved ? 'warning' : 'neutral'}>{st.done ? t('channels.stepDone') : st.saved ? t('channels.stepUntested') : t('channels.stepTodo')}</StatusBadge>
@@ -302,13 +311,13 @@
 		{/each}
 	</ol>
 	<span id="channel-step2"></span>
-	<SidePanel title={t('channels.step2', { name: profile.name })} bind:open={open2}>
+	<SidePanel title={t('channels.step2', { name: pname(profile) })} bind:open={open2}>
 		{@render feedback()}
 		<form class="stack" onsubmit={save}>
 		{#if !profile.verified}<p class="notice" role="note">{t('channels.unverified')}</p>{/if}
 		{#if !profile.bookings}<p class="notice" role="note">{t('channels.noBookings')}</p>{/if}
 		<ol class="steps">
-			{#each profile.steps as s (s)}<li>{s}</li>{/each}
+			{#each profile.steps as s (s)}<li>{stepText(s, profile.name)}</li>{/each}
 		</ol>
 		<FormGrid>
 		{#if profile.fields.includes('hotelId')}<Field label={t('channels.hotelId')} bind:value={hotelId} />{/if}
@@ -337,7 +346,7 @@
 		<div><Button variant="secondary" disabled={busy} onclick={findMatches}>{t('channels.findMatches')}</Button></div>
 		{#each plans as p (p.id)}
 			<div class="map">
-				<strong>{p.name}</strong>
+				<strong>{pname(p)}</strong>
 				{#if listed}
 					<Select label={t('channels.theirs')} options={[{ id: '|', label: t('channels.none') }, ...pairs]} value={`${codes[p.id].room}|${codes[p.id].rate}`} onchange={(id) => pick(p, id)} />
 				{:else}

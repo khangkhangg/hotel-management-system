@@ -66,7 +66,7 @@
 	<DishEditor dish={open.dish} {dishes} {ingredients} {allergens} {costShown} onclose={() => close(false)} onsaved={() => close(true)} />
 {:else}
 	<PageHeader title={t('meals.dishes.title')} note={costShown ? t('meals.dishes.note') : undefined}>
-		{#snippet primary()}{#if edits}<Button icon="plus" disabled={!loaded} onclick={() => (open = { dish: null })}>{t('meals.dish.new')}</Button>{/if}{/snippet}
+		{#snippet primary()}{#if edits}<Button icon="plus" onclick={() => loaded && (open = { dish: null })}>{t('meals.dish.new')}</Button>{/if}{/snippet}
 	</PageHeader>
 	<LoadState {loaded} {message} what={t('meals.dishes.title')} onretry={load} />
 	{#if loaded}
@@ -74,8 +74,9 @@
 			<Section title={t('meals.dishes.count', { n: rows.length })}>
 				{#snippet actions()}<SearchBox label={t('meals.dishes.search')} bind:value={q} />{/snippet}
 				{#snippet children()}
-					<DataTable label={t('meals.dishes.title')} {rows} {columns} rowKey={(d) => d.id} onopen={edits ? (d) => (open = { dish: d }) : undefined}>
-						{#snippet empty()}<EmptyState title={t('meals.dishes.noMatch', { q })} text="" />{/snippet}
+					<DataTable flush label={t('meals.dishes.title')} {rows} {columns} rowKey={(d) => d.id} onopen={edits ? (d) => (open = { dish: d }) : undefined}>
+						{#snippet cell(d, c)}{#if c.id === 'cost'}<strong>{c.value(d)}</strong>{:else}{c.value(d)}{/if}{/snippet}
+				{#snippet empty()}<EmptyState title={t('meals.dishes.noMatch', { q })} text="" />{/snippet}
 					</DataTable>
 				{/snippet}
 			</Section>

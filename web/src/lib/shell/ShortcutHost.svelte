@@ -47,7 +47,7 @@
 		display: inline-block;
 		min-inline-size: var(--space-6);
 		padding: var(--space-1) var(--space-2);
-		border: var(--border-width) solid var(--color-border);
+		border: var(--border-width) solid var(--color-border-input);
 		border-radius: var(--radius-control);
 		background: var(--color-action-wash);
 		color: var(--color-text);

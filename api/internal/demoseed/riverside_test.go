@@ -152,3 +152,42 @@ func TestImportedStaysWithNoRoomAreNeverOfferedCheckIn(t *testing.T) {
 		t.Errorf("%d imported stays with no room are over or running but still wait for check-in", n)
 	}
 }
+
+// The history earns its monthly amounts, but a room night in it must still cost what a room costs, or ADR on the reports is absurd.
+func TestHistoryNightsCostWhatARoomCosts(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var avg, top int
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select coalesce(avg(n.price), 0)::bigint, coalesce(max(n.price), 0)::bigint from reservation_night n
+			join reservation_room rr on rr.id = n.reservation_room_id join reservation r on r.id = rr.reservation_id where r.code like 'HIST%' and r.property_id = $1`, property).Scan(&avg, &top)
+	}))
+	if avg > 2_500_000 || top > 4_000_000 {
+		t.Errorf("history nights cost %d on average and up to %d, want a normal room rate under 2.5m", avg, top)
+	}
+}
+
+// The kitchen opens on a hotel with meals to cook, so its list and buy list are not empty on the demo.
+func TestRiversideKitchenHasMealsToCook(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if n := count(t, w, org, `select count(*) from meal_order where property_id = '`+property.String()+`' `); n < 3 {
+		t.Errorf("%d meal orders, want at least 3", n)
+	}
+}
+
+// One person must not be credited with every payment of the demo day.
+func TestRiversidePaymentsAreTakenByMoreThanOnePerson(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var n int
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select count(distinct taken_by) from payment`).Scan(&n)
+	}))
+	if n < 2 {
+		t.Fatalf("all payments were taken by %d person", n)
+	}
+}

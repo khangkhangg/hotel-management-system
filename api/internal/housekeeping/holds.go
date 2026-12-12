@@ -205,6 +205,9 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request) {
 			if _, err := tx.Exec(r.Context(), `update housekeeping_task set extra_minutes = 15 where room_id = $1 and date = $2 and kind = 'checkout_clean' and status <> 'done'`, id, today); err != nil {
 				return err
 			}
+		} else if _, err := tx.Exec(r.Context(), `update housekeeping_task set status = 'done', done_at = $3 where room_id = $1 and kind = 'checkout_clean' and status <> 'done'
+			and date = ($3::timestamptz at time zone (select time_zone from property where id = $2))::date`, id, a.PropertyID, now); err != nil {
+			return err
 		}
 		return audit.Record(r.Context(), tx, audit.Entry{Action: "room.inspected", TargetType: "room", TargetID: id, TargetLabel: number,
 			Before: map[string]string{"status": status}, After: map[string]any{"status": to, "failed": in.Failed}, Reason: in.Note})

@@ -196,7 +196,10 @@ test('on a phone the 30 nights fold into weeks and the review action stays in re
 	// the two paging arrows share one row on a phone, so they are icons with a hidden name
 	expect(screen.getByRole('button', { name: 'Previous 30 nights' }).querySelector('.visually-hidden')).not.toBeNull();
 	expect(screen.getAllByRole('link', { name: /Check 1 suggested price/ }).length).toBe(1);
-	expect(document.querySelector('.stickybar a')).not.toBeNull();
+	const bar = document.querySelector('.reviewbar a');
+	// in the flow above the weeks, never floating over their rows
+	expect(bar).not.toBeNull();
+	expect(bar!.compareDocumentPosition(document.querySelector('details.week')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 

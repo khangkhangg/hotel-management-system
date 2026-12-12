@@ -32,6 +32,7 @@
 	import LateFeeWaiver from './LateFeeWaiver.svelte';
 	import MeterBlock from './MeterBlock.svelte';
 	import NoticeBlock from './NoticeBlock.svelte';
+	import RenewBlock from './RenewBlock.svelte';
 	import RecurringCharges from './RecurringCharges.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room, ThreadItem } from './types.ts';
@@ -206,8 +207,7 @@
 		if (!folio || folio.balance <= 0) return 0;
 		const ls = folio.longStay;
 		if (!ls) return folio.balance;
-		const months = ls.periods.filter((m) => m.status === 'open' || m.status === 'issued').reduce((a, m) => a + m.owed, 0);
-		return Math.min(months + ls.otherOwed, folio.balance);
+		return Math.min(ls.otherOwed, folio.balance);
 	});
 	const owed = $derived(session.effectiveRole !== 'revenue' ? dueNow : 0);
 	// The footer method also offers Pay later, so a guest can check in and settle at check-out.
@@ -241,6 +241,9 @@
 		if (owes) return t('panel.chainTake', vars);
 		return t('panel.checkIn');
 	});
+
+	// The next step for a stay with no room is in the body, so the footer button takes the person to it.
+	const focusAssign = () => document.querySelector<HTMLElement>('dialog .assign select, dialog .assign button')?.focus();
 
 	// Assign, take the balance, then check in. Each step stops the chain when it fails, and the panel
 	// reloads either way so the button shows the step that is left.
@@ -384,6 +387,10 @@
 		const q = serviceRequests.find((x) => x.folioLineId === line.id);
 		return q ? ` · ${t(`panel.request.${q.status}`)}${q.time ? ` ${q.time}` : ''}` : '';
 	};
+	// A meal is listed once, under Meals, so the extras here leave out the lines of meal packages.
+	// shortcut: matched by package name in the line text, replace when folio lines carry their meal order.
+	let mealNames = $state<string[]>([]);
+	const extraLines = $derived((folio?.lines ?? []).filter((l) => l.kind === 'extra' && !mealNames.some((n) => l.description.startsWith(n))));
 	const lineText = (line: FolioLine) => line.description.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
 	// A long stay month shows its total, and below it what is in there besides the room.
 	const monthNote = (periodId: string, dueOn: string) => {
@@ -418,6 +425,8 @@
 	}
 	const canMoney = $derived(session.effectiveRole !== 'revenue');
 	// Passport details go only to the roles that see the guest's contact details.
+	// Pricing a stay is the rates permission: owner, manager and revenue, as on the server.
+	const canRent = $derived(['owner', 'manager', 'revenue'].includes(session.effectiveRole ?? ''));
 	const canDocs = $derived(['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? ''));
 	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: folio.payments.length ? `${t('panel.tabMoney')} (${folio.payments.length})` : t('panel.tabMoney') }] : []), ...(canDocs ? [{ id: 'documents', label: t('panel.tabDocuments') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
 </script>
@@ -466,7 +475,7 @@
 					{#if (res.status === 'confirmed' || res.status === 'pending') && !room.roomNumber}
 						<div class="assign">
 							<Select label={t('panel.chooseRoom')} options={[{ id: '', label: t('panel.chooseARoom') }, ...assignRooms(room)]} bind:value={pick[room.id]} />
-							<Button variant="secondary" disabled={!pick[room.id]} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
+							<Button variant="secondary" disabled={!pick[room.id]} reason={t('panel.chooseARoom')} onclick={() => run('assign', { roomId: pick[room.id], reservationRoomId: room.id }, t('panel.assigned'))}>{t('panel.assign')}</Button>
 						</div>
 						{#if !pick[room.id]}<small class="muted">{t('panel.pickRoomFirst')}</small>{/if}
 					{/if}
@@ -489,6 +498,7 @@
 			{/each}
 
 			{#if folio?.longStay && canDocs && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}{#key version}<MeterBlock {id} />{/key}{/if}
+			{#if folio?.longStay && canRent && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}<RenewBlock {id} periods={folio.longStay.periods} currency={res.currency} onchange={() => { void load(id!); onchange?.(); }} />{/if}
 			{#if folio?.longStay && canDocs && id && res.status === 'checked_in'}<NoticeBlock {id} onchange={() => { void load(id!); onchange?.(); }} />{/if}
 
 			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}
@@ -502,7 +512,7 @@
 
 			{#if res.status === 'confirmed' && owed}
 				<div class="pay">
-					<Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} />
+					<PanelSection title={later ? t('panel.payAhead') : t('panel.payAtCheckIn')}><Choice label={later ? t('panel.payAhead') : t('panel.payAtCheckIn')} hideLabel options={chainMethods} value={chainMethod} onchange={(id) => (chainMethod = id)} /></PanelSection>
 				</div>
 			{/if}
 
@@ -512,14 +522,14 @@
 				</PanelSection>
 			{/if}
 
-			{#if folio?.lines.some((l) => l.kind === 'extra')}
+			{#if extraLines.length}
 				<PanelSection title={t('panel.services')}>
-					<ul class="svc">{#each folio.lines.filter((l) => l.kind === 'extra') as l (l.id)}<li>{lineText(l)}{requestNote(l)}</li>{/each}</ul>
+					<table class="lines" aria-label={t('panel.services')}><tbody>{#each extraLines as l (l.id)}<tr><td>{lineText(l)}{requestNote(l)}</td><td class="num">{money(l.amount)}</td></tr>{/each}</tbody></table>
 				</PanelSection>
 			{/if}
 
 			{#if canDocs && id && res.rooms[0]}
-				<MealsBlock {id} canAdd={['pending', 'confirmed', 'checked_in'].includes(res.status)} roomId={res.rooms[0].roomId} roomTypeId={res.rooms[0].roomTypeId} roomNumber={res.rooms[0].roomNumber ?? ''} guests={res.rooms.reduce((n, r) => n + r.adults + r.children, 0)} currency={res.currency} onchange={() => { void load(id!); onchange?.(); }} />
+				<MealsBlock {id} bind:names={mealNames} canAdd={['pending', 'confirmed', 'checked_in'].includes(res.status)} roomId={res.rooms[0].roomId} roomTypeId={res.rooms[0].roomTypeId} roomNumber={res.rooms[0].roomNumber ?? ''} guests={res.rooms.reduce((n, r) => n + r.adults + r.children, 0)} currency={res.currency} onchange={() => { void load(id!); onchange?.(); }} />
 			{/if}
 
 			{#if res.guest.email || res.guest.phone}
@@ -647,7 +657,7 @@
 			{:else if res.status === 'confirmed'}
 				
 				<div class="chain">
-					{#if roomless && !later}<small class="muted">{t('panel.needRoomToCheckIn')}</small>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
+					{#if roomless && !later}<small class="muted">{t('panel.needRoomToCheckIn')}</small><Button onclick={focusAssign}>{t('panel.chooseARoom')}</Button>{:else if checkInLabel}<Button disabled={unfilled} onclick={checkInChain}>{checkInLabel}</Button>{:else}<small class="muted">{t('panel.checkInLater', { day: formatDay(arrival) })}</small>{/if}
 				</div>
 			{:else if res.status === 'pending'}
 				<Button onclick={() => run('confirm-payment', undefined, t('panel.paymentConfirmed'))}>{t('panel.confirmPayment')}</Button>
@@ -814,7 +824,7 @@
 	}
 	/* The long label may wrap on a phone, so the button grows instead of being cut. */
 	.more { margin-inline-end: auto; }
-	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
+	.chain { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--gap-related); min-inline-size: 0; }
 	.steps {
 		font: var(--font-body-strong);
 	}

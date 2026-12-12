@@ -169,3 +169,11 @@ func TestOverbookingHintsCountExpectedCancellationsOnFullNightsOnly(t *testing.T
 		t.Errorf("a low risk night has a hint: %+v", g)
 	}
 }
+
+func TestTheUpcomingListGivesTheDeskAPhoneAndTheChannelToCallOn(t *testing.T) {
+	h := newHotel(t)
+	risky := h.book(t, "b@hotel.com", "2026-12-05", "2026-12-07")
+	h.sql(t, `update reservation set source_channel = 'expedia' where id = $1`, uuid.MustParse(risky))
+	h.sql(t, `update guest set phone = '+84 90 111 2222' where id = (select guest_id from reservation where id = $1)`, uuid.MustParse(risky))
+	h.desk.Do("GET", "/api/cancel-risk?days=30", &h.prop, "").Want(t, 200, `"phone":"+84 90 111 2222"`, `"source":"expedia"`)
+}

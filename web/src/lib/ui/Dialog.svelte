@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
+	import { t } from '#lib/i18n.ts';
 
 	type Props = { title: string; open?: boolean; wide?: boolean; full?: boolean; closeLabel?: string; onclose?: () => void; children: Snippet; actions?: Snippet };
 
-	let { title, open = $bindable(false), wide = false, full = false, closeLabel = 'Close', onclose, children, actions }: Props = $props();
+	let { title, open = $bindable(false), wide = false, full = false, closeLabel, onclose, children, actions }: Props = $props();
 	let dialog = $state<HTMLDialogElement>();
 	const titleId = $props.id();
 
@@ -32,7 +33,7 @@
 <dialog bind:this={dialog} tabindex="-1" class:wide class:full aria-labelledby={titleId} onclose={close} oncancel={close}>
 	<header>
 		<h2 id={titleId}>{title}</h2>
-		<Button variant="quiet" icon="close" iconOnly onclick={close}>{closeLabel}</Button>
+		<Button variant="quiet" icon="close" iconOnly onclick={close}>{closeLabel ?? t('common.close')}</Button>
 	</header>
 	<div class="body">{@render children()}</div>
 	{#if actions}<footer>{@render actions()}</footer>{/if}
@@ -69,7 +70,7 @@
 	}
 	dialog::backdrop {
 		background: var(--color-ink);
-		opacity: 0.4;
+		opacity: var(--scrim-opacity);
 	}
 	header {
 		display: flex;
@@ -93,6 +94,18 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--gap-related);
+	}
+	footer :global(.button) {
+		min-inline-size: var(--size-button-min);
+		padding-inline: var(--space-4);
+		white-space: nowrap;
+	}
+	footer :global(.quiet:not(.icon-only)) {
+		border-color: var(--color-border-button);
+		background: var(--color-button-secondary-bg);
+	}
+	footer :global(.danger) {
+		min-inline-size: 0;
 	}
 	dialog.full footer { position: sticky; inset-block-end: 0; margin-inline: calc(-1 * var(--pad-card)); margin-block-end: calc(-1 * var(--pad-card)); padding: var(--space-3) var(--pad-card); background: var(--color-surface); border-block-start: var(--border-width) solid var(--color-border); }
 </style>

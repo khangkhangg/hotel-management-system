@@ -20,12 +20,14 @@
 	const W = $derived(width);
 	const H = $derived(width < 640 ? 200 : 240);
 	const left = 12;
-	const right = $derived(forecast.length ? (width < 640 ? 104 : 156) : 24);
+	const right = $derived(forecast.length ? (width < 640 ? 132 : 164) : 24);
 	const top = 28;
-	const bottom = 28;
+	const bottom = 40;
 	const n = $derived(points.length + forecast.length);
 	// A name needs about 34 pixels; when the points are closer than that, only every second, third... name is drawn.
-	const every = $derived(Math.max(1, Math.ceil(34 / ((width - left - right) / Math.max(1, n - 1)))));
+	// width of the longest name plus a gap, so "Tháng 12" never runs into "Tháng 3"
+	const gap = $derived(Math.max(34, 7 * Math.max(0, ...points.map((p) => p.label.length), ...forecast.map((f) => f.label.length)) + 8));
+	const every = $derived(Math.max(1, Math.ceil(gap / ((width - left - right) / Math.max(1, n - 1)))));
 	// A tap anywhere on the plot picks the nearest point: 15 points are closer than a finger.
 	function tap(e: MouseEvent) {
 		const px = e.clientX - (e.currentTarget as SVGRectElement).getBoundingClientRect().left;

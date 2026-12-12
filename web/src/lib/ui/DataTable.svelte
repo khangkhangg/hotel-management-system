@@ -15,9 +15,9 @@
 		marked?: string;
 		empty?: Snippet;
 		cell?: Snippet<[T, Column]>;
-		flush?: boolean; labelled?: boolean;
+		flush?: boolean; labelled?: boolean; noHead?: boolean;
 	};
-	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false, labelled = false }: Props = $props();
+	let { label, rows, columns, rowKey, onopen, sortBy, sortDir = 'asc', onsort, marked, empty, cell, flush = false, labelled = false, noHead = false }: Props = $props();
 </script>
 
 {#if rows.length === 0}
@@ -25,7 +25,7 @@
 {:else}
 	<div class="wrap" data-flush={flush ? 'true' : undefined}>
 		<table aria-label={label}>
-			<thead>
+			<thead class:quiet-head={noHead}>
 				<tr>
 					{#each columns as column (column.id)}
 						<th scope="col" data-priority={column.priority ?? 'detail'} data-align={column.align ?? 'start'} aria-sort={sortBy === column.id ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
@@ -175,6 +175,15 @@
 			block-size: var(--control-height-compact);
 		}
 	}
+	/* a table under another one with the same columns shows its header row at no height: screen readers still read it and the column widths stay */
+	.quiet-head th {
+		block-size: 0;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		font-size: 0;
+		line-height: 0;
+	}
 	.empty {
 		padding: var(--space-2) 0;
 	}
@@ -206,6 +215,7 @@
 		}
 		td[data-priority='main'] {
 			grid-column: 1;
+			padding-block-end: 0; /* the line under the name sits 4 px below it */
 		}
 		.open {
 			min-block-size: var(--control-height);
@@ -236,6 +246,11 @@
 			grid-column: 2 / -1;
 			grid-row: 2;
 		}
+		/* two or more buttons take a line of their own under the rest of the row */
+		tr:has(td[data-action] :global(.button) ~ :global(.button)) td[data-priority][data-action] {
+			grid-column: 1 / -1;
+			grid-row: auto;
+		}
 		/* no status cell: the name and its one button share the first line */
 		tr:has(td[data-action]):not(:has(td[data-priority='status'])) td[data-priority='main'] {
 			grid-column: 1;
@@ -260,6 +275,7 @@
 		}
 		td[data-priority='detail'] {
 			grid-column: 1 / -1;
+			padding-block: 0; /* the line sits right under the name */
 			color: var(--color-text-muted);
 		}
 		td[data-priority='detail'][data-align] {

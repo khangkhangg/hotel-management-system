@@ -133,8 +133,7 @@
 	}
 	$effect(() => void loadShifts());
 	const personColumns = [
-		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => p.name || '-', priority: 'main' as const },
-		{ id: 'count', label: t('endOfDay.count'), value: (p: Person) => (p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => `${p.name || '-'} · ${p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })}`, priority: 'main' as const },
 		{ id: 'amount', label: t('endOfDay.amount'), value: (p: Person) => money(p.amount), priority: 'status' as const, align: 'end' as const }
 	];
 	const time = (iso: string) => dateFormat({ timeStyle: 'short' }).format(new Date(iso));
@@ -197,7 +196,7 @@
 			{/if}
 		{:else}
 			{#if data.pendingRefunds}
-				<p class="muted"><a href="/money/payments">{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</a></p>
+				<p class="notice" role="status"><span>{data.pendingRefunds === 1 ? t('endOfDay.waitingOne') : t('endOfDay.waitingMany', { n: data.pendingRefunds })}</span> <Button variant="secondary" href="/money/payments">{t('endOfDay.waitingOpen')}</Button></p>
 			{/if}
 			<form
 				class="count"
@@ -205,7 +204,7 @@
 					e.preventDefault();
 					if (canClose && countedAmount !== null) void send('/api/end-of-day/close', { day, counted: countedAmount, note: note.trim() }, t('endOfDay.closedDone'));
 				}}>
-				<Field label={t('endOfDay.counted')} inputmode="decimal" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
+				<Field label={t('endOfDay.countedForDay')} inputmode="decimal" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
 				{#if difference !== null}
 					<p class:short={difference < 0} class:over={difference > 0} role="status">
 						{difference === 0 ? t('endOfDay.matches') : difference < 0 ? t('endOfDay.short', { amount: money(-difference) }) : t('endOfDay.over', { amount: money(difference) })}
@@ -214,8 +213,7 @@
 				{/if}
 				<p class="muted">{data.paymentCount === 1 ? t('endOfDay.closeEffectOne', { day: formatDay(day) }) : t('endOfDay.closeEffect', { n: data.paymentCount, day: formatDay(day) })}</p>
 				<div class="actions">
-					<Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button>
-					{#if closeWhy}<p class="muted">{closeWhy}</p>{/if}
+					<Button type="submit" block disabled={!canClose} reason={closeWhy}>{t('endOfDay.close')}</Button>
 				</div>
 			</form>
 		{/if}
@@ -228,7 +226,7 @@
 			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={shiftCash} />
 			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} maxlength={500} />
 			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
-			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())}>{t('endOfDay.shiftSave')}</Button></div>
+			<div class="actions"><Button type="submit" block disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())} reason={t('endOfDay.shiftWhy')}>{t('endOfDay.shiftSave')}</Button></div>
 		</form>
 		{#if shifts.length}
 			<ol class="shifts" aria-label={t('endOfDay.shiftTitle')}>
@@ -269,6 +267,25 @@
 </SidePanel>
 
 <style>
+	/* The figures sit in a section that is already a card, so they are a flat row, not cards in a card. */
+	.tiles :global(.tile) {
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+	}
+	.notice {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		margin: 0;
+		padding: var(--pad-card);
+		border-radius: var(--radius-control);
+		background: var(--color-status-warning-bg);
+		color: var(--color-status-warning-fg);
+	}
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-min-width)), 1fr));

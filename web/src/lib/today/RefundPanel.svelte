@@ -27,6 +27,7 @@
 		{#if refund.method}<dt>{t('payments.wayBack')}</dt><dd>{t(`statements.method.${refund.method}`)}</dd>{/if}
 	</dl>
 	<Field label={t('payments.rejectReason')} bind:value={reason} maxlength={500} />
+	{#if !reason.trim()}<p class="muted">{t('payments.rejectNeedsReason')}</p>{/if}
 	{#snippet actions()}
 		<Button variant="secondary" disabled={busy || !connection.online || !reason.trim()} onclick={() => decide('reject')}>{t('payments.reject')}</Button>
 		<Button disabled={busy || !connection.online} onclick={() => decide('approve')}>{t('payments.approveAmount', { amount: formatMoney(refund.amount, refund.currency) })}</Button>

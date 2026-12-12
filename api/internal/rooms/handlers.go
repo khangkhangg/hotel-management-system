@@ -405,7 +405,7 @@ func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 	out := []row{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(r.Context(), `select p.id, p.room_type_id, p.name, p.free_cancel_until_days, p.late_cancel_penalty, p.meal_plan, l.monthly_rent
-			from rate_plan p left join long_stay_plan l on l.rate_plan_id = p.id where p.property_id = $1 order by l.monthly_rent is not null, p.name`, a.PropertyID)
+			from rate_plan p left join long_stay_plan l on l.rate_plan_id = p.id where p.property_id = $1 order by l.monthly_rent is not null, p.name, (select t.name from room_type t where t.id = p.room_type_id), p.id`, a.PropertyID)
 		if err != nil {
 			return err
 		}
