@@ -21,7 +21,7 @@
 		position: relative;
 		display: inline-grid;
 		max-inline-size: calc(var(--count) * var(--form-width) / 2); /* a wide screen does not spread the choices across the page */
-		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--count), minmax(min-content, 1fr)); /* a column is never narrower than its longest word */
 		box-sizing: border-box;
 		min-block-size: var(--control-height);
 		padding: var(--space-1);
@@ -74,7 +74,7 @@
 
 	/* Five or more choices: equal cells in two columns across the full width, the selected one filled. */
 	.wide:not([role='tablist']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); inline-size: 100%; max-inline-size: none; }
-	.wide.fit:not([role='tablist']) { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+	.wide.fit:not([role='tablist']) { grid-template-columns: repeat(var(--count), minmax(min-content, 1fr)); }
 	.wide:not(.fit, [role='tablist']) button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
 	/* Chips: no label breaks mid-word. Always with chips, and on a phone when four choices or long labels would not fit one row. */
 	.chips,

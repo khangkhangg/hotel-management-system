@@ -283,6 +283,9 @@
 	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
 	/* A guest name stays on one line; the reason column takes the squeeze. */
-	.today-list :global(td[data-priority='main']) { white-space: nowrap; }
+	@media (min-width: 1024px) { .today-list :global(td[data-priority='main']) { white-space: nowrap; } }
+	/* A long button label wraps between words, so the table never runs off the screen. */
+	.row-actions :global(.button) { min-inline-size: var(--size-button-min); white-space: normal; }
+	.today-list :global(td[data-align='end']) { white-space: normal; }
 	.collect { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gap-related); }
 </style>
