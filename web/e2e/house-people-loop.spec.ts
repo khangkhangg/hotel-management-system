@@ -75,7 +75,7 @@ test('a front desk person on Team sees no tab bar with a single tab in it', asyn
 	await page.setViewportSize({ width: 390, height: 800 });
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/team');
-	await expect(page.getByRole('heading', { name: 'Team now' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Team', level: 1 })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Team', exact: true })).toHaveCount(0);
 });
 

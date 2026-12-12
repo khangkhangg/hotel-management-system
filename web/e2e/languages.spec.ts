@@ -47,6 +47,8 @@ async function localize(page: Page, m: (typeof modes)[number]) {
 			n.nodeValue = text + ' ' + 'Verwaltung '.repeat(Math.ceil((text.length * grow) / 11)).slice(0, Math.max(3, Math.round(text.length * grow))).trim();
 		}
 	}, m);
+	// Flipping to right to left moves a segmented thumb, so wait for it to land before axe reads its colours.
+	await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
 }
 
 /** Controls whose text is cut off, by name. A control is cut when its content is wider or taller than its box. */

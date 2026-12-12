@@ -81,8 +81,10 @@ export async function englishLeft(page: Page, en: Record<string, string>, words:
 export async function outsideScreen(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
 		const w = document.documentElement.clientWidth;
+		// nobody sees these outside the screen: a phone table's hidden header row, and the tab row that scrolls in its own box
+		const clippedAway = (e: HTMLElement) => !!e.closest('.screens') || (!!e.closest('thead') && getComputedStyle(e.closest('thead')!).clipPath !== 'none');
 		return [...document.querySelectorAll<HTMLElement>('body *')]
-			.filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && (e.getBoundingClientRect().right > w + 1 || e.getBoundingClientRect().left < -1) && !e.closest('[aria-hidden="true"]'))
+			.filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && (e.getBoundingClientRect().right > w + 1 || e.getBoundingClientRect().left < -1) && !e.closest('[aria-hidden="true"]') && !clippedAway(e))
 			.slice(0, 5)
 			.map((e) => `${e.tagName} ${e.className} ${(e.textContent ?? '').trim().slice(0, 30)}`);
 	});

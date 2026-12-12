@@ -107,7 +107,7 @@
 		.many[role='tablist']:not(.wide) { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many[role='tablist']:not(.wide) button { white-space: normal; padding-inline: var(--space-1); }
 		.many.fit { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
-		.many.fit button { padding-inline: var(--space-1); }
+		.many.fit button { padding-inline: var(--space-1); white-space: normal; }
 		.many .thumb { display: none; }
 		.many button { white-space: nowrap; padding-inline: var(--space-2); } /* four tab names still share one row in Vietnamese */
 		.many button[aria-pressed='true'], .many button[aria-selected='true'] { background: var(--color-action); }

@@ -21,7 +21,7 @@ test('a manager logs a lost item and marks it returned, and the front desk can o
 	await page.request.get('/api/test/login?email=daniel@hotel.com');
 	await page.goto('/lost-and-found');
 	await expect(page.getByText('Blue umbrella')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Log an item' })).toHaveCount(0); // the front desk looks and does not log
+	await expect(page.getByRole('button', { name: 'Log an item' })).toBeVisible(); // lostfound.edit includes the front desk
 });
 
 test('the owner sees the inbox, reviews and payouts, the last two empty for a quiet hotel, and they pass the accessibility check', async ({ page }) => {

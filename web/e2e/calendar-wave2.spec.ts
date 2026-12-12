@@ -5,7 +5,7 @@ test('the calendar starts with the attention items of today, then filters, then 
 	await loginAs(page, 'daniel@hotel.com');
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('/calendar');
-	const strip = page.getByRole('region', { name: 'Needs attention today' });
+	const strip = page.getByRole('region', { name: 'Arrivals to sort out today' });
 	await expect(strip).toBeVisible();
 	const filter = page.getByRole('group', { name: 'Filter stays' });
 	const y = async (l: typeof strip) => (await l.first().boundingBox())!.y;
