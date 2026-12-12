@@ -40,20 +40,20 @@ test('a refund that fails leaves the stay booked', async () => {
 	expect(post).toHaveBeenCalledTimes(1);
 });
 
-const upcoming = (n: number) => Array.from({ length: n }, (_, k) => ({ reservationId: `up${k}`, code: `SRC-${k}`, guest: `Guest ${k}`, arrival: '2026-12-10', score: 50, level: 'medium', reasons: [] }));
+const upcoming = (n: number) => Array.from({ length: n }, (_, k) => ({ reservationId: `up${k}`, code: `SRC-${k}`, guest: `Guest ${k}`, phone: k === 0 ? '+84 90 111 2222' : '', source: 'expedia', arrival: '2026-12-10', score: 50, level: 'medium', reasons: [] }));
 
 test('all twelve likely cancellations are listed and the heading says twelve', async () => {
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/cancel-risk') ? upcoming(12) : []));
 	render(Page);
 	expect(await screen.findByRole('heading', { name: 'Likely cancellations (12)' })).toBeInTheDocument();
-	expect(screen.getAllByRole('button', { name: /^SRC-\d+ ·/ })).toHaveLength(12);
+	expect(screen.getAllByRole('button', { name: /^Guest \d+ ·/ })).toHaveLength(12);
 });
 
 test('a likely cancellation row opens its booking', async () => {
 	const booking = { id: 'up0', code: 'SRC-0', status: 'confirmed', total: 0, currency: 'USD', source: 'direct', createdAt: '', guest: { id: 'g', name: 'Guest 0' }, rooms: [] };
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/cancel-risk') ? upcoming(1) : path === '/api/reservations/up0' ? booking : path.endsWith('/folio') ? { lines: [], payments: [], periods: [], total: 0, paid: 0, refunded: 0, balance: 0, currency: 'USD' } : path.endsWith('/cancel-risk') ? { score: 50, level: 'medium', reasons: [] } : path.endsWith('/thread') ? { pinned: [], items: [] } : []));
 	render(Page);
-	await fireEvent.click(await screen.findByRole('button', { name: /SRC-0/ }));
+	await fireEvent.click(await screen.findByRole('button', { name: /Guest 0/ }));
 	await waitFor(() => expect(get).toHaveBeenCalledWith('/api/reservations/up0'));
 });
 
@@ -72,4 +72,13 @@ test('the cancel dialog makes keeping the stay the main button, so the harmful c
 	const dialog = await openCancel();
 	expect(within(dialog).getByRole('button', { name: 'Keep the stay' }).className).toContain('primary');
 	expect(within(dialog).getByRole('button', { name: /^Cancel stay/ }).className).not.toContain('primary');
+});
+
+test('a likely cancellation names the guest, the channel and a phone to call, or says there is none', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/cancel-risk') ? upcoming(2) : []));
+	render(Page);
+	const call = await screen.findByRole('link', { name: 'Call +84 90 111 2222' });
+	expect(call).toHaveAttribute('href', 'tel:+84901112222');
+	expect(screen.getByText(/SRC-0 · expedia/)).toBeInTheDocument();
+	expect(screen.getByText(/No phone number: open the booking/)).toBeInTheDocument();
 });

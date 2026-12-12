@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildToday } from './today.ts';
-import { leastBusy, movements, openIssues, planAfter, sendOption, shiftLoad, suggestedAssignments, suggestionsByPerson, stuckToday, type Task } from './manager.ts';
+import { leastBusy, movements, openIssues, planAfter, sendOption, shiftLoad, suggestedAssignments, suggestionsByPerson, stuckToday, freeCleanRooms, type Task } from './manager.ts';
 import type { Room, Stay } from '#lib/booking/types.ts';
 
 const today = '2026-11-25';
@@ -86,4 +86,13 @@ test('rooms offered to the same person become one row', () => {
 	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }];
 	const rows = suggestionsByPerson(suggestedAssignments([task('101'), task('102'), task('103')], people));
 	expect(rows.map((r) => [r.to.name, r.tasks.map((x) => x.roomNumber)])).toEqual([['Tuan', ['101', '102', '103']]]);
+});
+
+test('a room that cannot take the arrival is answered with the clean, free rooms of its type that can', () => {
+	const room = (number: string, status: string, typeId = 't1') => ({ id: 'room' + number, number, floor: 1, status, roomTypeId: typeId, roomTypeName: 'Deluxe' }) as Room;
+	const rooms = [room('105', 'dirty'), room('108', 'clean'), room('109', 'clean'), room('110', 'clean', 't2'), room('111', 'dirty')];
+	const stays = [stay('Ana', { roomId: 'room108', from: today, to: '2026-11-27' })];
+	expect(freeCleanRooms({ rooms, stays }, today, 't1')).toEqual(['109']);
+	stays.push(stay('Bo', { roomId: 'room109', status: 'checked_in', from: '2026-11-24', to: '2026-11-26' }));
+	expect(freeCleanRooms({ rooms, stays }, today, 't1')).toEqual([]);
 });

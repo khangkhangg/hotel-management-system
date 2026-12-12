@@ -15,11 +15,14 @@ const dishes = [
 	{ id: 'eggs', name: 'Eggs and bread', allergens: ['eggs', 'milk'], allergensRecorded: true },
 	{ id: 'pho', name: 'Pho bo', allergens: [], allergensRecorded: true }
 ];
+let lateNow = false;
 let meals: { from: string; to: string; orders: unknown[]; diet?: unknown[]; conflicts?: unknown[]; allergens?: string[]; included?: string[] };
 
 beforeEach(() => {
+	lateNow = false;
 	meals = { from: '2026-11-30', to: '2026-12-03', orders: [] };
 	get.mockReset().mockImplementation(async (url: string) => {
+		if (url.includes('/meals/late')) return { late: lateNow };
 		if (url.endsWith('/meals')) return meals;
 		if (url.startsWith('/api/meals/packages')) return [brekky, { ...brekky, id: 'x', name: 'Anniversary dinner', priceModel: 'included' }];
 		return { dishes };
@@ -34,7 +37,7 @@ test('orders list their dishes, who entered them and what the guest pays', async
 	meals.orders = [{ date: '2026-12-01', slot: 'breakfast', packageName: 'Hotel breakfast', status: 'ordered', source: 'staff', enteredBy: 'Lan', lateReason: 'Arrived early', amount: 1600, dishes: [{ name: 'Pho bo', portions: 1 }, { name: 'Eggs and bread', portions: 1 }] }];
 	open(false);
 	expect(await screen.findByText('Dec 1, Breakfast')).toBeInTheDocument();
-	expect(screen.getByText('Pho bo 1, Eggs and bread 1')).toBeInTheDocument();
+	expect(screen.getByText('Pho bo, 1 portion; Eggs and bread, 1 portion')).toBeInTheDocument();
 	expect(screen.getByText('Entered by Lan')).toBeInTheDocument();
 	expect(screen.getByText('Late')).toBeInTheDocument();
 	expect(screen.getByText('$16.00')).toBeInTheDocument();
@@ -86,15 +89,15 @@ test('conflicts name the guest number, the dish and the allergen, and an uncheck
 	open(false);
 	expect(await screen.findByText('Guest 2: Eggs and bread contains Gluten. Dec 1, Breakfast.')).toBeInTheDocument();
 	expect(screen.getByText('Guest 2: Pho bo has no allergens recorded. Check with the kitchen. Dec 1, Breakfast.')).toBeInTheDocument();
-	expect(screen.getByText('Guest 1: None')).toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: 'Edit dietary needs' })).toBeNull();
+	expect(screen.getByText(/Guest 1: None/)).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Edit Dietary needs' })).toBeNull();
 });
 
 test('an allergy is saved for 1 guest', async () => {
 	meals.diet = [person(1, 'not_asked'), person(2, 'not_asked')];
 	meals.allergens = ['eggs', 'gluten'];
 	open();
-	await fireEvent.click(await screen.findByRole('button', { name: 'Edit dietary needs' }));
+	await fireEvent.click(await screen.findByRole('button', { name: /^Edit/ }));
 	await fireEvent.click(screen.getAllByRole('button', { name: 'Has allergy' })[1]);
 	await fireEvent.click(screen.getByLabelText('Gluten'));
 	await fireEvent.click(screen.getByRole('button', { name: 'Save dietary needs' }));
@@ -137,7 +140,7 @@ test('keeping a charge changes nothing on the bill', async () => {
 test('a cancelled meal with nothing on the bill has no review', async () => {
 	meals.orders = [{ ...kept, amount: 0 }];
 	open(false);
-	expect(await screen.findByText('Eggs and bread 1')).toBeInTheDocument();
+	expect(await screen.findByText('Eggs and bread, 1 portion')).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Review charge' })).toBeNull();
 });
 
@@ -157,3 +160,15 @@ test('a room offer meal has no cancel link, because it is part of the room', asy
 	expect(screen.queryByRole('button', { name: 'Cancel meal' })).toBeNull();
 });
 
+
+test('a closed meal shows the reason field as soon as it is chosen, and Add waits for the reason', async () => {
+	lateNow = true;
+	open();
+	await fireEvent.click(await screen.findByRole('button', { name: 'Add meal' }));
+	await fireEvent.change(await screen.findByLabelText('Package'), { target: { value: 'brekky' } });
+	expect(await screen.findByText(/Ordering has closed for this meal/)).toBeInTheDocument();
+	const add = screen.getByRole('button', { name: 'Add 2 meals, $16.00' });
+	expect(add).toBeDisabled();
+	await fireEvent.input(screen.getByLabelText('Reason for the late order'), { target: { value: 'Arrived early' } });
+	expect(add).toBeEnabled();
+});

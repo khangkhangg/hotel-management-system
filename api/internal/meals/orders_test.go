@@ -161,3 +161,13 @@ func TestMealOrderOtherOrganizationSeesNothing(t *testing.T) {
 		t.Errorf("meal_order: own organization sees %d, the other %d", a, b)
 	}
 }
+
+func TestTheDeskIsToldBeforeAddingWhetherOrderingHasClosed(t *testing.T) {
+	h := newOrderHotel(t)
+	lunch := h.add(t, onePart("Lunch set", h.eggs, ""))
+	q := func(pkg, slot, date string) string {
+		return h.url() + "/late?packageId=" + pkg + "&slot=" + slot + "&date=" + date
+	}
+	h.desk.Do("GET", q(lunch, "lunch", "2026-11-23"), &h.w.A1, "").Want(t, 200, `"late":true`)
+	h.desk.Do("GET", q(h.brekky, "breakfast", "2026-11-24"), &h.w.A1, "").Want(t, 200, `"late":false`)
+}

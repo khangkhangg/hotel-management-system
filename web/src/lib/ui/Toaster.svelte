@@ -38,7 +38,7 @@
 
 <div class="toaster" popover="manual" bind:this={region} aria-live="polite">
 	{#each toasts.items as toast (toast.id)}
-		<div class="toast" role="status">
+		<div class="toast" role="status" onmouseenter={() => toasts.hold(toast.id)} onmouseleave={() => toasts.release(toast.id)} onfocusin={() => toasts.hold(toast.id)} onfocusout={() => toasts.release(toast.id)}>
 			<span>{toast.message}</span>
 			{#if toast.undo}
 				{@const undo = toast.undo}
@@ -63,9 +63,9 @@
 		overflow: visible;
 		inset: auto;
 		position: fixed;
-		/* Side panels put their next-step button at the bottom right, so toasts stay clear of that corner:
-		   bottom left on wide screens, above the footer and the bottom bar on phones. */
-		inset-inline-start: var(--space-4);
+		/* Bottom right on wide screens, so a message never covers the main menu on the left;
+		   above the footer and the bottom bar on phones. */
+		inset-inline-end: var(--space-4);
 		inset-block-end: calc(var(--space-4) + var(--control-height) * 2);
 		z-index: var(--layer-toast);
 		display: flex;
