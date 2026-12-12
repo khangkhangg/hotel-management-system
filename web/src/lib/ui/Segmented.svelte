@@ -75,6 +75,7 @@
 	/* Five or more choices: equal cells in two columns across the full width, the selected one filled. */
 	.wide:not([role='tablist']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); inline-size: 100%; max-inline-size: none; }
 	.wide.fit:not([role='tablist']) { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+	.wide:not(.fit, [role='tablist']) button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
 	/* Chips: no label breaks mid-word. Always with chips, and on a phone when four choices or long labels would not fit one row. */
 	.chips,
 	.many { --chip: 1; }
@@ -87,6 +88,8 @@
 		/* Tabs never leave one word alone on a second row: up to four share equal columns. */
 		.many[role='tablist']:not(.wide) { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many[role='tablist']:not(.wide) button { white-space: normal; padding-inline: var(--space-1); }
+		.many:not(.fit, .chips, [role='tablist']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.many:not(.fit, .chips, [role='tablist']) button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
 		.many.fit { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many.fit button { padding-inline: var(--space-1); }
 		.many button { white-space: nowrap; padding-inline: var(--space-2); } /* four tab names still share one row in Vietnamese */
