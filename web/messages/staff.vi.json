@@ -5353,7 +5353,7 @@
   "panel.owedOutConfirm": "Vẫn trả phòng",
   "panel.owedOutBack": "Quay lại",
 	"common.show": "Hiện",
-	"nav.inboxCount": "{n} đang chờ trả lời",
+	"nav.inboxCount": "{n} đang chờ phản hồi: tin nhắn, đánh giá, cảnh báo và yêu cầu thay đổi",
 	"team.sameTasks": "{item} × {n}: {rooms}",
 	"team.showEach": "Hiện cả {n}",
 	"today.shiftDone": "Không còn phòng chờ, đã xong {n}",

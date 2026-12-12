@@ -102,7 +102,8 @@
 		color: var(--color-text);
 		font: var(--font-body-strong);
 		box-shadow: var(--shadow-float);
-		pointer-events: auto;
+		/* Only a message with Undo takes clicks; plain news lets them through to the page below. */
+		pointer-events: none;
 		animation: rise var(--duration-fast) var(--ease-standard);
 	}
 	@media (width < 640px) {
@@ -111,6 +112,9 @@
 			inset-block-end: calc(var(--bottom-bar-height) + var(--space-4));
 			max-inline-size: none;
 		}
+	}
+	.toast:has(:global(button)) {
+		pointer-events: auto;
 	}
 	@keyframes rise {
 		from {
