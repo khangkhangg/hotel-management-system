@@ -32,7 +32,18 @@
 		font: var(--font-label);
 		color: var(--color-text-subtle);
 	}
+	/* A choice runs as wide as the fields around it. */
+	.choice :global(.segmented:not(.chips, .many)) {
+		display: grid;
+		inline-size: 100%;
+		max-inline-size: none;
+	}
+
 	.fact {
+		padding-inline: var(--pad-control-x);
+		border: var(--border-width) solid var(--color-border-input);
+		border-radius: var(--radius-control);
+		background: var(--color-surface-muted);
 		display: flex;
 		align-items: center;
 		min-block-size: var(--control-height);
