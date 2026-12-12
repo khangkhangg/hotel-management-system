@@ -64,6 +64,8 @@
 		flex: 1 1 var(--field-min);
 		min-inline-size: 0;
 	}
+	/* a search box in the actions row fills the row instead of shrinking to a corner */
+	.actions:has(:global(.search)) { flex: 1 1 var(--field-min); margin-inline-start: 0; }
 	.actions {
 		margin-inline-start: auto;
 		display: flex;
