@@ -50,6 +50,10 @@
 		cursor: pointer;
 		transition: color var(--duration-fast) var(--ease-out);
 	}
+	/* Two or three short choices size to their words, so the chosen border needs room around them. */
+	.segmented:not(.many, .wide) button {
+		padding-inline: var(--space-3);
+	}
 	/* Quiet, so the one filled green on a screen is its primary. The mark is on the button, so it follows the reading direction. */
 	button[aria-pressed='true'], button[aria-selected='true'] {
 		background: var(--color-surface);
@@ -90,6 +94,16 @@
 		.many[role='tablist']:not(.wide) button { white-space: normal; padding-inline: var(--space-1); }
 		.many:not(.fit, .chips, [role='tablist']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.many:not(.fit, .chips, [role='tablist']) button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
+		/* Three long names share one row and wrap inside it, so none drops alone to a second row. */
+		.many:not(.wide, .chips):has(button:nth-child(3):last-child) {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.many:not(.wide, .chips):has(button:nth-child(3):last-child) button {
+			grid-column: auto;
+			white-space: normal;
+			padding-inline: var(--space-1);
+		}
 		.many.fit { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many.fit button { padding-inline: var(--space-1); white-space: normal; }
 		.many button { white-space: nowrap; padding-inline: var(--space-2); } /* four tab names still share one row in Vietnamese */

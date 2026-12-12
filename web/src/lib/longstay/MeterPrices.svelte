@@ -76,7 +76,7 @@
 				{ id: 'meter', label: t('meters.meter'), value: (m) => t(`meters.kind.${m.kind}`), priority: 'main' },
 				{ id: 'price', label: t('meters.price'), value: () => '' },
 				{ id: 'from', label: t('meters.from'), value: (m) => (now(m.kind) ? formatDay(now(m.kind)!.from) : '') },
-				{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'status', align: 'end', hideLabel: true }
+				{ id: 'actions', label: t('staff.col.actions'), value: () => '', align: 'end', hideLabel: true }
 			]}
 		>
 			{#snippet cell(m, column)}

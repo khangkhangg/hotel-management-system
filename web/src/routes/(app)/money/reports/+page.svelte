@@ -100,7 +100,7 @@
 		const { ahead, behind } = tracked(rows.map((m) => ({ month: m.name, pace: m.pace })));
 		const known = rows.filter((m) => m.pace !== 0 || m.booked > 0);
 		const lead = behind.length === 0 ? t('forecast.trackYes') : ahead.length === 0 ? t('forecast.trackNo') : t('forecast.trackExcept', { months: behind.join(', ') });
-		const lines = known.slice(0, 2).map((m) => t('forecast.monthLine', { month: m.name, booked: Math.round(m.bookedPct), pace: Math.abs(Math.round(m.pace)), dir: t(m.pace >= 0 ? 'forecast.dirAhead' : 'forecast.dirBehind') }));
+		const lines = known.slice(0, 2).map((m) => t(Math.round(m.pace) === 0 ? 'forecast.monthLevel' : m.pace > 0 ? 'forecast.monthAhead' : 'forecast.monthBehind', { month: m.name, booked: Math.round(m.bookedPct), pace: Math.abs(Math.round(m.pace)) }));
 		return [lead, ...lines].join(' ');
 	});
 	const changes = $derived<Change[]>(outlook?.changes ?? []);

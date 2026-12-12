@@ -1,3 +1,4 @@
+import { loadLocale, setLocale } from '#lib/i18n.ts';
 import { render, screen, fireEvent, within } from '@testing-library/svelte';
 import { expect, test, vi, beforeEach } from 'vitest';
 import Page from './+page.svelte';
@@ -115,4 +116,18 @@ test('a rule that matches the pack says so, so the pack column is never empty', 
 	as('owner');
 	render(Page);
 	expect((await screen.findAllByText('Same as the pack')).length).toBeGreaterThan(3);
+});
+
+test('the pack words for what a deposit covers follow the screen language and are stored unchanged', async () => {
+	await loadLocale('vi');
+	setLocale('vi');
+	as('owner');
+	render(Page);
+	expect(await screen.findByText('Hóa đơn chưa trả và hư hỏng')).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: /Hủy và tiền cọc/ }));
+	const panel = await screen.findByRole('dialog');
+	expect(within(panel).getByDisplayValue('Hóa đơn chưa trả và hư hỏng')).toBeInTheDocument();
+	await fireEvent.submit(panel.querySelector('form')!);
+	expect(put).toHaveBeenCalledWith('/api/long-stay/rules', expect.objectContaining({ depositCovers: 'Unpaid bills and damage' }));
+	setLocale('en');
 });
