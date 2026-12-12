@@ -264,6 +264,7 @@
 	}
 	.label {
 		grid-column: 1;
+		flex-wrap: wrap;
 		position: sticky;
 		inset-inline-start: 0;
 		z-index: var(--layer-raised);
@@ -281,6 +282,7 @@
 		color: var(--color-text-muted);
 	}
 	small.dirty {
+		white-space: nowrap;
 		color: var(--color-status-warning-fg);
 	}
 	.head {
@@ -305,8 +307,17 @@
 		font: var(--font-caption);
 		cursor: pointer;
 	}
+	/* Longer languages (Vietnamese "12 thg 12") keep the date on one line; the column grows from its minimum. */
+	.day {
+		padding-inline: var(--space-1);
+	}
+	.day strong,
+	.day span {
+		white-space: nowrap;
+	}
 	.day strong {
-		font: var(--font-control);
+		font: var(--font-caption);
+		font-weight: var(--font-weight-semibold);
 		color: var(--color-text);
 	}
 	.day:focus-visible {
