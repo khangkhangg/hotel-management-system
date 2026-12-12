@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { compact, pctChange, signedCompact, stepFor, tracked } from './reports.ts';
+import { loadLocale, setLocale } from '../i18n.ts';
+import { compact, holidayName, pct1, pctChange, signedCompact, stepFor, tracked } from './reports.ts';
 
 describe('amounts in millions', () => {
 	test('big amounts have no decimals, small ones two', () => {
@@ -37,4 +38,25 @@ test('tracked splits next months into ahead and behind last year', () => {
 	const m = (month: string, pace: number) => ({ month, pace });
 	expect(tracked([m('Dec', 6), m('Jan', -2), m('Feb', 14)])).toEqual({ ahead: ['Dec', 'Feb'], behind: ['Jan'] });
 	expect(tracked([m('Dec', 0)])).toEqual({ ahead: ['Dec'], behind: [] });
+});
+
+describe('one decimal mark for the chosen language', () => {
+	test('Vietnamese reads the millions and the percent with a comma', async () => {
+		await loadLocale('vi');
+		setLocale('vi');
+		try {
+			expect(compact(1_670_000, 'VND')).toBe('1,67m');
+			expect(pct1(19.5)).toBe('19,5%');
+		} finally {
+			setLocale('en');
+		}
+	});
+});
+
+describe('holiday names', () => {
+	test('a holiday the language knows by name is shown by that name, any other keeps the name it came with', () => {
+		const t = (k: string) => (k === 'forecast.holidayName.tet' ? 'Tết' : k);
+		expect(holidayName('Tet', t)).toBe('Tết');
+		expect(holidayName('Midautumn', t)).toBe('Midautumn');
+	});
 });

@@ -233,6 +233,7 @@
 	let foundOpen = $state(false);
 	let foundWhat = $state('');
 	let foundWhere = $state('');
+	let foundBox = $state<HTMLElement>();
 	let foundValuable = $state(false);
 	let foundPhoto = $state<File | null>(null);
 	function open(r: Line) {
@@ -344,7 +345,7 @@
 	async function logFound(event: SubmitEvent) {
 		event.preventDefault();
 		foundError = foundWhat.trim() ? '' : t('rooms.foundNeeded');
-		if (!foundWhat.trim()) return;
+		if (!foundWhat.trim()) return void foundBox?.querySelector<HTMLElement>('input, textarea')?.focus();
 		await run(async () => {
 			if (foundPhoto && foundPhoto.size > maxPhoto) throw new Error(t('lost.photoBig'));
 			const made = await api.post<{ id: string }>('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
@@ -585,8 +586,8 @@
 
 <SidePanel title={t('rooms.found')} bind:open={foundOpen}>
 	<form id="found-form" class="stack" onsubmit={logFound}>
-		<Field label={t('lost.description')} bind:value={foundWhat} error={foundError || undefined} />
-		<Field label={t('lost.location')} bind:value={foundWhere} />
+		<div bind:this={foundBox}><Field label={t('lost.description')} bind:value={foundWhat} error={foundError || undefined} placeholder={t('rooms.foundWhatHint')} /></div>
+		<Field label={t('lost.location')} bind:value={foundWhere} placeholder={t('rooms.foundWhereHint')} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
 		<div class="file">
 			<FileButton label={foundPhoto ? foundPhoto.name : t('lost.photo')} accept="image/*" capture="environment" onfile={(f) => (foundPhoto = f)} />

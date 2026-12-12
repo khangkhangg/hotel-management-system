@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { t } from '#lib/i18n.ts';
 	// What a list looks like while it loads: bars in the shape of the screen to come (a list, a table, a form or cards), so nothing jumps when the data arrives.
 	let { rows = 3, shape = 'rows' }: { rows?: number; shape?: 'rows' | 'table' | 'form' | 'cards' } = $props();
 	const n = $derived(Array.from({ length: rows }, (_, i) => i));
 </script>
 
 <div class="skeleton {shape}" data-shape={shape} aria-busy="true">
-	<span class="visually-hidden">Loading</span>
+	<span class="visually-hidden">{t('shell.loading')}</span>
 	{#if shape === 'table'}
 		<div class="line head" aria-hidden="true">{#each [0, 1, 2, 3] as c (c)}<span class="bar cell"></span>{/each}</div>
 		{#each n as i (i)}<div class="line" aria-hidden="true">{#each [0, 1, 2, 3] as c (c)}<span class="bar cell"></span>{/each}</div>{/each}

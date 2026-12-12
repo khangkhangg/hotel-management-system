@@ -8,7 +8,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
-		pctChange, signedPct, stepFor, tracked,
+		holidayName, pctChange, pct1, signedPct, stepFor, tracked,
 		type Change, type Compare, type Numbers, type Outlook, type Period, type Summary, type Trend
 	} from '#lib/reports/reports.ts';
 	import TrendChart from '#lib/reports/TrendChart.svelte';
@@ -145,7 +145,7 @@
 						low: m.low,
 						high: m.high,
 						all: total > 0 && forecastSum > 0 ? m.forecast + Math.round((total * m.forecast) / forecastSum) : undefined,
-						note: h ? t('forecast.holidayMarker', { name: h.name, from: String(Number(h.from.slice(8))), to: formatDay(h.to) }) : undefined
+						note: h ? t('forecast.holidayMarker', { name: holidayName(h.name, t), from: String(Number(h.from.slice(8))), to: formatDay(h.to) }) : undefined
 					};
 				})
 			: []
@@ -171,7 +171,7 @@
 	const range = (m: { low: number; high: number }) => `${money(m.low)} ${t('forecast.to')} ${money(m.high)}`;
 	const holidayNote = $derived.by(() => {
 		const h = outlook?.holidays.find((x) => nextRows.some((m) => x.from.slice(0, 7) <= m.month.slice(0, 7) && x.to.slice(0, 7) >= m.month.slice(0, 7)));
-		return h ? t('forecast.holiday', { name: h.name, year: h.from.slice(0, 4), date: `${dateFormat({ weekday: 'short', timeZone: 'UTC' }).format(new Date(`${h.from}T00:00:00Z`))} ${formatDay(h.from)}` }) : '';
+		return h ? t('forecast.holiday', { name: holidayName(h.name, t), year: h.from.slice(0, 4), date: `${dateFormat({ weekday: 'short', timeZone: 'UTC' }).format(new Date(`${h.from}T00:00:00Z`))} ${formatDay(h.from)}` }) : '';
 	});
 
 	// ---- exports (the old record downloads stay)
@@ -348,7 +348,7 @@
 			{@const wmoney = (n: number) => money(n)}
 			<Section fold title={t('reports.weekly')} note={t('reports.weeklyNote', { from: formatDay(w.thisWeek.from), to: formatDay(addDays(w.thisWeek.to, -1)) })}>
 				<div class="tiles" data-four="true">
-					<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={`${w.thisWeek.occupancy.toFixed(1)}%`} note={t('reports.lastWeek', { value: `${w.lastWeek.occupancy.toFixed(1)}%` })} />
+					<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={pct1(w.thisWeek.occupancy)} note={t('reports.lastWeek', { value: pct1(w.lastWeek.occupancy) })} />
 					<StatTile label={t('reports.adr')} value={wmoney(w.thisWeek.adr)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.adr) })} />
 					<StatTile label={t('reports.revpar')} value={wmoney(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.revpar) })} />
 					<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />

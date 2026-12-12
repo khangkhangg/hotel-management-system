@@ -8,7 +8,7 @@ test('? opens the help sheet with every shortcut as a kbd, and the menu can open
 	expect(screen.queryByRole('dialog')).toBeNull();
 	await fireEvent.keyDown(window, { key: '?' });
 	expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
-	expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['/', 'n', '?', 'Esc']);
+	expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['/', 'n', '?', 'Esc', 'Alt + ← →', 'Shift + ← →']);
 	shortcutState.help = false;
 });
 

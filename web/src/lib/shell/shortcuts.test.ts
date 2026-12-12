@@ -26,5 +26,5 @@ test('browser shortcuts with Ctrl, Meta or Alt are left alone', () => {
 });
 
 test('the help list names every shortcut', () => {
-	expect(shortcuts.map((s) => s.key)).toEqual(['/', 'n', '?', 'Escape']);
+	expect(shortcuts.map((s) => s.key)).toEqual(['/', 'n', '?', 'Escape', 'Alt + ← →', 'Shift + ← →']);
 });

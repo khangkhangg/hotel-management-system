@@ -47,7 +47,7 @@ test('a saved connection that was never tested says so, and does not count as do
 	});
 	render(Page);
 	expect(await screen.findByText('Saved, not tested')).toBeInTheDocument();
-	expect(screen.getByText('1 of 4 steps done')).toBeInTheDocument();
+	expect(screen.getByText('1 of 4 steps done. Next: Step 2. Connect to Demo connection')).toBeInTheDocument();
 });
 
 test('a refusal to make a link shows beside the links, not at the top of the page', async () => {

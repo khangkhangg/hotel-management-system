@@ -24,3 +24,14 @@ test('a count sits on the icon as a badge, not under the label', () => {
 	expect(link.querySelector('.glyph .count')?.textContent).toBe('2');
 	expect(link.querySelector('.label .count, :scope > .count')).toBeNull();
 });
+
+test('the sheet names the hotel above the operator line and has a close button you can see', async () => {
+	session.current = { user: { id: 'u', name: 'Linh Nguyen', email: 'l@x' }, organization: { id: 'o', name: 'Hotel Riverside' }, memberships: [{ propertyId: '', propertyName: 'Hotel Riverside', role: 'owner' }], viewAs: '' } as never;
+	render(BottomBar, { items: [], more: [{ id: 'hotel', label: 'Hotel', items: [] }], user: 'Linh Nguyen', role: 'Owner', onsignout: vi.fn() });
+	await fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	const sheet = screen.getByRole('dialog', { name: 'More' });
+	expect(sheet.querySelector('.sheethead')).toHaveTextContent(/Hotel Riverside.*by /s);
+	const close = sheet.querySelector<HTMLButtonElement>('.sheethead button')!;
+	await fireEvent.click(close);
+	expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+});

@@ -1,3 +1,4 @@
+import { numberFormat } from '#lib/format.ts';
 import { plainMoney, signedMoney } from './grid.ts';
 
 export type Reason = { label: string; value: string; note: string };
@@ -14,7 +15,7 @@ export type Sug = {
 	state: string;
 };
 
-const trim = (n: number) => String(Math.round(n * 100) / 100);
+const trim = (n: number) => numberFormat({ maximumFractionDigits: 2 }).format(n);
 
 /** 1.85m and 110k for dong and rupiah, as the boards write them; other currencies keep their full amount. */
 export function shortMoney(amount: number, currency: string): string {

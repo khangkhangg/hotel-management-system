@@ -3,7 +3,9 @@ export const shortcuts = [
 	{ key: '/', label: 'shortcuts.search' },
 	{ key: 'n', label: 'shortcuts.new' },
 	{ key: '?', label: 'shortcuts.help' },
-	{ key: 'Escape', label: 'shortcuts.close' }
+	{ key: 'Escape', label: 'shortcuts.close' },
+	{ key: 'Alt + ← →', label: 'shortcuts.moveStay' },
+	{ key: 'Shift + ← →', label: 'shortcuts.resizeStay' },
 ] as const;
 
 type Press = { key: string; target: EventTarget | null; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean };
