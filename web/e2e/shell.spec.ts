@@ -535,3 +535,22 @@ for (const [email, name] of [['tuan@hotel.com', 'housekeeping'], ['rita@hotel.co
 		}
 	});
 }
+
+// 21 rows are taller than 900 px, so the lower list scrolls; it must not start with half a row.
+test('the owner menu at 900 px tall has compact rows and never starts with a cut one', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await loginAs(page, 'owner@hotel.com');
+	await page.goto('/setup/chain-plans');
+	const more = sidebar(page).getByRole('navigation', { name: 'More' });
+	await expect(more.getByRole('link', { name: 'Setup' })).toBeInViewport({ ratio: 1 });
+	expect((await more.getByRole('link', { name: 'Setup' }).boundingBox())!.height).toBe(36);
+	const cut = () =>
+		more.evaluate((el) => {
+			const edge = el.getBoundingClientRect().top + el.clientTop;
+			return [...el.querySelectorAll('li, h2')].filter((row) => {
+				const box = row.getBoundingClientRect();
+				return box.top < edge - 1 && box.bottom > edge + 1;
+			}).length;
+		});
+	await expect.poll(cut).toBe(0);
+});

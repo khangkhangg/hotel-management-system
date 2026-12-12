@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { has, t } from '#lib/i18n.ts';
+	import { logText } from '#lib/synclog.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -57,7 +58,7 @@
 			{#if status.at}<span class="muted">{t('channelFix.last', { when: formatWhen(status.at) })}</span>{/if}
 		</div>
 		{#if status.state === 'error'}
-			<p class="problem" role="alert">{status.message}</p>
+			<p class="problem" role="alert">{logText(status.message)}</p>
 			<p class="muted">{t('channelFix.waiting')}</p>
 			{#if message}<p class="problem" role="alert">{message}</p>{/if}
 			<div>

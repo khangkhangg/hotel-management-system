@@ -52,3 +52,11 @@ test('a stopped plan cannot be added to a property', async () => {
 	expect(within(panel).queryByRole('button', { name: 'Add to this property' })).toBeNull();
 	expect(within(panel).queryByRole('button', { name: 'Stop this plan' })).toBeNull();
 });
+
+test('the room type picker waits until there is a plan to add', async () => {
+	session.current = owner;
+	get.mockImplementation(async (path: string) => (path === '/api/rate-plan-templates' ? [] : [{ id: 'r1', name: 'Double' }]));
+	render(Page);
+	await screen.findByRole('button', { name: 'New chain rate plan' });
+	expect(screen.queryByLabelText('Add to room type')).toBeNull();
+});
