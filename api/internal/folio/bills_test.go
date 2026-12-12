@@ -274,3 +274,26 @@ func TestStatementsShowWhatIsOwedAndLate(t *testing.T) {
 	other.Do("GET", "/api/statements", &f.w.B1, "").Want(t, 200, `"rows":[]`)
 	other.Do("POST", "/api/billing-periods/"+id+"/statement", &f.w.B1, `{}`).Want(t, 404)
 }
+
+// The statement email gives the amount, the due day, the bank reference and a link that lasts the stay.
+func TestTheStatementEmailStatesWhatToPayAndHow(t *testing.T) {
+	f := newItemized(t)
+	f.on("2026-11-23")
+	id, _ := f.bill(1)
+	var n string
+	f.query(&n, `with g as (update guest set email = 'ana@example.com' returning 1) select count(*)::text from g`)
+	f.issue(f.desk, id, `{}`).Want(t, 204)
+	sent := f.w.Mail.Sent()
+	if len(sent) == 0 {
+		t.Fatal("no statement email")
+	}
+	m := sent[len(sent)-1]
+	for _, want := range []string{"Amount to pay: ", "Due: ", "Bank reference: ", "/manage?token="} {
+		if !strings.Contains(m.Text, want) {
+			t.Fatalf("email lacks %q: %q", want, m.Text)
+		}
+	}
+	if !strings.HasPrefix(m.Subject, "Your bill from ") {
+		t.Fatalf("subject %q", m.Subject)
+	}
+}
