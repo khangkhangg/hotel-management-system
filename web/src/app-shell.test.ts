@@ -12,3 +12,8 @@ test('the page is not blank before JavaScript runs: a skeleton shows, then yield
 	expect(html).toMatch(/var\(--color-surface,/);
 	expect(html).toContain('<noscript>');
 });
+
+test('the offline worker is told about every file loaded before it took over, past the browser limit of 250', () => {
+	expect(html.indexOf('setResourceTimingBufferSize(2000)')).toBeGreaterThan(-1);
+	expect(html.indexOf('setResourceTimingBufferSize')).toBeLessThan(html.indexOf('%sveltekit.head%'));
+});

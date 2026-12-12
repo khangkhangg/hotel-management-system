@@ -7,6 +7,8 @@
 		<link rel="icon" href="/icon-192.png" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="theme-color" content="%guest.themeColor%" />
+		<!-- The offline worker caches what this list names, and the browser stops the list at 250 files. -->
+		<script>performance.setResourceTimingBufferSize(2000);</script>
 		%sveltekit.head%
 		<style>
 			/* Shown before JavaScript arrives; the app's own container takes over once it has content. */
