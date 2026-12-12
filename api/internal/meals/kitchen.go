@@ -125,7 +125,11 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	if errFrom != nil || errTo != nil || to.Before(from) || to.Sub(from) > 30*24*time.Hour {
 		return nil, bad("Choose up to 31 days.")
 	}
-	showUp, err := newShowUp(ctx, tx, property, from)
+	rules, err := Settings(ctx, tx, property)
+	if err != nil {
+		return nil, err
+	}
+	showUp, err := newShowUp(ctx, tx, property, from, rules)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +151,13 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	for i := range days {
 		days[i].Expected += showUp.apply(days[i])
 	}
-	return map[string]any{"days": days}, nil
+	walkIns := []kitchenNext{} // one line per meal that has booked portions, only when the hotel asks for them
+	for _, d := range days {
+		if n := showUp.usualWalkIns(d.Date, d.Slot); showUp.asked && n > 0 && !slices.ContainsFunc(walkIns, func(w kitchenNext) bool { return w.Date == d.Date && w.Slot == d.Slot }) {
+			walkIns = append(walkIns, kitchenNext{Date: d.Date, Slot: d.Slot, Portions: n})
+		}
+	}
+	return map[string]any{"days": days, "walkIns": walkIns}, nil
 }
 
 // upcoming is the first meal that has not ended yet, in hotel time.

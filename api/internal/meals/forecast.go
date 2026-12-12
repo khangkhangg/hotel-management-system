@@ -10,8 +10,14 @@ import (
 )
 
 // showUp holds the counted closes of each dish and weekday, newest first, up to 8.
-// The rate is what was eaten of what was included. Until 4 counted meals exist it is 100%.
-type showUp map[showUpKey]*showUpRate
+// The rate is what was eaten of what was included. Until 4 counted meals exist the owner's estimate stands in.
+type showUp struct {
+	rates    map[showUpKey]*showUpRate
+	walkIns  map[walkInKey]*showUpRate
+	estimate int // percent, 100 when the owner gave none
+	margin   int // percent added on top, for the meal that runs short
+	asked    bool
+}
 
 type showUpKey struct {
 	slot    string
@@ -19,43 +25,79 @@ type showUpKey struct {
 	weekday time.Weekday
 }
 
+type walkInKey struct {
+	slot    string
+	weekday time.Weekday
+}
+
+// meals counts the closes, included and eaten are their sums.
 type showUpRate struct{ meals, included, eaten int }
 
-// shortcut: the owner's own estimate and a spare margin are not settings yet, 100% and 0 are fixed, replace when the owner asks.
-func newShowUp(ctx context.Context, tx pgx.Tx, property uuid.UUID, before time.Time) (showUp, error) {
-	rows, err := tx.Query(ctx, `select d.date, d.slot, d.dish_id, d.included, d.ordered, d.served from meal_close_dish d
+const minCounted, maxCounted = 4, 8
+
+func newShowUp(ctx context.Context, tx pgx.Tx, property uuid.UUID, before time.Time, rules Rules) (showUp, error) {
+	out := showUp{rates: map[showUpKey]*showUpRate{}, walkIns: map[walkInKey]*showUpRate{}, estimate: rules.ShowUpPercent, margin: rules.SpareMarginPercent, asked: rules.ForecastWalkIns}
+	if out.estimate == 0 {
+		out.estimate = 100
+	}
+	rows, err := tx.Query(ctx, `select d.date, d.slot, d.dish_id, d.included, d.ordered, d.served, c.walk_ins from meal_close_dish d
 		join meal_close c on c.property_id = d.property_id and c.date = d.date and c.slot = d.slot and c.organization_id = d.organization_id
 		where d.property_id = $1 and d.date < $2 and c.kind = 'counted' order by d.date desc limit 2000`, property, before)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
-	out := showUp{}
 	var date time.Time
 	var slot string
 	var dish uuid.UUID
-	var included, ordered, served int
-	_, err = pgx.ForEachRow(rows, []any{&date, &slot, &dish, &included, &ordered, &served}, func() error {
-		r := out[showUpKey{slot, dish, date.Weekday()}]
+	var included, ordered, served, walk int
+	seen := map[walkInKey]map[time.Time]bool{}
+	_, err = pgx.ForEachRow(rows, []any{&date, &slot, &dish, &included, &ordered, &served, &walk}, func() error {
+		r := out.rates[showUpKey{slot, dish, date.Weekday()}]
 		if r == nil {
 			r = &showUpRate{}
-			out[showUpKey{slot, dish, date.Weekday()}] = r
+			out.rates[showUpKey{slot, dish, date.Weekday()}] = r
 		}
-		if r.meals < 8 && included > 0 {
+		if r.meals < maxCounted && included > 0 {
 			r.meals++
 			r.included += included
 			r.eaten += min(max(served-ordered, 0), included) // ordered portions were cooked on their own
+		}
+		// walk-ins belong to the meal, not the dish, so each counted close is taken once
+		w := walkInKey{slot, date.Weekday()}
+		if seen[w] == nil {
+			seen[w] = map[time.Time]bool{}
+		}
+		if !seen[w][date] {
+			seen[w][date] = true
+			if out.walkIns[w] == nil {
+				out.walkIns[w] = &showUpRate{}
+			}
+			if x := out.walkIns[w]; x.meals < maxCounted {
+				x.meals++
+				x.eaten += walk
+			}
 		}
 		return nil
 	})
 	return out, err
 }
 
-// apply is the included portions of a booked row times the rate, rounded up so the kitchen never cooks short.
+// apply is what to cook of the included portions of a booked row: times the show-up rate, plus the spare margin, rounded up so the kitchen never cooks short.
 func (s showUp) apply(b kitchenBooked) int {
 	day, err := time.Parse(time.DateOnly, b.Date)
-	r := s[showUpKey{b.Slot, b.dish, day.Weekday()}]
-	if err != nil || r == nil || r.meals < 4 {
-		return b.included
+	pct := float64(s.estimate) / 100
+	if r := s.rates[showUpKey{b.Slot, b.dish, day.Weekday()}]; err == nil && r != nil && r.meals >= minCounted {
+		pct = float64(r.eaten) / float64(r.included)
 	}
-	return int(math.Ceil(float64(b.included) * float64(r.eaten) / float64(r.included)))
+	return int(math.Ceil(float64(b.included) * pct * (1 + float64(s.margin)/100)))
+}
+
+// usualWalkIns is the average walk-ins of the last counted closes of that meal and weekday, 0 while fewer than 4 are counted.
+func (s showUp) usualWalkIns(date, slot string) int {
+	day, err := time.Parse(time.DateOnly, date)
+	r := s.walkIns[walkInKey{slot, day.Weekday()}]
+	if err != nil || r == nil || r.meals < minCounted {
+		return 0
+	}
+	return int(math.Round(float64(r.eaten) / float64(r.meals)))
 }
