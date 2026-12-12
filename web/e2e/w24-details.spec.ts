@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { day, pickDates } from './theme-checks';
+import { selectRoom } from './auto-helpers';
 import en from '../messages/guest.en.json' with { type: 'json' };
 import type { ThemeName } from '../src/lib/guest/themes/names';
 
@@ -21,11 +22,7 @@ for (const theme of themes) test(`${theme}: the details step renders`, async ({ 
 			await page.goto('/book/main-hotel');
 			await page.waitForLoadState('networkidle');
 			await pickDates(page, [day(50), day(51)]);
-			const deluxe = page.locator('[data-part="room"]', { has: page.getByRole('heading', { name: 'Deluxe' }) });
-			await deluxe.getByRole('heading', { name: 'Deluxe' }).waitFor();
-			const fold = deluxe.locator('[data-part="rates-fold"] > summary');
-			if (await fold.count()) await fold.click();
-			await deluxe.getByRole('button', { name: en['guest.select'] }).first().click();
+			await selectRoom(page);
 			await page.getByLabel(en['guest.name']).fill('Theme Guest');
 			await page.waitForTimeout(700);
 			await page.screenshot({ path: `${out}/${theme}-details.png`, fullPage: true });
