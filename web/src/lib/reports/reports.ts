@@ -21,7 +21,7 @@ export function compact(minor: number, currency: string): string {
 	const major = minor / 10 ** places(currency);
 	const m = major / 1_000_000;
 	if (Math.abs(m) < 1) return currency === 'VND' ? grouped.format(major) : formatMoney(minor, currency);
-	return `${Math.abs(m) >= 10 ? grouped.format(m) : m.toFixed(2).replace(/0$/, '').replace(/\.$/, '')}m`;
+	return `${Math.abs(m) >= 10 ? grouped.format(m) : numberFormat({ maximumFractionDigits: 2 }).format(m)}m`;
 }
 
 export function signedCompact(minor: number, currency: string): string {
@@ -33,6 +33,7 @@ export function pctChange(now: number, before: number): number | null {
 	return before > 0 ? Math.round(((now - before) * 100) / before) : null;
 }
 
+export const pct1 = (v: number) => `${numberFormat({ maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(v)}%`;
 export const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v)}%`;
 
 /** The step of the trend chart follows the period (decision 5 of the board). */

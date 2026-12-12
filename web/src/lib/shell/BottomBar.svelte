@@ -118,9 +118,8 @@
 	a > span:last-child,
 	button:not(.backdrop) > span:last-child {
 		max-inline-size: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere; /* a long name wraps to a second line, never cut */
+		line-height: 1.15;
 	}
 	[aria-current='page'] {
 		color: var(--color-action-ink);

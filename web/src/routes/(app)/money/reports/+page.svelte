@@ -8,7 +8,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
-		pctChange, signedPct, stepFor, tracked,
+		pctChange, pct1, signedPct, stepFor, tracked,
 		type Change, type Compare, type Numbers, type Outlook, type Period, type Summary, type Trend
 	} from '#lib/reports/reports.ts';
 	import TrendChart from '#lib/reports/TrendChart.svelte';
@@ -348,7 +348,7 @@
 			{@const wmoney = (n: number) => money(n)}
 			<Section fold title={t('reports.weekly')} note={t('reports.weeklyNote', { from: formatDay(w.thisWeek.from), to: formatDay(addDays(w.thisWeek.to, -1)) })}>
 				<div class="tiles" data-four="true">
-					<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={`${w.thisWeek.occupancy.toFixed(1)}%`} note={t('reports.lastWeek', { value: `${w.lastWeek.occupancy.toFixed(1)}%` })} />
+					<StatTile title={t('reports.occupancyDef')} label={t('reports.occupancy')} value={pct1(w.thisWeek.occupancy)} note={t('reports.lastWeek', { value: pct1(w.lastWeek.occupancy) })} />
 					<StatTile label={t('reports.adr')} value={wmoney(w.thisWeek.adr)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.adr) })} />
 					<StatTile label={t('reports.revpar')} value={wmoney(w.thisWeek.revpar)} note={t('reports.lastWeek', { value: wmoney(w.lastWeek.revpar) })} />
 					<StatTile label={t('reports.pickup')} value={String(w.pickup)} note={t('reports.lastWeek', { value: String(w.pickupBefore) })} />

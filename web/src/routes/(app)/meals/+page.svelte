@@ -204,7 +204,7 @@
 			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b></p>{/each}
 		</section>
 	{/each}
-	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')} />{/if}
+	{#if days && !days.length}<EmptyState title={t('meals.kitchen.noneBooked')} text={t('meals.kitchen.noneBookedText')}>{#snippet action()}<Button variant="secondary" href="/meals/dishes">{t('meals.kitchen.checkMenu')}</Button>{/snippet}</EmptyState>{/if}
 </SidePanel>
 
 {#if setup}<MealTimesPanel bind:open={times} />{/if}

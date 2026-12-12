@@ -342,7 +342,6 @@
 	.big :global(button),
 	.big :global(a) {
 		min-block-size: var(--control-height-big);
-		font-size: var(--font-size-lg);
 	}
 	.banner {
 		margin: 0;
