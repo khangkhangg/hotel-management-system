@@ -42,5 +42,6 @@ test('Housekeeping: no bottom tab label is cut off', async ({ page }) => {
 	await page.getByRole('button', { name: /^(More|Menu)$/ }).click();
 	const head = page.locator('.sheethead');
 	await expect(head.getByRole('button', { name: /close/i })).toBeVisible();
+	expect((await boxes(head.locator('.hotel')))[0].w).toBeGreaterThan(150); // the name is a line of words, not a column of letters
 	await page.screenshot({ path: `${shots}/menu-sheet-390.png` });
 });
