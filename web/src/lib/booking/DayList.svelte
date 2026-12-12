@@ -39,7 +39,7 @@
 						<span class="who">
 							<span class="name">{r.stay.guestName}</span>{#if r.stay.needsRegistration}<StatusBadge tone="warning">{t('today.noRegistration')}</StatusBadge>{/if}
 							<span class="muted">
-								{t('dayList.' + r.kind)}{#if r.stay.balance}. {t('dayList.owes', { amount: formatMoney(r.stay.balance, r.stay.currency) })}{/if}
+								{t('dayList.' + r.kind)}{#if r.stay.balance}. <span class="owed">{t('dayList.owes', { amount: formatMoney(r.stay.balance, r.stay.currency) })}</span>{/if}
 							</span>
 						</span>
 						<StatusBadge tone={tones[r.stay.status]}>{t('dayList.status.' + r.stay.status)}</StatusBadge>
@@ -113,6 +113,13 @@
 	}
 	.name {
 		font: var(--font-body-strong);
+	}
+	.owed { display: inline-block; }
+	/* On a phone the status word goes under the name, which leaves the name and amount the width. */
+	@media (width < 640px) {
+		button { grid-template-columns: calc(var(--space-8) + var(--space-2)) 1fr; row-gap: var(--gap-related); }
+		.room { grid-row: span 2; }
+		button > :global(:last-child) { justify-self: start; }
 	}
 	.muted {
 		margin: 0;

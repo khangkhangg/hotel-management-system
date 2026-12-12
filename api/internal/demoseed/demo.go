@@ -87,6 +87,21 @@ func PopulateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		}
 	}
 
+	// The guests who leave today arrived yesterday, so that night needs rooms and a price too.
+	if err := run(func(tx pgx.Tx) error {
+		for _, p := range plans {
+			if err := rooms.EnsureInventory(who, tx, org, p.typeID, day(-1)); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(who, `insert into rate (rate_plan_id, date, organization_id, price) select rate_plan_id, $2, organization_id, price from rate where rate_plan_id = $1 and date = $3 on conflict do nothing`, p.planID, day(-1), today); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+
 	// Every room starts clean; the day then makes some of them dirty.
 	if err := run(func(tx pgx.Tx) error {
 		_, err := tx.Exec(who, `update room set status = 'clean' where property_id = $1`, property)
@@ -101,7 +116,7 @@ func PopulateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 			r, e := booking.Create(deskWho, tx, org, property, booking.CreateInput{
 				Guest: booking.GuestInput{Name: name, Email: email, Phone: "+84 90 000 0000"},
 				Rooms: []booking.RoomRequest{{RoomTypeID: p.typeID, RatePlanID: p.planID, From: day(from).Format("2006-01-02"), To: day(from + nights).Format("2006-01-02"), Adults: 2}},
-			}, now)
+			}, now.AddDate(0, 0, min(from, 0))) // a stay that began earlier was also booked then
 			id = r.ID
 			return e
 		})
@@ -217,8 +232,13 @@ func PopulateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		return err
 	}
 	var left, leftPay []uuid.UUID
+	// Gone by 8 am hotel time, so a hotel seeded in the afternoon charges them no late fee.
+	leftAt := today.Add(time.Hour)
+	if now.Before(leftAt) {
+		leftAt = now
+	}
 	for i, g := range []struct{ name, email, number string }{{"Liam Chen", "liam.chen@example.com", "102"}, {"Pia Novak", "pia.novak@example.com", "105"}, {"Quinn Ward", "quinn.ward@example.com", "106"}} {
-		id, err := book(g.name, g.email, 0, 0, 1)
+		id, err := book(g.name, g.email, 0, -1, 1)
 		if err != nil {
 			return err
 		}
@@ -232,7 +252,7 @@ func PopulateDemo(ctx context.Context, pool *pgxpool.Pool, org, property, owner,
 		if err != nil {
 			return err
 		}
-		if err := step(checkOut, id); err != nil {
+		if err := deskRun(func(tx pgx.Tx) error { return checkOut(deskWho, tx, org, property, id, leftAt) }); err != nil {
 			return err
 		}
 		left, leftPay = append(left, id), append(leftPay, p)

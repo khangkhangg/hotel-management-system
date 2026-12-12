@@ -7,6 +7,7 @@ import (
 	"image/jpeg"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -230,5 +231,28 @@ func TestRiversideBreakfastEndsWhenTheDescriptionSays(t *testing.T) {
 	}))
 	if ends != "10:30" {
 		t.Fatalf("breakfast ends %s, want 10:30", ends)
+	}
+}
+
+// Today lists departures by date and the calendar lists them by room, so the two agree only if the seed keeps both true.
+func TestTodaysDeparturesAreTheGuestsWhoCheckedOutOfARoomToday(t *testing.T) {
+	for _, d := range []int{2, 10, 13} { // early in the month, a day after a source arrival, and an ordinary day
+		now := time.Date(2026, 12, d, 5, 0, 0, 0, time.UTC)
+		w := testkit.New(t)
+		org, _, err := demoseed.Riverside(ctx, w.Pool, now)
+		testkit.Must(t, err)
+		var roomless, gone, listed int
+		testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `select count(*) filter (where rr.room_id is null and upper(rr.stay) = $1::date and r.status = 'checked_out'),
+				count(*) filter (where rr.room_id is not null and (r.checked_out_at at time zone 'Asia/Ho_Chi_Minh')::date = $1::date),
+				count(*) filter (where rr.room_id is not null and (r.checked_out_at at time zone 'Asia/Ho_Chi_Minh')::date = $1::date and upper(rr.stay) = $1::date)
+				from reservation_room rr join reservation r on r.id = rr.reservation_id where rr.active`, now.Format("2006-01-02")).Scan(&roomless, &gone, &listed)
+		}))
+		if roomless != 0 {
+			t.Errorf("day %d: %d stays with no room are listed as leaving today", d, roomless)
+		}
+		if gone != 3 || listed != gone {
+			t.Errorf("day %d: %d rooms checked out today and %d of them are due out today, want 3 and 3", d, gone, listed)
+		}
 	}
 }

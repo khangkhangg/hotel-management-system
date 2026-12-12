@@ -68,11 +68,11 @@ func SeedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 			default:
 				perDay = monthsAgo[(k-1)%len(monthsAgo)] * 1000 / int64(mo.AddDate(0, 1, -1).Day()) * 93 / 100
 			}
-			if k == 0 && today.Day() == 1 {
-				continue // nothing has ended yet this month
+			if k == 0 && today.Day() <= 2 {
+				continue // nothing has ended before today this month
 			}
 			if k == 0 {
-				last = today.AddDate(0, 0, -1)
+				last = today.AddDate(0, 0, -2) // the last night, so no roomless stay is due out today
 			}
 			// The demo's own stays keep their rooms, so the history only fills what they leave free.
 			var free int
