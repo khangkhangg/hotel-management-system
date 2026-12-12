@@ -207,3 +207,13 @@ func TestEverySeededStayHasItsNightsPriced(t *testing.T) {
 		t.Errorf("%d imported stays have no night prices; the dearest night is %d", bare, top)
 	}
 }
+
+// A placeholder name reads as broken data on the screens, in every language.
+func TestImportedStaysHaveGuestNames(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if n := count(t, w, org, `select count(*) from guest where name = 'Imported guest'`); n != 0 {
+		t.Errorf("%d guests are called Imported guest", n)
+	}
+}

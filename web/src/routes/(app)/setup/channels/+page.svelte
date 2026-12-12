@@ -70,7 +70,8 @@
 	const inMarket = (p: Profile) => market === '' || here(p) || p.markets.includes('ALL');
 	const shown = $derived(profiles.filter((p) => p.connectable && inMarket(p)).sort((a, b) => Number(here(b)) - Number(here(a))));
 	// Step 1 is done once a connection is saved, step 2 once the test passed, step 3 once any plan is matched, step 4 once it is on.
-	const stepsDone = $derived(saved ? 1 + (tested?.ok ? 1 : 0) + (Object.values(codes).some((c) => c.room) ? 1 : 0) + (enabled && Object.values(codes).some((c) => c.room) ? 1 : 0) : 0);
+	const done = $derived([saved, saved && !!tested?.ok, saved && Object.values(codes).some((c) => c.room), saved && enabled && Object.values(codes).some((c) => c.room)]);
+	const stepsDone = $derived(done.filter(Boolean).length);
 	const offered = (p: Profile) => !p.connectable && p.kind !== 'calendar';
 	const sites = $derived(profiles.filter((p) => offered(p) && p.kind !== 'channel_manager' && inMarket(p)));
 	const partners = $derived(profiles.filter((p) => offered(p) && p.kind === 'channel_manager' && inMarket(p)));
@@ -99,6 +100,8 @@
 				hotelId = c.connection.externalHotelId;
 				baseUrl = c.connection.baseUrl;
 				saved = true;
+				// The test result is not stored, but a run that worked proves the connection.
+				if ((await api.get<{ state?: string }>('/api/channel/status'))?.state === 'ok') tested = { ok: true };
 			}
 			loaded = true;
 		} catch (e) {
@@ -235,7 +238,7 @@
 	{/snippet}
 </Dialog>
 
-{#if loaded}<p class="muted">{stepsDone > 0 && stepsDone < 4 ? t('channels.stepsNext', { n: stepsDone, next: t(`channels.step${stepsDone + 1}`, { name: pname(profile ?? { id: provider, name: '' }) }) }) : t('channels.stepsDone', { n: stepsDone })}</p>{/if}
+{#if loaded}<p class="muted">{stepsDone > 0 && stepsDone < 4 ? t('channels.stepsNext', { n: stepsDone, next: t(`channels.step${done.indexOf(false) + 1}`, { name: pname(profile ?? { id: provider, name: '' }) }) }) : t('channels.stepsDone', { n: stepsDone })}</p>{/if}
 {#key ok}<ChannelRow />{/key}
 
 <Section title={t('channels.step1')}>
@@ -303,7 +306,7 @@
 
 {#if profile}
 	<ol class="stepList" aria-label={t('channels.stepsLabel')}>
-		{#each [{ title: t('channels.step2', { name: pname(profile) }), done: saved && !!tested?.ok, saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: Object.values(codes).some((c) => c.room), can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: saved && enabled, can: saved, go: () => (open4 = true) }] as st (st.title)}
+		{#each [{ title: t('channels.step2', { name: pname(profile) }), done: done[1], saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: done[2], can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: done[3], can: saved, go: () => (open4 = true) }] as st (st.title)}
 			<li>
 				<Button variant="quiet" disabled={!st.can} onclick={st.go}>{st.title}</Button>
 				<StatusBadge tone={st.done ? 'success' : st.saved ? 'warning' : 'neutral'}>{st.done ? t('channels.stepDone') : st.saved ? t('channels.stepUntested') : t('channels.stepTodo')}</StatusBadge>

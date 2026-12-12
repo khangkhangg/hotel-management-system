@@ -204,7 +204,8 @@
 			<DataTable flush label={t(groupKey(g.role))} rows={rows(g)} columns={columnsFor(g)} rowKey={(i) => i.kind + i.id}>
 					{#snippet cell(i, column)}
 						{#if column.id === 'waiting'}
-							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{:else}<span class="nowrap">{column.value(i)}</span>{/if}
+							<span class="nowrap">{column.value(i)}</span>
+							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{/if}
 						{:else if column.id === 'suggested'}
 							{#if i.owner}
 								{t('team.hasIt', { name: i.owner.name })}

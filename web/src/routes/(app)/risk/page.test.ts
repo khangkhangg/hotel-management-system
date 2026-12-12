@@ -79,6 +79,6 @@ test('a likely cancellation names the guest, the channel and a phone to call, or
 	render(Page);
 	const call = await screen.findByRole('link', { name: 'Call +84 90 111 2222' });
 	expect(call).toHaveAttribute('href', 'tel:+84901112222');
-	expect(screen.getByText(/SRC-0 · expedia/)).toBeInTheDocument();
+	expect(screen.getByText(/SRC-0 · Expedia/)).toBeInTheDocument();
 	expect(screen.getByText(/No phone number: open the booking/)).toBeInTheDocument();
 });

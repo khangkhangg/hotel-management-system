@@ -82,3 +82,10 @@ test('a plan name and meal plan stop at 60 characters, so one long name cannot b
 	expect(screen.getByLabelText('Name')).toHaveAttribute('maxlength', '60');
 	expect(screen.getByLabelText('Meal plan')).toHaveAttribute('maxlength', '60');
 });
+
+test('a nightly plan with free days says so, from the field the API sends', async () => {
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Studio' }] : [{ id: 'n', roomTypeId: 't', name: 'Flexible', freeCancelUntilDays: 2, lateCancelPenalty: 'first_night', mealPlan: '' }]));
+	render(Page);
+	const row = (await screen.findByText('Flexible')).closest('tr')!;
+	expect(row).toHaveTextContent('Free until 2 days before arrival, then the first night');
+});

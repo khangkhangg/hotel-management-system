@@ -302,6 +302,11 @@
 </Dialog>
 
 <style>
+	/* the search gives way, so the filters stay on one row */
+	.bar > :global(.search) {
+		flex: 1 1 var(--field-min);
+		inline-size: auto;
+	}
 	.bar,
 	.links {
 		display: flex;

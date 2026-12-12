@@ -4,7 +4,8 @@
 	import { t } from '#lib/i18n.ts';
 	import { formatMoney } from '#lib/booking/money.ts';
 	import type { Folio } from '#lib/booking/types.ts';
-	import { channelName, sourcesOf } from '#lib/risk/risk.ts';
+	import { sourceName } from '#lib/booking/stayText.ts';
+	import { sourcesOf } from '#lib/risk/risk.ts';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -191,7 +192,7 @@
 				{#each likely as u (u.reservationId)}
 					<li>
 						<Button variant="quiet" block onclick={() => (panelId = u.reservationId)}>{u.guest || t('risk.noName')} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button>
-						<small class="muted next">{u.code}{u.source ? ` · ${u.source}` : ''} · {#if u.phone}<a href={`tel:${u.phone.replace(/[^\d+]/g, '')}`}>{t('risk.call', { phone: u.phone })}</a>{:else}{t('risk.noPhone')}{/if}</small>
+						<small class="muted next">{u.code}{u.source ? ` · ${sourceName(u.source)}` : ''} · {#if u.phone}<a href={`tel:${u.phone.replace(/[^\d+]/g, '')}`}>{t('risk.call', { phone: u.phone })}</a>{:else}{t('risk.noPhone')}{/if}</small>
 					</li>
 				{/each}
 			</ul>
@@ -236,7 +237,7 @@
 			</PanelSection>
 			<PanelSection title={t('risk.evidence')}>
 			<ul class="plain" aria-label={t('risk.evidence')}>
-				<li><span class="muted">{t('risk.ev.channel')}</span> {channelName(c.channel)}</li>
+				<li><span class="muted">{t('risk.ev.channel')}</span> {sourceName(c.channel)}</li>
 				<li><span class="muted">{t('risk.ev.amount')}</span> {formatMoney(c.total, c.currency)}</li>
 				<li><span class="muted">{t('risk.ev.chance')}</span> {t('risk.ev.chanceValue', { level: t(`risk.level.${c.level}`), score: c.score })}</li>
 				{#if sourcesOf(c.reasons).length}<li><span class="muted">{t('risk.ev.sources')}</span> {sourcesOf(c.reasons).map((s) => t(`risk.source.${s}`)).join(', ')}</li>{/if}

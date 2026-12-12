@@ -87,3 +87,10 @@ test('an empty team today says what to do instead of showing an empty card', asy
 	render(Page);
 	expect(await screen.findByText(/Nobody is on the schedule today/)).toBeInTheDocument();
 });
+
+test('an overdue row still says how long it has waited', async () => {
+	get.mockResolvedValue({ ...now, groups: [{ ...now.groups[0], items: [{ ...task('102'), pastTarget: true, waitingMinutes: 135 }] }] });
+	render(Page);
+	const row = (await screen.findByText('Past target')).closest('tr')!;
+	expect(row).toHaveTextContent('2 h 15 min');
+});

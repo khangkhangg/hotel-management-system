@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { dateFormat } from '#lib/format.ts';
 	import { formatDay, weekday } from '#lib/booking/dates.ts';
 	import type { Night } from '#lib/booking/occupancy.ts';
 	import { t } from '#lib/i18n.ts';
 
 	// One bar per night, as tall as the share of rooms held. Friday and Saturday are marked, because that is where a gap costs most.
 	let { nights, label }: { nights: Night[]; label: string } = $props();
-	const weekend = (date: string) => ['Fri', 'Sat'].includes(weekday(date));
+	// The day comes from the date itself: the names are in the staff language.
+	const weekend = (date: string) => [5, 6].includes(new Date(date).getUTCDay());
+	const initial = (date: string) => dateFormat({ weekday: 'narrow', timeZone: 'UTC' }).format(new Date(date));
 </script>
 
 <div class="plot">
@@ -14,7 +17,7 @@
 	{#each nights as n (n.date)}
 		<li title={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`} aria-label={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`} data-weekend={weekend(n.date) ? 'true' : undefined} data-over={n.booked > n.total ? 'true' : undefined}>
 			<span class="track" aria-hidden="true"><span class="bar" style="--pct: {n.percent}"></span></span>
-			<span class="day" aria-hidden="true">{weekday(n.date).slice(0, 1)}</span>
+			<span class="day" aria-hidden="true">{initial(n.date)}</span>
 			<span class="num" aria-hidden="true">{n.date.slice(8)}</span>
 		</li>
 	{/each}

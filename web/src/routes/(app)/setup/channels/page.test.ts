@@ -59,3 +59,19 @@ test('a refusal to make a link shows beside the links, not at the top of the pag
 	const alert = await screen.findByText(/The demo hotel allows 2 links./);
 	expect(alert.closest('section')).toBe(button.closest('section'));
 });
+
+test('a running connection counts its test as passed, and Next names the first step that is not done', async () => {
+	const answer = (state: string) => async (p: string) => {
+		if (p === '/api/channel') return { connection: { mode: 'channel_manager', provider: 'fake', enabled: true, externalHotelId: 'D', baseUrl: '' }, maps: [{ ratePlanId: 'p', externalRoomId: 'r', externalRateId: 'x' }] };
+		if (p === '/api/channel/status') return { connected: true, state };
+		if (p === '/api/rate-plans') return [{ id: 'p', name: 'Flexible', roomTypeId: 't' }];
+		return [];
+	};
+	get.mockImplementation(answer('never'));
+	const first = render(Page);
+	expect(await screen.findByText(/3 of 4 steps done\. Next: Step 2/)).toBeInTheDocument();
+	first.unmount();
+	get.mockImplementation(answer('ok'));
+	render(Page);
+	expect(await screen.findByText('4 of 4 steps done')).toBeInTheDocument();
+});

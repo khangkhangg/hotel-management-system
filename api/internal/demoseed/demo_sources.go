@@ -3,6 +3,7 @@ package demoseed
 import (
 	"context"
 	"fmt"
+	"hash/crc32"
 	"time"
 
 	"github.com/google/uuid"
@@ -79,7 +80,7 @@ func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID u
 		nights = max(1, min(nights, int(today.Sub(at).Hours()/24)))
 	}
 	guest, res := uuid.New(), uuid.New()
-	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, 'Imported guest', $3)`, guest, org, today); err != nil {
+	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, $3, $4)`, guest, org, sourceGuests[crc32.ChecksumIEEE([]byte(code))%uint32(len(sourceGuests))], today); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `insert into reservation (id, organization_id, property_id, code, guest_id, source_channel, status, total, currency, created_at, utm_campaign)
@@ -96,6 +97,8 @@ func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID u
 		room, org, rate, at, at.AddDate(0, 0, nights-1))
 	return err
 }
+
+var sourceGuests = []string{"Anna Schmidt", "Minh Tran", "Lucas Martin", "Yuki Sato", "Emma Wilson", "Hoa Nguyen", "David Cohen", "Mina Kim", "Carlos Ruiz", "Linh Pham", "Oliver Brown", "Chen Wei"}
 
 func b2i(b bool) int {
 	if b {
