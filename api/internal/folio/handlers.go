@@ -265,6 +265,9 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Balance = out.Total - out.Paid + out.Refunded
 		if out.LongStay, err = longView(ctx, tx, a.PropertyID, res, out.FolioID); err == nil && out.LongStay != nil {
+			if _, out.LongStay.DueNow, _, err = DueNow(ctx, tx, a.OrgID, a.PropertyID, res, h.Clock()); err != nil {
+				return err
+			}
 			out.LongStay.Deposit.Back = max(0, min(out.LongStay.Deposit.Applied, -out.Balance))
 			for i, m := range out.LongStay.Periods {
 				out.LongStay.Periods[i].WaiverMine = m.waiverBy != nil && *m.waiverBy == a.UserID

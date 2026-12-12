@@ -207,7 +207,7 @@
 		if (!folio || folio.balance <= 0) return 0;
 		const ls = folio.longStay;
 		if (!ls) return folio.balance;
-		return Math.min(ls.otherOwed, folio.balance);
+		return Math.min(ls.dueNow, folio.balance);
 	});
 	const owed = $derived(session.effectiveRole !== 'revenue' ? dueNow : 0);
 	// The footer method also offers Pay later, so a guest can check in and settle at check-out.

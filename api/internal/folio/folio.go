@@ -530,6 +530,29 @@ func Balance(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uu
 	return balance, currency, err
 }
 
+// DueNow is the folio balance and the part of it the guest owes today. A long stay owes its other charges and the
+// sent bills that have reached their due day, until the day it leaves, when it owes everything.
+func DueNow(ctx context.Context, tx pgx.Tx, orgID, propertyID, reservationID uuid.UUID, now time.Time) (balance, due int64, currency string, err error) {
+	if balance, currency, err = Balance(ctx, tx, orgID, propertyID, reservationID, now); err != nil {
+		return
+	}
+	day, _, _, err := hotelDay(ctx, tx, propertyID, now)
+	if err != nil {
+		return
+	}
+	err = tx.QueryRow(ctx, `select
+		coalesce((select sum(l.quantity * l.unit_price) from folio_line l left join billing_period b on b.id = l.billing_period_id
+		   where l.folio_id = f.id and (l.billing_period_id is null or b.status in ('open', 'issued') and b.due_on <= $2)), 0)
+		- coalesce((select sum(amount) from payment where folio_id = f.id and purpose = 'stay'), 0)
+		+ coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = f.id and p.purpose = 'stay' and r.status = 'done'), 0)
+		from folio f join long_stay s on s.reservation_id = f.reservation_id
+		where f.reservation_id = $1 and (select max(upper(stay)) from reservation_room where reservation_id = $1 and active) > $2`, reservationID, day).Scan(&due)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return balance, balance, currency, nil
+	}
+	return balance, max(0, min(due, balance)), currency, err
+}
+
 func balanceOf(ctx context.Context, tx pgx.Tx, folioID uuid.UUID) (balance int64, err error) {
 	err = tx.QueryRow(ctx,
 		`select coalesce((select sum(quantity * unit_price) from folio_line where folio_id = $1), 0)

@@ -16,7 +16,7 @@ export type Stay = {
 	currency: string;
 	source: string;
 	/** What is still owed. Only on stays the desk settles today: arrivals and guests in the house. */
-	balance?: number;
+	balance?: number; fullBalance?: number; leftEarlier?: boolean;
 	/** A foreign guest on a live stay with no stay registration yet. */
 	needsRegistration?: boolean;
 };
@@ -59,7 +59,7 @@ export type Refund = { id: string; amount: number; reason: string; decidedReason
 export type Payment = { id: string; method: string; amount: number; note: string; status: string; createdAt: string; refunds: Refund[] };
 export type BillingPeriod = { id: string; seq: number; from: string; to: string; dueOn: string; status: 'upcoming' | 'draft' | 'open' | 'issued'; total: number; owed: number; lateFee?: number; waiverId?: string | null; waiverMine?: boolean };
 export type Deposit = { due: number; held: number; waiting: number; applied: number; returned: number; back?: number; uses?: string[] };
-export type Folio = { longStay?: { otherTotal: number; otherOwed: number; periods: BillingPeriod[]; canWaive?: boolean; agreementNeeded: boolean; agreementOn: string | null; deposit: Deposit };folioId: string; currency: string; lines: FolioLine[]; payments: Payment[]; total: number; paid: number; refunded: number; balance: number };
+export type Folio = { longStay?: { otherTotal: number; otherOwed: number; dueNow: number; periods: BillingPeriod[]; canWaive?: boolean; agreementNeeded: boolean; agreementOn: string | null; deposit: Deposit };folioId: string; currency: string; lines: FolioLine[]; payments: Payment[]; total: number; paid: number; refunded: number; balance: number };
 export type ThreadItem = {
 	type: 'note' | 'event';
 	id?: string;

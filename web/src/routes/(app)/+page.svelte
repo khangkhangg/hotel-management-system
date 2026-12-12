@@ -78,7 +78,7 @@
 	const stays = $derived(data?.stays ?? []);
 	const arriving = $derived(stays.filter((s) => s.from === today && (s.status === 'confirmed' || s.status === 'pending')));
 	const leaving = $derived(stays.filter((s) => s.to === today && s.status === 'checked_in'));
-	const leftToday = $derived(stays.filter((s) => s.to === today && s.status === 'checked_out').length); // Today counts these as leaving too
+	const leftToday = $derived(stays.filter((s) => s.to === today && s.status === 'checked_out' && !s.leftEarlier).length); // Today counts these as leaving too
 	const inHouse = $derived(stays.filter((s) => s.status === 'checked_in' && s.from <= today && s.to > today).length);
 	const dirty = $derived(data?.rooms.filter((r) => r.status === 'dirty').length ?? 0);
 	// The cleans still to do, counted the way Housekeeping counts them. A role that cannot read the tasks falls back to the dirty rooms.
