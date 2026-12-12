@@ -149,7 +149,7 @@
 {#if suggestions.length}
 	<section class="stack-tight today-list" aria-label={t('today.suggestTitle', { count: suggestions.length })}>
 		<h2>{t('today.suggestTitle', { count: suggestions.length })}</h2>
-		<ul class="plain">
+		<ul class="plain suggest">
 			{#each groups as g (g.to.id)}
 				<li>
 					<span>{g.tasks.length === 1 ? t('today.suggestRow', { room: g.tasks[0].roomNumber, name: g.to.name }) : t('today.suggestRows', { rooms: g.tasks.map((x) => x.roomNumber).join(', '), name: g.to.name })}</span>
@@ -239,6 +239,10 @@
 	.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 	.plain .muted { flex: none; white-space: nowrap; }
 	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
+	/* The buttons share one column with one width, so no row has a button of its own size. */
+	.suggest li { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-action-column); }
+	.suggest li :global(.button) { inline-size: 100%; white-space: normal; }
+	@media (width < 640px) { .suggest li { grid-template-columns: minmax(0, 1fr); } }
 	/* A guest name stays on one line; the reason column takes the squeeze. */
 	.today-list :global(td[data-priority='main']) { white-space: nowrap; }
 </style>
