@@ -62,13 +62,16 @@
 	h2 {
 		font: 500 38px/42px var(--retreat-display);
 	}
+	/* The square is for a room photo; without one the arch only wraps the stay line. */
+	.arch:has(img) {
+		aspect-ratio: 1 / 1;
+	}
 	.arch {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		padding: 24px 12px 12px;
 		border-radius: var(--retreat-arch);
-		aspect-ratio: 1 / 1;
 		background: var(--retreat-water);
 	}
 	/* The curve is wide on a phone, so it stays low enough to clear the picture and the words. */

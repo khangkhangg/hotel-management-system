@@ -429,7 +429,7 @@
 @media (min-width: 1024px) {
 	:root[data-theme='retreat'] [data-part='confirmation'] {
 		display: grid;
-		grid-template-columns: 440px 560px;
+		grid-template-columns: minmax(0, 440px) minmax(0, 560px);
 		justify-content: center;
 		column-gap: clamp(24px, 6vw, 120px);
 		align-items: start;

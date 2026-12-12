@@ -10,7 +10,7 @@ for (const theme of themes) {
 		test.skip(!out, 'pictures only');
 		await page.setViewportSize({ width: 390, height: 900 });
 		await page.route('**/api/manage/TOK', (route) =>
-			route.fulfill({ json: { guest: 'Lena Fischer', adults: 2, children: 0, total: 24000, due: 24000, code: 'ABCD2345', status: 'confirmed', from: day(10), to: day(12), currency: 'USD', paid: 0, cancellable: true, refund: 0, penalty: 0, hotelRefund: 0, hotel: 'Main hotel', room: 'Deluxe', requests: '', serviceRequests: [{ id: 'r1', service: 'Sunset boat ride', date: '', time: '16:00', status: 'requested' }], arrivalTime: '', email: 'lena@example.com', source: 'website', address: '1 Sample Street', arrival: null } }),
+			route.fulfill({ json: { guest: 'Lena Fischer', adults: 2, children: 0, total: 24000, due: 24000, code: 'ABCD2345', status: 'confirmed', from: day(10), to: day(12), currency: 'USD', paid: 0, cancellable: true, refund: 0, penalty: 0, hotelRefund: 0, hotel: 'Main hotel', room: 'Deluxe', requests: '', serviceRequests: [{ id: 'r1', service: 'Sunset boat ride', date: '', time: '16:00', status: 'pending' }], arrivalTime: '', email: 'lena@example.com', source: 'website', address: '1 Sample Street', arrival: null } }),
 		);
 		await page.route('**/api/manage/TOK/registration', (route) => route.fulfill({ json: { status: '', people: 1, photoDays: 30 } }));
 		await page.route('**/api/manage/TOK/meals**', (route) => route.fulfill({ json: { on: false } }));
@@ -26,6 +26,8 @@ for (const theme of themes) {
 		});
 		await page.goto(`/book/main-hotel/manage?token=TOK&preview=1&theme=${theme}`);
 		await page.waitForLoadState('networkidle');
+		await page.waitForTimeout(400);
+		await page.screenshot({ path: `${out}/manage-${theme}.png`, fullPage: true });
 		await page.getByRole('button', { name: 'Add to your stay' }).click();
 		await page.waitForTimeout(600);
 		await page.screenshot({ path: `${out}/${theme}-extras.png` });

@@ -13,7 +13,8 @@ const fontKB: Record<string, number> = { en: 140, ru: 160, ar: 190, hi: 260, bn:
 
 // Busy and Simple were added after that budget: Busy's Fira Sans latin-ext files are 45 and 49 KB, past the 20 KB a face it assumes,
 // and Simple's Source Sans adds to the Arabic faces. Measured on 2026-12-02: busy en 206, simple ar 204. Tech ar 190.07 on 2026-12-03, 1 KB allowed (cause not traced).
-const extraKB: Record<string, number> = { busy: 70, simple: 20, tech: 1 };
+// The rooms screen now shows prices for the default dates, so the VAT note (regular weight) carries a dong sign and loads the 400 latin-ext face: modern ar 199.6, simple ar 219.4 on 2026-12-12.
+const extraKB: Record<string, number> = { busy: 70, simple: 30, tech: 1, modern: 10 };
 
 const clearLimits = async (page: Page) => expect((await page.request.get('/api/test/clear-limits')).status()).toBe(204);
 
@@ -65,9 +66,15 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 			expect(bytes / 1024, `${at}: font KB`).toBeLessThanOrEqual(fontKB[lang] + (extraKB[name] ?? 0));
 			await sound(page, `${at} rooms`);
 
-			await selectRoom(page, t['guest.select']);
-			await expect(page.locator('[data-part="summary"]'), at).toBeVisible();
-			await sound(page, `${at} details`);
+			// Retreat shows no Select button in a preview, only a muted line, so it has no details step to check here.
+			const select = page.getByRole('button', { name: t['guest.select'], exact: true });
+			const fold = page.locator('[data-part="rates-fold"]:not([open]) > summary').first();
+			if (await fold.count()) await fold.click();
+			if (await select.count()) {
+				await selectRoom(page, t['guest.select']);
+				await expect(page.locator('[data-part="summary"]'), at).toBeVisible();
+				await sound(page, `${at} details`);
+			}
 
 			// Preview mode books nothing, so the confirmation is reached with a stand-in booking.
 			await page.route('**/api/public/main-hotel/bookings/PREVIEW', (route) => route.fulfill({ json: { code: 'PREVIEW', status: 'pending', currency: 'USD', total: 12000, bankDetails: 'IBAN: VN00 0000' } }));
@@ -87,8 +94,8 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 	await expect(rooms(page)).toBeVisible();
 	const control = () =>
 		page.evaluate(
-			(label) => [...document.querySelectorAll('button, a[href]')].some((el) => new RegExp(label).test(el.textContent ?? '') && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight),
-			['guest.select', 'guest.change', 'guest.search', 'guest.seeRooms', 'guest.reserveFrom'].map((k) => en[k].split(' {')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+			(label) => [...document.querySelectorAll('button, a[href], summary')].some((el) => new RegExp(label).test(el.textContent ?? '') && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight),
+			['guest.select', 'guest.change', 'guest.search', 'guest.seeRooms', 'guest.reserveFrom', 'guest.ratesFrom'].map((k) => en[k].split(' {')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
 		);
 	const height = await page.evaluate(() => document.documentElement.scrollHeight);
 	for (let y = 0; y < height; y += 600) {
@@ -102,7 +109,7 @@ export const day = (offset: number) => new Date(Date.now() + offset * 86400000).
 
 /** Themes take dates in inline fields (Classic, Busy, Tech, Simple), in a calendar under the search bar (Modern) or in a sheet (Retreat, Elegant). */
 export async function pickDates(page: Page, days: string[]): Promise<void> {
-	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})`) }).first();
+	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})|${en['guest.change']}$`) }).first();
 	if (!(await opener.count())) {
 		await page.getByLabel(en['guest.arrival']).fill(days[0]);
 		await page.getByLabel(en['guest.departure']).fill(days[1]);
@@ -136,6 +143,10 @@ export async function bookAs(page: Page, name: ThemeName): Promise<void> {
 		await expect(page.locator('html')).toHaveAttribute('data-theme', name);
 		await pickDates(page, [day(50), day(51)]);
 		const deluxe = page.locator('[data-part="room"]', { has: page.getByRole('heading', { name: 'Deluxe' }) });
+		// Some themes fold the rates behind a summary line.
+		const fold = deluxe.locator('[data-part="rates-fold"] > summary');
+		await deluxe.getByRole('heading', { name: 'Deluxe' }).waitFor();
+		if (await fold.count()) await fold.click();
 		await deluxe.getByRole('button', { name: en['guest.select'] }).first().click();
 		await page.getByLabel(en['guest.name']).fill('Theme Guest');
 		await page.getByLabel(en['guest.email']).fill('theme.guest@example.com');
