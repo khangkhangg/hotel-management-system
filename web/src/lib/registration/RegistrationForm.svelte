@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import LoadState from '#lib/ui/LoadState.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -22,6 +23,8 @@
 	let selected = $state(''); // an empty id is a new person
 	let message = $state('');
 	let removing = $state(false);
+	// The fields wait for the record, because the record replaces what is in them.
+	let loaded = $state(false);
 	let form = $state<RegistrationForm>(genericForm);
 	const person = $derived(people.find((p) => p.id === selected));
 	const status = $derived(person?.status ?? '');
@@ -42,6 +45,7 @@
 		const r = await api.get<{ people: Person[] }>(`/api/reservations/${of}/registration`);
 		if (of !== id) return;
 		people = r.people;
+		loaded = true;
 		pick((people.find((p) => p.documentNumber.toUpperCase() === number.trim().toUpperCase()) ?? people[0])?.id ?? '');
 	}
 
@@ -49,6 +53,7 @@
 		const of = id;
 		untrack(() => {
 			people = [];
+			loaded = false;
 			pick('');
 			load(of).catch((e) => (message = errorText(e)));
 		});
@@ -81,13 +86,16 @@
 	<p class="status">
 		<StatusBadge tone={status === 'verified' ? 'success' : status ? 'warning' : 'neutral'}>{status ? t(`registration.status.${status}`) : t('registration.status.none')}</StatusBadge>
 	</p>
-	{#if people.length}
-		<Select label={t('registration.person')} options={[...people.map((p) => ({ id: p.id, label: p.fullName })), { id: '', label: t('registration.addPerson') }]} value={selected} onchange={pick} />
+	<LoadState {loaded} message={loaded ? '' : message} what={t('registration.title')} onretry={() => { message = ''; load(id).catch((e) => (message = errorText(e))); }} shape="form" />
+	{#if loaded}
+		{#if people.length}
+			<Select label={t('registration.person')} options={[...people.map((p) => ({ id: p.id, label: p.fullName })), { id: '', label: t('registration.addPerson') }]} value={selected} onchange={pick} />
+		{/if}
+		<form id="registration-form" onsubmit={save}>
+			<RegistrationFields bind:value {form} {t} onerror={(m) => (message = m)} />
+		</form>
 	{/if}
-	<form id="registration-form" onsubmit={save}>
-		<RegistrationFields bind:value {form} {t} onerror={(m) => (message = m)} />
-	</form>
-	{#if message}<p class="error" role="alert">{message}</p>{/if}
+	{#if loaded && message}<p class="error" role="alert">{message}</p>{/if}
 	{#if person}<div><Button variant="quiet" onclick={() => (removing = true)}>{t('registration.remove')}</Button></div>{/if}
 </PanelSection>
 
