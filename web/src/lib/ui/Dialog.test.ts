@@ -28,3 +28,11 @@ test('the close button says the translated word in vi, not English', async () =>
 	expect(label).not.toBe('Close');
 	applyLocale('en');
 });
+
+// close() queues its event; a dialog opened again before it arrives must stay open.
+test('a late close event from the last closing does not close a dialog that is open again', () => {
+	const onclose = vi.fn();
+	const { container } = render(Dialog, { title: 'Report', open: true, children, onclose });
+	container.querySelector('dialog')!.dispatchEvent(new Event('close'));
+	expect(onclose).not.toHaveBeenCalled();
+});

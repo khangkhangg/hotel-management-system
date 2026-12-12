@@ -1,8 +1,19 @@
 import { expect, test } from '@playwright/test';
+import { api, loginAs } from './auto-helpers';
 
 const themes = ['elegant', 'simple', 'modern', 'classic', 'busy', 'tech', 'retreat'];
 const out = process.env.W24_OUT ?? '';
 const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+
+// Other specs change the hotel's VAT and seller, so the confirmation's VAT line is set up here.
+test.beforeEach(async ({ page }) => {
+	await page.request.get('/api/test/clear-limits');
+	await loginAs(page, 'owner@hotel.com');
+	const seller = { legalName: 'Sunrise Hotel Co., Ltd', taxCode: '0312345678', address: '12 Le Loi Street, District 1', vatPercent: 8 };
+	expect((await api(page, 'PUT', '/api/invoice-settings', seller)).status).toBe(204);
+	expect((await api(page, 'PUT', '/api/vat-periods', { periods: [] })).status).toBeLessThan(300);
+	await page.context().clearCookies();
+});
 
 for (const theme of themes) {
 	for (const width of [390, 1280]) {

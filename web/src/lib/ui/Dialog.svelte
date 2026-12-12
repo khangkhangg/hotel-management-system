@@ -30,7 +30,7 @@
 	}
 </script>
 
-<dialog bind:this={dialog} tabindex="-1" class:wide class:full aria-labelledby={titleId} onclose={close} oncancel={close}>
+<dialog bind:this={dialog} tabindex="-1" class:wide class:full aria-labelledby={titleId} onclose={() => dialog?.open || close()} oncancel={close}>
 	<header>
 		<h2 id={titleId}>{title}</h2>
 		<Button variant="quiet" icon="close" iconOnly onclick={close}>{closeLabel ?? t('common.close')}</Button>

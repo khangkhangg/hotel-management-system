@@ -89,7 +89,10 @@
 </ul>
 {/snippet}
 
-{#if collapsed}
+{#if collapsed && card.plans.every(({ quote: q }) => q.soldOut)}
+	<!-- Nothing to open: the answer stands where the fold would. -->
+	<p class="muted" data-part="rates">{b.t('guest.soldOut')}</p>
+{:else if collapsed}
 	<details data-part="rates-fold">
 		<summary>{totals.length ? b.t('guest.ratesFrom', { amount: lowText }) : b.t('guest.rates')}{#if freeCancel}<span class="muted"> · {b.t('guest.cancel.free')}</span>{/if}</summary>
 		{@render list()}

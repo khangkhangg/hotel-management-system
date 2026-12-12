@@ -19,3 +19,14 @@ test.each(Object.values(themes))('$name shows the waitlist when every room is so
 	expect(box).not.toBeNull();
 	expect(box!.querySelector('form')).not.toBeNull();
 });
+
+// A closed details hides its list, so the words must stand outside it.
+test.each(Object.values(themes))('$name says a sold-out room is sold out without opening anything', (theme) => {
+	const b = createBooking(() => full.info, 'a1', { preview: false });
+	[b.from, b.to] = ['2026-12-02', '2026-12-03'];
+	b.quotes = sold;
+	b.searched = true;
+	const root = render(theme.Home, { b }).container;
+	const shown = [...root.querySelectorAll('[data-part="rooms"] *')].filter((e) => !e.children.length && /sold out/i.test(e.textContent ?? '') && !e.closest('details:not([open]) > :not(summary)'));
+	expect(shown.length).toBeGreaterThan(0);
+});

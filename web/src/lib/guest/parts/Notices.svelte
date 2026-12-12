@@ -37,7 +37,7 @@
 			</div>
 		{/if}
 		{#if b.lastRoomGone || b.allSoldOut}<div class="row"><Button variant="secondary" onclick={b.nextDates}>{b.t('guest.nextDates')}</Button></div>{/if}
-		{#if b.promoError}<div class="row promo-note"><StatusChip tone="warning" text={b.t('guest.promo.invalid')} /><Button variant="secondary" onclick={b.removePromo}>{b.t('guest.promo.remove')}</Button></div>{/if}
+		{#if b.promoError}<div class="row"><StatusChip tone="warning" text={b.t('guest.promo.invalid')} /><Button variant="secondary" onclick={b.removePromo}>{b.t('guest.promo.remove')}</Button></div>{/if}
 		{#if b.noNextDates}<p role="status">{b.t('guest.nextDates.none')}</p>{/if}
 		{#if b.allSoldOut}
 			<section class="card" aria-label={b.t('guest.waitlist.title')}>
@@ -66,11 +66,5 @@
 		align-items: center;
 		min-block-size: var(--control-height);
 		color: var(--color-action-ink);
-	}
-	/* From 640px the promo field is on the page and shows this itself. */
-	@media (min-width: 640px) {
-		.promo-note {
-			display: none;
-		}
 	}
 </style>
