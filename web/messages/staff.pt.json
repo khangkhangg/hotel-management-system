@@ -1558,6 +1558,7 @@
   "today.planAdds": ", adicionaria {list}",
   "today.planGive": "Dar a todos ({count})",
   "today.planGiven": "{count} quartos dados.",
+  "today.awayRooms": "Não está trabalhando agora. {rooms}",
   "today.unheld": "Ninguém mantém: {list}.",
   "today.openRooms": "Abrir Quartos",
   "today.issuesTitle": "Reclamações e problemas abertos ({count})",

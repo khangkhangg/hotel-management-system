@@ -20,6 +20,12 @@ async function withArrival(page: Page, name: string) {
 	});
 }
 
+// Other specs clock people in and out, so a test with stubbed staff stubs who is on shift too.
+const onShift = (page: Page, ...ids: string[]) => page.route('**/api/team/now', (r) => r.fulfill({ json: {
+	today: ids.map((id) => ({ id, name: id, role: 'housekeeping', status: 'on_shift' })),
+	waiting: 0, pastTarget: 0, onShift: ids.length, scheduled: ids.length, groups: [], rooms: [], housekeepers: [], off: [], office: [], roles: {}
+} }));
+
 const sections = ['Stuck today', 'Arriving and leaving', 'Rooms and people on shift', 'Complaints and open issues'];
 
 for (const email of ['mai@hotel.com']) {
@@ -39,6 +45,7 @@ test('the manager sends a room to a housekeeper from the stuck list', async ({ p
 	const patched: { assignedTo?: string }[] = [];
 	// Other specs change the staff, so the housekeeper is stubbed too.
 	await page.route(/\/api\/colleagues\?/, (r) => r.fulfill({ json: [{ id: 'u-tuan', name: 'Tuan Le', role: 'housekeeping' }] }));
+	await onShift(page, 'u-tuan');
 	await page.route(/\/api\/housekeeping\/tasks\?date=/, (r) => r.fulfill({ json: tasks }));
 	await page.route(/\/api\/housekeeping\/tasks\/t\d+$/, (r) => {
 		const body = r.request().postDataJSON();
@@ -86,6 +93,7 @@ test('the room plan panel shows who holds what and what Give all would add', asy
 	const task = (n: string, assignedTo: string | null) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, status: 'open', roomStatus: 'dirty', assignedTo, arrivalToday: false, departureToday: true });
 	await page.route('**/api/housekeeping/tasks?**', (route) => route.fulfill({ json: [task('101', 'u1'), task('102', null)] }));
 	await page.route('**/api/colleagues**', (route) => route.fulfill({ json: [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Lien', role: 'housekeeping' }] }));
+	await onShift(page, 'u1', 'u2');
 	await page.goto('/today?d=' + today);
 	await page.getByRole('button', { name: 'See the plan' }).click();
 	const panel = page.getByRole('dialog', { name: 'Room plan for today' });
@@ -99,6 +107,7 @@ test('a suggested room button keeps its words on a phone', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
 	const tasks = ['102', '103'].map((n) => ({ id: 't' + n, roomId: 'r' + n, roomNumber: n, floor: 1, roomType: 'Deluxe', status: 'open', roomStatus: 'dirty', arrivalToday: false, departureToday: false, assignedTo: null }));
 	await page.route(/\/api\/colleagues\?/, (r) => r.fulfill({ json: [{ id: 'u', name: 'Hoa Dang', role: 'housekeeping' }] }));
+	await onShift(page, 'u');
 	await page.route(/\/api\/housekeeping\/tasks\?date=/, (r) => r.fulfill({ json: tasks }));
 	await page.goto('/today');
 	// A longer translation is stood in for by one more word.

@@ -38,11 +38,13 @@ export function movements(data: CalendarData, today: string) {
 	];
 }
 
-// Open cleaning rooms per housekeeper, and the rooms nobody holds.
-export function shiftLoad(tasks: Task[], people: Person[]) {
+// Open cleaning rooms per clocked-in housekeeper, the ones held by someone not working now, and the rooms nobody holds.
+export function shiftLoad(tasks: Task[], people: Person[], onShift: Set<string>) {
 	const open = tasks.filter((t) => t.status !== 'done');
+	const keepers = people.filter((p) => p.role === 'housekeeping').map((p) => ({ id: p.id, name: p.name, rooms: open.filter((t) => t.assignedTo === p.id).map((t) => t.roomNumber) }));
 	return {
-		crew: people.filter((p) => p.role === 'housekeeping').map((p) => ({ id: p.id, name: p.name, rooms: open.filter((t) => t.assignedTo === p.id).map((t) => t.roomNumber) })),
+		crew: keepers.filter((p) => onShift.has(p.id)),
+		away: keepers.filter((p) => !onShift.has(p.id) && p.rooms.length),
 		unheld: open.filter((t) => !t.assignedTo).map((t) => t.roomNumber)
 	};
 }
@@ -54,13 +56,13 @@ export const leastBusy = <T extends { rooms: string[] }>(crew: T[]): T | undefin
 
 // What the Send to button does for a room: give its open cleaning task to the least busy housekeeper.
 // With no room given, row number nth gets the nth unclean room nobody holds, so two guests do not get the same room.
-export function sendOption(roomId: string | null, tasks: Task[], crew: { id: string; name: string; rooms: string[] }[], nth = 0) {
+export function sendOption(roomId: string | null, tasks: Task[], crew: { id: string; name: string; rooms: string[] }[], nth = 0, away: typeof crew = []) {
 	const open = tasks.filter((t) => t.status !== 'done');
 	const task = roomId ? open.find((t) => t.roomId === roomId) : open.filter((t) => !t.assignedTo && t.roomStatus !== 'clean').sort((a, b) => a.roomNumber.localeCompare(b.roomNumber))[nth];
 	if (!task) return { kind: 'none' as const };
-	if (task.assignedTo) return { kind: 'held' as const, by: crew.find((p) => p.id === task.assignedTo)?.name ?? '' };
+	if (task.assignedTo) return { kind: 'held' as const, by: [...crew, ...away].find((p) => p.id === task.assignedTo)?.name ?? '' };
 	const to = leastBusy(crew);
-	return to ? { kind: 'send' as const, task, to } : { kind: 'none' as const };
+	return to ? { kind: 'send' as const, task, to } : { kind: 'nobody' as const };
 }
 
 // Tickets still open, oldest first, with their age in minutes.
@@ -71,8 +73,8 @@ export const openIssues = (tickets: Ticket[], now: Date) =>
 		.sort((a, b) => b.minutes - a.minutes);
 
 /** Ruling: a suggestion is a cleaning task nobody holds, offered to whoever has the fewest rooms once the earlier suggestions count. One tap on Give applies it; nothing moves on its own. */
-export function suggestedAssignments(tasks: Task[], people: Person[]) {
-	const { crew, unheld } = shiftLoad(tasks, people);
+export function suggestedAssignments(tasks: Task[], people: Person[], onShift: Set<string>) {
+	const { crew, unheld } = shiftLoad(tasks, people, onShift);
 	return tasks
 		.filter((t) => t.status !== 'done' && !t.assignedTo && unheld.includes(t.roomNumber))
 		.flatMap((task) => {

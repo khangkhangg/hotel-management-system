@@ -1553,6 +1553,7 @@
   "today.planAdds": ", sẽ thêm {list}",
   "today.planGive": "Giao tất cả ({count})",
   "today.planGiven": "Đã giao {count} phòng.",
+  "today.awayRooms": "Hiện không làm việc. {rooms}",
   "today.unheld": "Không ai giữ: {list}",
   "today.openRooms": "Mở Phòng",
   "today.issuesTitle": "Khiếu nại và sự cố đang mở ({count})",

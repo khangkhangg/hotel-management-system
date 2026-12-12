@@ -30,7 +30,7 @@ test('arrivals and leaving show names, arrivals first', () => {
 test('shift load counts open rooms per housekeeper and lists rooms nobody holds', () => {
 	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Mai', role: 'housekeeping' }, { id: 'u3', name: 'Lan', role: 'front_desk' }];
 	const tasks = [task('101', { assignedTo: 'u1' }), task('103', { assignedTo: 'u1' }), task('102'), task('104', { assignedTo: 'u1', status: 'done' })];
-	const load = shiftLoad(tasks, people);
+	const load = shiftLoad(tasks, people, new Set(['u1', 'u2', 'u3']));
 	expect(load.crew).toEqual([{ id: 'u1', name: 'Tuan', rooms: ['101', '103'] }, { id: 'u2', name: 'Mai', rooms: [] }]);
 	expect(load.unheld).toEqual(['102']);
 });
@@ -46,7 +46,8 @@ test('Send to offers the least busy housekeeper only for a room with an open tas
 	expect(sendOption('room101', [task('101')], crew)).toMatchObject({ kind: 'send', task: { id: 't101' }, to: { name: 'Mai' } });
 	expect(sendOption('room101', [task('101', { assignedTo: 'u1' })], crew)).toEqual({ kind: 'held', by: 'Tuan' });
 	expect(sendOption('room101', [task('101', { status: 'done' })], crew)).toEqual({ kind: 'none' });
-	expect(sendOption('room101', [task('101')], [])).toEqual({ kind: 'none' });
+	expect(sendOption('room101', [task('101')], [])).toEqual({ kind: 'nobody' });
+	expect(sendOption('room101', [task('101', { assignedTo: 'u9' })], crew, 0, [{ id: 'u9', name: 'Bao', rooms: ['101'] }])).toEqual({ kind: 'held', by: 'Bao' });
 });
 
 test('an arrival with no room gets the next dirty room nobody holds, one room per row', () => {
@@ -69,14 +70,15 @@ test('open issues leave out finished ones, oldest first, with their age in minut
 test('Suggested for you gives each room nobody holds to whoever has the fewest rooms so far', () => {
 	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Mai', role: 'housekeeping' }];
 	const tasks = [task('101', { assignedTo: 'u1' }), task('102'), task('103')];
-	expect(suggestedAssignments(tasks, people).map((s) => [s.task.roomNumber, s.to.name])).toEqual([['102', 'Mai'], ['103', 'Tuan']]);
-	expect(suggestedAssignments(tasks, [])).toEqual([]);
+	expect(suggestedAssignments(tasks, people, new Set(['u1', 'u2'])).map((s) => [s.task.roomNumber, s.to.name])).toEqual([['102', 'Mai'], ['103', 'Tuan']]);
+	expect(suggestedAssignments(tasks, [], new Set())).toEqual([]);
 });
 
 test('the plan shows each housekeeper with the rooms they hold and the rooms the suggestions would add', () => {
 	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Mai', role: 'housekeeping' }];
 	const tasks = [task('101', { assignedTo: 'u1' }), task('102'), task('103')];
-	expect(planAfter(shiftLoad(tasks, people).crew, suggestedAssignments(tasks, people))).toEqual([
+	const on = new Set(['u1', 'u2']);
+	expect(planAfter(shiftLoad(tasks, people, on).crew, suggestedAssignments(tasks, people, on))).toEqual([
 		{ id: 'u1', name: 'Tuan', rooms: ['101'], adds: ['103'] },
 		{ id: 'u2', name: 'Mai', rooms: [], adds: ['102'] }
 	]);
@@ -84,7 +86,7 @@ test('the plan shows each housekeeper with the rooms they hold and the rooms the
 
 test('rooms offered to the same person become one row', () => {
 	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }];
-	const rows = suggestionsByPerson(suggestedAssignments([task('101'), task('102'), task('103')], people));
+	const rows = suggestionsByPerson(suggestedAssignments([task('101'), task('102'), task('103')], people, new Set(['u1'])));
 	expect(rows.map((r) => [r.to.name, r.tasks.map((x) => x.roomNumber)])).toEqual([['Tuan', ['101', '102', '103']]]);
 });
 
@@ -103,4 +105,13 @@ test('a guest with no room is never pointed at a room that is already clean', ()
 	const o = sendOption(null, [task('106', 'clean'), task('110', 'dirty')], crew);
 	expect(o.kind === 'send' && o.task.roomNumber).toBe('110');
 	expect(sendOption(null, [task('106', 'clean')], crew).kind).toBe('none');
+});
+
+test('only clocked-in housekeepers are the crew, and an absent one who holds rooms is listed apart', () => {
+	const people = [{ id: 'u1', name: 'Tuan', role: 'housekeeping' }, { id: 'u2', name: 'Hoa', role: 'housekeeping' }, { id: 'u3', name: 'Bao', role: 'housekeeping' }];
+	const tasks = [task('101', { assignedTo: 'u3' }), task('102')];
+	const load = shiftLoad(tasks, people, new Set(['u1']));
+	expect(load.crew).toEqual([{ id: 'u1', name: 'Tuan', rooms: [] }]);
+	expect(load.away).toEqual([{ id: 'u3', name: 'Bao', rooms: ['101'] }]);
+	expect(suggestedAssignments(tasks, people, new Set(['u1'])).map((s) => s.to.name)).toEqual(['Tuan']);
 });
