@@ -113,6 +113,8 @@
 
 	// the picker opens on the next meal, so a cook after dinner sees tomorrow: say so
 	const rel = (d: string) => (d === session.today ? t('meals.orders.range.today') : d === addDays(session.today, 1) ? t('meals.orders.range.tomorrow') : '');
+	// The page says "today" only while it shows today's meals.
+	const pageTitle = $derived(meal && meal.date !== session.today ? t('nav.meals') : t('meals.today.title'));
 	let ranging = $state(false);
 	let from = $state('');
 	let to = $state('');
@@ -138,12 +140,12 @@
 	const slots = ['breakfast', 'lunch', 'dinner'].map((id) => ({ id, label: t(`meals.slot.${id}`) }));
 </script>
 
-<svelte:head><title>{t('meals.today.title')} · {t('app.name')}</title></svelte:head>
+<svelte:head><title>{pageTitle} · {t('app.name')}</title></svelte:head>
 
 {#if printing && shown}
 	<PrintSheet meal={shown} onback={() => (printing = false)} />
 {:else}
-	<PageHeader title={t('meals.today.title')}>
+	<PageHeader title={pageTitle}>
 		{#snippet secondary()}
 			<Button variant="secondary" onclick={openRange}>{t('meals.kitchen.booked')}</Button>
 			<Button variant="secondary" onclick={() => (past = true)}>{t('meals.history.button')}</Button>

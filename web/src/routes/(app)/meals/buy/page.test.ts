@@ -31,7 +31,7 @@ test('the list shows what to buy with its cost and what it covers', async () => 
 	render(Page);
 	expect(await screen.findByText('Nov 30 to Dec 3. Covers 50 of 50 portions.')).toBeInTheDocument();
 	expect(screen.getByText('Expected total $114.00')).toBeInTheDocument();
-	expect(screen.getByText('Buy is rounded up to whole packs, so it can be more than Need.')).toBeInTheDocument();
+	expect(screen.getByText('You buy whole packs, so Buy can be more than Need, and the total is the price of those packs.')).toBeInTheDocument();
 	expect(screen.getByText('500 g')).toBeInTheDocument();
 	expect(screen.getByText('380 g')).toBeInTheDocument();
 	expect(screen.getByText('Not food')).toBeInTheDocument();
@@ -46,7 +46,7 @@ test('Record purchase opens with the buyers', async () => {
 
 test('shelf stock is sent in thousandths and a line opens its dishes', async () => {
 	render(Page);
-	await fireEvent.change(await screen.findByLabelText('Butter on shelf, kg'), { target: { value: '0.25' } });
+	await fireEvent.change(await screen.findByLabelText('Butter on shelf, g'), { target: { value: '250' } });
 	await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/api/meals/buy?shelf=b%3A250'));
 	await fireEvent.click(screen.getByRole('button', { name: 'Butter' }));
 	expect(screen.getByText('Eggs and bread, Dec 1 breakfast, 5 portions of 20 g')).toBeInTheDocument();
@@ -97,7 +97,7 @@ test('a waiting list is split into Buy now and Held', async () => {
 	expect(screen.getByRole('heading', { name: 'Held, $45.00' })).toBeInTheDocument();
 	expect(screen.getByRole('heading', { name: 'Not on the sent list' })).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
-	expect(screen.queryByLabelText('Butter on shelf, kg')).toBeNull();
+	expect(screen.queryByLabelText('Butter on shelf, g')).toBeNull();
 });
 
 test('a list past the budget is sent with its shelf stock', async () => {
@@ -114,5 +114,5 @@ test('a rejected list says why and can be sent again, and a lapsed order is not 
 	expect(screen.getByRole('button', { name: 'Change and send again' })).toBeInTheDocument();
 	expect(screen.getByText('24 Dinner set, Dec 4, room 308: lapsed. Do not cook.')).toBeInTheDocument();
 	expect(screen.getByText('22 Lunch set, Dec 5, room not assigned: rejected. Do not cook.')).toBeInTheDocument();
-	expect(screen.getByLabelText('Butter on shelf, kg')).toBeInTheDocument();
+	expect(screen.getByLabelText('Butter on shelf, g')).toBeInTheDocument();
 });

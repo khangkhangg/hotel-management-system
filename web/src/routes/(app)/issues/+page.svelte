@@ -194,7 +194,7 @@
 				<strong>{ticket.roomNumber}</strong>
 			{:else if column.id === 'actions'}
 			<span class="row-actions">
-			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="quiet" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
+			{#if canStop && ticket.status !== 'done' && !ticket.blocksFrom}<Button variant="secondary" onclick={() => (stopping = ticket)}>{t('issues.stopTonight')}</Button>{/if}
 				{#if canWrite && ticket.status === 'open'}<Button variant="secondary" onclick={() => takeIn(ticket)}>{t('issues.start')}<span class="visually-hidden"> {ticket.roomNumber}</span></Button>{/if}
 						{#if canWrite && ticket.status !== 'done'}<Button variant="secondary" onclick={() => ((closing = ticket), (closeNotice = ''), (closeOpen = true))}>{t('issues.close')}</Button>{/if}
 			</span>
@@ -289,6 +289,14 @@
 	.row-actions :global(.button) {
 		white-space: normal;
 		max-inline-size: 100%;
+	}
+	@media (width < 640px) {
+		.row-actions {
+			inline-size: 100%;
+		}
+		.row-actions :global(.button) {
+			flex: 1 1 auto;
+		}
 	}
 	.file {
 		display: flex;

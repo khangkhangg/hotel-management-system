@@ -193,6 +193,7 @@
 		justify-content: flex-end;
 		gap: var(--gap-related);
 		padding: var(--pad-card);
+		padding-block-end: max(var(--pad-card), env(safe-area-inset-bottom));
 		border-block-start: var(--border-width) solid var(--color-divider);
 		background: var(--color-surface);
 	}
