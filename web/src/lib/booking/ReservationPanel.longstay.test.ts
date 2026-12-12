@@ -199,3 +199,21 @@ test('the booking tab shows the meals of the stay to the desk', async () => {
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
 	expect(await screen.findByText('No meals ordered.')).toBeInTheDocument();
 });
+
+// otherOwed already counts every open or issued month, so a sent month must not be added a second time.
+test('the amount to take is the sent month once, not the month plus the owed total', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) {
+			const f = folio(false);
+			return { ...f, balance: 3000, longStay: { ...f.longStay, otherOwed: 1000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 1000 }, f.longStay.periods[1]] } };
+		}
+		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
+		if (path.includes('/invoice')) return { invoice: null };
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	expect(await screen.findByDisplayValue('10.00')).toBeTruthy();
+});

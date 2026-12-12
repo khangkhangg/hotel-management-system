@@ -121,6 +121,8 @@ func TestALongStayHoldsTheRoomForABankTransfer(t *testing.T) {
 	if n != 2 {
 		t.Fatalf("released %d", n)
 	}
+	// The guest who opens the link after the hold ran out is told so, and can ask the hotel for more time.
+	h.w.Anon("GET", "/api/manage/"+tokenRe.FindStringSubmatch(text)[1], "").Want(t, 200, `"holdEnded":true`)
 	h.owner.Do("GET", "/api/reservations/"+h.row(t, `select id::text from reservation where code = $1`, o.Code)+"/folio", h.prop, "").Want(t, 200, `"balance":0`)
 }
 
