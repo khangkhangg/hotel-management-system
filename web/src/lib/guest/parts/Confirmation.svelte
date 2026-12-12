@@ -9,6 +9,8 @@
 	import { guestDay, guestTime, hoursLeft, plainDates } from '../monthly.ts';
 
 	let { b, heading = 'h2' }: { b: Booking; heading?: 'h1' | 'h2' } = $props();
+	// Headings step down one level at a time.
+	const sub = $derived(heading === 'h1' ? 'h2' : 'h3');
 	const made = $derived(b.made!);
 	// The room night comes before the extras, whatever order the server sends.
 	const roomFirst = $derived([...(made.lines ?? [])].sort((x, y) => +y.description.includes(made.room || b.typeName) - +x.description.includes(made.room || b.typeName)));
@@ -73,7 +75,7 @@
 
 		{#if !cancelled}
 			<div class="stack" role="group" aria-label={b.t('guest.stay.title')}>
-				<h3>{b.t('guest.stay.title')}</h3>
+				<svelte:element this={sub}>{b.t('guest.stay.title')}</svelte:element>
 				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
 				{#if made.lines?.length}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted money">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
@@ -83,7 +85,7 @@
 				<p class="muted">{b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>
 			</div>
 			<div class="stack" role="group" aria-label={b.t('guest.checkin.title')}>
-				<h3>{b.t('guest.checkin.title')}</h3>
+				<svelte:element this={sub}>{b.t('guest.checkin.title')}</svelte:element>
 				{#if b.info.address}<p dir="auto">{b.info.address}</p>{/if}
 				{#if b.info.legal.phone}<p><a href={`tel:${b.info.legal.phone.replace(/[^+\d]/g, '')}`}>{b.info.legal.phone}</a></p>{/if}
 				{#if b.info.checkIn}<p>{b.t('guest.checkin.time', { time: b.info.checkIn })}</p>{/if}

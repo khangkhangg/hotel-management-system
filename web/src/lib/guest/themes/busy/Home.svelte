@@ -105,7 +105,7 @@
 	<DateSheet {b} bind:open onsearch={search} />
 
 	<div class="layout">
-		<section class="title">
+		<section class="title" aria-label={info.name}>
 			<div class="line">
 				<h1>{info.name}</h1>
 				{#if rating}<a class="pill" href="#reviews">{rating}</a>{/if}
