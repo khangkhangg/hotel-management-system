@@ -48,3 +48,11 @@ test('an action button is labelled from a key, so it follows the staff language'
 	expect(actionText(withAction({ kind: 'open', label: 'Take payment at check-in' }))).toBe('Take payment at check-in');
 	expect(actionText(withAction({ kind: 'open', label: 'A label from a newer server' }))).toBe('A label from a newer server');
 });
+
+import { readFileSync } from 'node:fs';
+test('Vietnamese housekeeping and kitchen words mean what the English means', () => {
+	const vi = JSON.parse(readFileSync('messages/staff.vi.json', 'utf8')) as Record<string, string>;
+	expect(vi['today.hk.take']).not.toMatch(/^Nhận phòng/); // that is "guest check-in"
+	expect(vi['meals.dishes.none']).not.toContain('món nào'); // that is "no dishes"
+	expect(vi['rooms.startAnyway']).not.toBe('Vẫn bắt đầu');
+});
