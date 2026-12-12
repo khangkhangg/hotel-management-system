@@ -74,8 +74,8 @@ export function buildToday(data: CalendarData, waiting: Waiting[], today: string
 		return (bw?.kind === 'waiting' ? bw.minutes : 0) - (aw?.kind === 'waiting' ? aw.minutes : 0);
 	});
 
-	const owing = [...arrivals, ...inHouse].filter((s) => (s.balance ?? 0) > 0);
-	const collect = { amount: owing.reduce((sum, s) => sum + (s.balance ?? 0), 0), guests: owing.length, currency: owing[0]?.currency ?? session.currency };
+	const owing = [...arrivals, ...inHouse].filter((s) => (s.fullBalance ?? s.balance ?? 0) > 0);
+	const collect = { amount: owing.reduce((sum, s) => sum + (s.fullBalance ?? s.balance ?? 0), 0), guests: owing.length, currency: owing[0]?.currency ?? session.currency };
 	return { needs, arriving, inHouse, notReady, collect };
 }
 
@@ -88,7 +88,7 @@ export function formatWait(minutes: number): string {
 
 /** Who leaves today: how many are gone and how many are still here (the desk board's Leaving line). */
 export const leavingToday = (data: CalendarData, today: string) => {
-	const l = data.stays.filter((s) => s.to === today && (s.status === 'checked_in' || s.status === 'checked_out'));
+	const l = data.stays.filter((s) => s.to === today && !s.leftEarlier && (s.status === 'checked_in' || s.status === 'checked_out'));
 	const gone = l.filter((s) => s.status === 'checked_out').length;
 	return { gone, total: l.length, stillHere: l.length - gone };
 };
@@ -96,7 +96,7 @@ export const leavingToday = (data: CalendarData, today: string) => {
 /** One row per guest leaving today: guests still in the house first, then those already gone. leaveAt is the property's check-out time. */
 export const leavingRows = (data: CalendarData, today: string, leaveAt: string) =>
 	data.stays
-		.filter((s) => s.to === today && (s.status === 'checked_in' || s.status === 'checked_out'))
+		.filter((s) => s.to === today && !s.leftEarlier && (s.status === 'checked_in' || s.status === 'checked_out'))
 		// key is the room stay, because one booking with two rooms gives two rows with the same reservation id.
 		.map((s) => ({ key: s.id, id: s.reservationId,guest: s.guestName, room: data.rooms.find((r) => r.id === s.roomId)?.number ?? '', leaveAt, gone: s.status === 'checked_out', owed: s.balance ?? 0 }))
 		.sort((x, y) => Number(x.gone) - Number(y.gone) || x.room.localeCompare(y.room));

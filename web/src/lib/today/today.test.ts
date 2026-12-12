@@ -104,3 +104,15 @@ test('the leaving list hides guests who left and owe nothing, so 40 history rows
 	const rows = [row('a', false, 0), row('b', true, 0), row('c', true, 900)];
 	expect(leavingShown(rows).map((r) => r.key)).toEqual(['a', 'c']);
 });
+
+test('a long stay collects its whole balance on the card while the row owes only what is due', () => {
+	const long = stay('Lan', { status: 'checked_in', from: '2026-11-01', balance: 0, fullBalance: 11000 });
+	const r = buildToday({ rooms, stays: [long] }, [], today, now);
+	expect(r.collect).toMatchObject({ amount: 11000, guests: 1 });
+});
+
+test('a guest who checked out before today is not one of today\'s departures', () => {
+	const left = stay('Liam', { status: 'checked_out', from: '2026-11-24', to: today, leftEarlier: true });
+	expect(leavingToday({ rooms, stays: [left] }, today)).toEqual({ gone: 0, total: 0, stillHere: 0 });
+	expect(leavingRows({ rooms, stays: [left] }, today, '12:00')).toEqual([]);
+});

@@ -1,18 +1,18 @@
 import type { Block, Room, Stay } from './types.ts';
 
-export type DayRow = { stay: Stay; room: string; kind: 'arriving' | 'inHouse' | 'leaving' | 'left' };
+export type DayRow = { stay: Stay; room: string; kind: 'arriving' | 'notArrived' | 'inHouse' | 'leaving' | 'left' };
 
 const live = (s: Stay) => s.status !== 'cancelled' && s.status !== 'no_show';
 
-const kind = (s: Stay, day: string): DayRow['kind'] =>
-	s.status === 'checked_out' ? 'left' : s.status === 'checked_in' ? (s.to === day ? 'leaving' : 'inHouse') : s.from === day ? 'arriving' : s.to === day ? 'leaving' : 'inHouse';
+const kind = (s: Stay, day: string, today: string): DayRow['kind'] =>
+	s.status === 'checked_out' ? 'left' : s.status === 'checked_in' ? (s.to === day ? 'leaving' : 'inHouse') : s.from === day ? 'arriving' : s.to === day ? 'leaving' : day <= today ? 'notArrived' : 'inHouse';
 
 /** One row per stay that touches the day, in room order. Bookings without a room stay in the tray. */
-export function dayRows(rooms: Room[], stays: Stay[], day: string): DayRow[] {
+export function dayRows(rooms: Room[], stays: Stay[], day: string, today: string): DayRow[] {
 	const number = new Map(rooms.map((r) => [r.id, r.number]));
 	return stays
 		.filter((s) => live(s) && s.roomId && number.has(s.roomId) && s.from <= day && day <= s.to)
-		.map((stay) => ({ stay, room: number.get(stay.roomId!)!, kind: kind(stay, day) }))
+		.map((stay) => ({ stay, room: number.get(stay.roomId!)!, kind: kind(stay, day, today) }))
 		.sort((a, b) => a.room.localeCompare(b.room, 'en', { numeric: true }));
 }
 

@@ -179,7 +179,7 @@ func unpaidArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 	}
 	var out []Finding
 	for _, a := range list {
-		balance, cur, err := folio.Balance(ctx, tx, sc.orgID, sc.propertyID, a.id, sc.now)
+		_, balance, cur, err := folio.DueNow(ctx, tx, sc.orgID, sc.propertyID, a.id, sc.now)
 		if err != nil {
 			return nil, err
 		}

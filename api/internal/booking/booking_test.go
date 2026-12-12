@@ -12,6 +12,7 @@ import (
 
 	"hotelpms/api/internal/booking"
 	"hotelpms/api/internal/db"
+	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/rooms"
 	"hotelpms/api/internal/testkit"
@@ -41,7 +42,7 @@ func newID(t *testing.T, r testkit.Reply) idBody {
 // newHotel builds a property with one room type of n rooms and a rate plan priced 10000 a night for December 2026.
 func newHotel(t *testing.T, n int) *hotel {
 	t.Helper()
-	w := testkit.New(t, rooms.Mount, booking.Mount, longstay.Mount)
+	w := testkit.New(t, rooms.Mount, booking.Mount, longstay.Mount, folio.Mount)
 	h := &hotel{w: w, property: w.A1}
 	h.mgr = w.Member(w.OrgA, &w.A1, "manager")
 	h.desk = w.Member(w.OrgA, &w.A1, "front_desk")

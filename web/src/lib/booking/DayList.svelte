@@ -13,7 +13,7 @@
 	let { day, today, rooms, stays, blocks = [], loaded, onpick, onday }: Props = $props();
 
 	const tones = { pending: 'warning', confirmed: 'info', checked_in: 'success', checked_out: 'neutral', cancelled: 'neutral', no_show: 'danger' } as const;
-	const rows = $derived(dayRows(rooms, stays, day));
+	const rows = $derived(dayRows(rooms, stays, day, today));
 	const free = $derived(freeRooms(rooms, stays, day, blocks));
 	const blocked = $derived(blockedRooms(rooms, blocks, day));
 </script>

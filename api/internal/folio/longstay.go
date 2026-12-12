@@ -381,6 +381,7 @@ type longOut struct {
 	// The charges outside the monthly bills, which have an invoice of their own.
 	OtherTotal int64 `json:"otherTotal"`
 	OtherOwed  int64 `json:"otherOwed"`
+	DueNow     int64 `json:"dueNow"` // what the guest owes today
 }
 
 // longView is the long stay part of a folio, or nil for a nightly stay.

@@ -8,16 +8,16 @@ const stay = (over: Partial<Stay>) =>
 const rooms = [room('102'), room('101'), room('103')];
 const day = '2026-11-25';
 
-test('a stay is arriving, in the house or leaving, and rows follow room order', () => {
+test('a stay is arriving, not checked in or leaving, and rows follow room order', () => {
 	const stays = [
 		stay({ id: 'a', roomId: 'r102', from: day, to: '2026-11-27' }),
 		stay({ id: 'b', roomId: 'r101', from: '2026-11-23', to: day, status: 'checked_in' }),
 		stay({ id: 'c', roomId: 'r103', from: '2026-11-24', to: '2026-11-27' })
 	];
-	expect(dayRows(rooms, stays, day).map((r) => [r.room, r.kind])).toEqual([
+	expect(dayRows(rooms, stays, day, day).map((r) => [r.room, r.kind])).toEqual([
 		['101', 'leaving'],
 		['102', 'arriving'],
-		['103', 'inHouse']
+		['103', 'notArrived']
 	]);
 });
 
@@ -26,7 +26,7 @@ test('a guest who already arrived is in the house, and one who already left is g
 		stay({ id: 'a', roomId: 'r101', from: day, to: '2026-11-27', status: 'checked_in' }),
 		stay({ id: 'b', roomId: 'r102', from: day, to: '2026-11-27', status: 'checked_out' })
 	];
-	expect(dayRows(rooms, stays, day).map((r) => [r.room, r.kind])).toEqual([
+	expect(dayRows(rooms, stays, day, day).map((r) => [r.room, r.kind])).toEqual([
 		['101', 'inHouse'],
 		['102', 'left']
 	]);
@@ -39,7 +39,7 @@ test('stays on other days, cancelled stays and unassigned bookings leave no row'
 		stay({ id: 'c', status: 'no_show' }),
 		stay({ id: 'd', roomId: null })
 	];
-	expect(dayRows(rooms, stays, day)).toEqual([]);
+	expect(dayRows(rooms, stays, day, day)).toEqual([]);
 });
 
 test('free rooms have no stay on that night; a room that is leaving is free', () => {
@@ -57,4 +57,10 @@ test('free room numbers fold into ranges so 50 rooms do not make a wall of numbe
 	expect(roomRanges(['107', '108', '109', '110', '115', '202', '204'])).toBe('107-110, 115, 202, 204');
 	expect(roomRanges(['101', '102'])).toBe('101, 102');
 	expect(roomRanges([])).toBe('');
+});
+
+test('a booking not checked in does not count as staying up to today; a later day is a forecast', () => {
+	const stays = [stay({ from: '2026-11-24', to: '2026-11-27' })];
+	expect(dayRows(rooms, stays, day, day)[0].kind).toBe('notArrived');
+	expect(dayRows(rooms, stays, day, '2026-11-24')[0].kind).toBe('inHouse');
 });

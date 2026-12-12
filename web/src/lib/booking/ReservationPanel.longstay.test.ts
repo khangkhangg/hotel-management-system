@@ -21,7 +21,7 @@ const folio = (agreementNeeded: boolean) => ({
 		{ id: 'l3', kind: 'room', description: 'Studio, 2026-12-31 to 2027-01-14', quantity: 1, unitPrice: 70000, amount: 70000, periodId: 'm2' },
 		{ id: 'l4', kind: 'extra', description: 'Parking', quantity: 1, unitPrice: 2000, amount: 2000 }
 	],
-	longStay: { otherTotal: 2000, otherOwed: 0,
+	longStay: { otherTotal: 2000, otherOwed: 0, dueNow: 0,
 		agreementNeeded, agreementOn: null, deposit: { due: 150000, held: 0, waiting: 0, applied: 0, returned: 0 },
 		periods: [
 			{ id: 'm1', seq: 1, from: '2026-12-01', to: '2026-12-30', dueOn: '2026-12-01', status: 'upcoming', total: 154000 },
@@ -73,7 +73,7 @@ test('a sent month that is paid is invoiced on its own', async () => {
 		if (path === '/api/reservations/r1') return res;
 		if (path.endsWith('/folio')) {
 			const f = folio(false);
-			return { ...f, longStay: { ...f.longStay, otherTotal: 2000, otherOwed: 2000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 0 }, f.longStay.periods[1]] } };
+			return { ...f, longStay: { ...f.longStay, otherTotal: 2000, otherOwed: 2000, dueNow: 2000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 0 }, f.longStay.periods[1]] } };
 		}
 		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
 		if (path.includes('/invoice')) return { invoice: null };
@@ -206,7 +206,7 @@ test('the amount to take is the sent month once, not the month plus the owed tot
 		if (path === '/api/reservations/r1') return res;
 		if (path.endsWith('/folio')) {
 			const f = folio(false);
-			return { ...f, balance: 3000, longStay: { ...f.longStay, otherOwed: 1000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 1000 }, f.longStay.periods[1]] } };
+			return { ...f, balance: 3000, longStay: { ...f.longStay, otherOwed: 1000, dueNow: 1000, periods: [{ ...f.longStay.periods[0], status: 'open', owed: 1000 }, f.longStay.periods[1]] } };
 		}
 		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
 		if (path.includes('/invoice')) return { invoice: null };
@@ -216,4 +216,21 @@ test('the amount to take is the sent month once, not the month plus the owed tot
 	});
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
 	expect(await screen.findByDisplayValue('10.00')).toBeTruthy();
+});
+
+test('a sent month that is not due yet is not asked for', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) {
+			const f = folio(false);
+			return { ...f, balance: 3000, longStay: { ...f.longStay, otherOwed: 1000, dueNow: 400 } };
+		}
+		if (path.includes('/invoice-settings')) return { vatPercent: 8, provider: 'sepay' };
+		if (path.includes('/invoice')) return { invoice: null };
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	expect(await screen.findByDisplayValue('4.00')).toBeTruthy();
 });
