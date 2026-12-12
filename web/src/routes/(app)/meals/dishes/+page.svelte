@@ -74,7 +74,7 @@
 			<Section title={t('meals.dishes.count', { n: rows.length })}>
 				{#snippet actions()}<SearchBox label={t('meals.dishes.search')} bind:value={q} />{/snippet}
 				{#snippet children()}
-					<DataTable label={t('meals.dishes.title')} {rows} {columns} rowKey={(d) => d.id} onopen={edits ? (d) => (open = { dish: d }) : undefined}>
+					<DataTable flush label={t('meals.dishes.title')} {rows} {columns} rowKey={(d) => d.id} onopen={edits ? (d) => (open = { dish: d }) : undefined}>
 						{#snippet empty()}<EmptyState title={t('meals.dishes.noMatch', { q })} text="" />{/snippet}
 					</DataTable>
 				{/snippet}

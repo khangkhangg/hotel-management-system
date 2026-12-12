@@ -193,7 +193,7 @@
 		</p>
 	{/if}
 	{#snippet table(label: string, rows: Line[], shown = columns)}
-		<DataTable
+		<DataTable flush
 			{label}
 			{rows}
 			columns={shown}

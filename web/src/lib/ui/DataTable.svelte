@@ -260,6 +260,7 @@
 		}
 		td[data-priority='detail'] {
 			grid-column: 1 / -1;
+			padding-block: 0; /* the line sits right under the name */
 			color: var(--color-text-muted);
 		}
 		td[data-priority='detail'][data-align] {

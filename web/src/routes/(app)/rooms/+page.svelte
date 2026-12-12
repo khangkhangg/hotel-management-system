@@ -385,7 +385,7 @@
 {/if}
 
 {#snippet mainAction(r: Line, single = false)}{#if !isDesk}
-		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId || r.task ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
 			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -619,7 +619,7 @@
 		{#each items as item (item)}
 			<div class="point">
 				<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-				{#if !ok[item]}<div class="fixedit"><Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} /></div>{/if}
+				{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} short={t('inspect.fixedShort')} bind:checked={fixed[item]} />{/if}
 			</div>
 		{/each}
 		{#if problems.length && offline.online}
@@ -632,8 +632,8 @@
 		{#if message}<p class="notice danger" role="alert">{message}</p>{:else if !offline.online}<p class="notice" role="status">{t('inspect.offlineNote')}</p>{/if}
 	</form>
 	{#snippet actions()}
-		<Button variant="quiet" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
+		<Button variant="secondary" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant={missing.length === 0 ? 'primary' : 'secondary'} type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -676,11 +676,11 @@
 		}
 	}
 	.point {
-		display: grid;
-		gap: var(--space-1);
-	}
-	.fixedit {
-		padding-inline-start: var(--space-6);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		border-block-end: var(--border-width) solid var(--color-divider);
 	}
 	.amenities {
 		display: grid;
@@ -803,8 +803,14 @@
 		color: var(--color-text);
 		font: var(--font-body-strong);
 	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
 	.foot :global(.button.button) {
-		inline-size: 100%;
+		flex: 1 1 auto;
+		inline-size: auto;
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}
