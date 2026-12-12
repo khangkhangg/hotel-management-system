@@ -283,6 +283,8 @@
 	});
 	// Owner and manager pick By room (the day's list) or By person (one list for each housekeeper, to cover an absence).
 	let view = $state('room');
+	// The by-room view shows one header, over its first table; the tables below line up under it.
+	const firstTable = $derived(view === 'person' ? '' : openMine.length ? t('rooms.mine') : groups.rest.length ? t('rooms.tasks') : split.toClean.length ? t('rooms.toClean', { n: split.toClean.length }) : '');
 	const byPerson = $derived(view === 'person' && canSetUp && housekeepers.length > 0);
 	const people = $derived(
 		[...housekeepers.map((h) => ({ id: h.id, name: h.label })), { id: '', name: t('rooms.unassigned') }]
@@ -444,7 +446,7 @@
 
 {#snippet roomTable(list: Line[], label: string, assignable = false, work = true)}
 	<div class="phone">{@render phoneList(list, assignable, work)}</div>
-	<div class="wide"><DataTable {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
+	<div class="wide"><DataTable noHead={firstTable !== '' && label !== firstTable} {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
 		{#snippet cell(r, column)}
 			{#if column.id === 'room'}
 				<span class="room"><strong>{r.number}</strong>
@@ -526,12 +528,14 @@
 			{/if}
 		{:else if foldable}
 			{#if attention.length}{@render roomTable(attention.map(roomLine), t('rooms.others', { n: attention.length }), false, false)}{/if}
-			{#each cleanFloors as f (f.floor)}
+			<div class="stack-tight">
+				{#each cleanFloors as f (f.floor)}
 				<details class="fold">
 					<summary><Icon name="down" />{t(f.rooms.length === 1 ? 'rooms.cleanFoldOne' : 'rooms.cleanFold', { floor: String(f.floor), n: String(f.rooms.length) })}</summary>
 					{@render roomTable(f.rooms.map(roomLine), t('rooms.cleanFold', { floor: String(f.floor), n: String(f.rooms.length) }), false, false)}
 				</details>
 			{/each}
+				</div>
 		{:else}
 			{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }), false, false)}
 		{/if}
@@ -568,8 +572,8 @@
 				<li class="typerow">
 					<span><strong>{x.name}</strong> <span class="muted">{factsLine(x)}</span></span>
 					<span class="typeactions">
-						<Button variant="quiet" onclick={() => openType(x)}>{t('rooms.edit')} <span class="visually-hidden">{x.name}</span></Button>
-						<Button variant="quiet" href="/prices/rates?type={encodeURIComponent(x.name)}">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
+						<Button variant="secondary" onclick={() => openType(x)}>{t('rooms.edit')} <span class="visually-hidden">{x.name}</span></Button>
+						<Button variant="secondary" href="/prices/rates?type={encodeURIComponent(x.name)}">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
 					</span>
 				</li>
 			{/each}
@@ -636,17 +640,17 @@
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
-				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
+				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" icon="plus" onfile={(f) => (photo = f)} />
 				<span class="muted">{t('inspect.photoHelp')}</span>
 			</div>
 		{/if}
 		{#if missing.length}<p class="muted">{t('inspect.addsMinutes', { n: extraMinutes })}</p>{/if}
-		<Field label={t('inspect.noteLabel')} bind:value={inspectNote} />
+		<div class="notefield"><Field label={t('inspect.noteLabel')} bind:value={inspectNote} /></div>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{:else if !offline.online}<p class="notice" role="status">{t('inspect.offlineNote')}</p>{/if}
 	</form>
 	{#snippet actions()}
 		<Button variant="secondary" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
-		<Button variant={missing.length === 0 ? 'primary' : 'secondary'} type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
+		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -918,9 +922,26 @@
 	}
 	.file {
 		display: flex;
+		align-items: flex-start;
 		flex-direction: column;
 		gap: var(--space-1);
 		font: var(--font-label);
+	}
+	.notefield :global(label) {
+		font: var(--font-body);
+	}
+	/* the by-room tables share one header, so their columns share widths */
+	.wide :global(table) {
+		table-layout: fixed;
+	}
+	.wide :global(:is(th, td):nth-child(1)) {
+		inline-size: 14%;
+	}
+	.wide :global(:is(th, td):nth-child(2)) {
+		inline-size: 26%;
+	}
+	.wide :global(:is(th, td):nth-child(3)) {
+		inline-size: 16%;
 	}
 	.muted {
 		color: var(--color-text-muted);

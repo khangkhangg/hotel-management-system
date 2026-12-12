@@ -96,7 +96,7 @@ test('inspection sheet at 390: one compact row per item, a real Cancel, a label 
 		const sb = await box(submit);
 		expect(sb.height, 'label on one line').toBeLessThanOrEqual(48);
 		expect(390 - (sb.x + sb.width), 'margin to the right edge').toBeGreaterThanOrEqual(8);
-		expect(await submit.getAttribute('class'), 'sending back is not the main action').not.toContain('primary');
+		expect(await submit.getAttribute('class'), 'the sheet has one filled button').toContain('primary');
 		for (const label of await sheet.locator('.point > .check:first-child input[type=checkbox]').all()) await label.check({ force: true });
 		expect(await submit.getAttribute('class'), 'passing is the main action').toContain('primary');
 	} finally {
@@ -136,6 +136,53 @@ test('a room with an open issue asks before Start and Mark clean, and Mark clean
 		await card.getByRole('button', { name: 'Mark clean' }).click();
 		await dialog.getByRole('button', { name: 'Mark clean' }).click();
 		await expect(page.getByText(`Room ${room.number} is marked clean.`)).toBeVisible();
+	} finally {
+		await mai.ctx.close();
+	}
+});
+
+test('rooms at 744: the table has an action column and one header row for all sections', async ({ browser, baseURL }) => {
+	const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: 744, height: 900 });
+	const tuan = await personPage(browser, baseURL, 'tuan@hotel.com', { width: 744, height: 900 });
+	const page = tuan.page;
+	try {
+		await roomToClean(mai.page, 'Tablet Guest', 0);
+		const rooms = (await api<{ id: string; status: string }[]>(mai.page, 'GET', '/api/rooms')).body;
+		const clean = rooms.filter((r) => r.status === 'clean').slice(0, 2);
+		for (const r of clean) await api(mai.page, 'PATCH', `/api/rooms/${r.id}/status`, { status: 'dirty' });
+		await page.goto('/rooms');
+		await expect(page.getByRole('button', { name: 'Start' }).first()).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		await shot(page, 'rooms', 744);
+		expect(await page.locator('thead').evaluateAll((h) => h.filter((e) => e.getBoundingClientRect().width > 2).length), 'one visible header row').toBeLessThanOrEqual(1);
+		const folds = page.locator('details.fold');
+		const pitch = (await box(folds.nth(1))).y - (await box(folds.nth(0))).y;
+		expect(pitch, 'floor fold rows sit close together').toBeLessThanOrEqual(52);
+		const start = await box(page.getByRole('button', { name: 'Start' }).first());
+		expect(start.width).toBeGreaterThan(0);
+	} finally {
+		await mai.ctx.close();
+		await tuan.ctx.close();
+	}
+});
+
+test('dishes at 390: the allergens line sits 4 px under the name', async ({ browser, baseURL }) => {
+	const mai = await personPage(browser, baseURL, 'mai@hotel.com', { width: 390, height: 900 });
+	const page = mai.page;
+	try {
+		await api(page, 'POST', '/api/meals/dishes', { name: 'Gap dish', allergensRecorded: true, allergens: ['milk'] });
+		await page.goto('/meals/dishes');
+		const row = page.locator('tbody tr', { hasText: 'Gap dish' });
+		await expect(row).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		const name = await box(row.locator('button.open'));
+		const line = await row.locator('td[data-priority="detail"]').evaluate((e) => {
+			const r = document.createRange();
+			r.selectNodeContents(e);
+			return r.getBoundingClientRect().top;
+		});
+		expect(line - (name.y + name.height), 'gap between name and allergens').toBeLessThanOrEqual(4);
+		await shot(page, 'dishes-gap', 390);
 	} finally {
 		await mai.ctx.close();
 	}
