@@ -53,9 +53,6 @@
 		white-space: nowrap;
 		text-decoration: none;
 		cursor: pointer;
-		transition:
-			background-color var(--duration-fast) var(--ease-out),
-			border-color var(--duration-fast) var(--ease-out);
 	}
 	.block {
 		inline-size: 100%;
@@ -109,7 +106,13 @@
 		color: var(--color-text-muted);
 		font: var(--font-caption);
 	}
+	/* Colour moves only on hover, so a button that turns enabled shows its full colour at once. */
 	@media (hover: hover) {
+		.button:hover:not(:disabled) {
+			transition:
+				background-color var(--duration-fast) var(--ease-out),
+				border-color var(--duration-fast) var(--ease-out);
+		}
 		.primary:hover:not(:disabled) {
 			background: var(--color-action-hover);
 			border-color: var(--color-action-hover);

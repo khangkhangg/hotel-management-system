@@ -35,12 +35,10 @@ for (const [width, height] of [[390, 844], [744, 1133]]) {
 		await fields.nth(1).fill('35');
 		const save = panel.getByRole('button', { name: 'Save reading' });
 		await expect(save).toBeEnabled();
-		// The colour fades in 100 ms or so; a shot taken inside the fade looked disabled.
-		await save.evaluate((b) => Promise.all(b.getAnimations().map((a) => a.finished)));
-		await expect(save).toHaveCSS('opacity', '1');
-		const bg = await save.evaluate((b) => getComputedStyle(b).backgroundColor);
-		expect(bg).not.toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-disabled-bg')));
-		if (shots) await page.screenshot({ path: `${shots}/meter-${width}.png` });
+		if (shots) await page.screenshot({ path: `${shots}/meter-now-${width}.png` });
+		// Taken at once, with no wait: an enabled button shows its full colour, not a fade from the disabled one.
+		expect(await save.evaluate((b) => b.getAnimations().length)).toBe(0);
+		expect(await save.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--color-action)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }));
 		await save.click();
 		await expect(page.getByText(/saved/i).first()).toBeVisible();
 		await expectCleanScreen(page, `meter read at ${width}`);

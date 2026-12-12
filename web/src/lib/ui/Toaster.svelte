@@ -114,10 +114,10 @@
 	}
 	@keyframes rise {
 		from {
-			opacity: 0;
+			transform: translateY(var(--space-2));
 		}
 		to {
-			opacity: 1;
+			transform: none;
 		}
 	}
 </style>
