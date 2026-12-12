@@ -140,7 +140,9 @@
 <svelte:head><title>{t('kiosk.title')} · {t('app.name')}</title></svelte:head>
 <svelte:window onkeydown={keys} />
 
-<PageHeader title={t('kiosk.title')} note={t('kiosk.note')} />
+<PageHeader title={t('kiosk.title')} note={t('kiosk.note')}>
+	{#snippet secondary()}<Button variant="secondary" href="/">{t('kiosk.leave')}</Button>{/snippet}
+</PageHeader>
 
 {#if done}
 	<Section title={done.text} note={t('kiosk.doneAt', { time: done.at })}>
@@ -148,6 +150,7 @@
 		<Button variant="secondary" onclick={reset}>{t('kiosk.backNow')}</Button>
 	</Section>
 {:else if picked}
+	<div class="centred">
 	<Section title={t('kiosk.pinFor', { name: picked.name })} note={picked.clocked ? t('kiosk.pinHelpOut') : t('kiosk.pinHelp')}>
 		<div class="pin">
 			<div class="dots" role="img" aria-label={`${pin.length} / 4`}>
@@ -158,16 +161,16 @@
 				{#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as d (d)}
 					<button type="button" class="key" onclick={() => press(d)} aria-label={t('kiosk.digit', { n: d })}>{d}</button>
 				{/each}
-				<button type="button" class="key small" onclick={() => (pin = pin.slice(0, -1))}>{t('kiosk.erase')}</button>
-				<button type="button" class="key" onclick={() => press('0')} aria-label={t('kiosk.digit', { n: '0' })}>0</button>
-				<span></span>
+				<button type="button" class="key zero" onclick={() => press('0')} aria-label={t('kiosk.digit', { n: '0' })}>0</button>
+				<button type="button" class="key" onclick={() => (pin = pin.slice(0, -1))}>{t('kiosk.erase')}</button>
 			</div>
 			<div class="actions">
 				<Button variant="secondary" onclick={reset}>{t('kiosk.back')}</Button>
-				<Button disabled={pin.length < 4 || busy} onclick={submit}>{picked.clocked ? t('duty.clockOut') : t('duty.clockIn')}</Button>
+				<Button disabled={pin.length < 4 || busy} reason={pin.length < 4 ? t(picked.clocked ? 'kiosk.pinHelpOut' : 'kiosk.pinHelp') : undefined} onclick={submit}>{picked.clocked ? t('duty.clockOut') : t('duty.clockIn')}</Button>
 			</div>
 		</div>
 	</Section>
+	</div>
 {:else}
 	<LoadState {loaded} {message} what={t('kiosk.loading')} onretry={load} />
 	{#if loaded}
@@ -281,6 +284,7 @@
 		gap: var(--gap-related);
 	}
 	.pin {
+		margin-inline: auto;
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-section);
@@ -318,11 +322,17 @@
 		font-weight: var(--font-weight-semibold);
 		cursor: pointer;
 	}
-	.key.small {
-		font-size: var(--font-size-md);
+	.key.zero {
+		grid-column: span 2;
+	}
+	.centred {
+		margin-inline: auto;
+		max-inline-size: calc(var(--keypad-width) + 2 * var(--pad-card) + 2 * var(--border-width));
 	}
 	.actions {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		inline-size: 100%;
 		gap: var(--gap-related);
 	}
 	.problem {

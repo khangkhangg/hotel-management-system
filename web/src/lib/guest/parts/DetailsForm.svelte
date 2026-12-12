@@ -26,7 +26,7 @@
 	<Field label={b.t('guest.name')} autocomplete="name" bind:value={b.name} error={nameError} maxlength={200} />
 	<Field label={b.t('guest.email')} type="email" autocomplete="email" bind:value={b.email} error={emailError} />
 	<Field label={b.t('guest.phoneOptional')} type="tel" autocomplete="tel" bind:value={b.phone} error={phoneError} />
-	<Field label={b.t('guest.arrivalTime')} type="time" bind:value={b.arrival} />
+	<Field label={b.t('guest.arrivalTime')} type="time" native bind:value={b.arrival} />
 	<Field label={b.t('guest.requests')} rows={3} maxlength={1000} bind:value={b.requests} />
 	{#if b.chosen?.offer}
 		<OfferChoices offer={b.chosen.offer} persons={(b.split?.[0]?.adults ?? 1) + (b.split?.[0]?.children ?? 0)} locale={b.locale} t={b.t} bind:picked={b.dishPicks} bind:answers={b.answers} bind:consent={b.consent} />

@@ -82,10 +82,12 @@ type Item struct {
 	Code          string    `json:"code"`
 	Guest         string    `json:"guest"`
 	Arrival       string    `json:"arrival"`
+	Phone         string    `json:"phone"`  // so the desk can call
+	Source        string    `json:"source"` // the channel the booking came through
 	Result
 }
 
-const selectItems = `select r.id, r.code, g.name, to_char(a.arrival, 'YYYY-MM-DD'), a.arrival, a.nights, r.source_channel, r.created_at,
+const selectItems = `select r.id, r.code, g.name, g.phone, to_char(a.arrival, 'YYYY-MM-DD'), a.arrival, a.nights, r.source_channel, r.created_at,
 	coalesce((select sum(p.amount) from payment p join folio f on f.id = p.folio_id where f.reservation_id = r.id and p.status in ('paid', 'partly_refunded')), 0) > 0,
 	(select count(*) from reservation r2 join guest g2 on g2.id = r2.guest_id where g.email <> '' and lower(g2.email) = lower(g.email) and r2.id <> r.id and r2.status in ('cancelled', 'no_show'))
 	from reservation r join guest g on g.id = r.guest_id
@@ -101,10 +103,11 @@ func scan(rows pgx.Rows) ([]Item, error) {
 		var nights, prior int
 		var source string
 		var paid bool
-		if err := rows.Scan(&it.ReservationID, &it.Code, &it.Guest, &it.Arrival, &arrival, &nights, &source, &created, &paid, &prior); err != nil {
+		if err := rows.Scan(&it.ReservationID, &it.Code, &it.Guest, &it.Phone, &it.Arrival, &arrival, &nights, &source, &created, &paid, &prior); err != nil {
 			return nil, err
 		}
 		lead := int(arrival.Sub(time.Date(created.Year(), created.Month(), created.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24)
+		it.Source = source
 		it.Result = Score(Signals{LeadDays: lead, Source: source, Paid: paid, Nights: nights, PriorCancels: prior})
 		out = append(out, it)
 	}

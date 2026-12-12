@@ -58,7 +58,7 @@
 			<li class="plate" data-part="room">
 				<RoomPhotos {b} photos={card.type.photos ?? []} />
 				<div class="text">
-					<h2>{card.type.name}</h2>
+					<h2 dir="auto">{card.type.name}</h2>
 					<p class="muted">{b.t('guest.upTo', { count: card.type.maxGuests })} · {b.t('guest.nights', { count: b.nights })}</p>
 					<RoomFacts {b} type={card.type} />
 					{#if card.left}<p><strong>{b.t('guest.left', { count: card.left })}</strong></p>{/if}

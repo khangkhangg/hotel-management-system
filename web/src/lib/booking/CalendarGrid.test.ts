@@ -53,3 +53,12 @@ test('a long room status stays on one line in the room column and keeps its full
 	expect(src).toMatch(/small\.dirty \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
 	expect(src).toContain('<small class="dirty" title={status(room.status)}>');
 });
+
+test('a stay bar card shows the balance owed, and a legend explains the red dot', async () => {
+	const stay: Stay = { id: 's1', reservationId: 'r1', code: 'C1', status: 'confirmed', guestName: 'Jun Park', roomId: 'a', roomTypeId: 't', roomTypeName: 'Deluxe', from: '2026-11-24', to: '2026-11-26', adults: 2, children: 0, total: 24000, balance: 5000, currency: 'USD', source: 'direct' } as Stay;
+	render(CalendarGrid, { ...props([room('a', '101', 'clean')]), days: ['2026-11-24', '2026-11-25', '2026-11-26'], stays: [stay], unread: ['r1'] });
+	await fireEvent.focusIn(screen.getByRole('button', { name: /Jun Park/ }));
+	expect((await screen.findByRole('tooltip')).textContent).toContain('Balance');
+	expect(screen.getByRole('img', { name: 'New team notes' })).toHaveAttribute('title', 'New team notes');
+	expect(screen.getByText('Red dot: the team left new notes on this stay.')).toBeInTheDocument();
+});

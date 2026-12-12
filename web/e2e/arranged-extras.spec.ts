@@ -19,7 +19,7 @@ test('an extra the hotel arranges waits in the Inbox, the desk confirms it with 
 
 	await page.goto('/calendar');
 	await openTrayBooking(page, new RegExp(guest));
-	await expect(page.getByRole('listitem').filter({ hasText: 'Hoi An tour e2e' }).filter({ hasText: 'Confirmed 08:30' })).toBeVisible();
+	await expect(page.getByRole('row').filter({ hasText: 'Hoi An tour e2e' }).filter({ hasText: 'Confirmed 08:30' })).toBeVisible();
 });
 
 test('the owner marks an extra as arranged by the hotel and links it to breakfast on the Extras page', async ({ page }) => {

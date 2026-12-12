@@ -293,6 +293,14 @@
 	}
 	/* the status and the escalated badge sit side by side, right of the room number */
 	.badges { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-tight); }
+	@media (width < 640px) {
+		.row-actions {
+			inline-size: 100%;
+		}
+		.row-actions :global(.button) {
+			flex: 1 1 auto;
+		}
+	}
 	.file {
 		display: flex;
 		flex-direction: column;

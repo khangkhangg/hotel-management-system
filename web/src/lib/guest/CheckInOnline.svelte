@@ -70,13 +70,13 @@
 			{#if status === 'verified'}<p role="status">{t('manage.checkin.verified')}</p>{:else if status === 'received'}<p role="status">{t('manage.checkin.received')}</p>{/if}
 			{#if people}<p>{t('manage.checkin.people', { count: people })}</p>{/if}
 			{#if photoDays !== undefined}<p class="muted">{t('manage.checkin.photoDays', { days: photoDays })}</p>{/if}
-			<RegistrationFields bind:value {t} {form} {locale} onerror={(m) => (error = m)} />
+			<RegistrationFields grouped bind:value {t} {form} {locale} onerror={(m) => (error = m)} />
 			</form>
 	{/if}
 	{#snippet actions()}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
-		{#if people && !adding}<Button variant="secondary" onclick={addPerson}>{t('manage.checkin.add')}</Button>{/if}
-		<Button type="submit" form="checkin-form" disabled={busy}>{t('manage.checkin.send')}</Button>
+		{#if people && !adding}<Button variant="secondary" block onclick={addPerson}>{t('manage.checkin.add')}</Button>{/if}
+		<Button type="submit" form="checkin-form" block disabled={busy}>{t('manage.checkin.send')}</Button>
 	{/snippet}
 </Dialog>
 

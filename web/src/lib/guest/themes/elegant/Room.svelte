@@ -19,7 +19,7 @@
 	const facts = $derived(
 		[
 			['guest.sizeLabel', size],
-			['guest.bed', type.beds],
+			['guest.bed', b.bedText(type.beds)],
 			['guest.guests', guests],
 			['guest.inRoom', amenities]
 		].filter(([, value]) => value)
@@ -41,7 +41,7 @@
 		</div>
 	{/if}
 	<div class="about">
-		<h2>{type.name}</h2>
+		<h2 dir="auto">{type.name}</h2>
 		{@render words()}
 		<RoomFacts {b} type={type} />
 		<button type="button" class="details" onclick={() => (open = true)}>{b.t('guest.roomDetails')}</button>

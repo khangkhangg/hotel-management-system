@@ -19,7 +19,7 @@
 	const facts = $derived(
 		[
 			['guest.sizeLabel', size],
-			['guest.bed', card.type.beds],
+			['guest.bed', b.bedText(card.type.beds)],
 			['guest.guests', guests],
 			['guest.inRoom', card.type.amenities.map(b.amenity).join(', ')]
 		].filter(([, value]) => value)
@@ -42,7 +42,7 @@
 			</span>
 		{/if}
 		<div class="words">
-			<h3>{card.type.name}</h3>
+			<h3 dir="auto">{card.type.name}</h3>
 			{#if card.left}<strong class="left">{b.t('guest.left', { count: card.left })}</strong>{/if}
 			<RoomFacts {b} type={card.type} />
 			<div class="foot">
@@ -64,7 +64,7 @@
 			{#each photos as photo (photo.id)}
 				<img class="photo" src={photoSrc(b.slug, photo.id, 800)} srcset={photoSet(b.slug, photo.id)} sizes="100vw" alt={photo.caption} loading="lazy" />
 			{/each}
-			{#if language}<p class="lead">{texts[language]}</p>{#if card.type.autoDescriptions?.includes(language)}<p class="muted">{b.t('guest.machine')}</p>{/if}{/if}
+			{#if language}<p class="lead" dir="auto">{texts[language]}</p>{#if card.type.autoDescriptions?.includes(language)}<p class="muted">{b.t('guest.machine')}</p>{/if}{/if}
 			<dl>
 				{#each facts as [key, value] (key)}<div><dt>{b.t(key)}</dt><dd>{value}</dd></div>{/each}
 			</dl>

@@ -33,13 +33,15 @@
 			? t('rate-plans.longCancel', { days: p.freeCancelDays ?? 0, cost: t(`longStayPlan.cost.${p.lateCancelCost}`) })
 			: p.lateCancelPenalty === 'none'
 				? t('rate-plans.freeAlways')
-				: t('rate-plans.penalty', { penalty: p.lateCancelPenalty.replace('_', ' ') });
+				: p.freeCancelDays
+				? t('rate-plans.freeUntil', { days: p.freeCancelDays, cost: t(`rate-plans.cost.${p.lateCancelPenalty}`) })
+				: t(`rate-plans.noFree.${p.lateCancelPenalty}`);
 
-	const penalties = [
-		{ id: 'none', label: 'No penalty' },
-		{ id: 'first_night', label: 'First night' },
-		{ id: 'full', label: 'Full stay' }
-	];
+	const penalties = $derived([
+		{ id: 'none', label: t('rate-plans.penaltyNone') },
+		{ id: 'first_night', label: t('rate-plans.penaltyFirstNight') },
+		{ id: 'full', label: t('rate-plans.penaltyFull') }
+	]);
 
 	const columns = [
 		{ id: 'name', label: t('rate-plans.name'), value: (p: RatePlan) => p.name, priority: 'main' as const },
@@ -96,9 +98,9 @@
 				{/if}
 			{:else if column.id === 'actions'}
 				{#if p.monthlyRent}
-					<span class="not-phone"><Button variant="quiet" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button></span>
+					<span class="not-phone"><Button variant="secondary" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button></span>
 				{:else}
-					<Button variant="quiet" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
+					<Button variant="secondary" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
 				{/if}
 			{:else}
 				{column.value(p)}

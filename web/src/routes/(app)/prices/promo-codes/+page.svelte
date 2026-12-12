@@ -239,7 +239,7 @@
 	const suggestionColumns = [
 		{ id: 'name', label: t('promo.b.col.suggestion'), value: (s: Suggestion) => (s.kind === 'pause' ? t('promo.b.pause', { name: s.code }) : t('promo.b.start', { name: s.code })), priority: 'main' as const },
 		{ id: 'why', label: t('promo.b.col.why'), value: (s: Suggestion) => why(s), priority: 'detail' as const },
-		{ id: 'gain', label: t('promo.b.col.gain'), value: (s: Suggestion) => (s.kind === 'pause' ? sign(s.gain) : hasActuals ? t('promo.b.estimateValue', { value: sign(s.preview?.gain ?? 0) }) : t('promo.b.noEstimate')), priority: 'status' as const, align: 'end' as const },
+		{ id: 'gain', label: t('promo.b.col.gain'), value: (s: Suggestion) => (s.kind === 'pause' ? sign(s.gain) : hasActuals ? t('promo.b.estimateRange', { low: sign(s.preview?.worstCase ?? 0), high: sign(s.preview?.gain ?? 0) }) : t('promo.b.noEstimate')), priority: 'status' as const, align: 'end' as const },
 		{ id: 'action', label: t('promo.b.col.action'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	function why(s: Suggestion): string {
@@ -271,13 +271,13 @@
 
 {#if loaded}
 	{#if board.suggestions.length}
-		<Section title={t('promo.b.suggested', { n: board.suggestions.length })}>
+		<Section title={t('promo.b.suggested', { n: board.suggestions.length })} note={t('promo.b.suggestedNote')}>
 			<DataTable label={t('promo.b.suggestedList')} rows={board.suggestions} columns={suggestionColumns} rowKey={(s) => s.kind + s.code}>
 				{#snippet cell(s, column)}
 					{#if column.id === 'action'}
 						<Button variant="secondary" disabled={busy} onclick={() => review(s)}>{t('promo.b.review')}<span class="visually-hidden"> {s.code}</span></Button>
 					{:else if column.id === 'name'}
-						<strong>{column.value(s)}</strong>
+						<strong>{#each column.value(s).split(s.code) as part, i}{#if i}<span class="code">{s.code}</span>{/if}{part}{/each}</strong>
 					{:else}
 						{column.value(s)}
 					{/if}
@@ -300,7 +300,7 @@
 				{:else if column.id === 'actions'}
 					<Button variant="secondary" disabled={busy} onclick={() => open(c)}>{t('promo.b.edit')}<span class="visually-hidden"> {c.code}</span></Button>
 				{:else if column.id === 'code'}
-					<strong>{c.code}</strong><span class="sub">{worth(c)}, {who(c)}</span>
+					<strong>{c.code}</strong><span class="sub">{worth(c)}, {who(c)}</span>{#if (c.gain ?? 0) < 0 && !loses(c)}<span class="sub neg">{t('promo.b.belowZero', { used: c.used })}</span>{/if}
 				{:else}
 					{#if column.id === 'gain'}<span class="phone-label">{column.label}</span>{/if}<span class:neg={column.id === 'gain' && (c.gain ?? 0) < 0}>{column.value(c)}</span>
 				{/if}
@@ -310,7 +310,7 @@
 	</Section>
 {/if}
 
-{#snippet emptyAction()}<Button icon="plus" onclick={() => open(null)}>{t('promo.new')}</Button>{/snippet}
+{#snippet emptyAction()}<Button variant="secondary" icon="plus" onclick={() => open(null)}>{t('promo.new')}</Button>{/snippet}
 
 {#if removing}
 	{@const target = removing}
@@ -425,6 +425,9 @@
 		gap: var(--gap-related);
 		align-items: center;
 		margin-block-end: var(--gap-related);
+	}
+	.code {
+		white-space: nowrap;
 	}
 	.sub {
 		display: block;

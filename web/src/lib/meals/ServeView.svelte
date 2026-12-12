@@ -97,8 +97,8 @@
 						</div>
 						<div class="actions">
 							<Button disabled={saving || future} onclick={() => (risky(r) ? (ask = r) : serve(r, sum([r], 'portions')))}>{t('meals.serve.served', { n: sum([r], 'portions') })} <span class="visually-hidden">{roomName(r.room)}</span></Button>
-							{#if sum([r], 'portions') > 1}<Button variant="secondary" disabled={saving} onclick={() => openPart(r)}>{t('meals.serve.part')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
-							<Button variant="quiet" disabled={saving || offline} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
+							{#if sum([r], 'portions') > 1}<Button variant="secondary" disabled={saving || future} onclick={() => openPart(r)}>{t('meals.serve.part')} <span class="visually-hidden">{roomName(r.room)}</span></Button>{/if}
+							<Button variant="secondary" disabled={saving || offline || future} onclick={() => send('no-show', key(r), t('meals.serve.noShowToast', { room: toastRoom(r.room) }), key(r))}>{t('meals.serve.noShow')} <span class="visually-hidden">{roomName(r.room)}</span></Button>
 						</div>
 					</li>
 				{/each}

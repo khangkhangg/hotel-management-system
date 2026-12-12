@@ -30,7 +30,11 @@
 		display: flex;
 		align-items: center;
 		min-block-size: var(--target-min);
-		color: var(--color-action-ink);
+		justify-content: center;
+		padding-inline: var(--pad-control-x);
+		border: var(--border-width) solid var(--color-border-button);
+		border-radius: var(--radius-control);
+		color: var(--color-text);
 		font: var(--font-control);
 		cursor: pointer;
 	}
@@ -66,10 +70,24 @@
 	}
 	/* a search box in the actions row fills the row instead of shrinking to a corner */
 	.actions:has(:global(.search)) { flex: 1 1 var(--field-min); margin-inline-start: 0; }
+	/* A segmented control under the title runs the full width of the card. */
+	.actions:has(:global(.segmented)) {
+		flex: 1 1 100%;
+	}
 	.actions {
 		margin-inline-start: auto;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	/* a search under the title starts at the title edge and fills the row */
+	@media (width < 640px) {
+		.actions:has(:global(.search)) {
+			margin-inline-start: 0;
+			inline-size: 100%;
+		}
+		.actions :global(.search) {
+			max-inline-size: none;
+		}
 	}
 </style>

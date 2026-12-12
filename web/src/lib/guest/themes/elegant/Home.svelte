@@ -84,7 +84,7 @@
 			<div class="go" use:onScreen={(v) => (formOn = v)}><button type="button" class="primary" disabled={b.busy || b.nights < 1} onclick={showRooms}>{b.t('guest.search')}</button></div>
 		</div>
 	</section>
-	<Times {b} />
+	<div class="times-wrap"><Times {b} /></div>
 
 	<div class="notices">
 		<Notices {b} />
@@ -167,8 +167,8 @@
 	}
 	.hero:not(.bare)::before {
 		inset-block-start: 0;
-		block-size: 180px;
-		background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.7) 36%, rgb(0 0 0 / 0.4) 60%, transparent);
+		block-size: 240px;
+		background: linear-gradient(rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.78) 40%, rgb(0 0 0 / 0.45) 68%, transparent);
 	}
 	.hero:not(.bare)::after {
 		inset-block-end: 0;
@@ -252,6 +252,9 @@
 		color: inherit;
 		text-decoration: none;
 	}
+	.hero:not(.bare) .top {
+		text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+	}
 	.top :global([data-part='header'] > nav) {
 		display: none;
 		grid-area: 1 / 1;
@@ -278,6 +281,9 @@
 	}
 
 	/* Stay lines */
+	.times-wrap {
+		padding: 8px 20px 0;
+	}
 	.stay {
 		margin: 16px 20px 0;
 	}
@@ -492,6 +498,9 @@
 		}
 		.stay {
 			margin: 0 120px;
+		}
+		.times-wrap {
+			padding-inline: 120px;
 		}
 		.lines {
 			display: grid;

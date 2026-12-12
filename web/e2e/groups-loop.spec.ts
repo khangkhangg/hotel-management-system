@@ -88,7 +88,8 @@ test('a released group is marked Released in the list', async ({ page }) => {
 	await form.getByLabel('Group name').fill(name);
 	await form.getByRole('button', { name: 'Save group' }).click();
 	const panel = page.getByRole('dialog', { name });
-	await panel.getByRole('button', { name: 'Release rooms' }).click();
+	await panel.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('menuitem', { name: 'Release rooms' }).click();
 	await page.getByRole('dialog', { name: /Release the rooms of/ }).getByRole('button', { name: 'Release rooms' }).click();
 	await expect(panel.getByText('Released', { exact: true })).toBeVisible();
 	await panel.getByRole('button', { name: 'Close' }).click();

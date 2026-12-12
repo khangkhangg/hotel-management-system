@@ -78,7 +78,7 @@
 	{#if loaded && shown.length === 0 && elsewhere > 0}
 		<p class="muted"><a href="/today">{t(elsewhere === 1 ? 'attention.elsewhere.one' : 'attention.elsewhere', { count: elsewhere })}</a></p>
 	{:else if loaded && shown.length === 0}
-		<p class="muted">{t(title || onScreen ? 'attention.noneMore' : 'attention.none')}{lastRun ? ` ${t('attention.checked', { time: time(lastRun) })}` : ''}</p>
+		<p class="muted">{t(onScreen ? 'attention.noneMore' : title ? 'attention.noDecisions' : 'attention.none')}{lastRun ? ` ${t('attention.checked', { time: time(lastRun) })}` : ''}</p>
 	{:else}
 		<ul>
 			{#each shown as a (a.id)}

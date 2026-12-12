@@ -549,6 +549,20 @@ describe('Toaster', () => {
 		expect(screen.queryByText('The code is removed.')).not.toBeInTheDocument();
 	});
 
+	test('a message with Undo stays 8 s, and hovering it keeps it', () => {
+		vi.useFakeTimers();
+		toasts.show('Moved.', { undo: { label: 'Undo', run: () => {} } });
+		vi.advanceTimersByTime(7900);
+		expect(toasts.items).toHaveLength(1);
+		toasts.hold(toasts.items[0].id);
+		vi.advanceTimersByTime(60000);
+		expect(toasts.items).toHaveLength(1);
+		toasts.release(toasts.items[0].id);
+		vi.advanceTimersByTime(8100);
+		expect(toasts.items).toHaveLength(0);
+		vi.useRealTimers();
+	});
+
 	test('keeps at most 3 messages so they never pile up', async () => {
 		render(Toaster);
 		for (const m of ['one', 'two', 'three', 'four']) toasts.show(m, { ms: 5000 });
@@ -711,4 +725,11 @@ test('team: the title matches the menu, and an empty team today says what to do'
 	const en = JSON.parse(fs('messages/en.json', 'utf8')) as Record<string, string>;
 	expect(en['team.title']).toBe(en['nav.team']);
 	expect(fs('src/routes/(app)/team/+page.svelte', 'utf8')).toMatch(/DataTable flush label=\{t\('team\.today\.title'[\s\S]*team\.today\.none/);
+});
+
+test('a native time field uses the browser time picker', () => {
+	render(Field, { label: 'Arrival', type: 'time', native: true, value: '' });
+	const input = screen.getByLabelText('Arrival');
+	expect(input).toHaveAttribute('type', 'time');
+	expect(input).not.toHaveAttribute('maxlength');
 });

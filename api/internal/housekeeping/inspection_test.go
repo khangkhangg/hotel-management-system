@@ -65,3 +65,30 @@ func TestAnInspectionCanCarryOnePhotoThatIsSniffedAndCapped(t *testing.T) {
 	}
 	h.desk.Do("POST", path, &h.prop, pngHeader+"data").Want(t, 403)
 }
+
+// A room that passes inspection is clean, so its cleaning task for the day is done and leaves the housekeeper's list.
+func TestPassingAnInspectionClosesTheCleaningTask(t *testing.T) {
+	h := newHotel(t, 1)
+	room := h.inspectRoom("101")
+	path := "/api/rooms/" + room + "/inspection"
+	h.keeper.Do("POST", path, &h.prop, `{"failed":["bathroom"]}`).Want(h.w.T, 204) // sending it back opens the task
+	h.inspectRoom("101")
+	h.keeper.Do("POST", path, &h.prop, `{"failed":[]}`).Want(h.w.T, 204)
+	got := h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Want(h.w.T, 200, `"status":"done"`)
+	if strings.Contains(got.Body, `"status":"todo"`) {
+		t.Fatalf("the passed room still has a task to do: %s", got.Body)
+	}
+}
+
+// The cleaner is warned before starting a room that has an open issue, so the task list says which rooms have one.
+func TestATaskSaysWhenItsRoomHasAnOpenIssue(t *testing.T) {
+	h := newHotel(t, 1)
+	room := h.inspectRoom("101")
+	h.keeper.Do("POST", "/api/rooms/"+room+"/inspection", &h.prop, `{"failed":["bathroom"]}`).Want(h.w.T, 204) // opens a task
+	got := h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Want(h.w.T, 200, `"openIssue":false`)
+	if strings.Contains(got.Body, `"openIssue":true`) {
+		t.Fatalf("no issue yet: %s", got.Body)
+	}
+	h.keeper.Do("POST", "/api/maintenance-tickets", &h.prop, `{"roomId":"`+room+`","description":"Tap drips"}`).Want(h.w.T, 201)
+	h.keeper.Do("GET", "/api/housekeeping/tasks?date=2026-11-23", &h.prop, "").Want(h.w.T, 200, `"openIssue":true`)
+}

@@ -1,13 +1,18 @@
 import { render } from '@testing-library/svelte';
-import { afterEach, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { loadLocale, setLocale } from '../i18n.ts';
 import SkeletonRows from './SkeletonRows.svelte';
+import StatTile from './StatTile.svelte';
 
-afterEach(() => setLocale('en'));
-
-test('the hidden loading word follows the staff language', async () => {
-	await loadLocale('es');
-	setLocale('es');
-	const { container } = render(SkeletonRows, { rows: 1 });
-	expect(container.querySelector('.visually-hidden')?.textContent).toBe('Cargando');
+test('the hidden loading words are in the chosen language, never English in Vietnamese', async () => {
+	await loadLocale('vi');
+	setLocale('vi');
+	try {
+		const a = render(SkeletonRows, {});
+		const b = render(StatTile, { label: 'x', value: '1', loading: true });
+		expect(a.container.querySelector('.visually-hidden')?.textContent).toBe('Đang tải');
+		expect(b.container.querySelector('.visually-hidden')?.textContent).toBe('Đang tải');
+	} finally {
+		setLocale('en');
+	}
 });

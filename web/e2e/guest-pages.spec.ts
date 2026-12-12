@@ -166,7 +166,8 @@ test('the manage page says the total, what is paid and what is still to pay, and
 	await expect(page.getByText(/we have sent a link/)).toBeVisible();
 	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
 	await open(page, await link.text());
-	await expect(page.getByText(/Total .*\. Paid .*0.*\. Still to pay /)).toBeVisible();
+	await expect(page.locator('.money .due dt')).toHaveText('Still to pay');
+	await expect(page.locator('.money dd').nth(1)).toContainText('0');
 	await expect(page.getByText(/^Pay .* by /)).toBeVisible();
 	await expect(page.getByRole('contentinfo')).toContainText('Sunrise Hotel Co., Ltd');
 	for (const width of widths) {
@@ -267,8 +268,8 @@ test('the manage page names the room and hides most of the email', async ({ page
 	await expect(page.getByText(/You can ask again in \d+ seconds\./)).toBeVisible();
 	const link = await page.request.get('/api/test/last-link?email=ines@example.com');
 	await open(page, await link.text());
-	await expect(page.getByText(/^Room: /)).toBeVisible();
-	await expect(page.getByText('Confirmation sent to: i**@example.com')).toBeVisible();
+	await expect(page.locator('.facts dt', { hasText: /^Room$/ })).toBeVisible();
+	await expect(page.locator('.facts dd', { hasText: 'i**@example.com' })).toBeVisible();
 });
 
 for (const code of ['ar', 'ur']) {
@@ -391,14 +392,14 @@ test('a guest adds an extra to the stay from Manage and the bill goes up', async
 	expect((await api(page, 'POST', '/api/extras', { name: 'Station pickup', kind: 'service', unit: 'each', price: 2500 })).status).toBe(201);
 	await page.context().clearCookies();
 	await openManage(page);
-	const owed = await page.getByText(/Still to pay/).first().textContent();
+	const owed = await page.locator('.money .due dd').textContent();
 	await page.getByRole('button', { name: 'Add to your stay' }).click();
 	const panel = page.getByRole('dialog', { name: 'Add to your stay' });
 	await panel.getByRole('button', { name: 'Add Station pickup' }).click();
 	await panel.getByRole('button', { name: /^Add for / }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(page.getByText('Station pickup is on your stay.')).toBeVisible();
-	await expect(page.getByText(/Still to pay/).first()).not.toHaveText(owed ?? '');
+	await expect(page.locator('.money .due dd')).not.toHaveText(owed ?? '');
 	for (const width of widths) {
 		await page.setViewportSize({ width, height: 900 });
 		await sound(page, `manage extras at ${width}`);

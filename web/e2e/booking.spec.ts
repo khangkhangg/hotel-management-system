@@ -8,6 +8,9 @@ async function loginAs(page: Page, email: string) {
 
 const panel = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Notes', exact: true }) });
 
+// A name no other run or spec has used, so an earlier failed run cannot leave a second row with it.
+const walkIn = `Walk In Guest ${Date.now().toString(36)}`;
+
 test('the calendar shows the rooms, the bookings and the ones that still need a room', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
@@ -23,16 +26,20 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
-	await dialog.getByLabel('Guest name').fill('Walk In Guest');
+	await dialog.getByLabel('Guest name').fill(walkIn);
 	await expect(dialog.getByText('Available.')).toBeVisible();
 	await expect(dialog.getByText(/1 night, ₫12,000/)).toBeVisible();
 	await dialog.getByRole('button', { name: 'Create booking' }).click();
 
 	const p = panel(page);
-	await expect(p.getByRole('heading', { name: /Walk In Guest/ })).toBeVisible();
+	await expect(p.getByRole('heading', { name: walkIn })).toBeVisible();
 	await p.getByLabel('Room', { exact: true }).selectOption({ index: 1 });
+	// Wait for the server to take the room, then for the panel to show it, instead of guessing how long it takes under load.
+	const assigned = page.waitForResponse((r) => /\/assign$/.test(r.url()) && r.request().method() === 'POST');
 	await p.getByRole('button', { name: 'Assign room' }).click();
-	await expect(p.getByText(/Room \d+/).first()).toBeVisible();
+	const done = await assigned;
+	expect(done.status(), await done.text()).toBe(204);
+	await expect(p.getByText(/Room \d+/).first()).toBeVisible({ timeout: 15_000 });
 	// The guest settles at check-out, so check in without taking the balance.
 	await p.getByRole('group', { name: 'Take payment at check-in' }).getByRole('button', { name: 'Pay later' }).click();
 	await p.getByRole('button', { name: 'Check in' }).click();

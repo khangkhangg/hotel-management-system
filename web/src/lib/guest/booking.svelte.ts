@@ -89,6 +89,8 @@ export class Booking {
 	#noPromo = false;
 	/** Looked ahead for free dates and found none. */
 	noNextDates = $state(false);
+	defaultStay = ''; // from + to as first filled in; while they still match, the page says the dates are a starting point
+	isDefaultStay = $derived(!!this.defaultStay && this.from + this.to === this.defaultStay);
 	searched = $state(false);
 	wlName = $state('');
 	wlEmail = $state('');
@@ -213,6 +215,23 @@ export class Booking {
 		const text = this.t(key);
 		return text === key ? name : text;
 	};
+	// Plan names and bed lists are the owner's words; the common ones have a translation, the rest stay as written.
+	planName = (name: string) => {
+		const key = `guest.plan.${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
+		const text = this.t(key);
+		return text === key ? name : text;
+	};
+	bedText = (beds: string) => {
+		const parts = beds.split(/\s*(,|\bor\b)\s*/i);
+		let out = '';
+		for (let i = 0; i < parts.length; i++) {
+			if (i % 2) { out += parts[i] === ',' ? ', ' : ` ${this.t('guest.bedOr')} `; continue; }
+			const m = /^(\d+)\s+(single|double|king|queen|twin|sofa)(?:\s+beds?)?$/i.exec(parts[i].trim());
+			if (!m) return beds;
+			out += this.t(`guest.bedKind.${m[2].toLowerCase()}`, { count: +m[1] });
+		}
+		return out;
+	};
 	money = (n: number) => formatMoney(n, this.info.currency, this.locale);
 	dir = $derived(direction(this.locale));
 	nights = $derived(this.from && this.to ? Math.round((Date.parse(this.to) - Date.parse(this.from)) / 86400000) : 0);
@@ -273,6 +292,8 @@ export class Booking {
 	mapUrl = $derived(this.info.visit?.mapUrl || splitMap(this.info.site.texts[this.siteLocale('description')]?.description ?? '').mapUrl);
 	/** What a guest should know about a hotel text: it is machine translated, or it is only in a language they did not choose. */
 	note = (field: string): string => {
+		// The tagline's note already says it when the description is untranslated too, so say it once.
+		if (field === 'description' && this.siteText('tagline') && this.note('tagline')) return '';
 		const l = this.siteLocale(field);
 		if (!l) return '';
 		if (this.machine(field)) return this.t('guest.machine');
@@ -307,6 +328,7 @@ export class Booking {
 			const today = info.today ?? new Date().toISOString().slice(0, 10);
 			this.from = addDays(today, 1);
 			this.to = addDays(today, 2);
+			this.defaultStay = this.from + this.to;
 		}
 		// Back from the payment page: the webhook may take a few seconds to confirm, so ask a few times.
 		const code = page.params.code ?? page.url.searchParams.get('done');

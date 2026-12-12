@@ -53,9 +53,9 @@ export function keptStay(code: string): KeptStay | null {
 }
 
 /** The VAT inside a total, worded for the guest. Empty when the hotel charges none. */
-export function vatLine(b: Booking, total: number): string {
+export function vatLine(b: Booking, total: number, from = b.from, to = b.to): string {
 	const { vatPercent, vatPeriods } = b.info.legal;
-	const v = vatPercent ? vatForStay(total, b.from, b.to, vatPercent, vatPeriods) : null;
+	const v = vatPercent ? vatForStay(total, from, to, vatPercent, vatPeriods) : null;
 	if (!v?.rates.length) return '';
 	return v.rates.length === 1 ? b.t('guest.vat', { rate: v.rates[0], amount: b.money(v.amount) }) : b.t('guest.vatMixed', { rates: v.rates.map((r) => r + '%').join(' / '), amount: b.money(v.amount) });
 }

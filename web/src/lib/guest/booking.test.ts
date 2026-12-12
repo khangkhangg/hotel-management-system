@@ -266,3 +266,24 @@ test('an extra the hotel named in English reads in the guest language when we ha
 	expect(b.extraName('Airport transfer')).not.toBe('Airport transfer');
 	expect(b.extraName('Own extra of the hotel')).toBe('Own extra of the hotel');
 });
+
+test('plan names, bed lists and the amenity are shown in the guest language, and an unknown one stays as written', () => {
+	const b = createBooking(() => info, 'a1', { preview: false });
+	b.locale = 'vi';
+	expect(b.planName('Non-refundable')).not.toBe('Non-refundable');
+	expect(b.planName('Flexible')).not.toBe('Flexible');
+	expect(b.planName('Honeymoon')).toBe('Honeymoon');
+	expect(b.bedText('1 king bed')).toMatch(/^1 /);
+	expect(b.bedText('1 king bed')).not.toContain('king bed');
+	expect(b.bedText('2 single beds or 1 double')).not.toContain('single beds');
+	expect(b.bedText('A big bed')).toBe('A big bed');
+	expect(b.amenity('Rain shower')).not.toBe('Rain shower');
+	b.locale = 'en';
+	expect(b.bedText('2 single beds or 1 double')).toBe('2 single beds or 1 double bed');
+});
+
+test('the untranslated note shows once when the tagline and the description are both untranslated', () => {
+	const b = createBooking(() => ({ ...info, defaultLocale: 'vi', site: { ...info.site, texts: { vi: { tagline: 'Xin chào', description: 'Mô tả' } } } }) as unknown as typeof info, 'a1', { preview: false });
+	b.locale = 'en';
+	expect(b.note('tagline') !== '' && b.note('description') === '').toBe(true);
+});

@@ -6,14 +6,14 @@
 	import Logo from './Logo.svelte';
 	import { headerHeight } from './headerHeight.ts';
 
-	let { b, brand, links, actions, noManage = false }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet; noManage?: boolean } = $props();
+	let { b, brand, links, actions, noManage = false, compact = false }: { b: Booking; brand?: Snippet; links?: Snippet; actions?: Snippet; noManage?: boolean; compact?: boolean } = $props();
 </script>
 
 <header data-part="header" class:long={b.info.name.length > 24} use:headerHeight>
 	{#if brand}
 		{@render brand()}
 	{:else}
-		<h1><Logo {b} />{b.info.name}</h1>
+		<h1 class:compact>{#if !compact}<Logo {b} />{/if}{b.info.name}</h1>
 	{/if}
 	{@render links?.()}
 	<div class="actions">
@@ -68,4 +68,5 @@
 		color: var(--color-text);
 		font: var(--font-input);
 	}
+	h1.compact { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 </style>

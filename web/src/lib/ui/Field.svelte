@@ -13,6 +13,8 @@
 	/** A short word after the text, such as a currency code. */
 	unit?: string;
 	onblur?: () => void;
+	/** A time field uses the browser's own time picker (guest forms) instead of the 24-hour text box. */
+	native?: boolean;
 	/** Rewrites the text as it is typed, such as grouping the digits of an amount. */
 	format?: (text: string) => string;
 	/** A character limit: sets maxlength and shows a live counter from 80 percent. */
@@ -20,7 +22,7 @@
 	/** Shows a multi-line box of this many rows instead of one line. */
 	rows?: number;
 };
-let { label, type = 'text', value = $bindable(), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows, format, maxlength }: Props = $props();
+let { label, type = 'text', value = $bindable(), placeholder, autocomplete, inputmode, error, reveal = false, unit, onblur, rows, format, maxlength, native = false }: Props = $props();
 	let shown = $state(false);
 	const id = $props.id();
 	// The browser counts UTF-16 units, so it is never looser than the server, which counts characters. Names typed decomposed count 3 per letter; phones usually send composed text.
@@ -36,16 +38,16 @@ let { label, type = 'text', value = $bindable(), placeholder, autocomplete, inpu
 	{:else}
 	<input
 		{id}
-		type={(reveal && shown) || type === 'time' ? 'text' : type}
-			pattern={type === 'time' ? '([01][0-9]|2[0-3]):[0-5][0-9]' : undefined}
+		type={(reveal && shown) || (type === 'time' && !native) ? 'text' : type}
+			pattern={type === 'time' && !native ? '([01][0-9]|2[0-3]):[0-5][0-9]' : undefined}
 		dir={reveal || ['email', 'tel', 'number'].includes(type) ? 'ltr' : undefined}
 		{value}
-		placeholder={type === 'time' ? 'HH:MM' : placeholder}
+		placeholder={type === 'time' && !native ? 'HH:MM' : placeholder}
 		{autocomplete}
-		inputmode={type === 'time' ? 'numeric' : inputmode}
+		inputmode={type === 'time' && !native ? 'numeric' : inputmode}
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={describedby}
-			maxlength={type === 'time' ? 5 : maxlength}
+			maxlength={type === 'time' && !native ? 5 : maxlength}
 		oninput={(event) => {
 			const el = event.currentTarget;
 			if (!format) return void (value = el.value);

@@ -87,6 +87,23 @@ test('booked portions show by date', async () => {
 	expect(api.get).toHaveBeenLastCalledWith('/api/meals/kitchen?from=2026-12-01&to=2026-12-07');
 });
 
+test('a booked row says how many are expected to be eaten when that differs', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { days: [{ date: '2026-12-02', slot: 'breakfast', dish: 'Pho bo', portions: 6, expected: 4 }, { date: '2026-12-02', slot: 'breakfast', dish: 'Eggs', portions: 2, expected: 2 }] };
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect(await screen.findByText('Expect 4 eaten')).toBeInTheDocument();
+	expect(screen.getAllByText(/Expect \d+ eaten/)).toHaveLength(1);
+});
+
+test('the booked list says how many walk-ins are usual for a meal', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { days: [{ date: '2026-12-02', slot: 'breakfast', dish: 'Pho bo', portions: 6, expected: 6 }], walkIns: [{ date: '2026-12-02', slot: 'breakfast', portions: 5 }] };
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect(await screen.findByText('Usually 5 walk-ins')).toBeInTheDocument();
+});
+
 test('a meal on tomorrow says Tomorrow and Booked portions still starts today', async () => {
 	answer = { ...meal, date: '2026-12-02' };
 	render(Page);

@@ -67,7 +67,8 @@
 		load();
 	}
 	function onShelf(line: Line, text: string) {
-		const n = Math.round((parseQuantity(text) ?? 0) * 1000);
+		// the box takes the small unit shown beside the amounts (g, ml, pieces); amounts are thousandths of the big unit
+		const n = Math.round((parseQuantity(text) ?? 0) * (line.unit === 'each' ? 1000 : 1));
 		if (n > 0) shelf[line.key] = n;
 		else delete shelf[line.key];
 		load();
@@ -105,13 +106,13 @@
 	// amounts are thousandths of the unit, so less than 1 kg reads in grams
 	function amount(n: number, unit: string) {
 		if (unit === 'each') return String(n / 1000);
-		return n > 0 && n < 1000 ? `${n} ${t(`meals.amount.${unit}`)}` : `${n / 1000} ${t(`meals.unit.${unit}`)}`;
+		return `${n} ${t(`meals.amount.${unit}`)}`; // one small unit everywhere, the same as the shelf box
 	}
 	const grade = (l: Line) => (!l.food ? t('meals.buy.notFood') : l.grade ? t('meals.buy.grade', { grade: l.grade }) : '');
 	const columns = $derived([
 		{ id: 'name', label: t('meals.buy.item'), priority: 'main' as const, value: (l: Line) => l.name },
 		{ id: 'grade', label: t('meals.buy.gradeColumn'), value: grade },
-		{ id: 'need', label: t('meals.buy.need'), priority: 'extra' as const, align: 'end' as const, value: (l: Line) => amount(l.need, l.unit) },
+		{ id: 'need', label: t('meals.buy.need'), priority: 'detail' as const, align: 'end' as const, value: (l: Line) => amount(l.need, l.unit) },
 		{ id: 'shelf', label: t('meals.buy.shelf'), value: () => '' },
 		{ id: 'buy', label: t('meals.buy.buy'), priority: 'status' as const, align: 'end' as const, value: (l: Line) => amount(l.buy, l.unit) },
 		...(list?.costShown ? [{ id: 'cost', label: t('meals.buy.cost'), align: 'end' as const, value: (l: Line) => (l.cost === undefined ? t('meals.buy.noPrice') : money(l.cost)) }] : [])
@@ -193,7 +194,7 @@
 		</p>
 	{/if}
 	{#snippet table(label: string, rows: Line[], shown = columns)}
-		<DataTable
+		<DataTable flush
 			{label}
 			{rows}
 			columns={shown}
@@ -206,17 +207,17 @@
 			{#snippet cell(l, column)}
 				{#if column.id === 'shelf'}
 					<label class="shelf">
-						<span>{t('meals.buy.shelfShort', { unit: t(l.unit === 'each' ? 'meals.amount.each' : `meals.unit.${l.unit}`) })}</span>
+						<span>{t('meals.buy.shelfShort', { unit: t(`meals.amount.${l.unit}`) })}</span>
 						<input
 							inputmode="decimal"
 							placeholder="0"
-							aria-label={t('meals.buy.shelfFor', { name: l.name, unit: t(l.unit === 'each' ? 'meals.amount.each' : `meals.unit.${l.unit}`) })}
-							value={shelf[l.key] ? liveQuantity(String(shelf[l.key] / 1000)) : ''}
+							aria-label={t('meals.buy.shelfFor', { name: l.name, unit: t(`meals.amount.${l.unit}`) })}
+							value={shelf[l.key] ? liveQuantity(String(l.unit === 'each' ? shelf[l.key] / 1000 : shelf[l.key])) : ''}
 							oninput={(e) => (e.currentTarget.value = liveQuantity(e.currentTarget.value))}
 							onchange={(e) => onShelf(l, e.currentTarget.value)}
 						/>
 					</label>
-				{:else}{column.value(l)}{/if}
+				{:else if column.id === 'need'}<span><span class="lbl">{t('meals.buy.need')}: </span>{column.value(l)}</span>{:else}{column.value(l)}{/if}
 			{/snippet}
 			{#snippet empty()}<EmptyState title={t('meals.buy.empty')} text={t('meals.buy.emptyText')}>{#snippet action()}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/snippet}</EmptyState>{/snippet}
 		</DataTable>
@@ -312,6 +313,14 @@
 		gap: var(--gap-related);
 	}
 	/* the column header names the field on a wide screen */
+	.lbl {
+		display: none;
+	}
+	@media (width < 640px) {
+		.lbl {
+			display: inline;
+		}
+	}
 	.shelf span {
 		color: var(--color-text-muted);
 	}

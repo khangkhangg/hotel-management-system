@@ -6,7 +6,7 @@
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
-		cellKey, changes, hotelTotals, leftEffect, plainMoney, rectangle, signedMoney,
+		MAX_NIGHT_PRICE, cellKey, changes, hotelTotals, leftEffect, plainMoney, rectangle, signedMoney,
 		type Cell, type Row, type Suggestion
 	} from '#lib/prices/grid.ts';
 	import ChannelRow from '#lib/prices/ChannelRow.svelte';
@@ -155,6 +155,7 @@
 	const selTypes = $derived([...new Set(selRows.map((r) => r.roomType))]);
 	const typeCents = $derived(Object.fromEntries(selTypes.map((x) => [x, typePrice[x]?.trim() ? parseMoney(typePrice[x], currency) : null])));
 	const badPrice = $derived(selTypes.some((x) => typePrice[x]?.trim() && typeCents[x] === null));
+	const tooBigPrice = $derived(selTypes.some((x) => (typeCents[x] ?? 0) > MAX_NIGHT_PRICE));
 	const outside = $derived(selRows.map((r) => {
 		const c = typeCents[r.roomType];
 		if (c === null || c === undefined) return null;
@@ -214,7 +215,7 @@
 
 	async function saveSet(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || badPrice || badMin || badRange || (outside && (!canOverride || reasonBad)) || !anySet) return;
+		if (busy || badPrice || tooBigPrice || badMin || badRange || (outside && (!canOverride || reasonBad)) || !anySet) return;
 		busy = true;
 		message = '';
 		try {
@@ -250,7 +251,8 @@
 	const nHotel = $derived(nDay ? hotelTotals(rows, nDay.date) : null);
 	const nCents = $derived(parseMoney(nightPrice, currency));
 	const nEffect = $derived(nDay && nCents !== null ? leftEffect(nDay, nCents) : null);
-	const nTooBig = $derived(nCents !== null && nCents > 1e11); // the server refuses a price above 100 billion
+	const nTooBig = $derived(nCents !== null && nCents > MAX_NIGHT_PRICE);
+	const nBad = $derived(nightPrice.trim() !== '' && nCents === null); // 0, or text that is not a price
 	const nPast = $derived(!!nDay && nDay.date < session.today);
 	const nOutside = $derived(nRow && nCents !== null
 		? nRow.ceiling !== null && nCents > nRow.ceiling ? { kind: 'max', limit: nRow.ceiling }
@@ -360,7 +362,7 @@
 					<Segmented options={roomTypes.map((x) => ({ id: x, label: x }))} value={listType} onchange={(id) => (listType = id)} />
 				</div>
 			{:else}
-				<Button variant="quiet" onclick={selectWeekends}>{t('ratesScr.weekends')}</Button>
+				<Button variant="secondary" onclick={selectWeekends}>{t('ratesScr.weekends')}</Button>
 			{/if}
 		</div>
 
@@ -371,6 +373,7 @@
 					<Button variant="quiet" icon="right" iconOnly={phone} onclick={() => move(step)}>{t('ratesScr.nextNights')}</Button>
 				{/snippet}
 				{#if phone}
+					{#if queued || liveSugs.length}<div class="reviewbar">{@render reviewLink()}</div>{/if}
 					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t(wk.nights.length === 1 ? 'ratesScr.weekOne' : 'ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
 						{#each wk.nights as n (n.date)}
 							<li>
@@ -382,7 +385,6 @@
 							</li>
 						{/each}
 					</ul></details>{/each}
-				{#if queued || liveSugs.length}<div class="stickybar">{@render reviewLink()}</div>{/if}
 				{:else}
 					<DataTable label={t('ratesScr.listLabel')} rows={nights} {columns} rowKey={(n) => n.date} onopen={(n) => review(n.date)}>
 						{#snippet cell(n, column)}
@@ -480,6 +482,7 @@
 			{#if badMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 			<Checkbox label={t('rates.closedLabel')} bind:checked={setClosed} />
 			{#if badPrice}<p class="notice danger" role="alert">{t('priceGrid.badAmount')}</p>{/if}
+			{#if tooBigPrice}<p class="notice danger" role="alert">{t('ratesScr.priceTooHigh', { max: money(MAX_NIGHT_PRICE) })}</p>{/if}
 			{#if outside}
 				{#if canOverride && !reasonBad}<p class="muted" role="status">{t('priceGrid.override.note')}</p>{:else}<p class="notice danger" role="alert">{t(outside.kind === 'max' ? 'priceGrid.outside.max' : 'priceGrid.outside.min', { type: outside.type, limit: money(outside.limit) })}</p>{/if}
 				{#if canOverride}{@render reasonField()}{/if}
@@ -495,7 +498,7 @@
 	{#snippet actions()}
 		{#if !anySet}<small>{t('ratesScr.needChange')}</small>{/if}
 		<Button variant="quiet" onclick={() => (setOpen = false)}>{t('common.cancel')}</Button>
-		<Button type="submit" form="set-form" disabled={busy || !anySet || badPrice || badMin || (!!outside && (!canOverride || reasonBad))}>{t('ratesScr.saveSet')}</Button>
+		<Button type="submit" form="set-form" disabled={busy || !anySet || badPrice || tooBigPrice || badMin || (!!outside && (!canOverride || reasonBad))}>{t('ratesScr.saveSet')}</Button>
 	{/snippet}
 </SidePanel>
 
@@ -533,7 +536,7 @@
 				{/if}
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionEffect')}>
-				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={nightPrice} error={nTooBig ? t('form.tooBig') : undefined} />
+				<Field label={t('ratesScr.priceThisNight')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={nightPrice} error={nTooBig ? t('ratesScr.priceTooHigh', { max: money(MAX_NIGHT_PRICE) }) : nBad ? t('priceGrid.badAmount') : undefined} />
 				<Field label={t('ratesScr.minStay')} inputmode="numeric" bind:value={nightMin} />
 				{#if badNightMin}<p class="notice danger" role="alert">{t('ratesScr.badMinStay')}</p>{/if}
 				<Checkbox label={t('rates.closedLabel')} bind:checked={nightClosed} />
@@ -595,7 +598,7 @@
 	.week summary::before { content: ''; inline-size: var(--space-2); block-size: var(--space-2); margin-inline-end: var(--space-3); border-inline-end: var(--border-width-strong) solid currentColor; border-block-end: var(--border-width-strong) solid currentColor; transform: rotate(-45deg); }
 	.week summary:dir(rtl)::before { transform: rotate(135deg); }
 	.week[open] summary::before { transform: rotate(45deg); }
-	.stickybar { position: sticky; inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom)); display: flex; padding-block: var(--space-3); background: var(--color-page); }
+	.reviewbar { display: flex; padding-block-end: var(--space-3); }
 	.cards { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 	.cards li + li { border-block-start: var(--border-width) solid var(--color-divider); }
 	.card { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) var(--space-4); border: 0; background: transparent; color: var(--color-text); font: var(--font-body); text-align: start; cursor: pointer; }

@@ -32,9 +32,10 @@
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import Dialog from '#lib/ui/Dialog.svelte';
 
 	type Inspection = { inspector: string; at: string; passed: boolean; failed: string[]; fixed: string[]; note: string; second: boolean };
-	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string };
+	type Task = { id: string; roomId: string; roomNumber: string; floor: number; roomType: string; status: string; roomStatus: string; arrivalToday: boolean; departureToday: boolean; assignedTo: string | null; startedAt: string | null; usualMinutes: number; requests: string; kind: string; occupied: boolean; leavesBy: string; sentBack: { items: string[]; note: string } | null; careNote?: string; openIssue?: boolean };
 
 	const today = session.today;
 	let rooms = $state<Room[]>([]);
@@ -233,6 +234,7 @@
 	let foundOpen = $state(false);
 	let foundWhat = $state('');
 	let foundWhere = $state('');
+	let foundBox = $state<HTMLElement>();
 	let foundValuable = $state(false);
 	let foundPhoto = $state<File | null>(null);
 	function open(r: Line) {
@@ -281,6 +283,8 @@
 	});
 	// Owner and manager pick By room (the day's list) or By person (one list for each housekeeper, to cover an absence).
 	let view = $state('room');
+	// The by-room view shows one header, over its first table; the tables below line up under it.
+	const firstTable = $derived(view === 'person' ? '' : openMine.length ? t('rooms.mine') : groups.rest.length ? t('rooms.tasks') : split.toClean.length ? t('rooms.toClean', { n: split.toClean.length }) : '');
 	const byPerson = $derived(view === 'person' && canSetUp && housekeepers.length > 0);
 	const people = $derived(
 		[...housekeepers.map((h) => ({ id: h.id, name: h.label })), { id: '', name: t('rooms.unassigned') }]
@@ -298,6 +302,16 @@
 	const assign = (task: Task, person: string) => give([task], person, byPerson ? t('rooms.moved', { room: task.roomNumber, name: personName(person) }) : t('rooms.assigned'));
 	const moveAll = (from: string, person: string) => give(tasks.filter((x) => x.assignedTo === from && x.status !== 'done'), person, t('rooms.movedAll', { name: personName(person) }));
 	const setTask = (task: Task, status: string) => change(taskChange(task, status));
+	// A room with an open issue asks first, so nobody walks into a broken room unwarned.
+	let issueTask = $state<{ task: Task; status: string } | null>(null);
+	function moveTask(task: Task, status: string) {
+		if (task.openIssue) issueTask = { task, status };
+		else void doTask(task, status);
+	}
+	async function doTask(task: Task, status: string) {
+		await setTask(task, status);
+		if (status === 'done' && !message) toasts.show(t('rooms.markedClean', { room: task.roomNumber }));
+	}
 
 	// What a guest reads about a room type before choosing it. A type's own extras stay listed even when they are not in this list.
 	// Saved under the English name guests read today; staff see it in their own language.
@@ -344,7 +358,7 @@
 	async function logFound(event: SubmitEvent) {
 		event.preventDefault();
 		foundError = foundWhat.trim() ? '' : t('rooms.foundNeeded');
-		if (!foundWhat.trim()) return;
+		if (!foundWhat.trim()) return void foundBox?.querySelector<HTMLElement>('input, textarea')?.focus();
 		await run(async () => {
 			if (foundPhoto && foundPhoto.size > maxPhoto) throw new Error(t('lost.photoBig'));
 			const made = await api.post<{ id: string }>('/api/lost-items', { description: foundWhat, location: foundWhere, foundOn: today, valuable: foundValuable });
@@ -387,8 +401,8 @@
 {#snippet mainAction(r: Line, single = false)}{#if !isDesk}
 		{#if pendingInspection.has(r.roomId)}<StatusBadge tone="info">{t('inspect.readyNotSent')}</StatusBadge>{:else if r.roomStatus === 'inspect' || (!r.task && r.status === 'Inspect')}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => openInspection(r)}>{t('inspect.open')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{#if r.task}
-			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
-			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => setTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'todo' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'in_progress')}>{t(r.task.occupied || r.task.kind === 'stayover' ? 'rooms.startAnyway' : 'rooms.start')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
+			{#if r.task.status === 'in_progress' && !holdOf(r.roomId)}<Button variant={r.id === nextId && r.roomStatus !== 'inspect' ? 'primary' : 'secondary'} onclick={() => moveTask(r.task!, 'done')}>{t('rooms.markClean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 		{:else}
 			{#if r.status === 'Dirty' && !holdOf(r.roomId)}<Button variant={r.id === nextId ? 'primary' : 'secondary'} onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'clean')}>{t('rooms.clean')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
 			{#if r.status === 'Dirty' && !single}<Button variant="secondary" onclick={() => setStatus(rooms.find((x) => x.id === r.id)!, 'inspect')}>{t('rooms.inspect')}<span class="visually-hidden"> {r.number}</span></Button>{/if}
@@ -432,7 +446,7 @@
 
 {#snippet roomTable(list: Line[], label: string, assignable = false, work = true)}
 	<div class="phone">{@render phoneList(list, assignable, work)}</div>
-	<div class="wide"><DataTable {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
+	<div class="wide"><DataTable noHead={firstTable !== '' && label !== firstTable} {label} rows={list} columns={columns(assignable)} rowKey={(r) => r.id}>
 		{#snippet cell(r, column)}
 			{#if column.id === 'room'}
 				<span class="room"><strong>{r.number}</strong>
@@ -514,12 +528,14 @@
 			{/if}
 		{:else if foldable}
 			{#if attention.length}{@render roomTable(attention.map(roomLine), t('rooms.others', { n: attention.length }), false, false)}{/if}
-			{#each cleanFloors as f (f.floor)}
+			<div class="stack-tight">
+				{#each cleanFloors as f (f.floor)}
 				<details class="fold">
 					<summary><Icon name="down" />{t(f.rooms.length === 1 ? 'rooms.cleanFoldOne' : 'rooms.cleanFold', { floor: String(f.floor), n: String(f.rooms.length) })}</summary>
 					{@render roomTable(f.rooms.map(roomLine), t('rooms.cleanFold', { floor: String(f.floor), n: String(f.rooms.length) }), false, false)}
 				</details>
 			{/each}
+				</div>
 		{:else}
 			{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }), false, false)}
 		{/if}
@@ -556,8 +572,8 @@
 				<li class="typerow">
 					<span><strong>{x.name}</strong> <span class="muted">{factsLine(x)}</span></span>
 					<span class="typeactions">
-						<Button variant="quiet" onclick={() => openType(x)}>{t('rooms.edit')} <span class="visually-hidden">{x.name}</span></Button>
-						<Button variant="quiet" href="/prices/rates?type={encodeURIComponent(x.name)}">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
+						<Button variant="secondary" onclick={() => openType(x)}>{t('rooms.edit')} <span class="visually-hidden">{x.name}</span></Button>
+						<Button variant="secondary" href="/prices/rates?type={encodeURIComponent(x.name)}">{t('rooms.setPrices')} <span class="visually-hidden">{t('rooms.forType', { name: x.name })}</span></Button>
 					</span>
 				</li>
 			{/each}
@@ -585,8 +601,8 @@
 
 <SidePanel title={t('rooms.found')} bind:open={foundOpen}>
 	<form id="found-form" class="stack" onsubmit={logFound}>
-		<Field label={t('lost.description')} bind:value={foundWhat} error={foundError || undefined} />
-		<Field label={t('lost.location')} bind:value={foundWhere} />
+		<div bind:this={foundBox}><Field label={t('lost.description')} bind:value={foundWhat} error={foundError || undefined} placeholder={t('rooms.foundWhatHint')} /></div>
+		<Field label={t('lost.location')} bind:value={foundWhere} placeholder={t('rooms.foundWhereHint')} />
 		<Checkbox label={t('lost.valuable')} bind:checked={foundValuable} />
 		<div class="file">
 			<FileButton label={foundPhoto ? foundPhoto.name : t('lost.photo')} accept="image/*" capture="environment" onfile={(f) => (foundPhoto = f)} />
@@ -619,23 +635,40 @@
 		{#each items as item (item)}
 			<div class="point">
 				<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-				{#if !ok[item]}<div class="fixedit"><Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} bind:checked={fixed[item]} /></div>{/if}
+				{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} short={t('inspect.fixedShort')} bind:checked={fixed[item]} />{/if}
 			</div>
 		{/each}
 		{#if problems.length && offline.online}
 			<div class="file">
-				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" onfile={(f) => (photo = f)} />
+				<FileButton label={photo ? photo.name : t('inspect.photo')} accept="image/*" capture="environment" icon="plus" onfile={(f) => (photo = f)} />
+				<span class="muted">{t('inspect.photoHelp')}</span>
 			</div>
 		{/if}
 		{#if missing.length}<p class="muted">{t('inspect.addsMinutes', { n: extraMinutes })}</p>{/if}
-		<Field label={t('inspect.noteLabel')} bind:value={inspectNote} />
+		<div class="notefield"><Field label={t('inspect.noteLabel')} bind:value={inspectNote} /></div>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{:else if !offline.online}<p class="notice" role="status">{t('inspect.offlineNote')}</p>{/if}
 	</form>
 	{#snippet actions()}
-		<Button variant="quiet" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
+		<Button variant="secondary" onclick={() => (inspectOpen = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="inspect-form">{missing.length === 0 ? t('inspect.pass') : t('inspect.sendBack', { n: missing.length })}</Button>
 	{/snippet}
 </SidePanel>
+
+{#if issueTask}
+	<Dialog title={t('rooms.issueWarnTitle', { room: issueTask.task.roomNumber })} open={true} onclose={() => (issueTask = null)}>
+		<p>{t('rooms.issueWarnBody')}</p>
+		{#snippet actions()}
+			<Button variant="secondary" onclick={() => (issueTask = null)}>{t('common.cancel')}</Button>
+			<Button
+				onclick={() => {
+					const x = issueTask!;
+					issueTask = null;
+					void doTask(x.task, x.status);
+				}}>{t(issueTask?.status === 'done' ? 'rooms.markClean' : 'rooms.start')}</Button
+			>
+		{/snippet}
+	</Dialog>
+{/if}
 
 <SidePanel title={t('rooms.sickTitle', { name: sickFor?.name ?? '' })} bind:open={sickOpen}>
 	<form id="sick-form" class="stack" onsubmit={markSick}>
@@ -676,11 +709,11 @@
 		}
 	}
 	.point {
-		display: grid;
-		gap: var(--space-1);
-	}
-	.fixedit {
-		padding-inline-start: var(--space-6);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap-related);
+		border-block-end: var(--border-width) solid var(--color-divider);
 	}
 	.amenities {
 		display: grid;
@@ -727,7 +760,7 @@
 		min-inline-size: var(--control-height);
 	}
 	.actions :global(.button.button:not(.menu .button)) {
-		flex: 1;
+		flex: 0 0 calc(100% - var(--control-height) - var(--gap-related)); /* every action button is as wide as the cell, so they line up in a column */
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}
@@ -803,8 +836,14 @@
 		color: var(--color-text);
 		font: var(--font-body-strong);
 	}
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+	}
 	.foot :global(.button.button) {
-		inline-size: 100%;
+		flex: 1 1 0;
+		inline-size: auto;
 		block-size: var(--control-height);
 		min-block-size: var(--control-height);
 	}
@@ -857,6 +896,7 @@
 		/* the same specificity as the phone rule above, or its flex: 1 stretches every button to the widest */
 		.actions :global(.button.button:not(.menu .button)) {
 			flex: none;
+			inline-size: calc(var(--control-height) * 3);
 			block-size: var(--control-height-compact);
 			min-block-size: var(--control-height-compact);
 		}
@@ -883,9 +923,26 @@
 	}
 	.file {
 		display: flex;
+		align-items: flex-start;
 		flex-direction: column;
 		gap: var(--space-1);
 		font: var(--font-label);
+	}
+	.notefield :global(label) {
+		font: var(--font-body);
+	}
+	/* the by-room tables share one header, so their columns share widths */
+	.wide :global(table) {
+		table-layout: fixed;
+	}
+	.wide :global(:is(th, td):nth-child(1)) {
+		inline-size: 14%;
+	}
+	.wide :global(:is(th, td):nth-child(2)) {
+		inline-size: 26%;
+	}
+	.wide :global(:is(th, td):nth-child(3)) {
+		inline-size: 16%;
 	}
 	.muted {
 		color: var(--color-text-muted);

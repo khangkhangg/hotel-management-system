@@ -38,6 +38,9 @@ type Rules struct {
 	DeskAcceptsRequests bool     `json:"deskAcceptsRequests"`
 	OnlineOffers        bool     `json:"onlineOffers"` // guests book room offers on the website
 	OnlineOrders        bool     `json:"onlineOrders"` // guests order meals on their manage page
+	ShowUpPercent        int      `json:"showUpPercent"`      // how much of the included portions get eaten before 4 meals are counted, 0 is 100
+	SpareMarginPercent   int      `json:"spareMarginPercent"` // extra cooked on top of what is expected
+	ForecastWalkIns      bool     `json:"forecastWalkIns"`    // the booked list adds the usual walk-ins
 	KitchenSeesCost     bool     `json:"kitchenSeesCost"`
 	Allergens           []string `json:"allergens"`
 	KitchenNames        []string `json:"kitchenNames"` // who can be picked as the buyer
@@ -158,6 +161,9 @@ func (r Rules) valid() error {
 		if !clock.MatchString(s.From) || !clock.MatchString(s.To) || (s.CutoffHours != nil && (*s.CutoffHours < 0 || *s.CutoffHours > 168)) {
 			return errors.New("Give each meal a start and an end like 07:00.")
 		}
+	}
+	if r.ShowUpPercent < 0 || r.ShowUpPercent > 100 || r.SpareMarginPercent < 0 || r.SpareMarginPercent > 100 {
+		return errors.New("Show-up and spare margin are from 0 to 100 percent.")
 	}
 	if r.LateChargePercent < 0 || r.LateChargePercent > 100 {
 		return errors.New("The charge is from 0 to 100 percent.")

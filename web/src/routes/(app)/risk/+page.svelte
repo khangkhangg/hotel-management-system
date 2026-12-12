@@ -18,7 +18,7 @@
 
 	type Item = { reservationId: string; code: string; guest: string; score: number; level: string; reasons: { code: string; text: string }[]; status: string; createdAt: string; askedAt: string | null; channel: string; total: number; currency: string };
 
-	type Upcoming = { reservationId: string; code: string; guest: string; arrival: string; score: number; level: string; reasons: { code: string; text: string }[] };
+	type Upcoming = { reservationId: string; code: string; guest: string; arrival: string; score: number; level: string; reasons: { code: string; text: string }[]; phone?: string; source?: string };
 	type Hint = { date: string; roomType: string; rooms: number; booked: number; expected: number; suggestedExtra: number };
 	type Waiting = { name: string; email: string; arrive: string; depart: string; adults: number; notified: boolean };
 	let items = $state<Item[]>([]);
@@ -189,7 +189,10 @@
 		{:else}
 			<ul class="reasons plain">
 				{#each likely as u (u.reservationId)}
-					<li><Button variant="quiet" block onclick={() => (panelId = u.reservationId)}>{u.code} · {u.guest} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button></li>
+					<li>
+						<Button variant="quiet" block onclick={() => (panelId = u.reservationId)}>{u.guest || t('risk.noName')} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button>
+						<small class="muted next">{u.code}{u.source ? ` · ${u.source}` : ''} · {#if u.phone}<a href={`tel:${u.phone.replace(/[^\d+]/g, '')}`}>{t('risk.call', { phone: u.phone })}</a>{:else}{t('risk.noPhone')}{/if}</small>
+					</li>
 				{/each}
 			</ul>
 		{/if}
@@ -315,6 +318,10 @@
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		font: var(--font-body);
+	}
+	.next {
+		display: block;
+		padding-inline: var(--space-4);
 	}
 	.reasons {
 		margin: 0;

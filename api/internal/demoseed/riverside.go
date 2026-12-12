@@ -84,6 +84,7 @@ func Riverside(ctx context.Context, pool *pgxpool.Pool, now time.Time) (org, pro
 	steps := []func() error{
 		func() error { return PopulateDemo(ctx, pool, org, property, owner, desk, today, now) },
 		func() error { return SeedMeals(ctx, pool, org, property) },
+		func() error { return seedMealOrders(ctx, pool, org, property, owner, today) },
 		func() error { return SeedSources(ctx, pool, org, property, owner, today) },
 		func() error { return SeedLongStay(ctx, pool, org, property, desk, today) },
 		func() error { return SeedHistory(ctx, pool, org, property, owner, today) },
@@ -92,6 +93,7 @@ func Riverside(ctx context.Context, pool *pgxpool.Pool, now time.Time) (org, pro
 		func() error { return futureBookings(ctx, pool, org, property, desk, today, now) },
 		func() error { return presentation(ctx, pool, org, property, today) },
 		func() error { return finishSite(ctx, pool, org, property) },
+		func() error { return sharePayments(ctx, pool, org) },
 	}
 	for _, step := range steps {
 		if err = step(); err != nil {
@@ -294,5 +296,21 @@ func presentation(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UU
 		}
 		return exec(`insert into channel_map (connection_id, organization_id, room_type_id, rate_plan_id, external_room_id, external_rate_id)
 			select $1, $2, rt.id, rp.id, 'R' || row_number() over (order by rt.created_at), 'P1' from room_type rt join rate_plan rp on rp.room_type_id = rt.id and rp.name = 'Flexible' where rt.property_id = $3`, conn, org, property)
+	})
+}
+
+// sharePayments credits about a third of the seeded payments to the manager, as a hotel's desk and manager both take money.
+func sharePayments(ctx context.Context, pool *pgxpool.Pool, org uuid.UUID) error {
+	var mai uuid.UUID
+	if err := db.WithoutOrg(ctx, pool, func(tx pgx.Tx) error {
+		m, e := account.ByEmail(ctx, tx, staffMail("mai"))
+		mai = m.ID
+		return e
+	}); err != nil {
+		return err
+	}
+	return db.WithOrg(ctx, pool, org, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update payment set taken_by = $1 where get_byte(decode(substr(md5(id::text), 1, 2), 'hex'), 0) % 3 = 0`, mai)
+		return err
 	})
 }

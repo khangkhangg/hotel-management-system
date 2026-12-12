@@ -75,15 +75,15 @@
 		{#if shift}<p class="shift" role="status">{shift.kind === 'off' ? t('today.hk.off') : t('today.hk.' + shift.kind, { start: shift.start, end: shift.end })}</p>{/if}
 		{#each setups as s, i (i)}<p class="shift">{t('meals.setup.room', { room: s.room, time: s.time, note: s.note })}</p>{/each}
 		{#if shift?.kind !== 'off'}
-		<Section title={rooms.length || !othersNeed ? t('today.hk.title', { count: rooms.length }) : t('today.hk.openRooms')}>
+		<Section title={rooms.length || !othersNeed ? t('today.hk.title', { count: rooms.length }) : t('today.hk.othersTitle')}>
 			{#if rooms.length}
 				<ul class="rooms">
-					{#each rooms as r (r.id)}
+					{#each rooms as r, i (r.id)}
 						<li>
 							<strong class="room">{r.roomNumber}</strong>
 							<StatusBadge tone={r.arrives ? 'warning' : 'neutral'}>{status(r.status === 'in_progress' ? 'in_progress' : (r.roomStatus ?? 'dirty'))}</StatusBadge>
 							<span class="why">{why(r)}</span>
-							{#if r.status !== 'in_progress'}<Button variant="secondary" onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>{/if}
+							{#if r.status !== 'in_progress'}<Button variant={i === 0 ? 'primary' : 'quiet'} onclick={() => start(r.id, r.roomNumber)}>{t('today.hk.start', { room: r.roomNumber })}</Button>{/if}
 						</li>
 					{/each}
 				</ul>
@@ -95,7 +95,7 @@
 
 <style>
 	.shift { margin: 0; font: var(--font-body-strong); }
-	.muted { color: var(--color-text-muted); margin: 0; }
+	.muted { color: var(--color-text-muted); margin: 0 0 var(--space-3); }
 	.rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 	li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-related, var(--space-3)); }
 	.room { font: var(--font-heading); }

@@ -56,7 +56,7 @@
 {#if open}
 	<button type="button" class="backdrop" aria-label={t('nav.close')} onclick={() => (open = false)}></button>
 	<div class="sheet" role="dialog" aria-label={moreLabel || t('nav.more')}>
-			<p class="by">{t('shell.byOperator')}</p>
+			<div class="sheethead"><p class="hotel"><strong>{session.propertyName}</strong><span class="by">{t('shell.byOperator')}</span></p><button type="button" class="x" aria-label={t('nav.close')} onclick={() => (open = false)}><Icon name="close" /></button></div>
 		{#each more as group (group.id)}
 			<h2>{group.label}</h2>
 			<ul>
@@ -118,9 +118,8 @@
 	a > span:last-child,
 	button:not(.backdrop) > span:last-child {
 		max-inline-size: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere; /* a long name wraps to a second line, never cut */
+		line-height: 1.15;
 	}
 	[aria-current='page'] {
 		color: var(--color-action-ink);
@@ -140,17 +139,17 @@
 	}
 	.backdrop {
 		position: fixed;
-		inset: 0 0 calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
-		z-index: var(--layer-sticky);
+		inset: 0;
+		z-index: var(--layer-popover);
 		border: 0;
 		background: var(--color-ink);
-		opacity: 0.3;
+		opacity: var(--scrim-opacity);
 	}
 	.sheet {
 		position: fixed;
 		inset-inline: 0;
 		inset-block-end: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
-		z-index: var(--layer-sticky);
+		z-index: var(--layer-panel);
 		max-block-size: 70dvh;
 		overflow-y: auto;
 		padding: var(--space-3);
@@ -158,6 +157,9 @@
 		border-block-start: var(--border-width) solid var(--color-border);
 		box-shadow: var(--shadow-float);
 	}
+	.sheethead { inline-size: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+	.hotel { flex: 1; margin: 0; display: flex; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
+	.sheethead .x { flex: none; inline-size: var(--control-height-compact); display: grid; place-items: center; min-inline-size: var(--control-height-compact); min-block-size: var(--control-height-compact); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-muted); cursor: pointer; }
 	.by {
 		margin: 0;
 		color: var(--color-text-subtle);

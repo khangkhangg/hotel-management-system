@@ -204,7 +204,7 @@
 				{#if me?.autoClosed}
 					<p class="line">
 						{tt('duty.autoClosed', { time: time(me.autoClosed.endedAt) })}
-						<Button variant="quiet" onclick={wrong}>{tt('duty.autoClosedWrong')}</Button>
+						<Button variant="secondary" onclick={wrong}>{tt('duty.autoClosedWrong')}</Button>
 					</p>
 				{/if}
 				<div class="big"><Button block disabled={busy} onclick={() => act('/api/duty/start', {})}>{tt('duty.clockIn')}</Button></div>
@@ -342,7 +342,6 @@
 	.big :global(button),
 	.big :global(a) {
 		min-block-size: var(--control-height-big);
-		font-size: var(--font-size-lg);
 	}
 	.banner {
 		margin: 0;
