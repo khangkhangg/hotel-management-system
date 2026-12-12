@@ -800,6 +800,9 @@
 	.coverrow > * {
 		background: var(--color-surface-muted);
 	}
+	.coverrow > div[role='cell'] {
+		padding-inline: 0; /* the day column is narrow, so the card and its own padding are the whole gutter */
+	}
 	.coverrow > :first-child {
 		background: var(--color-surface-muted);
 	}
@@ -859,7 +862,7 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		inline-size: 100%;
-		padding: var(--space-2);
+		padding: var(--space-2) var(--space-1);
 		border: var(--border-width) solid transparent;
 		border-radius: var(--radius-control);
 		background: transparent;
@@ -885,9 +888,11 @@
 		font: var(--font-label);
 	}
 	.words {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
+		display: block;
+	}
+	.words .dot {
+		display: inline-block; /* in the text, so only the first line gives up width to it */
+		margin-inline-end: var(--space-1);
 	}
 	.desk .words {
 		color: var(--color-status-success-fg);

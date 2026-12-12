@@ -10,7 +10,7 @@
 	}
 </script>
 
-<div class="segmented" class:chips class:wide={options.length > 4} class:fit={options.length > 4 && options.reduce((n, o) => n + o.label.length, 0) <= 30} class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : label ? 'group' : undefined} aria-label={label} style="--count: {options.length}">
+<div class="segmented" class:chips={chips || (!tabs && options.length > 4 && options.reduce((n, o) => n + o.label.length, 0) > 30)} class:wide={options.length > 4} class:fit={options.length > 4 && options.reduce((n, o) => n + o.label.length, 0) <= 30} class:many={options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 34} role={tabs ? 'tablist' : label ? 'group' : undefined} aria-label={label} style="--count: {options.length}">
 	{#each options as option (option.id)}
 		<button type="button" role={tabs ? 'tab' : undefined} aria-pressed={tabs ? undefined : option.id === value} aria-selected={tabs ? option.id === value : undefined} onclick={() => pick(option.id)}>{option.label}</button>
 	{/each}
@@ -72,10 +72,8 @@
 		}
 	}
 
-	/* Five or more choices: equal cells in two columns across the full width, the selected one filled. */
-	.wide:not([role='tablist']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); inline-size: 100%; max-inline-size: none; }
-	.wide.fit:not([role='tablist']) { grid-template-columns: repeat(var(--count), minmax(min-content, 1fr)); }
-	.wide:not(.fit, [role='tablist']) button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
+	/* Five or more short choices: one row of equal columns across the full width. Longer ones become chips. */
+	.wide.fit:not([role='tablist']) { display: grid; grid-template-columns: repeat(var(--count), minmax(min-content, 1fr)); gap: var(--space-1); inline-size: 100%; max-inline-size: none; }
 	/* Chips: no label breaks mid-word. Always with chips, and on a phone when four choices or long labels would not fit one row. */
 	.chips,
 	.many { --chip: 1; }
@@ -84,7 +82,7 @@
 	@media (width < 640px) {
 		.many { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 		.many button { flex: 1 1 auto; }
-		.many.wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.many.wide[role='tablist'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		/* Tabs never leave one word alone on a second row: up to four share equal columns. */
 		.many[role='tablist']:not(.wide) { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
 		.many[role='tablist']:not(.wide) button { white-space: normal; padding-inline: var(--space-1); }
