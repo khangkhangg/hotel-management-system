@@ -18,3 +18,13 @@ test('one guest not asked reads "guest", not "guests"', () => {
 	render(CookView, { meal: meal(1) });
 	expect(screen.getByText('1 guest not asked')).toBeInTheDocument();
 });
+
+test('an empty kitchen says where to look next: the meal orders', async () => {
+	const src = (await import('node:fs')).readFileSync('src/lib/meals/CookView.svelte', 'utf8');
+	expect(src).toMatch(/<EmptyState title=\{t\('meals\.kitchen\.nothing'[\s\S]*href="\/meals\/orders"/);
+});
+
+test('an empty buy list also points to the meal orders', async () => {
+	const src = (await import('node:fs')).readFileSync('src/routes/(app)/meals/buy/+page.svelte', 'utf8');
+	expect(src).toMatch(/meals\.buy\.empty[\s\S]{0,200}href="\/meals\/orders"/);
+});

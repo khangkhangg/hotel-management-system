@@ -2,6 +2,7 @@
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
@@ -77,7 +78,9 @@
 	</Section>
 {:else}
 	<EmptyState title={t('meals.kitchen.nothing', { slot })}
-		text={meal.next ? t('meals.kitchen.next', { slot: t(`meals.slot.${meal.next.slot}`), date: formatDay(meal.next.date), n: meal.next.portions }) : undefined} />
+		text={meal.next ? t('meals.kitchen.next', { slot: t(`meals.slot.${meal.next.slot}`), date: formatDay(meal.next.date), n: meal.next.portions }) : undefined}>
+		{#snippet action()}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/snippet}
+	</EmptyState>
 {/if}
 
 {#if meal.waiting}

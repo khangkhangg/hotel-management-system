@@ -218,7 +218,7 @@
 					</label>
 				{:else}{column.value(l)}{/if}
 			{/snippet}
-			{#snippet empty()}<EmptyState title={t('meals.buy.empty')} text={t('meals.buy.emptyText')} />{/snippet}
+			{#snippet empty()}<EmptyState title={t('meals.buy.empty')} text={t('meals.buy.emptyText')}>{#snippet action()}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/snippet}</EmptyState>{/snippet}
 		</DataTable>
 	{/snippet}
 	<div class="list">
