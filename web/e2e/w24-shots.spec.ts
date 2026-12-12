@@ -40,7 +40,7 @@ for (const theme of themes) {
 		await page.waitForLoadState('networkidle');
 		const opener = page.getByRole('button', { name: /^(Arrive|Arriving)/ }).first();
 		if (await opener.count()) await opener.click();
-		else await page.getByLabel('Arrive').first().click();
+		else await page.getByLabel('Arrive').first().click({ timeout: 3000 }).catch(() => {}); // these themes show the dates inline
 		await page.waitForTimeout(800);
 		await page.screenshot({ path: `${out}/${theme}-datesheet.png` });
 	});
