@@ -1604,6 +1604,7 @@
 	"today.planAdds": ", would add {list}",
 	"today.planGive": "Give all ({count})",
 	"today.planGiven": "{count} rooms given.",
+	"today.awayRooms": "Not working now. {rooms}",
 	"today.unheld": "Nobody holds: {list}",
 	"today.openRooms": "Open Rooms",
 	"today.issuesTitle": "Complaints and open issues ({count})",

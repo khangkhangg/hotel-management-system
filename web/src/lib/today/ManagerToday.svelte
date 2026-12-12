@@ -10,6 +10,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
+	import type { Now } from '#lib/team/team.ts';
 	import { type ClockFix, doneBy, freeCleanRooms, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, suggestionsByPerson, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
 	import { clockTime } from './roles.ts';
@@ -22,16 +23,20 @@
 
 	let tasks = $state<Task[]>([]);
 	let people = $state<Person[]>([]);
+	let onShift = $state(new Set<string>());
 	let tickets = $state<Ticket[]>([]);
 	let fixes = $state<ClockFix[]>([]);
 	let message = $state('');
 
 	async function load() {
 		try {
-			[tasks, people, tickets, fixes] = await Promise.all([
-			api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`), api.get<Person[]>('/api/colleagues?q='), api.get<Ticket[]>('/api/maintenance-tickets'),
-			api.get<ClockFix[]>('/api/duty/fixes').catch(() => [] as ClockFix[]),
-		]);
+			let team: Now | null;
+			[team, tasks, people, tickets, fixes] = await Promise.all([
+				api.get<Now>('/api/team/now'),
+				api.get<Task[]>(`/api/housekeeping/tasks?date=${today}`), api.get<Person[]>('/api/colleagues?q='), api.get<Ticket[]>('/api/maintenance-tickets'),
+				api.get<ClockFix[]>('/api/duty/fixes').catch(() => [] as ClockFix[]),
+			]);
+			onShift = new Set(team?.today?.filter((m) => m.status === 'on_shift').map((m) => m.id));
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -83,11 +88,11 @@
 
 	const stuck = $derived(stuckToday(view));
 	const moves = $derived(movements(data, today));
-	const shift = $derived(shiftLoad(tasks, people));
-	const suggestions = $derived(suggestedAssignments(tasks, people));
+	const shift = $derived(shiftLoad(tasks, people, onShift));
+	const suggestions = $derived(suggestedAssignments(tasks, people, onShift));
 	const groups = $derived(suggestionsByPerson(suggestions));
 	let planOpen = $state(false);
-	const plan = $derived(planAfter(shiftLoad(tasks, people).crew, suggestions));
+	const plan = $derived(planAfter(shift.crew, suggestions));
 
 	async function giveGroup(g: (typeof groups)[number]) {
 		message = '';
@@ -115,15 +120,21 @@
 
 	const options = $derived.by(() => {
 		let n = 0;
-		return new Map(stuck.map((r) => [r.reservationId, sendOption(r.roomId, tasks, shift.crew, r.kind === 'no_room' ? n++ : 0)]));
+		return new Map(stuck.map((r) => {
+			// A guest with a clean room waiting only needs it assigned; otherwise only a room of their type is worth cleaning for them.
+			if (r.kind === 'no_room' && freeCleanRooms(data, today, r.typeId).length) return [r.reservationId, undefined];
+			const other = new Set(r.kind === 'no_room' ? data.rooms.filter((x) => x.roomTypeId !== r.typeId).map((x) => x.id) : []);
+			return [r.reservationId, sendOption(r.roomId, tasks.filter((x) => !other.has(x.roomId)), shift.crew, r.kind === 'no_room' ? n++ : 0, shift.away)];
+		}));
 	});
 	const stuckWhy = (r: (typeof stuck)[number]) => {
 		const o = options.get(r.reservationId);
-		if (r.kind === 'not_ready') {
-			const free = freeCleanRooms(data, today, r.typeId);
-			return `${notReadyText(r.room ?? '', r.state)} ${free.length ? t('today.cleanFree', { rooms: free.join(', ') }) : t('today.noCleanFree')}`;
-		}
-		return o?.kind === 'send' ? `${t('today.noRoom')} ${t('today.notReady', { room: o.task.roomNumber, state: status(o.task.roomStatus ?? 'dirty').toLocaleLowerCase(locale) })}` : t('today.noRoom');
+		const free = freeCleanRooms(data, today, r.typeId);
+		// Three numbers are enough to act on, and Assign room lists the rest.
+		const vacant = free.length ? t('today.cleanFree', { rooms: free.slice(0, 3).join(', ') + (free.length > 3 ? ` +${free.length - 3}` : '') }) : t('today.noCleanFree');
+		if (r.kind === 'not_ready') return `${notReadyText(r.room ?? '', r.state)} ${vacant}`;
+		const clean = o?.kind === 'send' ? ` ${t('today.notReady', { room: o.task.roomNumber, state: status(o.task.roomStatus ?? 'dirty').toLocaleLowerCase(locale) })}` : '';
+		return `${t('today.noRoom')} ${vacant}${clean}`;
 	};
 	const roomList = (rooms: string[]) => (rooms.length === 0 ? t('today.shiftNone') : rooms.length === 1 ? t('today.shiftRoomsOne', { list: rooms[0] }) : t('today.shiftRooms', { count: rooms.length, list: rooms.join(', ') }));
 
@@ -152,6 +163,8 @@
 						<Button variant="secondary" onclick={() => send(option.task, option.task.roomNumber, option.to)}>{t('today.sendTo', { name: option.to.name })}</Button>
 					{:else if option?.kind === 'held'}
 						<span class="muted">{t('today.heldBy', { name: option.by })}</span>
+					{:else if option?.kind === 'nobody'}
+						<span class="muted">{t('team.panel.none')}</span>
 					{:else if r.kind === 'not_ready'}
 						<span class="muted">{t('today.noTask')}</span>
 					{/if}
@@ -185,13 +198,13 @@
 {#if fixes.length}
 	<section class="stack-tight today-list" aria-label={t('today.fixTitle', { count: fixes.length })}>
 		<h2>{t('today.fixTitle', { count: fixes.length })}</h2>
-		<ul class="plain">
+		<ul class="plain fixes">
 			{#each fixes as f (f.shiftId)}
 				<li>
 					<span>{t('today.fixRow', { name: f.name, closed: at(f.endedAt), day: formatDay(hotelDay(f.endedAt)) })}</span>
 					<span class="row-actions">
 						{#if f.suggestedEnd}<Button variant="secondary" onclick={() => fixShift(f, f.suggestedEnd!)}>{t('today.fixUse', { time: at(f.suggestedEnd) })}</Button>{/if}
-						<Button variant="quiet" onclick={() => fixShift(f, f.endedAt)}>{t('today.fixKeep', { time: at(f.endedAt) })}</Button>
+						<Button variant={f.suggestedEnd ? 'quiet' : 'secondary'} onclick={() => fixShift(f, f.endedAt)}>{t('today.fixKeep', { time: at(f.endedAt) })}</Button>
 						<Button variant="quiet" onclick={() => ((changing = f), (newTime = hhmm(f.endedAt)), (changeOpen = true))}>{t('today.fixChange')}<span class="visually-hidden"> {f.name}</span></Button>
 					</span>
 				</li>
@@ -215,12 +228,15 @@
 </section>
 
 <Section title={t('today.shiftTitle', { count: shift.crew.length })}>
-	{#if shift.crew.length === 0 && shift.unheld.length === 0}
+	{#if shift.crew.length + shift.away.length + shift.unheld.length === 0}
 		<p class="muted">{t('today.shiftEmpty')}</p>
 	{:else}
 		<ul class="plain">
 			{#each shift.crew as p (p.id)}
 				<li><strong>{p.name}</strong><span class="muted">{!p.rooms.length && doneBy(tasks, p.id) ? t('today.shiftDone', { n: doneBy(tasks, p.id) }) : roomList(p.rooms)}</span></li>
+			{/each}
+			{#each shift.away as p (p.id)}
+				<li><strong>{p.name}</strong><span class="muted">{t('today.awayRooms', { rooms: roomList(p.rooms) })}</span></li>
 			{/each}
 			{#if shift.unheld.length}<li><strong>{t('today.unheld', { list: shift.unheld.join(', ') })}</strong></li>{/if}
 		</ul>
@@ -270,6 +286,8 @@
 	.plain .muted { flex: none; white-space: nowrap; }
 	.plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); }
 	/* The buttons share one column with one width, so no row has a button of its own size. */
+	/* the sentence takes the full width on a phone, so its buttons sit in one row under it */
+	@media (width < 640px) { .fixes li { flex-direction: column; align-items: flex-start; } }
 	.suggest li { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-action-column); }
 	.suggest li :global(.button) { inline-size: 100%; white-space: normal; }
 	@media (width < 640px) { .suggest li { grid-template-columns: minmax(0, 1fr); } }

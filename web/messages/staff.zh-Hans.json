@@ -1562,6 +1562,7 @@
   "today.planAdds": "，将增加 {list}",
   "today.planGive": "全部分配（{count}）",
   "today.planGiven": "已分配 {count} 间房。",
+  "today.awayRooms": "当前不在岗。{rooms}",
   "today.unheld": "无人负责：{list}",
   "today.openRooms": "打开“房间”",
   "today.issuesTitle": "投诉和未解决的问题（{count}）",
