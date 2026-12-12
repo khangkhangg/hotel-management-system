@@ -53,7 +53,7 @@ test('owner: needs you lists decisions only and counts the desk in one line', as
 	await expect(needs.getByRole('heading', { name: 'Needs you (2)' })).toBeVisible();
 	await expect(needs).not.toContainText('Reply to Jun Park');
 	await expect(needs).not.toContainText('Item 4'); // refunds have their own list above, so they are not repeated here
-	await expect(page.getByText('Front desk has 1 waiting')).toBeVisible();
+	await expect(page.getByText('Front desk, not picked up yet: 1')).toBeVisible();
 });
 
 test('owner: nothing waiting says so', async ({ page }) => {
@@ -129,7 +129,7 @@ test('the desk sees each leaving guest with the room and the leave time', async 
 	await expect(block.getByText('Leaves 11:30')).toBeVisible();
 	// A guest who left and owes nothing is counted in the line, not listed (a wall of 40 rows hid the page).
 	await expect(block.getByText('Room 101, Guest 101')).toHaveCount(0);
-	await expect(block.getByText('Leaving today: 1 of 2 gone, 1 still here.')).toBeVisible();
+	await expect(block.getByText('1 of 2 have left, 1 still here.')).toBeVisible();
 });
 
 test('housekeeping Today names the planned shift, and an off day hides the rooms', async ({ page }) => {

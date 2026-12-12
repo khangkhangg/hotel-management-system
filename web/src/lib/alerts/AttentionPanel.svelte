@@ -12,7 +12,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	// settled: lets a screen hold its content back until the alerts have answered (or failed), so nothing jumps when they arrive.
-	let { onchange, audience = 'all', title, exclude = [], elsewhere = 0, onScreen = 0, settled = $bindable(false) }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; elsewhere?: number; onScreen?: number; settled?: boolean } = $props();
+	let { onchange, audience = 'all', title, exclude = [], elsewhere = 0, onScreen = 0, settled = $bindable(false), hideWhenEmpty = false }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; elsewhere?: number; onScreen?: number; settled?: boolean; hideWhenEmpty?: boolean } = $props();
 	let loaded = $state(false);
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
@@ -70,6 +70,7 @@
 	const time = (iso: string) => dateFormat({ timeStyle: 'short' }).format(new Date(iso));
 </script>
 
+{#if !(hideWhenEmpty && loaded && shown.length === 0 && elsewhere === 0)}
 <section class="panel" aria-label={t('attention.title')}>
 	<h2>{title ?? t('attention.title')}</h2>
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
@@ -94,6 +95,7 @@
 	{/if}
 	{#if others}<p class="muted">{t(others === 1 ? 'attention.withTeam.one' : 'attention.withTeam', { n: others })}</p>{/if}
 </section>
+{/if}
 
 <Dialog title={confirming ? actionText(confirming) : ''} bind:open={confirmOpen}>
 	<p class="muted">{t('attention.willDo')}</p>

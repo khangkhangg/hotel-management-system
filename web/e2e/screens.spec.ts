@@ -10,7 +10,7 @@ async function loginAs(page: Page, email: string) {
 test('today lists each guest once, with everything they need, and the row opens the stay', async ({ page }) => {
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/today');
-	await expect(page.getByRole('heading', { name: /^Needs you now/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /^Guests who need you now/ })).toBeVisible();
 	const row = page.getByRole('row', { name: /Ana Reyes/ });
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('No room yet.');

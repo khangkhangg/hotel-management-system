@@ -49,7 +49,7 @@ test('guests who wrote and wait for an answer show on Today, in the row of the g
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/today');
 	// The seed has no unanswered guest, so the section is absent rather than empty.
-	await expect(page.getByRole('heading', { name: /Needs you now/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /Guests who need you now/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /Guests waiting for an answer/ })).toHaveCount(0);
 });
 

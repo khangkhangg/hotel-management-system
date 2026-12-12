@@ -13,7 +13,7 @@ test('a manager sees who waits, takes one with Undo, and moves a room to the fro
 	await refundWaiting(page, 'Team Refund Guest', 5);
 	await login(page, 'mai@hotel.com');
 	await page.goto('/team');
-	await expect(page.getByRole('heading', { name: 'Team now', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Team', level: 1 })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Needs a manager/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Needs front desk/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Today's team/ })).toBeVisible();
