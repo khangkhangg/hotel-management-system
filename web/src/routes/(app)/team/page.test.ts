@@ -81,3 +81,9 @@ test('a shift that started on an earlier day says the day, not a bare time', asy
 	render(Page);
 	expect(await screen.findByText(/Dec 4 18:50/)).toBeInTheDocument();
 });
+
+test('an empty team today says what to do instead of showing an empty card', async () => {
+	get.mockResolvedValue({ ...now, today: [], off: [], office: [] });
+	render(Page);
+	expect(await screen.findByText(/Nobody is on the schedule today/)).toBeInTheDocument();
+});

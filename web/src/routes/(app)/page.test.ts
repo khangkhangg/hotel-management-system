@@ -25,3 +25,13 @@ test('a booked stay counts like a checked-in one, and more stays than rooms read
 	expect(screen.getByText('3 of 2 rooms held tonight, checked in or booked, overbooked')).toBeInTheDocument();
 	expect(screen.queryByText('150%')).toBeNull();
 });
+
+test('the leaving list says everyone has left instead of "Nobody leaves" when today\'s leavers are gone', async () => {
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/calendar') ? { rooms: [room('1')], stays: [{ ...stay('a', '1', 'checked_out'), to: '2026-12-09' }], blocks: [], holds: [], stopSells: [], checkoutCutoff: '' }
+		: path.startsWith('/api/payments') ? { currency: 'VND', payments: [], totals: {}, pendingRefunds: [] }
+		: []);
+	render(Page);
+	expect(await screen.findByText('All 1 have left.')).toBeInTheDocument();
+	expect(screen.queryByText('Nobody leaves today.')).toBeNull();
+});
