@@ -68,5 +68,5 @@
 		color: var(--color-text);
 		font: var(--font-input);
 	}
-	h1.compact { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	h1.compact { display: block; }
 </style>

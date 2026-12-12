@@ -53,6 +53,9 @@ export function keptStay(code: string): KeptStay | null {
 }
 
 /** The VAT inside a total, worded for the guest. Empty when the hotel charges none. */
+/** The night comes before what is added to it or taken off it, whatever order the server sends. */
+export const roomFirst = <L extends { description: string }>(lines: L[], room: string): L[] => [...lines].sort((x, y) => +y.description.includes(room) - +x.description.includes(room));
+
 export function vatLine(b: Booking, total: number, from = b.from, to = b.to): string {
 	const { vatPercent, vatPeriods } = b.info.legal;
 	const v = vatPercent ? vatForStay(total, from, to, vatPercent, vatPeriods) : null;

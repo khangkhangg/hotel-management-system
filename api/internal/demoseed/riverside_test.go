@@ -218,3 +218,17 @@ func TestImportedStaysHaveGuestNames(t *testing.T) {
 		t.Errorf("%d guests are called Imported guest", n)
 	}
 }
+
+// The stay page shows the meal hours, so they agree with the hotel description.
+func TestRiversideBreakfastEndsWhenTheDescriptionSays(t *testing.T) {
+	w := testkit.New(t)
+	org, property, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	var ends string
+	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `select ends from meal_slot where property_id = $1 and slot = 'breakfast'`, property).Scan(&ends)
+	}))
+	if ends != "10:30" {
+		t.Fatalf("breakfast ends %s, want 10:30", ends)
+	}
+}

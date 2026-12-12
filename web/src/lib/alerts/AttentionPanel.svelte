@@ -85,7 +85,7 @@
 				<li class={a.severity}>
 					<p class="what"><StatusBadge tone={tones[a.severity]}>{words[a.severity]}</StatusBadge><span class="text">{alertText(a)}</span></p>
 					<p class="row">
-						{#if a.action}<Button variant={a.action.kind === 'open' ? 'secondary' : 'primary'} onclick={() => choose(a)}>{actionText(a)}</Button>{/if}
+						{#if a.action}<Button variant={a.action.label === 'Mark as no-show' ? 'danger' : 'secondary'} onclick={() => choose(a)}>{actionText(a)}</Button>{/if}
 						<Button variant="quiet" onclick={() => run(`/api/alerts/${a.id}/snooze`, { hours: 3 })}>{t('attention.snooze')}</Button>
 						<Button variant="quiet" onclick={() => run(`/api/alerts/${a.id}/dismiss`)}>{t('attention.dismiss')}</Button>
 					</p>
@@ -157,5 +157,11 @@
 	}
 	.changes li {
 		font: var(--font-body);
+	}
+	/* On a phone the action takes its own line, so Dismiss never drops alone below it. */
+	@media (width < 640px) {
+		.row > :global(:first-child:nth-last-child(3)) {
+			flex: 1 0 100%;
+		}
 	}
 </style>

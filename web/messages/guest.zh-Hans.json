@@ -596,7 +596,6 @@
 	"guest.mystay.checkOut": "退房时间：{time} 前",
 	"guest.mystay.order": "点餐",
 	"guest.mystay.chat": "与前台聊天",
-	"guest.mystay.change": "更改或延长住宿",
 	"guest.mystay.policies": "政策与条款",
 	"guest.mystay.services": "服务",
 	"guest.mystay.requests": "您的请求",

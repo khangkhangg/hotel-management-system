@@ -35,3 +35,9 @@ test('tapping the row opens the form with one Send button in the bottom bar, and
 	// the first empty required field takes the focus, so the message and the field are both on screen
 	expect(within(screen.getByRole('group', { name: /reg.dateOfBirth/ })).getByLabelText('reg.day')).toHaveFocus();
 });
+
+test('the booking guest name is already in the form', async () => {
+	render(CheckInOnline, { token: 'tok', t, name: 'Cy Dao' });
+	await userEvent.click(await screen.findByRole('button', { name: /manage.checkin.title/ }));
+	expect(await screen.findByLabelText(/reg.fullName/)).toHaveValue('Cy Dao');
+});

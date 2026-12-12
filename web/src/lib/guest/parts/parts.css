@@ -99,4 +99,7 @@
 /* Owner text in another language keeps its own direction but lines up with the page edge, not the opposite one. */
 [dir='rtl'] [data-guest] [dir='auto'] {
 	text-align: right;
+	/* A centred block keeps its hotel text centred. */
+	text-align: -webkit-match-parent;
+	text-align: match-parent;
 }

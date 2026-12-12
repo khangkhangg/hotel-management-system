@@ -285,6 +285,10 @@ func presentation(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UU
 			on conflict (property_id) do nothing`, property, org); err != nil {
 			return err
 		}
+		if err := exec(`insert into meal_slot (property_id, organization_id, slot, starts, ends) values ($1, $2, 'breakfast', '06:30', '10:30')
+			on conflict (property_id, slot) do update set starts = excluded.starts, ends = excluded.ends`, property, org); err != nil {
+			return err
+		}
 		if err := exec(`update property set late_checkout_fee = 300000, check_out_time = '11:00', checkout_cutoff = '11:00' where id = $1`, property); err != nil {
 			return err
 		}

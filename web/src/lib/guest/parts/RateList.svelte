@@ -89,9 +89,12 @@
 </ul>
 {/snippet}
 
-{#if collapsed && card.plans.every(({ quote: q }) => q.soldOut)}
-	<!-- Nothing to open: the answer stands where the fold would. -->
-	<p class="muted" data-part="rates">{b.t('guest.soldOut')}</p>
+{#if card.soldOut}
+	<!-- One answer for the room, outside any fold. When the notices already offer other dates, not twice. -->
+	<div class="sold" data-part="rates">
+		<p class="muted">{b.t('guest.soldOut')}</p>
+		{#if !b.allSoldOut && !b.lastRoomGone}<Button variant="secondary" disabled={b.busy || b.preview} onclick={() => b.nextDates(card.type.id)}>{b.t('guest.nextDates')}</Button>{/if}
+	</div>
 {:else if collapsed}
 	<details data-part="rates-fold">
 		<summary>{totals.length ? b.t('guest.ratesFrom', { amount: lowText }) : b.t('guest.rates')}{#if freeCancel}<span class="muted"> · {b.t('guest.cancel.free')}</span>{/if}</summary>

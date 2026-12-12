@@ -39,3 +39,15 @@ describe('translate', () => {
 		expect(translate('en', 'nope.nothing')).toBe('nope.nothing');
 	});
 });
+
+it('a language with no form for one counts in its own words, not in English', () => {
+	for (const code of ['vi', 'zh-Hans', 'hi', 'es', 'fr', 'ar', 'bn', 'pt', 'ru', 'ur'])
+		for (const bed of ['single', 'double', 'king', 'queen', 'twin', 'sofa'])
+			expect(translate(code, `guest.bedKind.${bed}`, { count: 1 }), `${code} ${bed}`).not.toBe(translate('en', `guest.bedKind.${bed}`, { count: 1 }));
+});
+
+it('beds are plural where the language has a plural', () => {
+	expect(translate('es', 'guest.bedKind.single', { count: 2 })).toBe('2 camas individuales');
+	expect(translate('ru', 'guest.bedKind.double', { count: 1 })).toBe('1 двуспальная кровать');
+	expect(translate('ar', 'guest.bedKind.king', { count: 2 })).toBe('سريران كينغ');
+});

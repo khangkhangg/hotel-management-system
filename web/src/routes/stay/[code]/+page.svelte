@@ -33,6 +33,7 @@
 
 	let info = $state<{ hotel: string; slug: string; room: string } | null>(null);
 	let missing = $state(false);
+	let contact = $state<{ phone?: string; email?: string }>({});
 	let token = $state('');
 	let code = $state('');
 	let name = $state('');
@@ -54,8 +55,9 @@
 			.then(async (i) => {
 				info = i;
 				token = store(stayTokenKey(room));
-				const pub = await api.get<{ site?: { color?: string; theme?: string } }>(`/api/public/${i.slug}`).catch(() => undefined);
+				const pub = await api.get<{ site?: { color?: string; theme?: string }; legal?: { phone?: string; email?: string } }>(`/api/public/${i.slug}`).catch(() => undefined);
 				look(pub?.site);
+				contact = pub?.legal ?? {};
 			})
 			.catch(() => (missing = true));
 		return () => {
@@ -112,7 +114,7 @@
 			<Select label={t('guest.language')} options={offered().map((l) => ({ id: l.code, label: l.name }))} value={locale} onchange={pick} />
 		</header>
 		{#if token}
-			<MyStay {token} slug={info.slug} {locale} {t} oninvalid={signOut} />
+			<MyStay {token} slug={info.slug} {locale} {t} {contact} oninvalid={signOut} />
 		{:else}
 			<form class="stack" onsubmit={enter}>
 				<p class="muted">{t('guest.mystay.proof.intro')}</p>

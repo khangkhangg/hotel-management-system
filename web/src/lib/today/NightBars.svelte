@@ -35,12 +35,13 @@
 	.fill { inline-size: 100%; background: var(--color-action); }
 	.fill.over { background: var(--color-status-danger-dot); }
 	.short { display: none; }
+	@media (width < 1024px) { .short { display: block; } .full { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); } .short.over { color: var(--color-status-danger-fg); font-weight: 600; } }
 	.day { white-space: nowrap; } /* "Wed 16" stays on one line, so a night is a bar, a count and a day */
 	.lastyear { white-space: normal; text-wrap: balance; }
 	@media (width < 1024px) { .lastyear { display: none; } .scale { display: none; } .plot { grid-template-columns: minmax(0, 1fr); } }
 	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; hyphens: auto; /* a long word in another language breaks at a syllable, not anywhere */ }
 	@media (width < 640px) {
-		.short { display: block; } .full, .lastyear { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); } .short.over { color: var(--color-status-danger-fg); font-weight: 600; }
+		.lastyear { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); }
 		.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--space-3); }
 	}
 </style>

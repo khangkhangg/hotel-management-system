@@ -199,6 +199,7 @@
 		}
 	}
 	/* The strip fills the arch. The demo photos are landscape, so the crop sits a little above the middle. */
+	.arch :global(.photos) { flex: 1 1 100%; display: flex; }
 	.arch :global(.strip) { flex: 1 1 100%; inline-size: 100%; min-inline-size: 0; flex-direction: row; scrollbar-width: none; }
 	.arch :global(.strip),
 	.arch :global(li) { block-size: 100%; }

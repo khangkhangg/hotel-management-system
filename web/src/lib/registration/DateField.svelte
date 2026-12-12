@@ -48,7 +48,7 @@
 	fieldset {
 		grid-column: 1 / -1;
 		display: grid;
-		grid-template-columns: 1fr 2fr 1.4fr;
+		grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1.4fr);
 		gap: var(--gap-related);
 		min-inline-size: 0;
 		margin: 0;
@@ -66,5 +66,10 @@
 		margin-block-end: var(--gap-tight);
 		font: var(--font-label);
 		color: var(--color-text-subtle);
+	}
+	/* At 320 the three do not fit, so the year takes its own row. */
+	@media (width < 360px) {
+		fieldset { grid-template-columns: minmax(max-content, 1fr) minmax(0, 3fr); }
+		fieldset > :global(div:last-of-type) { grid-column: 1 / -1; }
 	}
 </style>

@@ -489,10 +489,17 @@
 		.headline {
 			padding-block: 40px;
 		}
-		h1,
-		.headline .slogan {
+		h1 {
 			font-size: 80px;
 			line-height: 84px;
+		}
+		/* A tagline is a sentence, not a name. */
+		.headline .slogan {
+			font-size: 56px;
+			line-height: 62px;
+		}
+		.pad {
+			inline-size: min(1200px, 100% - 64px);
 		}
 		.bare {
 			display: flex;
