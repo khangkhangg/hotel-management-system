@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} sofá cama",
 	"manage.paidLabel": "Pagado",
 	"manage.dueLabel": "Pendiente de pago",
-	"manage.extras.addShort": "Añadir"
+	"manage.extras.addShort": "Añadir",
+	"reg.group.you": "Usted",
+	"reg.group.document": "Documento",
+	"reg.group.stay": "Estancia",
+	"guest.day.unavailable": "no disponible",
+	"guest.calendar.legend": "Los días en gris ya pasaron y no se pueden reservar."
 }

@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} giường sofa",
 	"manage.paidLabel": "Đã thanh toán",
 	"manage.dueLabel": "Còn phải trả",
-	"manage.extras.addShort": "Thêm"
+	"manage.extras.addShort": "Thêm",
+	"reg.group.you": "Bạn",
+	"reg.group.document": "Giấy tờ",
+	"reg.group.stay": "Lưu trú",
+	"guest.day.unavailable": "không có sẵn",
+	"guest.calendar.legend": "Các ngày màu xám đã qua và không thể đặt."
 }

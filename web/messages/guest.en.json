@@ -727,5 +727,10 @@
 	"guest.bedKind.sofa.other": "{count} sofa beds",
 	"manage.paidLabel": "Paid",
 	"manage.dueLabel": "Still to pay",
-	"manage.extras.addShort": "Add"
+	"manage.extras.addShort": "Add",
+	"reg.group.you": "You",
+	"reg.group.document": "Document",
+	"reg.group.stay": "Stay",
+	"guest.day.unavailable": "unavailable",
+	"guest.calendar.legend": "Grey days have passed and cannot be booked."
 }

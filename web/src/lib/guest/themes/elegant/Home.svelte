@@ -252,7 +252,7 @@
 		color: inherit;
 		text-decoration: none;
 	}
-	.top {
+	.hero:not(.bare) .top {
 		text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
 	}
 	.top :global([data-part='header'] > nav) {
@@ -498,6 +498,9 @@
 		}
 		.stay {
 			margin: 0 120px;
+		}
+		.times-wrap {
+			padding-inline: 120px;
 		}
 		.lines {
 			display: grid;

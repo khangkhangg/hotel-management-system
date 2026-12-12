@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} सोफा बेड",
 	"manage.paidLabel": "भुगतान किया",
 	"manage.dueLabel": "बकाया",
-	"manage.extras.addShort": "जोड़ें"
+	"manage.extras.addShort": "जोड़ें",
+	"reg.group.you": "आप",
+	"reg.group.document": "दस्तावेज़",
+	"reg.group.stay": "ठहराव",
+	"guest.day.unavailable": "उपलब्ध नहीं",
+	"guest.calendar.legend": "धूसर तारीखें बीत चुकी हैं और बुक नहीं की जा सकतीं।"
 }

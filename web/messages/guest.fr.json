@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} canapé-lit",
 	"manage.paidLabel": "Payé",
 	"manage.dueLabel": "Reste à payer",
-	"manage.extras.addShort": "Ajouter"
+	"manage.extras.addShort": "Ajouter",
+	"reg.group.you": "Vous",
+	"reg.group.document": "Pièce d’identité",
+	"reg.group.stay": "Séjour",
+	"guest.day.unavailable": "indisponible",
+	"guest.calendar.legend": "Les jours en gris sont passés et ne peuvent pas être réservés."
 }

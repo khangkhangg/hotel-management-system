@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} صوفہ بیڈ",
 	"manage.paidLabel": "ادا شدہ",
 	"manage.dueLabel": "باقی ادائیگی",
-	"manage.extras.addShort": "شامل کریں"
+	"manage.extras.addShort": "شامل کریں",
+	"reg.group.you": "آپ",
+	"reg.group.document": "دستاویز",
+	"reg.group.stay": "قیام",
+	"guest.day.unavailable": "دستیاب نہیں",
+	"guest.calendar.legend": "سرمئی دن گزر چکے ہیں اور بک نہیں ہو سکتے۔"
 }

@@ -82,7 +82,7 @@
 							data-day={day}
 							data-in-range={b.from && b.to && day > b.from && day < b.to ? '' : undefined}
 							style:grid-column-start={i === 0 ? column(day) : undefined}
-							aria-label={format(day, { day: 'numeric', month: 'long', year: 'numeric' })}
+							aria-label={format(day, { day: 'numeric', month: 'long', year: 'numeric' }) + (day < today ? `, ${b.t('guest.day.unavailable')}` : '')}
 							aria-pressed={day === b.from || day === b.to}
 							tabindex={day === focused ? 0 : -1}
 							disabled={day < today}
@@ -92,6 +92,7 @@
 			</div>
 		{/each}
 	</div>
+	{#if first <= monthOf(today)}<p class="legend">{b.t('guest.calendar.legend')}</p>{/if}
 </div>
 
 <style>
@@ -109,6 +110,11 @@
 	}
 	.head :global(.button.quiet:disabled) {
 		color: var(--color-disabled-text);
+	}
+	.legend {
+		margin: var(--space-2) 0 0;
+		font: var(--font-caption);
+		color: var(--color-text-muted);
 	}
 	.months {
 		display: flex;
@@ -130,6 +136,8 @@
 		grid-template-columns: repeat(7, minmax(0, 1fr));
 		text-align: center;
 		font: var(--font-body);
+		grid-auto-rows: var(--target-min);
+		align-items: center;
 	}
 	.grid span {
 		min-inline-size: 0;
@@ -137,7 +145,7 @@
 		white-space: nowrap;
 	}
 	button {
-		min-block-size: var(--control-height);
+		min-block-size: var(--target-min);
 		min-inline-size: 0;
 		padding: 0;
 		border: 0;
@@ -155,7 +163,8 @@
 		color: var(--color-action-text);
 	}
 	button:disabled {
-		color: var(--color-disabled-text);
+		color: var(--color-text-muted);
+		opacity: 0.5;
 		cursor: not-allowed;
 	}
 	button:focus-visible {

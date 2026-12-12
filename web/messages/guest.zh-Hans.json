@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} 沙发床",
 	"manage.paidLabel": "已付",
 	"manage.dueLabel": "待付",
-	"manage.extras.addShort": "添加"
+	"manage.extras.addShort": "添加",
+	"reg.group.you": "您",
+	"reg.group.document": "证件",
+	"reg.group.stay": "住宿",
+	"guest.day.unavailable": "不可选",
+	"guest.calendar.legend": "灰色日期已过，无法预订。"
 }

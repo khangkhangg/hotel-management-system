@@ -726,5 +726,10 @@
 	"guest.bedKind.sofa.other": "{count} диван-кровать",
 	"manage.paidLabel": "Оплачено",
 	"manage.dueLabel": "К оплате",
-	"manage.extras.addShort": "Добавить"
+	"manage.extras.addShort": "Добавить",
+	"reg.group.you": "Вы",
+	"reg.group.document": "Документ",
+	"reg.group.stay": "Проживание",
+	"guest.day.unavailable": "недоступно",
+	"guest.calendar.legend": "Серые дни уже прошли, их нельзя забронировать."
 }

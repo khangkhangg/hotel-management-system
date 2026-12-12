@@ -721,5 +721,10 @@
 	"guest.bedKind.sofa.other": "{count} সোফা বেড",
 	"manage.paidLabel": "পরিশোধিত",
 	"manage.dueLabel": "বাকি",
-	"manage.extras.addShort": "যোগ করুন"
+	"manage.extras.addShort": "যোগ করুন",
+	"reg.group.you": "আপনি",
+	"reg.group.document": "নথি",
+	"reg.group.stay": "থাকা",
+	"guest.day.unavailable": "অনুপলব্ধ",
+	"guest.calendar.legend": "ধূসর দিনগুলো পেরিয়ে গেছে এবং বুক করা যাবে না।"
 }
