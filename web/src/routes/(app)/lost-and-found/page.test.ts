@@ -34,3 +34,12 @@ test('a long description is cut with a Show more toggle', async () => {
 	render(Page);
 	expect((await screen.findAllByRole('button', { name: 'Show more' })).length).toBeGreaterThan(0);
 });
+
+test('front desk sees why an item has no hand-over button', async () => {
+	session.effectiveRole = 'front_desk';
+	session.role = 'front_desk';
+	get.mockImplementation(async () => [item]);
+	render(Page);
+	expect(await screen.findByText(/Housekeeping or a manager hands them back/)).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Hand over' })).toBeNull();
+});

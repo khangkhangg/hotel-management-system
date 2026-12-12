@@ -148,6 +148,7 @@
 <LoadState {loaded} {message} what={t('lost.title')} onretry={load} />
 
 {#if loaded}
+	{#if items.length && !canEdit}<p class="muted">{t('lost.viewOnly')}</p>{/if}
 	{#if items.length}<SearchBox label={t('lost.search')} bind:value={query} />{/if}
 <DataTable label={t('lost.items')} rows={shown} {columns} rowKey={(i) => i.id} {marked}>
 	{#snippet cell(i, column)}

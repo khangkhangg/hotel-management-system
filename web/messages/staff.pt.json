@@ -5383,5 +5383,6 @@
   "alerts.action.yield": "Abrir as regras de tarifas dinâmicas",
   "today.collectNote": "O saldo inteiro de cada estadia, inclusive as longas ainda sem fatura. Pagamentos mostra só o que vence agora.",
   "guests.countMore": "Mostrando os primeiros {n} hóspedes. Há mais: carregue-os ou busque pelo nome.",
-  "team.today.none": "Ninguém está na escala de hoje. Adicione turnos em Escalas."
+  "team.today.none": "Ninguém está na escala de hoje. Adicione turnos em Escalas.",
+  "lost.viewOnly": "Aqui você consulta os itens. A governança ou um gerente os devolve ou doa."
 }

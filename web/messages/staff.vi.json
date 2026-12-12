@@ -5383,5 +5383,6 @@
   "alerts.action.yield": "Mở quy tắc giá linh hoạt",
   "today.collectNote": "Toàn bộ số dư của mỗi kỳ lưu trú, gồm cả lưu trú dài chưa lập hóa đơn. Trang Thanh toán chỉ hiện khoản đến hạn.",
   "guests.countMore": "Đang hiện {n} khách đầu tiên. Còn nữa: tải thêm hoặc tìm theo tên.",
-  "team.today.none": "Hôm nay chưa ai có ca. Hãy thêm ca trong Lịch làm việc."
+  "team.today.none": "Hôm nay chưa ai có ca. Hãy thêm ca trong Lịch làm việc.",
+  "lost.viewOnly": "Bạn có thể tra cứu đồ ở đây. Buồng phòng hoặc quản lý sẽ trả lại hoặc xử lý."
 }

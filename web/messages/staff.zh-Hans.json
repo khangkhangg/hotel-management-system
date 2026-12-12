@@ -5383,5 +5383,6 @@
   "alerts.action.yield": "打开动态定价规则",
   "today.collectNote": "每次入住的全部余额，包括尚未开账的长住。付款页只显示当前到期的款项。",
   "guests.countMore": "显示前 {n} 位客人。还有更多：请加载或按姓名搜索。",
-  "team.today.none": "今天没有人排班。请在排班中添加班次。"
+  "team.today.none": "今天没有人排班。请在排班中添加班次。",
+  "lost.viewOnly": "您可以在此查看物品。归还或处理由客房部或经理负责。"
 }
