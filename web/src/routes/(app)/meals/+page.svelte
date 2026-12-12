@@ -117,12 +117,15 @@
 	let from = $state('');
 	let to = $state('');
 	let days = $state<Booked[] | null>(null);
+	let walkIns = $state<{ date: string; slot: string; portions: number }[]>([]);
 	let rangeMessage = $state('');
 	async function loadRange() {
 		days = null;
 		rangeMessage = '';
 		try {
-			days = (await api.get<{ days: Booked[] }>(`/api/meals/kitchen?from=${from}&to=${to}`)).days;
+			const got = await api.get<{ days: Booked[]; walkIns: typeof walkIns }>(`/api/meals/kitchen?from=${from}&to=${to}`);
+			walkIns = got.walkIns ?? [];
+			days = got.days;
 		} catch (e) {
 			rangeMessage = errorText(e);
 		}
@@ -201,6 +204,7 @@
 	{#each groups as [name, rows] (name)}
 		<section>
 			<h3>{name}</h3>
+			{#each walkIns.filter((w) => `${formatDay(w.date)}, ${t(`meals.slot.${w.slot}`)}` === name) as w (w.date + w.slot)}<p class="row muted">{t('meals.kitchen.walkIns', { n: w.portions })}</p>{/each}
 			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t('meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
 		</section>
 	{/each}
