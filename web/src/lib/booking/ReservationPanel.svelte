@@ -32,6 +32,7 @@
 	import LateFeeWaiver from './LateFeeWaiver.svelte';
 	import MeterBlock from './MeterBlock.svelte';
 	import NoticeBlock from './NoticeBlock.svelte';
+	import RenewBlock from './RenewBlock.svelte';
 	import RecurringCharges from './RecurringCharges.svelte';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import type { Folio, FolioLine, Reservation, ReservationRoom, Room, ThreadItem } from './types.ts';
@@ -206,8 +207,7 @@
 		if (!folio || folio.balance <= 0) return 0;
 		const ls = folio.longStay;
 		if (!ls) return folio.balance;
-		const months = ls.periods.filter((m) => m.status === 'open' || m.status === 'issued').reduce((a, m) => a + m.owed, 0);
-		return Math.min(months + ls.otherOwed, folio.balance);
+		return Math.min(ls.otherOwed, folio.balance);
 	});
 	const owed = $derived(session.effectiveRole !== 'revenue' ? dueNow : 0);
 	// The footer method also offers Pay later, so a guest can check in and settle at check-out.
@@ -425,6 +425,8 @@
 	}
 	const canMoney = $derived(session.effectiveRole !== 'revenue');
 	// Passport details go only to the roles that see the guest's contact details.
+	// Pricing a stay is the rates permission: owner, manager and revenue, as on the server.
+	const canRent = $derived(['owner', 'manager', 'revenue'].includes(session.effectiveRole ?? ''));
 	const canDocs = $derived(['owner', 'manager', 'front_desk'].includes(session.effectiveRole ?? ''));
 	const tabs = $derived([{ id: 'booking', label: t('panel.tabBooking') }, ...(folio && canMoney ? [{ id: 'money', label: folio.payments.length ? `${t('panel.tabMoney')} (${folio.payments.length})` : t('panel.tabMoney') }] : []), ...(canDocs ? [{ id: 'documents', label: t('panel.tabDocuments') }] : []), { id: 'notes', label: t('panel.tabNotes') }]);
 </script>
@@ -496,6 +498,7 @@
 			{/each}
 
 			{#if folio?.longStay && canDocs && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}{#key version}<MeterBlock {id} />{/key}{/if}
+			{#if folio?.longStay && canRent && id && ['pending', 'confirmed', 'checked_in'].includes(res.status)}<RenewBlock {id} periods={folio.longStay.periods} currency={res.currency} onchange={() => { void load(id!); onchange?.(); }} />{/if}
 			{#if folio?.longStay && canDocs && id && res.status === 'checked_in'}<NoticeBlock {id} onchange={() => { void load(id!); onchange?.(); }} />{/if}
 
 			{#if folio?.longStay?.agreementNeeded && canDocs && ['pending', 'confirmed', 'checked_in'].includes(res.status)}

@@ -96,6 +96,15 @@ test('a booked row says how many are expected to be eaten when that differs', as
 	expect(screen.getAllByText(/Expect \d+ eaten/)).toHaveLength(1);
 });
 
+test('an expected figure without counted meals behind it says it rests on little data', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { days: [{ date: '2026-12-02', slot: 'breakfast', dish: 'Pho bo', portions: 6, expected: 4, littleData: true }, { date: '2026-12-02', slot: 'breakfast', dish: 'Eggs', portions: 6, expected: 4 }] };
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect(await screen.findByText('Expect 4 eaten, little data')).toBeInTheDocument();
+	expect(screen.getAllByText(/Expect 4 eaten/)).toHaveLength(2);
+});
+
 test('the booked list says how many walk-ins are usual for a meal', async () => {
 	render(Page);
 	await screen.findByText('Breakfast, 7 portions');

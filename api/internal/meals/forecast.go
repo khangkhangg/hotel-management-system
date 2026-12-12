@@ -84,12 +84,20 @@ func newShowUp(ctx context.Context, tx pgx.Tx, property uuid.UUID, before time.T
 
 // apply is what to cook of the included portions of a booked row: times the show-up rate, plus the spare margin, rounded up so the kitchen never cooks short.
 func (s showUp) apply(b kitchenBooked) int {
-	day, err := time.Parse(time.DateOnly, b.Date)
 	pct := float64(s.estimate) / 100
-	if r := s.rates[showUpKey{b.Slot, b.dish, day.Weekday()}]; err == nil && r != nil && r.meals >= minCounted {
+	if r := s.counted(b); r != nil {
 		pct = float64(r.eaten) / float64(r.included)
 	}
 	return int(math.Ceil(float64(b.included) * pct * (1 + float64(s.margin)/100)))
+}
+
+// counted is the rate of the last counted closes of the row's dish, nil while fewer than 4 are counted.
+func (s showUp) counted(b kitchenBooked) *showUpRate {
+	day, err := time.Parse(time.DateOnly, b.Date)
+	if r := s.rates[showUpKey{b.Slot, b.dish, day.Weekday()}]; err == nil && r != nil && r.meals >= minCounted {
+		return r
+	}
+	return nil
 }
 
 // usualWalkIns is the average walk-ins of the last counted closes of that meal and weekday, 0 while fewer than 4 are counted.
