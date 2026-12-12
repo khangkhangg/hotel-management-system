@@ -706,5 +706,20 @@
 	"reg.day": "Jour",
 	"reg.month": "Mois",
 	"reg.year": "Année",
-	"guest.missing.more": "et {count} autres"
+	"guest.missing.more": "et {count} autres",
+	"guest.plan.flexible": "Tarif flexible",
+	"guest.plan.non_refundable": "Non remboursable",
+	"guest.bedOr": "ou",
+	"guest.amenity.rain_shower": "Douche à effet pluie",
+	"guest.defaultDates": "Les dates affichées sont celles de demain soir. Modifiez-les pour voir d’autres nuits.",
+	"guest.done.perNight": "{count} nuits, environ {amount} la nuit",
+	"guest.bedKind.single.other": "{count} lit simple",
+	"guest.bedKind.double.other": "{count} lit double",
+	"guest.bedKind.king.other": "{count} lit king size",
+	"guest.bedKind.queen.other": "{count} lit queen size",
+	"guest.bedKind.twin.other": "{count} lits jumeaux",
+	"guest.bedKind.sofa.other": "{count} canapé-lit",
+	"manage.paidLabel": "Payé",
+	"manage.dueLabel": "Reste à payer",
+	"manage.extras.addShort": "Ajouter"
 }

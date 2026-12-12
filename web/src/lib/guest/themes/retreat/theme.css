@@ -606,3 +606,12 @@
 :root[data-theme='retreat'] [data-part='calendar'] button[data-day]:disabled {
 	opacity: 0.4;
 }
+
+/* The facts and the set-apart Cancel line up with the buttons instead of centring in the arch. */
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) .facts {
+	text-align: start;
+	align-self: stretch;
+}
+:root[data-theme='retreat'] [data-guest] .page > section.card.stack:not(.loading) .apart {
+	align-self: stretch;
+}

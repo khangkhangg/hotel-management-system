@@ -4,7 +4,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { Booking } from '../booking.svelte.ts';
 	import MonthlyLedger from '../MonthlyLedger.svelte';
-	import { bankFields } from '../stay.ts';
+	import { bankFields, vatLine } from '../stay.ts';
 	import StatusChip from './StatusChip.svelte';
 	import { guestDay, guestTime, hoursLeft, plainDates } from '../monthly.ts';
 
@@ -12,6 +12,9 @@
 	const made = $derived(b.made!);
 	// The room night comes before the extras, whatever order the server sends.
 	const roomFirst = $derived([...(made.lines ?? [])].sort((x, y) => +y.description.includes(made.room || b.typeName) - +x.description.includes(made.room || b.typeName)));
+	$effect(() => { if (made?.code && b.email) sessionStorage.setItem(`guest-manage:${b.slug}`, JSON.stringify({ code: made.code, email: b.email })); });
+	const nights = $derived(Math.round((Date.parse(made.to || b.to) - Date.parse(made.from || b.from)) / 86400000));
+	const vat = $derived(made.total ? vatLine(b, made.total, made.from || b.from, made.to || b.to) : '');
 	const cancelled = $derived(made.status === 'cancelled');
 	// shortcut: a user agent test, replace when a browser can say it cannot download a file.
 	const inApp = typeof navigator !== 'undefined' && /FBAN|FBAV|Zalo/i.test(navigator.userAgent);
@@ -49,6 +52,7 @@
 			<MonthlyLedger monthly={made.monthly} locale={b.locale} money={b.money} t={b.t} />
 		{:else if made.total !== undefined}
 			<p><span class="muted">{b.t('guest.done.totalLabel')}</span> <strong><bdi>{b.money(made.total)}</bdi></strong></p>
+			{#if vat}<p class="muted">{vat}</p>{/if}
 		{/if}
 		{#if made.holdUntil && !made.monthly}
 			{@const left = hoursLeft(made.holdUntil)}
@@ -72,7 +76,7 @@
 				<h3>{b.t('guest.stay.title')}</h3>
 				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
 				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
-				{#if made.lines && made.lines.length > 1}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{/if}
+				{#if made.lines?.length}<ul class="plain">{#each roomFirst as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}</ul>{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}
 				{#if made.paymentKind === 'hotel'}<p>{b.t('guest.pay.hotelNote')}</p>{/if}
@@ -102,13 +106,16 @@
 		{/if}
 		{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 		{#if !cancelled}<p>{b.t('guest.done.next')}</p>{/if}
-		<div class="row"><Button block href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
+		<div class="row actions"><Button block href={`/book/${b.slug}/manage`}>{b.t('guest.manage')}</Button>
 		<span class="dl"><Button variant="secondary" block href={`/api/public/${b.slug}/bookings/${made.code}/calendar.ics`}>{b.t('guest.done.calendar')}</Button></span><a class="button quiet retreat-only gcal" href={gcal} target="_blank" rel="noopener">{b.t('guest.done.calendarGoogle')}</a></div>
 		</div>
 	</section>
 {/if}
 
 <style>
+	.row.actions {
+		gap: var(--space-3);
+	}
 	.stack a {
 		display: inline-flex;
 		align-items: center;

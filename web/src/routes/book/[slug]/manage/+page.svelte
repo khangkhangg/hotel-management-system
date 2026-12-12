@@ -112,6 +112,8 @@
 	});
 
 	onMount(() => {
+		// The confirmation page leaves the code and email for this tab only; the emailed link still opens the booking.
+		try { const k = JSON.parse(sessionStorage.getItem(`guest-manage:${slug}`) ?? 'null'); if (k) { code = k.code ?? ''; email = k.email ?? ''; } } catch { /* no prefill */ }
 		const tick = setInterval(() => (now = Date.now()), 30_000);
 		api
 			.get<{ legal: NonNullable<typeof legal>; extras: typeof extras; services: Service[] }>(`/api/public/${slug}`)
@@ -190,7 +192,7 @@
 
 <ManageShell {b}>
 <main id="main" class="page">
-	<p><Button variant="quiet" icon={b.dir === 'rtl' ? 'right' : 'left'} href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
+	<p><Button variant="secondary" icon={b.dir === 'rtl' ? 'right' : 'left'} href={`/book/${slug}`}>{t('guest.backToHotel')}</Button></p>
 	<h2 class="title">{t('guest.manage')}</h2>
 	{#if offline}
 		<StatusChip tone="offline" text={t('guest.offline')}>
@@ -228,21 +230,29 @@
 		<section class="card stack">
 			<h2>{view.hotel}</h2>
 			<p class="muted">{view.address}</p>
-			<p>{t('guest.done.code')}: <strong>{view.code}</strong></p>
-			<p><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi></p>
+			<dl class="facts">
+				<div><dt>{t('guest.done.code')}</dt><dd><strong>{view.code}</strong></dd></div>
+				<div><dt>{t('manage.status')}</dt><dd><strong>{t(`manage.state.${view.status}`)}</strong></dd></div>
+				<div><dt>{t('guest.stay.title')}</dt><dd><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi> · {t('guest.nights', { count: Math.round((Date.parse(view.to) - Date.parse(view.from)) / 86400000) })}</dd></div>
+				{#if view.guest}<div><dt>{t('guest.guests')}</dt><dd>{view.guest} · {t('guest.stay.guests', { adults: view.adults || 1, children: view.children || 0 })}</dd></div>{/if}
+				{#if view.room}<div><dt>{t('manage.room')}</dt><dd>{view.room}</dd></div>{/if}
+				{#if view.arrivalTime}<div><dt>{t('guest.manage.arrival')}</dt><dd><bdi>{view.arrivalTime}</bdi></dd></div>{/if}
+				{#if view.email}<div><dt>{t('manage.email')}</dt><dd>{view.email}</dd></div>{/if}
+			</dl>
 			{#if view.changeRequest}<p role="status">{t('manage.dates.waiting', { from: guestDay(view.changeRequest.from, locale), to: guestDay(view.changeRequest.to, locale) })}</p>{/if}
-			{#if view.guest}<p>{view.guest} · {t('guest.stay.guests', { adults: view.adults || 1, children: view.children || 0 })} · {t('guest.nights', { count: Math.round((Date.parse(view.to) - Date.parse(view.from)) / 86400000) })}</p>{/if}
-			{#if view.room}<p>{t('manage.room')}: {view.room}</p>{/if}
-			{#if view.arrivalTime}<p>{t('guest.manage.arrival')}: <bdi>{view.arrivalTime}</bdi></p>{/if}
 			{#if view.requests}<p>{t('guest.manage.requests')}: {view.requests}</p>{/if}
 			{#each view.serviceRequests ?? [] as r (r.id)}
 				{@const status = view.status === 'cancelled' && r.status !== 'done' ? 'cancelled' : r.status}
-				<p>{r.service}{#if r.date}{' · '}<bdi>{guestDay(r.date, locale)}</bdi>{/if}{#if r.time}{' '}<bdi>{r.time}</bdi>{/if} <StatusChip tone={statusTone(status)} text={t(`guest.service.status.${status}`)} /></p>
+				<p class="svc"><span>{r.service}</span>{#if r.date}<bdi>{guestDay(r.date, locale)}</bdi>{/if}{#if r.time}<bdi>{r.time}</bdi>{/if}<StatusChip compact tone={statusTone(status)} text={t(`guest.service.status.${status}`)} /></p>
 			{/each}
-			{#if view.email}<p>{t('manage.email')}: {view.email}</p>{/if}
 			{#if view.source !== 'website' && view.source !== 'direct'}<p class="muted">{t('manage.otherSite')}</p>{/if}
-			<p>{t('manage.status')}: <strong>{t(`manage.state.${view.status}`)}</strong></p>
-			{#if !view.long}<p>{t('manage.summary', { total: money(view.total), paid: money(view.paid), due: money(view.due) })}</p>{/if}
+			{#if !view.long}
+				<dl class="facts money">
+					<div><dt>{t('guest.done.totalLabel')}</dt><dd>{money(view.total)}</dd></div>
+					<div><dt>{t('manage.paidLabel')}</dt><dd>{money(view.paid)}</dd></div>
+					<div class="due"><dt>{t('manage.dueLabel')}</dt><dd>{money(view.due)}</dd></div>
+				</dl>
+			{/if}
 			{#if view.status === 'cancelled' && !view.long && view.paid > view.total}<p>{t('manage.refundAsked', { amount: money(view.paid - view.total) })}</p>{/if}
 			{#if view.holdEnded}
 				<StatusChip tone="warning" text={t('monthly.holdEnded')} />
@@ -252,27 +262,27 @@
 			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: guestTime(view.holdUntil, locale, b.info.timeZone ?? '') })}</p>
 				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
-				{#if view.status !== 'cancelled'}<Button variant="secondary" block onclick={resend}>{t('manage.resend')}</Button>{/if}
+				{#if view.status !== 'cancelled'}<Button variant="quiet" block onclick={resend}>{t('manage.resend')}</Button>{/if}
 				
 			</div>
 			{#if confirming}
 				<Dialog title={t('manage.cancel')} open onclose={() => (confirming = false)}>
 					<p>{#if bills?.cancel}{t(bills.cancel.owe ? 'monthly.cancelOwe' : 'monthly.cancelKeep', { keep: money(bills.cancel.keep), back: money(bills.cancel.back), owe: money(bills.cancel.owe) })}{:else}{@const n = cancelNote(view)}{t(n.key, { amount: money(n.amount ?? 0) })}{/if}</p>
 					{#snippet actions()}
-						<Button onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
-						<Button variant="quiet" onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
+						<Button variant="danger" onclick={cancel} disabled={busy}>{t('manage.confirmCancel')}</Button>
+						<Button onclick={() => (confirming = false)}>{t('manage.keep')}</Button>
 					{/snippet}
 				</Dialog>
 			{/if}
 			{#if view.cancellable}
-				<Button variant="secondary" onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
+				<Button block onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
 			{#if (extras.length || services.length) && !view.long}
-				<Button variant="secondary" onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
+				<Button variant="quiet" block onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
 				{#if panel === 'extras'}
 					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
 						<ul class="stack plain">
 							{#each extras as x (x.id)}
-								<li class="row"><span>{x.name} <span class="muted">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span></span> {#if pick === x.id}<Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.confirm', { amount: money(x.price) })}</Button> <Button variant="quiet" onclick={() => (pick = '')}>{t('manage.extras.back')}</Button>{:else}<Button disabled={busy} onclick={() => (pick = x.id)}>{t('manage.extras.add', { name: x.name })}</Button>{/if}</li>
+								<li class="extra"><span class="name">{x.name}</span> <span class="muted price">{money(x.price)} {t(`guest.extra.${x.unit}`)}</span>{#if pick === x.id}<span class="row"><Button disabled={busy} onclick={() => addExtra(x)}>{t('manage.extras.confirm', { amount: money(x.price) })}</Button> <Button variant="quiet" onclick={() => (pick = '')}>{t('manage.extras.back')}</Button></span>{:else}<Button variant="quiet" disabled={busy} onclick={() => (pick = x.id)}>{t('manage.extras.addShort')}<span class="vh"> {x.name}</span></Button>{/if}</li>
 							{/each}
 						</ul>
 						{#if services.length}<ServiceRequest token={token!} slug={slug!} {services} currency={view.currency} {locale} {t} onsent={() => { panel = ''; message = t('guest.service.sent'); }} />{/if}
@@ -289,18 +299,18 @@
 			{/if}
 			{#if view.cancellable}<CheckInOnline {token} {locale} {t} />{/if}
 			{#if token}
-				<Button variant="secondary" onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
+				<Button variant="quiet" block onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
 				{#if panel === 'chat'}
 					<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
 						<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
 					</SidePanel>
 				{/if}
 			{/if}
-			{#if view.cancellable && !confirming}<div class="row"><Button variant="quiet" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button></div>{/if}
+			{#if view.cancellable && !confirming}<div class="apart"><Button variant="danger" block onclick={() => (confirming = true)}>{t('manage.cancel')}</Button></div>{/if}
 		</section>
 	{/if}
 	{#if view && token && meals?.on}
-			<Button variant="secondary" onclick={() => (panel = 'meals')}>{t('manage.meals.open')}</Button>
+			<Button variant="quiet" block onclick={() => (panel = 'meals')}>{t('manage.meals.open')}</Button>
 			{#if panel === 'meals'}
 				<SidePanel title={t('manage.meals.open')} open onclose={() => (panel = '')}>
 					<GuestMeals {token} data={meals} {locale} {t} onchange={() => { loadMeals(); load(); }} />
@@ -346,6 +356,65 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-related);
+	}
+	.facts {
+		margin: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+	.facts > div {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) 3fr;
+		gap: var(--space-3);
+	}
+	.facts dt {
+		color: var(--color-text-muted);
+	}
+	.facts dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.money {
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-width) solid var(--color-border);
+	}
+	.money .due dt {
+		color: var(--color-text);
+	}
+	.money .due {
+		font-weight: 700;
+	}
+	.apart {
+		margin-block-start: var(--space-4);
+		padding-block-start: var(--space-4);
+		border-block-start: var(--border-width) solid var(--color-border);
+	}
+	.extra {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		column-gap: var(--space-3);
+	}
+	.extra .price {
+		grid-column: 1;
+	}
+	.extra > :global(.button), .extra > .row {
+		grid-column: 2;
+		grid-row: 1 / 3;
+	}
+	.vh {
+		position: absolute;
+		inline-size: var(--size-hidden);
+		block-size: var(--size-hidden);
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.svc {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
 	}
 	.muted {
 		color: var(--color-text-muted);

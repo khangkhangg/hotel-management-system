@@ -3,7 +3,7 @@
 	import Icon, { type IconName } from './Icon.svelte';
 
 	type Props = {
-		variant?: 'primary' | 'secondary' | 'quiet';
+		variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
 		type?: 'button' | 'submit';
 		form?: string;
 		icon?: IconName;
@@ -74,6 +74,14 @@
 		background: var(--color-button-secondary-bg);
 		border-color: var(--color-border-button);
 		color: var(--color-text);
+	}
+	.danger {
+		background: transparent;
+		border-color: var(--color-status-danger-dot);
+		color: var(--color-status-danger-fg);
+	}
+	.danger:hover:not(:disabled) {
+		background: var(--color-status-danger-bg);
 	}
 	.quiet {
 		background: transparent;

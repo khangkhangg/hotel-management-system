@@ -711,5 +711,20 @@
 	"reg.day": "День",
 	"reg.month": "Месяц",
 	"reg.year": "Год",
-	"guest.missing.more": "и ещё {count}"
+	"guest.missing.more": "и ещё {count}",
+	"guest.plan.flexible": "Гибкий тариф",
+	"guest.plan.non_refundable": "Невозвратный",
+	"guest.bedOr": "или",
+	"guest.amenity.rain_shower": "Тропический душ",
+	"guest.defaultDates": "Показаны даты на завтрашнюю ночь. Измените их, чтобы увидеть другие ночи.",
+	"guest.done.perNight": "{count} ноч., около {amount} за ночь",
+	"guest.bedKind.single.other": "{count} односпальная кровать",
+	"guest.bedKind.double.other": "{count} двуспальная кровать",
+	"guest.bedKind.king.other": "{count} кровать king-size",
+	"guest.bedKind.queen.other": "{count} кровать queen-size",
+	"guest.bedKind.twin.other": "{count} две раздельные кровати",
+	"guest.bedKind.sofa.other": "{count} диван-кровать",
+	"manage.paidLabel": "Оплачено",
+	"manage.dueLabel": "К оплате",
+	"manage.extras.addShort": "Добавить"
 }

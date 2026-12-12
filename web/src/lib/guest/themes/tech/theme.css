@@ -100,7 +100,7 @@
 	font: var(--font-body);
 }
 :root[data-theme='tech'] [data-guest] .card {
-	border: 0;
+	border: var(--border-width) solid var(--color-border);
 	border-radius: 20px;
 	padding: 20px;
 }

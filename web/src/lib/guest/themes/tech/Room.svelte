@@ -17,7 +17,7 @@
 
 {#snippet about()}
 	{#if language}
-		<p class="lead">{texts[language]}</p>
+		<p class="lead" dir="auto">{texts[language]}</p>
 		{#if card.type.autoDescriptions?.includes(language)}<p class="quiet">{b.t('guest.machine')}</p>{/if}
 	{/if}
 	<RoomFacts {b} type={card.type} />
@@ -31,7 +31,7 @@
 		<div class="caption">
 			<div>
 				{#if card.left}<strong class="left">{b.t('guest.left', { count: card.left })}</strong>{/if}
-				<h3>{card.type.name}</h3>
+				<h3 dir="auto">{card.type.name}</h3>
 			</div>
 			{#if price}
 				<p class="price">

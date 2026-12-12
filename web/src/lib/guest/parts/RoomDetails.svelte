@@ -15,7 +15,7 @@
 		<summary>{b.t('guest.roomDetails')}</summary>
 		<div class="stack">
 			{#if language}
-				<p class="text">{texts[language]}</p>
+				<p class="text" dir="auto">{texts[language]}</p>
 				{#if card.type.autoDescriptions?.includes(language)}<p class="muted">{b.t('guest.machine')}</p>{/if}
 			{/if}
 			{#if open}
