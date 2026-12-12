@@ -3,8 +3,8 @@
 	import Select from './Select.svelte';
 
 	type Option = { id: string; label: string };
-	type Props = { label: string; options: Option[]; value: string; onchange: (id: string) => void; chips?: boolean };
-	let { label, options, value, onchange, chips = false }: Props = $props();
+	type Props = { label: string; options: Option[]; value: string; onchange: (id: string) => void; chips?: boolean; hideLabel?: boolean };
+	let { label, options, value, onchange, chips = false, hideLabel = false }: Props = $props();
 	const labelId = $props.id();
 </script>
 
@@ -13,7 +13,7 @@
 	<Select {label} {options} {value} {onchange} />
 {:else}
 	<div class="choice" role="group" aria-labelledby={labelId}>
-		<span id={labelId} class="label">{label}</span>
+		<span id={labelId} class="label" class:visually-hidden={hideLabel}>{label}</span>
 		{#if options.length === 1}
 			<span class="fact">{options[0].label}</span>
 		{:else}
