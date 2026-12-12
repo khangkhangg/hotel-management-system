@@ -19,7 +19,8 @@ test('the desk makes a group, sees it in the list and releases its rooms after a
 
 	const panel = page.getByRole('dialog', { name: 'Spec wedding party' });
 	await expect(panel.getByText('No bookings are linked yet.')).toBeVisible();
-	await panel.getByRole('button', { name: 'Release rooms' }).click();
+	await panel.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('menuitem', { name: 'Release rooms' }).click();
 	const ask = page.getByRole('dialog', { name: 'Release the rooms of Spec wedding party?' });
 	await ask.getByRole('button', { name: 'Release rooms' }).click();
 	await expect(panel.getByText('Released')).toBeVisible();
@@ -40,7 +41,8 @@ test('a group can hold rooms off sale, shows how many, and gives them back on re
 
 	const panel = page.getByRole('dialog', { name: 'Spec hold party' });
 	await expect(panel.getByText('Rooms held off sale: 2')).toBeVisible();
-	await panel.getByRole('button', { name: 'Release rooms' }).click();
+	await panel.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('menuitem', { name: 'Release rooms' }).click();
 	await page.getByRole('dialog', { name: 'Release the rooms of Spec hold party?' }).getByRole('button', { name: 'Release rooms' }).click();
 	await expect(panel.getByText('Released')).toBeVisible();
 	await expect(panel.getByText('Rooms held off sale')).toHaveCount(0);

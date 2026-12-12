@@ -11,6 +11,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import FileButton from '#lib/ui/FileButton.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import MoreMenu from '#lib/ui/MoreMenu.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
@@ -251,10 +252,9 @@
 		</PanelSection>
 	{/if}
 	{#snippet actions()}
-		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}`}>{t('groups.bookRoom')}</Button>{/if}
-		{#if canEdit && detail}<Button variant="secondary" onclick={openEdit}>{t('groups.edit')}</Button>{/if}
-		{#if canEdit && detail && detail.stays.length === 0}<Button variant="secondary" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
-		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" onclick={() => (releasing = true)}>{t('groups.release')}</Button>{/if}
+		{#if canEdit && detail?.group.status === 'open'}<Button href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}`}>{t('groups.bookRoom')}</Button>{/if}
+		{#if canEdit && detail}<MoreMenu label={t('panel.more')} items={[{ label: t('groups.edit'), onclick: openEdit }, ...(detail.group.status === 'open' ? [{ label: t('groups.release'), onclick: () => (releasing = true) }] : [])]} />{/if}
+		{#if canEdit && detail && detail.stays.length === 0}<Button variant="danger" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
 	{/snippet}
 </SidePanel>
 
