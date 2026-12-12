@@ -50,3 +50,17 @@ test('the occupancy tile says what it counts, because the calendar counts it ano
 	render(Page);
 	expect((await screen.findAllByTitle(/Nights sold out of nights on sale/)).length).toBeGreaterThan(0);
 });
+
+test('a revenue person is not asked for the weekly numbers they may not read', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'revenue' }] } as never;
+	session.activeProperty = 'p';
+	get.mockReset();
+	get.mockImplementation(async (path: string) =>
+		path.startsWith('/api/reports/summary') ? { currency: 'VND', period: 'month', from: '2026-12-05', to: '2026-12-05', compareFrom: '2025-12-05', compareTo: '2025-12-05', now: n(0, 0), before: n(0, 0) }
+		: path.startsWith('/api/reports/trend') ? { points: [], lastYear: [] }
+		: path === '/api/forecast' ? { currency: 'VND', enough: false, months: [], changes: [], holidays: [] }
+		: { currency: 'VND', thisWeek: week, lastWeek: week, nights: [], pickup: 0, pickupBefore: 0 });
+	render(Page);
+	await screen.findByRole('heading', { level: 1 });
+	expect(get).not.toHaveBeenCalledWith('/api/reports/weekly');
+});

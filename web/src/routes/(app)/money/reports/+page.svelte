@@ -189,7 +189,7 @@
 		}
 	}
 	$effect(() => {
-		void loadWeekly();
+		if (canExport) void loadWeekly(); // the weekly figures are for owner and manager, so a revenue person is not asked
 	});
 	const nightColumns = [
 		{ id: 'date', label: t('reports.night'), value: (n: Night) => (n.to ? t('reports.nightRange', { from: formatDay(n.date), to: formatDay(n.to) }) : formatDay(n.date)), priority: 'main' as const },
@@ -341,7 +341,7 @@
 		</Section>
 	{/if}
 
-	<section class="stack" aria-label={t('reports.weekly')}>
+	{#if canExport}<section class="stack" aria-label={t('reports.weekly')}>
 		<LoadState loaded={!!weekly} message={weeklyMessage} what={t('reports.weeklyWhat')} onretry={loadWeekly} />
 		{#if weekly}
 			{@const w = weekly}
@@ -357,7 +357,7 @@
 				{#if canExport}<div><Button variant="secondary" disabled={busy} onclick={() => save('/api/reports/weekly.csv', `weekly-numbers-${w.thisWeek.to}.csv`)}>{t('reports.downloadWeekly')}</Button></div>{/if}
 			</Section>
 		{/if}
-	</section>
+	</section>{/if}
 
 	{#if canExport}
 		<div id="exports" class="stack">
