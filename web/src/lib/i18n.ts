@@ -38,7 +38,9 @@ const KEY = 'staffLocale';
 export let locale = 'en';
 
 export function applyLocale(code: string | null | undefined) {
-	locale = pickLocale(code);
+	// no saved choice: the first language the browser asks for that we have
+	const browser = typeof navigator === 'undefined' ? undefined : navigator.languages?.map((l) => l.split('-')[0]).find((l) => offered().some((o) => o.code === l));
+	locale = pickLocale(code ?? browser);
 	if (typeof document !== 'undefined') document.documentElement.lang = locale;
 }
 
