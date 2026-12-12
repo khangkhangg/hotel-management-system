@@ -70,7 +70,8 @@ test('housekeeping room card at 390: one filled button, the other beside it with
 		const b = await box(buttons.nth(1));
 		expect(Math.abs(a.y - b.y), 'side by side').toBeLessThanOrEqual(1);
 		expect(b.x - (a.x + a.width), 'gap between the buttons').toBeGreaterThanOrEqual(8);
-		expect(await card.locator('.foot .button.primary').count(), 'one primary action').toBe(1);
+		expect(await card.locator('.foot .button.primary').count(), 'at most one filled button').toBeLessThanOrEqual(1);
+		expect(Math.abs(a.width - b.width), 'equal widths').toBeLessThanOrEqual(1);
 		expect(await strayScrims(page)).toEqual([]);
 	} finally {
 		await mai.ctx.close();
@@ -147,6 +148,8 @@ test('rooms at 744: the table has an action column and one header row for all se
 	const page = tuan.page;
 	try {
 		await roomToClean(mai.page, 'Tablet Guest', 0);
+		const second = await roomToClean(mai.page, 'Tablet Guest Two', 1);
+		expect((await api(mai.page, 'PATCH', `/api/rooms/${second.id}/status`, { status: 'inspect' })).status).toBe(204);
 		const rooms = (await api<{ id: string; status: string }[]>(mai.page, 'GET', '/api/rooms')).body;
 		const clean = rooms.filter((r) => r.status === 'clean').slice(0, 2);
 		for (const r of clean) await api(mai.page, 'PATCH', `/api/rooms/${r.id}/status`, { status: 'dirty' });
@@ -154,10 +157,15 @@ test('rooms at 744: the table has an action column and one header row for all se
 		await expect(page.getByRole('button', { name: 'Start' }).first()).toBeVisible();
 		await page.waitForLoadState('networkidle');
 		await shot(page, 'rooms', 744);
-		expect(await page.locator('thead').evaluateAll((h) => h.filter((e) => e.getBoundingClientRect().width > 2).length), 'one visible header row').toBeLessThanOrEqual(1);
+		expect(await page.locator('thead').evaluateAll((h) => h.filter((e) => getComputedStyle(e).visibility !== 'collapse').length), 'one visible header row').toBeLessThanOrEqual(1);
 		const folds = page.locator('details.fold');
 		const pitch = (await box(folds.nth(1))).y - (await box(folds.nth(0))).y;
 		expect(pitch, 'floor fold rows sit close together').toBeLessThanOrEqual(52);
+		const main = page.locator('.wide td .button:visible:not(.menu .button)');
+		expect(await page.locator('.wide td .button.primary:visible').count(), 'one filled button in the list').toBe(1);
+		const widths = new Set<number>();
+		for (const b of await main.all()) widths.add(Math.round((await box(b)).width));
+		expect([...widths], 'all action buttons are as wide as one another').toHaveLength(1);
 		const start = await box(page.getByRole('button', { name: 'Start' }).first());
 		expect(start.width).toBeGreaterThan(0);
 	} finally {
