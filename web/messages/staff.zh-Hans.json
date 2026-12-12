@@ -5424,5 +5424,6 @@
 	"rate-plans.noFree.none": "免费取消",
 	"promo.b.suggestedNote": "估算假设这些日子的空房会因优惠码而订满。下方您自己的优惠码显示了实际结果。",
 	"yield.parityGo": "查看渠道价格",
-	"endOfDay.countedForDay": "当天清点的现金"
+	"endOfDay.countedForDay": "当天清点的现金",
+	"endOfDay.shiftWhy": "请填写清点的现金和班次时间，例如 14:00。"
 }

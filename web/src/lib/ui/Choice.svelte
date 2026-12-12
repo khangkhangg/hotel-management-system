@@ -9,7 +9,7 @@
 </script>
 
 <!-- Design system, Avoid 12: no dropdown for 5 options or fewer. One option is a fact, not a choice. Four long names do not fit side by side, so they get a dropdown. -->
-{#if options.length > 4 || (options.length > 3 && options.some((o) => o.label.length > 14))}
+{#if options.length > 5 || (options.length > 3 && options.some((o) => o.label.length > 14))}
 	<Select {label} {options} {value} {onchange} />
 {:else}
 	<div class="choice" role="group" aria-labelledby={labelId}>

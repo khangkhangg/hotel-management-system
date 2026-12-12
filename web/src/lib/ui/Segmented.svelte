@@ -87,6 +87,10 @@
 		}
 	}
 
+	/* Five or more choices: equal cells in two columns across the full width, the selected one filled. */
+	.wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); inline-size: 100%; max-inline-size: none; }
+	.wide .thumb { display: none; }
+	.wide button[aria-pressed='true'], .wide button[aria-selected='true'] { background: var(--color-action); }
 	/* Chips: no label breaks mid-word. Always with chips, and on a phone when four choices or long labels would not fit one row. */
 	.chips,
 	.many { --chip: 1; }

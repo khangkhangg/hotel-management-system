@@ -5424,5 +5424,6 @@
 	"rate-plans.noFree.none": "Cancelación gratuita",
 	"promo.b.suggestedNote": "Las estimaciones suponen que las habitaciones vacías de estos días se llenan gracias al código. Sus códigos de abajo muestran lo que pasó de verdad.",
 	"yield.parityGo": "Ver precios de los canales",
-	"endOfDay.countedForDay": "Efectivo contado del día"
+	"endOfDay.countedForDay": "Efectivo contado del día",
+	"endOfDay.shiftWhy": "Escribe el efectivo contado y la hora del turno, como 14:00."
 }
