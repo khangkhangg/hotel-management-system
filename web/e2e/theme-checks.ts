@@ -66,9 +66,15 @@ export async function checkTheme(page: Page, name: ThemeName): Promise<void> {
 			expect(bytes / 1024, `${at}: font KB`).toBeLessThanOrEqual(fontKB[lang] + (extraKB[name] ?? 0));
 			await sound(page, `${at} rooms`);
 
-			await selectRoom(page, t['guest.select']);
-			await expect(page.locator('[data-part="summary"]'), at).toBeVisible();
-			await sound(page, `${at} details`);
+			// Retreat shows no Select button in a preview, only a muted line, so it has no details step to check here.
+			const select = page.getByRole('button', { name: t['guest.select'], exact: true });
+			const fold = page.locator('[data-part="rates-fold"]:not([open]) > summary').first();
+			if (await fold.count()) await fold.click();
+			if (await select.count()) {
+				await selectRoom(page, t['guest.select']);
+				await expect(page.locator('[data-part="summary"]'), at).toBeVisible();
+				await sound(page, `${at} details`);
+			}
 
 			// Preview mode books nothing, so the confirmation is reached with a stand-in booking.
 			await page.route('**/api/public/main-hotel/bookings/PREVIEW', (route) => route.fulfill({ json: { code: 'PREVIEW', status: 'pending', currency: 'USD', total: 12000, bankDetails: 'IBAN: VN00 0000' } }));
@@ -103,7 +109,7 @@ export const day = (offset: number) => new Date(Date.now() + offset * 86400000).
 
 /** Themes take dates in inline fields (Classic, Busy, Tech, Simple), in a calendar under the search bar (Modern) or in a sheet (Retreat, Elegant). */
 export async function pickDates(page: Page, days: string[]): Promise<void> {
-	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})`) }).first();
+	const opener = page.getByRole('button', { name: new RegExp(`^(${en['guest.arrive']}|${en['guest.arriving']})|, ${en['guest.change']}$`) }).first();
 	if (!(await opener.count())) {
 		await page.getByLabel(en['guest.arrival']).fill(days[0]);
 		await page.getByLabel(en['guest.departure']).fill(days[1]);
