@@ -261,7 +261,7 @@
 </PageHeader>
 
 {#if seesFood}
-	<div><Segmented options={[{ id: 'rooms', label: t('reports.view.rooms') }, { id: 'food', label: t('reports.view.food') }]} bind:value={view} /></div>
+	<div class="control"><Segmented options={[{ id: 'rooms', label: t('reports.view.rooms') }, { id: 'food', label: t('reports.view.food') }]} bind:value={view} /></div>
 {/if}
 {#if view === 'food'}
 	<FoodLog />
@@ -322,15 +322,17 @@
 			{#if trend.step === 'month' && !outlook.enough}<p class="muted">{t('forecast.noForecast')}</p>{/if}
 		</Section>
 
+		{#if changes.length}
 		<Section title={t('forecast.changeTitle', { n: changes.length })} note={changes.length ? t('forecast.changeNote', { total: signed(total), n: changes.length }) : t('forecast.changeNone')}>
 			{#if changes.length}
 				<DataTable flush label={t('forecast.changeTitle', { n: changes.length })} rows={changes} columns={changeColumns} rowKey={(c) => c.kind + c.title} onopen={(c) => goto(c.href)}>
 					{#snippet cell(c, column)}
-						{#if column.id === 'open'}<Button variant="quiet" onclick={() => goto(c.href)}>{t('forecast.open')}</Button>{:else}{column.value(c)}{/if}
+						{#if column.id === 'open'}<Button variant="secondary" onclick={() => goto(c.href)}>{t('forecast.open')}</Button>{:else}{column.value(c)}{/if}
 					{/snippet}
 				</DataTable>
 			{/if}
 		</Section>
+		{/if}
 
 		<Section fold title={t('forecast.nextTitle')} note={holidayNote}>
 			{#if outlook.enough}
@@ -399,6 +401,13 @@
 </SidePanel>
 
 <style>
+	/* The choices run as wide as the page, so every track has the same width. */
+	.control :global(.segmented) {
+		display: grid;
+		inline-size: 100%;
+		max-inline-size: none;
+	}
+
 	.dates {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, var(--field-min)));
@@ -410,6 +419,7 @@
 		gap: var(--gap-group);
 	}
 	.control {
+		flex: 1 1 var(--form-width);
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-tight);
