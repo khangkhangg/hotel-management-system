@@ -102,9 +102,8 @@
 	rotate: 225deg;
 }
 
-/* Details: an underline form and a folio summary */
+/* Details: square boxes and a folio summary */
 :root[data-theme='classic'] [data-part='form'] :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
-	border-width: 0 0 1px;
 	border-radius: 0;
 	background: transparent;
 }
@@ -288,6 +287,6 @@
 
 /* A wrong field gets a thick red underline, since the form has underlines only. */
 :root[data-theme='classic'] [data-part='form'] input[aria-invalid='true'] {
-	border-width: 0 0 3px;
+	border-width: 2px;
 	border-color: var(--color-status-danger-dot);
 }

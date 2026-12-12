@@ -2,22 +2,23 @@
 	import Icon from './Icon.svelte';
 
 	type Option = { id: string; label: string };
-	type Props = { label: string; options: Option[]; value?: string; onchange?: (id: string) => void; hideLabel?: boolean };
+	type Props = { label: string; options: Option[]; value?: string; onchange?: (id: string) => void; hideLabel?: boolean; error?: string; invalid?: boolean };
 
-	let { label, options, value = $bindable(), onchange, hideLabel = false }: Props = $props();
+	let { label, options, value = $bindable(), onchange, hideLabel = false, error, invalid = !!error }: Props = $props();
 	const id = $props.id();
 </script>
 
 <div class="field">
 	<label for={id} class:visually-hidden={hideLabel}>{label}</label>
 	<div class="control">
-		<select {id} bind:value onchange={() => onchange?.(value ?? '')}>
+		<select {id} aria-invalid={invalid ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined} bind:value onchange={() => onchange?.(value ?? '')}>
 			{#each options as option (option.id)}
 				<option value={option.id}>{option.label}</option>
 			{/each}
 		</select>
 		<span class="chevron" aria-hidden="true"><Icon name="down" /></span>
 	</div>
+	{#if error}<p id="{id}-error" class="error">{error}</p>{/if}
 </div>
 
 <style>
@@ -29,6 +30,14 @@
 	label {
 		font: var(--font-label);
 		color: var(--color-text-subtle);
+	}
+	select[aria-invalid='true'] {
+		border-color: var(--color-status-danger-dot);
+	}
+	.error {
+		margin: 0;
+		font: var(--font-caption);
+		color: var(--color-status-danger-fg);
 	}
 	.visually-hidden {
 		position: absolute;

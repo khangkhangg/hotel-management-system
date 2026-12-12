@@ -206,6 +206,7 @@
 	"reg.visaExpiry": "Fecha de caducidad del visado",
 	"reg.entryDate": "Fecha de entrada al país",
 	"reg.requiredNote": "Los campos con * son obligatorios.",
+	"reg.fieldMissing": "Rellene este campo.",
 	"reg.missingMarked": "Complete los campos marcados con *.",
 	"reg.portOfEntry": "Punto de entrada",
 	"reg.purposeOfStay": "Motivo de la estancia",

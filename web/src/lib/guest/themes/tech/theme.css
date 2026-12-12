@@ -424,7 +424,7 @@
 :root[data-theme='tech'] [data-part='confirmation'] .rest > .row .button:not(.retreat-only),
 :root[data-theme='tech'] [data-part='confirmation'] .rest > div .button:not(.retreat-only) {
 	display: flex;
-	justify-content: flex-start;
+	justify-content: center;
 	inline-size: 100%;
 	min-block-size: 64px;
 	padding-inline: 20px;

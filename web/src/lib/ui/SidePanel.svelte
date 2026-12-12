@@ -118,6 +118,7 @@
 		border-end-start-radius: var(--radius-panel);
 		background: var(--color-surface);
 		color: var(--color-text);
+		text-align: start;
 		box-shadow: var(--shadow-float);
 	}
 	dialog.wide {

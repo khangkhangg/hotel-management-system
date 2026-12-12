@@ -262,7 +262,7 @@
 			{#if !view.long && view.status === 'pending' && view.holdUntil}<p>{t('manage.payBy', { amount: money(view.due), time: guestTime(view.holdUntil, locale, b.info.timeZone ?? '') })}</p>
 				{#if timeLeft(view.holdUntil, now, t) !== null}<p data-part="countdown"><strong>{t('manage.holdLeft', { time: timeLeft(view.holdUntil, now, t) ?? '' })}</strong></p>{/if}{/if}
 			<div class="row">
-				{#if view.status !== 'cancelled'}<div class="link"><Button variant="quiet" block onclick={resend}>{t('manage.resend')}</Button></div>{/if}
+				{#if view.status !== 'cancelled'}<Button variant="secondary" block onclick={resend}>{t('manage.resend')}</Button>{/if}
 				
 			</div>
 			{#if confirming}
@@ -277,7 +277,7 @@
 			{#if view.cancellable}
 				<Button block onclick={() => (panel = 'dates')}>{t('manage.dates.open')}</Button>
 			{#if (extras.length || services.length) && !view.long}
-				<div class="link"><Button variant="quiet" block onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button></div>
+				<Button variant="secondary" block onclick={() => (panel = 'extras')}>{t('manage.extras.open')}</Button>
 				{#if panel === 'extras'}
 					<SidePanel title={t('manage.extras.open')} open onclose={() => (panel = '')}>
 						<ul class="stack plain">
@@ -299,7 +299,7 @@
 			{/if}
 			{#if view.cancellable}<CheckInOnline {token} {locale} {t} />{/if}
 			{#if token}
-				<div class="link"><Button variant="quiet" block onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button></div>
+				<Button variant="secondary" block onclick={() => (panel = 'chat')}>{t('manage.chat.open')}</Button>
 				{#if panel === 'chat'}
 					<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
 						<GuestVoice {token} {locale} {t} stars={Number(page.url.searchParams.get('stars')) || undefined} />
@@ -310,7 +310,7 @@
 		</section>
 	{/if}
 	{#if view && token && meals?.on}
-			<div class="link"><Button variant="quiet" block onclick={() => (panel = 'meals')}>{t('manage.meals.open')}</Button></div>
+			<Button variant="secondary" block onclick={() => (panel = 'meals')}>{t('manage.meals.open')}</Button>
 			{#if panel === 'meals'}
 				<SidePanel title={t('manage.meals.open')} open onclose={() => (panel = '')}>
 					<GuestMeals {token} data={meals} {locale} {t} onchange={() => { loadMeals(); load(); }} />
@@ -383,15 +383,6 @@
 	}
 	.money .due {
 		font-weight: 700;
-	}
-	.link {
-		align-self: stretch;
-		display: grid;
-	}
-	.link :global(.button.quiet) {
-		justify-content: flex-start;
-		border-radius: 0;
-		padding-inline: 0;
 	}
 	.apart {
 		margin-block-start: var(--space-4);

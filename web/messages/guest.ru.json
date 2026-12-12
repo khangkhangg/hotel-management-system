@@ -210,6 +210,7 @@
 	"reg.visaExpiry": "Срок действия визы",
 	"reg.entryDate": "Дата въезда в страну",
 	"reg.requiredNote": "Поля со * обязательны.",
+	"reg.fieldMissing": "Заполните это поле.",
 	"reg.missingMarked": "Заполните поля со *.",
 	"reg.portOfEntry": "Пункт въезда",
 	"reg.purposeOfStay": "Цель пребывания",

@@ -130,6 +130,9 @@
 :root[data-theme='simple'] input:not([type='radio'], [type='checkbox']) {
 	border: var(--simple-line);
 }
+:root[data-theme='simple'] input[aria-invalid='true'] {
+	border-color: var(--color-status-danger-dot);
+}
 
 /* The price comes first, then the rate and its rule, then Select. */
 :root[data-theme='simple'] [data-part='rates'] {
