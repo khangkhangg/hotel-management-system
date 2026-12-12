@@ -78,3 +78,8 @@ test('the amount shows grouped thousands with the currency sign and a decimal ke
 	await fireEvent.input(field, { target: { value: '1234567' } });
 	expect(field.value).toBe('1,234,567');
 });
+
+test('the month of a bill stays visible on a tablet, so three Paid rows for one guest can be told apart', async () => {
+	const { readFileSync } = await import('node:fs');
+	expect(readFileSync('src/routes/(app)/money/statements/+page.svelte', 'utf8')).toMatch(/id: 'bill'[^\n]*priority: 'detail'/);
+});

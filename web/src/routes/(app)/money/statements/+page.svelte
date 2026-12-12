@@ -58,7 +58,7 @@
 	const columns = [
 		{ id: 'guest', label: t('arrivals.guest'), value: (b: Bill) => b.guest, priority: 'main' as const },
 		{ id: 'room', label: t('statements.room'), value: (b: Bill) => b.room || t('statements.noRoom'), priority: 'detail' as const },
-		{ id: 'bill', label: t('statements.bill'), value: (b: Bill) => (b.cancelled ? t('statements.cancelFee') : month(b.from)), priority: 'extra' as const },
+		{ id: 'bill', label: t('statements.bill'), value: (b: Bill) => (b.cancelled ? t('statements.cancelFee') : month(b.from)), priority: 'detail' as const },
 		{ id: 'amount', label: t('panel.amount'), value: (b: Bill) => money(b.status === 'paid' ? b.total : b.owed), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'due', label: t('statements.due'), value: (b: Bill) => (b.dueOn ? formatDay(b.dueOn).replace(' ', ' ') : ''), priority: 'extra' as const },
 		{ id: 'status', label: t('arrivals.status'), value: status, priority: 'status' as const },
