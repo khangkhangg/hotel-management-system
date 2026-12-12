@@ -2223,7 +2223,7 @@
 	"endOfDay.cashTitle": "Close the day",
 	"endOfDay.expected": "Expected cash",
 	"endOfDay.expectedNote": "Cash taken less cash refunded",
-	"endOfDay.counted": "Counted cash for the day",
+	"endOfDay.counted": "Counted cash",
 	"endOfDay.countedBad": "Type the cash you counted, like 240.00.",
 	"endOfDay.matches": "The count matches.",
 	"endOfDay.short": "Short by {amount}.",
@@ -5382,5 +5382,6 @@
 	"rate-plans.noFree.first_night": "No free cancellation: the first night is charged",
 	"rate-plans.noFree.none": "Free cancellation",
 	"promo.b.suggestedNote": "Estimates assume the empty rooms on these days fill because of the code. Your own codes below show what really happened.",
-	"yield.parityGo": "Check channel prices"
+	"yield.parityGo": "Check channel prices",
+	"endOfDay.countedForDay": "Counted cash for the day"
 }

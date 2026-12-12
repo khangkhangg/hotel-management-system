@@ -2175,7 +2175,7 @@
   "endOfDay.cashTitle": "结算当天",
   "endOfDay.expected": "应有现金",
   "endOfDay.expectedNote": "现金收款减去现金退款",
-  "endOfDay.counted": "当天清点的现金",
+  "endOfDay.counted": "清点的现金",
   "endOfDay.countedBad": "请输入您清点的现金，例如 240.00。",
   "endOfDay.matches": "清点结果一致。",
   "endOfDay.short": "短少 {amount}。",
@@ -5382,5 +5382,6 @@
 	"rate-plans.noFree.first_night": "不可免费取消：收取首晚房费",
 	"rate-plans.noFree.none": "免费取消",
 	"promo.b.suggestedNote": "估算假设这些日子的空房会因优惠码而订满。下方您自己的优惠码显示了实际结果。",
-	"yield.parityGo": "查看渠道价格"
+	"yield.parityGo": "查看渠道价格",
+	"endOfDay.countedForDay": "当天清点的现金"
 }

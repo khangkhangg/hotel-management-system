@@ -205,7 +205,7 @@
 					e.preventDefault();
 					if (canClose && countedAmount !== null) void send('/api/end-of-day/close', { day, counted: countedAmount, note: note.trim() }, t('endOfDay.closedDone'));
 				}}>
-				<Field label={t('endOfDay.counted')} inputmode="decimal" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
+				<Field label={t('endOfDay.countedForDay')} inputmode="decimal" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={counted} error={counted.trim() && countedAmount === null ? t('endOfDay.countedBad') : undefined} />
 				{#if difference !== null}
 					<p class:short={difference < 0} class:over={difference > 0} role="status">
 						{difference === 0 ? t('endOfDay.matches') : difference < 0 ? t('endOfDay.short', { amount: money(-difference) }) : t('endOfDay.over', { amount: money(difference) })}

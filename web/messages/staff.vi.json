@@ -2175,7 +2175,7 @@
   "endOfDay.cashTitle": "Chốt ngày",
   "endOfDay.expected": "Tiền mặt dự kiến",
   "endOfDay.expectedNote": "Tiền mặt đã thu trừ tiền mặt đã hoàn",
-  "endOfDay.counted": "Tiền mặt đã đếm trong ngày",
+  "endOfDay.counted": "Tiền mặt đã đếm",
   "endOfDay.countedBad": "Hãy nhập số tiền mặt bạn đã đếm, như 240.00.",
   "endOfDay.matches": "Số đếm khớp.",
   "endOfDay.short": "Thiếu {amount}.",
@@ -5382,5 +5382,6 @@
 	"rate-plans.noFree.first_night": "Không hủy miễn phí: tính đêm đầu tiên",
 	"rate-plans.noFree.none": "Hủy miễn phí",
 	"promo.b.suggestedNote": "Ước tính cho rằng các phòng trống những ngày này sẽ đầy nhờ mã. Các mã của bạn bên dưới cho thấy kết quả thật.",
-	"yield.parityGo": "Xem giá các kênh"
+	"yield.parityGo": "Xem giá các kênh",
+	"endOfDay.countedForDay": "Tiền mặt đã đếm trong ngày"
 }

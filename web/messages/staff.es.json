@@ -2175,7 +2175,7 @@
   "endOfDay.cashTitle": "Cerrar el día",
   "endOfDay.expected": "Efectivo esperado",
   "endOfDay.expectedNote": "Efectivo cobrado menos efectivo reembolsado",
-  "endOfDay.counted": "Efectivo contado del día",
+  "endOfDay.counted": "Efectivo contado",
   "endOfDay.countedBad": "Escribe el efectivo que contaste, como 240.00.",
   "endOfDay.matches": "El conteo coincide.",
   "endOfDay.short": "Faltan {amount}.",
@@ -5382,5 +5382,6 @@
 	"rate-plans.noFree.first_night": "Sin cancelación gratuita: se cobra la primera noche",
 	"rate-plans.noFree.none": "Cancelación gratuita",
 	"promo.b.suggestedNote": "Las estimaciones suponen que las habitaciones vacías de estos días se llenan gracias al código. Sus códigos de abajo muestran lo que pasó de verdad.",
-	"yield.parityGo": "Ver precios de los canales"
+	"yield.parityGo": "Ver precios de los canales",
+	"endOfDay.countedForDay": "Efectivo contado del día"
 }

@@ -2175,7 +2175,7 @@
   "endOfDay.cashTitle": "Fechar o dia",
   "endOfDay.expected": "Dinheiro esperado",
   "endOfDay.expectedNote": "Dinheiro recebido menos dinheiro reembolsado.",
-  "endOfDay.counted": "Dinheiro contado do dia",
+  "endOfDay.counted": "Dinheiro contado",
   "endOfDay.countedBad": "Digite o dinheiro que você contou, como 240.00.",
   "endOfDay.matches": "A contagem confere.",
   "endOfDay.short": "Faltam {amount}.",
@@ -5382,5 +5382,6 @@
 	"rate-plans.noFree.first_night": "Sem cancelamento grátis: cobra-se a primeira noite",
 	"rate-plans.noFree.none": "Cancelamento grátis",
 	"promo.b.suggestedNote": "As estimativas supõem que os quartos vazios nestes dias se enchem por causa do código. Os seus códigos abaixo mostram o que de fato aconteceu.",
-	"yield.parityGo": "Ver preços dos canais"
+	"yield.parityGo": "Ver preços dos canais",
+	"endOfDay.countedForDay": "Dinheiro contado do dia"
 }
