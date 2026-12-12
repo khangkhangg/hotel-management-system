@@ -22,7 +22,7 @@
 	const left = 12;
 	const right = $derived(forecast.length ? (width < 640 ? 132 : 164) : 24);
 	const top = 28;
-	const bottom = 28;
+	const bottom = 40;
 	const n = $derived(points.length + forecast.length);
 	// A name needs about 34 pixels; when the points are closer than that, only every second, third... name is drawn.
 	// width of the longest name plus a gap, so "Tháng 12" never runs into "Tháng 3"

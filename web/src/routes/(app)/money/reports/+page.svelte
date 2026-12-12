@@ -315,7 +315,7 @@
 		</div>
 
 		<Section title={t('forecast.trend')} note={trend.step === 'week' ? t('forecast.trendNoteWeek') : t('forecast.trendNote')}>
-			{#snippet actions()}<Segmented options={metrics} bind:value={metric} />{/snippet}
+			{#snippet actions()}<div class="control wide"><Segmented options={metrics} bind:value={metric} /></div>{/snippet}
 			<TrendChart points={chartPoints} forecast={chartForecast} expected={metric === 'revenue' && trend.step === 'month' ? trend.expected : undefined} {lastYear} format={fmt} label={t('forecast.trend')} {picked} onpick={(k) => (picked = k)} />
 			<p class="pick" aria-live="polite">{pickText}</p>
 			{#if showForecast && outlook.accuracy.of > 0}<p class="muted">{t('forecast.accuracy', { within: outlook.accuracy.within, of: outlook.accuracy.of })}</p>{/if}
@@ -417,6 +417,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap-group);
+	}
+	.control.wide {
+		inline-size: 100%;
 	}
 	.control {
 		flex-grow: 1;
