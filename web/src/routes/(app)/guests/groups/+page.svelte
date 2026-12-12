@@ -264,14 +264,8 @@
 		{/if}
 		{/if}
 	{#snippet actions()}
-<<<<<<< HEAD
-		{#if canEdit && detail?.group.status === 'open'}<Button href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}`}>{t('groups.bookRoom')}</Button>{/if}
-		{#if canEdit && detail}<MoreMenu label={t('panel.more')} items={[{ label: t('groups.edit'), onclick: openEdit }, ...(detail.group.status === 'open' ? [{ label: t('groups.release'), onclick: () => (releasing = true) }] : [])]} />{/if}
-		{#if canEdit && detail && detail.stays.length === 0}<Button variant="danger" onclick={() => (deleting = true)}>{t('groups.delete')}</Button>{/if}
-=======
-		{#if canEdit && detail?.group.status === 'open'}<Button variant="secondary" onclick={() => (releasing = true)}>{t('groups.release')}</Button>{/if}
 		{#if canEdit && detail?.group.status === 'open'}<Button href={`/bookings/new?from=${detail.group.arrival}&to=${detail.group.departure}&group=${detail.group.id}${detail.group.roomTypeId ? `&roomType=${detail.group.roomTypeId}` : ''}`}>{t('groups.bookRoom')}</Button>{/if}
->>>>>>> integrate-wave8
+		{#if canEdit && detail}<MoreMenu label={t('panel.more')} items={[{ label: t('groups.edit'), onclick: openEdit }, ...(detail.group.status === 'open' ? [{ label: t('groups.release'), onclick: () => (releasing = true) }] : [])]} />{/if}
 	{/snippet}
 </SidePanel>
 
