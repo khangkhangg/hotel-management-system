@@ -2126,6 +2126,8 @@
   "shortcuts.new": "Nova reserva (Hoje e Calendário)",
   "shortcuts.help": "Mostrar esta lista",
   "shortcuts.close": "Fechar esta janela",
+  "shortcuts.moveStay": "Mover a estadia selecionada um dia (Calendário)",
+  "shortcuts.resizeStay": "Alterar a última noite da estadia selecionada (Calendário)",
   "automation.title": "Ações automáticas",
   "automation.note": "Ative o que o sistema deve fazer por você. Cada ação é registrada no histórico da estadia como feita por Automático, e você pode desfazê-la lá.",
   "automation.on": "Ativado",

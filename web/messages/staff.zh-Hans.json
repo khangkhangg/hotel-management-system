@@ -2126,6 +2126,8 @@
   "shortcuts.new": "新建预订（“今天”和日历）",
   "shortcuts.help": "显示此列表",
   "shortcuts.close": "关闭此窗口",
+  "shortcuts.moveStay": "将所选住宿移动一天（日历）",
+  "shortcuts.resizeStay": "更改所选住宿的最后一晚（日历）",
   "automation.title": "自动操作",
   "automation.note": "开启您希望系统代办的事项。每个操作都会在住宿历史中记为由“自动”完成，您可以在那里撤销。",
   "automation.on": "开",
