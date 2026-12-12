@@ -5250,6 +5250,7 @@
 	"form.tooBig": "That amount is too large.",
 	"today.nightOver": "{booked} of {total}, overbooked",
 	"calendar.newNotes": "New team notes",
+	"calendar.dotLegend": "Red dot: the team left new notes on this stay.",
 	"guests.sameName": "Same name",
 	"guests.sameEmail": "Same email",
 	"guests.otherActions": "Other actions",

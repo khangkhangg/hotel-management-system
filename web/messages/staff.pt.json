@@ -5243,6 +5243,7 @@
   "form.tooBig": "Esse valor é grande demais.",
   "today.nightOver": "{booked} de {total}, overbooking",
   "calendar.newNotes": "Novas notas da equipe",
+  "calendar.dotLegend": "Ponto vermelho: a equipe deixou notas novas nesta estadia.",
   "guests.sameName": "Mesmo nome",
   "guests.sameEmail": "Mesmo e-mail",
   "guests.otherActions": "Outras ações",

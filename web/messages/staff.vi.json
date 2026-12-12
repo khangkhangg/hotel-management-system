@@ -5243,6 +5243,7 @@
   "form.tooBig": "Số tiền này quá lớn.",
   "today.nightOver": "{booked} trên {total}, đặt quá số phòng",
   "calendar.newNotes": "Ghi chú mới của đội",
+  "calendar.dotLegend": "Chấm đỏ: nhóm vừa ghi chú mới cho lượt lưu trú này.",
   "guests.sameName": "Trùng tên",
   "guests.sameEmail": "Trùng email",
   "guests.otherActions": "Thao tác khác",

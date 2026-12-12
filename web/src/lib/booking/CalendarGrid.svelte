@@ -196,12 +196,13 @@
 									badge={statusWords[s.status]}
 									tone={tones[s.status]}
 									lines={[
-										{ label: 'Dates', value: `${formatDay(s.from)} to ${formatDay(s.to)}` },
-										{ label: 'Guests', value: `${s.adults}${s.children ? ` + ${s.children}` : ''}` },
-										{ label: 'Total', value: formatMoney(s.total, s.currency) },
+										{ label: t('panel.dates'), value: `${formatDay(s.from)} to ${formatDay(s.to)}` },
+										{ label: t('panel.guests'), value: `${s.adults}${s.children ? ` + ${s.children}` : ''}` },
+										{ label: t('panel.total'), value: formatMoney(s.total, s.currency) },
+									...(s.balance ? [{ label: t('arrivals.balance'), value: formatMoney(s.balance, s.currency) }] : []),
 										{ label: 'Code', value: s.code }
 									]}
-									note={unread.includes(s.reservationId) ? 'New team notes' : undefined}
+									note={unread.includes(s.reservationId) ? t('calendar.newNotes') : undefined}
 								>
 									{#snippet trigger(attrs)}
 										<button
@@ -219,7 +220,7 @@
 											{#if live(s) && !p.cutLeft && s.status !== 'checked_in'}<span class="grip start" data-edge="start" aria-hidden="true"></span>{/if}
 											{#if p.cutLeft}<span class="more" role="img" aria-label={t('calendar.continuesBefore')}><Icon name="left" /></span>{/if}
 											<span class="name">{s.guestName}</span>
-											{#if unread.includes(s.reservationId)}<span class="dot" role="img" aria-label={t('calendar.newNotes')}></span>{/if}
+											{#if unread.includes(s.reservationId)}<span class="dot" role="img" aria-label={t('calendar.newNotes')} title={t('calendar.newNotes')}></span>{/if}
 											{#if p.cutRight}<span class="more" role="img" aria-label={t('calendar.continuesAfter')}><Icon name="right" /></span>{/if}
 											{#if live(s) && !p.cutRight}<span class="grip end" data-edge="end" aria-hidden="true"></span>{/if}
 										</button>
@@ -239,6 +240,7 @@
 		{/each}
 	</div>
 </div>
+{#if unread.length}<p class="legend"><span class="dot"></span>{t('calendar.dotLegend')}</p>{/if}
 
 <style>
 	.scroll {
@@ -468,6 +470,14 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.legend {
+		display: flex;
+		align-items: center;
+		gap: var(--gap-related);
+		margin: var(--gap-related) 0 0;
+		font: var(--font-caption);
+		color: var(--color-text-muted);
 	}
 	.dot {
 		flex: none;

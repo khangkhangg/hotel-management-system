@@ -5243,6 +5243,7 @@
   "form.tooBig": "金额过大。",
   "today.nightOver": "{booked} / {total}，超售",
   "calendar.newNotes": "团队新备注",
+  "calendar.dotLegend": "红点：团队为这次住宿留了新备注。",
   "guests.sameName": "姓名相同",
   "guests.sameEmail": "邮箱相同",
   "guests.otherActions": "其他操作",
