@@ -166,7 +166,7 @@
 		<div class="pick">
 			<div class="date">
 				<Button variant="secondary" icon="left" iconOnly onclick={() => go(addDays(meal!.date, -1), slot)}>{t('meals.kitchen.previous')}</Button>
-				<b>{weekday(meal.date)}, {formatDay(meal.date)}</b>{#if rel(meal.date)}<span class="rel">{rel(meal.date)}</span>{/if}
+				<span class="day"><b>{weekday(meal.date)}, {formatDay(meal.date)}</b>{#if rel(meal.date)}<span class="rel">{rel(meal.date)}</span>{/if}</span>
 				<Button variant="secondary" icon="right" iconOnly onclick={() => go(addDays(meal!.date, 1), slot)}>{t('meals.kitchen.nextDay')}</Button>
 			</div>
 			{#key refused}<Segmented options={slots} value={meal.slot} onchange={(id) => go(meal!.date, id)} />{/key}
@@ -239,8 +239,16 @@
 		gap: var(--gap-group);
 	}
 	.rel { color: var(--color-text-muted); font: var(--font-caption); }
+	/* Both arrows stay on the date's line, and a long date wraps between them. */
 	.date {
+		flex-wrap: nowrap;
 		justify-content: flex-start;
+	}
+	.day {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--gap-related);
+		min-inline-size: 0;
 	}
 	.actions {
 		justify-content: flex-end;
@@ -254,10 +262,17 @@
 		color: var(--color-status-warning-fg);
 		font: var(--font-body);
 	}
+	/* Portions sit in one column, so they line up from dish to dish. */
 	.row {
-		display: flex;
-		justify-content: space-between;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) var(--space-8);
 		gap: var(--gap-group);
 		color: var(--color-text);
+	}
+	.row b {
+		text-align: end;
+	}
+	.row .muted {
+		grid-column: 1 / -1;
 	}
 </style>
