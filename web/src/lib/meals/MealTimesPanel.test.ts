@@ -15,7 +15,7 @@ const values = {
 	marketDays: [],
 	lateChargePercent: 100,
 	kitchenNames: ['Hoa'],
-	onlineOffers: false, onlineOrders: false, deskAcceptsRequests: false
+	onlineOffers: false, onlineOrders: false, deskAcceptsRequests: false, showUpPercent: 0, spareMarginPercent: 0, forecastWalkIns: false
 };
 const reply = (saved: boolean) => ({ saved, pack: 'Generic', values: structuredClone(values) });
 
@@ -70,7 +70,7 @@ test('saving sends the times, market days and charge', async () => {
 			marketDays: [1],
 			lateChargePercent: 50,
 			kitchenNames: ['Hoa', 'Minh'],
-			onlineOffers: false, onlineOrders: false, deskAcceptsRequests: false
+			onlineOffers: false, onlineOrders: false, deskAcceptsRequests: false, showUpPercent: 100, spareMarginPercent: 0, forecastWalkIns: false
 		})
 	);
 });
@@ -97,4 +97,15 @@ test('guest ordering and desk answers are turned on together', async () => {
 	await fireEvent.click(screen.getByLabelText('Front desk can accept guest requests'));
 	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/meals/settings', expect.objectContaining({ onlineOrders: true, deskAcceptsRequests: true })));
+});
+
+test('the owner sets the show-up estimate, the spare margin and the walk-ins for the forecast', async () => {
+	render(MealTimesPanel, { open: true });
+	const forecast = await screen.findByRole('group', { name: 'Forecast' });
+	expect(within(forecast).getByLabelText('Expected to eat, %')).toHaveValue('100');
+	await fireEvent.input(within(forecast).getByLabelText('Expected to eat, %'), { target: { value: '70' } });
+	await fireEvent.input(within(forecast).getByLabelText('Spare margin, %'), { target: { value: '10' } });
+	await fireEvent.click(within(forecast).getByLabelText('Add the usual walk-ins to the booked list'));
+	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
+	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/meals/settings', expect.objectContaining({ showUpPercent: 70, spareMarginPercent: 10, forecastWalkIns: true })));
 });
