@@ -1467,6 +1467,8 @@
   "today.noRoom": "Chưa có phòng.",
   "today.owes": "Còn nợ {amount}.",
   "today.notReady": "Phòng {room} chưa sẵn sàng ({state}).",
+  "today.cleanFree": "Đang sạch và trống: {rooms}.",
+  "today.noCleanFree": "Chưa có phòng sạch nào trống.",
   "today.leavesOwing": "Đi hôm nay và còn nợ {amount}.",
   "today.waiting": "Đang chờ {wait}: \"{text}\"",
   "today.reply": "Trả lời",

@@ -9,7 +9,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { type ClockFix, doneBy, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, suggestionsByPerson, type Person, type Task, type Ticket } from './manager.ts';
+	import { type ClockFix, doneBy, freeCleanRooms, movements, openIssues, planAfter, sendOption, shiftLoad, stuckToday, suggestedAssignments, suggestionsByPerson, type Person, type Task, type Ticket } from './manager.ts';
 	import { formatWait, type Today } from './today.ts';
 	import { clockTime } from './roles.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -101,7 +101,10 @@
 	});
 	const stuckWhy = (r: (typeof stuck)[number]) => {
 		const o = options.get(r.reservationId);
-		if (r.kind === 'not_ready') return notReadyText(r.room ?? '', r.state);
+		if (r.kind === 'not_ready') {
+			const free = freeCleanRooms(data, today, r.typeId);
+			return `${notReadyText(r.room ?? '', r.state)} ${free.length ? t('today.cleanFree', { rooms: free.join(', ') }) : t('today.noCleanFree')}`;
+		}
 		return o?.kind === 'send' ? `${t('today.noRoom')} ${t('today.notReady', { room: o.task.roomNumber, state: status(o.task.roomStatus ?? 'dirty').toLocaleLowerCase(locale) })}` : t('today.noRoom');
 	};
 	const roomList = (rooms: string[]) => (rooms.length === 0 ? t('today.shiftNone') : rooms.length === 1 ? t('today.shiftRoomsOne', { list: rooms[0] }) : t('today.shiftRooms', { count: rooms.length, list: rooms.join(', ') }));
@@ -134,7 +137,7 @@
 					{:else if r.kind === 'not_ready'}
 						<span class="muted">{t('today.noTask')}</span>
 					{/if}
-					{#if r.kind === 'no_room'}
+					{#if r.kind === 'no_room' || r.kind === 'not_ready'}
 						<Button variant="secondary" onclick={() => onopen(r.reservationId)}>{t('panel.assign')}</Button>
 					{/if}
 				</span>

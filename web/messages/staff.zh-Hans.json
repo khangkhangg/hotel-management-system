@@ -1467,6 +1467,8 @@
   "today.noRoom": "尚无房间。",
   "today.owes": "欠款 {amount}。",
   "today.notReady": "{room} 房未就绪（{state}）。",
+  "today.cleanFree": "现在干净且空闲：{rooms}。",
+  "today.noCleanFree": "暂时没有干净的空房。",
   "today.leavesOwing": "今天离店，欠款 {amount}。",
   "today.waiting": "等待 {wait}：“{text}”",
   "today.reply": "回复",

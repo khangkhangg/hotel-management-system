@@ -15,8 +15,14 @@ export const deskChores = ['unassigned_arrival', 'room_not_ready', 'unpaid_arriv
 export function stuckToday(view: Today) {
 	return view.needs.flatMap((n) => {
 		const r = n.reasons.find((x) => x.kind === 'no_room' || x.kind === 'not_ready');
-		return r ? [{ reservationId: n.reservationId, guest: n.guest, roomId: n.stay?.roomId ?? null, room: r.kind === 'not_ready' ? r.room : null, state: r.kind === 'not_ready' ? r.state : '', kind: r.kind as 'no_room' | 'not_ready' }] : [];
+		return r ? [{ reservationId: n.reservationId, guest: n.guest, roomId: n.stay?.roomId ?? null, typeId: n.stay?.roomTypeId, room: r.kind === 'not_ready' ? r.room : null, state: r.kind === 'not_ready' ? r.state : '', kind: r.kind as 'no_room' | 'not_ready' }] : [];
 	});
+}
+
+/** Clean rooms of the type that nobody holds tonight: the rooms an arrival stuck in a dirty one can really be moved to. */
+export function freeCleanRooms(data: CalendarData, today: string, typeId: string | undefined): string[] {
+	const held = new Set(data.stays.filter((s) => (s.status === 'confirmed' || s.status === 'checked_in') && s.from <= today && s.to > today).map((s) => s.roomId));
+	return data.rooms.filter((r) => r.status === 'clean' && r.roomTypeId === typeId && !held.has(r.id)).map((r) => r.number);
 }
 
 // Who arrives and who leaves today, by name. Arrivals come first.

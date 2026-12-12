@@ -1514,6 +1514,8 @@
 	"today.noRoom": "No room yet.",
 	"today.owes": "Owes {amount}.",
 	"today.notReady": "Room {room} is not ready ({state}).",
+	"today.cleanFree": "Clean and free now: {rooms}.",
+	"today.noCleanFree": "No clean room is free yet.",
 	"today.leavesOwing": "Leaves today and owes {amount}.",
 	"today.waiting": "Waiting {wait}: \"{text}\"",
 	"today.reply": "Reply",
