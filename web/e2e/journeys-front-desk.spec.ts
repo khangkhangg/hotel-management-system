@@ -15,7 +15,7 @@ test('F1: the shift starts on Today, which says who needs the desk, who is in th
 		await countActs(page);
 		await page.goto('/');
 		await expect(page).toHaveURL(/\/today$/);
-		await expect(page.getByRole('heading', { name: /Needs you now/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: /need you now/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Journey Fone Arriving/ })).toContainText('No room yet');
 		await expect(page.getByRole('row', { name: /Journey Fone Arriving/ })).toContainText('Owes');
 		await expect(page.getByRole('heading', { name: /In the house/ })).toBeVisible();

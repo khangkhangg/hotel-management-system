@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addDays, api, hotelToday, personPage, pickStay, selectRoom } from './auto-helpers';
+import { addDays, api, hotelToday, personPage, offers, pickStay, selectRoom } from './auto-helpers';
 import { expectCleanScreen } from './journey-checks';
 
 // Guest side, the irregular days: no rooms, bad codes, dead links, slow phones, a hotel with nothing set up.
@@ -52,7 +52,8 @@ test('guest looks for dates when every room is taken and is told to try other da
 	const types = (await api<{ id: string }[]>(desk.page, 'GET', '/api/room-types')).body;
 	const plans = (await api<{ id: string; roomTypeId: string }[]>(desk.page, 'GET', '/api/rate-plans')).body;
 	for (const ty of types) {
-		const plan = plans.find((p) => p.roomTypeId === ty.id)!;
+		const plan = plans.find((p) => p.roomTypeId === ty.id);
+			if (!plan) continue; // a type another spec added with no price is never offered
 		for (let i = 0; i < 200; i++) {
 			const r = await api(desk.page, 'POST', '/api/reservations', { guest: { name: `Full House ${i}`, email: `full${i}@example.com`, phone: '+84 90 000 0000' }, rooms: [{ roomTypeId: ty.id, ratePlanId: plan.id, from, to, adults: 1, children: 0 }] });
 			if (r.status !== 201) {
@@ -87,7 +88,7 @@ test('guest on a 320 px phone books at the hotel from search to confirmation', a
 	await page.getByLabel('Full name').fill('Nguyễn Thị Hồng Ngọc Phương Anh');
 	await page.getByLabel('Email').fill(`narrow.${Date.now()}@example.com`);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
-	await page.getByLabel('I have read the hotel policies').check();
+	await page.getByLabel('I have read the hotel policies').check({ force: true });
 	await expectCleanScreen(page, '320 details');
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
@@ -109,7 +110,7 @@ test('guest types a promo code that does not exist and can remove it and still b
 	await expect(page.getByRole('alert').filter({ hasText: 'That code is not valid.' })).toBeVisible();
 	await expectCleanScreen(page, 'wrong promo');
 	await page.getByRole('button', { name: 'Remove code' }).click();
-	await expect(page.getByRole('button', { name: 'Select room' }).first()).toBeVisible();
+	await expect(offers(page)).toBeVisible();
 	expect(bad).toEqual([]);
 	await ctx.close();
 });
@@ -152,9 +153,9 @@ test('a page that opens on a slow network shows the rooms and never an error', a
 		await route.continue();
 	});
 	await page.goto('/book/main-hotel');
-	await expect(page.getByRole('button', { name: 'Select room' }).first()).toBeVisible({ timeout: 30_000 });
+	await expect(offers(page)).toBeVisible({ timeout: 30_000 });
 	await search(page, day(30), day(32));
-	await expect(page.getByRole('button', { name: 'Select room' }).first()).toBeVisible({ timeout: 30_000 });
+	await expect(offers(page)).toBeVisible({ timeout: 30_000 });
 	await expectCleanScreen(page, 'slow network');
 	expect(bad).toEqual([]);
 	await ctx.close();
@@ -173,7 +174,7 @@ test('guest loses the connection while searching, is told so and can search agai
 	expect(offlineText, 'the page says nothing when the connection is lost').toMatch(/connection|offline|try again|went wrong/i);
 	await ctx.setOffline(false);
 	await search(page, day(40), day(42));
-	await expect(page.getByRole('button', { name: 'Select room' }).first()).toBeVisible();
+	await expect(offers(page)).toBeVisible();
 	await ctx.close();
 });
 
@@ -272,11 +273,15 @@ test('guest cancels a stay that starts tomorrow, is told the hotel keeps a fee b
 	await page.goto('/book/main-hotel');
 	await page.waitForLoadState('networkidle');
 	await search(page, day(1), day(2));
-	await selectRoom(page);
+	// the Flexible rate charges the first night for a late cancel; other specs add plans that do not
+	await offers(page).waitFor();
+	const fold = page.locator('[data-part="rates-fold"] > summary').first();
+	if (await fold.count()) await fold.click();
+	await page.locator('[data-part="rate"]').filter({ has: page.getByRole('heading', { name: 'Flexible', exact: true }) }).first().getByRole('button', { name: 'Select room' }).click();
 	await page.getByLabel('Full name').fill('Late Canceller');
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
-	await page.getByLabel('I have read the hotel policies').check();
+	await page.getByLabel('I have read the hotel policies').check({ force: true });
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	const code = (await page.getByText('Booking code').locator('strong').textContent()) ?? '';
 	await page.goto('/book/main-hotel/manage');
@@ -314,13 +319,16 @@ test('two guests choose the last suite and the second is told it is gone and can
 		await page.goto('/book/main-hotel');
 		await page.waitForLoadState('networkidle');
 		await search(page, from, to);
-		const card = page.locator('section, article, li').filter({ has: page.getByRole('heading', { name: 'Suite' }) }).last();
+		const card = page.locator('[data-part="room"]').filter({ has: page.getByRole('heading', { name: 'Suite' }) });
+		const fold = card.locator('[data-part="rates-fold"]:not([open]) > summary');
+		await fold.or(card.getByRole('button', { name: 'Select room' })).first().waitFor();
+		if (await fold.count()) await fold.click();
 		await card.getByRole('button', { name: 'Select room' }).click();
 		await page.waitForLoadState('networkidle');
 		await page.getByLabel('Full name').fill(`Last Room Guest ${n}`);
 		await page.getByLabel('Email').fill(`lastroom${n}.${Date.now().toString(36)}@example.com`);
 		await page.getByRole('radio', { name: /Pay at the hotel/ }).check();
-		await page.getByLabel('I have read the hotel policies').check();
+		await page.getByLabel('I have read the hotel policies').check({ force: true });
 		guests.push({ ctx, page, bad: watch(page) });
 	}
 	await guests[0].page.getByRole('button', { name: 'Confirm booking' }).click();

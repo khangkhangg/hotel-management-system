@@ -1,6 +1,7 @@
 // Named a-journeys so it runs first: the check-in journeys need Deluxe rooms free tonight, and later specs use them up.
 import { expect, test } from '@playwright/test';
 import { countActs, expectWithin, resetActs } from './budget';
+import { addRoom } from './auto-helpers';
 
 
 test('F6: a phone call about a booking opens the stay in 2 actions', async ({ page }) => {
@@ -62,10 +63,12 @@ test('F3 and F4 on a phone: the chained button fits the screen and shows all of 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.request.get('/api/test/login?email=lan@hotel.com');
 	await page.goto('/today');
+	const mine = await addRoom(); // a room of its own: earlier specs hold the others
 	await bookWalkIn(page, 'Phone Guest');
 	await page.getByRole('row', { name: /Phone Guest/ }).getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: /Phone Guest/ });
-	await panel.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
+	const rooms = panel.getByRole('combobox', { name: 'Room' });
+	await rooms.selectOption((await rooms.locator('option', { hasText: mine }).getAttribute('value'))!);
 	await panel.getByRole('button', { name: 'Assign room' }).click();
 	const button = panel.getByRole('button', { name: /^Take .* and check in$/ });
 	await expect(button).toBeVisible();

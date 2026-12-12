@@ -10,11 +10,13 @@ test('the guest form flags a bad phone, counts text and keeps a long request ins
 	await page.waitForLoadState('networkidle');
 
 	// An unknown promo code is named next to the field; adults stop at what the largest room sleeps.
-	await page.getByLabel('Promo code').fill('NOSUCHCODE');
-	await page.getByLabel('Adults').fill('14');
-	await expect(page.getByText('The largest room sleeps 4 guests')).toBeVisible();
-	await page.getByLabel('Adults').fill('2');
-	await page.getByRole('button', { name: 'Show rooms' }).click();
+	await page.getByRole('button', { name: /^(Arrive|Change)/ }).first().click();
+	const sheet = page.getByRole('dialog');
+	for (let i = 0; i < 3; i++) await sheet.getByRole('button', { name: 'More Adults' }).click(); // 2 to 5
+	await expect(page.getByText('The largest room sleeps 4 guests').first()).toBeVisible();
+	for (let i = 0; i < 2; i++) await sheet.getByRole('button', { name: 'Fewer Adults' }).click();
+	await sheet.getByLabel('Promo code').fill('NOSUCHCODE');
+	await sheet.getByRole('button', { name: 'Show rooms' }).click();
 	await expect(page.getByText('That code is not valid').first()).toBeVisible();
 
 	await selectRoom(page);
@@ -30,7 +32,7 @@ test('the guest form flags a bad phone, counts text and keeps a long request ins
 	await page.getByLabel('Email').fill('long.text@example.com');
 	await page.getByRole('radio', { name: /Bank transfer/ }).check();
 	const ack = page.getByLabel(/read the hotel policies/);
-	if (await ack.count()) await ack.check();
+	if (await ack.count()) await ack.check({ force: true });
 	await page.getByRole('button', { name: 'Confirm booking' }).click();
 	await expect(page.locator('[data-part="confirmation"]')).toContainText('x'.repeat(50));
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

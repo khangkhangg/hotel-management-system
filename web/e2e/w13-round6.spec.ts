@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api } from './auto-helpers.ts';
+import { addRoom, pickPlan, api } from './auto-helpers.ts';
 
 test.use({ reducedMotion: 'reduce' });
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -28,12 +28,13 @@ test('a group is renamed from its panel and deleted while it has no stays', asyn
 });
 
 test('New booking says a long-stay plan is billed month by month, with the rent', async ({ page }) => {
+	await addRoom(); // a room free on all 45 nights
 	await loginAs(page, 'mai@hotel.com');
 	const types = (await api<{ id: string }[]>(page, 'GET', '/api/room-types')).body;
 	const made = await api(page, 'PUT', '/api/long-stay-plans/new', { roomTypeId: types[0].id, name: 'Monthly stay', model: 'all_in', monthlyRent: 1800000, deposit: 0, depositMonths: 1, cleaningFee: 0, cleanEveryDays: 0, cleanVisitPrice: 0, dueDays: 0, includes: '' });
 	expect(made.status).toBe(201);
 	await page.goto(`/bookings/new?from=${day(10)}&to=${day(55)}`);
-	await page.getByText('Monthly stay', { exact: true }).first().click();
+	await pickPlan(page, 'Rate plan', 'Monthly stay');
 	await expect(page.getByText(/billed month by month at .* a month/)).toBeVisible();
 });
 

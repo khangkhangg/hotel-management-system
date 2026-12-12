@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { addRoom } from './auto-helpers';
 
 async function loginAs(page: Page, email: string) {
 	const res = await page.request.get(`/api/test/login?email=${encodeURIComponent(email)}`);
@@ -22,6 +23,7 @@ test('the calendar shows the rooms, the bookings and the ones that still need a 
 });
 
 test('a front desk person books a room, assigns it, checks in, takes payment and checks out', async ({ page }) => {
+	const mine = await addRoom(); // a room of its own: earlier specs hold the others
 	await loginAs(page, 'daniel@hotel.com');
 	await page.goto('/calendar');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
@@ -33,7 +35,8 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 
 	const p = panel(page);
 	await expect(p.getByRole('heading', { name: walkIn })).toBeVisible();
-	await p.getByLabel('Room', { exact: true }).selectOption({ index: 1 });
+	const select = p.getByLabel('Room', { exact: true });
+	await select.selectOption((await select.locator('option', { hasText: mine }).getAttribute('value'))!);
 	// Wait for the server to take the room, then for the panel to show it, instead of guessing how long it takes under load.
 	const assigned = page.waitForResponse((r) => /\/assign$/.test(r.url()) && r.request().method() === 'POST');
 	await p.getByRole('button', { name: 'Assign room' }).click();

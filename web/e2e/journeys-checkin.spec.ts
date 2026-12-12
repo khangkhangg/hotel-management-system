@@ -52,7 +52,7 @@ test('CK1: the owner turns self check-in on and pairs a tablet, a guest checks i
 			await expect(tablet.getByText(name.split(' ')[0]).first()).toBeVisible();
 		}
 		await tablet.getByRole('button', { name: 'Continue to sign' }).click();
-		await tablet.getByLabel('I accept the house rules, and the hotel may keep my details.').check();
+		await tablet.getByLabel('I accept the house rules, and the hotel may keep my details.').check({ force: true });
 		const box = (await tablet.locator('canvas[data-part="pad"]').boundingBox())!;
 		await tablet.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
 		await tablet.mouse.down();

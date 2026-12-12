@@ -18,6 +18,8 @@ test('a manager sets limits and keeps competitor prices', async ({ page }) => {
 
 test('the yield and review screens pass the accessibility check', async ({ page }) => {
 	await page.request.get('/api/test/login?email=mai@hotel.com');
+	// other specs fill the hotel and join the waitlist; the empty states are what this checks
+	await page.route(/\/api\/(overbooking-hints|waitlist)/, (route) => route.fulfill({ json: [] }));
 	for (const path of ['/yield', '/risk']) {
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

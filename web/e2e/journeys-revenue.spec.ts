@@ -30,8 +30,8 @@ test('R4: a night is closed for sale from its panel in 3 actions and the grid sa
 		const set = async (closed: boolean) => {
 			await night().click();
 			const box = page.locator('#night-form').getByLabel('Closed for sale');
-			if (closed) await box.check();
-			else await box.uncheck();
+			if (closed) await box.check({ force: true });
+			else await box.uncheck({ force: true });
 			await page.getByRole('button', { name: /^Save / }).click();
 			await expect(page.getByText(/^Price changed for /)).toBeVisible();
 		};
@@ -112,7 +112,7 @@ test('R8: three nights are closed for sale from the Set rates panel in 4 actions
 		await resetActs(page);
 		await cell(1).dragTo(cell(3)); // one drag selects the block
 		await page.getByRole('button', { name: 'Set rates' }).first().click();
-		await page.locator('#set-form').getByLabel('Closed for sale').check();
+		await page.locator('#set-form').getByLabel('Closed for sale').check({ force: true });
 		await page.getByRole('button', { name: 'Save rates' }).click();
 		await expect(page.getByText(/^Prices changed on 3 nights/)).toBeVisible();
 		await expectWithin(page, 4, 'R8');

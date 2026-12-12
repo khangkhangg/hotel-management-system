@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { countActs, expectWithin, resetActs } from './budget';
 import { expectCleanScreen, stayFromToday } from './journey-checks';
+import { addRoom } from './auto-helpers';
 
 // Wave 2 task 2: the Stay panel and the New booking page (docs/specs/wave2/stay.md).
 // Rooms: each test uses its own room index so the tests do not collide with the other specs.
@@ -53,6 +54,7 @@ test('Stay: a booking that does not load says so and offers Try again and Close'
 for (const [name, size] of [['1280', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const) {
 	test(`New booking page at ${name}: one form, name and create`, async ({ browser, baseURL }) => {
 		// '/bookings/new' needs a menu entry in nav.ts (the shell agent owns it); until then every role is sent away.
+		await addRoom(); // the nights may be full by now
 		const ctx = await browser.newContext({ baseURL, viewport: size });
 		const page = await ctx.newPage();
 		try {

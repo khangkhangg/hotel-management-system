@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addRoom } from './auto-helpers';
 
 async function loginAs(page: Page, email: string) {
 	const res = await page.request.get(`/api/test/login?email=${encodeURIComponent(email)}`);
@@ -15,6 +16,7 @@ async function closePanel(page: Page) {
 const walkIn = `Walk In Guest ${Date.now().toString(36)}`;
 
 test('the front desk books a walk-in, sees what it owes, gives a room, takes payment and checks in from Today', async ({ page }) => {
+	const mine = await addRoom(); // a room of its own: earlier specs hold the others
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/today');
 	await page.getByRole('button', { name: 'New booking', exact: true }).click();
@@ -33,7 +35,8 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: new RegExp(walkIn) });
 	// The panel lists the rooms that are free and ready for these nights; the desk picks one, none is preselected.
-	await panel.getByLabel('Room').selectOption({ index: 1 });
+	const select = panel.getByLabel('Room');
+	await select.selectOption((await select.locator('option', { hasText: mine }).getAttribute('value'))!);
 	await panel.getByRole('button', { name: 'Assign room' }).click();
 	await closePanel(page);
 

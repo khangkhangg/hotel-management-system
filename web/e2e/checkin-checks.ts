@@ -121,7 +121,7 @@ async function flow(browser: Browser, baseURL: string, owner: Page, themeName: s
 
 		await expect(page.getByRole('heading', { name: k('sign.rules') })).toBeVisible();
 		await sound(page, where('sign'));
-		await page.getByLabel(k('sign.consent')).check();
+		await page.getByLabel(k('sign.consent')).check({ force: true }); // the label's wider hit area lies over the box
 		const box = (await page.locator('canvas[data-part="pad"]').boundingBox())!;
 		await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
 		await page.mouse.down();

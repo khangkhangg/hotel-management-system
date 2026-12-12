@@ -76,7 +76,7 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 		await expect(row('Staff')).toContainText('Done');
 
 		await row('Payment methods').getByRole('link', { name: 'Set up' }).click();
-		await page.getByLabel('Offer this to guests').first().check();
+		await page.getByLabel('Offer this to guests').first().check({ force: true });
 		await page.getByRole('button', { name: 'Save' }).first().click();
 		await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 		await toChecklist();
@@ -84,12 +84,12 @@ test('X1: sign up, set up from the checklist and take the first booking in 40 cl
 
 		await row('Booking site').getByRole('link', { name: 'Set up' }).click();
 		await page.getByRole('button', { name: 'Edit amenities' }).click();
-		await page.getByRole('group', { name: 'Amenities' }).getByRole('checkbox').first().check();
+		await page.getByRole('group', { name: 'Amenities' }).getByRole('checkbox').first().check({ force: true });
 		await page.getByRole('dialog', { name: 'Amenities' }).getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByText('The amenities are saved.')).toBeVisible();
 		await toChecklist();
 		await expect(row('Booking site')).toContainText('Done');
-		await expect(page.getByText('5 of 11 done')).toBeVisible();
+		await expect(page.getByText('5 of 10 required steps done', { exact: false }).first()).toBeVisible();
 
 		// The first booking, from the Calendar: the owner's Today has no New booking.
 		await page.getByRole('link', { name: 'Calendar' }).first().click();
