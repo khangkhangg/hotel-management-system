@@ -164,7 +164,7 @@
 			</div>
 			<div class="actions">
 				<Button variant="secondary" onclick={reset}>{t('kiosk.back')}</Button>
-				<Button disabled={pin.length < 4 || busy} onclick={submit}>{picked.clocked ? t('duty.clockOut') : t('duty.clockIn')}</Button>
+				<Button disabled={pin.length < 4 || busy} reason={pin.length < 4 ? t(picked.clocked ? 'kiosk.pinHelpOut' : 'kiosk.pinHelp') : undefined} onclick={submit}>{picked.clocked ? t('duty.clockOut') : t('duty.clockIn')}</Button>
 			</div>
 		</div>
 	</Section>

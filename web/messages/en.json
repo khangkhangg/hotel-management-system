@@ -2240,6 +2240,7 @@
 	"endOfDay.expected": "Expected cash",
 	"endOfDay.expectedNote": "Cash taken less cash refunded",
 	"endOfDay.counted": "Counted cash",
+	"endOfDay.shiftWhy": "Enter the cash you counted and the shift time, like 14:00.",
 	"endOfDay.countedBad": "Type the cash you counted, like 240.00.",
 	"endOfDay.matches": "The count matches.",
 	"endOfDay.short": "Short by {amount}.",

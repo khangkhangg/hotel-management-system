@@ -214,8 +214,7 @@
 				{/if}
 				<p class="muted">{data.paymentCount === 1 ? t('endOfDay.closeEffectOne', { day: formatDay(day) }) : t('endOfDay.closeEffect', { n: data.paymentCount, day: formatDay(day) })}</p>
 				<div class="actions">
-					<Button type="submit" disabled={!canClose}>{t('endOfDay.close')}</Button>
-					{#if closeWhy}<p class="muted">{closeWhy}</p>{/if}
+					<Button type="submit" disabled={!canClose} reason={closeWhy}>{t('endOfDay.close')}</Button>
 				</div>
 			</form>
 		{/if}
@@ -228,7 +227,7 @@
 			<Field label={t('endOfDay.shiftCash')} inputmode="numeric" unit={currencySymbol(cur)} format={(v) => liveAmount(v, cur)} bind:value={shiftCash} />
 			<Field label={t('endOfDay.shiftNoteLabel')} bind:value={shiftNote} maxlength={500} />
 			{#if shiftMessage}<p class="short" role="alert">{shiftMessage}</p>{/if}
-			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())}>{t('endOfDay.shiftSave')}</Button></div>
+			<div class="actions"><Button type="submit" disabled={shiftAmount === null || !/^\d\d:\d\d$/.test(shift.trim())} reason={t('endOfDay.shiftWhy')}>{t('endOfDay.shiftSave')}</Button></div>
 		</form>
 		{#if shifts.length}
 			<ol class="shifts" aria-label={t('endOfDay.shiftTitle')}>
