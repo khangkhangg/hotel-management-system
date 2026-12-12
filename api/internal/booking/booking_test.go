@@ -338,6 +338,9 @@ func TestGuestListPagesAndSearchFindsALateSortingGuest(t *testing.T) {
 		t.Fatalf("the first page holds %d guests: %s", n, first.Body)
 	}
 	h.desk.Do("GET", "/api/guests?limit=50&offset=50", &h.property, "").Want(t, 200, "Zed Late")
+	if !strings.Contains(first.Body, `"total":61`) {
+		t.Fatalf("the list does not say how many guests there are in all: %.200s", first.Body)
+	}
 	h.desk.Do("GET", "/api/guests?q=zed", &h.property, "").Want(t, 200, "Zed Late")
 }
 

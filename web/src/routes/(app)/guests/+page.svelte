@@ -246,6 +246,7 @@
 	const columns = $derived([
 		{ id: 'name', label: t('guests.name'), value: (g: Guest) => g.name, priority: 'main' as const },
 		{ id: 'stays', label: t('guests.stays'), value: (g: Guest) => String(g.stays ?? 0), priority: 'status' as const },
+		{ id: 'lastStay', label: t('guests.col.lastStay'), value: (g: Guest) => (g.lastStay ? formatDay(g.lastStay) : ''), priority: 'detail' as const },
 		...(canContact
 			? [
 					{ id: 'email', label: t('guests.col.email'), value: (g: Guest) => g.email ?? '', priority: 'detail' as const },
@@ -291,7 +292,7 @@
 			{/if}
 		{/snippet}
 	</DataTable>
-		{#if loaded && guests.length}<p class="muted">{t(hasMore ? 'guests.countMore' : guests.length === 1 ? 'guests.countOne' : 'guests.countMany', { n: String(guests.length) })}</p>{/if}
+		{#if loaded && guests.length}<p class="muted">{t(guests[0]?.total && guests[0].total > guests.length ? 'guests.countOf' : hasMore ? 'guests.countMore' : guests.length === 1 ? 'guests.countOne' : 'guests.countMany', { n: String(guests.length), total: String(guests[0]?.total ?? guests.length) })}</p>{/if}
 		{#if hasMore}<p><Button variant="secondary" onclick={loadMore}>{t('guests.loadMore')}</Button></p>{/if}
 {/if}
 

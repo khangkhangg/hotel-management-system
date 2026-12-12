@@ -280,6 +280,8 @@ type guestOut struct {
 	// Set on the guest list only.
 	Stays         *int `json:"stays,omitempty"`
 	Registrations *int `json:"registrations,omitempty"`
+	LastStay      string `json:"lastStay,omitempty"` // arrival date of the latest stay, so a list row can say more than a name
+	Total         *int   `json:"total,omitempty"`    // guests matching the search, whatever the page
 }
 
 type detail struct {
@@ -418,7 +420,9 @@ func (h *handler) listGuests(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(r.Context(),
 			`select g.id, g.name, coalesce(g.email, ''), g.phone, g.country,
 				(select count(*) from reservation r where r.guest_id = g.id and r.property_id = $3 and r.status <> 'cancelled'),
-				(select count(*) from stay_registration s join reservation r on r.id = s.reservation_id where r.guest_id = g.id and s.property_id = $3)
+				(select count(*) from stay_registration s join reservation r on r.id = s.reservation_id where r.guest_id = g.id and s.property_id = $3),
+			 (select coalesce(to_char(max(lower(x.stay)), 'YYYY-MM-DD'), '') from reservation r join reservation_room x on x.reservation_id = r.id and x.active where r.guest_id = g.id and r.property_id = $3 and r.status <> 'cancelled'),
+			 count(*) over ()
 			 from guest g, (select (now() at time zone time_zone)::date d from property where id = $3) t
 			 where ($1 = '%%' or g.name ilike $1 or ($2 and (g.email ilike $1 or g.phone ilike $1))
 			        or exists (select 1 from reservation r where r.guest_id = g.id and r.property_id = $3 and lower(r.code) = lower($4)))
@@ -435,11 +439,12 @@ func (h *handler) listGuests(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var g guestOut
 			var email, phone, country string
-			var stays, regs int
-			if err := rows.Scan(&g.ID, &g.Name, &email, &phone, &country, &stays, &regs); err != nil {
+			var stays, regs, total int
+	var last string
+			if err := rows.Scan(&g.ID, &g.Name, &email, &phone, &country, &stays, &regs, &last, &total); err != nil {
 				return err
 			}
-			g.Stays = &stays
+			g.Stays, g.LastStay, g.Total = &stays, last, &total
 			if contact {
 				g.Email, g.Phone, g.Country, g.Registrations = &email, &phone, &country, &regs
 			}

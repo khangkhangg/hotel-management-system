@@ -5383,5 +5383,7 @@
   "alerts.action.yield": "Abrir las reglas de tarifas dinámicas",
   "today.collectNote": "El saldo completo de cada estancia, incluidas las largas aún sin facturar. Pagos muestra solo lo vencido.",
   "guests.countMore": "Se muestran los primeros {n} huéspedes. Hay más: cárguelos o busque por nombre.",
-  "team.today.none": "Nadie está en el horario de hoy. Añada turnos en Horarios."
+  "team.today.none": "Nadie está en el horario de hoy. Añada turnos en Horarios.",
+  "guests.countOf": "Mostrando {n} de {total} huéspedes",
+  "guests.col.lastStay": "Última estancia"
 }
