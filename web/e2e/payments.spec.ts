@@ -8,7 +8,7 @@ async function loginAs(page: Page, email: string) {
 test('front desk sees what guests still owe today, and no empty refund list she cannot act on', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
 	await page.goto('/payments');
-	await expect(page.getByText('Still to collect')).toBeVisible();
+	await expect(page.getByText('Due now')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'See who owes' })).toHaveAttribute('href', '/today');
 	await expect(page.getByRole('heading', { name: 'Refunds waiting' })).toHaveCount(0);
 	await expect(page.getByText('What was taken today, and what guests still owe.')).toBeVisible();
@@ -32,7 +32,7 @@ test('the desk can look at several days, for a cash-up that crosses midnight', a
 	await expect(page.getByText(/^Taken [A-Z][a-z]{2} \d+/)).toBeVisible();
 	await expect(page.getByText(/the period before/)).toBeVisible();
 	// Who owes is a question about today, so it goes away with the range.
-	await expect(page.getByText('Still to collect')).toHaveCount(0);
+	await expect(page.getByText('Due now')).toHaveCount(0);
 });
 
 test('each payment says who took it', async ({ page }) => {
