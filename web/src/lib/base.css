@@ -126,7 +126,7 @@ input[type='file']::file-selector-button {
 
 /* A block of Today is one card with its heading inside, like the Section blocks beside it. */
 .today-list { padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
-.today-list .wrap { border: 0; border-radius: 0; background: transparent; }
+section.today-list .wrap { border: 0; border-radius: 0; background: transparent; }
 @media (width < 640px) {
 	.today-list .wrap tbody tr, .today-list .wrap tbody td { padding-inline: 0; }
 	.today-list .wrap tbody tr:last-child { border-block-end: 0; }

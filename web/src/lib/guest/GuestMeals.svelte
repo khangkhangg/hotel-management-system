@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { allergenLine, day, type Dish } from '#lib/guest/offers.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -19,7 +19,7 @@
 	type Props = { token: string; data: Meals; locale: string; t: (key: string, params?: Record<string, string | number>) => string; onchange: () => void };
 	let { token, data, locale, t, onchange }: Props = $props();
 
-	const money = (n: number) => formatMoney(n, data.currency, locale);
+	const money = (n: number) => fullMoney(n, data.currency, locale);
 	const list = (lines: Lines) => lines.map((d) => `${d.name} ${d.portions}`).join(', ');
 	const meal = (slot: string) => t(`manage.meals.slot.${slot}`);
 

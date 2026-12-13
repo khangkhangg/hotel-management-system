@@ -2,7 +2,7 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
-	import { formatMoney, roundMoney } from '#lib/booking/money.ts';
+	import { fullMoney, roundMoney } from '#lib/booking/money.ts';
 	import type { Folio } from '#lib/booking/types.ts';
 	import { sourceName } from '#lib/booking/stayText.ts';
 	import { sourcesOf } from '#lib/risk/risk.ts';
@@ -276,12 +276,12 @@
 	</SidePanel>
 	<Dialog title={t('risk.cancelTitle', { name: c.guest })} bind:open={cancelling}>
 		<p>{t('risk.cancelEffect')}</p>
-		{#if refundable > 0}<p>{t('risk.cancelRefund', { amount: formatMoney(refundable, c.currency) })}</p>{/if}
+		{#if refundable > 0}<p>{t('risk.cancelRefund', { amount: fullMoney(refundable, c.currency) })}</p>{/if}
 		{#if refundsFailed}<p role="alert">{t('risk.cancelNoPayments')}</p>{/if}
 		<p><strong>{t('risk.cancelFinal')}</strong></p>
 		{#snippet actions()}
 			<Button variant="primary" onclick={() => (cancelling = false)}>{t('risk.cancelKeep')}</Button>
-			<Button variant="secondary" disabled={busy || refunds === null} onclick={() => cancelStay(c)}>{refundable > 0 ? t('risk.cancelAndRefund', { amount: formatMoney(refundable, c.currency) }) : t('risk.cancel')}</Button>
+			<Button variant="secondary" disabled={busy || refunds === null} onclick={() => cancelStay(c)}>{refundable > 0 ? t('risk.cancelAndRefund', { amount: fullMoney(refundable, c.currency) }) : t('risk.cancel')}</Button>
 		{/snippet}
 	</Dialog>
 {/if}

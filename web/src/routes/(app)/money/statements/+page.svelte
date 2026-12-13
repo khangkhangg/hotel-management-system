@@ -121,10 +121,11 @@
 			sending = false;
 		}
 	}
+	const takeCents = $derived(parseMoney(amount, data.currency));
+	const badAmount = $derived(t('panel.badAmount', { example: amountExample(data.currency) }));
 	function take(accept = false) {
-		const cents = parseMoney(amount, data.currency);
-		if (!chosen || cents == null) return void (error = t('panel.badAmount', { example: amountExample(data.currency) }));
-		send(`/api/folios/${chosen.folioId}/payments`, { method, amount: cents, note, ...(accept ? { acceptCredit: true } : {}) }, t('panel.paymentTaken'));
+		if (!chosen || takeCents == null) return;
+		send(`/api/folios/${chosen.folioId}/payments`, { method, amount: takeCents, note, ...(accept ? { acceptCredit: true } : {}) }, t('panel.paymentTaken'));
 	}
 	const issue = (b: Bill, withoutReading: boolean) => send(`/api/billing-periods/${b.id}/statement`, withoutReading ? { withoutReading } : {}, t(b.status === 'draft' ? 'statements.issued' : 'statements.updated'));
 </script>
@@ -180,13 +181,13 @@
 		<form id="bill-pay" class="stack" onsubmit={(e) => (e.preventDefault(), take())}>
 			<p class="muted">{billName(chosen)}</p>
 			<Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} />
-			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" unit={currencySymbol(data.currency)} format={(v) => liveAmount(v, data.currency)} />
+			<Field label={t('panel.amount')} bind:value={amount} inputmode="decimal" unit={currencySymbol(data.currency)} format={(v) => liveAmount(v, data.currency)} error={amount.trim() && takeCents === null ? badAmount : undefined} />
 			<Field label={t('panel.note')} bind:value={note} />
 			{#if over != null}<OverPaid extra={money(over)} onaccept={() => take(true)} />{/if}
 			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 		</form>
 	{/if}
-	{#snippet actions()}<Button type="submit" form="bill-pay">{t('panel.takePayment')}</Button>{/snippet}
+	{#snippet actions()}<Button type="submit" form="bill-pay" disabled={takeCents === null} reason={takeCents === null ? badAmount : undefined}>{t('panel.takePayment')}</Button>{/snippet}
 </SidePanel>
 
 <SidePanel title={waiveTitle} bind:open={waiving}>

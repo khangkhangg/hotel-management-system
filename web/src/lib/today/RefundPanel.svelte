@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -20,7 +20,7 @@
 <SidePanel title={t('today.refundTitle', { guest: refund.guestName })} open {onclose}>
 	{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	<dl>
-		<dt>{t('panel.amount')}</dt><dd>{formatMoney(refund.amount, refund.currency)}</dd>
+		<dt>{t('panel.amount')}</dt><dd>{fullMoney(refund.amount, refund.currency)}</dd>
 		{#if refund.askedBy}<dt>{t('payments.askedBy')}</dt><dd>{refund.askedBy}</dd>{/if}
 		<dt>{t('payments.reason')}</dt><dd>{refund.reason}</dd>
 		<dt>{t('payments.booking')}</dt><dd>{refund.code}</dd>
@@ -30,7 +30,7 @@
 	{#if !reason.trim()}<p class="muted">{t('payments.rejectNeedsReason')}</p>{/if}
 	{#snippet actions()}
 		<Button variant="secondary" disabled={busy || !connection.online || !reason.trim()} onclick={() => decide('reject')}>{t('payments.reject')}</Button>
-		<Button disabled={busy || !connection.online} onclick={() => decide('approve')}>{t('payments.approveAmount', { amount: formatMoney(refund.amount, refund.currency) })}</Button>
+		<Button disabled={busy || !connection.online} onclick={() => decide('approve')}>{t('payments.approveAmount', { amount: fullMoney(refund.amount, refund.currency) })}</Button>
 	{/snippet}
 </SidePanel>
 

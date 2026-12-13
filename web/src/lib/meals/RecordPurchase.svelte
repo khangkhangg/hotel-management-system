@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FileButton from '#lib/ui/FileButton.svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { fullMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { shrinkPhoto } from '#lib/photo.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -27,7 +27,7 @@
 	let saving = $state(false);
 	let failed = $state('');
 
-	const money = (n: number) => formatMoney(n, session.currency);
+	const money = (n: number) => fullMoney(n, session.currency);
 
 	$effect.pre(() => {
 		if (!open) return;

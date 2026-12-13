@@ -18,7 +18,7 @@ export type Today = {
 	arriving: Stay[];
 	inHouse: Stay[];
 	notReady: { stay: Stay; room: Room }[];
-	collect: { amount: number; guests: number; currency: string };
+	collect: { amount: number; guests: number; currency: string; stays: Stay[] };
 	owedOpen: number; // all open stays, arrivals included
 };
 
@@ -80,7 +80,7 @@ export function buildToday(data: CalendarData, waiting: Waiting[], today: string
 	const whole = (s: (typeof inHouse)[number]) => s.fullBalance ?? s.balance ?? 0;
 	const owing = inHouse.filter((s) => whole(s) > 0);
 	const owedOpen = [...arrivals, ...inHouse].reduce((sum, s) => sum + Math.max(whole(s), 0), 0);
-	const collect = { amount: owing.reduce((sum, s) => sum + whole(s), 0), guests: owing.length, currency: owing[0]?.currency ?? session.currency };
+	const collect = { amount: owing.reduce((sum, s) => sum + whole(s), 0), guests: owing.length, currency: owing[0]?.currency ?? session.currency, stays: owing };
 	return { needs, arriving, inHouse, notReady, collect, owedOpen };
 }
 

@@ -23,7 +23,7 @@ for (const [name, width, height] of [['phone', 390, 900], ['desktop', 1280, 800]
 			await pay(due + 5000);
 			const ask = page.getByRole('dialog', { name: 'Payment is more than the bill' });
 			await expect(ask).toContainText('5,000 more than the bill');
-			await expect(ask).toContainText(`You entered ₫${(due + 5000) / 1000}K`);
+			await expect(ask).toContainText(`You entered ₫${(due + 5000).toLocaleString('en')}`);
 			await expectCleanScreen(page, `O1 ${name} ask`);
 			await ask.getByRole('button', { name: 'Change the amount' }).click();
 			await expect(ask).toHaveCount(0);

@@ -49,7 +49,7 @@ func Format(minor int64, currency string) string {
 	return sign + sym + digits + cents
 }
 
-// Short writes 10,000 and more as 500K or ₫887.45M, but only when that loses no digits, so nobody is told a wrong amount.
+// Short writes 10,000 and more as 500K or ₫8.87M, rounded to 2 decimals. Bills and payment instructions use Format.
 func Short(minor int64, currency string) string {
 	full := Format(minor, currency)
 	scale := int64(100)
@@ -60,17 +60,16 @@ func Short(minor int64, currency string) string {
 	if n < 10_000*scale {
 		return full
 	}
-	unit, letter := int64(1_000), "K"
-	if n >= 1_000_000_000*scale {
-		unit, letter = 1_000_000_000, "B"
-	} else if n >= 1_000_000*scale {
-		unit, letter = 1_000_000, "M"
+	// the first unit that stays under 1,000 after rounding, so 999,999 is 1M and not 1000K
+	var hundredths int64
+	var letter string
+	for i, l := range []string{"K", "M", "B"} {
+		step := []int64{10, 10_000, 10_000_000}[i] * scale
+		hundredths, letter = (n+step/2)/step, l
+		if hundredths < 100_000 {
+			break
+		}
 	}
-	step := unit * scale / 100
-	if n%step != 0 {
-		return full
-	}
-	hundredths := n / step
 	number := strconv.FormatInt(hundredths/100, 10)
 	if rest := hundredths % 100; rest != 0 {
 		number += strings.TrimRight(fmt.Sprintf(".%02d", rest), "0")

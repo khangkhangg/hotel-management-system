@@ -110,7 +110,7 @@ test('the booking panel changes the departure without dragging, and says what it
 	const next = new Date(Date.parse(await departure.inputValue()) + 86400000).toISOString().slice(0, 10);
 	await departure.fill(next);
 	await panel.getByRole('button', { name: 'Save changes' }).click();
-	await expect(page.getByText(/Stay changed\. Total ₫24K, was ₫12K\./)).toBeVisible();
+	await expect(page.getByText(/Stay changed\. Total ₫24,000, was ₫12,000\./)).toBeVisible();
 });
 
 test('nights in the past cannot be booked by dragging, and the grid says why', async ({ page }) => {

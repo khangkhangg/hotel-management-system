@@ -412,8 +412,8 @@
 			<Select label={t('extras.kind')} options={kinds.map((k) => ({ id: k, label: t(`extras.kind.${k}`) }))} bind:value={kind} />
 			<Select label={t('extras.unit')} options={units.map((u) => ({ id: u, label: t(`extras.unit.${u}`) }))} bind:value={unit} />
 		{/if}
-		<Field label={t('extras.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} />
-		<Field label={t('extras.cost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={cost} />
+		<Field label={t('extras.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} error={price.trim() && cents === null ? t('extras.badPrice') : undefined} />
+		<Field label={t('extras.cost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={cost} error={costCents === null ? t('extras.badPrice') : undefined} />
 		<Checkbox label={t('extras.arranged')} bind:checked={arranged} describedby="arranged-hint" />
 			<small id="arranged-hint" class="muted">{t('extras.arrangedHint')}</small>
 			{#if dishes.length}

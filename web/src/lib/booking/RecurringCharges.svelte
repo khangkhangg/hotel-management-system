@@ -8,7 +8,7 @@
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { formatDay } from './dates.ts';
-	import { formatMoney } from './money.ts';
+	import { fullMoney } from './money.ts';
 
 	type Charge = { id: string; description: string; quantity: number; price: number; to: string | null };
 	type Props = { id: string; currency: string; canEnd: boolean; onchange?: () => void };
@@ -43,7 +43,7 @@
 			{#each charges as c (c.id)}
 				<li>
 					<span>{name(c)}</span>
-					<span class="price">{t('charges.price', { amount: formatMoney(c.price * c.quantity, currency) })}</span>
+					<span class="price">{t('charges.price', { amount: fullMoney(c.price * c.quantity, currency) })}</span>
 					{#if c.to}
 						<small>{t('charges.endedOn', { day: formatDay(c.to) })}</small>
 					{:else if canEnd}

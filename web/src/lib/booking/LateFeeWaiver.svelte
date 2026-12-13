@@ -8,7 +8,7 @@
 	import Field from '#lib/ui/Field.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { formatMoney } from './money.ts';
+	import { fullMoney } from './money.ts';
 	import type { BillingPeriod } from './types.ts';
 
 	type Month = Pick<BillingPeriod, 'id' | 'status' | 'owed' | 'lateFee' | 'waiverId' | 'waiverMine'>;
@@ -18,7 +18,7 @@
 	let asking = $state(false);
 	let reason = $state('');
 	let message = $state('');
-	const amount = $derived(formatMoney(month.lateFee ?? 0, currency));
+	const amount = $derived(fullMoney(month.lateFee ?? 0, currency));
 
 	async function send(path: string, body: unknown, done: string) {
 		message = '';

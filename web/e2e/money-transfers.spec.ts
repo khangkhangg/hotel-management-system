@@ -40,7 +40,7 @@ test('the desk adds a bank transfer it is waiting for and reads what it does bef
 	await expect(add).toBeDisabled();
 	await expect(panel.getByText('Enter the reference the guest will put in the transfer.')).toBeVisible(); // a disabled button says why
 	await panel.getByLabel('Reference').fill('BK-4821');
-	await expect(panel.getByText(/A payment with BK-4821 in its note settles ₫205K for Ana Reyes\. Nothing is taken until then\./)).toBeVisible();
+	await expect(panel.getByText(/A payment with BK-4821 in its note settles ₫205,000 for Ana Reyes\. Nothing is taken until then\./)).toBeVisible();
 	await add.click();
 	await expect.poll(() => posted).toMatchObject({ amount: 205000, reference: 'BK-4821' });
 	expect(posted).toHaveProperty('due', expect.stringMatching(/^\d{4}-\d\d-\d\d$/));

@@ -79,7 +79,7 @@ test('F10 and F12: the cancel dialog says what the policy charges and refunds be
 	const panel = page.getByRole('dialog');
 	await panel.getByRole('button', { name: 'More actions' }).click();
 	await panel.getByRole('menuitem', { name: 'Cancel booking' }).click();
-	await expect(page.getByText('Late cancellation fee: ₫10K will be charged.')).toBeVisible();
+	await expect(page.getByText('Late cancellation fee: ₫10,000 will be charged.')).toBeVisible();
 	await expect(page.getByText('₫5,000 goes back to the guest.', { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Keep booking' }).click();
 });

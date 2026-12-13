@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -22,7 +22,7 @@
 	let error = $state('');
 	let busy = $state(false);
 
-	const money = (n: number) => formatMoney(n, currency, locale);
+	const money = (n: number) => fullMoney(n, currency, locale);
 	const price = (s: Service) => (s.price === 0 ? t('guest.service.free') : s.unit === 'per_person' ? t('guest.service.price.person', { price: money(s.price) }) : money(s.price));
 	const times = $derived(picked ? slotTimes(picked.openFrom, picked.openTo) : []);
 	const count = $derived(Math.max(1, Math.floor(Number(people)) || 1));

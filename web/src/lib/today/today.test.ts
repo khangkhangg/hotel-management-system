@@ -45,7 +45,8 @@ test('a guest leaving today with a balance needs settling; one leaving later onl
 	expect(r.needs[0].reasons).toEqual([{ kind: 'leaves_owing', amount: 8500 }]);
 	expect(r.needs[0].open).toBe('money');
 	expect(r.inHouse.map((s) => s.guestName)).toEqual(['Fay', 'Hana']);
-	expect(r.collect).toEqual({ amount: 53500, guests: 2, currency: 'USD' });
+	expect(r.collect).toMatchObject({ amount: 53500, guests: 2, currency: 'USD' });
+	expect(r.collect.stays).toHaveLength(2);
 	// A guest who has not arrived owes on an open stay, but is not a guest here.
 	const due = stay('Cy', { status: 'confirmed', from: today, to: '2026-11-28', roomId: 'room102', balance: 1000 });
 	const both = buildToday({ rooms, stays: [hana, fay, due] }, [], today, now);
@@ -113,6 +114,7 @@ test('a long stay collects its whole balance on the card while the row owes only
 	const long = stay('Lan', { status: 'checked_in', from: '2026-11-01', balance: 0, fullBalance: 11000 });
 	const r = buildToday({ rooms, stays: [long] }, [], today, now);
 	expect(r.collect).toMatchObject({ amount: 11000, guests: 1 });
+	expect(r.collect.stays).toHaveLength(1);
 });
 
 test('a guest who checked out before today is not one of today\'s departures', () => {

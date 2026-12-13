@@ -128,3 +128,23 @@ test('an extra can be marked as arranged by the hotel and linked to a meal and a
 	await fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
 	await waitFor(() => expect(patch).toHaveBeenCalledWith('/api/extras/e1', expect.objectContaining({ needsArranging: true, mealSlot: 'breakfast', mealDishId: 'd1' })));
 });
+
+test('a price that cannot be read is named at its field', async () => {
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	const add = screen.getByRole('button', { name: 'Add extra' });
+	await waitFor(() => expect(add).toBeEnabled());
+	await fireEvent.click(add);
+	expect(screen.queryByText('Enter a price above zero.')).toBeNull();
+	for (const label of ['Price', 'Cost']) {
+		const field = screen.getByLabelText(label, { exact: false });
+		await fireEvent.input(field, { target: { value: '-1' } });
+		expect(screen.getByText('Enter a price above zero.'), label).toBeInTheDocument();
+		await fireEvent.input(field, { target: { value: '5' } });
+		expect(screen.queryByText('Enter a price above zero.'), label).toBeNull();
+	}
+});

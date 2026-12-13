@@ -40,3 +40,17 @@ test('the first month that can change is already picked, and its rent now is sho
 	expect(screen.getByLabelText('From month')).toHaveValue('2026-12-23');
 	expect(screen.getByText('Rent now: $1,400.00 a month')).toBeInTheDocument();
 });
+
+test('a rent that cannot be read is named at the field and keeps See the cost off', async () => {
+	render(RenewBlock, { id: 'r1', periods, currency: 'VND', onchange: vi.fn() });
+	const field = screen.getByLabelText('New rent per month');
+	const cost = screen.getByRole('button', { name: 'See the cost' });
+	expect(cost).toBeDisabled();
+	for (const typed of ['1,5', '-1', 'abc']) {
+		await fireEvent.input(field, { target: { value: typed } });
+		expect(cost, typed).toBeDisabled();
+		expect(screen.queryAllByText(/plain number/).length, typed).toBeGreaterThan(0);
+	}
+	await fireEvent.input(field, { target: { value: '2300000' } });
+	expect(cost).toBeEnabled();
+});

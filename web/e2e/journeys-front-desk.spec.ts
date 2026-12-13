@@ -20,6 +20,8 @@ test('F1: the shift starts on Today, which says who needs the desk, who is in th
 		await expect(page.getByRole('row', { name: /Journey Fone Arriving/ })).toContainText('Owes');
 		await expect(page.getByRole('heading', { name: /In the house/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Journey Fone House/ })).toBeVisible();
+		// one card around each list, so a name never touches a second border inside it
+		expect(await page.locator('.today-list .wrap').evaluateAll((all) => all.map((el) => getComputedStyle(el).borderLeftWidth))).not.toContain('1px');
 		await expect(page.getByText('Balances of guests here')).toBeVisible();
 		await expectWithin(page, 0, 'F1');
 		await expectCleanScreen(page, 'F1');
@@ -55,6 +57,9 @@ test('F9: a guest in the house who owes is settled and checked out, and the room
 	try {
 		await stayFromToday(page, 'Journey Fnine House', 1, { roomIndex: 3, checkIn: true });
 		await page.goto('/today');
+		// every guest counted in the balances total is named under it
+		const balances = page.locator('section', { has: page.getByRole('heading', { name: 'Balances of guests here' }) });
+		await expect(balances.getByRole('listitem').filter({ hasText: 'Journey Fnine House' })).toBeVisible();
 		await countActs(page);
 		await resetActs(page);
 		await page.getByRole('row', { name: /Journey Fnine House/ }).getByRole('button', { name: 'Take payment' }).click();

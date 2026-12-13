@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays, daysBetween } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { allergenLabel, allergenText, type Dish, type Package, type Part } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -41,7 +41,7 @@
 		void load();
 	});
 
-	const money = (n: number) => formatMoney(n, currency);
+	const money = (n: number) => fullMoney(n, currency);
 	const slotName = (slot: string) => t(`meals.slot.${slot}`);
 
 	let adding = $state(false);

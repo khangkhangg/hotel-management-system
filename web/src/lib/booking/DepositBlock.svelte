@@ -8,14 +8,14 @@
 	import Field from '#lib/ui/Field.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
+	import { amountExample, currencySymbol, fullMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
 	import type { Deposit } from './types.ts';
 
 	type Props = { id: string; deposit: Deposit; balance: number; currency: string; status: string; onchange: () => void };
 	let { id, deposit, balance, currency, status, onchange }: Props = $props();
 
 	const methods = $derived(['cash', 'card_terminal', 'bank_transfer', 'other'].map((id) => ({ id, label: t(`statements.method.${id}`) })));
-	const money = (n: number) => formatMoney(n, currency);
+	const money = (n: number) => fullMoney(n, currency);
 	const role = $derived(session.effectiveRole ?? '');
 	const desk = $derived(['owner', 'manager', 'front_desk'].includes(role));
 	const ended = $derived(['checked_out', 'cancelled', 'no_show'].includes(status));

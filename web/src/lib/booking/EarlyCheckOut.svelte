@@ -6,7 +6,7 @@
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import { formatDay } from './dates.ts';
-	import { formatMoney } from './money.ts';
+	import { fullMoney } from './money.ts';
 
 	type Cost = { early: boolean; rentTo: string; total: number; previousTotal: number; balance: number; currency: string };
 	type Props = { id: string; cost: Cost; manager: boolean; onclose: () => void; ondone: () => void };
@@ -15,7 +15,7 @@
 	let sooner = $state<Cost | null>(null);
 	let reason = $state('');
 	let message = $state('');
-	const money = (n: number) => formatMoney(n, cost.currency);
+	const money = (n: number) => fullMoney(n, cost.currency);
 	const path = () => `/api/reservations/${id}/check-out`;
 	const words = (c: Cost) => ({ day: formatDay(c.rentTo), total: money(c.total), before: money(c.previousTotal), owed: money(Math.max(c.balance, 0)) });
 

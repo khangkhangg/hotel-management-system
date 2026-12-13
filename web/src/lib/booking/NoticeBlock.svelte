@@ -8,7 +8,7 @@
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { formatDay } from './dates.ts';
-	import { formatMoney } from './money.ts';
+	import { fullMoney } from './money.ts';
 
 	type Props = { id: string; onchange: () => void };
 	let { id, onchange }: Props = $props();
@@ -18,7 +18,7 @@
 	let cost = $state<Cost | null>(null);
 	let asking = $state(false);
 	let message = $state('');
-	const money = (n: number) => formatMoney(n, cost!.currency);
+	const money = (n: number) => fullMoney(n, cost!.currency);
 
 	async function send(preview: boolean) {
 		message = '';

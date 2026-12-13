@@ -257,6 +257,11 @@
 	<Section title={t('today.collectTitle')}>
 		<p class="muted">{t('today.collectNote')}</p>
 		<p class="collect"><strong>{money(view.collect.amount)}</strong> <span class="muted">{view.collect.guests === 1 ? t('today.collectFromOne') : t('today.collectFrom', { count: view.collect.guests })}</span> <Button variant="secondary" href="/money/payments">{t('today.openPayments')}</Button></p>
+		<ul class="plain">
+			{#each view.collect.stays as s (s.id)}
+				<li><Button variant="quiet" onclick={() => open(s.reservationId, 'money')}>{t('today.roomFor', { room: roomOf(s)?.number ?? '', guest: s.guestName })}</Button><span class="owed">{money(s.fullBalance ?? s.balance ?? 0, s.currency)}</span></li>
+			{/each}
+		</ul>
 	</Section>
 {/if}
 

@@ -129,3 +129,14 @@ test('the Approve button on a waiting refund opens the refund to confirm, naming
 	expect(post).not.toHaveBeenCalled();
 	expect(within(panel).getByText('Cash')).toBeInTheDocument();
 });
+test('the totals wait for the monthly bills, so no tile arrives late and moves the others', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'front_desk' }], viewAs: '' };
+	session.properties = [{ id: 'p', name: 'P', currency: 'USD', today: '2026-11-25', timeZone: 'UTC', longStay: true }];
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) =>
+		path === '/api/statements' ? new Promise(() => {}) : path.startsWith('/api/calendar') ? { stays: [] } : path === '/api/expected-transfers' ? [] : { payments: [], pendingRefunds: [], totals: {} }
+	);
+	render(Page);
+	await waitFor(() => expect(get).toHaveBeenCalledWith('/api/statements'));
+	expect(screen.queryByText('Taken today')).toBeNull();
+});

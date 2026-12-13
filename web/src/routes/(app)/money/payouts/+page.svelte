@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { payoutsCsv } from '#lib/booking/payoutsCsv.ts';
 	import { t } from '#lib/i18n.ts';
 	import QuickRanges from '#lib/ui/QuickRanges.svelte';
@@ -51,7 +51,7 @@
 	const late = $derived(rows.reduce((n, r) => n + (r.late ?? 0), 0));
 	const noReport = $derived(rows.filter((r) => !r.imported).length);
 	// A day with no imported report has no fee or bank figure to show, so the cell stays a dash rather than a made-up zero.
-	const settle = (r: Row, n: number) => (r.imported ? formatMoney(n, r.currency) : '—');
+	const settle = (r: Row, n: number) => (r.imported ? fullMoney(n, r.currency) : '—');
 	function exportCsv() {
 		const head = ['date', 'provider', 'currency', 'gross', 'refunds', 'net', 'fees', 'stillToCome', 'late'].map((k) => t(`payouts.csv.${k}`));
 		const url = URL.createObjectURL(new Blob([payoutsCsv(rows, head)], { type: 'text/csv' }));
@@ -89,9 +89,9 @@
 	const columns = [
 		{ id: 'date', label: t('payouts.date'), value: (r: Row) => formatDay(r.date), priority: 'main' as const },
 		{ id: 'provider', label: t('payouts.provider'), value: (r: Row) => `${r.provider} · ${r.payments === 1 ? t('payments.countOne') : t('payments.count', { n: r.payments })}`, priority: 'detail' as const },
-		{ id: 'gross', label: t('payouts.gross'), value: (r: Row) => formatMoney(r.gross, r.currency), priority: 'extra' as const, align: 'end' as const },
-		{ id: 'refunds', label: t('payouts.refunds'), value: (r: Row) => formatMoney(r.refunds, r.currency), priority: 'extra' as const, align: 'end' as const },
-		{ id: 'net', label: t('payouts.net'), value: (r: Row) => formatMoney(r.net, r.currency), priority: 'status' as const, align: 'end' as const },
+		{ id: 'gross', label: t('payouts.gross'), value: (r: Row) => fullMoney(r.gross, r.currency), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'refunds', label: t('payouts.refunds'), value: (r: Row) => fullMoney(r.refunds, r.currency), priority: 'extra' as const, align: 'end' as const },
+		{ id: 'net', label: t('payouts.net'), value: (r: Row) => fullMoney(r.net, r.currency), priority: 'status' as const, align: 'end' as const },
 		{ id: 'fees', label: t('payouts.fees'), value: (r: Row) => settle(r, r.fees), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'still', label: t('payouts.still'), value: (r: Row) => settle(r, r.stillToCome), priority: 'extra' as const, align: 'end' as const },
 		{ id: 'late', label: t('payouts.late'), value: (r: Row) => settle(r, r.late), priority: 'extra' as const, align: 'end' as const }
@@ -100,7 +100,7 @@
 		{ id: 'provider', label: t('payouts.channel'), value: (b: Bill) => b.provider, priority: 'main' as const },
 		{ id: 'ref', label: t('payouts.reference'), value: (b: Bill) => b.reference, priority: 'detail' as const },
 		{ id: 'due', label: t('payouts.dueOn'), value: (b: Bill) => formatDay(b.dueOn), priority: 'extra' as const },
-		{ id: 'amount', label: t('payouts.amount'), value: (b: Bill) => formatMoney(b.amount, b.currency), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'amount', label: t('payouts.amount'), value: (b: Bill) => fullMoney(b.amount, b.currency), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'state', label: t('payouts.state'), value: (b: Bill) => (b.paidOn ? t('payouts.paidOn', { date: b.paidOn }) : b.late ? t('payouts.late') : t('payouts.notDue')), priority: 'status' as const, align: 'end' as const }
 	];
 	const currency = $derived(rows[0]?.currency ?? session.currency);
@@ -148,10 +148,10 @@
 			<DataTable flush labelled label={t('payouts.title')} rows={rows.slice(0, shown)} {columns} rowKey={(r) => r.date + r.provider} />
 			<p class="muted">{t('payouts.showing', { n: Math.min(shown, rows.length), total: rows.length })}</p>
 			{#if shown < rows.length}<div><Button variant="secondary" onclick={() => (shown += 25)}>{t('payouts.more')}</Button></div>{/if}
-			<p class="muted">{t('payouts.takenLine', { taken: formatMoney(taken, currency), refunds: formatMoney(refunded, currency) })}</p>
+			<p class="muted">{t('payouts.takenLine', { taken: fullMoney(taken, currency), refunds: fullMoney(refunded, currency) })}</p>
 			{#if noReport}<p class="muted">{t('payouts.noReport', { n: noReport })}</p>{/if}
-			{#if late > 0}<p class="late" role="status">{t('payouts.lateLine', { amount: formatMoney(late, currency) })}</p>{/if}
-			<p><strong>{t('payouts.total', { amount: formatMoney(total, currency) })}</strong></p>
+			{#if late > 0}<p class="late" role="status">{t('payouts.lateLine', { amount: fullMoney(late, currency) })}</p>{/if}
+			<p><strong>{t('payouts.total', { amount: fullMoney(total, currency) })}</strong></p>
 		{/if}
 	{/if}
 </section>

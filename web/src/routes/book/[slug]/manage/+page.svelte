@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { pickLocale } from '#lib/guest/locale.ts';
 	import { createBooking } from '#lib/guest/booking.svelte.ts';
 	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
@@ -92,7 +92,7 @@
 			.then((m) => (meals = m))
 			.catch(() => undefined);
 
-	const money = (n: number) => formatMoney(n, view?.currency ?? 'USD', locale);
+	const money = (n: number) => fullMoney(n, view?.currency ?? 'USD', locale);
 
 	const load = () =>
 		api

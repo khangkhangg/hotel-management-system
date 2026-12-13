@@ -9,7 +9,7 @@
 	import Select from '#lib/ui/Select.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { formatDay } from './dates.ts';
-	import { amountExample, currencySymbol, formatMoney, liveAmount, parseMoney } from './money.ts';
+	import { amountExample, currencySymbol, fullMoney, liveAmount, parseMoney } from './money.ts';
 	import type { BillingPeriod } from './types.ts';
 
 	type Props = { id: string; periods: BillingPeriod[]; currency: string; onchange: () => void };
@@ -29,12 +29,13 @@
 		void [from, rent];
 		cost = null;
 	});
-	const money = (n: number) => formatMoney(n, currency);
+	const money = (n: number) => fullMoney(n, currency);
 
+	const monthlyRent = $derived(parseMoney(rent, currency));
+	const badRent = $derived(t('panel.badAmount', { example: amountExample(currency) }));
 	async function send(preview: boolean) {
 		message = '';
-		const monthlyRent = parseMoney(rent, currency);
-		if (monthlyRent == null || monthlyRent < 1) return void (message = t('panel.badAmount', { example: amountExample(currency) }));
+		if (monthlyRent === null) return;
 		try {
 			const r = await api.post<Cost>(`/api/reservations/${id}/long-stay/renew`, { from, monthlyRent, preview });
 			if (preview) cost = r;
@@ -58,8 +59,8 @@
 		<form onsubmit={(e) => { e.preventDefault(); void send(true); }}>
 			<Select label={t('renew.from')} bind:value={from} options={months.map((m) => ({ id: m.from, label: t('renew.month', { seq: m.seq, from: formatDay(m.from) }) }))} />
 			{#if now}<p class="muted">{t('renew.now', { amount: money(now) })}</p>{/if}
-			<Field label={t('renew.rent')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={rent} />
-			{#if !cost}<div><Button type="submit" variant="secondary" disabled={!connection.online}>{t('renew.cost')}</Button></div>{/if}
+			<Field label={t('renew.rent')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={rent} error={rent.trim() && monthlyRent === null ? badRent : undefined} />
+			{#if !cost}<div><Button type="submit" variant="secondary" disabled={!connection.online || monthlyRent === null}>{t('renew.cost')}</Button></div>{/if}
 		</form>
 		{#if cost}
 			<p>{t('renew.effect', { total: money(cost.total), before: money(cost.previousTotal), owed: money(Math.max(cost.balance, 0)) })}</p>

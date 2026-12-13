@@ -12,10 +12,10 @@ const bill = { reservationId: 'r1', folioId: 'f1', room: '210', seq: 2, from: '2
 const late = { ...bill, id: 'b1', guest: 'Hugo Tran', status: 'late', daysLate: 24 };
 const draft = { ...bill, id: 'b2', guest: 'Ana Reyes', status: 'draft', metersMissing: true };
 
-function show(role: 'front_desk' | 'manager', deposits: number | null, rows: object[] = [late, draft]) {
+function show(role: 'front_desk' | 'manager', deposits: number | null, rows: object[] = [late, draft], currency = 'USD') {
 	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role }], viewAs: '' };
 	session.activeProperty = 'p';
-	get.mockResolvedValue({ currency: 'USD', rows, billed: { amount: 729000, count: 5 }, late: 160540, deposits });
+	get.mockResolvedValue({ currency, rows, billed: { amount: 729000, count: 5 }, late: 160540, deposits });
 	post.mockReset().mockResolvedValue({});
 	render(Page);
 }
@@ -82,4 +82,18 @@ test('the amount shows grouped thousands with the currency sign and a decimal ke
 test('the month of a bill stays visible on a tablet, so three Paid rows for one guest can be told apart', async () => {
 	const { readFileSync } = await import('node:fs');
 	expect(readFileSync('src/routes/(app)/money/statements/+page.svelte', 'utf8')).toMatch(/id: 'bill'[^\n]*priority: 'detail'/);
+});
+
+test('Take payment refuses an empty or unreadable amount', async () => {
+	show('front_desk', null, [late], 'VND');
+	await fireEvent.click(await screen.findByRole('button', { name: 'Take payment from Hugo Tran' }));
+	const dialog = within(screen.getByRole('dialog', { name: 'Take payment' }));
+	const field = dialog.getByLabelText('Amount');
+	const button = () => dialog.getByRole('button', { name: 'Take payment' }); // a disabled button with a reason is drawn anew
+	for (const typed of ['1,5', '-1', 'abc', '']) {
+		await fireEvent.input(field, { target: { value: '' } }); // typed into an emptied field, not over the old amount
+		await fireEvent.input(field, { target: { value: typed } });
+		expect(button(), typed).toBeDisabled();
+		expect(dialog.queryAllByText(/plain number/).length, typed).toBeGreaterThan(0);
+	}
 });

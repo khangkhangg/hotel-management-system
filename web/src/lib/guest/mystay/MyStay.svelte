@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api } from '#lib/api.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import GuestMeals, { type Meals } from '../GuestMeals.svelte';
@@ -36,7 +36,7 @@
 		loadMeals();
 	});
 
-	const money = (n: number) => formatMoney(n, stay?.currency ?? 'USD', locale);
+	const money = (n: number) => fullMoney(n, stay?.currency ?? 'USD', locale);
 	const when = (r: Request) => (r.date ? t('guest.service.when', { date: new Date(r.date + 'T00:00:00').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }), time: r.time }) : '');
 </script>
 

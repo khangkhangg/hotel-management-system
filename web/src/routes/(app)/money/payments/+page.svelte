@@ -2,7 +2,7 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney, roundMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, fullMoney, groupedAmount, liveAmount, parseMoney, roundMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import Choice from '#lib/ui/Choice.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -143,12 +143,12 @@
 			const due = cal.stays.filter((x) => (x.balance ?? 0) > 0);
 			dueStays = due;
 			transfers = await api.get<Transfer[]>('/api/expected-transfers').catch(() => []);
-			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
 			const bills = session.longStay ? (await api.get<{ rows: { reservationId: string; status: string; owed: number }[] }>('/api/statements')).rows : [];
 			monthly = bills.filter((b) => b.status !== 'draft').reduce((a, b) => a + b.owed, 0);
 			const billed = new Set(bills.map((b) => b.reservationId));
 			const here = due.filter((x) => !billed.has(x.reservationId));
 			owed = { amount: here.reduce((a, x) => a + (x.balance ?? 0), 0), guests: here.length, currency: due[0]?.currency ?? currency };
+			loaded = true; // after every figure is in, so the tiles do not change under the reader; a failed load shows the error with Try again instead
 		} catch (e) {
 			message = errorText(e);
 		}
@@ -207,7 +207,7 @@
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
 		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" unit={currencySymbol(takeFor?.currency ?? session.currency)} format={(v) => liveAmount(v, takeFor?.currency ?? session.currency)} error={takeAmount.trim() && parseMoney(takeAmount, takeFor?.currency ?? session.currency) === null ? t('panel.badAmount', { example: amountExample(takeFor?.currency ?? session.currency) }) : undefined} />
 		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
-		{#if over != null}<OverPaid extra={formatMoney(over, takeFor?.currency ?? session.currency)} onaccept={() => takePayment(true)} />{/if}
+		{#if over != null}<OverPaid extra={fullMoney(over, takeFor?.currency ?? session.currency)} onaccept={() => takePayment(true)} />{/if}
 		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
 	</form>
 	{#snippet actions()}<Button type="submit" form="take-form" disabled={parseMoney(takeAmount, takeFor?.currency ?? session.currency) === null}>{t('panel.takePayment')}</Button>{/snippet}
@@ -219,7 +219,7 @@
 		<Field label={t('panel.amount')} bind:value={expectAmount} inputmode="decimal" unit={currencySymbol(expectFor?.currency ?? session.currency)} format={(v) => liveAmount(v, expectFor?.currency ?? session.currency)} />
 		<Field label={t('payments.reference')} bind:value={expectRef} />
 		<Field label={t('payments.due')} type="date" bind:value={expectDue} />
-		{#if expectFor && expectCents !== null && expectRef.trim()}<p class="muted">{t('payments.expectEffect', { reference: expectRef.trim(), amount: formatMoney(expectCents, expectFor.currency), guest: expectFor.guestName, due: expectDue ? formatDay(expectDue) : '' })}</p>{/if}
+		{#if expectFor && expectCents !== null && expectRef.trim()}<p class="muted">{t('payments.expectEffect', { reference: expectRef.trim(), amount: fullMoney(expectCents, expectFor.currency), guest: expectFor.guestName, due: expectDue ? formatDay(expectDue) : '' })}</p>{/if}
 		{#if expectError}<p class="notice danger" role="alert">{expectError}</p>{/if}
 	</form>
 	{#snippet actions()}{#if expectWhy}<p class="muted">{expectWhy}</p>{/if}<Button type="submit" form="expect-form" disabled={!!expectWhy}>{t('payments.expectAdd')}</Button>{/snippet}

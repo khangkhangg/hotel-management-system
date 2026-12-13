@@ -4,7 +4,7 @@ import { page } from '$app/state';
 import { goto } from '$app/navigation';
 import { api, ApiError } from '#lib/api.ts';
 import { captureAttribution } from '#lib/booking/attribution.ts';
-import { formatMoney } from '#lib/booking/money.ts';
+import { fullMoney } from '#lib/booking/money.ts';
 import { cancellationTerms } from './cancellation.ts';
 import { roomCards } from './cards.ts';
 import { errorText } from './errors.ts';
@@ -232,7 +232,7 @@ export class Booking {
 		}
 		return out;
 	};
-	money = (n: number) => formatMoney(n, this.info.currency, this.locale);
+	money = (n: number) => fullMoney(n, this.info.currency, this.locale);
 	dir = $derived(direction(this.locale));
 	nights = $derived(this.from && this.to ? Math.round((Date.parse(this.to) - Date.parse(this.from)) / 86400000) : 0);
 	nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+this.rooms) || 1)));

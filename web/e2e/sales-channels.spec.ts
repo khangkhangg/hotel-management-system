@@ -28,7 +28,7 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	const effect = page.getByRole('region', { name: 'Effect on one night' });
 	await expect(effect).toContainText('₫13.44K');
 	await expect(effect).toContainText('₫2,419');
-	await expect(effect).toContainText('₫11,021');
+	await expect(effect).toContainText('₫11.02K');
 	await expect(page.getByRole('table', { name: 'Your channels and sellers' })).toHaveCount(0);
 
 	// A rule over 100% is refused with words, and nothing is saved.
@@ -43,7 +43,7 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	const row = ladder.getByRole('row', { name: /Booking.com/ });
 	await expect(row).toContainText('₫13.44K');
 	await expect(row).toContainText('₫2,419');
-	await expect(row).toContainText('₫11,021');
+	await expect(row).toContainText('₫11.02K');
 	await expect(row).toContainText('12% above');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
