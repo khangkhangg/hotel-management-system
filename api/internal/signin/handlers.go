@@ -394,7 +394,7 @@ func (h *handler) me(w http.ResponseWriter, r *http.Request) {
 		"user":         map[string]any{"id": user.ID, "name": user.Name, "email": user.Email, "locale": user.Locale},
 		"organization": org,
 		"memberships":  memberships,
-		"viewAs":       s.ViewAs,
+		"viewAs":       s.ViewAs, "kiosk": s.Kiosk,
 	})
 }
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { session } from '#lib/session.svelte.ts';
 	import { dateFormat } from '#lib/format.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { api, ApiError, errorText } from '#lib/api.ts';
@@ -39,6 +41,51 @@
 	const stale = $derived(people.filter(kioskStale));
 	const managers = $derived(people.filter((p) => p.role === 'manager' && p.hasPin));
 	const roleName = (r: string) => roleLabels[r as Role] ?? r;
+
+	// Leaving takes a PIN: of the person signed in here, or of a manager or owner.
+	const unlockers = $derived(people.filter((p) => p.hasPin && (p.userId === session.current?.user.id || p.role === 'manager' || p.role === 'owner')));
+	let leaving = $state(false);
+	let leaverId = $state('');
+	let leaverPin = $state('');
+	let leaveError = $state('');
+
+	async function askLeave() {
+		// With nobody able to unlock, the only way out is to sign out.
+		if (!unlockers.length) {
+			await api.post('/api/sign-out').catch(() => {});
+			session.leave();
+			return goto('/sign-in');
+		}
+		leaverId = (unlockers.find((p) => p.userId === session.current?.user.id) ?? unlockers[0]).userId;
+		leaverPin = leaveError = '';
+		leaving = true;
+	}
+
+	async function leave() {
+		busy = true;
+		leaveError = '';
+		try {
+			await api.post('/api/duty/kiosk/leave', { userId: leaverId, pin: leaverPin });
+			if (session.current) session.current.kiosk = false;
+			await goto('/');
+		} catch (e) {
+			leaverPin = '';
+			leaveError = pinError(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function enter() {
+		try {
+			await api.post('/api/duty/kiosk/enter');
+			if (session.current) session.current.kiosk = true;
+		} catch (e) {
+			message = errorText(e);
+			return;
+		}
+		await load();
+	}
 
 	async function load() {
 		try {
@@ -101,7 +148,7 @@
 	}
 
 	function keys(e: KeyboardEvent) {
-		if (!picked || done || confirmOut) return;
+		if (!picked || done || confirmOut || leaving) return;
 		if (/^[0-9]$/.test(e.key)) press(e.key);
 		else if (e.key === 'Backspace') pin = pin.slice(0, -1);
 		else if (e.key === 'Enter') void submit();
@@ -133,7 +180,7 @@
 	const whenText = (iso: string) =>
 		dateFormat({ weekday: 'short', day: 'numeric', month: 'short', timeZone: tz }).format(new Date(iso)) + ' ' + time(iso);
 
-	onMount(load);
+	onMount(enter);
 	onDestroy(() => clearInterval(timer));
 </script>
 
@@ -141,7 +188,7 @@
 <svelte:window onkeydown={keys} />
 
 <PageHeader title={t('kiosk.title')} note={t('kiosk.note')}>
-	{#snippet secondary()}<Button variant="secondary" href="/">{t('kiosk.leave')}</Button>{/snippet}
+	{#snippet secondary()}<Button variant="secondary" disabled={!loaded} onclick={askLeave}>{t('kiosk.leave')}</Button>{/snippet}
 </PageHeader>
 
 {#if done}
@@ -205,6 +252,17 @@
 		</Section>
 	{/if}
 {/if}
+
+<Dialog title={t('kiosk.leave')} bind:open={leaving}>
+	<form id="leave-form" onsubmit={(e) => (e.preventDefault(), leave())}>
+		<Select label={t('kiosk.leaveWho')} options={unlockers.map((p) => ({ id: p.userId, label: p.name }))} bind:value={leaverId} />
+		<Field label={t('kiosk.leavePin')} type="password" inputmode="numeric" bind:value={leaverPin} error={leaveError} />
+	</form>
+	{#snippet actions()}
+		<Button type="submit" form="leave-form" disabled={busy || leaverPin.length < 4}>{t('kiosk.leave')}</Button>
+		<Button variant="secondary" onclick={() => (leaving = false)}>{t('kiosk.cancel')}</Button>
+	{/snippet}
+</Dialog>
 
 {#if confirmOut && picked}
 	<Dialog title={t('kiosk.outTitle', { name: picked.name })} open={true} onclose={() => (confirmOut = false)}>

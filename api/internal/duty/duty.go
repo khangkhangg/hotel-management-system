@@ -150,6 +150,8 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	clock(http.MethodGet, "/api/duty/kiosk", h.kiosk)
 	clock(http.MethodPost, "/api/duty/kiosk/clock", h.kioskClock)
 	clock(http.MethodPost, "/api/duty/kiosk/fix", h.kioskFix)
+	clock(http.MethodPost, "/api/duty/kiosk/enter", h.kioskEnter)
+	clock(http.MethodPost, "/api/duty/kiosk/leave", h.kioskLeave)
 	manage(http.MethodGet, "/api/duty/now", h.now)
 	manage(http.MethodGet, "/api/duty/shifts", h.shifts)
 	manage(http.MethodGet, "/api/duty/fixes", h.fixes)

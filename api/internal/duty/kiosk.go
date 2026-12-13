@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/password"
+	"hotelpms/api/internal/session"
 )
 
 const (
@@ -479,4 +480,57 @@ func AskLeave(ctx context.Context, tx pgx.Tx, a access.Actor, first, last, note 
 	}
 	return id, audit.Record(ctx, tx, audit.Entry{Action: "schedule.leave.asked", TargetType: "leave", TargetID: id, TargetLabel: first,
 		After: map[string]any{"firstDay": first, "lastDay": last, "note": note, "halfDay": half}})
+}
+
+// kioskEnter holds this session on the kiosk until kioskLeave.
+func (h *handler) kioskEnter(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	if h.run(w, r, a, func(tx pgx.Tx, _ time.Time) error {
+		return session.SetKiosk(r.Context(), tx, httpx.SessionFrom(r.Context()).ID, true)
+	}) {
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// kioskLeave lets the session go for the PIN of the signed-in person, or of an owner or manager of this property.
+func (h *handler) kioskLeave(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		UserID uuid.UUID `json:"userId"`
+		PIN    string    `json:"pin"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	status := 0
+	if !h.run(w, r, a, func(tx pgx.Tx, now time.Time) (err error) {
+		may := in.UserID == a.UserID
+		if !may {
+			if err := tx.QueryRow(r.Context(), `select exists (select 1 from membership where user_id = $1 and status = 'active' and role in ('owner', 'manager')
+				and (property_id = $2 or (property_id is null and organization_id = $3)))`, in.UserID, a.PropertyID, a.OrgID).Scan(&may); err != nil {
+				return err
+			}
+		}
+		if !may {
+			status = http.StatusForbidden
+			return nil
+		}
+		if status, err = checkPin(r.Context(), tx, a.OrgID, in.UserID, in.PIN, now); err != nil || status != 0 {
+			return err
+		}
+		return session.SetKiosk(r.Context(), tx, httpx.SessionFrom(r.Context()).ID, false)
+	}) {
+		return
+	}
+	if status != 0 {
+		pinAnswer(w, status)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

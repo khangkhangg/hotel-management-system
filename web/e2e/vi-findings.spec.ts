@@ -9,9 +9,10 @@ const screens: [string, string, RegExp?][] = [
 	['risk', '/risk', /booking_com|acme_travel|Imported guest/],
 	['team', '/team'],
 	['channels', '/setup/channels', /channel manager/i],
-	['kiosk', '/kiosk', /Nhóm lễ tân/],
 	['profit', '/money/profit', /Room cost for|Fixed costs|Staff hours|Pay rate for|\d{4}-\d{2}\b/],
-	['statements', '/money/statements', /tháng Tháng/]
+	['statements', '/money/statements', /tháng Tháng/],
+	// the kiosk holds the session, so it comes last
+	['kiosk', '/kiosk', /Nhóm lễ tân/]
 ];
 
 for (const width of [1280, 390]) {

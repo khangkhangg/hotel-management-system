@@ -149,7 +149,7 @@ test('the desk kiosk: wrong PIN, right PIN, confirmation that clears itself', as
 
 test('the kiosk and the shift screen hold in right-to-left and at 390 wide', async ({ page }) => {
 	await loginAs(page, 'lan@hotel.com');
-	for (const path of ['/kiosk', '/shift']) {
+	for (const path of ['/shift', '/kiosk']) { // the kiosk holds the session, so it comes last
 		await page.goto(path);
 		await page.evaluate(() => (document.documentElement.dir = 'rtl'));
 		await page.setViewportSize({ width: 390, height: 900 });

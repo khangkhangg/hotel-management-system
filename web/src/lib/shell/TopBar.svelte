@@ -54,7 +54,7 @@
 		{#if session.timeZone}<span class="clock">{formatClock(now, session.timeZone)}</span>{/if}
 		{#if shifts && !phone.current}<ShiftChip />{/if}
 		<OfflineChip />
-		{#if canSite}<GuestSiteLink />{/if}<NotificationBell />
+		{#if canSite}<GuestSiteLink />{/if}{#if !kiosk}<NotificationBell />{/if}
 		<UserMenu {onsignout} demo={phone.current && demo} viewing={phone.current ? viewing : ''} {onback} status={phone.current && shifts ? shiftStatus : undefined} />
 	{#snippet shiftStatus()}<ShiftChip />{/snippet}
 	</div>

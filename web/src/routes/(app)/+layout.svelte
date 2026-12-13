@@ -38,7 +38,7 @@
 	});
 	$effect(() => {
 		changed;
-		if (ready && role && page.url.pathname) void menuCounts(role).then((c) => (counts = c));
+		if (ready && role && !session.current?.kiosk && page.url.pathname) void menuCounts(role).then((c) => (counts = c));
 	});
 	let collapsed = $state(false);
 	let overlayOpen = $state(false);
@@ -55,6 +55,11 @@
 	});
 	// The desk kiosk is for the next person to clock in, so the staff menu and search stay out of it.
 	const kiosk = $derived(path === '/kiosk');
+	// The server holds a desk session in the kiosk, so a typed address comes back here.
+	const held = $derived(!!session.current?.kiosk && !kiosk);
+	$effect(() => {
+		if (ready && held) void goto('/kiosk', { replaceState: true });
+	});
 	const viewingLabel = $derived(session.viewingAs ? t('shell.viewingAs', { role: roleLabels[session.viewingAs] }) : roleLabels[session.effectiveRole ?? 'manager']);
 	const noAccess = $derived({ screen: (path.startsWith('/setup') ? deniedName(path) : role ? accessName(role, path) : deniedName(path)) ?? t('access.thisPage'), roles: rolesFor(path).map((r) => roleLabels[r].toLocaleLowerCase()) });
 	const rolesText = $derived(noAccess.roles.length > 1 ? `${noAccess.roles.slice(0, -1).join(', ')} ${t('access.and')} ${noAccess.roles.at(-1)}` : (noAccess.roles[0] ?? ''));
@@ -165,7 +170,7 @@
 			<Button onclick={() => location.reload()}>{t('common.retry')}</Button>
 		</div>
 	</main>
-{:else if ready && role}
+{:else if ready && role && !held}
 	<div class="shell">
 		{#if !kiosk}<Sidebar {items} {counts} more={role ? moreGrouped(role) : []} {expanded} overlay={!desktop.current} hotel={session.propertyName} ontoggle={toggle} moreLabel={role ? moreLabel(role) : ''} />{/if}
 		<div class="main">

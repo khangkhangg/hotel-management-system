@@ -8,6 +8,7 @@ export type Me = {
 	organization: { id: string; name: string };
 	memberships: { propertyId: string; propertyName: string; role: Role }[];
 	viewAs: string;
+	kiosk?: boolean;
 };
 export type Property = { id: string; name: string; currency: string; today: string; timeZone: string; longStay?: boolean };
 

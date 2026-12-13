@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -36,6 +37,15 @@ func InternalError(w http.ResponseWriter, err error) {
 	Error(w, http.StatusInternalServerError, "internal", "Something failed on our side. Try again.")
 }
 
+// kioskPath is what a session held on the desk kiosk may still call: the kiosk itself and what its page reads to open.
+func kioskPath(path string) bool {
+	switch path {
+	case "/api/me", "/api/me/locale", "/api/properties", "/api/duty/me":
+		return true
+	}
+	return path == "/api/duty/kiosk" || strings.HasPrefix(path, "/api/duty/kiosk/")
+}
+
 // require runs the next handler only for a live session at the given stage.
 func (d Deps) require(stage session.Stage, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,6 +68,9 @@ func (d Deps) require(stage session.Stage, next http.Handler) http.Handler {
 			return
 		case s.Stage != stage:
 			Unauthenticated(w)
+			return
+		case s.Kiosk && !kioskPath(r.URL.Path):
+			Error(w, http.StatusForbidden, "kiosk_locked", "Leave the desk kiosk with your PIN first.")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionKey{}, s)))

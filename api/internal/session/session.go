@@ -39,6 +39,7 @@ type Session struct {
 	Stage      Stage
 	OrgID      *uuid.UUID
 	ViewAs     string
+	Kiosk      bool
 	CreatedAt  time.Time
 	LastSeenAt time.Time
 }
@@ -82,8 +83,8 @@ func Lookup(ctx context.Context, tx pgx.Tx, id string, now time.Time) (Session, 
 	s := Session{ID: id}
 	var stage string
 	err := tx.QueryRow(ctx,
-		`select user_id, stage, org_id, view_as, created_at, last_seen_at from session where id_hash = $1 for update`, hashOf(id)).
-		Scan(&s.UserID, &stage, &s.OrgID, &s.ViewAs, &s.CreatedAt, &s.LastSeenAt)
+		`select user_id, stage, org_id, view_as, kiosk, created_at, last_seen_at from session where id_hash = $1 for update`, hashOf(id)).
+		Scan(&s.UserID, &stage, &s.OrgID, &s.ViewAs, &s.Kiosk, &s.CreatedAt, &s.LastSeenAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, ErrNotFound
 	}
@@ -206,4 +207,10 @@ func OrgOf(ctx context.Context, tx pgx.Tx, id string) (uuid.UUID, bool) {
 		return uuid.Nil, false
 	}
 	return *org, true
+}
+
+// SetKiosk holds a session on the desk kiosk, or lets it go.
+func SetKiosk(ctx context.Context, tx pgx.Tx, id string, on bool) error {
+	_, err := tx.Exec(ctx, `update session set kiosk = $2 where id_hash = $1`, hashOf(id), on)
+	return err
 }
