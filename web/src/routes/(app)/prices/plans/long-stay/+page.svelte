@@ -4,7 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { addDays } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -213,7 +213,7 @@
 
 			<Section title={t('longStayPlan.rent')}>
 				<FormGrid>
-					<Field label={t('longStayPlan.monthlyRent', { currency: plan.currency })} inputmode="decimal" bind:value={form.rent} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} />
+					<Field label={t('longStayPlan.monthlyRent', { currency: plan.currency })} inputmode="decimal" bind:value={form.rent} unit={currencySymbol(plan.currency)} format={(v) => liveAmount(v, plan!.currency)} error={form.rent.trim() && money(form.rent) === null ? t('panel.badAmount', { example: amountExample(plan.currency) }) : undefined} />
 				</FormGrid>
 				{#if form.model === 'all_in'}
 					<Field label={t('longStayPlan.includes')} placeholder={t('longStayPlan.includesExample')} bind:value={form.includes} />

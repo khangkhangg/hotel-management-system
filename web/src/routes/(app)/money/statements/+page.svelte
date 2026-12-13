@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
@@ -122,7 +122,7 @@
 	}
 	function take(accept = false) {
 		const cents = parseMoney(amount, data.currency);
-		if (!chosen || cents == null) return void (error = t('panel.badAmount'));
+		if (!chosen || cents == null) return void (error = t('panel.badAmount', { example: amountExample(data.currency) }));
 		send(`/api/folios/${chosen.folioId}/payments`, { method, amount: cents, note, ...(accept ? { acceptCredit: true } : {}) }, t('panel.paymentTaken'));
 	}
 	const issue = (b: Bill, withoutReading: boolean) => send(`/api/billing-periods/${b.id}/statement`, withoutReading ? { withoutReading } : {}, t(b.status === 'draft' ? 'statements.issued' : 'statements.updated'));

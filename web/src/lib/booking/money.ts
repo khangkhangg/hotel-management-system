@@ -38,6 +38,9 @@ export function groupedAmount(amount: number, currency: string): string {
 	return numberFormat({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(digits === 0 ? amount : amount / 100);
 }
 
+/** An amount to show as an example in an error message, in a size that suits the currency. */
+export const amountExample = (currency: string) => groupedAmount(zeroDecimal.has(currency) ? 500000 : 1250, currency);
+
 /** The short sign of a currency: "₫" for VND, "$" for USD. */
 export function currencySymbol(currency: string): string {
 	try {
@@ -49,6 +52,8 @@ export function currencySymbol(currency: string): string {
 
 /** Typed text regrouped as the person types: "1234567" is "1,234,567"; decimals only where the currency has them. */
 export function liveAmount(text: string, currency: string): string {
+	// Letters and a minus stay on screen, so the parser refuses them instead of reading other digits.
+	if (/[^\d.,\s]/.test(text)) return text;
 	const digits = zeroDecimal.has(currency) ? 0 : 2;
 	const parts = numberFormat().formatToParts(1000.5);
 	const group = parts.find((p) => p.type === 'group')?.value ?? ',';
@@ -90,6 +95,7 @@ export function liveQuantity(text: string): string {
 
 /** Reads a typed quantity back, or null when it is empty or not a number. */
 export function parseQuantity(text: string): number | null {
+	if (text.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(text.trim())) return null;
 	const n = Number(text.replace(/,/g, ''));
 	return text.trim() === '' || Number.isNaN(n) ? null : n;
 }

@@ -127,3 +127,15 @@ test('the rules line says "no late fee" when there is none, not "late fee none"'
 	render(Page);
 	expect(await screen.findByText(/Grace 5 days, then no late fee\./)).toBeInTheDocument();
 });
+
+test('a minus sign or letters in the rent stay, show an error and block Save', async () => {
+	render(Page);
+	const rent = await screen.findByRole('textbox', { name: 'Monthly rent (USD)' });
+	for (const bad of ['-1', 'abc']) {
+		await fireEvent.input(rent, { target: { value: bad } });
+		expect(rent).toHaveValue(bad);
+		expect(rent).toBeInvalid();
+		expect(rent).toHaveAccessibleDescription('Enter the amount as a plain number, such as 12.50.');
+		expect(screen.getByRole('button', { name: 'Save plan' })).toBeDisabled();
+	}
+});

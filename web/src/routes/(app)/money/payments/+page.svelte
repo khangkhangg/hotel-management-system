@@ -2,7 +2,7 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive, parseMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import Choice from '#lib/ui/Choice.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -70,8 +70,8 @@
 	});
 	let paying = false; // a second press while the first is saving would record the money twice
 	async function takePayment(acceptCredit = false) {
-		const cents = takeFor && parseMoney(takeAmount, takeFor.currency);
-		if (!takeFor || cents == null) return void (takeError = t('panel.badAmount'));
+		const cents = takeFor && parseLive(takeAmount, takeFor.currency);
+		if (!takeFor || cents == null) return void (takeError = t('panel.badAmount', { example: amountExample(takeFor?.currency ?? session.currency) }));
 		if (paying) return;
 		paying = true;
 		try {
@@ -95,8 +95,8 @@
 	let expectDue = $state('');
 	let expectError = $state('');
 	const expectFor = $derived(dueStays.find((x) => x.id === expectStay));
-	const expectCents = $derived(expectFor ? parseMoney(expectAmount, expectFor.currency) : null);
-	const expectWhy = $derived(expectCents === null ? t('panel.badAmount') : !expectRef.trim() ? t('payments.expectWhy') : !expectDue ? t('payments.expectWhyDue') : '');
+	const expectCents = $derived(expectFor ? parseLive(expectAmount, expectFor.currency) : null);
+	const expectWhy = $derived(expectCents === null ? t('panel.badAmount', { example: amountExample(expectFor?.currency ?? session.currency) }) : !expectRef.trim() ? t('payments.expectWhy') : !expectDue ? t('payments.expectWhyDue') : '');
 
 	function openExpect() {
 		expectStay = dueStays[0].id;
@@ -205,12 +205,12 @@
 	<form id="take-form" class="take" onsubmit={(e) => (e.preventDefault(), takePayment())}>
 		<Select label={t('payments.stay')} options={dueStays.map((x) => ({ id: x.id, label: `${x.guestName} (${x.code})` }))} bind:value={takeStay} />
 		<Choice label={t('panel.method')} options={methodChoices} value={takeMethod} onchange={(id) => (takeMethod = id)} />
-		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" unit={currencySymbol(takeFor?.currency ?? session.currency)} format={(v) => liveAmount(v, takeFor?.currency ?? session.currency)} />
+		<Field label={t('panel.amount')} bind:value={takeAmount} inputmode="decimal" unit={currencySymbol(takeFor?.currency ?? session.currency)} format={(v) => liveAmount(v, takeFor?.currency ?? session.currency)} error={takeAmount.trim() && parseLive(takeAmount, takeFor?.currency ?? session.currency) === null ? t('panel.badAmount', { example: amountExample(takeFor?.currency ?? session.currency) }) : undefined} />
 		<Field label={t('panel.note')} bind:value={takeNote} maxlength={500} />
 		{#if over != null}<OverPaid extra={formatMoney(over, takeFor?.currency ?? session.currency)} onaccept={() => takePayment(true)} />{/if}
 		{#if takeError}<p class="notice danger" role="alert">{takeError}</p>{/if}
 	</form>
-	{#snippet actions()}<Button type="submit" form="take-form">{t('panel.takePayment')}</Button>{/snippet}
+	{#snippet actions()}<Button type="submit" form="take-form" disabled={parseLive(takeAmount, takeFor?.currency ?? session.currency) === null}>{t('panel.takePayment')}</Button>{/snippet}
 </SidePanel>
 
 <SidePanel title={t('payments.expectTitle')} bind:open={expecting} dirty={expectRef !== ''}>

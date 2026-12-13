@@ -8,7 +8,7 @@
 	import Field from '#lib/ui/Field.svelte';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
 	import type { Deposit } from './types.ts';
 
 	type Props = { id: string; deposit: Deposit; balance: number; currency: string; status: string; onchange: () => void };
@@ -41,7 +41,7 @@
 	async function send(path: string, text: string, body: (amount: number) => object, done: string) {
 		message = '';
 		const amount = parseMoney(text, currency);
-		if (amount === null) return void (message = t('panel.badAmount'));
+		if (amount === null) return void (message = t('panel.badAmount', { example: amountExample(currency) }));
 		try {
 			const r = await api.post<{ status?: string }>(`/api/reservations/${id}/deposit${path}`, body(amount));
 			toasts.show(r?.status === 'pending' ? t('panel.refundWaits') : done);

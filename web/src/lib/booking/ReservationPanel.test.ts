@@ -553,3 +553,17 @@ test('in Vietnamese the methods, the night on the bill and the system note are V
 		applyLocale('en');
 	}
 });
+
+test('an unreadable amount shows an error and blocks Take payment, and a grouped one is taken', async () => {
+	serve(stay('b', '102'), 24000);
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const amount = await screen.findByLabelText('Amount');
+	const take = () => screen.getByRole('button', { name: 'Take payment' }); // the button is drawn again when it gets a reason
+	await fireEvent.input(amount, { target: { value: '-1' } });
+	expect(amount).toBeInvalid();
+	expect(take()).toBeDisabled();
+	await fireEvent.input(amount, { target: { value: '1200' } });
+	expect(amount).not.toBeInvalid();
+	await fireEvent.click(take());
+	await waitFor(() => expect(post.mock.calls.find((c) => String(c[0]).endsWith('/payments'))?.[1]).toMatchObject({ amount: 120000 }));
+});

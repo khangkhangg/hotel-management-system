@@ -2,7 +2,7 @@
 	import FileButton from '#lib/ui/FileButton.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { Dish, Package } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -142,7 +142,7 @@
 		const number = (s: string) => (s.trim() === '' ? null : Number(s));
 		const items = slots.flatMap((s) => s.options).filter((o) => !o.dishId);
 		if (cents === null || items.some((o) => parseMoney(o.cost, currency) === null)) {
-			message = t('meals.package.badAmount');
+			message = t('meals.package.badAmount', { example: amountExample(currency) });
 			return;
 		}
 		const parts = slots.flatMap((slot, i) =>

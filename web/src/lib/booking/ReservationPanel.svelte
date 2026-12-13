@@ -3,7 +3,7 @@
 	import { ApiError, api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { guestsText, sourceName, stayText } from './stayText.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive, parseMoney } from './money.ts';
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -109,6 +109,8 @@
 	let pick = $state<Record<string, string>>({});
 	let method = $state('cash');
 	let amount = $state('');
+	const typedCents = $derived(parseLive(amount, res?.currency ?? session.currency));
+	const badAmount = $derived(t('panel.badAmount', { example: amountExample(res?.currency ?? session.currency) }));
 	let note = $state('');
 	let reason = $state('');
 	let version = $state(0);
@@ -313,9 +315,9 @@
 		event?.preventDefault();
 		if (paying) return;
 		message = '';
-		const cents = parseMoney(amount, res?.currency ?? session.currency);
+		const cents = parseLive(amount, res?.currency ?? session.currency);
 		if (cents === null) {
-			message = t('panel.badAmount');
+			message = badAmount;
 			return;
 		}
 		if (folio?.longStay && !aheadOk && cents > dueNow) return void (ahead = { amount: cents, due: dueNow });
@@ -593,7 +595,7 @@
 			<PanelSection title={t('panel.takePayment')}>
 				<form id="payment-form" class="take pay-form" onsubmit={(e) => takePayment(e)}>
 					<div class="method"><Choice label={t('panel.method')} options={methods} value={method} onchange={(id) => (method = id)} /></div>
-					<Field label={t('panel.amount')} inputmode="decimal" unit={currencySymbol(res?.currency ?? session.currency)} format={(v) => liveAmount(v, res?.currency ?? session.currency)} bind:value={amount} />
+					<Field label={t('panel.amount')} inputmode="decimal" unit={currencySymbol(res?.currency ?? session.currency)} format={(v) => liveAmount(v, res?.currency ?? session.currency)} bind:value={amount} error={amount.trim() && typedCents === null ? badAmount : undefined} />
 					<Field label={t('panel.note')} bind:value={note} maxlength={500} />
 				</form>
 				{#if amount.trim() === ''}<small class="muted">{t('panel.enterAmount')}</small>{/if}
@@ -647,7 +649,7 @@
 		{#if tab === 'documents' && canDocs}
 				<Button type="submit" form="registration-form">{t('panel.saveRegistration')}</Button>
 			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
-				<Button type="submit" form="payment-form" disabled={paying || amount.trim() === ''} reason={amount.trim() === '' ? t('panel.badAmount') : undefined}>{t('panel.takePayment')}</Button>
+				<Button type="submit" form="payment-form" disabled={paying || typedCents === null} reason={typedCents === null ? badAmount : undefined}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
 				
 				<div class="chain">

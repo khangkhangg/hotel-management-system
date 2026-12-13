@@ -54,7 +54,20 @@ let { label, type = 'text', value = $bindable(), placeholder, autocomplete, inpu
 			// keep the caret after the same number of digits it followed before
 			const kept = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/\D/g, '').length;
 			const atEnd = el.selectionStart === el.value.length;
-			value = el.value = format(el.value);
+			const before = String(value ?? '');
+			// How many digits follow each separator.
+				const tails = (s: string) => s.split(/[.,]/).map((_, i, parts) => parts.slice(i).join('').length).slice(1);
+			const next = format(el.value);
+			const last = tails(el.value).at(-1);
+				if (last !== undefined && !tails(next).includes(last) && !/^\d{1,3}([.,]\d{3})+$/.test(el.value)) {
+				let a = 0;
+				while (a < el.value.length && before[a] === el.value[a]) a++;
+				let b = 0;
+				while (b < Math.min(before.length, el.value.length) - a && before.at(-1 - b) === el.value.at(-1 - b)) b++;
+				// Dropping a typed separator would join the digits, so the text stays for the parser to refuse.
+				if (/[.,]/.test(el.value.slice(a, el.value.length - b)) || format(before) !== before) return void (value = el.value);
+			}
+			value = el.value = next;
 			let at = el.value.length;
 			if (!atEnd) for (let seen = (at = 0); at < el.value.length && seen < kept; at++) if (/\d/.test(el.value[at])) seen++;
 			el.setSelectionRange(at, at);

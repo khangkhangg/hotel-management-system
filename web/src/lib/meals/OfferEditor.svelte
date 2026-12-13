@@ -2,7 +2,7 @@
 	import FileButton from '#lib/ui/FileButton.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { Offer, OfferPlan, Package } from '#lib/meals/dishes.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -95,7 +95,7 @@
 		message = '';
 		const cents = parseMoney(price, session.currency);
 		if (cents === null) {
-			message = t('meals.package.badAmount');
+			message = t('meals.package.badAmount', { example: amountExample(session.currency) });
 			return;
 		}
 		const body = {
