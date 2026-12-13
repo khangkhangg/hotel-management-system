@@ -16,6 +16,9 @@ export function formatWhen(iso: string | null, timeZone = session.timeZone || un
 /** The calendar day of an instant in the hotel's zone, as "YYYY-MM-DD". An ISO string starts with the UTC day, which can be yesterday. */
 export const hotelDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: session.timeZone || undefined });
 
+/** A 24-hour time in the hotel's zone, such as "18:50". */
+export const hotelClock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: session.timeZone || undefined });
+
 /** The weekday and time in the hotel's own zone, such as "Mon 3:30 AM". The zone is the hotel's, never the browser's. */
 export function formatClock(at: Date, timeZone?: string): string {
 	return dateFormat({ weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone }).format(at).replace(',', '');

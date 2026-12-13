@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hotelClock, hotelDay } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
@@ -10,9 +11,9 @@
 	// Who works today, from the duty roster (Now.today). People who are off or in the office are named in one line.
 	let { now }: { now: Now } = $props();
 
-	const hhmm = (at?: string) => (at ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+	const hhmm = (at?: string) => (at ? hotelClock(at) : '');
 	// A shift that began on an earlier day says which day, so "Since 18:50" is never a guess.
-	const when = (at?: string) => (at && new Date(at).toDateString() !== new Date().toDateString() ? `${formatDay(new Date(at).toLocaleDateString('en-CA'))} ${hhmm(at)}` : hhmm(at));
+	const when = (at?: string) => (at && hotelDay(at) !== hotelDay(new Date().toISOString()) ? `${formatDay(hotelDay(at))} ${hhmm(at)}` : hhmm(at));
 	const since = (m: Member) => (m.status === 'starts' ? t('today.starts', { time: hhmm(m.at) }) : m.status === 'on_shift' ? t('today.since', { time: when(m.at) }) : '');
 	// Role and start time share one quiet line, so a person is the name, a badge and one line.
 	const roleSince = (m: Member) => `${roleLabels[m.role as Role] ?? m.role} · ${since(m)}`;

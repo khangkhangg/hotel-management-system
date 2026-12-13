@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dateFormat } from '#lib/format.ts';
+	import { dateFormat, formatTime } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
 	import { amountExample, currencySymbol, formatMoney, fullMoney, groupedAmount, liveAmount, parseMoney, roundMoney } from '#lib/booking/money.ts';
@@ -191,7 +191,7 @@
 		{ id: 'time', label: t('payments.time'), value: (p: Pay) => time(p.createdAt), priority: 'extra' as const },
 		{ id: 'status', label: t('arrivals.status'), value: (p: Pay) => word(p.status), priority: 'extra' as const }
 	];
-	const time = (iso: string) => dateFormat(isToday ? { timeStyle: 'short' } : { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+	const time = (iso: string) => isToday ? formatTime(new Date(iso), session.timeZone) : dateFormat({ dateStyle: 'short', timeStyle: 'short', timeZone: session.timeZone || undefined }).format(new Date(iso));
 </script>
 
 <svelte:head><title>{t('payments.title')} · {t('app.name')}</title></svelte:head>

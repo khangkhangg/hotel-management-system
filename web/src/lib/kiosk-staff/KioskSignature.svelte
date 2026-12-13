@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatWhen } from '#lib/format.ts';
 	import { api } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import PanelSection from '#lib/ui/PanelSection.svelte';
@@ -17,7 +18,7 @@
 {#if sig}
 	<PanelSection title={t('selfcheckin.signature')}>
 		<img src={sig.signature} alt={t('selfcheckin.signature')} />
-		<p class="muted">{t('selfcheckin.signedAt', { time: new Date(sig.signedAt).toLocaleString(), locale: sig.locale })}</p>
+		<p class="muted">{t('selfcheckin.signedAt', { time: formatWhen(sig.signedAt), locale: sig.locale })}</p>
 		<p class="rules">{sig.rules}</p>
 	</PanelSection>
 {/if}

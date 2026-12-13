@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatTime } from '#lib/format.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, ApiError, errorText } from '#lib/api.ts';
@@ -86,7 +87,7 @@
 		else failure = '';
 		items = notHidden(buildInbox({ threads: ok(th), reviews: ok(rv), alerts: ok(al), requests: ok(rq) }), hidden);
 		loaded = true;
-		updated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		updated = formatTime(new Date(), session.timeZone);
 		now = Date.now();
 	}
 

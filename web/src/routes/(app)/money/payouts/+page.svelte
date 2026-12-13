@@ -21,8 +21,9 @@
 	type Bill = { provider: string; currency: string; reference: string; amount: number; dueOn: string; paidOn: string | null; late: boolean };
 
 	const iso = (d: Date) => d.toISOString().slice(0, 10);
-	let from = $state(iso(new Date(Date.now() - 29 * 86400000)));
-	let to = $state(iso(new Date()));
+	const daysBack = (n: number) => iso(new Date(Date.parse(session.today) - n * 86400000));
+	let from = $state(daysBack(29));
+	let to = $state(session.today);
 	let rows = $state<Row[]>([]);
 	let bills = $state<Bill[]>([]);
 	let loaded = $state(false);
@@ -142,7 +143,7 @@
 	{#if loaded}
 		{#if rows.length === 0}
 			<EmptyState title={t('payouts.emptyTitle')} text={t('payouts.none')}>
-				{#snippet action()}<Button variant="secondary" onclick={() => (from = iso(new Date(Date.now() - 89 * 86400000)))}>{t('payouts.emptyAction')}</Button>{/snippet}
+				{#snippet action()}<Button variant="secondary" onclick={() => (from = daysBack(89))}>{t('payouts.emptyAction')}</Button>{/snippet}
 			</EmptyState>
 		{:else}
 			<DataTable flush labelled label={t('payouts.title')} rows={rows.slice(0, shown)} {columns} rowKey={(r) => r.date + r.provider} />

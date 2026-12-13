@@ -4,8 +4,8 @@
 	import Button from '#lib/ui/Button.svelte';
 
 	type Message = { sender: 'guest' | 'staff'; body: string; createdAt: string };
-	type Props = { token: string; locale: string; stars?: number; t: (key: string, params?: Record<string, string | number>) => string };
-	let { token, locale, t, stars }: Props = $props();
+	type Props = { token: string; locale: string; stars?: number; zone?: string; t: (key: string, params?: Record<string, string | number>) => string };
+	let { token, locale, t, stars, zone }: Props = $props();
 
 	let messages = $state<Message[]>([]);
 	let text = $state('');
@@ -95,7 +95,7 @@
 			{#each messages as m, i (i)}
 				<li class={m.sender}>
 					<strong>{m.sender === 'guest' ? t('manage.chat.you') : t('manage.chat.hotel')}</strong>
-					<span class="muted">{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(m.createdAt))}</span>
+					<span class="muted">{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: zone || undefined }).format(new Date(m.createdAt))}</span>
 					<p>{m.body}</p>
 				</li>
 			{/each}

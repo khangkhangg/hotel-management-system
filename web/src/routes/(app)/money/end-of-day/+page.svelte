@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dateFormat } from '#lib/format.ts';
+	import { dateFormat, formatTime } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { currencySymbol, formatMoney, liveAmount, parseMoney } from '#lib/booking/money.ts';
@@ -136,7 +136,7 @@
 		{ id: 'name', label: t('endOfDay.person'), value: (p: Person) => `${p.name || '-'} · ${p.count === 1 ? t('endOfDay.takenNoteOne') : t('endOfDay.takenNote', { n: p.count })}`, priority: 'main' as const },
 		{ id: 'amount', label: t('endOfDay.amount'), value: (p: Person) => money(p.amount), priority: 'status' as const, align: 'end' as const }
 	];
-	const time = (iso: string) => dateFormat({ timeStyle: 'short' }).format(new Date(iso));
+	const time = (iso: string) => formatTime(new Date(iso), session.timeZone);
 </script>
 
 <svelte:head><title>{t('endOfDay.title')} · {t('app.name')}</title></svelte:head>
