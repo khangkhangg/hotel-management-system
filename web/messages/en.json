@@ -3905,7 +3905,7 @@
 	"lost.photoLost": "The item is logged, but the photo was not saved. {reason}",
 	"issues.allTitle": "All problems",
 	"issues.waitingTitle": "Waiting for you",
-	"issues.waitingBody": "Asked by {who}, waiting {n} min. Nobody took it in, so it came to you.",
+	"issues.waitingBody": "Asked by {who}, waiting {wait}. Nobody took it in, so it came to you.",
 	"issues.takeIn": "I am on it",
 	"issues.escalated": "Asked the owner",
 	"issues.stoppedBy": "Out of sale tonight. Stopped by {name}",

@@ -3735,7 +3735,7 @@
   "lost.photoLost": "El objeto está registrado, pero la foto no se guardó. {reason}",
   "issues.allTitle": "Todos los problemas",
   "issues.waitingTitle": "Te espera",
-  "issues.waitingBody": "Pedido por {who}, espera {n} min. Nadie lo tomó, así que llegó a ti.",
+  "issues.waitingBody": "Pedido por {who}, espera {wait}. Nadie lo tomó, así que llegó a ti.",
   "issues.takeIn": "Me encargo",
   "issues.escalated": "Se consultó al propietario",
   "issues.stoppedBy": "Fuera de venta esta noche. Detenida por {name}",

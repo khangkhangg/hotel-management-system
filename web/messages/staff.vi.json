@@ -3734,7 +3734,7 @@
   "lost.photoLost": "Món đồ đã được ghi nhận, nhưng ảnh chưa được lưu. {reason}",
   "issues.allTitle": "Tất cả sự cố",
   "issues.waitingTitle": "Đang chờ bạn",
-  "issues.waitingBody": "{who} yêu cầu, đã chờ {n} phút. Không ai nhận nên chuyển cho bạn.",
+  "issues.waitingBody": "{who} yêu cầu, đã chờ {wait}. Không ai nhận nên chuyển cho bạn.",
   "issues.takeIn": "Tôi sẽ lo",
   "issues.escalated": "Đã hỏi chủ khách sạn",
   "issues.stoppedBy": "Đã ngừng bán tối nay. Do {name} dừng.",

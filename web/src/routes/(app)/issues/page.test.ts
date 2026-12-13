@@ -160,3 +160,11 @@ test('the problem panel shows the escalation, the date, the room state and the a
 	expect(within(panel).getByRole('button', { name: /Start/ })).toBeInTheDocument();
 	expect(within(panel).getByRole('button', { name: /Close|Done/ })).toBeInTheDocument();
 });
+
+test('a day-long wait reads in hours, not 1440 minutes', async () => {
+	cleanup();
+	session.effectiveRole = 'owner';
+	get.mockImplementation(async (path: string) => (path === '/api/maintenance-tickets' ? [{ ...leak, waitingMin: 1440 }] : []));
+	render(Page);
+	expect(await screen.findByText(/Asked by Linh, waiting 24 h\./)).toBeInTheDocument();
+});

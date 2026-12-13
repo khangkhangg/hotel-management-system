@@ -18,7 +18,7 @@ export const guestsText = (adults: number, children: number) =>
 /** How a booking arrived, in the staff language; a name with no entry (a booking site) stays as typed. */
 // a channel key such as acme_travel reads as a name; a name typed by a person stays as it is
 const typed = (source: string) => (/^[a-z0-9_]+$/.test(source) ? channelName(source) : source);
-export const sourceName = (source: string) => {
+export const sourceName = (source = '') => {
 	const key = `panel.from.${source === 'website' ? 'booking_page' : source}`; // our own page is stored as website
 	return has(key) ? t(key) : typed(source);
 };

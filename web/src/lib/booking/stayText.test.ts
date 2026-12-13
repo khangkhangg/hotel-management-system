@@ -49,6 +49,10 @@ test('Chinese has the words too', async () => {
 	expect(sourceName('direct')).not.toBe('Direct');
 });
 
+test('a booking sent without a source shows no name instead of crashing', () => {
+	expect(sourceName(undefined)).toBe('');
+});
+
 test('a stored source reads as a name', () => {
 	expect(['booking_com', 'agoda', 'acme_travel', 'website', 'My Friend'].map(sourceName)).toEqual(['Booking.com', 'Agoda', 'Acme travel', 'Booking page', 'My Friend']);
 });

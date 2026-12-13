@@ -3735,7 +3735,7 @@
   "lost.photoLost": "物品已登记，但照片未保存。{reason}",
   "issues.allTitle": "全部问题",
   "issues.waitingTitle": "等您处理",
-  "issues.waitingBody": "{who} 被询问，已等待 {n} 分钟。无人接手，所以交给了您。",
+  "issues.waitingBody": "{who} 被询问，已等待 {wait}。无人接手，所以交给了您。",
   "issues.takeIn": "由我处理",
   "issues.escalated": "已询问所有者",
   "issues.stoppedBy": "今晚停止销售。由 {name} 停止",

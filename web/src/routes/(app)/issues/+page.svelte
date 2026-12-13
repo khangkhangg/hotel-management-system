@@ -21,6 +21,7 @@
 	import Select from '#lib/ui/Select.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { formatWhen } from '#lib/format.ts';
+	import { formatWait } from '#lib/today/today.ts';
 	import TicketPhoto from '#lib/housekeeping/TicketPhoto.svelte';
 
 	type Ticket = { id: string; roomId: string; roomNumber: string; floor: number; description: string; status: string; blocksFrom: string | null; blocksTo: string | null; resolution: string; hasPhoto: boolean; askedBy: string; stoppedBy: string; escalated: boolean; waitingMin: number; createdAt: string };
@@ -179,7 +180,7 @@
 			<ul>
 				{#each waiting as x (x.id)}
 					<li>
-						<span><strong>{x.roomNumber}</strong> {x.description}<br /><span class="muted">{t('issues.waitingBody', { who: x.askedBy, n: x.waitingMin })}</span></span>
+						<span><strong>{x.roomNumber}</strong> {x.description}<br /><span class="muted">{t('issues.waitingBody', { who: x.askedBy, wait: formatWait(x.waitingMin) })}</span></span>
 						<Button variant="secondary" onclick={() => takeIn(x)}>{t('issues.takeIn')}<span class="visually-hidden"> {x.roomNumber}</span></Button>
 					</li>
 				{/each}
