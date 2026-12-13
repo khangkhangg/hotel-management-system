@@ -9,7 +9,7 @@
 	import Select from '#lib/ui/Select.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { formatDay } from './dates.ts';
-	import { amountExample, currencySymbol, formatMoney, liveAmount, parseLive } from './money.ts';
+	import { amountExample, currencySymbol, formatMoney, liveAmount, parseMoney } from './money.ts';
 	import type { BillingPeriod } from './types.ts';
 
 	type Props = { id: string; periods: BillingPeriod[]; currency: string; onchange: () => void };
@@ -33,7 +33,7 @@
 
 	async function send(preview: boolean) {
 		message = '';
-		const monthlyRent = parseLive(rent, currency);
+		const monthlyRent = parseMoney(rent, currency);
 		if (monthlyRent == null || monthlyRent < 1) return void (message = t('panel.badAmount', { example: amountExample(currency) }));
 		try {
 			const r = await api.post<Cost>(`/api/reservations/${id}/long-stay/renew`, { from, monthlyRent, preview });

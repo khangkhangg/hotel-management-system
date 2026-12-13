@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { daysOf, maskOf, signed, statusTone } from '#lib/pricing/promoYield.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -159,7 +159,7 @@
 		}
 	};
 
-	const amount = () => (kind === 'percent' ? Number(value) : parseLive(value, currency));
+	const amount = () => (kind === 'percent' ? Number(value) : parseMoney(value, currency));
 	const body = (on = active) => ({
 		code: name.trim(), kind, value: amount(), minNights: editing?.minNights ?? 1, arriveFrom, arriveTo, maxUses: maxUses === '' ? null : Number(maxUses),
 		active: on, audience, channelId: audience === 'seller' ? channelId || null : null, weekdays: maskOf(days), startsOn, expiresOn,

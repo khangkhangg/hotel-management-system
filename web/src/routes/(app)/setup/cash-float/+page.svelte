@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { session } from '#lib/session.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { currencySymbol, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -17,7 +17,7 @@
 	let loaded = $state(false);
 
 	// 0 is a real float (no cash in the tin), which parseMoney refuses as "not a positive amount".
-	const minor = $derived(/^0([.,]0+)?$/.test(amount.trim()) ? 0 : parseLive(amount, currency));
+	const minor = $derived(/^0([.,]0+)?$/.test(amount.trim()) ? 0 : parseMoney(amount, currency));
 
 	async function load() {
 		try {

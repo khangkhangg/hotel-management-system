@@ -2004,7 +2004,7 @@
   "statements.lateBills": "{n} hóa đơn trễ",
   "statements.ofBilled": "{n}% số tiền đã lập hóa đơn",
   "statements.deposits": "Tiền cọc đang giữ",
-  "statements.depositsNote": "Đang giữ, chưa thu tiền",
+  "statements.depositsNote": "Đang giữ, không phải tiền đã thu",
   "statements.all": "Tất cả",
   "statements.late": "Trễ",
   "statements.open": "Đang mở",

@@ -3,7 +3,7 @@
 	import { ApiError, api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { guestsText, meterText, sourceName, stayText } from './stayText.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive, parseMoney } from './money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -109,7 +109,7 @@
 	let pick = $state<Record<string, string>>({});
 	let method = $state('cash');
 	let amount = $state('');
-	const typedCents = $derived(parseLive(amount, res?.currency ?? session.currency));
+	const typedCents = $derived(parseMoney(amount, res?.currency ?? session.currency));
 	const badAmount = $derived(t('panel.badAmount', { example: amountExample(res?.currency ?? session.currency) }));
 	let note = $state('');
 	let reason = $state('');
@@ -315,7 +315,7 @@
 		event?.preventDefault();
 		if (paying) return;
 		message = '';
-		const cents = parseLive(amount, res?.currency ?? session.currency);
+		const cents = parseMoney(amount, res?.currency ?? session.currency);
 		if (cents === null) {
 			message = badAmount;
 			return;

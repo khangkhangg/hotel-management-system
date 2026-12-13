@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { session } from '#lib/session.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { currencySymbol, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -18,7 +18,7 @@
 	let loaded = $state(false);
 
 	// parseMoney refuses 0 because prices must be positive, but 0 is a valid late fee (no fee).
-	const feeMinor = $derived(parseLive(fee, currency) ?? (fee.trim() !== '' && Number(fee.replace(/,/g, '')) === 0 ? 0 : null));
+	const feeMinor = $derived(parseMoney(fee, currency) ?? (fee.trim() !== '' && Number(fee.replace(/,/g, '')) === 0 ? 0 : null));
 
 	async function load() {
 		try {

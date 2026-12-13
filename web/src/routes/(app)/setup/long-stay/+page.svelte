@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t, locale } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -112,7 +112,7 @@
 		const raw = draft[key].trim();
 		if (key === 'waiveRoles') return raw.split(',');
 		if (key in roleSets) return roleSets[key].filter((r) => ticked[key][r]);
-		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseLive(raw, rules!.currency);
+		if (key === 'lateFeeFlat') return /^0([.,]0+)?$/.test(raw) ? 0 : parseMoney(raw, rules!.currency);
 		if (key === 'depositCovers' && raw === covers(PACK_COVERS)) return PACK_COVERS;
 		if (key === 'onlineBooking') return raw === 'true';
 		if (key in choices || key === 'depositCovers') return raw || null;

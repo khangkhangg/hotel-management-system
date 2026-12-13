@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -67,7 +67,7 @@
 	}
 
 	// undefined is a value that cannot be used, and an empty field is null
-	const amountOf = (text: string) => (text.trim() === '' ? null : (parseLive(text, currency) ?? undefined));
+	const amountOf = (text: string) => (text.trim() === '' ? null : (parseMoney(text, currency) ?? undefined));
 	const countOf = (text: string) => (text.trim() === '' ? null : /^\d+$/.test(text.trim()) ? Number(text) : undefined);
 
 	const hours = $derived(countOf(draft.hours));

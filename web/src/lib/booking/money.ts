@@ -13,23 +13,27 @@ export function formatMoney(amount: number, currency: string, loc?: string): str
 	}
 }
 
-/** Typed text as an amount in the smallest unit, or null when it is not a plain positive amount. "1,500" is refused rather than read as 1.50. */
+/** Typed text as an amount in the smallest unit, or null when it is not a plain positive amount. "1,500" is 1500, never 1.50. */
 export function parseMoney(text: string, currency: string): number | null {
 	const digits = zeroDecimal.has(currency) ? 0 : 2;
 	let typed = text.trim();
-	// Thousands groups are read only where they cannot be taken for decimals: any separator in a whole-unit currency, a comma before a point otherwise.
-	if (digits === 0 ? /^\d{1,3}([.,]\d{3})+$/.test(typed) : /^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(typed)) typed = typed.replace(digits === 0 ? /[.,]/g : /,/g, '');
+	if (digits === 0) {
+		// Any separator groups thousands in a whole-unit currency.
+		if (/^\d{1,3}([.,]\d{3})+$/.test(typed)) typed = typed.replace(/[.,]/g, '');
+	} else {
+		// The staff language's own grouping is what the field shows; comma grouping is read in every language.
+		const parts = numberFormat().formatToParts(1000.5);
+		const mark = (type: string, other: string) => parts.find((x) => x.type === type)?.value ?? other;
+		const [group, decimal] = [mark('group', ','), mark('decimal', '.')];
+		if (new RegExp(`^\\d{1,3}([${group}]\\d{3})+([${decimal}]\\d{1,2})?$`).test(typed)) typed = typed.split(group).join('').replace(decimal, '.');
+		else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(typed)) typed = typed.replace(/,/g, '');
+	}
 	const match = new RegExp(`^(\\d+)(?:[.,](\\d{1,${digits || 1}}))?$`).exec(typed);
 	if (!match || (digits === 0 && match[2] !== undefined)) return null;
 	const whole = Number(match[1]);
 	const fraction = digits === 0 ? 0 : Number((match[2] ?? '').padEnd(2, '0'));
 	const amount = digits === 0 ? whole : whole * 100 + fraction;
 	return amount > 0 ? amount : null;
-}
-
-/** Reads a field that liveAmount groups: its commas are always thousands, so 1,500 is 1500 even where the currency has decimals. */
-export function parseLive(text: string, currency: string): number | null {
-	return parseMoney(text.replace(/^\d{1,3}(,\d{3})+(?=\.|$)/, (m) => m.replace(/,/g, '')), currency);
 }
 
 /** An amount with thousands separators and no symbol, for a price field: 1500000 VND is "1,500,000". */

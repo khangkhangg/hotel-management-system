@@ -13,3 +13,7 @@ test('Portuguese calls rent aluguel everywhere', () => {
 test('the Portuguese room picker and column say Quarto, not Número', () => {
 	expect(pt['rooms.number']).toBe('Quarto');
 });
+
+test('the Vietnamese deposit note on statements says "not money taken"', () => {
+	expect(vi['statements.depositsNote']).toContain('không phải tiền đã thu');
+});

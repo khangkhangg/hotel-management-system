@@ -4,7 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { addDays } from '#lib/booking/dates.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -97,7 +97,7 @@
 		if (!plan!.ratePlanId && untouched) Object.assign(form, termsFields(plan!.defaults[model]));
 	}
 
-	const money = (text: string) => (/^0?([.,]0+)?$/.test(text.trim()) ? 0 : parseLive(text, plan!.currency));
+	const money = (text: string) => (/^0?([.,]0+)?$/.test(text.trim()) ? 0 : parseMoney(text, plan!.currency));
 	const whole = (text: string, max: number) => (/^\d+$/.test(text.trim()) && Number(text) <= max ? Number(text) : null);
 	const terms = $derived.by(() => {
 		if (!plan) return null;

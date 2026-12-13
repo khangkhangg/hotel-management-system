@@ -26,7 +26,7 @@ test('typed amounts become minor units, by the currency', () => {
 });
 
 test('text that is not a plain amount is refused, not guessed', () => {
-	for (const bad of ['', 'abc', '1,500', '1.234.5', '-5', '12.345', '0', '1e3', '500.5']) {
+	for (const bad of ['', 'abc', '1,50,0', '1.234.5', '-5', '12.345', '0', '1e3', '500.5']) {
 		expect(parseMoney(bad, bad === '500.5' ? 'VND' : 'USD'), bad).toBeNull();
 	}
 });
@@ -41,7 +41,7 @@ test('thousands separators are read where they cannot be mistaken for decimals',
 	expect(parseMoney('1,500,000', 'VND')).toBe(1500000);
 	expect(parseMoney('1.500.000', 'VND')).toBe(1500000);
 	expect(parseMoney('1,500.50', 'USD')).toBe(150050);
-	expect(parseMoney('1,500', 'USD')).toBeNull();
+	expect(parseMoney('1,500', 'USD')).toBe(150000);
 	expect(parseMoney('1,50,000', 'VND')).toBeNull();
 });
 

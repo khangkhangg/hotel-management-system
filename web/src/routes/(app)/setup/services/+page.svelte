@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -90,7 +90,7 @@
 		open = true;
 	}
 
-	const amount = $derived(price.trim() ? parseLive(price, currency) : 0);
+	const amount = $derived(price.trim() ? parseMoney(price, currency) : 0);
 	const valid = $derived(name.trim() !== '' && amount !== null && Number.isInteger(Number(leadHours)) && Number(leadHours) >= 0 && (!maxPerDay.trim() || Number(maxPerDay) >= 1));
 
 	const save = (event: SubmitEvent) => {

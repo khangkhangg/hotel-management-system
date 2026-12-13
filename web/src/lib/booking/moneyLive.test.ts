@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { currencySymbol, liveAmount, parseLive } from './money.ts';
+import { applyLocale, loadLocale } from '#lib/i18n.ts';
+import { currencySymbol, liveAmount, parseMoney } from './money.ts';
 
 test('an amount is grouped while it is typed, with the decimals the currency has', () => {
 	expect(liveAmount('1500000', 'VND')).toBe('1,500,000');
@@ -19,15 +20,24 @@ test('the currency symbol is the short sign', () => {
 	expect(currencySymbol('USD')).toBe('$');
 });
 
-test('parseLive reads what liveAmount shows, including 1,500 in a two-decimal currency', () => {
-	expect(parseLive(liveAmount('1500', 'USD'), 'USD')).toBe(150000);
-	expect(parseLive(liveAmount('1400000.5', 'USD'), 'USD')).toBe(140000050);
-	expect(parseLive(liveAmount('1500000', 'VND'), 'VND')).toBe(1500000);
+test('the parser reads what liveAmount shows, including 1,500 in a two-decimal currency', () => {
+	expect(parseMoney(liveAmount('1500', 'USD'), 'USD')).toBe(150000);
+	expect(parseMoney(liveAmount('1400000.5', 'USD'), 'USD')).toBe(140000050);
+	expect(parseMoney(liveAmount('1500000', 'VND'), 'VND')).toBe(1500000);
 });
 
 test('a grouped amount typed in a field is read back, even without decimals', () => {
-	expect(parseLive('1,500,000', 'VND')).toBe(1500000);
-	expect(parseLive('1,500', 'USD')).toBe(150000);
-	expect(parseLive('1,234.5', 'USD')).toBe(123450);
-	expect(parseLive('abc', 'USD')).toBeNull();
+	expect(parseMoney('1,500,000', 'VND')).toBe(1500000);
+	expect(parseMoney('1,500', 'USD')).toBe(150000);
+	expect(parseMoney('1,234.5', 'USD')).toBe(123450);
+	expect(parseMoney('abc', 'USD')).toBeNull();
+});
+
+test('every money form reads the grouped amount its field shows, in the staff language', async () => {
+	expect(parseMoney(liveAmount('1500', 'USD'), 'USD')).toBe(150000);
+	await loadLocale('vi');
+	applyLocale('vi');
+	expect(parseMoney(liveAmount('1500', 'USD'), 'USD')).toBe(150000);
+	expect(parseMoney('1.500,50', 'USD')).toBe(150050);
+	applyLocale('en');
 });

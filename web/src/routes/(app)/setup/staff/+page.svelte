@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { drafts } from '#lib/draft.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
@@ -59,7 +59,7 @@
 	let payText = $state('');
 	let payError = $state('');
 	const payWords = (r: Row) => (r.status === 'invited' ? '' : rates[r.id] ? t('staff.pay.hourly', { amount: formatMoney(rates[r.id], session.currency) }) : t('staff.pay.none'));
-	const payCents = $derived(payText.trim() ? parseLive(payText, session.currency) : 0);
+	const payCents = $derived(payText.trim() ? parseMoney(payText, session.currency) : 0);
 
 	const columns = $derived([
 		{ id: 'person', label: t('staff.col.person'), value: (r: Row) => r.name || r.email, priority: 'main' as const },

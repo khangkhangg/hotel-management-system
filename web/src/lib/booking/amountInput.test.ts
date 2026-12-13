@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { afterEach, expect, test } from 'vitest';
 import Field from '#lib/ui/Field.svelte';
-import { amountExample, liveAmount, liveQuantity, parseLive, parseQuantity } from './money.ts';
+import { amountExample, liveAmount, liveQuantity, parseMoney, parseQuantity } from './money.ts';
 
 afterEach(cleanup);
 
@@ -22,7 +22,7 @@ test('a decimal part VND does not have is refused, never joined', async () => {
 			for (const way of ['put', 'type'] as const) {
 				const f = field(vnd, way === 'put' ? before : '');
 				await f[way](text);
-				expect(parseLive(f.input.value, 'VND'), `${way} ${text} over "${before}" shows ${f.input.value}`).toBeNull();
+				expect(parseMoney(f.input.value, 'VND'), `${way} ${text} over "${before}" shows ${f.input.value}`).toBeNull();
 				cleanup();
 			}
 		}
@@ -47,7 +47,7 @@ test('a minus sign or letters stay on screen and are refused', async () => {
 		const f = field(vnd);
 		await f.type(text);
 		expect(f.input.value).toBe(text);
-		expect(parseLive(f.input.value, 'VND')).toBeNull();
+		expect(parseMoney(f.input.value, 'VND')).toBeNull();
 		cleanup();
 	}
 });
