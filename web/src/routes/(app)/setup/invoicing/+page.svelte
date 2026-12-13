@@ -224,4 +224,17 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 	}
+	@media (width < 640px) {
+		.row {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.row :global(.reasoned) {
+			display: flex;
+			max-inline-size: none;
+		}
+		.row :global(.button) {
+			inline-size: 100%;
+		}
+	}
 </style>

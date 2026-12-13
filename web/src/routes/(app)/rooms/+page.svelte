@@ -151,9 +151,9 @@
 	let inspectOpen = $state(false);
 	let photo = $state<File | null>(null);
 	const maxPhoto = 2 * 1024 * 1024;
-	// An unticked point is a problem. A problem the inspector fixed on the spot is kept on record and does not send the room back.
-	const problems = $derived(items.filter((i) => !ok[i]));
-	const missing = $derived(problems.filter((i) => !fixed[i]));
+	// Every point needs its pass tick. "Fixed it myself" keeps the problem on record; alone it does not pass the point.
+	const missing = $derived(items.filter((i) => !ok[i]));
+	const problems = $derived(items.filter((i) => !ok[i] || fixed[i]));
 	const pendingInspection = $derived(inspectedRooms(offline.queue));
 	const extraMinutes = 15;
 	function openInspection(line: Line) {
@@ -173,7 +173,7 @@
 		if (!line) return;
 		const passed = missing.length === 0;
 		if (photo && photo.size > maxPhoto) return void (message = t('issues.photoBig'));
-		const sheet: Change = { id: stamp(), kind: 'inspection', method: 'POST', path: `/api/rooms/${line.roomId}/inspection`, body: { failed: problems, fixed: problems.filter((i) => fixed[i]), note: inspectNote }, room: line.number, label: t(passed ? 'inspect.labelPassed' : 'inspect.labelSentBack') };
+		const sheet: Change = { id: stamp(), kind: 'inspection', method: 'POST', path: `/api/rooms/${line.roomId}/inspection`, body: { failed: problems, fixed: problems.filter((i) => ok[i] && fixed[i]), note: inspectNote }, room: line.number, label: t(passed ? 'inspect.labelPassed' : 'inspect.labelSentBack') };
 		const file = photo;
 		await change(sheet);
 		if (message) return;
@@ -489,7 +489,7 @@
 {:else if loaded && byPerson}
 	{#each people as p (p.id)}
 		{@const open = p.lines.filter((l) => l.task && l.task.status !== 'done').length}
-		<section class="stack-tight" aria-label={t('rooms.personCount', { name: p.name, n: p.lines.length })}>
+		<section class="stack-tight block" aria-label={t('rooms.personCount', { name: p.name, n: p.lines.length })}>
 			<div class="person">
 				<h2>{t('rooms.personCount', { name: p.name, n: p.lines.length })}</h2>
 					{#if p.id && !plan?.off.some((o) => o.id === p.id)}<Button variant="quiet" onclick={() => ((sickFor = p), (sickOpen = true))}>{t('rooms.markSickFor', { name: p.name })}</Button>{/if}
@@ -500,13 +500,13 @@
 	{/each}
 {:else if loaded}
 	{#if openMine.length}
-		<section class="stack-tight yours" aria-label={t('rooms.mine')}>
+		<section class="stack-tight block yours" aria-label={t('rooms.mine')}>
 			<h2>{t('rooms.mineCount', { n: openMine.length })}</h2>
 			{@render roomTable(openMine.map(taskLine), t('rooms.mine'))}
 		</section>
 	{/if}
 	{#if doneMine.length}
-		<section class="stack-tight">
+		<section class="stack-tight block">
 			<h2>{t('rooms.doneToday', { n: doneMine.length })}</h2>
 			<ul class="rows plain done" aria-label={t('rooms.doneToday', { n: doneMine.length })}>
 				{#each doneMine as x (x.id)}<li><strong>{x.roomNumber}</strong> <span class="muted">{x.roomType}</span></li>{/each}
@@ -514,18 +514,18 @@
 		</section>
 	{/if}
 	{#if groups.rest.length}
-		<section class="stack-tight" aria-label={t('rooms.tasks')}>
+		<section class="stack-tight block" aria-label={t('rooms.tasks')}>
 			<h2>{t('rooms.tasks')}</h2>
 			{@render roomTable(groups.rest.map(taskLine), t('rooms.tasks'), true)}
 		</section>
 	{/if}
-	{#if split.toClean.length}
+	{#if split.toClean.length}<section class="stack-tight block">
 		<h2>{t('rooms.toClean', { n: split.toClean.length })}</h2>
-		{@render roomTable(split.toClean.map(roomLine), t('rooms.toClean', { n: split.toClean.length }))}
+		{@render roomTable(split.toClean.map(roomLine), t('rooms.toClean', { n: split.toClean.length }))}</section>
 	{:else if !tasks.length}
 		<p class="muted">{t('rooms.allClean')}</p>
 	{/if}
-	{#if split.others.length}
+	{#if split.others.length}<section class="stack-tight block">
 		<h2>{t('rooms.others', { n: split.others.length })}</h2>
 		{#if foldable}<SearchBox label={t('rooms.find')} bind:value={roomQuery} onsearch={(v) => (roomQuery = v)} />{/if}
 		{#if roomQuery.trim()}
@@ -546,7 +546,7 @@
 				</div>
 		{:else}
 			{@render roomTable(split.others.map(roomLine), t('rooms.others', { n: split.others.length }), false, false)}
-		{/if}
+		{/if}</section>
 	{/if}
 {/if}
 
@@ -573,7 +573,7 @@
 </SidePanel>
 
 {#if loaded && canSetUp && types.length}
-	<section class="stack-tight" aria-label={t('rooms.typesTitle')}>
+	<section class="stack-tight block" aria-label={t('rooms.typesTitle')}>
 		<h2>{t('rooms.typesCount', { n: types.length })}</h2>
 		<ul class="rows plain">
 			{#each types as x (x.id)}
@@ -643,7 +643,7 @@
 		{#each items as item (item)}
 			<div class="point">
 				<Checkbox label={t(`inspect.item.${item}`)} bind:checked={ok[item]} />
-				{#if !ok[item]}<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} short={t('inspect.fixedShort')} bind:checked={fixed[item]} />{/if}
+				<Checkbox label={t('inspect.fixedMyself', { item: t(`inspect.short.${item}`) })} short={t('inspect.fixedShort')} bind:checked={fixed[item]} />
 			</div>
 		{/each}
 		{#if problems.length && offline.online}
@@ -985,5 +985,32 @@
 	}
 	.fold[open] summary :global(svg) {
 		transform: rotate(180deg);
+	}
+	/* on a phone each block is one card with its heading inside, and its rooms are rows */
+	@media (width < 640px) {
+		.block {
+			padding: var(--space-4);
+			border: var(--border-width) solid var(--color-border);
+			border-radius: var(--radius-card);
+			background: var(--color-surface);
+		}
+		.block .cards {
+			gap: 0;
+		}
+		.block .card,
+		.block .rows {
+			border: 0;
+			border-radius: 0;
+		}
+		.block .card {
+			padding-inline: 0;
+		}
+		.block .card + .card {
+			border-block-start: var(--border-width) solid var(--color-divider);
+		}
+		.block .rowbtn,
+		.block .typerow {
+			padding-inline: 0;
+		}
 	}
 </style>

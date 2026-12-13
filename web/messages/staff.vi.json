@@ -1001,6 +1001,7 @@
   "channels.stepsLabel": "Các bước kết nối",
   "channels.stepDone": "Xong",
   "channels.stepTodo": "Cần làm",
+  "channels.stepNeeds": "Hãy lưu kết nối ở bước 2 trước.",
   "channels.step1": "Bước 1. Chọn cách kết nối",
   "channels.step2": "Bước 2. Kết nối đến {name}",
   "channels.step3": "Bước 3. Ghép các phòng của bạn",

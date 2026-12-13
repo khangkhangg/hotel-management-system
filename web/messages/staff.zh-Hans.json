@@ -1000,6 +1000,7 @@
   "channels.stepsLabel": "连接步骤",
   "channels.stepDone": "已完成",
   "channels.stepTodo": "待办",
+  "channels.stepNeeds": "请先在第 2 步保存连接。",
   "channels.step1": "第 1 步。选择连接方式",
   "channels.step2": "第 2 步。连接到 {name}",
   "channels.step3": "第 3 步。匹配您的房间",

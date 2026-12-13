@@ -147,7 +147,7 @@
 
 {#if loaded}
 	{#if items.length}<SearchBox label={t('lost.search')} bind:value={query} />{/if}
-<DataTable label={t('lost.items')} rows={shown} {columns} rowKey={(i) => i.id} {marked}>
+<div id="lost"><DataTable label={t('lost.items')} rows={shown} {columns} rowKey={(i) => i.id} {marked}>
 	{#snippet cell(i, column)}
 		{#if column.id === 'status'}
 			<StatusBadge tone={passed(i) ? 'danger' : i.status === 'stored' ? 'warning' : i.status === 'returned' ? 'success' : 'neutral'}>{column.value(i)}</StatusBadge>
@@ -175,7 +175,7 @@
 			{#snippet action()}{#if canEdit}<Button icon="plus" onclick={() => (adding = true)}>{t('lost.new')}</Button>{/if}{/snippet}
 		</EmptyState>
 	{/snippet}
-</DataTable>
+</DataTable></div>
 {/if}
 
 <SidePanel title={t('lost.new')} bind:open={adding} dirty={description !== '' || location !== ''} onclose={reset}>
@@ -264,5 +264,19 @@
 	}
 	.hint {
 		color: var(--color-text-muted);
+	}
+	@media (width < 640px) {
+		#lost :global(tbody tr) {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		#lost :global(td[data-priority='main']) {
+			grid-area: 1 / 1;
+		}
+		#lost :global(td[data-priority='status']) {
+			grid-area: 1 / 2;
+		}
+		#lost :global(td[data-action] .button) {
+			inline-size: 100%;
+		}
 	}
 </style>

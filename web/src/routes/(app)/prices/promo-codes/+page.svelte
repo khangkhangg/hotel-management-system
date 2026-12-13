@@ -293,7 +293,7 @@
 				<Segmented options={[{ id: 'all', label: t('promo.b.all') }, { id: 'active', label: t('promo.b.status.active') }, { id: 'ended', label: t('promo.b.status.ended') }]} value={status} onchange={(id) => (status = id)} />
 			</div>
 		{/if}
-		<DataTable label={t('promo.codes')} rows={shown} {columns} rowKey={(c) => c.id} {marked}>
+		<div id="codes"><DataTable label={t('promo.codes')} rows={shown} {columns} rowKey={(c) => c.id} {marked}>
 			{#snippet cell(c, column)}
 				{#if column.id === 'status'}
 					<StatusBadge tone={loses(c) ? 'danger' : statusTone(c.status)}>{loses(c) ? t('promo.b.losing') : column.value(c)}</StatusBadge>
@@ -306,7 +306,7 @@
 				{/if}
 			{/snippet}
 			{#snippet empty()}<EmptyState title={t('promo.emptyTitle')} text={t('promo.none')} action={emptyAction} />{/snippet}
-		</DataTable>
+		</DataTable></div>
 	</Section>
 {/if}
 
@@ -476,5 +476,24 @@
 		margin: 0;
 		text-align: end;
 		font-variant-numeric: tabular-nums;
+	}
+	/* on a phone the gain shares its line with Edit */
+	@media (width < 640px) {
+		#codes :global(tbody tr) {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		#codes :global(td[data-priority='main']) {
+			grid-area: 1 / 1 / 2 / -1;
+		}
+		#codes :global(td[data-priority='status']) {
+			grid-area: 2 / 1 / 3 / -1;
+		}
+		#codes :global(td:has(.phone-label)) {
+			grid-area: 3 / 1;
+		}
+		#codes :global(td[data-action]) {
+			grid-area: 3 / 2;
+			padding: 0;
+		}
 	}
 </style>

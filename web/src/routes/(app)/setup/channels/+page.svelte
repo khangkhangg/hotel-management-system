@@ -308,7 +308,7 @@
 	<ol class="stepList" aria-label={t('channels.stepsLabel')}>
 		{#each [{ title: t('channels.step2', { name: pname(profile) }), done: done[1], saved, can: true, go: () => (open2 = true) }, { title: t('channels.step3'), done: done[2], can: saved, go: () => (open3 = true) }, { title: t('channels.step4'), done: done[3], can: saved, go: () => (open4 = true) }] as st (st.title)}
 			<li>
-				<Button variant="quiet" disabled={!st.can} onclick={st.go}>{st.title}</Button>
+				<Button variant={st.can ? 'secondary' : 'quiet'} disabled={!st.can} reason={t('channels.stepNeeds')} onclick={st.go}>{st.title}</Button>
 				<StatusBadge tone={st.done ? 'success' : st.saved ? 'warning' : 'neutral'}>{st.done ? t('channels.stepDone') : st.saved ? t('channels.stepUntested') : t('channels.stepTodo')}</StatusBadge>
 			</li>
 		{/each}
@@ -379,11 +379,32 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap-related);
+		padding-inline: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+	}
+	.stepList li + li {
+		border-block-start: var(--border-width) solid var(--color-divider);
+	}
+	/* a long translated step wraps instead of pushing its badge off a 320px phone */
+	.stepList :global(.reasoned) {
+		min-inline-size: 0;
+	}
+	.stepList :global(.button) {
+		min-inline-size: 0;
+		white-space: normal;
+		text-align: start;
+	}
+	.stepList :global(.button:disabled) {
+		justify-content: flex-start;
+		padding-inline: 0;
+		border-color: transparent;
+		background: transparent;
 	}
 	.stepList li {
+		padding-block: var(--space-3);
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--gap-related);

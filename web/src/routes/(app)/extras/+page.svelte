@@ -90,7 +90,7 @@
 	const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 	const summary = $derived.by(() => {
-		if (!ov) return '';
+		if (!ov?.revenue) return ''; // nothing sold: a row of zeros says nothing
 		const diff = ov.revenue - ov.lastYearRevenue;
 		const base = { from: day(ov.from), to: day(ov.to), revenue: short(ov.revenue), share: ov.sharePct, kept: short(ov.kept ?? 0), keptPct: ov.keptPct ?? 0, currency };
 		const unknown = ov.kept === null ? 'Unknown' : ''; // picks the wording that gives no kept figure
@@ -310,31 +310,18 @@
 <LoadState {loaded} {message} what={t('extras.title')} onretry={load} />
 
 {#if loaded && tab === 'offers'}
+<div class="flat">
 	<Section title={t('meals.offer.listTitle', { n: offers.length })}>
 		{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => (offerEditor = { offer: null })}>{t('meals.offer.new')}</Button>{/if}{/snippet}
 		{#snippet children()}
-			<DataTable label={t('extras.tab.offers')} rows={offers} columns={ocols} rowKey={(o) => o.id} onopen={manager ? (o) => (offerEditor = { offer: o }) : undefined}>
+			<DataTable flush label={t('extras.tab.offers')} rows={offers} columns={ocols} rowKey={(o) => o.id} onopen={manager ? (o) => (offerEditor = { offer: o }) : undefined}>
 				{#snippet empty()}<EmptyState title={t('extras.offers.empty')} text={t('extras.offers.emptyText')} />{/snippet}
 			</DataTable>
 			{#if manager && offers.length}<p>{t('meals.offer.marginNote')}</p>{/if}
 		{/snippet}
 	</Section>
+</div>
 {:else if loaded && tab === 'extras'}
-	<Section title={t('meals.package.listTitle', { n: mealPackages.length })}>
-		{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => (editor = { pkg: null })}>{t('meals.package.new')}</Button>{/if}{/snippet}
-		{#snippet children()}
-			<DataTable label={t('meals.package.list')} rows={mealPackages} columns={mcols} rowKey={(p) => p.id} onopen={manager ? (p) => (editor = { pkg: p }) : undefined}>
-				{#snippet cell(p, column)}
-					{#if column.id === 'actions'}
-						<MoreMenu label={t('extras.col.actions')} items={[{ label: p.active ? t('extras.switchOff') : t('extras.switchOn'), onclick: () => toggle(p) }]} />
-					{:else}
-						{column.value(p)}
-					{/if}
-				{/snippet}
-				{#snippet empty()}<EmptyState title={t('meals.package.empty')} text={t('meals.package.emptyText')} />{/snippet}
-			</DataTable>
-		{/snippet}
-	</Section>
 
 	{#if focus}
 		<div class="focus" role="status">
@@ -342,6 +329,7 @@
 		</div>
 	{/if}
 
+<div class="flat">
 	<Section title={t('extras.listTitle', { n: shown.length })}>
 		{#snippet actions()}<SearchBox landmark={t('extras.search')} label={t('extras.search')} bind:value={q} onsearch={() => (page = 0)} />{/snippet}
 		{#snippet children()}
@@ -360,7 +348,7 @@
 						</EmptyState>
 					{:else}
 						<EmptyState title={t('extras.empty')} text={t('extras.emptyText') + ' ' + t('extras.emptyHint')}>
-							{#snippet action()}{#if manager}<Button onclick={() => openExtra(null)}>{t('extras.emptyAction')}</Button>{/if}{/snippet}
+							{#snippet action()}{#if manager}<Button variant="secondary" onclick={() => openExtra(null)}>{t('extras.emptyAction')}</Button>{/if}{/snippet}
 						</EmptyState>
 					{/if}
 				{/snippet}
@@ -374,6 +362,24 @@
 			{/if}
 		{/snippet}
 	</Section>
+</div>
+<div class="flat">
+	<Section title={t('meals.package.listTitle', { n: mealPackages.length })}>
+		{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => (editor = { pkg: null })}>{t('meals.package.new')}</Button>{/if}{/snippet}
+		{#snippet children()}
+			<DataTable flush label={t('meals.package.list')} rows={mealPackages} columns={mcols} rowKey={(p) => p.id} onopen={manager ? (p) => (editor = { pkg: p }) : undefined}>
+				{#snippet cell(p, column)}
+					{#if column.id === 'actions'}
+						<MoreMenu label={t('extras.col.actions')} items={[{ label: p.active ? t('extras.switchOff') : t('extras.switchOn'), onclick: () => toggle(p) }]} />
+					{:else}
+						{column.value(p)}
+					{/if}
+				{/snippet}
+				{#snippet empty()}<EmptyState title={t('meals.package.empty')} text={t('meals.package.emptyText')} />{/snippet}
+			</DataTable>
+		{/snippet}
+	</Section>
+</div>
 
 {:else if loaded}
 	{#if packages.length || manager}
@@ -381,7 +387,7 @@
 			{#snippet actions()}{#if manager}<Button variant="secondary" icon="plus" onclick={() => openPackage(null)}>{t('extras.packageNew')}</Button>{/if}{/snippet}
 			{#snippet children()}
 				{#if packages.length}
-					<DataTable label={t('extras.packagesTitle', { n: packages.length })} rows={packages} columns={pcols} rowKey={(p) => p.id} onopen={manager ? openPackage : undefined}>
+					<DataTable flush label={t('extras.packagesTitle', { n: packages.length })} rows={packages} columns={pcols} rowKey={(p) => p.id} onopen={manager ? openPackage : undefined}>
 						{#snippet cell(p, column)}
 							{#if column.id === 'open'}
 								{#if manager}<Button variant="quiet" onclick={() => openPackage(p)}>{t('extras.open')}</Button>{/if}
@@ -525,5 +531,16 @@
 	dd {
 		text-align: end;
 		font-variant-numeric: tabular-nums;
+	}
+	/* a list or empty state inside a card draws no second box */
+	/* rows start on the same line as the card heading */
+	.flat :global(tbody tr),
+	.flat :global(th),
+	.flat :global(td) {
+		padding-inline: 0;
+	}
+	.flat :global(.empty .empty) {
+		padding: 0;
+		border: 0;
 	}
 </style>

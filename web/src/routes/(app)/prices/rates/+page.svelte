@@ -372,6 +372,7 @@
 		</div>
 
 		{#if listMode}
+<div class="nights">
 			<Section title={t('ratesScr.listTitle', { type: listType, n: nights.length })}>
 				{#snippet actions()}
 					<Button variant="quiet" icon="left" iconOnly={phone} onclick={() => move(-step)}>{t('ratesScr.earlier')}</Button>
@@ -379,7 +380,7 @@
 				{/snippet}
 				{#if phone}
 					{#if queued || liveSugs.length}<div class="reviewbar">{@render reviewLink()}</div>{/if}
-					{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t(wk.nights.length === 1 ? 'ratesScr.weekOne' : 'ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
+					<div>{#each weeks as wk, i (wk.start)}<details class="week" open={i < 2}><summary>{t(wk.nights.length === 1 ? 'ratesScr.weekOne' : 'ratesScr.weekOf', { day: dayLabel(wk.start), n: wk.nights.length })}</summary><ul class="cards">
 						{#each wk.nights as n (n.date)}
 							<li>
 								<button type="button" class="card" onclick={() => review(n.date)}>
@@ -389,7 +390,7 @@
 								</button>
 							</li>
 						{/each}
-					</ul></details>{/each}
+					</ul></details>{/each}</div>
 				{:else}
 					<DataTable label={t('ratesScr.listLabel')} rows={nights} {columns} rowKey={(n) => n.date} onopen={(n) => review(n.date)}>
 						{#snippet cell(n, column)}
@@ -406,6 +407,7 @@
 					</DataTable>
 				{/if}
 			</Section>
+</div>
 		{:else}
 			<Section title={t('ratesScr.gridTitle', { from: dayLabel(days[0]), to: dayLabel(days[days.length - 1]), n: days.length })}>
 				{#snippet actions()}
@@ -597,13 +599,14 @@
 	.facts dt { color: var(--color-text-subtle); }
 	.why { margin: var(--gap-related) 0 0; padding-inline-start: var(--space-4); color: var(--color-text-muted); font: var(--font-body); }
 	.types { display: flex; flex-wrap: wrap; gap: var(--gap-related); }
-	.week { margin-block-end: var(--space-3); }
+	.week[open] > ul { margin-block-end: var(--space-3); }
+	.nights :global(.section > header) { align-items: center; }
 	.week summary { min-block-size: var(--control-height); display: flex; align-items: center; font: var(--font-label); cursor: pointer; }
 	/* a folded week must look openable: a chevron that turns down when open */
 	.week summary::before { content: ''; inline-size: var(--space-2); block-size: var(--space-2); margin-inline-end: var(--space-3); border-inline-end: var(--border-width-strong) solid currentColor; border-block-end: var(--border-width-strong) solid currentColor; transform: rotate(-45deg); }
 	.week summary:dir(rtl)::before { transform: rotate(135deg); }
 	.week[open] summary::before { transform: rotate(45deg); }
-	.reviewbar { display: flex; padding-block-end: var(--space-3); }
+	.reviewbar { display: flex; flex-direction: column; padding-block-end: var(--space-3); }
 	.cards { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 	.cards li + li { border-block-start: var(--border-width) solid var(--color-divider); }
 	.card { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); inline-size: 100%; min-block-size: var(--control-height); padding: var(--space-3) var(--space-4); border: 0; background: transparent; color: var(--color-text); font: var(--font-body); text-align: start; cursor: pointer; }

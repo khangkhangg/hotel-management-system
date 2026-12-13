@@ -122,10 +122,11 @@
 			<Select label={t('rules.country')} {options} bind:value={country} />
 			<div class="short"><Field label={t('rules.region')} bind:value={region} /></div>
 			<div class="short"><Field label={t('rules.vat')} inputmode="numeric" unit={t('unit.percent')} bind:value={vat} error={vatNumber === null ? t('rules.vatBad') : undefined} /></div>
-			<div><Button type="submit" disabled={busy || country === '' || vatNumber === null}>{t('rules.save')}</Button></div>
+			<div class="save"><Button type="submit" reason={country === '' ? t('rules.choose') : undefined} disabled={busy || country === '' || vatNumber === null}>{t('rules.save')}</Button></div>
 		</form>
 {/if}
 	</Section>
+{#if asks.length}
 	<Section title={t('rules.asksSection')}>
 {#if asks.length}
 <ul class="asks">
@@ -136,9 +137,9 @@
 <StatusBadge tone={tone[a.status]}>{t(`rules.status.${a.status}`)}</StatusBadge>
 </button></li>
 {/each}
-</ul>
-{:else}<p class="muted">{t('rules.asksEmpty')}</p>{/if}
+</ul>{/if}
 </Section>
+{/if}
 <Section title={t('rules.checkoutSection')}>
 		<p class="muted">{t('rules.checkoutText')}</p>
 		<div><Button href="/setup/checkout-rules" variant="secondary">{t('checkoutRules.title')}</Button></div>
@@ -185,5 +186,13 @@
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
+	}
+	@media (width < 640px) {
+		.save :global(.reasoned) {
+			display: flex;
+		}
+		.save :global(.button) {
+			inline-size: 100%;
+		}
 	}
 </style>

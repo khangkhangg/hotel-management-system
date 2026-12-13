@@ -22,6 +22,7 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let ok = $state('');
+	let composing = $state<Record<string, boolean>>({}); // a phone opens the reply box from a button
 	let busy = $state(false);
 	let noAccess = $state(false);
 	let reporting = $state<Review | null>(null);
@@ -108,17 +109,17 @@
 	{:else}
 		<ul class="items">
 			{#each reviews as r (r.id)}
-				<li class:off={r.status === 'hidden'}><Card><div class="card">
+				<li class:off={r.status === 'hidden'} class:composing={composing[r.id]}><Card><div class="card">
 					<h2>{r.name} · {t('reviews.rating', { rating: r.rating })}{r.status === 'hidden' && !r.reportedReason ? ` · ${t('reviews.hidden')}` : ''}</h2>
 				{#if r.reportedReason}<p class="muted" role="status">{t('reviews.reported')}</p>{/if}
 					<p class="muted">{formatWhen(r.createdAt)}</p>
 					{#if r.comment}<p><ClampText text={r.comment} /></p>{/if}
-					<Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} rows={3} maxlength={1000} />
+					{#if r.reply}<p class="said"><ClampText text={r.reply} /></p>{/if}<div class="editor"><Field label={t('reviews.replyLabel')} bind:value={replies[r.id]} rows={3} maxlength={1000} /></div>
 					{#if r.source === 'booking_page' && r.status === 'published' && r.reply && replies[r.id] === r.reply}<p class="muted">{t('reviews.replyLive')}</p>{/if}
 								{#if bad(r)}<p class="notice danger" role="alert">{t('reviews.blocked', { text: bad(r) })}</p>{/if}
 			{#if r.replyState === 'sent'}<p class="muted" role="status">{t('reviews.sent', { source: t(`reviews.source.${r.source}`) })}. {t('reviews.sentNote', { source: t(`reviews.source.${r.source}`) })}</p>{/if}
 			<div class="row">
-				<Button variant="secondary" disabled={busy || !!bad(r)} onclick={() => reply(r)}>{t(r.source === 'booking_page' ? (r.reply ? 'reviews.update' : 'reviews.reply') : 'reviews.send')}</Button>
+				<span class="opener"><Button variant="secondary" onclick={() => (composing[r.id] = true)}>{t('today.reply')}</Button></span><span class="send"><Button variant="secondary" disabled={busy || !!bad(r)} onclick={() => reply(r)}>{t(r.source === 'booking_page' ? (r.reply ? 'reviews.update' : 'reviews.reply') : 'reviews.send')}</Button></span>
 				{#if !r.reportedReason}
 					<Button variant="quiet" disabled={busy} onclick={() => toggle(r)}>{r.status === 'published' ? t('reviews.hide') : t('reviews.show')}</Button>
 					<Button variant="quiet" disabled={busy} onclick={() => ((reporting = r), (reason = 'abuse'))}>{t('reviews.report')}</Button>
@@ -199,5 +200,21 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+	.opener,
+	.said {
+		display: none;
+	}
+	@media (width < 640px) {
+		li:not(.composing) .editor,
+		li:not(.composing) .send {
+			display: none;
+		}
+		li:not(.composing) .opener {
+			display: contents;
+		}
+		li:not(.composing) .said {
+			display: block;
+		}
 	}
 </style>

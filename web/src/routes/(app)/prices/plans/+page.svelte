@@ -98,7 +98,7 @@
 				{/if}
 			{:else if column.id === 'actions'}
 				{#if p.monthlyRent}
-					<span class="not-phone"><Button variant="secondary" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button></span>
+					<Button variant="secondary" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button>
 				{:else}
 					<Button variant="secondary" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
 				{/if}
@@ -144,7 +144,7 @@
 		color: var(--color-text-muted);
 		font: var(--font-caption);
 	}
-	/* A long stay plan is edited on a wider screen; the phone only lists it. */
+	/* A new long stay plan is made on a wider screen. */
 	@media (width < 640px) {
 		.not-phone {
 			display: none;

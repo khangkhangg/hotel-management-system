@@ -178,7 +178,7 @@
 			<Section title={t('kiosk.staleTitle')}>
 				{#each stale as p (p.userId)}
 					<div class="row">
-						<span>{p.name}<span class="muted"> · {whenText(p.since!)}</span></span>
+						<span>{p.name} <span class="muted">· {whenText(p.since!)}</span></span>
 						<Button variant="secondary" onclick={() => openFix(p)}>{t('kiosk.fix')}<span class="visually-hidden"> {p.name}</span></Button>
 					</div>
 				{/each}

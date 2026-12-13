@@ -80,11 +80,11 @@
 
 <PageHeader title={t('activity.title')} note={t('activity.note')} />
 
-<FormGrid>
+<div class="filters"><FormGrid>
 	<SearchBox label={t('activity.search')} bind:value={search} onsearch={() => load(false)} />
 	{#if staff.length > 1}<Select label={t('activity.person')} options={staff} bind:value={person} onchange={() => load(false)} />{/if}
 	<Select label={t('activity.filter')} options={actionOptions} bind:value={action} onchange={() => load(false)} />
-</FormGrid>
+</FormGrid></div>
 {#if loaded}<p class="count">{t('activity.count', { n: entries.length })}{cursor ? ` ${t('activity.moreBelow')}` : ''}</p>{/if}
 <FilterChips {chips} onremove={(id) => { if (id === 'person') person = ''; else action = ''; load(false); }} onclear={() => { person = action = ''; load(false); }} />
 
@@ -214,5 +214,13 @@
 	.change {
 		font: var(--font-caption);
 		color: var(--color-text-subtle);
+	}
+	@media (width < 640px) {
+		.filters :global(.grid) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.filters :global(.grid > :first-child) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

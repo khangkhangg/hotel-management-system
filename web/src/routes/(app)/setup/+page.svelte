@@ -189,4 +189,23 @@
 		color: var(--color-text-muted);
 		font: var(--font-body);
 	}
+	@media (width < 640px) {
+		/* title and badge, then the words, then the button, each on the full width */
+		li:not(.done) {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		li:not(.done) .what {
+			display: contents;
+		}
+		li:not(.done) .name {
+			grid-area: 1 / 1;
+		}
+		li:not(.done) > :global(.badge) {
+			grid-area: 1 / 2;
+		}
+		li:not(.done) .muted,
+		li:not(.done) > :global(.button) {
+			grid-column: 1 / -1;
+		}
+	}
 </style>

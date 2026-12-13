@@ -46,7 +46,7 @@ test('all twelve likely cancellations are listed and the heading says twelve', a
 	get.mockImplementation(async (path: string) => (path.startsWith('/api/cancel-risk') ? upcoming(12) : []));
 	render(Page);
 	expect(await screen.findByRole('heading', { name: 'Likely cancellations (12)' })).toBeInTheDocument();
-	expect(screen.getAllByRole('button', { name: /^Guest \d+ ·/ })).toHaveLength(12);
+	expect(screen.getAllByRole('button', { name: /^Open booking ?Guest \d+/ })).toHaveLength(12);
 });
 
 test('a likely cancellation row opens its booking', async () => {

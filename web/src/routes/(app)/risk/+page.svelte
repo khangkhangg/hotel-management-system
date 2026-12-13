@@ -161,9 +161,7 @@
 
 {#if loaded}
 	{#if items.length === 0}
-		<EmptyState title={t('risk.emptyTitle')} text={t('risk.none')}>
-			{#snippet action()}<Button href="/today" variant="secondary">{t('risk.emptyAction')}</Button>{/snippet}
-		</EmptyState>
+		<p class="muted">{t('risk.none')} <a href="/today">{t('risk.emptyAction')}</a></p>
 	{:else}
 		<ul class="items">
 			{#each items as i (i.reservationId)}
@@ -188,11 +186,13 @@
 			{:else if likely.length === 0}
 			<p class="muted">{t('risk.upcomingNone')}</p>
 		{:else}
-			<ul class="reasons plain">
+			{#if likely.some((u) => !u.phone)}<p class="muted">{t('risk.noPhone')}</p>{/if}
+			<ul class="likely">
 				{#each likely as u (u.reservationId)}
 					<li>
-						<Button variant="quiet" block onclick={() => (panelId = u.reservationId)}>{u.guest || t('risk.noName')} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</Button>
-						<small class="muted next">{u.code}{u.source ? ` · ${sourceName(u.source)}` : ''} · {#if u.phone}<a href={`tel:${u.phone.replace(/[^\d+]/g, '')}`}>{t('risk.call', { phone: u.phone })}</a>{:else}{t('risk.noPhone')}{/if}</small>
+						<strong>{u.guest || t('risk.noName')} · {formatDay(u.arrival)} · {t(`cancelRisk.${u.level}`)}</strong>
+						<small class="muted">{u.code}{u.source ? ` · ${sourceName(u.source)}` : ''}{#if u.phone} · <a href={`tel:${u.phone.replace(/[^\d+]/g, '')}`}>{t('risk.call', { phone: u.phone })}</a>{/if}</small>
+						<Button variant="secondary" onclick={() => (panelId = u.reservationId)}>{t('inbox.openBooking')}<span class="visually-hidden"> {u.guest}</span></Button>
 					</li>
 				{/each}
 			</ul>
@@ -347,5 +347,20 @@
 	}
 	.muted {
 		color: var(--color-text-muted);
+	}
+	.likely {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.likely li {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-2);
+		padding-block: var(--space-3);
+	}
+	.likely li + li {
+		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 </style>

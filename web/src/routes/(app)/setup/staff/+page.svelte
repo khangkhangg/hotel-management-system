@@ -206,6 +206,7 @@
 <LoadState {loaded} {message} what={t('staff.title')} onretry={() => { message = ''; load().catch((e) => (message = errorText(e))); }} />
 
 {#if loaded}
+	<div id="staff-list">
 	<DataTable label={t('staff.title')} rows={rows} {columns} rowKey={(r) => r.id + r.status}>
 		{#snippet cell(row, column)}
 			{#if column.id === 'person'}
@@ -216,7 +217,7 @@
 			{:else if column.id === 'actions'}
 					<MoreMenu label={t('staff.col.actions')} items={rowActions(row)} />
 				{:else}
-					{column.value(row)}
+					{#if column.id === 'pay'}<span class="pay" class:unset={!rates[row.id]}>{column.value(row)}</span>{:else}{column.value(row)}{/if}
 			{/if}
 		{/snippet}
 		{#snippet empty()}
@@ -225,6 +226,7 @@
 			</EmptyState>
 		{/snippet}
 	</DataTable>
+	</div>
 {/if}
 
 <SidePanel title={t('staff.invite')} bind:open={inviteOpen}>
@@ -297,5 +299,32 @@
 	.muted {
 		margin: 0;
 		color: var(--color-text-muted);
+	}
+	/* a phone card is two lines: name and status, then role and pay, with the menu at the end */
+	@media (width < 640px) {
+		#staff-list :global(tbody tr) {
+			grid-template-columns: auto minmax(0, 1fr) auto auto;
+			column-gap: var(--gap-related);
+		}
+		#staff-list :global(td[data-priority='main']) {
+			grid-area: 1 / 1 / 2 / 3;
+		}
+		#staff-list :global(td[data-priority='status']) {
+			grid-area: 1 / 3;
+		}
+		#staff-list :global(td[data-action]) {
+			grid-area: 1 / 4 / 3 / 5;
+			padding: 0;
+		}
+		#staff-list :global(td:nth-child(2)) {
+			grid-area: 2 / 1;
+		}
+		#staff-list :global(td:has(.pay)) {
+			grid-area: 2 / 2 / 3 / 4;
+		}
+		#staff-list :global(td:has(.unset)),
+		#staff-list .email {
+			display: none;
+		}
 	}
 </style>

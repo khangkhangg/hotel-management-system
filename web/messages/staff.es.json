@@ -1000,6 +1000,7 @@
   "channels.stepsLabel": "Pasos de conexión",
   "channels.stepDone": "Hecho",
   "channels.stepTodo": "Por hacer",
+  "channels.stepNeeds": "Primero guarde la conexión en el paso 2.",
   "channels.step1": "Paso 1. Elige cómo conectar",
   "channels.step2": "Paso 2. Conecta con {name}",
   "channels.step3": "Paso 3. Empareja tus habitaciones",
