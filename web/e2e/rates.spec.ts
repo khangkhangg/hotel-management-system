@@ -14,7 +14,7 @@ test('a click on a night opens its panel and the price can be changed', async ({
 	await page.request.get('/api/test/login?email=rita@hotel.com');
 	await page.goto('/prices/rates');
 	const cell = page.getByRole('button', { name: /^Deluxe, .*₫\d+/ }).nth(1);
-	const was = ((await cell.textContent()) ?? '').match(/₫([\d,]+)/)![1].replace(/,/g, '');
+	const was = ((await cell.textContent()) ?? '').match(/₫([\d,.]+[KM]?)/)![1].replace(/,/g, '').replace(/^([\d.]+)([KM])$/, (_, n, u) => String(Number(n) * (u === 'K' ? 1e3 : 1e6)));
 	await cell.click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Booked', { exact: true })).toBeVisible();

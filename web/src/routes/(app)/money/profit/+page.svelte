@@ -2,7 +2,7 @@
 	import { numberFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney, plainAmount } from '#lib/booking/money.ts';
+	import { currencySymbol, groupedAmount, liveAmount, parseMoney, plainAmount, roundMoney } from '#lib/booking/money.ts';
 	import { dateFormat } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { barShare, changeOf, periodRange, sameDaysLastYear, type Kind } from '#lib/profit/profit.ts';
@@ -40,7 +40,7 @@
 	type Row = { id: string; label: string; amount: number; last?: number; bold?: boolean; negative?: boolean; noData?: boolean };
 
 	const currency = $derived(session.currency);
-	const money = (n: number) => formatMoney(n, currency);
+	const money = (n: number) => roundMoney(n, currency);
 	const kinds: Kind[] = ['day', 'week', 'month', 'quarter', 'year'];
 	const percent = numberFormat({ style: 'percent', maximumFractionDigits: 1 });
 	const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '-' : '') + money(Math.abs(n));

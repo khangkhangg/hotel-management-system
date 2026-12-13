@@ -38,7 +38,7 @@ test('the likely range shows both ends in full', async () => {
 		: path === '/api/forecast' ? { currency: 'VND', enough: true, months: [month], accuracy: { within: 0, of: 0, error: 0 }, changes: [], holidays: [] }
 		: { currency: 'VND', thisWeek: week, lastWeek: week, nights: [], pickup: 0, pickupBefore: 0 });
 	render(Page);
-	expect(await screen.findByText(/758,000,000.*899,199,268/)).toBeInTheDocument();
+	expect(await screen.findByText(/758M.*899\.2M/)).toBeInTheDocument();
 });
 
 test('the occupancy tile says what it counts, because the calendar counts it another way', async () => {

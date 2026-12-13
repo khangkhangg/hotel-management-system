@@ -34,3 +34,18 @@ func TestNoMinorUnit(t *testing.T) {
 		t.Error("VND has no minor unit and USD does")
 	}
 }
+
+func TestShort(t *testing.T) {
+	for _, c := range []struct {
+		minor int64
+		cur   string
+		want  string
+	}{
+		{887450000, "VND", "₫887.45M"}, {500000, "VND", "₫500K"}, {8874500, "VND", "₫8,874,500"}, {9999, "VND", "₫9,999"},
+		{1250000, "USD", "$12.5K"}, {999999, "USD", "$9,999.99"}, {-1500000000, "VND", "-₫1.5B"}, {20000000, "THB", "THB\u00a0200K"},
+	} {
+		if got := money.Short(c.minor, c.cur); got != c.want {
+			t.Errorf("Short(%d, %s) = %q, want %q", c.minor, c.cur, got, c.want)
+		}
+	}
+}

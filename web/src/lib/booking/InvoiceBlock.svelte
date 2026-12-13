@@ -9,7 +9,7 @@
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
-	import { formatMoney } from './money.ts';
+	import { fullMoney } from './money.ts';
 
 	type Invoice = { id: string; number: number; externalNumber: string; externalSeries: string; total: number };
 	type Props = { folioId: string; balance: number; total: number; currency: string; guestName: string; billingPeriodId?: string };
@@ -104,7 +104,7 @@
 			<dt>{t('invoice.providerNumber')}</dt>
 			<dd>{invoice.externalSeries} {invoice.externalNumber}</dd>
 			<dt>{t('invoice.total')}</dt>
-			<dd>{formatMoney(invoice.total, currency)}</dd>
+			<dd>{fullMoney(invoice.total, currency)}</dd>
 		</dl>
 		<p class="row">
 			<Button href={`/money/invoices/${invoice.id}/print`}>{justIssued ? t('invoice.print') : t('invoice.reprint')}</Button>
@@ -131,7 +131,7 @@
 				<Field label={t('invoice.series')} bind:value={externalSeries} />
 			{/if}
 		</PanelSection>
-		<p class="due-line">{t('invoice.effect', { total: formatMoney(total, currency), vat: vatPercent })}</p>
+		<p class="due-line">{t('invoice.effect', { total: fullMoney(total, currency), vat: vatPercent })}</p>
 		{#if message}<p class="notice danger" role="alert">{message}</p>{/if}
 	</form>
 	{#snippet actions()}

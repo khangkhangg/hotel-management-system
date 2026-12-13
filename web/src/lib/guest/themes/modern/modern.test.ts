@@ -59,7 +59,8 @@ test('phone search is 1 button that opens full screen', async () => {
 });
 
 test('a price over 9 characters steps down a size', () => {
-	const { container } = render(theme.Home, { b: booking(dong) });
+	const exact = { ...dong, quotes: Object.fromEntries(Object.entries(dong.quotes).map(([k, q]) => [k, { ...q, total: q.total + 1234 }])) }; // too many digits for the short form
+	const { container } = render(theme.Home, { b: booking(exact) });
 	expect([...container.querySelectorAll('.price')].map((p) => p.classList.contains('long'))).toEqual([true, true]);
 	const usd = render(theme.Home, { b: booking() });
 	expect(usd.container.querySelector('.price.long')).toBeNull();

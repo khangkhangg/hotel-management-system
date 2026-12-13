@@ -23,9 +23,9 @@ test('F15: payouts show fees, still to come and late, and say when a day has no 
 	await open(page);
 	const table = page.getByRole('table', { name: 'Payouts' });
 	for (const head of ['Fees', 'Still to come', 'Late']) await expect(table.getByRole('columnheader', { name: head })).toBeVisible();
-	await expect(table.getByRole('row').nth(1)).toContainText('₫90,000');
-	await expect(table.getByRole('row').nth(1)).toContainText('₫4,410,000');
-	await expect(page.getByText('Late: ₫4,410,000 was due and has not reached the bank.')).toBeVisible();
+	await expect(table.getByRole('row').nth(1)).toContainText('₫90K');
+	await expect(table.getByRole('row').nth(1)).toContainText('₫4.41M');
+	await expect(page.getByText('Late: ₫4.41M was due and has not reached the bank.')).toBeVisible();
 	await expect(page.getByText(/No settlement report imported for 1 of these days/)).toBeVisible();
 });
 
@@ -33,7 +33,7 @@ test('F15: commission bills sit under the payouts with the late one marked', asy
 	await open(page);
 	const list = page.getByRole('table', { name: 'Commission bills' });
 	await expect(list).toContainText('Booking.com');
-	await expect(list).toContainText('₫12,300,000');
+	await expect(list).toContainText('₫12.3M');
 	await expect(list.getByText('Late')).toBeVisible();
 });
 

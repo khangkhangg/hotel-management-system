@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -228,9 +228,9 @@
 		</PanelSection>
 		<PanelSection title={t('groups.revenue')}>
 			<dl class="revenue">
-				<dt>{t('groups.revenue.rooms')}</dt><dd>{formatMoney(detail.revenue.rooms, detail.revenue.currency)}</dd>
-				<dt>{t('groups.revenue.extras')}</dt><dd>{formatMoney(detail.revenue.extras, detail.revenue.currency)}</dd>
-				<dt>{t('groups.revenue.total')}</dt><dd><strong>{formatMoney(detail.revenue.total, detail.revenue.currency)}</strong></dd>
+				<dt>{t('groups.revenue.rooms')}</dt><dd>{roundMoney(detail.revenue.rooms, detail.revenue.currency)}</dd>
+				<dt>{t('groups.revenue.extras')}</dt><dd>{roundMoney(detail.revenue.extras, detail.revenue.currency)}</dd>
+				<dt>{t('groups.revenue.total')}</dt><dd><strong>{roundMoney(detail.revenue.total, detail.revenue.currency)}</strong></dd>
 			</dl>
 		</PanelSection>
 		<PanelSection title={t('groups.stays')}>
@@ -239,7 +239,7 @@
 			{:else}
 				<ul class="stays">
 					{#each detail.stays as s (s.code)}
-						<li><a href="/calendar?reservation={s.code}">{s.code}</a> <span>{s.guest}</span> <span class="muted">{formatMoney(s.total, s.currency)}</span>{#if canEdit && detail.group.status === 'open'} <Button variant="quiet" onclick={() => (removeCode = s.code)}><span aria-hidden="true">{t('groups.remove')}</span><span class="visually-hidden">{t('groups.removeBooking', { code: s.code })}</span></Button>{/if}</li>
+						<li><a href="/calendar?reservation={s.code}">{s.code}</a> <span>{s.guest}</span> <span class="muted">{roundMoney(s.total, s.currency)}</span>{#if canEdit && detail.group.status === 'open'} <Button variant="quiet" onclick={() => (removeCode = s.code)}><span aria-hidden="true">{t('groups.remove')}</span><span class="visually-hidden">{t('groups.removeBooking', { code: s.code })}</span></Button>{/if}</li>
 					{/each}
 				</ul>
 			{/if}

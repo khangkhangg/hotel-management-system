@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { t, status } from '#lib/i18n.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { PAGE, bookingsPath, statusChips, type StatusChip } from '#lib/booking/bookingList.ts';
@@ -69,7 +69,7 @@
 		{ id: 'stay', label: t('bookings.col.stay'), value: (r: Row) => `${formatDay(r.from)} - ${formatDay(r.to)}`, priority: 'detail' as const },
 		{ id: 'status', label: t('bookings.col.status'), value: (r: Row) => status(r.status), priority: 'status' as const },
 		{ id: 'rooms', label: t('bookings.col.rooms'), value: (r: Row) => String(r.rooms), priority: 'extra' as const, align: 'end' as const },
-		{ id: 'total', label: t('bookings.col.total'), value: (r: Row) => formatMoney(r.total, r.currency), priority: 'extra' as const, align: 'end' as const }
+		{ id: 'total', label: t('bookings.col.total'), value: (r: Row) => roundMoney(r.total, r.currency), priority: 'extra' as const, align: 'end' as const }
 	]);
 </script>
 

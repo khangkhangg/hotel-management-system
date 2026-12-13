@@ -61,3 +61,10 @@ test('a long wait is told in hours or days, not thousands of minutes', () => {
 	expect(group.body).not.toContain('3000');
 });
 
+
+test('short and full amounts in server sentences are written again, in English too', () => {
+	const [row] = notificationRows([note({ title: 'Mai arrives today with ₫1.5M still to pay, was ₫2,000,000 and $12.5K.' })]);
+	expect(row.title).toContain(formatMoney(1500000, 'VND'));
+	expect(row.title).toContain(formatMoney(2000000, 'VND'));
+	expect(row.title).toContain(formatMoney(1250000, 'USD'));
+});

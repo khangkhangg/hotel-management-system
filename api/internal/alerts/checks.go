@@ -186,7 +186,7 @@ func unpaidArrival(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 		}
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur, "guest": a.guest},
+				Text: fmt.Sprintf("%s arrives today with %s still to pay.", a.guest, money.Short(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur, "guest": a.guest},
 				Action: openAction("Take payment at check-in", "/arrivals?reservation="+a.id.String())})
 		}
 	}
@@ -232,7 +232,7 @@ func unpaidDeparture(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error
 		}
 		if balance > 0 {
 			out = append(out, Finding{SubjectType: "reservation", Subject: a.id, Severity: "warning",
-				Text: fmt.Sprintf("%s checks out today with %s unpaid.", a.guest, money.Format(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur, "guest": a.guest},
+				Text: fmt.Sprintf("%s checks out today with %s unpaid.", a.guest, money.Short(balance, cur)), Facts: map[string]any{"balance": balance, "currency": cur, "guest": a.guest},
 				Action: openAction("Take payment before checkout", "/arrivals")})
 		}
 	}
@@ -386,7 +386,7 @@ func refundWaiting(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) 
 			return nil, err
 		}
 		out = append(out, Finding{SubjectType: "refund", Subject: id, Severity: "warning",
-			Text: fmt.Sprintf("A refund of %s waits for approval: %s.", money.Format(amount, cur), reason), Facts: map[string]any{"amount": amount, "currency": cur, "reason": reason},
+			Text: fmt.Sprintf("A refund of %s waits for approval: %s.", money.Short(amount, cur), reason), Facts: map[string]any{"amount": amount, "currency": cur, "reason": reason},
 			Action: openAction("Review the refund", "/payments")})
 	}
 	return out, rows.Err()
@@ -443,10 +443,10 @@ func paidLate(ctx context.Context, tx pgx.Tx, sc scope) ([]Finding, error) {
 		if held <= 0 {
 			continue
 		}
-		text, variant := fmt.Sprintf("Booking %s was paid late and is cancelled. %s is held.", code, money.Format(held, cur)), "cancelled"
+		text, variant := fmt.Sprintf("Booking %s was paid late and is cancelled. %s is held.", code, money.Short(held, cur)), "cancelled"
 		if status == "pending" {
 			variant = "partial"
-			text = fmt.Sprintf("Booking %s was paid, but not the full amount. %s is held.", code, money.Format(held, cur))
+			text = fmt.Sprintf("Booking %s was paid, but not the full amount. %s is held.", code, money.Short(held, cur))
 		}
 		out = append(out, Finding{SubjectType: "reservation", Subject: id, Severity: "warning", Text: text,
 			Facts:  map[string]any{"held": held, "currency": cur, "status": status, "code": code, "variant": variant},

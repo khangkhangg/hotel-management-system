@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import Switch from '#lib/ui/Switch.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
@@ -357,7 +357,7 @@
 							<a href="/calendar?reservation={s.id}">{s.code}</a>
 							<span>{t('common.dayRange', { from: formatDay(s.from), to: formatDay(s.to) })}</span>
 							<StatusBadge tone={s.status === 'checked_out' ? 'neutral' : 'info'}>{word(s.status)}</StatusBadge>
-							<span class="muted">{formatMoney(s.total, s.currency)}</span>
+							<span class="muted">{roundMoney(s.total, s.currency)}</span>
 						</li>
 					{/each}
 				</ul>

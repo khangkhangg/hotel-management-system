@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -41,7 +41,7 @@
 		if (month) void load();
 	});
 
-	const money = (n: number) => formatMoney(n, report?.currency ?? session.currency);
+	const money = (n: number) => roundMoney(n, report?.currency ?? session.currency);
 	const known = (n: number | null, unknown = t('meals.food.unknown')) => (n === null ? unknown : money(n));
 	const empty = $derived(!!report && !report.lines.length && !report.included.portions && !report.spend && !report.closed);
 

@@ -3,7 +3,7 @@
 	import { ApiError, api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
 	import { guestsText, meterText, sourceName, stayText } from './stayText.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from './money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney, fullMoney } from './money.ts';
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -377,6 +377,8 @@
 	const typeRooms = (typeId: string) => rooms.filter((r) => r.roomTypeId === typeId && r.status !== 'out_of_order').map((r) => ({ id: r.id, label: `${r.number} (${status(r.status)})` }));
 	const word = status;
 	const money = (n: number) => formatMoney(n, res?.currency ?? session.currency);
+	// The folio is the guest's bill, so it keeps every digit.
+	const billed = (n: number) => fullMoney(n, res?.currency ?? session.currency);
 	// What the desk answered to an extra the hotel arranges, shown next to its bill line.
 	type ServiceRequest = { code: string; folioLineId: string | null; service: string; status: 'pending' | 'confirmed' | 'declined' | 'done'; time: string };
 	let serviceRequests = $state<ServiceRequest[]>([]);
@@ -549,18 +551,18 @@
 						{#each folio.longStay?.periods ?? [] as m (m.id)}
 							<tr>
 								<td><span class="mtitle">{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })}</span> <span class="mmeta"><StatusBadge tone="neutral">{t(m.owed <= 0 && m.total > 0 ? 'panel.bill.paid' : `panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></span>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
-								<td class="num">{money(m.total)}</td>
+								<td class="num">{billed(m.total)}</td>
 							</tr>
 						{/each}
 						{#each folio.lines.filter((l) => !l.periodId) as line (line.id)}
-							<tr><td>{lineText(line)}</td><td class="num">{money(line.amount)}</td></tr>
+							<tr><td>{lineText(line)}</td><td class="num">{billed(line.amount)}</td></tr>
 						{/each}
 					</tbody>
 					<tfoot>
-						<tr><th scope="row">{t('panel.total')}</th><td class="num">{money(folio.total)}</td></tr>
-						<tr><th scope="row">{t('panel.paid')}</th><td class="num">{money(folio.paid)}</td></tr>
-						{#if folio.refunded}<tr><th scope="row">{t('panel.refundedTotal')}</th><td class="num">{money(folio.refunded)}</td></tr>{/if}
-						<tr class="due"><th scope="row">{t(folio.balance < 0 ? 'panel.creditToReturn' : 'panel.balance')}</th><td class="num">{money(Math.abs(folio.balance))}</td></tr>
+						<tr><th scope="row">{t('panel.total')}</th><td class="num">{billed(folio.total)}</td></tr>
+						<tr><th scope="row">{t('panel.paid')}</th><td class="num">{billed(folio.paid)}</td></tr>
+						{#if folio.refunded}<tr><th scope="row">{t('panel.refundedTotal')}</th><td class="num">{billed(folio.refunded)}</td></tr>{/if}
+						<tr class="due"><th scope="row">{t(folio.balance < 0 ? 'panel.creditToReturn' : 'panel.balance')}</th><td class="num">{billed(Math.abs(folio.balance))}</td></tr>
 					</tfoot>
 				</table>
 			</PanelSection>

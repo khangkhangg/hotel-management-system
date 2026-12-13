@@ -30,7 +30,7 @@ test('a front desk person books a room, assigns it, checks in, takes payment and
 	const dialog = page.getByRole('dialog', { name: 'New booking' });
 	await dialog.getByLabel('Guest name').fill(walkIn);
 	await expect(dialog.getByText('Available.')).toBeVisible();
-	await expect(dialog.getByText(/1 night, ₫12,000/)).toBeVisible();
+	await expect(dialog.getByText(/1 night, ₫12K/)).toBeVisible();
 	await dialog.getByRole('button', { name: 'Create booking' }).click();
 
 	const p = panel(page);

@@ -1,5 +1,5 @@
 import { numberFormat } from '#lib/format.ts';
-import { formatMoney } from '#lib/booking/money.ts';
+import { roundMoney } from '#lib/booking/money.ts';
 
 export type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export type Compare = 'none' | 'previous' | 'last_year';
@@ -13,16 +13,9 @@ export type Holiday = { name: string; from: string; to: string };
 export type Change = { title: string; kind: string; effect: number; href: string };
 export type Outlook = { currency: string; enough: boolean; months: Month[]; accuracy: { within: number; of: number; error: number }; holidays: Holiday[]; changes: Change[] };
 
-const places = (currency: string) => (['VND', 'JPY', 'KRW', 'CLP', 'IDR'].includes(currency) ? 0 : 2);
-const grouped = numberFormat({ maximumFractionDigits: 0 });
 
-/** An amount in millions of the currency: 861m, 1.67m, 1,060m. Under a million it is written in full. */
-export function compact(minor: number, currency: string): string {
-	const major = minor / 10 ** places(currency);
-	const m = major / 1_000_000;
-	if (Math.abs(m) < 1) return currency === 'VND' ? grouped.format(major) : formatMoney(minor, currency);
-	return `${Math.abs(m) >= 10 ? grouped.format(m) : numberFormat({ maximumFractionDigits: 2 }).format(m)}m`;
-}
+/** An amount on a report: short, in the staff language. */
+export const compact = (minor: number, currency: string): string => roundMoney(minor, currency);
 
 export function signedCompact(minor: number, currency: string): string {
 	return minor > 0 ? `+${compact(minor, currency)}` : minor < 0 ? `-${compact(-minor, currency)}` : '0';

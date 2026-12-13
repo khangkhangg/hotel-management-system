@@ -5,19 +5,19 @@ const s = (o: Partial<Sug>): Sug => ({ id: 'x', kind: 'price', title: 'Deluxe, F
 
 describe('shortMoney', () => {
 	it('writes millions and thousands for dong', () => {
-		expect(shortMoney(1850000, 'VND')).toBe('1.85m');
-		expect(shortMoney(2000000, 'VND')).toBe('2m');
-		expect(shortMoney(30000, 'VND')).toBe('30k');
-		expect(shortMoney(110000, 'VND')).toBe('0.11m');
-		expect(shortMoney(-110000, 'VND')).toBe('-0.11m');
-		expect(shortMoney(46000000, 'VND')).toBe('46m');
+		expect(shortMoney(1850000, 'VND')).toBe('₫1.85M');
+		expect(shortMoney(2000000, 'VND')).toBe('₫2M');
+		expect(shortMoney(30000, 'VND')).toBe('₫30K');
+		expect(shortMoney(110000, 'VND')).toBe('₫110K');
+		expect(shortMoney(-110000, 'VND')).toBe('-₫110K');
+		expect(shortMoney(46000000, 'VND')).toBe('₫46M');
 	});
 	it('keeps the full amount for other currencies', () => {
 		expect(shortMoney(12000, 'USD')).toBe('$120');
 	});
 	it('signs the change', () => {
-		expect(signedShort(600000, 'VND')).toBe('+0.6m');
-		expect(signedShort(-110000, 'VND')).toBe('-0.11m');
+		expect(signedShort(600000, 'VND')).toBe('+₫600K');
+		expect(signedShort(-110000, 'VND')).toBe('-₫110K');
 	});
 });
 
@@ -58,7 +58,7 @@ test('short money uses the decimal mark of the chosen language', async () => {
 	await loadLocale('vi');
 	setLocale('vi');
 	try {
-		expect(shortMoney(1850000, 'VND')).toBe('1,85m');
+		expect(shortMoney(1850000, 'VND')).toMatch(/^1,85\sTr/);
 	} finally {
 		setLocale('en');
 	}

@@ -4,7 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { foldQuietNights, type Night } from '#lib/money/nights.ts';
 	import { addDays, daysBetween, formatDay, localDates } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
@@ -62,7 +62,7 @@
 
 	const cur = $derived(summary?.currency ?? session.currency);
 	// Full amounts, grouped, so a tile never shows "246m" for a price the guest knows as 1,150,000.
-	const money = (v: number) => formatMoney(v, cur);
+	const money = (v: number) => roundMoney(v, cur);
 	const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
 	const fmt = $derived({ revenue: money, adr: money, occupancy: (v: number) => `${num(v)}%` }[metric]);
 	const empty = $derived(loaded && !message && summary && trend && summary.now.revenue === 0 && trend.points.every((p) => p.revenue === 0));

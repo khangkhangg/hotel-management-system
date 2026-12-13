@@ -8,7 +8,7 @@
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import LateFeeRequests from '#lib/today/LateFeeRequests.svelte';
 	import { addDays, rangeDays } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { averageOccupancy, nightlyOccupancy } from '#lib/booking/occupancy.ts';
 	import { monthToDate } from '#lib/booking/span.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
@@ -72,7 +72,7 @@
 			b = sum(money.before);
 		if (b === 0) return t('overview.noLastMonth');
 		const pct = Math.round(((a - b) * 100) / b);
-		return t('overview.vsLastMonth', { amount: formatMoney(b, currency), pct: `${pct > 0 ? '+' : ''}${pct}%` });
+		return t('overview.vsLastMonth', { amount: roundMoney(b, currency), pct: `${pct > 0 ? '+' : ''}${pct}%` });
 	});
 
 	const stays = $derived(data?.stays ?? []);
@@ -115,7 +115,7 @@
 	<Section title={t('overview.monthTitle')}>
 		<div class="tiles in-card">
 			{#if !moneyFailed}
-				<StatTile loading={!money} label={t('overview.takenMonth')} value={money ? formatMoney(sum(money.now), currency) : ''} note={change} />
+				<StatTile loading={!money} label={t('overview.takenMonth')} value={money ? roundMoney(sum(money.now), currency) : ''} note={change} />
 				<StatTile loading={!money} label={t('overview.refundsWaiting')} value={money ? String(money.now.pendingRefunds.length) : ''} note={money && money.now.pendingRefunds.length ? t('overview.decide') : t('overview.none')} />
 			{/if}
 			<StatTile loading={!data} label={t('overview.pastOccupancy')} value={`${averageOccupancy(past)}%`} note={roomNights(past)} />
@@ -151,7 +151,7 @@
 
 	{#if moneyRole && !moneyFailed}
 		<div class="tiles">
-			<StatTile loading={!money} label={t('overview.takenMonth')} value={money ? formatMoney(sum(money.now), currency) : ''} note={change} />
+			<StatTile loading={!money} label={t('overview.takenMonth')} value={money ? roundMoney(sum(money.now), currency) : ''} note={change} />
 			<StatTile loading={!money} label={t('overview.refundsWaiting')} value={money ? String(money.now.pendingRefunds.length) : ''} note={money && money.now.pendingRefunds.length ? t('overview.decide') : t('overview.none')} />
 		</div>
 	{/if}

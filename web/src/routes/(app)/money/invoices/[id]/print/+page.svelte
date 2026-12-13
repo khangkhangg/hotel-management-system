@@ -3,7 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { hotelDay } from '#lib/format.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { vatByRate } from '#lib/booking/vatRates.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -87,7 +87,7 @@
 		}
 	}
 
-	const money = (n: number) => formatMoney(n, inv?.currency ?? session.currency);
+	const money = (n: number) => fullMoney(n, inv?.currency ?? session.currency);
 </script>
 
 <svelte:head><title>{t('invoices.printTitle')} · {t('app.name')}</title></svelte:head>

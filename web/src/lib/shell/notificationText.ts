@@ -1,6 +1,6 @@
 import en from '../../../messages/en.json' with { type: 'json' };
 import { roomWord } from '../alerts/alertText.ts';
-import { formatMoney } from '../booking/money.ts';
+import { formatMoney, zeroDecimal } from '../booking/money.ts';
 import { has, locale, status, t } from '../i18n.ts';
 import { formatWait } from '../today/today.ts';
 
@@ -19,16 +19,16 @@ const patterns = Object.entries(en as Record<string, string>)
 
 // The server writes money in English ("₫400,000"), so it is written again the way the pages write it.
 const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₩': 'KRW', '₫': 'VND', 'A$': 'AUD', 'CA$': 'CAD' };
-const amounts = /(-?)(CA\$|A\$|[$€£¥₩₫]|\b[A-Z]{3} )(\d{1,3}(?:,\d{3})*(?:\.\d\d)?)/g;
+const amounts = /(-?)(CA\$|A\$|[$€£¥₩₫]|\b[A-Z]{3} )(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)([KMB]\b)?/g;
 const localAmounts = (text: string) =>
-	text.replace(amounts, (_, sign: string, mark: string, digits: string) => {
-		const value = Number(digits.replace(/,/g, ''));
-		// The server writes two decimals exactly when the currency has a smaller unit.
-		return formatMoney((sign ? -1 : 1) * (digits.includes('.') ? Math.round(value * 100) : value), signs[mark] ?? mark.trim());
+	text.replace(amounts, (_, sign: string, mark: string, digits: string, size = '') => {
+		const code = signs[mark] ?? mark.trim();
+		const value = Number(digits.replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9 }[size as 'K'] ?? 1);
+		return formatMoney((sign ? -1 : 1) * Math.round(value * (zeroDecimal.has(code) ? 1 : 100)), code);
 	});
 
 function say(text: string): string {
-	if (locale === 'en') return text;
+	if (locale === 'en') return localAmounts(text);
 	for (const { key, match } of patterns) {
 		const found = match.exec(text);
 		if (!found) continue;

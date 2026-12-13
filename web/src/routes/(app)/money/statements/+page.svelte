@@ -4,7 +4,7 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { meterText } from '#lib/booking/stayText.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, groupedAmount, liveAmount, parseMoney, fullMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
@@ -48,7 +48,7 @@
 		load();
 	});
 
-	const money = (n: number) => formatMoney(n, data.currency);
+	const money = (n: number) => fullMoney(n, data.currency);
 	const month = (day: string) => dateFormat({ month: 'long', timeZone: 'UTC' }).format(new Date(day));
 	const lateCount = $derived(data.rows.filter((b) => b.status === 'late').length);
 	const rows = $derived(data.rows.filter((b) => (filter === 'all' || b.status === filter) && `${b.guest} ${b.room} ${b.reference}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));

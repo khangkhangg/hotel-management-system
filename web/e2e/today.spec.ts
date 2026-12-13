@@ -31,7 +31,7 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 
 	// The row says what is owed and offers the next step, which is a room first.
 	const row = page.getByRole('row', { name: new RegExp(walkIn) });
-	await expect(row).toContainText(/Owes ₫[\d,]+\./);
+	await expect(row).toContainText(/Owes ₫[\d,.]+[KM]?\./);
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const panel = page.getByRole('dialog', { name: new RegExp(walkIn) });
 	// The panel lists the rooms that are free and ready for these nights; the desk picks one, none is preselected.
@@ -44,7 +44,7 @@ test('the front desk books a walk-in, sees what it owes, gives a room, takes pay
 	await expect(row.getByRole('button', { name: 'Check in' })).toBeVisible();
 	await row.getByRole('button', { name: 'Check in' }).click();
 	const pay = page.getByRole('dialog', { name: new RegExp(walkIn) });
-	await pay.getByRole('button', { name: /^Take ₫[\d,]+ and check in$/ }).click();
+	await pay.getByRole('button', { name: /^Take ₫[\d,.]+[KM]? and check in$/ }).click();
 	await expect(pay.getByText('Checked in', { exact: true })).toBeVisible();
 	await closePanel(page);
 	await expect(page.getByRole('row', { name: new RegExp(walkIn) })).toHaveCount(1);

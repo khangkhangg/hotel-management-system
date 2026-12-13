@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -36,7 +36,7 @@
 				<StatTile label={t('group.occupied')} value={String(s.occupied)} note={t('group.tonight')} />
 				<StatTile label={t('group.arriving')} value={String(s.arriving)} note={t('group.today')} />
 				<StatTile label={t('group.leaving')} value={String(s.leaving)} note={t('group.today')} />
-				<StatTile label={t('group.paid')} value={formatMoney(s.paid30, s.currency)} note={t('group.last30')} />
+				<StatTile label={t('group.paid')} value={roundMoney(s.paid30, s.currency)} note={t('group.last30')} />
 			</div>
 		</Section>
 	{/each}
@@ -63,7 +63,7 @@
 							<td class="num">{p.occupied}</td>
 							<td class="num">{p.arriving}</td>
 							<td class="num">{p.leaving}</td>
-							<td class="num">{formatMoney(p.paid30, p.currency)}</td>
+							<td class="num">{roundMoney(p.paid30, p.currency)}</td>
 						</tr>
 					{/each}
 				</tbody>

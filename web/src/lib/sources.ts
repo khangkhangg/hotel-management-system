@@ -1,3 +1,5 @@
+import { roundMoney } from './booking/money.ts';
+import { session } from './session.svelte.ts';
 import { locale } from '#lib/i18n.ts';
 // Revenue by source: the shape the API sends and the small calculations the Revenue sources and Channels screens share.
 import { addDays } from './booking/dates.ts';
@@ -32,13 +34,8 @@ export type Report = {
 export type PeriodId = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export type CompareId = 'off' | 'previous' | 'last_year';
 
-/** Millions with the unit, the way the boards write money here: 2,651m, 822m, 1.77m. */
-export function millions(v: number): string {
-	const m = v / 1_000_000;
-	if (m === 0) return '0m';
-	const digits = Math.abs(m) >= 10 ? 0 : 2;
-	return `${m.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })}m`;
-}
+/** Money on the sales and sources screens: short, in the staff language. */
+export const millions = (v: number): string => roundMoney(v, session.currency);
 
 /** "Sep" for a month key, "2 Nov" for a week that starts on that Monday. */
 export function periodLabel(key: string): string {

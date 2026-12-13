@@ -64,7 +64,7 @@ func Suggest(in Input) (Suggestion, bool) {
 	}
 	if in.Competitor != nil && *in.Competitor > 0 {
 		p += (*in.Competitor - p) * 3 / 10
-		reasons = append(reasons, fmt.Sprintf("The competitors you entered charge about %s, so the price moves 30 percent of the way there.", money.Format(*in.Competitor, in.Currency)))
+		reasons = append(reasons, fmt.Sprintf("The competitors you entered charge about %s, so the price moves 30 percent of the way there.", money.Short(*in.Competitor, in.Currency)))
 	}
 	s := step(in.Currency)
 	p = (p + s/2) / s * s
@@ -72,12 +72,12 @@ func Suggest(in Input) (Suggestion, bool) {
 	if in.Ceiling != nil && p > *in.Ceiling {
 		held = "max"
 		p = *in.Ceiling
-		reasons = append(reasons, fmt.Sprintf("The ceiling you set is %s, so the price stops there.", money.Format(*in.Ceiling, in.Currency)))
+		reasons = append(reasons, fmt.Sprintf("The ceiling you set is %s, so the price stops there.", money.Short(*in.Ceiling, in.Currency)))
 	}
 	if in.Floor != nil && p < *in.Floor {
 		held = "min"
 		p = *in.Floor
-		reasons = append(reasons, fmt.Sprintf("The floor you set is %s, so the price stops there.", money.Format(*in.Floor, in.Currency)))
+		reasons = append(reasons, fmt.Sprintf("The floor you set is %s, so the price stops there.", money.Short(*in.Floor, in.Currency)))
 	}
 	diff := p - in.Current
 	if diff < 0 {

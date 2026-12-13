@@ -1,6 +1,6 @@
 import { engineText } from './engineText.ts';
 import { numberFormat } from '#lib/format.ts';
-import { plainMoney, signedMoney } from './grid.ts';
+import { roundMoney } from '../booking/money.ts';
 
 export type Reason = { label: string; value: string; note: string };
 export type Sug = {
@@ -18,16 +18,8 @@ export type Sug = {
 
 const trim = (n: number) => numberFormat({ maximumFractionDigits: 2 }).format(n);
 
-/** 1.85m and 110k for dong and rupiah, as the boards write them; other currencies keep their full amount. */
-export function shortMoney(amount: number, currency: string): string {
-	if (currency !== 'VND' && currency !== 'IDR') return plainMoney(amount, currency);
-	const a = Math.abs(amount);
-	const sign = amount < 0 ? '-' : '';
-	return sign + (a >= 5e4 ? `${trim(a / 1e6)}m` : a >= 1000 ? `${Math.round(a / 1000)}k` : String(a));
-}
-
-export const signedShort = (amount: number, currency: string): string =>
-	currency !== 'VND' && currency !== 'IDR' ? signedMoney(amount, currency) : (amount < 0 ? '' : '+') + shortMoney(amount, currency);
+export const shortMoney = (amount: number, currency: string): string => roundMoney(amount, currency).replace(/\.00$/, '');
+export const signedShort = (amount: number, currency: string): string => (amount < 0 ? '' : '+') + shortMoney(amount, currency);
 
 export const split = (list: Sug[]) => ({ safe: list.filter((s) => s.risk === 'safe'), check: list.filter((s) => s.risk !== 'safe') });
 

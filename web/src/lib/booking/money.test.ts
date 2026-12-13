@@ -8,7 +8,7 @@ test('formats minor units in the currency', () => {
 });
 
 test('a currency without decimals is not divided', () => {
-	expect(formatMoney(150000, 'VND')).toBe('₫150,000');
+	expect(formatMoney(150000, 'VND')).toBe('₫150K');
 });
 
 test('an unknown currency code still shows the amount and the code', () => {
@@ -53,8 +53,8 @@ test('groupedAmount shows an amount with thousands separators and no symbol, and
 });
 
 test('the page language, not the staff language, sets the number format', () => {
-	expect(formatMoney(150000, 'VND', 'vi')).toContain('150.000');
-	expect(formatMoney(150000, 'VND', 'en')).toContain('150,000');
+	expect(formatMoney(150000, 'VND', 'vi')).toMatch(/150\sN/);
+	expect(formatMoney(150000, 'VND', 'en')).toContain('150K');
 });
 
 test('quantities group thousands as you type and read back', () => {

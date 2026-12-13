@@ -14,7 +14,7 @@ test('today lists each guest once, with everything they need, and the row opens 
 	const row = page.getByRole('row', { name: /Ana Reyes/ });
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('No room yet.');
-	await expect(row).toContainText('Owes ₫24,000.');
+	await expect(row).toContainText('Owes ₫24K.');
 	await row.getByRole('button', { name: 'Assign room' }).click();
 	const dialog = page.getByRole('dialog', { name: /Ana Reyes/ });
 	await dialog.getByRole('combobox', { name: 'Room' }).selectOption({ index: 1 });
@@ -86,7 +86,7 @@ test('a revenue manager sets rates and sees the grid', async ({ page }) => {
 	// The chain spec adds a plan with no prices, so the first row that has a price is the one to read.
 	const row = page.getByRole('row').filter({ hasText: '₫' }).first();
 	await expect(row).toBeVisible();
-	const was = ((await row.textContent()) ?? '').match(/₫([\d,]+)/)![1].replace(/,/g, '');
+	const was = ((await row.textContent()) ?? '').match(/₫([\d,.]+[KM]?)/)![1].replace(/,/g, '').replace(/^([\d.]+)([KM])$/, (_, n, u) => String(Number(n) * (u === 'K' ? 1e3 : 1e6)));
 	// The manager sets a price for the next three days.
 	await page.getByRole('button', { name: 'Set rates' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Set rates' });

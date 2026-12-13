@@ -2,7 +2,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { waitingCount } from '#lib/today/roles.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { roleLabels, type Role } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -124,7 +124,7 @@
 		{ id: 'item', label: t('team.col.item'), value: (i: Item) => itemName(i), priority: 'main' as const },
 		{ id: 'waiting', label: t('team.col.waiting'), value: (i: Item) => waitText(i.waitingMinutes), priority: 'status' as const },
 		{ id: 'suggested', label: t('team.col.suggested'), value: (i: Item) => i.suggested?.name ?? '', priority: 'detail' as const },
-		{ id: 'money', label: t('team.col.money'), value: (i: Item) => (i.money ? formatMoney(i.money, currency) : ''), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'money', label: t('team.col.money'), value: (i: Item) => (i.money ? roundMoney(i.money, currency) : ''), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('team.col.action'), value: () => '', priority: 'detail' as const, hideLabel: true }
 	];
 	// a Money at stake column with nothing in it is only noise

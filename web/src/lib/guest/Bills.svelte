@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '#lib/api.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -13,7 +13,7 @@
 	type Props = { token: string; locale: string; data: Bills; t: (key: string, params?: Record<string, string | number>) => string; onchange: () => void };
 	let { token, locale, data, t, onchange }: Props = $props();
 
-	const money = (n: number) => formatMoney(n, data.currency, locale);
+	const money = (n: number) => fullMoney(n, data.currency, locale);
 	const day = (iso: string) => guestDay(iso, locale);
 	const unpaid = $derived(data.bills.filter((b) => b.status !== 'paid'));
 	const next = $derived(unpaid[0]);

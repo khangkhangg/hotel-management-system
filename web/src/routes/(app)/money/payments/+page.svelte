@@ -2,7 +2,7 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, daysBetween, formatDay } from '#lib/booking/dates.ts';
-	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney, roundMoney } from '#lib/booking/money.ts';
 	import type { CalendarData, Stay } from '#lib/booking/types.ts';
 	import Choice from '#lib/ui/Choice.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -261,11 +261,11 @@
 <LoadState {loaded} {message} what={t('payments.title')} onretry={load} />
 
 {#if loaded}<div class="sums"><div class="tiles">
-		{#if owed && isToday}<div class="due"><StatTile label={t('payments.toCollect')} value={formatMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />
+		{#if owed && isToday}<div class="due"><StatTile label={t('payments.toCollect')} value={roundMoney(owed.amount, owed.currency)} note={t(owed.guests === 1 ? 'payments.owedOne' : 'payments.owedMany', { n: owed.guests })} />
 			<div class="links">{#if isToday && owed && owed.guests}<a href="/today">{t('payments.seeWhoOwes')}</a>{/if}{#if isToday && monthly && owed}<a href="/money/statements">{t('payments.monthly', { amount: formatMoney(monthly, owed.currency) })}</a>{/if}</div></div>{/if}
-	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={formatMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} /></div>
+	<StatTile label={isToday ? t('payments.takenToday') : t('payments.takenRange', { range })} value={roundMoney(total, currency)} note={yesterday === null ? count : `${count} · ${t(isToday ? 'payments.vsYesterday' : 'payments.vsBefore', { amount: formatMoney(yesterday, currency) })}`} /></div>
 <div class="tiles">{#each Object.entries(data.totals) as [method, amount] (method)}
-		<StatTile label={methodWords[method] ?? method} value={formatMoney(amount, currency)} note={isToday ? t('payments.today') : range} />
+		<StatTile label={methodWords[method] ?? method} value={roundMoney(amount, currency)} note={isToday ? t('payments.today') : range} />
 	{/each}
 </div>
 </div>{/if}

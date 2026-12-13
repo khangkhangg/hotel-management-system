@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { roundMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { waitText, type Item } from '#lib/team/team.ts';
@@ -22,7 +22,7 @@
 		{ id: 'what', label: t('today.col.what'), value: (i: Item) => i.subject, priority: 'main' as const },
 		{ id: 'why', label: t('today.col.why'), value: detail, priority: 'detail' as const },
 		{ id: 'waiting', label: t('today.col.waiting'), value: (i: Item) => waitText(i.waitingMinutes), priority: 'status' as const },
-		{ id: 'effect', label: t('today.col.effect'), value: (i: Item) => (i.money ? formatMoney(i.money, session.currency) : t('today.effectNone')), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'effect', label: t('today.col.effect'), value: (i: Item) => (i.money ? roundMoney(i.money, session.currency) : t('today.effectNone')), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 	const open = (i: Item) => (onpick?.(i) ? undefined : goto(where[i.kind] ?? '/'));

@@ -17,7 +17,7 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 
 	// The ladder starts with the own website: the Deluxe plan sells at ₫12,000 a night.
 	const ladder = page.getByRole('table', { name: 'Price for one night' });
-	await expect(ladder.getByRole('row', { name: /Own website/ })).toContainText('₫12,000');
+	await expect(ladder.getByRole('row', { name: /Own website/ })).toContainText('₫12K');
 	await expect(page.getByRole('heading', { name: 'No channels yet' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Add channel or seller' }).click();
@@ -26,7 +26,7 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	await page.getByLabel('Commission (%)').fill('18');
 	// 12% on ₫12,000 is ₫13,440, 18% of that is ₫2,419 (rounded), so the hotel keeps ₫11,021.
 	const effect = page.getByRole('region', { name: 'Effect on one night' });
-	await expect(effect).toContainText('₫13,440');
+	await expect(effect).toContainText('₫13.44K');
 	await expect(effect).toContainText('₫2,419');
 	await expect(effect).toContainText('₫11,021');
 	await expect(page.getByRole('table', { name: 'Your channels and sellers' })).toHaveCount(0);
@@ -41,7 +41,7 @@ test('an owner adds a channel, sees its effect before saving, then finds it on t
 	await expect(page.getByRole('status')).toHaveText('The channel is saved.');
 	await expect(page.getByRole('table', { name: 'Your channels and sellers' }).getByRole('cell', { name: 'Booking.com', exact: true })).toBeVisible();
 	const row = ladder.getByRole('row', { name: /Booking.com/ });
-	await expect(row).toContainText('₫13,440');
+	await expect(row).toContainText('₫13.44K');
 	await expect(row).toContainText('₫2,419');
 	await expect(row).toContainText('₫11,021');
 	await expect(row).toContainText('12% above');

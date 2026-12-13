@@ -56,7 +56,7 @@ test('the list says whether each group is open or released', async () => {
 test('the panel shows room revenue, extras and the total', async () => {
 	const panel = await openPanel();
 	for (const label of ['Room revenue', 'Extras', 'Total']) expect(within(panel).getByText(label)).toBeInTheDocument();
-	expect(within(panel).getByText(/12,000|1,200,000/)).toBeInTheDocument();
+	expect(within(panel).getByText(/\$12K/)).toBeInTheDocument();
 });
 
 test('a released group has no menu that only repeats Edit group', async () => {

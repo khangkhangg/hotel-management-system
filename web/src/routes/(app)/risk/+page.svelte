@@ -2,7 +2,7 @@
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { formatMoney, roundMoney } from '#lib/booking/money.ts';
 	import type { Folio } from '#lib/booking/types.ts';
 	import { sourceName } from '#lib/booking/stayText.ts';
 	import { sourcesOf } from '#lib/risk/risk.ts';
@@ -240,7 +240,7 @@
 			<PanelSection title={t('risk.evidence')}>
 			<ul class="plain" aria-label={t('risk.evidence')}>
 				<li><span class="muted">{t('risk.ev.channel')}</span> {sourceName(c.channel)}</li>
-				<li><span class="muted">{t('risk.ev.amount')}</span> {formatMoney(c.total, c.currency)}</li>
+				<li><span class="muted">{t('risk.ev.amount')}</span> {roundMoney(c.total, c.currency)}</li>
 				<li><span class="muted">{t('risk.ev.chance')}</span> {t('risk.ev.chanceValue', { level: t(`risk.level.${c.level}`), score: c.score })}</li>
 				{#if sourcesOf(c.reasons).length}<li><span class="muted">{t('risk.ev.sources')}</span> {sourcesOf(c.reasons).map((s) => t(`risk.source.${s}`)).join(', ')}</li>{/if}
 			</ul>

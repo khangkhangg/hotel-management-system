@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays } from '#lib/booking/dates.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { formatMoney, roundMoney } from '#lib/booking/money.ts';
 	import { nightlyOccupancy } from '#lib/booking/occupancy.ts';
 	import type { CalendarData } from '#lib/booking/types.ts';
 	import { t, locale } from '#lib/i18n.ts';
@@ -129,12 +129,12 @@
 	{/if}
 	<ul class="tiles" aria-label={t('today.tilesLabel')}>
 		{#if taken !== null}
-			<li><span class="muted">{t('today.takenTile')}</span><strong>{formatMoney(taken, session.currency)}</strong><span class="muted">{t('today.owedAll', { amount: formatMoney(toCollect, session.currency) })}</span></li>
+			<li><span class="muted">{t('today.takenTile')}</span><strong>{roundMoney(taken, session.currency)}</strong><span class="muted">{t('today.owedAll', { amount: roundMoney(toCollect, session.currency) })}</span></li>
 		{/if}
 		<li><span class="muted">{t('today.tonight')}</span><strong>{t(tonight && tonight.booked > tonight.total ? 'today.nightOver' : 'today.nightCount', { booked: tonight?.booked ?? 0, total: tonight?.total ?? 0 })}</strong><span class="muted">{t('today.tonightNote', { percent: tonight?.percent ?? 0, booked: lastNight.booked, total: lastNight.total })}</span></li>
 		<li><span class="muted">{t('today.arrivalsTile')}</span><strong>{t('today.nightCount', { booked: arrived, total: arriving.length })}</strong></li>
 		{#if month}
-			<li><span class="muted">{t('today.monthTile', { month: monthName })}</span><strong>{formatMoney(month.now.revenue, session.currency)}</strong>
+			<li><span class="muted">{t('today.monthTile', { month: monthName })}</span><strong>{roundMoney(month.now.revenue, session.currency)}</strong>
 				{#if change !== null}<span class="muted">{t('today.onLastYear', { percent: change > 0 ? `+${change}` : change })}</span>{/if}</li>
 		{/if}
 	</ul>

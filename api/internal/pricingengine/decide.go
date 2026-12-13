@@ -67,7 +67,7 @@ func Decide(in Input) (Result, bool) {
 		return Result{}, false
 	}
 	st := step(in.Currency)
-	m := func(v int64) string { return money.Format(v, in.Currency) }
+	m := func(v int64) string { return money.Short(v, in.Currency) }
 	var r Result
 	signals := 0
 	add := func(label string, amount int64, reason suggest.Reason) {

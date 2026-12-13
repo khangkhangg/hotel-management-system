@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { changePts, defaultRange, focus, millions, rangeFor, stepFor, type Report, type Source } from './sources.ts';
+import { session } from './session.svelte.ts';
 
 const src = (label: string, kind: Source['kind'], keepPerNight: number, shares: number[]): Source => ({
 	key: label, label, kind, revenue: 0, share: 0, nights: 1, keep: 0, keepPerNight, cancelRate: 0,
@@ -7,8 +8,10 @@ const src = (label: string, kind: Source['kind'], keepPerNight: number, shares: 
 });
 
 describe('sources', () => {
-	it('writes millions the way the boards do', () => {
-		expect([millions(2_651_000_000), millions(822_000_000), millions(1_770_000), millions(190_000)]).toEqual(['2,651m', '822m', '1.77m', '0.19m']);
+	it('writes money short, in the hotel currency', () => {
+		session.properties = [{ id: 'p', name: 'P', currency: 'VND', today: '2026-12-13', timeZone: 'UTC' }];
+		session.activeProperty = 'p';
+		expect([millions(2_651_000_000), millions(822_000_000), millions(1_770_000), millions(190_000)]).toEqual(['₫2.65B', '₫822M', '₫1.77M', '₫190K']);
 	});
 
 	it('reads the change of a share in points from the first to the last month', () => {

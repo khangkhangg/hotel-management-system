@@ -17,5 +17,5 @@ beforeEach(() => {
 test('a long-stay plan says it is billed month by month, with the rent, before the booking is made', async () => {
 	render(BookingDialog, { open: true, from: '2030-12-05', to: '2031-01-19', onsaved: vi.fn() });
 	expect(await screen.findByText(/billed month by month/)).toBeInTheDocument();
-	expect(screen.getByText(/\$18,000\.00 a month/)).toBeInTheDocument();
+	expect(screen.getByText(/\$18K a month/)).toBeInTheDocument();
 });

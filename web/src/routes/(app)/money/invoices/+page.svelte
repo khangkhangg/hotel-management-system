@@ -2,7 +2,7 @@
 		import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { hotelDay } from '#lib/format.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { fullMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -121,7 +121,7 @@
 		{ id: 'provider', label: t('invoices.col.provider'), value: (r: Row) => `${r.externalSeries} ${r.externalNumber}`.trim(), priority: 'extra' as const },
 		{ id: 'stay', label: t('invoices.col.stay'), value: (r: Row) => r.code, priority: 'extra' as const },
 		{ id: 'issued', label: t('invoices.col.issued'), value: (r: Row) => formatDay(hotelDay(r.issuedAt)), priority: 'extra' as const },
-		{ id: 'total', label: t('invoices.col.total'), value: (r: Row) => formatMoney(r.total, r.currency), priority: 'detail' as const, align: 'end' as const },
+		{ id: 'total', label: t('invoices.col.total'), value: (r: Row) => fullMoney(r.total, r.currency), priority: 'detail' as const, align: 'end' as const },
 		{ id: 'status', label: t('invoices.col.status'), value: (r: Row) => t(`invoices.status.${r.status}`), priority: 'status' as const }
 	]);
 </script>
@@ -166,7 +166,7 @@
 			<dt>{t('invoices.col.buyer')}</dt><dd>{shown.buyerName}</dd>
 			<dt>{t('invoices.col.stay')}</dt><dd>{shown.code}</dd>
 			<dt>{t('invoices.col.issued')}</dt><dd>{formatDay(hotelDay(shown.issuedAt))}</dd>
-			<dt>{t('invoices.col.total')}</dt><dd>{formatMoney(shown.total, shown.currency)}</dd>
+			<dt>{t('invoices.col.total')}</dt><dd>{fullMoney(shown.total, shown.currency)}</dd>
 		</dl>
 		{#if shown.status === 'fixed'}<p class="muted">{t('invoices.replacedBy', { number: String(shown.replacedBy).padStart(6, '0') })}</p>{/if}
 		{#if shown.status === 'voided'}<p class="muted">{t('invoices.voidReason', { reason: shown.voidReason })}</p>{/if}
@@ -176,7 +176,7 @@
 				<Field label={t('invoice.buyerName')} bind:value={buyer.name} autocomplete="organization" maxlength={200} />
 				<Field label={t('invoice.buyerTaxCode')} bind:value={buyer.taxCode} inputmode="numeric" />
 				<Field label={t('invoice.buyerAddress')} bind:value={buyer.address} autocomplete="street-address" maxlength={300} />
-				<p class="muted">{t('invoices.sendEffect', { total: formatMoney(shown.total, shown.currency) })}</p>
+				<p class="muted">{t('invoices.sendEffect', { total: fullMoney(shown.total, shown.currency) })}</p>
 				{#if sendError}<p class="notice danger" role="alert">{sendError}</p>{/if}
 			</form>
 		{/if}

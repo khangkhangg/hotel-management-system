@@ -42,7 +42,7 @@ test('check panel: shows the channel, the amount, the chance and where the facts
 	await expect(evidence).toContainText('Channel');
 	await expect(evidence).toContainText('Booking.com');
 	await expect(evidence).toContainText('Amount');
-	await expect(evidence).toContainText('1,200,000');
+	await expect(evidence).toContainText('1.2M');
 	await expect(evidence).toContainText('Chance of a cancel');
 	await expect(evidence).toContainText('High, 80 of 100');
 	await expect(evidence).toContainText('Sources');

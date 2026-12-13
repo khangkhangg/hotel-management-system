@@ -549,7 +549,7 @@ func TestAmountsInAlertsFollowTheCurrencysDecimals(t *testing.T) {
 	h.assign(res, "101")
 	h.run()
 	got := h.of(h.desk, "unpaid_arrival")
-	if len(got) != 1 || !strings.Contains(got[0].Reason.Text, "₫10,000") || strings.Contains(got[0].Reason.Text, ".00") {
+	if len(got) != 1 || !strings.Contains(got[0].Reason.Text, "₫10K") || strings.Contains(got[0].Reason.Text, ".00") {
 		t.Fatalf("%+v", got)
 	}
 }

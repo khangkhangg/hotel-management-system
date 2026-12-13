@@ -1,8 +1,8 @@
 import { numberFormat } from '#lib/format.ts';
-const zeroDecimal = new Set(['VND', 'JPY', 'KRW', 'CLP', 'IDR']);
+export const zeroDecimal = new Set(['VND', 'JPY', 'KRW', 'CLP', 'IDR']);
 
-/** An amount in the currency's smallest unit, written for people: 20000 USD is $200.00. A guest page passes its own language as loc, since the staff language may differ. */
-export function formatMoney(amount: number, currency: string, loc?: string): string {
+/** Every digit, as bills, receipts, invoices and statements write money: 20000 USD is $200.00. A guest page passes its own language as loc, since the staff language may differ. */
+export function fullMoney(amount: number, currency: string, loc?: string): string {
 	const digits = zeroDecimal.has(currency) ? 0 : 2;
 	const value = digits === 0 ? amount : amount / 100;
 	try {
@@ -12,6 +12,30 @@ export function formatMoney(amount: number, currency: string, loc?: string): str
 		return `${value.toFixed(digits)} ${currency}`;
 	}
 }
+
+// From 10,000 up, the language's short form (500K, 887.45M). With exact, an amount that would lose digits stays in full.
+function shortForm(amount: number, currency: string, loc: string | undefined, exact: boolean): string {
+	const value = zeroDecimal.has(currency) ? amount : amount / 100;
+	if (Math.abs(value) < 10000) return fullMoney(amount, currency, loc);
+	try {
+		const o = { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 2 } as const;
+		const f = loc ? new Intl.NumberFormat(loc, o) : numberFormat(o);
+		if (exact) {
+			const shown = Number(f.formatToParts(Math.abs(value)).map((x) => (x.type === 'integer' ? x.value : x.type === 'fraction' ? `.${x.value}` : '')).join(''));
+			const unit = 10 ** Math.round(Math.log10(Math.abs(value) / shown));
+			if (Math.abs(shown * unit - Math.abs(value)) > 0.001) return fullMoney(amount, currency, loc);
+		}
+		return f.format(value);
+	} catch {
+		return fullMoney(amount, currency, loc);
+	}
+}
+
+/** Money wherever someone pays, collects or signs: short only when no digits are lost. */
+export const formatMoney = (amount: number, currency: string, loc?: string) => shortForm(amount, currency, loc, true);
+
+/** Money on overviews, lists, cards and reports: short, rounded to 2 decimals. */
+export const roundMoney = (amount: number, currency: string, loc?: string) => shortForm(amount, currency, loc, false);
 
 /** Typed text as an amount in the smallest unit, or null when it is not a plain positive amount. "1,500" is 1500, never 1.50. */
 export function parseMoney(text: string, currency: string): number | null {

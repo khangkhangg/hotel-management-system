@@ -2,7 +2,7 @@
 	import { status, t } from '#lib/i18n.ts';
 	import { formatDay, overlapColumns, weekday, type Placement } from './dates.ts';
 	import { cellsToSpan, resizeEdge, shift, type Span } from './drag.ts';
-	import { formatMoney } from './money.ts';
+	import { roundMoney } from './money.ts';
 	import HoverCard from '#lib/ui/HoverCard.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -201,8 +201,8 @@
 									lines={[
 										{ label: t('panel.dates'), value: `${formatDay(s.from)} to ${formatDay(s.to)}` },
 										{ label: t('panel.guests'), value: `${s.adults}${s.children ? ` + ${s.children}` : ''}` },
-										{ label: t('panel.total'), value: formatMoney(s.total, s.currency) },
-									...(s.balance ? [{ label: t('arrivals.balance'), value: formatMoney(s.balance, s.currency) }] : []),
+										{ label: t('panel.total'), value: roundMoney(s.total, s.currency) },
+									...(s.balance ? [{ label: t('arrivals.balance'), value: roundMoney(s.balance, s.currency) }] : []),
 										{ label: 'Code', value: s.code }
 									]}
 									note={unread.includes(s.reservationId) ? t('calendar.newNotes') : undefined}
