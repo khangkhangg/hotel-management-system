@@ -289,7 +289,7 @@
 	/* the sentence takes the full width on a phone, so its buttons sit in one row under it */
 	@media (width < 640px) { .fixes li { flex-direction: column; align-items: flex-start; } }
 	.suggest li { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-action-column); }
-	.suggest li :global(.button) { inline-size: 100%; white-space: normal; }
+	.suggest li :global(.button) { inline-size: 100%; min-inline-size: 0; white-space: normal; }
 	@media (width < 640px) { .suggest li { grid-template-columns: minmax(0, 1fr); } }
 	/* A guest name stays on one line; the reason column takes the squeeze. */
 	.today-list :global(td[data-priority='main']) { white-space: nowrap; }

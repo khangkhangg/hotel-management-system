@@ -238,6 +238,8 @@
 		justify-content: space-between;
 		gap: var(--gap-group);
 	}
+	/* The meal and Cook/Serve switches share one phone row. */
+	@media (width < 640px) { .pick :global(.segmented button) { padding-inline: var(--space-1); } }
 	.rel { color: var(--color-text-muted); font: var(--font-caption); }
 	/* Both arrows stay on the date's line, and a long date wraps between them. */
 	.date {

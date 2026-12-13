@@ -184,3 +184,20 @@ test('Menu: a list longer than the screen has a fade at its foot', async ({ page
 	expect(await more.evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('linear-gradient');
 	if (process.env.R9_DIR) await page.screenshot({ path: `${process.env.R9_DIR}/${process.env.R9_TAG ?? 'after'}-owner-menu-744x500.png` });
 });
+
+test('a long room suggestion wraps inside its button, never widening Today', async ({ page }) => {
+	await page.setViewportSize({ width: 744, height: 1000 });
+	await page.route('**/api/team/now', async (r) => {
+		const people = (await (await r.fetch({ url: r.request().url().replace('team/now', 'colleagues?q=') })).json()) as { id: string }[];
+		const now = (await (await r.fetch()).json()) as object;
+		await r.fulfill({ json: { ...now, today: people.map((p) => ({ ...p, status: 'on_shift' })) } });
+	});
+	const tasks = [{ id: 't1', roomId: 'r1', roomNumber: '101', status: 'pending', assignedTo: null }];
+	await page.route('**/api/housekeeping/tasks?*', (r) => r.fulfill({ json: tasks }));
+	await loginAs(page, 'mai@hotel.com');
+	await page.goto('/today');
+	const give = page.locator('.suggest li .button').first();
+	await expect(give).toBeVisible({ timeout: 15000 });
+	await give.evaluate((b) => (b.textContent = 'Give 12 rooms to Bao Tran Verwaltungsangestellte Verwaltungsangestellte'));
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
