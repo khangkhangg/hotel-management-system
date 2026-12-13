@@ -193,3 +193,21 @@ test('the add form asks for a name and price only when one is missing', async ()
 	await fireEvent.input(screen.getByLabelText('Cost', { exact: false }), { target: { value: '-1' } });
 	expect(hint()).toBeNull();
 });
+
+test('letters typed in Price are not repeated as grey hints in the seller price boxes', async () => {
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/sales-channels') return [{ id: 'c1', name: 'Booking.com', commissionBp: 1500 }];
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	const add = screen.getByRole('button', { name: 'Add extra' });
+	await waitFor(() => expect(add).toBeEnabled());
+	await fireEvent.click(add);
+	const price = screen.getByLabelText('Price');
+	await fireEvent.input(price, { target: { value: 'abc' } });
+	expect(screen.getByLabelText('Booking.com')).not.toHaveAttribute('placeholder', 'abc');
+	await fireEvent.input(price, { target: { value: '12' } });
+	expect(screen.getByLabelText('Booking.com')).toHaveAttribute('placeholder', '12');
+});

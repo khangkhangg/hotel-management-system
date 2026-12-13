@@ -432,7 +432,7 @@
 			<p class="muted">{t('extras.sellersNote')}</p>
 			{#each channels as c (c.id)}
 				<div class="seller">
-					<Field label={c.name} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} placeholder={price} bind:value={rowsBy[c.id].price} />
+					<Field label={c.name} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} placeholder={cents ? price : undefined} bind:value={rowsBy[c.id].price} />
 					<Checkbox label={t('extras.notSoldHere')} bind:checked={rowsBy[c.id].notSold} />
 				</div>
 			{/each}
