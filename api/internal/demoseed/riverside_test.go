@@ -270,7 +270,7 @@ func TestRiversideBreakfastEndsWhenTheDescriptionSays(t *testing.T) {
 
 // Today lists departures by date and the calendar lists them by room, so the two agree only if the seed keeps both true.
 func TestTodaysDeparturesAreTheGuestsWhoCheckedOutOfARoomToday(t *testing.T) {
-	for _, d := range []int{2, 10, 13} { // early in the month, a day after a source arrival, and an ordinary day
+	for _, d := range []int{1, 2, 10, 13} { // the first of a month, early in it, a day after a source arrival, and an ordinary day
 		now := time.Date(2026, 12, d, 5, 0, 0, 0, time.UTC)
 		w := testkit.New(t)
 		org, _, err := demoseed.Riverside(ctx, w.Pool, now)

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import vi from '../../../messages/staff.vi.json' with { type: 'json' };
 import { applyLocale, loadLocale } from '../i18n.ts';
 import { formatMoney } from '../booking/money.ts';
+import { formatWait } from '../today/today.ts';
 import { notificationRows, type Note } from './notificationText.ts';
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', level: 'action_needed', key: 'k', title: '', body: '', actionURL: '/', count: 1, openedAt: null, resolvedAt: null, ...over });
@@ -50,3 +51,13 @@ test('money in a server sentence is written the way the pages write it', () => {
 	const [usd] = notificationRows([note({ title: 'Typed $1,200.50 and THB 30.00, booking AB12' })]);
 	expect(usd.title).toBe(`Typed ${formatMoney(120050, 'USD')} and ${formatMoney(3000, 'THB')}, booking AB12`);
 });
+
+test('a long wait is told in hours or days, not thousands of minutes', () => {
+	const long = note({ key: 'workitem:chat:9:1', title: 'An item waits past its target', body: 'Mai has waited 3000 minutes past the 15 minute target. Nobody is on duty for it.' });
+	const [one] = notificationRows([long]);
+	expect(one.body).toContain(formatWait(3000));
+	expect(one.body).not.toContain('3000');
+	const [group] = notificationRows([waits('1', '107'), { ...long, id: '2', key: 'workitem:housekeeping_task:2:1' }, { ...long, id: '3', key: 'workitem:housekeeping_task:3:1' }]);
+	expect(group.body).not.toContain('3000');
+});
+

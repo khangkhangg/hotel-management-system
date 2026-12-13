@@ -18,7 +18,7 @@
 			<li title={`${weekday(n.date)} ${formatDay(n.date)}: ${t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}`}>
 				<span class="bar" aria-hidden="true"><span class="fill" class:over={n.booked > n.total} style:block-size="{n.percent}%"></span></span>
 				<span class="count full">{t(n.booked > n.total ? 'today.nightOver' : 'today.nightCount', { booked: n.booked, total: n.total })}</span><span class="count short" aria-hidden="true" class:over={n.booked > n.total}>{n.booked}/{n.total}</span>
-				<span class="day">{weekday(n.date)} {Number(n.date.slice(8))}</span>
+				<span class="day"><span>{weekday(n.date)}</span> <span>{Number(n.date.slice(8))}</span></span>
 				{#if showLast && lastYear?.[i]?.total}<span class="day lastyear">{t('today.lastYear', { n: lastYear[i].booked })}</span>{/if}
 			</li>
 		{/each}
@@ -37,10 +37,12 @@
 	.short { display: none; }
 	@media (width < 1024px) { .short { display: block; } .full { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); } .short.over { color: var(--color-status-danger-fg); font-weight: 600; } }
 	.day { white-space: nowrap; } /* "Wed 16" stays on one line, so a night is a bar, a count and a day */
+	.day > span { white-space: nowrap; }
 	.lastyear { white-space: normal; text-wrap: balance; }
 	@media (width < 1024px) { .lastyear { display: none; } .scale { display: none; } .plot { grid-template-columns: minmax(0, 1fr); } }
 	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; hyphens: auto; /* a long word in another language breaks at a syllable, not anywhere */ }
 	@media (width < 640px) {
+		.day:not(.lastyear) > span { display: block; } /* "Thứ 2 14" is wider than a phone column, so every date takes a second line */
 		.lastyear { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); }
 		.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--space-3); }
 	}

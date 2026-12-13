@@ -419,6 +419,9 @@
 
 {#snippet setupLines(room: string)}{#each setups ?? [] as s, i (i)}{#if s.room === room}<span class="line due">{t('meals.setup.line', { time: s.time, note: s.note })}</span>{/if}{/each}{/snippet}
 
+<!-- The assign column starts at 1280px; below it the row says who has the room. -->
+{#snippet holder(r: Line)}{#if canSetUp && !byPerson && housekeepers.length && r.task}<span class="line holder">{r.task.assignedTo ? t('rooms.assignedTo', { name: personName(r.task.assignedTo) }) : t('rooms.unassigned')}</span>{/if}{/snippet}
+
 {#snippet phoneList(list: Line[], assignable: boolean, work: boolean)}
 	{#if work}
 		<ul class="cards">
@@ -427,7 +430,7 @@
 					<button type="button" class="peek" onclick={() => open(r)}>
 						<span class="head"><strong>{r.number}</strong><StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge></span>
 						<span class="line">{columns(assignable).find((c) => c.id === 'type')!.value(r)}</span>
-						{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
+						{@render holder(r)}{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 						{#if r.task?.sentBack}<span class="line due">{t('rooms.sentBack', { items: r.task.sentBack.items.map((i) => t(`inspect.item.${i}`)).join(', ') })}{r.task.sentBack.note ? `. ${r.task.sentBack.note}` : ''}</span>{/if}
 {#if r.task?.status === 'in_progress' && r.task.startedAt}<span class="line">{t(r.task.usualMinutes ? 'rooms.startedUsually' : 'rooms.started', { time: hotelClock(r.task.startedAt, session.timeZone || 'UTC'), n: r.task.usualMinutes })}</span>{/if}
 {#if r.task?.occupied && r.task.status === 'todo'}<span class="line">{t('rooms.guestStillIn', { time: r.task.leavesBy })}</span>{/if}{#if r.task?.requests}<span class="line">{t('rooms.requests', { what: r.task.requests })}</span>{/if}
@@ -460,7 +463,7 @@
 				{:else if column.id === 'type'}
 				{column.value(r)}<span class="room">{#if r.arrival}<StatusBadge tone="info">{t('rooms.arrivalToday')}</StatusBadge>{/if}
 					{#if r.mine}<StatusBadge tone="success">{t('rooms.mine')}</StatusBadge>{/if}
-					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
+					{#if holdOf(r.roomId)}<StatusBadge tone="warning">{holdWord(holdOf(r.roomId))}</StatusBadge>{/if}</span>{@render holder(r)}{@render setupLines(r.number)}{#if r.task?.kind === 'stayover'}<span class="line">{t('rooms.stayover')}</span>{/if}{#if r.task?.careNote}<span class="line due">{t('rooms.careNote', { note: r.task.careNote })}</span>{/if}
 			{:else if column.id === 'status'}
 				<StatusBadge tone={r.tone as 'neutral'}>{shown(r.status)}</StatusBadge>
 			{:else if column.id === 'assign' && r.task}
@@ -923,6 +926,9 @@
 		.wide :global(th:nth-child(4):nth-last-child(2)),
 		:global(td:has(> .assignee)) {
 			display: table-cell;
+		}
+		.holder {
+			display: none;
 		}
 	}
 	.assignee {

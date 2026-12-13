@@ -2,6 +2,7 @@ import en from '../../../messages/en.json' with { type: 'json' };
 import { roomWord } from '../alerts/alertText.ts';
 import { formatMoney } from '../booking/money.ts';
 import { has, locale, status, t } from '../i18n.ts';
+import { formatWait } from '../today/today.ts';
 
 export type Note = { id: string; level: string; key: string; title: string; body: string; actionURL: string; count: number; openedAt: string | null; resolvedAt: string | null };
 export type Row = Note & { ids: string[] };
@@ -57,10 +58,14 @@ export function notificationRows(items: Note[]): Row[] {
 		if (group.length > 1) {
 			const late = group.map((n) => waiting(n)!);
 			const minutes = Math.max(...late.map((w) => Number(w.minutes)));
-			return { ...first, ids, count: 1, title: t('notify.group', { kind, n: group.length }), body: t('notify.groupBody', { subjects: late.map((w) => w.subject).join(', '), minutes }) };
+			return { ...first, ids, count: 1, title: t('notify.group', { kind, n: group.length }), body: t('notify.groupBody', { subjects: late.map((w) => w.subject).join(', '), wait: formatWait(minutes) }) };
 		}
 		const nobody = ' Nobody is on duty for it.';
-		const body = first.body.endsWith(nobody) ? `${say(first.body.slice(0, -nobody.length))} ${say(nobody.trim())}` : say(first.body);
+		const alone = first.body.endsWith(nobody);
+		const sentence = alone ? first.body.slice(0, -nobody.length) : first.body;
+		const wait = waiting(first);
+		const said = wait ? t('notify.waited', { subject: wait.subject, wait: formatWait(Number(wait.minutes)), target: wait.target }) : say(sentence);
+		const body = alone ? `${said} ${say(nobody.trim())}` : said;
 		return { ...first, ids, title: kind ? `${kind}: ${say(first.title)}` : say(first.title), body };
 	});
 }

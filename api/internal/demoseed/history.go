@@ -71,8 +71,8 @@ func SeedHistory(ctx context.Context, pool *pgxpool.Pool, org, property, owner u
 			if k == 0 && today.Day() <= 2 {
 				continue // nothing has ended before today this month
 			}
-			if k == 0 {
-				last = today.AddDate(0, 0, -2) // the last night, so no roomless stay is due out today
+			if cutoff := today.AddDate(0, 0, -2); last.After(cutoff) {
+				last = cutoff // the last night, so no roomless stay is due out today, also on the 1st
 			}
 			// The demo's own stays keep their rooms, so the history only fills what they leave free.
 			var free int
