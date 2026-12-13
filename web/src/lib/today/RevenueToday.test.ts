@@ -42,3 +42,11 @@ test('one row shows its reasons and applies its own suggestion', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 	await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/suggestions/approve-safe', { ids: ['a'] }));
 });
+
+test('two plans of one room type are told apart, and both prices are named for the phone card', async () => {
+	queue = [sug('a', 'Flexible', 'safe', 10500), sug('b', 'Saver', 'safe', 9800)];
+	const { container } = render(RevenueToday, { today: '2026-12-14' });
+	expect(await screen.findByText('Standard City View (Flexible), Mon Dec 14')).toBeInTheDocument();
+	expect(screen.getByText('Standard City View (Saver), Mon Dec 14')).toBeInTheDocument();
+	expect([...container.querySelectorAll('tbody tr:first-child td[data-label]')].map((td) => td.getAttribute('data-label'))).toEqual(['Now', 'Suggested', 'Confidence']);
+});

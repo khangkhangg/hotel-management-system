@@ -76,7 +76,7 @@
 			{#if safe.length === 0}
 				<p class="muted">{t('today.rev.none')}</p>
 			{:else}
-				<DataTable label={t('today.rev.title', { count: safe.length })} rows={safe.slice(0, SHOW)} rowKey={(s) => s.id} {columns}>
+				<DataTable label={t('today.rev.title', { count: safe.length })} rows={safe.slice(0, SHOW)} rowKey={(s) => s.id} {columns} labelled>
 					{#snippet cell(s, column)}
 						{#if column.id === 'actions'}
 							<span class="row-actions"><Button variant="quiet" onclick={() => (why = s)}>{t('today.rev.why')}</Button><Button variant="secondary" disabled={busy} onclick={() => apply([s])}>{t('today.rev.apply')}</Button></span>
