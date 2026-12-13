@@ -7,11 +7,10 @@ const date = () => new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
 
 test('revenue: each price change shows how much evidence is behind it', async ({ page }) => {
 	await loginAs(page, 'rita@hotel.com');
-	const s = (confidence: string, ratePlanId: string) => ({
-		date: date(), ratePlanId, ratePlanName: 'Flexible', roomType: 'Deluxe', current: 100000, price: 105000, occupancy: 0.9,
-		competitor: null, reasons: ['Occupancy is 90 percent, so the price goes up 5 percent.'], held: '', sold: 9, floor: null, ceiling: null, confidence,
+	const s = (confidence: string, id: string) => ({
+		id, kind: 'price', title: `Deluxe, ${date()}`, change: { from: 100000, to: 105000 }, reason: [], expectedEffect: 5000, risk: 'safe', confidence, state: 'open'
 	});
-	await page.route('**/api/price-suggestions**', (route) => route.fulfill({ json: [s('high', 'p1'), s('low', 'p2')] }));
+	await page.route('**/api/suggestions', (route) => route.fulfill({ json: [s('high', 'p1'), s('low', 'p2')] }));
 	await page.goto('/today');
 	const rows = page.getByRole('row');
 	await expect(rows.filter({ hasText: 'Deluxe' }).first().getByText('High', { exact: true })).toBeVisible();
