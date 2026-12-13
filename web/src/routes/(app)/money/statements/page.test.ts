@@ -94,6 +94,6 @@ test('Take payment refuses an empty or unreadable amount', async () => {
 		await fireEvent.input(field, { target: { value: '' } }); // typed into an emptied field, not over the old amount
 		await fireEvent.input(field, { target: { value: typed } });
 		expect(button(), typed).toBeDisabled();
-		expect(dialog.queryAllByText(/plain number/).length, typed).toBeGreaterThan(0);
+		expect(dialog.queryAllByText(/plain number/).length, typed).toBe(1);
 	}
 });

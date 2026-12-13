@@ -187,7 +187,7 @@
 			{#if error}<p class="notice danger" role="alert">{error}</p>{/if}
 		</form>
 	{/if}
-	{#snippet actions()}<Button type="submit" form="bill-pay" disabled={takeCents === null} reason={takeCents === null ? badAmount : undefined}>{t('panel.takePayment')}</Button>{/snippet}
+	{#snippet actions()}<Button type="submit" form="bill-pay" disabled={takeCents === null} reason={amount.trim() ? undefined : badAmount}>{t('panel.takePayment')}</Button>{/snippet}
 </SidePanel>
 
 <SidePanel title={waiveTitle} bind:open={waiving}>

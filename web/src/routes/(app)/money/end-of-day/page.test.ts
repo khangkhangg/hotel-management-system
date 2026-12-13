@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
@@ -33,4 +33,14 @@ test('closing says what it locks, and a closed day still says how far the count 
 	get.mockImplementation(async () => dayWith({ closedAt: '2026-11-25T18:00:00Z', closedBy: 'Lan', expected: 180000, counted: 140000, note: 'Tin short' }));
 	render(Page);
 	expect(await screen.findByText('Short by $400.00.')).toBeInTheDocument();
+});
+
+test('amounts from 10,000 up are short, and the counted cash field keeps what was typed', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/end-of-day?') ? { ...dayWith(null), currency: 'VND', total: 1250000 } : []));
+	render(Page);
+	expect(await screen.findByText('₫1.25M')).toBeInTheDocument();
+	expect(screen.getByText('₫180K')).toBeInTheDocument();
+	const counted = screen.getByLabelText('Counted cash', { exact: false });
+	await fireEvent.input(counted, { target: { value: '180000' } });
+	expect(counted).toHaveValue('180,000');
 });

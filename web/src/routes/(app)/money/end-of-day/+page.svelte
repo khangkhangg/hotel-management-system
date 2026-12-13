@@ -2,7 +2,7 @@
 	import { dateFormat } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
-	import { currencySymbol, fullMoney, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -63,7 +63,7 @@
 	const closedGap = $derived(data?.close ? data.close.counted - data.close.expected : 0);
 	const difference = $derived(data && countedAmount !== null ? countedAmount - data.expectedCash : null);
 	const cur = $derived(data?.currency ?? session.currency);
-	const money = (n: number) => fullMoney(n, cur);
+	const money = (n: number) => formatMoney(n, cur);
 	// Why the Close day button is off, in words, so it is never disabled for an unstated reason.
 	const closeWhy = $derived(
 		day > session.today ? t('endOfDay.whyDayOpen') : countedAmount === null ? t('endOfDay.whyCounted') : difference !== 0 && !note.trim() ? t('endOfDay.whyNote') : ''

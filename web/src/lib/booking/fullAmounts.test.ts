@@ -7,7 +7,7 @@ const full = [
 	'lib/booking/EarlyCheckOut.svelte', 'lib/booking/LateFeeWaiver.svelte', 'lib/booking/InvoiceBlock.svelte', 'lib/meals/MealsBlock.svelte', 'lib/meals/RecordPurchase.svelte',
 	'lib/today/RefundPanel.svelte', 'lib/guest/booking.svelte.ts', 'lib/guest/Bills.svelte', 'lib/guest/GuestMeals.svelte', 'lib/guest/mystay/MyStay.svelte', 'lib/guest/mystay/ServiceRequest.svelte',
 	'lib/guest/kiosk/Pay.svelte', 'routes/book/[slug]/manage/+page.svelte', 'routes/(app)/money/statements/+page.svelte', 'routes/(app)/money/invoices/+page.svelte',
-	'routes/(app)/money/invoices/[id]/print/+page.svelte', 'routes/(app)/money/end-of-day/+page.svelte', 'routes/(app)/money/payouts/+page.svelte'
+	'routes/(app)/money/invoices/[id]/print/+page.svelte', 'routes/(app)/money/payouts/+page.svelte'
 ];
 
 test.each(full)('%s writes money in full', (file) => {

@@ -148,3 +148,21 @@ test('a price that cannot be read is named at its field', async () => {
 		expect(screen.queryByText('Enter a price above zero.'), label).toBeNull();
 	}
 });
+
+test('the add form asks for a name and price only when one is missing', async () => {
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	const add = screen.getByRole('button', { name: 'Add extra' });
+	await waitFor(() => expect(add).toBeEnabled());
+	await fireEvent.click(add);
+	const hint = () => screen.queryByText('Enter a name and a base price to save.');
+	expect(hint()).toBeInTheDocument();
+	await fireEvent.input(screen.getByLabelText('Name', { exact: false }), { target: { value: 'Taxi' } });
+	await fireEvent.input(screen.getByLabelText('Price', { exact: false }), { target: { value: '5' } });
+	await fireEvent.input(screen.getByLabelText('Cost', { exact: false }), { target: { value: '-1' } });
+	expect(hint()).toBeNull();
+});

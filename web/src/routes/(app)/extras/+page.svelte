@@ -436,7 +436,7 @@
 		{#if message}<p class="error" role="alert">{message}</p>{/if}
 	</form>{/if}
 	{#snippet actions()}
-		{#if !editing && !canSave}<small>{t('extras.hint')}</small>{/if}
+		{#if !editing && (!name.trim() || !price.trim())}<small>{t('extras.hint')}</small>{:else if !editing && mealSlot && !mealDish}<small>{t('meals.package.chooseDish')}</small>{/if}
 		<Button variant="quiet" onclick={() => (panel = false)}>{t('common.cancel')}</Button>
 		<Button type="submit" form="extra-form" disabled={!canSave}>{editing ? t('extras.save', { name: editing.name }) : t('extras.add')}</Button>
 	{/snippet}

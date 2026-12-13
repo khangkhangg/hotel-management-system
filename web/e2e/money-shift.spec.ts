@@ -21,13 +21,13 @@ test('F14: a blind shift count shows the expected cash only after it is saved, a
 	});
 	await page.goto('/money/end-of-day');
 	const section = page.locator('section', { has: page.getByRole('heading', { name: 'Shift counts' }) });
-	await expect(section.getByText('25,000')).toHaveCount(0); // the expected figure stays hidden
+	await expect(section.getByText('₫25K')).toHaveCount(0); // the expected figure stays hidden
 	await section.getByLabel('Shift starting at').fill('06:00');
 	await section.getByLabel('Cash in the tin').fill('24000');
 	await section.getByLabel('Shift note').fill('Short change');
 	await section.getByRole('button', { name: 'Save count' }).click();
 	await expect.poll(() => posted).toMatchObject({ shift: '06:00', counted: 24000, note: 'Short change' });
-	await expect(section.getByRole('listitem').filter({ hasText: '06:00' })).toContainText('25,000');
+	await expect(section.getByRole('listitem').filter({ hasText: '06:00' })).toContainText('₫25K');
 });
 
 const history = [
@@ -44,7 +44,7 @@ for (const width of [390, 744]) {
 		await page.goto('/money/end-of-day');
 		const section = page.locator('section', { has: page.getByRole('heading', { name: 'Shift counts' }) });
 		// the line between the two shifts says who passed the cash on and what it opened with
-		await expect(section.getByText('Lan Vo handed over ₫24,000. The 14:00 shift opened with it.')).toBeVisible();
+		await expect(section.getByText('Lan Vo handed over ₫24K. The 14:00 shift opened with it.')).toBeVisible();
 		const late = section.getByRole('listitem').filter({ hasText: '14:00 · Daniel Tran' });
 		await expect(late).toContainText('The count matches.');
 		const early = section.getByRole('listitem').filter({ hasText: '06:00 · Lan Vo' });
