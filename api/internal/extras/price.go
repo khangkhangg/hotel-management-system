@@ -24,6 +24,7 @@ type Extra struct {
 	Price     int64     `json:"price"`
 	Active    bool      `json:"active"`
 	Cost      *int64    `json:"cost,omitempty"`
+	CostSet   bool      `json:"costSet,omitempty"`
 	MarginPct *int64    `json:"marginPct,omitempty"`
 	Service
 	NeedsArranging bool           `json:"needsArranging"`
@@ -51,7 +52,7 @@ func channelFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string) (
 // ListFor is the one place that answers what an extra costs a guest. The desk, the guest booking page and the
 // catalog all read it. With a source, the price is the seller's price and extras not sold there are left out.
 func ListFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string, inactive, withCost bool) ([]Extra, error) {
-	rows, err := tx.Query(ctx, `select id, name, kind, unit, price, cost, active, description, needs_approval and category = '', needs_slot, coalesce(notice_hours, 0), coalesce(to_char(open_from, 'HH24:MI'), ''), coalesce(to_char(open_to, 'HH24:MI'), ''), coalesce(daily_limit, 0), photo is not null, needs_arranging, meal_slot, meal_dish_id from extra where property_id = $1 and (active or $2)
+	rows, err := tx.Query(ctx, `select id, name, kind, unit, price, cost, cost_set, active, description, needs_approval and category = '', needs_slot, coalesce(notice_hours, 0), coalesce(to_char(open_from, 'HH24:MI'), ''), coalesce(to_char(open_to, 'HH24:MI'), ''), coalesce(daily_limit, 0), photo is not null, needs_arranging, meal_slot, meal_dish_id from extra where property_id = $1 and (active or $2)
 		and not exists (select 1 from package_part where extra_id = extra.id) order by name`, prop, inactive)
 	if err != nil {
 		return nil, err
@@ -61,7 +62,8 @@ func ListFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string, inac
 	for rows.Next() {
 		var e Extra
 		var cost int64
-		if err := rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Unit, &e.Price, &cost, &e.Active, &e.Description, &e.ByRequest, &e.NeedsSlot, &e.LeadHours, &e.OpenFrom, &e.OpenTo, &e.MaxPerDay, &e.HasPhoto, &e.NeedsArranging, &e.MealSlot, &e.MealDish); err != nil {
+		var costSet bool
+		if err := rows.Scan(&e.ID, &e.Name, &e.Kind, &e.Unit, &e.Price, &cost, &costSet, &e.Active, &e.Description, &e.ByRequest, &e.NeedsSlot, &e.LeadHours, &e.OpenFrom, &e.OpenTo, &e.MaxPerDay, &e.HasPhoto, &e.NeedsArranging, &e.MealSlot, &e.MealDish); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -70,7 +72,7 @@ func ListFor(ctx context.Context, tx pgx.Tx, prop uuid.UUID, source string, inac
 			if e.Price > 0 {
 				m = (e.Price - cost) * 100 / e.Price
 			}
-			e.Cost, e.MarginPct = &cost, &m
+			e.Cost, e.CostSet, e.MarginPct = &cost, costSet, &m
 		}
 		e.Prices = []ChannelPrice{}
 		byID[e.ID] = len(out)

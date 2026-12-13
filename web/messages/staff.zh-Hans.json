@@ -685,6 +685,7 @@
   "extras.emptyText": "附加项目是客人可添加到住宿的内容，例如早餐或游览。",
   "extras.emptyAction": "添加附加项目",
   "extras.badPrice": "请输入大于零的价格。",
+  "extras.badCost": "请输入 0 或更大的数。",
   "extras.switchOff": "关闭",
   "extras.switchOn": "开启",
   "extras.sum": "{from} 至 {to}：附加项目收入 {revenue}，约占总收入的 {share}%，较去年 {change}。您保留 {kept}（{keptPct}%）。金额单位：{currency}。",

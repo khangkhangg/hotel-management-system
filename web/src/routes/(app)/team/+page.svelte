@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hotelClock, hotelDay } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { waitingCount } from '#lib/today/roles.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
@@ -145,8 +146,8 @@
 		{ id: 'since', label: t('team.today.col.since'), value: (m: Member) => (m.status === 'on_shift' ? since(m.at) : ''), priority: 'extra' as const, align: 'end' as const }
 	];
 	// A shift that began on an earlier day says which day.
-	const since = (iso?: string) => (iso && new Date(iso).toDateString() !== new Date().toDateString() ? `${formatDay(new Date(iso).toLocaleDateString('en-CA'))} ${clock(iso)}` : clock(iso));
-	const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+	const since = (iso?: string) => (iso && hotelDay(iso) !== hotelDay(new Date().toISOString()) ? `${formatDay(hotelDay(iso))} ${clock(iso)}` : clock(iso));
+	const clock = (iso?: string) => (iso ? hotelClock(iso) : '');
 
 	const onShift = $derived((data?.today ?? []).filter((m) => m.status === 'on_shift'));
 	const counts = $derived(waitingCount(data?.groups.flatMap((g) => g.items) ?? []));

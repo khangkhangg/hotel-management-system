@@ -48,7 +48,7 @@
 				{#if tagline}<p class="tagline" dir="auto">{tagline}</p>{/if}
 				{#if b.note('tagline')}<p>{b.note('tagline')}</p>{/if}
 				{#if reviews.count > 0}
-					<p class="rating">{b.t('guest.reviewRating', { rating: reviews.average })}, <a href="#reviews">{b.t('guest.reviewsCount', { count: reviews.count })}</a></p>
+					<p class="rating">{b.t('guest.reviewRating', { rating: reviews.average })}{b.t('guest.comma')}<a href="#reviews">{b.t('guest.reviewsCount', { count: reviews.count })}</a></p>
 				{/if}
 			</div>
 		</div>
@@ -60,7 +60,7 @@
 	<section id="rooms" aria-labelledby="rooms-title">
 		<div class="head">
 			<h2 id="rooms-title">{b.t('guest.rooms')}</h2>
-			<p><bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi>, {b.t('guest.nights', { count: b.nights })}, {b.t('guest.adults')} {+b.adults || 1}{b.nChildren ? `, ${b.t('guest.children')} ${b.nChildren}` : ''}</p>
+			<p><bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi>{b.t('guest.comma')}{b.t('guest.nights', { count: b.nights })}{b.t('guest.comma')}{b.t('guest.adults')} {+b.adults || 1}{b.nChildren ? `${b.t('guest.comma')}${b.t('guest.children')} ${b.nChildren}` : ''}</p>
 		</div>
 		<div class="notices"><Times {b} /><Notices {b} /></div>
 		{#if b.busy && !b.searched}
@@ -102,13 +102,13 @@
 			<div>
 				<h2 id="reviews-title">{b.t('guest.reviews')}</h2>
 				<p class="time"><bdi>{reviews.average}</bdi></p>
-				<p><strong>{b.t('guest.reviewRating', { rating: reviews.average })}, {b.t('guest.reviewsCount', { count: reviews.count })}</strong></p>
+				<p><strong>{b.t('guest.reviewRating', { rating: reviews.average })}{b.t('guest.comma')}{b.t('guest.reviewsCount', { count: reviews.count })}</strong></p>
 			</div>
 			<ul class="plain">
 				{#each reviews.recent as r (r.createdAt + r.name)}
 					<li>
 						{#if r.comment}<p class="said" dir="auto">{r.comment}</p>{/if}
-						<p><strong><bdi>{r.name}</bdi>, {b.t('guest.reviewRating', { rating: r.rating })}</strong></p>
+						<p><strong><bdi>{r.name}</bdi>{b.t('guest.comma')}{b.t('guest.reviewRating', { rating: r.rating })}</strong></p>
 						{#if r.reply}<p class="reply"><strong>{b.t('guest.hotelReply')}.</strong> <bdi>{r.reply}</bdi></p>{/if}
 					</li>
 				{/each}

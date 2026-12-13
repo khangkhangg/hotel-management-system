@@ -685,6 +685,7 @@
   "extras.emptyText": "Dịch vụ thêm là những thứ khách có thể thêm vào kỳ lưu trú, như bữa sáng hoặc một tour.",
   "extras.emptyAction": "Thêm dịch vụ",
   "extras.badPrice": "Hãy nhập giá lớn hơn 0.",
+  "extras.badCost": "Nhập 0 trở lên.",
   "extras.switchOff": "Tắt",
   "extras.switchOn": "Bật",
   "extras.sum": "{from} đến {to}: {revenue} từ dịch vụ thêm, khoảng {share}% tổng doanh thu, {change} so với năm ngoái. Bạn giữ lại {kept} ({keptPct}%). Số tiền tính bằng {currency}.",

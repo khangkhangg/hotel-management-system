@@ -4,7 +4,8 @@ import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get, patch }, errorText: (e: unknown) => String(e) }));
+const post = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get, patch, post }, errorText: (e: unknown) => String(e) }));
 vi.mock('#lib/session.svelte.ts', () => ({ session: { role: 'owner', effectiveRole: 'owner', currency: 'USD', today: '2026-11-30' } }));
 
 test('Add extra waits for the sales channels, because the panel has one price field for each', () => {
@@ -98,6 +99,27 @@ test('a blank cost shows no margin in the panel, because 100% would be a false c
 	expect(screen.queryByText('Margin 100%')).toBeNull();
 });
 
+test('a cost of 0 can be saved and then shows as a cost, not as missing', async () => {
+	post.mockResolvedValue({});
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/extras?all=1') return [{ id: 'e1', name: 'Late checkout', kind: 'service', unit: 'each', price: 100000, active: true, cost: 0, costSet: true, marginPct: 100, prices: [] }];
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	expect((await screen.findAllByText('100%')).length).toBeGreaterThan(0);
+	await fireEvent.click(screen.getByRole('button', { name: 'Late checkout' }));
+	expect(await screen.findByLabelText('Cost to you')).toHaveValue('0.00');
+	await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+	await fireEvent.click(screen.getByRole('button', { name: 'Add extra' }));
+	await fireEvent.input(await screen.findByLabelText('Name'), { target: { value: 'Umbrella' } });
+	await fireEvent.input(screen.getByLabelText('Price'), { target: { value: '100' } });
+	await fireEvent.input(screen.getByLabelText('Cost to you'), { target: { value: '0' } });
+	await fireEvent.click(screen.getAllByRole('button', { name: 'Add extra' }).at(-1)!);
+	await waitFor(() => expect(post).toHaveBeenCalledWith('/api/extras', expect.objectContaining({ cost: 0, costSet: true })));
+});
+
 test('price and cost boxes group thousands as you type', async () => {
 	get.mockImplementation(async (url: string) => (url === '/api/extras/overview' ? { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] } : []));
 	render(Page);
@@ -140,17 +162,17 @@ test('a price that cannot be read is named at its field', async () => {
 	await waitFor(() => expect(add).toBeEnabled());
 	await fireEvent.click(add);
 	expect(screen.queryByText('Enter a price above zero.')).toBeNull();
-	for (const label of ['Price', 'Cost']) {
+	for (const [label, low, zeroOk] of [['Price', 'Enter a price above zero.', false], ['Cost', 'Enter 0 or more.', true]] as const) {
 		const field = screen.getByLabelText(label, { exact: false });
 		await fireEvent.input(field, { target: { value: '-1' } });
-		expect(screen.getByText('Enter a price above zero.'), label).toBeInTheDocument();
+		expect(screen.getByText(low), label).toBeInTheDocument();
 		await fireEvent.input(field, { target: { value: '0' } });
-		expect(screen.getByText('Enter a price above zero.'), label).toBeInTheDocument();
+		expect(screen.queryByText(low) === null, label).toBe(zeroOk);
 		await fireEvent.input(field, { target: { value: 'abc' } });
 		expect(screen.getByText('Enter the amount as a plain number, such as 12.50.'), label).toBeInTheDocument();
-		expect(screen.queryByText('Enter a price above zero.'), label).toBeNull();
+		expect(screen.queryByText(low), label).toBeNull();
 		await fireEvent.input(field, { target: { value: '5' } });
-		expect(screen.queryByText('Enter a price above zero.'), label).toBeNull();
+		expect(screen.queryByText(low), label).toBeNull();
 	}
 });
 
@@ -170,4 +192,22 @@ test('the add form asks for a name and price only when one is missing', async ()
 	await fireEvent.input(screen.getByLabelText('Price', { exact: false }), { target: { value: '5' } });
 	await fireEvent.input(screen.getByLabelText('Cost', { exact: false }), { target: { value: '-1' } });
 	expect(hint()).toBeNull();
+});
+
+test('letters typed in Price are not repeated as grey hints in the seller price boxes', async () => {
+	get.mockImplementation(async (url: string) => {
+		if (url === '/api/sales-channels') return [{ id: 'c1', name: 'Booking.com', commissionBp: 1500 }];
+		if (url === '/api/extras/overview') return { from: '2026-11-01', to: '2026-11-30', revenue: 0, kept: 0, keptPct: 0, sharePct: 0, lastYearRevenue: 0, extras: [], sources: [], suggestions: [] };
+		if (url === '/api/meals/offers') return { offers: [], plans: [] };
+		return [];
+	});
+	render(Page);
+	const add = screen.getByRole('button', { name: 'Add extra' });
+	await waitFor(() => expect(add).toBeEnabled());
+	await fireEvent.click(add);
+	const price = screen.getByLabelText('Price');
+	await fireEvent.input(price, { target: { value: 'abc' } });
+	expect(screen.getByLabelText('Booking.com')).not.toHaveAttribute('placeholder', 'abc');
+	await fireEvent.input(price, { target: { value: '12' } });
+	expect(screen.getByLabelText('Booking.com')).toHaveAttribute('placeholder', '12');
 });

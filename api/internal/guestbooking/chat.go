@@ -15,6 +15,7 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/notify"
 )
 
@@ -190,10 +191,10 @@ func (h *handler) staffSends(w http.ResponseWriter, r *http.Request) {
 	}
 	body := in.Body
 	var newer string // who wrote the first message the sender had not seen
-	var email, code, hotel string
+	var email, code, hotel, locale string
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(r.Context(), `select g.email, r.code, p.name from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1 and r.property_id = $2 for update of r`,
-			id, a.PropertyID).Scan(&email, &code, &hotel); err != nil {
+		if err := tx.QueryRow(r.Context(), `select g.email, r.code, p.name, coalesce(nullif(r.locale, ''), g.locale) from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id where r.id = $1 and r.property_id = $2 for update of r`,
+			id, a.PropertyID).Scan(&email, &code, &hotel, &locale); err != nil {
 			return err
 		}
 		if in.Seen != nil {
@@ -221,9 +222,9 @@ func (h *handler) staffSends(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if email != "" && h.Mail != nil {
-		text := hotel + " replied to your message about booking " + code + ":\n\n" + body + "\n\nOpen your booking link to read the conversation and to reply. If the link has expired, ask for a new one on the booking page.\n"
+		subject, text := messaging.Note(locale, "chat", map[string]string{"hotel": hotel, "code": code, "reply": body})
 		h.Spawn(func() {
-			_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: "A reply from " + hotel, Text: text})
+			_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: subject, Text: text})
 		})
 	}
 	w.WriteHeader(http.StatusCreated)

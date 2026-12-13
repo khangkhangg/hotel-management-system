@@ -29,7 +29,7 @@
 {#snippet total()}
 	{#if price}
 		<p class="price" class:long={price.length > 9}><bdi>{price}</bdi></p>
-		<p class="caption">{b.t('guest.nights', { count: b.nights })}, {b.t('guest.withTaxes')}</p>
+		<p class="caption">{b.t('guest.nights', { count: b.nights })}{b.t('guest.comma')}{b.t('guest.withTaxes')}</p>
 	{/if}
 {/snippet}
 
@@ -50,7 +50,7 @@
 	{/if}
 	<div class="field">
 		<div class="title"><h3>{room.name}</h3>{#if price}<p class="price" class:long={price.length > 9}><bdi>{price}</bdi></p>{/if}</div>
-					<p class="caption">{#if price}{b.t('guest.nights', { count: b.nights })}, {b.t('guest.withTaxes')}{/if}{#if card.left} · <strong>{b.t('guest.left', { count: card.left })}</strong>{/if}</p>
+					<p class="caption">{#if price}{b.t('guest.nights', { count: b.nights })}{b.t('guest.comma')}{b.t('guest.withTaxes')}{/if}{#if card.left} · <strong>{b.t('guest.left', { count: card.left })}</strong>{/if}</p>
 					{@render words()}
 					<RoomFacts {b} type={room} />
 					<RateList {b} {card} collapsed />
@@ -65,7 +65,7 @@
 						{#if size}<div><dt>{b.t('guest.sizeLabel')}</dt><dd>{size}</dd></div>{/if}
 						{#if room.beds}<div><dt>{b.t('guest.bed')}</dt><dd>{b.bedText(room.beds)}</dd></div>{/if}
 						<div><dt>{b.t('guest.guests')}</dt><dd>{upTo}</dd></div>
-						{#if room.amenities.length}<div><dt>{b.t('guest.inRoom')}</dt><dd>{room.amenities.map(b.amenity).join(', ')}</dd></div>{/if}
+						{#if room.amenities.length}<div><dt>{b.t('guest.inRoom')}</dt><dd>{room.amenities.map(b.amenity).join(b.t('guest.comma'))}</dd></div>{/if}
 					</dl>
 					{@render pictures(photos.slice(1))}
 				</div>

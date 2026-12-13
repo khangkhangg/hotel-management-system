@@ -685,6 +685,7 @@
   "extras.emptyText": "Los extras son cosas que un huésped puede añadir a la estancia, como el desayuno o una excursión.",
   "extras.emptyAction": "Añadir un extra",
   "extras.badPrice": "Escribe un precio mayor que cero.",
+  "extras.badCost": "Introduce 0 o más.",
   "extras.switchOff": "Desactivar",
   "extras.switchOn": "Activar",
   "extras.sum": "Del {from} al {to}: {revenue} en extras, cerca del {share}% de los ingresos, {change} frente al año pasado. Conservaste {kept} ({keptPct}%). Importes en {currency}.",

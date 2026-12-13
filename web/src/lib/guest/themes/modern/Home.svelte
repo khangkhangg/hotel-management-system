@@ -87,7 +87,7 @@
 		<div class="head">
 			<h2 id="rooms-title">{b.t('guest.rooms')}</h2>
 			<p>
-				<bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi>, {b.t('guest.nights', { count: b.nights })}, {b.t('guest.adults')} {+b.adults || 1}{b.nChildren ? `, ${b.t('guest.children')} ${b.nChildren}` : ''}
+				<bdi>{day(b.from)}</bdi> – <bdi>{day(b.to)}</bdi>{b.t('guest.comma')}{b.t('guest.nights', { count: b.nights })}{b.t('guest.comma')}{b.t('guest.adults')} {+b.adults || 1}{b.nChildren ? `${b.t('guest.comma')}${b.t('guest.children')} ${b.nChildren}` : ''}
 			</p>
 		</div>
 		<div class="pad">
@@ -130,13 +130,13 @@
 			<div class="navy average">
 				<h2>{b.t('guest.reviews')}</h2>
 				<p class="figure"><bdi>{reviews.average}</bdi></p>
-				<p>{b.t('guest.reviewRating', { rating: reviews.average })}, {b.t('guest.reviewsCount', { count: reviews.count })}</p>
+				<p>{b.t('guest.reviewRating', { rating: reviews.average })}{b.t('guest.comma')}{b.t('guest.reviewsCount', { count: reviews.count })}</p>
 			</div>
 			<ul class="plain said">
 				{#each reviews.recent.slice(0, 2) as r (r.createdAt + r.name)}
 					<li>
 						{#if r.comment}<p class="quote" dir="auto">{r.comment}</p>{/if}
-						<p class="by"><bdi>{r.name}</bdi>, {b.t('guest.reviewRating', { rating: r.rating })}</p>
+						<p class="by"><bdi>{r.name}</bdi>{b.t('guest.comma')}{b.t('guest.reviewRating', { rating: r.rating })}</p>
 						{#if r.reply}<p class="reply"><strong>{b.t('guest.hotelReply')}.</strong> <bdi>{r.reply}</bdi></p>{/if}
 					</li>
 				{/each}

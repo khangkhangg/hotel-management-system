@@ -63,6 +63,7 @@ type extraIn struct {
 	Unit          string   `json:"unit"`
 	Price         int64    `json:"price"`
 	Cost          int64    `json:"cost"`
+	CostSet       bool     `json:"costSet"` // tells a real cost of 0 from no cost
 	ChannelPrices []chanIn `json:"channelPrices"`
 	Service
 	NeedsArranging bool       `json:"needsArranging"` // the hotel arranges it once a guest has booked it
@@ -156,8 +157,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	id := ids.New()
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit, needs_arranging, meal_slot, meal_dish_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0), $17, $18, $19)`,
-			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging, in.MealSlot, in.MealDishID); err != nil {
+		if _, err := tx.Exec(r.Context(), `insert into extra (id, organization_id, property_id, name, kind, unit, price, cost, created_at, description, needs_approval, needs_slot, notice_hours, open_from, open_to, daily_limit, needs_arranging, meal_slot, meal_dish_id, cost_set) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, '')::time, nullif($15, '')::time, nullif($16, 0), $17, $18, $19, $20)`,
+			id, a.OrgID, a.PropertyID, in.Name, in.Kind, in.Unit, in.Price, in.Cost, h.Clock(), in.Description, in.ByRequest, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging, in.MealSlot, in.MealDishID, in.CostSet); err != nil {
 			return err
 		}
 		if err := saveChannelPrices(r.Context(), tx, a.OrgID, a.PropertyID, id, in.ChannelPrices); err != nil {
@@ -186,6 +187,7 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Price          *int64   `json:"price"`
 		Cost           *int64   `json:"cost"`
+		CostSet        *bool    `json:"costSet"`
 		Active         *bool    `json:"active"`
 		ChannelPrices  []chanIn `json:"channelPrices"`
 		Name           *string  `json:"name"`
@@ -214,12 +216,12 @@ func (h *handler) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), active = coalesce($5, active),
+		tag, err := tx.Exec(r.Context(), `update extra set price = coalesce($3, price), cost = coalesce($4, cost), cost_set = coalesce($16, cost_set), active = coalesce($5, active),
 			   name = coalesce(nullif(btrim($6), ''), name), description = coalesce($7, description), needs_slot = coalesce($8, needs_slot), needs_arranging = coalesce($13, needs_arranging), meal_slot = coalesce($14, meal_slot), meal_dish_id = case when $15::text is null then meal_dish_id else nullif($15::text, '')::uuid end, notice_hours = coalesce($9, notice_hours),
 			   open_from = case when $10::text is null then open_from else nullif($10, '')::time end, open_to = case when $11::text is null then open_to else nullif($11, '')::time end,
 			   daily_limit = case when $12::int is null then daily_limit else nullif($12, 0) end
 			 where id = $1 and property_id = $2`,
-			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging, in.MealSlot, in.MealDishID)
+			id, a.PropertyID, in.Price, in.Cost, in.Active, in.Name, in.Description, in.NeedsSlot, in.LeadHours, in.OpenFrom, in.OpenTo, in.MaxPerDay, in.NeedsArranging, in.MealSlot, in.MealDishID, in.CostSet)
 		if err != nil {
 			return err
 		}

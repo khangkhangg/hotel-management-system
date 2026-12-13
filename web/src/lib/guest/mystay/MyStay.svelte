@@ -12,8 +12,8 @@
 	import ServiceRequest from './ServiceRequest.svelte';
 
 	type Stay = { hotel: string; address: string; currency: string; room: string; checkOut: string; from: string; to: string; breakfast: { from: string; to: string } | null; services: Service[]; requests: Request[]; arrival: Arrival | null };
-	type Props = { token: string; slug: string; locale: string; t: (key: string, params?: Record<string, string | number>) => string; contact?: { phone?: string; email?: string }; oninvalid: () => void };
-	let { token, slug, locale, t, contact = {}, oninvalid }: Props = $props();
+	type Props = { token: string; slug: string; locale: string; zone?: string; t: (key: string, params?: Record<string, string | number>) => string; contact?: { phone?: string; email?: string }; oninvalid: () => void };
+	let { token, slug, locale, t, contact = {}, oninvalid, zone }: Props = $props();
 
 	let stay = $state<Stay | null>(null);
 	let meals = $state<Meals | null>(null);
@@ -90,7 +90,7 @@
 		</SidePanel>
 	{:else if panel === 'chat'}
 		<SidePanel title={t('manage.chat.title')} open onclose={() => (panel = '')}>
-			<GuestVoice {token} {locale} {t} />
+			<GuestVoice {token} {locale} {t} {zone} />
 		</SidePanel>
 	{/if}
 {/if}

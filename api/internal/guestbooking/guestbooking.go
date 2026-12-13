@@ -687,7 +687,7 @@ func (h *handler) priceQuote(ctx context.Context, org, prop uuid.UUID, in bookIn
 				return err
 			}
 		}
-		res, _, due, lines, err := price(ctx, tx, org, prop, in, 60, h.Clock())
+		res, _, due, lines, err := price(ctx, tx, org, prop, in, 30, h.Clock())
 		if err != nil {
 			return err
 		}

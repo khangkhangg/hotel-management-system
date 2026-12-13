@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { session } from '#lib/session.svelte.ts';
+	import { formatTime } from '#lib/format.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -23,7 +25,7 @@
 	let code = $state<{ code: string; expiresAt: string } | null>(null);
 	let removing = $state<Device | null>(null);
 
-	const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+	const time = (iso: string) => formatTime(new Date(iso), session.timeZone);
 	const address = $derived(`${location.origin}/book/${slug}/kiosk`);
 
 	async function load() {

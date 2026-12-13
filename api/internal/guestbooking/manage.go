@@ -25,6 +25,7 @@ import (
 	"hotelpms/api/internal/longstay"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/meals"
+	"hotelpms/api/internal/messaging"
 )
 
 // LinkLife is how long an emailed manage link works.
@@ -69,7 +70,7 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := h.Clock()
-	var to, text string
+	var to, subject, text string
 	err := db.WithOrg(r.Context(), h.Pool, org, func(tx pgx.Tx) error {
 		var id uuid.UUID
 		err := tx.QueryRow(r.Context(), `select r.id from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
@@ -85,9 +86,9 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var secret string
-		lasts := "one hour"
+		key := "link_hour"
 		if long != nil {
-			lasts = "your whole stay"
+			key = "link_stay"
 			secret, err = longstay.Link(r.Context(), tx, org, id)
 		} else {
 			secret, err = mintToken(r.Context(), tx, org, id, now.Add(LinkLife))
@@ -96,7 +97,11 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		to = booking.NormalizeEmail(in.Email)
-		text = "Open your booking: " + h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret + "\nThe link works for " + lasts + "."
+		locale, err := messaging.GuestLocale(r.Context(), tx, id)
+		if err != nil {
+			return err
+		}
+		subject, text = messaging.Note(locale, key, map[string]string{"link": h.BaseURL + "/book/" + r.PathValue("slug") + "/manage?token=" + org.String() + "." + secret})
 		return nil
 	})
 	if err != nil {
@@ -105,7 +110,7 @@ func (h *handler) requestLink(w http.ResponseWriter, r *http.Request) {
 	}
 	if to != "" && h.Mail != nil {
 		h.Spawn(func() {
-			_ = h.Mail.Send(context.Background(), mail.Message{To: to, Subject: "Your booking link", Text: text})
+			_ = h.Mail.Send(context.Background(), mail.Message{To: to, Subject: subject, Text: text})
 		})
 	}
 	w.WriteHeader(http.StatusNoContent)

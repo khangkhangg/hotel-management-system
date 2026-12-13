@@ -18,8 +18,8 @@
 
 	const currency = $derived(session.currency);
 	const iso = (d: Date) => d.toISOString().slice(0, 10);
-	const today = iso(new Date());
-	const later = iso(new Date(Date.now() + 30 * 86400000));
+	const today = session.today;
+	const later = iso(new Date(Date.parse(today) + 30 * 86400000));
 
 	let roomTypes = $state<RoomType[]>([]);
 	let limits = $state<Record<string, { floor: string; ceiling: string }>>({});

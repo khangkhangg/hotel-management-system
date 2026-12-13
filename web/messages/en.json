@@ -703,6 +703,7 @@
 	"extras.emptyText": "Extras are things a guest can add to a stay, like breakfast or a tour.",
 	"extras.emptyAction": "Add an extra",
 	"extras.badPrice": "Enter a price above zero.",
+	"extras.badCost": "Enter 0 or more.",
 	"extras.switchOff": "Switch off",
 	"extras.switchOn": "Switch on",
 	"extras.sum": "{from} to {to}: {revenue} from extras, about {share}% of all revenue, {change} on last year. You kept {kept} ({keptPct}%). Amounts in {currency}.",

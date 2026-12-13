@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { session } from '#lib/session.svelte.ts';
+	import { formatTime } from '#lib/format.ts';
 	import { api } from '#lib/api.ts';
 	import { t } from '#lib/i18n.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -10,7 +12,7 @@
 
 	let visits = $state<Visit[]>([]);
 	const sorted = $derived([...visits].sort((a, b) => Number(b.state === 'help') - Number(a.state === 'help')));
-	const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+	const time = (iso: string) => formatTime(new Date(iso), session.timeZone);
 
 	const load = () => api.get<Visit[]>('/api/kiosk/visits').then((v) => (visits = Array.isArray(v) ? v : []), () => {});
 	$effect(() => {

@@ -51,3 +51,12 @@ test('after notice the stay says its last night and offers no second notice', ()
 	expect(screen.getByText(/^Notice given\. Your last night is \w{3}, Dec 25/)).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Give notice' })).toBeNull();
 });
+
+test("a bill's lines are written in the guest's language", () => {
+	const lines = [{ description: 'Cleaning fee', amount: 1 }, { description: 'Late fee waived', amount: -1 }, { description: 'Deluxe, 2026-12-01 to 2026-12-30', amount: 2 }, { description: 'Breakfast buffet', amount: 3 }];
+	render(Bills, { token: 'tok', locale: 'vi', t: (k: string, p: Record<string, string | number> = {}) => translate('vi', k, p), data: { ...data, bills: [{ ...bill, lines }] }, onchange: vi.fn() });
+	expect(screen.getByText('Phí dọn phòng')).toBeInTheDocument();
+	expect(screen.getByText('Miễn phí trả muộn')).toBeInTheDocument();
+	expect(screen.getByText('Buffet sáng')).toBeInTheDocument();
+	expect(screen.getByText(/^Deluxe, /).textContent).not.toMatch(/2026-12| to /);
+});

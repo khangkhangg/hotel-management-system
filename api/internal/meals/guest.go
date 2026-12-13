@@ -20,6 +20,7 @@ import (
 	"hotelpms/api/internal/folio"
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/notify"
 )
 
@@ -849,11 +850,16 @@ func (h *handler) answerRequest(accept bool) http.HandlerFunc {
 				return err
 			}
 			if email != "" {
-				message = mail.Message{To: email, Subject: "Your meal request was " + word,
-					Text: "Your request for " + name + " on " + date.Format("Jan 2") + " was " + word + "."}
-				if !accept {
-					message.Text += " Ask reception if you would like something else."
+				locale, err := messaging.GuestLocale(ctx, tx, reservation)
+				if err != nil {
+					return err
 				}
+				day := date.Format("2006-01-02")
+				if locale == "en" {
+					day = date.Format("Jan 2")
+				}
+				subject, text := messaging.Note(locale, "meal_"+word, map[string]string{"name": name, "date": day})
+				message = mail.Message{To: email, Subject: subject, Text: text}
 			}
 			return audit.Record(ctx, tx, audit.Entry{Action: "meal.request_" + word, TargetType: "reservation", TargetID: reservation, TargetLabel: name, Reason: in.Reason})
 		}, func() {

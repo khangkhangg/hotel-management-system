@@ -1,8 +1,9 @@
 <script lang="ts">
 	import type { Booking } from '../booking.svelte.ts';
+	import Lines from './Lines.svelte';
 	import MonthlyLedger from '../MonthlyLedger.svelte';
 	import { below } from '../narrow.ts';
-	import { guestDay, plainDates } from '../monthly.ts';
+	import { guestDay } from '../monthly.ts';
 	import { roomFirst, vatLine } from '../stay.ts';
 
 	let { b }: { b: Booking } = $props();
@@ -12,11 +13,7 @@
 	const vat = $derived(q && !b.chosen?.offer && !q.monthly ? vatLine(b, q.total) : '');
 </script>
 
-{#snippet lines()}
-	<ul class="plain">
-		{#each roomFirst(q?.lines ?? [], b.typeName) as l, i (i)}<li class="line"><span>{b.extraName(plainDates(l.description, b.locale))}</span><bdi>{b.money(l.amount)}</bdi></li>{/each}
-	</ul>
-{/snippet}
+{#snippet lines()}<Lines {b} lines={roomFirst(q?.lines ?? [], b.typeName)} />{/snippet}
 
 {#if q}
 	<aside class="card" data-part="summary" aria-label={b.t('guest.yourStay')}>

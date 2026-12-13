@@ -20,6 +20,7 @@ import (
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/mail"
 	"hotelpms/api/internal/meals"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/notify"
 )
 
@@ -272,7 +273,7 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 			return
 		}
 		now := h.Clock()
-		var email, text string
+		var email, text, subject, mailText string
 		err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 			var res, extra uuid.UUID
 			var status, name, code, hotel, date, clock, arrive string
@@ -286,6 +287,7 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 				return err
 			}
 			next, when := "", ""
+			key := "" // which mail tells the guest
 			switch act {
 			case "accept":
 				if status != "pending" {
@@ -307,11 +309,12 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 					when = " " + date + " at " + clock
 				}
 				text = hotel + ": your request for " + name + when + " is confirmed."
+				key = "request_confirmed"
 			case "decline":
 				if status != "pending" {
 					return errNotYours
 				}
-				next, text = "declined", hotel+": we cannot do "+name+" this time. "+in.Reason
+				next, text, key = "declined", hotel+": we cannot do "+name+" this time. "+in.Reason, "request_declined"
 				if line != nil { // it was billed when booked, so the guest gets the charge back
 					var amount int64
 					if err := tx.QueryRow(r.Context(), `select l.quantity * l.unit_price from folio_line l where l.id = $1 and l.reverses is null
@@ -329,6 +332,7 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 				}
 				next, date, clock = status, in.Date, in.Time
 				text = hotel + ": your request for " + name + " is moved to " + in.Date + " at " + in.Time + "."
+				key = "request_moved"
 			case "done":
 				if status != "confirmed" {
 					return errNotYours
@@ -338,6 +342,17 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 			if _, err := tx.Exec(r.Context(), `update service_request set status = $2, reason = case when $2 = 'declined' then $3 else reason end, decided_at = $4,
 				slot_date = nullif($5, '')::date, slot_time = nullif($6, '')::time where id = $1`, id, next, in.Reason, now, date, clock); err != nil {
 				return err
+			}
+			if key != "" {
+				locale, err := messaging.GuestLocale(r.Context(), tx, res)
+				if err != nil {
+					return err
+				}
+				at := when
+				if locale != "en" {
+					at = strings.Replace(when, " at ", " ", 1)
+				}
+				subject, mailText = messaging.Note(locale, key, map[string]string{"hotel": hotel, "name": name, "when": at, "reason": in.Reason, "date": in.Date, "time": in.Time})
 			}
 			if text != "" {
 				if _, err := tx.Exec(r.Context(), `insert into guest_message (id, organization_id, property_id, reservation_id, sender, body, created_at) values ($1, $2, $3, $4, 'staff', $5, $6)`,
@@ -359,7 +374,7 @@ func (h *handler) decideRequest(act string) http.HandlerFunc {
 		default:
 			if text != "" && email != "" && h.Mail != nil {
 				h.Spawn(func() {
-					_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: "About your request", Text: text})
+					_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: subject, Text: mailText})
 				})
 			}
 			w.WriteHeader(http.StatusNoContent)
