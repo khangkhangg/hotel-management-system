@@ -373,6 +373,11 @@
 	grid-area: 1 / 2 / span 4;
 	min-block-size: 48px;
 	padding-inline: 22px;
+	min-inline-size: min-content;
+	white-space: normal;
+}
+:root[data-theme='elegant'] [data-part='rate'] .buy > p:has(> strong) {
+	white-space: normal;
 }
 :root[data-theme='elegant'] [data-part='folio'] [data-part='rate'] .what {
 	flex-basis: 16rem;

@@ -144,6 +144,11 @@
 	}
 	:root[data-theme='retreat'] [data-part='rate'] .buy > .button {
 		grid-area: 1 / 2 / span 4;
+		min-inline-size: min-content;
+		white-space: normal;
+	}
+	:root[data-theme='retreat'] [data-part='rate'] .buy > p:has(> strong) {
+		white-space: normal;
 	}
 }
 
