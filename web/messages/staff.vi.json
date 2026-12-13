@@ -389,7 +389,7 @@
   "earlyOut.reason": "Lý do kết thúc sớm",
   "earlyOut.endToday": "Trả phòng, kết thúc kỳ lưu trú hôm nay",
   "deposit.title": "Tiền cọc",
-  "deposit.held": "Đang giữ cọc {amount}, chưa thu",
+  "deposit.held": "Đang giữ cọc {amount}, không phải tiền phòng",
   "deposit.due": "Cần thu cọc {amount}",
   "deposit.applied": "Đã dùng cho hóa đơn {amount}",
   "deposit.returned": "Đã hoàn {amount}",
