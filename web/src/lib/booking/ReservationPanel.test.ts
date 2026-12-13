@@ -562,6 +562,11 @@ test('an unreadable amount shows an error and blocks Take payment, and a grouped
 	await fireEvent.input(amount, { target: { value: '-1' } });
 	expect(amount).toBeInvalid();
 	expect(take()).toBeDisabled();
+	expect(screen.getAllByText(/plain number/)).toHaveLength(1);
+	await fireEvent.input(amount, { target: { value: '' } });
+	expect(take()).toBeDisabled();
+	expect(screen.getByText('Enter an amount to take a payment.')).toBeInTheDocument();
+	expect(screen.queryByText(/plain number/)).toBeNull();
 	await fireEvent.input(amount, { target: { value: '1200' } });
 	expect(amount).not.toBeInvalid();
 	await fireEvent.click(take());

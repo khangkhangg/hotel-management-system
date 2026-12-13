@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { sourceName } from '#lib/booking/stayText.ts';
 	import { api, errorText } from '#lib/api.ts';
-	import { formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
+	import { amountExample, formatMoney, currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t, locale } from '#lib/i18n.ts';
 	import type { Dish, Offer, OfferPlan, Package } from '#lib/meals/dishes.ts';
 	import OfferEditor from '#lib/meals/OfferEditor.svelte';
@@ -167,6 +167,9 @@
 	const hiddenFrom = $derived(channels.filter((c) => rowsBy[c.id]?.notSold).map((c) => c.name));
 	const canSave = $derived(!saving && (!mealSlot || !!mealDish) && cents !== null && costCents !== null && (editing !== null || name.trim() !== ''));
 
+	// zero and negatives are numbers, so only other text is told how to write one
+	const badPrice = (text: string) => (/^\s*(-[\d.,\s]*|0+([.,]0*)?)\s*$/.test(text) ? t('extras.badPrice') : t('panel.badAmount', { example: amountExample(currency) }));
+
 	async function saveExtra(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
@@ -178,8 +181,9 @@
 			const r = rowsBy[c.id] ?? { price: '', notSold: false };
 			return { channelId: c.id, price: r.price.trim() === '' ? null : parseMoney(r.price, currency), sold: !r.notSold };
 		});
-		if (channelPrices.some((c) => c.price === null && rowsBy[c.channelId]?.price.trim())) {
-			message = t('extras.badPrice');
+		const bad = channelPrices.find((c) => c.price === null && rowsBy[c.channelId]?.price.trim());
+		if (bad) {
+			message = badPrice(rowsBy[bad.channelId].price);
 			return;
 		}
 		saving = true;
@@ -412,8 +416,8 @@
 			<Select label={t('extras.kind')} options={kinds.map((k) => ({ id: k, label: t(`extras.kind.${k}`) }))} bind:value={kind} />
 			<Select label={t('extras.unit')} options={units.map((u) => ({ id: u, label: t(`extras.unit.${u}`) }))} bind:value={unit} />
 		{/if}
-		<Field label={t('extras.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} error={price.trim() && cents === null ? t('extras.badPrice') : undefined} />
-		<Field label={t('extras.cost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={cost} error={costCents === null ? t('extras.badPrice') : undefined} />
+		<Field label={t('extras.price')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={price} error={price.trim() && cents === null ? badPrice(price) : undefined} />
+		<Field label={t('extras.cost')} inputmode="decimal" unit={currencySymbol(currency)} format={(v) => liveAmount(v, currency)} bind:value={cost} error={costCents === null ? badPrice(cost) : undefined} />
 		<Checkbox label={t('extras.arranged')} bind:checked={arranged} describedby="arranged-hint" />
 			<small id="arranged-hint" class="muted">{t('extras.arrangedHint')}</small>
 			{#if dishes.length}

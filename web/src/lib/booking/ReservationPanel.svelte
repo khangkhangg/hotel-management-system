@@ -650,7 +650,7 @@
 		{#if tab === 'documents' && canDocs}
 				<Button type="submit" form="registration-form">{t('panel.saveRegistration')}</Button>
 			{:else if tab === 'money' && folio && folio.balance > 0 && canMoney}
-				<Button type="submit" form="payment-form" disabled={paying || typedCents === null} reason={typedCents === null ? badAmount : undefined}>{t('panel.takePayment')}</Button>
+				<Button type="submit" form="payment-form" disabled={paying || typedCents === null}>{t('panel.takePayment')}</Button>
 			{:else if res.status === 'confirmed'}
 				
 				<div class="chain">

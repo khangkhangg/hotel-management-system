@@ -144,6 +144,11 @@ test('a price that cannot be read is named at its field', async () => {
 		const field = screen.getByLabelText(label, { exact: false });
 		await fireEvent.input(field, { target: { value: '-1' } });
 		expect(screen.getByText('Enter a price above zero.'), label).toBeInTheDocument();
+		await fireEvent.input(field, { target: { value: '0' } });
+		expect(screen.getByText('Enter a price above zero.'), label).toBeInTheDocument();
+		await fireEvent.input(field, { target: { value: 'abc' } });
+		expect(screen.getByText('Enter the amount as a plain number, such as 12.50.'), label).toBeInTheDocument();
+		expect(screen.queryByText('Enter a price above zero.'), label).toBeNull();
 		await fireEvent.input(field, { target: { value: '5' } });
 		expect(screen.queryByText('Enter a price above zero.'), label).toBeNull();
 	}
