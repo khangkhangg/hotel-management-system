@@ -2,7 +2,7 @@
 	import type { ComponentProps } from 'svelte';
 	import { ApiError, api, errorText } from '#lib/api.ts';
 	import { formatDay } from './dates.ts';
-	import { guestsText, sourceName, stayText } from './stayText.ts';
+	import { guestsText, meterText, sourceName, stayText } from './stayText.ts';
 	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseLive, parseMoney } from './money.ts';
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -388,7 +388,7 @@
 	// shortcut: matched by package name in the line text, replace when folio lines carry their meal order.
 	let mealNames = $state<string[]>([]);
 	const extraLines = $derived((folio?.lines ?? []).filter((l) => l.kind === 'extra' && !mealNames.some((n) => l.description.startsWith(n))));
-	const lineText = (line: FolioLine) => line.description.replace(/night of (\d{4}-\d{2}-\d{2})/, (_, d) => t('panel.nightOf', { date: formatDay(d) })).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
+	const lineText = (line: FolioLine) => meterText(line.description).replace(/night of (\d{4}-\d{2}-\d{2})/, (_, d) => t('panel.nightOf', { date: formatDay(d) })).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d)) + (line.quantity > 1 ? ` × ${line.quantity}` : '');
 	// A long stay month shows its total, and below it what is in there besides the room.
 	const monthNote = (periodId: string, dueOn: string) => {
 		const lines = folio!.lines.filter((l) => l.periodId === periodId && l.kind !== 'room').map((l) => `${lineText(l)} ${money(l.amount)}`);

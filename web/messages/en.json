@@ -4307,6 +4307,7 @@
 	"longStayPlan.keep": "Keep editing",
 	"longStayPlan.discard": "Discard changes",
 	"meters.title": "Meters",
+	"meters.line": "{kind}, {used} {unit}, read {date}",
 	"meters.kind.electricity": "Electricity",
 	"meters.kind.water": "Water",
 	"meters.prices": "Meter prices",

@@ -4119,6 +4119,7 @@
   "longStayPlan.keep": "Continuar editando",
   "longStayPlan.discard": "Descartar alterações",
   "meters.title": "Medidores",
+  "meters.line": "{kind}, {used} {unit}, lido em {date}",
   "meters.kind.electricity": "Eletricidade",
   "meters.kind.water": "Água",
   "meters.prices": "Preços dos medidores",

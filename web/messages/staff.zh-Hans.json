@@ -4119,6 +4119,7 @@
   "longStayPlan.keep": "继续编辑",
   "longStayPlan.discard": "放弃更改",
   "meters.title": "表读数",
+  "meters.line": "{kind}，{used} {unit}，{date} 抄表",
   "meters.kind.electricity": "电",
   "meters.kind.water": "水",
   "meters.prices": "表价格",

@@ -4119,6 +4119,7 @@
   "longStayPlan.keep": "Seguir editando",
   "longStayPlan.discard": "Descartar cambios",
   "meters.title": "Contadores",
+  "meters.line": "{kind}, {used} {unit}, leído el {date}",
   "meters.kind.electricity": "Electricidad",
   "meters.kind.water": "Agua",
   "meters.prices": "Precios de contador",

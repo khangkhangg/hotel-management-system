@@ -4118,6 +4118,7 @@
   "longStayPlan.keep": "Tiếp tục sửa",
   "longStayPlan.discard": "Bỏ thay đổi",
   "meters.title": "Công tơ",
+  "meters.line": "{kind}, {used} {unit}, ghi ngày {date}",
   "meters.kind.electricity": "Điện",
   "meters.kind.water": "Nước",
   "meters.prices": "Giá công tơ",

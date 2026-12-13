@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { applyLocale, loadLocale } from '#lib/i18n.ts';
-import { guestsText, sourceName, stayText } from './stayText.ts';
+import { guestsText, meterText, sourceName, stayText } from './stayText.ts';
 
 afterEach(() => applyLocale('en'));
 
@@ -55,4 +55,11 @@ test('a booking sent without a source shows no name instead of crashing', () => 
 
 test('a stored source reads as a name', () => {
 	expect(['booking_com', 'agoda', 'acme_travel', 'website', 'My Friend'].map(sourceName)).toEqual(['Booking.com', 'Agoda', 'Acme travel', 'Booking page', 'My Friend']);
+});
+
+test('a meter line is written in the staff language, and other text stays as it is', async () => {
+	await loadLocale('vi');
+	applyLocale('vi');
+	expect(meterText('Electricity, 145 kWh, read 2026-12-01')).toMatch(/^Điện, 145 kWh, ghi ngày /);
+	expect(meterText('Parking')).toBe('Parking');
 });

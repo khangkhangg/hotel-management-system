@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { formatDay } from '#lib/booking/dates.ts';
+	import { meterText } from '#lib/booking/stayText.ts';
 	import { amountExample, currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -201,7 +202,7 @@
 		<div class="stack">
 			<table class="lines">
 				<tbody>
-					{#each chosen.lines as line, i (i)}<tr><td>{line.description}</td><td class="num">{money(line.amount)}</td></tr>{/each}
+					{#each chosen.lines as line, i (i)}<tr><td>{meterText(line.description)}</td><td class="num">{money(line.amount)}</td></tr>{/each}
 				</tbody>
 				<tfoot><tr><th scope="row">{t('panel.total')}</th><td class="num">{money(chosen.total)}</td></tr></tfoot>
 			</table>

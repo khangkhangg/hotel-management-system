@@ -1,4 +1,5 @@
-import { dateFormat } from '#lib/format.ts';
+import { dateFormat, numberFormat } from '#lib/format.ts';
+import { formatDay } from './dates.ts';
 import { has, t } from '#lib/i18n.ts';
 import { channelName } from '#lib/risk/risk.ts';
 
@@ -22,3 +23,8 @@ export const sourceName = (source = '') => {
 	const key = `panel.from.${source === 'website' ? 'booking_page' : source}`; // our own page is stored as website
 	return has(key) ? t(key) : typed(source);
 };
+
+// The server writes meter lines in English, so they are read apart and worded again here.
+export const meterText = (description: string) =>
+	description.replace(/^(Electricity|Water), ([\d.]+) (\S+), read (\d{4}-\d{2}-\d{2})$/, (_, kind: string, used, unit, date) =>
+		t('meters.line', { kind: t(`meters.kind.${kind.toLowerCase()}`), used: numberFormat({ maximumFractionDigits: 3 }).format(Number(used)), unit, date: formatDay(date) }));
