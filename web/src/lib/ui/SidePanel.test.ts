@@ -23,3 +23,8 @@ test('the footer buttons sit outside the scrolling body', () => {
 	expect(body.parentElement).toBe(footer.parentElement);
 	expect(readFileSync('src/lib/ui/SidePanel.svelte', 'utf8')).toMatch(/\.body \{[^}]*overflow-y: auto/s);
 });
+
+test('hidden labels stay inside the scrolling body, so they cannot stretch the dialog', async () => {
+	const { readFileSync } = await import('node:fs');
+	expect(readFileSync('src/lib/ui/SidePanel.svelte', 'utf8')).toMatch(/\.body \{[^}]*position: relative;/);
+});
