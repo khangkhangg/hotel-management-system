@@ -275,7 +275,8 @@ export class Booking {
 	whyMore = $derived(this.touched || this.tried ? this.missingMore : 0);
 	// A long stay is billed by the month.
 	limits = $derived(this.info.longStay && this.info.ratePlans.some((p) => p.monthly) ? this.info.longStay : undefined);
-	tooLong = $derived(!!this.limits && this.nights > this.limits.maxNights);
+	// a nightly stay booked online is 30 nights at most, and the hotel sets the limit for monthly stays
+	tooLong = $derived(this.nights > (this.limits?.maxNights ?? 30));
 	allSoldOut = $derived(this.searched && !this.tooLong && this.cards.length > 0 && this.cards.every((c) => c.soldOut));
 	nightlyOf = (typeId: string) => Math.min(...this.info.ratePlans.filter((p) => p.roomTypeId === typeId && !p.monthly && this.quotes[p.id]).map((p) => this.quotes[p.id].total));
 

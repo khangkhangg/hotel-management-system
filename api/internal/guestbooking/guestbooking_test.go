@@ -846,3 +846,11 @@ func TestThePublicQuoteStillStopsAt60Nights(t *testing.T) {
 	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2027-01-30")).Want(t, 200)
 	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2027-01-31")).Want(t, 400, "bad_request")
 }
+
+// The calendar must not price a nightly stay that confirming would refuse.
+func TestANightlyStayOver30NightsIsRefusedWhenPricedAndWhenBooked(t *testing.T) {
+	h := newHotel(t, 3)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2026-12-31")).Want(t, 200)
+	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-11-30", "2027-01-01")).Want(t, 400)
+	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", "2026-11-30", "2027-01-01")).Want(t, 400)
+}
