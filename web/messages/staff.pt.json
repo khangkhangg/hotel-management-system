@@ -568,7 +568,7 @@
   "rooms.baseGuests": "Hóspedes incluídos no preço",
   "rooms.maxGuests": "Máximo de hóspedes",
   "rooms.createType": "Criar tipo de quarto",
-  "rooms.number": "Número",
+  "rooms.number": "Quarto",
   "rooms.floorLabel": "Andar",
   "rooms.createRoom": "Criar quarto",
   "issues.title": "Problemas",

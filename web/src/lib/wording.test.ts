@@ -9,3 +9,7 @@ test('a held deposit is "not room money" in Vietnamese, not "not yet collected"'
 test('Portuguese calls rent aluguel everywhere', () => {
 	expect(Object.values(pt).filter((v) => /\brendas?\b/i.test(v))).toEqual([]);
 });
+
+test('the Portuguese room picker and column say Quarto, not Número', () => {
+	expect(pt['rooms.number']).toBe('Quarto');
+});
