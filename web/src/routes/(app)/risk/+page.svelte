@@ -161,7 +161,9 @@
 
 {#if loaded}
 	{#if items.length === 0}
-		<p class="muted">{t('risk.none')} <a href="/today">{t('risk.emptyAction')}</a></p>
+		<EmptyState title={t('risk.emptyTitle')} text={t('risk.none')}>
+			{#snippet action()}<Button href="/today" variant="secondary">{t('risk.emptyAction')}</Button>{/snippet}
+		</EmptyState>
 	{:else}
 		<ul class="items">
 			{#each items as i (i.reservationId)}

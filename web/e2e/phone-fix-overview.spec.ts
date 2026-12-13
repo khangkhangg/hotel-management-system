@@ -79,7 +79,7 @@ test('reports: the date fields reach the right edge', async ({ page }) => {
 	expect(Math.abs(to.x + to.width - (dates.x + dates.width))).toBeLessThan(2);
 });
 
-test('meals: heading in a card, full-width switches and buttons, and no closing an empty meal', async ({ page }) => {
+test('meals: heading in a card, switches on one row, full-width buttons, and no closing an empty meal', async ({ page }) => {
 	await page.route(/\/api\/meals\/kitchen/, async (route) => {
 		const res = await route.fetch();
 		const meal = await res.json();
@@ -92,7 +92,7 @@ test('meals: heading in a card, full-width switches and buttons, and no closing 
 	await expect(page.getByText('No portions to close.')).toBeVisible();
 	const card = await box(page.locator('.meal'));
 	const cook = await box(page.locator('.segmented', { hasText: 'Cook' }));
-	expect(cook.width).toBeGreaterThan(card.width - 2);
+	expect(Math.abs(cook.y - (await box(page.locator('.segmented', { hasText: 'Lunch' }))).y)).toBeLessThan(2);
 	const refresh = await box(page.getByRole('button', { name: 'Refresh' }));
 	const last = await box(close);
 	expect(Math.abs(refresh.x - card.x)).toBeLessThan(2);

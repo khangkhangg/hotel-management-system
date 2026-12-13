@@ -242,9 +242,9 @@
 		gap: var(--gap-group);
 	}
 	@media (width < 640px) {
-		.pick :global(.segmented) {
-			inline-size: 100%;
-			max-inline-size: none;
+		/* the meal and Cook/Serve switches share one phone row */
+		.pick :global(.segmented button) {
+			padding-inline: var(--space-1);
 		}
 		.actions > :global(*) {
 			flex: 1;

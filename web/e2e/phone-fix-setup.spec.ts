@@ -141,7 +141,7 @@ test('a review reply opens from a button', async ({ page }) => {
 
 test('the risk queue is short when empty and each likely booking opens from a button', async ({ page }) => {
 	await open(page, '/risk');
-	await expect(page.getByRole('heading', { name: 'Nothing to review' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
 	await expect(page.getByText('Nothing is waiting for review.')).toBeVisible();
 	await expect(page.getByText(/No phone number: open the booking/)).toHaveCount(1);
 	const rows = page.locator('main ul.likely li');
