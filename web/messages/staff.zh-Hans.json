@@ -2403,6 +2403,7 @@
   "meals.kitchen.noneBookedText": "请选择其他日期。",
   "meals.kitchen.expected": "预计吃掉 {n}",
   "meals.kitchen.expectedLittle": "预计吃掉 {n}，数据较少",
+  "meals.kitchen.early": "提前预估",
   "meals.times.forecast": "预测",
   "meals.times.forecastNote": "为已预订的客人准备多少份。统计满 4 餐之前使用此比例，之后改用统计数据。",
   "meals.times.showUp": "预计用餐比例，%",

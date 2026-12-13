@@ -39,6 +39,7 @@ for (const [width, height] of [[390, 844], [744, 1133]]) {
 		let panel = await open();
 		let days = panel.locator('p.row', { hasText: `Eggs ${width}` });
 		await expect(days).toHaveCount(2);
+		await expect(panel.getByText('Early', { exact: true }).first()).toBeVisible(); // 3 days ahead
 		for (const i of [0, 1]) await expect(days.nth(i)).not.toContainText('Expect');
 
 		// 4 counted breakfasts where 5 of 10 included portions were eaten: half of the 2 booked

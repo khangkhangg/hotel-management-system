@@ -2451,6 +2451,7 @@
 	"meals.kitchen.noneBookedText": "Pick other dates.",
 	"meals.kitchen.expected": "Expect {n} eaten",
 	"meals.kitchen.expectedLittle": "Expect {n} eaten, little data",
+	"meals.kitchen.early": "Early",
 	"meals.times.forecast": "Forecast",
 	"meals.times.forecastNote": "How many portions to cook for the booked guests. The expected share is used until 4 meals are counted, then counted meals take over.",
 	"meals.times.showUp": "Expected to eat, %",
