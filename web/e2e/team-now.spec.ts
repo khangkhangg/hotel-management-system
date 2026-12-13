@@ -42,8 +42,11 @@ test('Someone else opens a panel with the people on shift', async ({ page }) => 
 	await page.getByRole('menuitem', { name: 'Someone else' }).click();
 	const panel = page.getByRole('dialog', { name: 'Someone else' });
 	await expect(panel).toBeVisible();
-	// Names with roles are long, so the people show as a select.
-	await panel.getByRole('combobox', { name: /People on shift/ }).selectOption({ index: 1 });
+	// A short list of people shows as radios, a long one as a select.
+	const select = panel.getByRole('combobox', { name: /People on shift/ });
+	await expect(select.or(panel.getByRole('radio').first())).toBeVisible();
+	if (await select.count()) await select.selectOption({ index: 1 });
+	else await panel.getByRole('radio').last().check();
 	await panel.getByRole('button', { name: 'Assign' }).click();
 	await expect(page.getByText(/^Assigned to /)).toBeVisible();
 });

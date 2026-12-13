@@ -13,7 +13,7 @@ const login: Record<Role, string> = {
 	revenue: 'rita@hotel.com', kitchen: 'kitchen@hotel.com'
 };
 
-const everyScreen = [...new Set(roles.flatMap((r) => [...itemsFor(r), ...moreFor(r)].map((i) => i.href)))].filter((p) => p !== '/').sort(); // the overview is where everyone lands, and it sends a role to its own home
+const everyScreen = [...new Set(roles.flatMap((r) => [...itemsFor(r), ...moreFor(r)].map((i) => i.href)))].filter((p) => p !== '/').sort((a, b) => Number(a === '/kiosk') - Number(b === '/kiosk') || a.localeCompare(b)); // the kiosk locks the session, so it comes last // the overview is where everyone lands, and it sends a role to its own home
 
 // A menu link's name is its label, plus what waits behind it, like "Inbox 2" or "Team 2 rooms late".
 const named = (label: string) => new RegExp(`^${label}( \\d+( rooms? late)?)?$`);
