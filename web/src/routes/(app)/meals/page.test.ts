@@ -113,6 +113,15 @@ test('the booked list says how many walk-ins are usual for a meal', async () => 
 	expect(await screen.findByText('Usually 5 walk-ins')).toBeInTheDocument();
 });
 
+test('booked days more than 2 ahead are labelled early', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { days: ['2026-12-03', '2026-12-04'].map((date) => ({ date, slot: 'breakfast', dish: 'Pho bo', portions: 6, expected: 6 })) };
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect((await screen.findByText('Early')).closest('h3')).toHaveTextContent('Dec 4, Breakfast');
+	expect(screen.getAllByText('Early')).toHaveLength(1);
+});
+
 test('a meal on tomorrow says Tomorrow and Booked portions still starts today', async () => {
 	answer = { ...meal, date: '2026-12-02' };
 	render(Page);

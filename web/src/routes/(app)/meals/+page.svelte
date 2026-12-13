@@ -22,6 +22,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
+	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	type Booked = { date: string; slot: string; dish: string; portions: number; expected: number; littleData?: boolean };
 
@@ -206,7 +207,7 @@
 	<LoadState loaded={!!days} message={rangeMessage} what={t('meals.kitchen.booked')} onretry={loadRange} />
 	{#each groups as [name, rows] (name)}
 		<section>
-			<h3>{name}</h3>
+			<h3>{name} {#if rows![0].date > addDays(session.today, 2)}<StatusBadge tone="neutral">{t('meals.kitchen.early')}</StatusBadge>{/if}</h3>
 			{#each walkIns.filter((w) => `${formatDay(w.date)}, ${t(`meals.slot.${w.slot}`)}` === name) as w (w.date + w.slot)}<p class="row muted">{t('meals.kitchen.walkIns', { n: w.portions })}</p>{/each}
 			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t(d.littleData ? 'meals.kitchen.expectedLittle' : 'meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
 		</section>

@@ -2403,6 +2403,7 @@
   "meals.kitchen.noneBookedText": "Elige otras fechas.",
   "meals.kitchen.expected": "Se espera que se coman {n}",
   "meals.kitchen.expectedLittle": "Se espera que se coman {n}, pocos datos",
+  "meals.kitchen.early": "Anticipado",
   "meals.times.forecast": "Previsión",
   "meals.times.forecastNote": "Cuántas porciones cocinar para los huéspedes reservados. Se usa este porcentaje hasta contar 4 comidas; después mandan las comidas contadas.",
   "meals.times.showUp": "Se espera que coman, %",

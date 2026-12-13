@@ -2398,6 +2398,7 @@
   "meals.kitchen.noneBookedText": "Chọn ngày khác.",
   "meals.kitchen.expected": "Dự kiến ăn {n}",
   "meals.kitchen.expectedLittle": "Dự kiến ăn {n}, ít dữ liệu",
+  "meals.kitchen.early": "Còn sớm",
   "meals.times.forecast": "Dự báo",
   "meals.times.forecastNote": "Số phần cần nấu cho khách đã đặt. Dùng tỷ lệ này đến khi có 4 bữa được đếm, sau đó dùng số liệu đếm.",
   "meals.times.showUp": "Dự kiến ăn, %",
