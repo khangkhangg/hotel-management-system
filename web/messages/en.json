@@ -3902,6 +3902,7 @@
 	"lost.photoOf": "Photo of {item}",
 	"lost.photoBig": "The photo is over 2 MB. Take it again at a lower size.",
 	"lost.photoLost": "The item is logged, but the photo was not saved. {reason}",
+	"issues.allTitle": "All problems",
 	"issues.waitingTitle": "Waiting for you",
 	"issues.waitingBody": "Asked by {who}, waiting {n} min. Nobody took it in, so it came to you.",
 	"issues.takeIn": "I am on it",

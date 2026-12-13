@@ -172,7 +172,7 @@
 			</EmptyState>
 		{/if}
 		{#if canAssign}
-			<Section title={t('team.rooms.title', { n: data.rooms.length })} note={data.housekeepers.length ? t('team.rooms.note', { names: data.housekeepers.join(', '), room: data.rooms[0]?.number ?? '' }) : t('team.rooms.nobody')}>
+			<Section title={t('team.rooms.title', { n: data.rooms.length })} note={!data.rooms.length ? undefined : data.housekeepers.length ? t('team.rooms.note', { names: data.housekeepers.join(', '), room: data.rooms[0].number }) : t('team.rooms.nobody')}>
 				{#if data.rooms.length}
 					<DataTable label={t('team.rooms.title', { n: data.rooms.length })} rows={data.rooms} columns={roomColumns} rowKey={(r) => r.roomId}>
 						{#snippet cell(r, column)}
@@ -196,53 +196,55 @@
 			<SearchBox landmark="search" label={t('team.search')} placeholder={t('team.search')} onsearch={(v) => (search = v)} />
 		{/if}
 		{#each data.groups as g (g.role)}
-			<Section title={`${t(groupKey(g.role))} (${waitingIn(g)})`} note={g.nobodyOnDuty && data.onShift > 0 ? t('team.noSuggestion') : ''}>
-				{#snippet actions()}
-				{@const all = canAssign && view === 'all' && !search.trim() ? bulk(g) : null}
-				{#if all}<Button variant="secondary" disabled={busy} onclick={() => assignAll(all.open, all.who)}>{t('team.assignAll', { n: all.open.length, name: all.who.name.split(' ')[0] })}</Button>{/if}
-			{/snippet}
-			<DataTable flush label={t(groupKey(g.role))} rows={rows(g)} columns={columnsFor(g)} rowKey={(i) => i.kind + i.id}>
-					{#snippet cell(i, column)}
-						{#if column.id === 'waiting'}
-							<span class="nowrap">{column.value(i)}</span>
-							{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{/if}
-						{:else if column.id === 'suggested'}
-							{#if i.owner}
-								{t('team.hasIt', { name: i.owner.name })}
-							{:else if i.suggested}
-								<span class="who">{i.suggested.name}</span>
-								<span class="reason">{reasonLine(i.suggested.reasons)}</span>
-							{/if}
-						{:else if column.id === 'item' && i.same}
-							{t('team.sameTasks', { item: t(`team.kind.${i.kind}`), n: i.same.length, rooms: i.same.map((x) => x.subject).join(', ') })}
-						{:else if column.id === 'actions' && i.same}
-							<Button variant="secondary" onclick={() => (each[g.role] = true)}>{t('team.showEach', { n: i.same.length })}</Button>
-						{:else if column.id === 'actions'}
-							<span class="row-actions">
+			<div class="queue">
+				<Section title={`${t(groupKey(g.role))} (${waitingIn(g)})`} note={g.nobodyOnDuty && data.onShift > 0 ? t('team.noSuggestion') : ''}>
+					{#snippet actions()}
+					{@const all = canAssign && view === 'all' && !search.trim() ? bulk(g) : null}
+					{#if all}<Button variant="secondary" disabled={busy} onclick={() => assignAll(all.open, all.who)}>{t('team.assignAll', { n: all.open.length, name: all.who.name.split(' ')[0] })}</Button>{/if}
+				{/snippet}
+				<DataTable flush label={t(groupKey(g.role))} rows={rows(g)} columns={columnsFor(g)} rowKey={(i) => i.kind + i.id}>
+						{#snippet cell(i, column)}
+							{#if column.id === 'waiting'}
+								<span class="nowrap">{column.value(i)}</span>
+								{#if i.pastTarget}<StatusBadge tone="danger">{t('team.pastTarget')}</StatusBadge>{/if}
+							{:else if column.id === 'suggested'}
 								{#if i.owner}
-									{#if i.owner.id === me || canAssign}<Button variant="secondary" disabled={busy} onclick={() => release(i)}>{t('team.release')}</Button>{/if}
-								{:else if i.suggested && canAssign}
-									<Button variant="secondary" disabled={busy} onclick={() => assign(i, i.suggested!)}>{t('team.assignTo', { name: i.suggested.name.split(' ')[0] })}</Button>
-								{:else}
-									<Button variant="secondary" disabled={busy} onclick={() => claimMine(i)}>{t('team.takeOver')}</Button>
+									{t('team.hasIt', { name: i.owner.name })}
+								{:else if i.suggested}
+									<span class="who">{i.suggested.name}</span>
+									<span class="reason">{reasonLine(i.suggested.reasons)}</span>
 								{/if}
-								{#if canAssign}
-									<MoreMenu label={t('team.moreFor', { item: itemName(i) })} items={[
-										{ label: t('team.someoneElse'), onclick: () => { someone = i; pick = ''; } },
-										...(i.owner && i.owner.id !== me ? [{ label: t('team.takeOver'), onclick: () => void takeOver(i) }] : [])
-									]} />
-								{/if}
-							</span>
-						{:else}
-							{#if column.id === 'money' && i.money}<span class="phone-label">{column.label}</span>{/if}
-							{column.value(i)}
-						{/if}
-					{/snippet}
-				</DataTable>
-				{#if total(g) > rows(g).length}
-					<Button variant="quiet" onclick={() => (limits[g.role] = (limits[g.role] ?? PAGE) + PAGE)}>{t('team.view')} {total(g) - rows(g).length}</Button>
-				{/if}
-			</Section>
+							{:else if column.id === 'item' && i.same}
+								{t('team.sameTasks', { item: t(`team.kind.${i.kind}`), n: i.same.length, rooms: i.same.map((x) => x.subject).join(', ') })}
+							{:else if column.id === 'actions' && i.same}
+								<Button variant="secondary" onclick={() => (each[g.role] = true)}>{t('team.showEach', { n: i.same.length })}</Button>
+							{:else if column.id === 'actions'}
+								<span class="row-actions">
+									{#if i.owner}
+										{#if i.owner.id === me || canAssign}<Button variant="secondary" disabled={busy} onclick={() => release(i)}>{t('team.release')}</Button>{/if}
+									{:else if i.suggested && canAssign}
+										<Button variant="secondary" disabled={busy} onclick={() => assign(i, i.suggested!)}>{t('team.assignTo', { name: i.suggested.name.split(' ')[0] })}</Button>
+									{:else}
+										<Button variant="secondary" disabled={busy} onclick={() => claimMine(i)}>{t('team.takeOver')}</Button>
+									{/if}
+									{#if canAssign}
+										<MoreMenu label={t('team.moreFor', { item: itemName(i) })} items={[
+											{ label: t('team.someoneElse'), onclick: () => { someone = i; pick = ''; } },
+											...(i.owner && i.owner.id !== me ? [{ label: t('team.takeOver'), onclick: () => void takeOver(i) }] : [])
+										]} />
+									{/if}
+								</span>
+							{:else}
+								{#if column.id === 'money' && i.money}<span class="phone-label">{column.label}</span>{/if}
+								{column.value(i)}
+							{/if}
+						{/snippet}
+					</DataTable>
+					{#if total(g) > rows(g).length}
+						<Button variant="quiet" onclick={() => (limits[g.role] = (limits[g.role] ?? PAGE) + PAGE)}>{t('team.view')} {total(g) - rows(g).length}</Button>
+					{/if}
+				</Section>
+			</div>
 		{:else}
 			<EmptyState title={t('team.empty.title')} text={t('team.empty.text', { n: data.onShift })} />
 		{/each}
@@ -316,6 +318,42 @@
 			display: block;
 			color: var(--color-text-subtle);
 			font: var(--font-label);
+		}
+		/* Assign all gets its own line, so the group heading stays on one. */
+		.queue :global(header .actions) {
+			flex-basis: 100%;
+			margin-inline-start: 0;
+		}
+		.queue :global(header .actions .button) {
+			flex: 1;
+		}
+		/* A row reads as title, one meta line, then its buttons. */
+		.queue :global(tbody tr) {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: var(--gap-related);
+		}
+		.queue :global(tbody td[data-priority='main']),
+		.queue :global(tbody td[data-priority][data-action]) {
+			flex: 0 0 100%;
+		}
+		.queue :global(tbody td[data-action]) {
+			order: 1;
+		}
+		.queue .who {
+			display: inline;
+		}
+		.queue .reason {
+			display: none;
+		}
+		.queue :global(tbody td[data-action] .row-actions:has(.button:not(.icon-only))) {
+			display: flex;
+		}
+		.queue :global(.row-actions > .button:not(.icon-only)),
+		.queue :global(td[data-action] > .button) {
+			flex: 1;
+			inline-size: 100%;
 		}
 	}
 </style>

@@ -95,10 +95,10 @@ func arrivals(ctx context.Context, tx pgx.Tx, sc scope, status string) ([]arriva
 func freeRoom(ctx context.Context, tx pgx.Tx, sc scope, reservationID, roomType uuid.UUID) (id uuid.UUID, number string, ok bool, err error) {
 	err = tx.QueryRow(ctx,
 		`select rm.id, rm.number from room rm, (select stay from reservation_room where reservation_id = $2 and active order by id limit 1) s
-		 where rm.property_id = $1 and rm.room_type_id = $3 and rm.status in ('clean', 'inspect')
+		 where rm.property_id = $1 and rm.room_type_id = $3 and rm.status in ('clean', 'inspect') and rm.id <> all($4)
 		   and not exists (select 1 from reservation_room x where x.room_id = rm.id and x.active and x.stay && s.stay)
 		   and not exists (select 1 from maintenance_ticket t where t.room_id = rm.id and t.status <> 'done' and t.blocks_from is not null and daterange(t.blocks_from, t.blocks_to, '[)') && s.stay)
-		 order by rm.status = 'clean' desc, rm.number limit 1`, sc.propertyID, reservationID, roomType).Scan(&id, &number)
+		 order by rm.status = 'clean' desc, rm.number limit 1`, sc.propertyID, reservationID, roomType, *sc.offered).Scan(&id, &number)
 	if err == pgx.ErrNoRows {
 		return uuid.Nil, "", false, nil
 	}
@@ -110,6 +110,7 @@ func assignAction(ctx context.Context, tx pgx.Tx, sc scope, a arrival) (*Action,
 	if err != nil || !ok {
 		return nil, err
 	}
+	*sc.offered = append(*sc.offered, id)
 	return &Action{Kind: "assign_room", Label: "Assign room " + number,
 		Changes: []string{fmt.Sprintf("%s gets room %s (booking %s)", a.guest, number, a.code)},
 		Params:  map[string]any{"reservationId": a.id, "roomId": id, "roomNumber": number}}, nil

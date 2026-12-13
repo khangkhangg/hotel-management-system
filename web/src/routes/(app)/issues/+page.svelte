@@ -186,29 +186,32 @@
 			</ul>
 		</section>
 	{/if}
-	<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id} onopen={(x) => (shown = x)}>
-		{#snippet cell(ticket, column)}
-			{#if column.id === 'status'}
-				<span class="badges"><StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
-				{#if ticket.escalated}<StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}</span>
-			{:else if column.id === 'problem'}
-				<ClampText text={column.value(ticket)} />
-			{:else if column.id === 'photo'}
-				{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{:else}<span class="no-value">—</span>{/if}
-			{:else if column.id === 'room'}
-				<strong>{ticket.roomNumber}</strong>
-			{:else if column.id === 'actions'}
-			{@render acts(ticket, false)}
-			{:else}
-				{#if column.value(ticket)}<span class:short={column.value(ticket) === t('status.out_of_order')}>{column.value(ticket)}</span>{:else}<span class="no-value">—</span>{/if}
-			{/if}
+	<div class="stack-tight">
+		{#if waiting.length}<h2 class="all">{t('issues.allTitle')}</h2>{/if}
+		<DataTable label={t('issues.title')} rows={tickets} {columns} rowKey={(x) => x.id} onopen={(x) => (shown = x)}>
+			{#snippet cell(ticket, column)}
+				{#if column.id === 'status'}
+					<span class="badges"><StatusBadge tone={ticket.status === 'done' ? 'success' : 'warning'}>{column.value(ticket)}</StatusBadge>
+					{#if ticket.escalated}<StatusBadge tone="danger">{t('issues.escalated')}</StatusBadge>{/if}</span>
+				{:else if column.id === 'problem'}
+					<ClampText text={column.value(ticket)} />
+				{:else if column.id === 'photo'}
+					{#if ticket.hasPhoto}<TicketPhoto id={ticket.id} label={t('issues.photoOf', { room: ticket.roomNumber })} />{:else}<span class="no-value">—</span>{/if}
+				{:else if column.id === 'room'}
+					<strong>{ticket.roomNumber}</strong>
+				{:else if column.id === 'actions'}
+				{@render acts(ticket, false)}
+				{:else}
+					{#if column.value(ticket)}<span class:short={column.value(ticket) === t('status.out_of_order')}>{column.value(ticket)}</span>{:else}<span class="no-value">—</span>{/if}
+				{/if}
+			{/snippet}
+			{#snippet empty()}
+			<EmptyState title={t('issues.emptyTitle')} text={t(canReport ? 'issues.empty' : 'issues.emptyReadOnly')}>
+				{#snippet action()}{#if canReport}<Button disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
+			</EmptyState>
 		{/snippet}
-		{#snippet empty()}
-		<EmptyState title={t('issues.emptyTitle')} text={t(canReport ? 'issues.empty' : 'issues.emptyReadOnly')}>
-			{#snippet action()}{#if canReport}<Button disabled={rooms.length === 0} onclick={() => (open = true)}>{t('issues.new')}</Button>{/if}{/snippet}
-		</EmptyState>
-	{/snippet}
-	</DataTable>
+		</DataTable>
+	</div>
 {/if}
 
 <!-- in the panel the next step is the one filled button; in a row none is -->
@@ -321,11 +324,13 @@
 	/* the status and the escalated badge sit side by side, right of the room number */
 	.badges { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-tight); }
 	@media (width < 640px) {
+		/* equal columns, clear of the text above */
 		.row-actions {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: 1fr;
 			inline-size: 100%;
-		}
-		.row-actions :global(.button) {
-			flex: 1 1 auto;
+			margin-block-start: var(--space-3);
 		}
 	}
 	.file {
@@ -339,12 +344,12 @@
 		flex-direction: column;
 		gap: var(--gap-related);
 		padding: var(--pad-control-x);
-		margin-block-end: var(--gap-section);
 		border: var(--border-width) solid var(--color-border);
 		border-radius: var(--radius-card);
 		background: var(--color-surface);
 	}
-	.waiting h2 {
+	.waiting h2,
+	.all {
 		margin: 0;
 		font: var(--font-heading);
 	}

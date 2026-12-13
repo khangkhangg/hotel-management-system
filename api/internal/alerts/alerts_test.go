@@ -690,3 +690,14 @@ func TestAnAlertEntryKeepsItsFacts(t *testing.T) {
 		t.Fatal("the alert.opened entry has no facts")
 	}
 }
+
+func TestTwoArrivalsAreNotOfferedTheSameRoom(t *testing.T) {
+	h := newHotel(t, 2)
+	h.book("2026-11-23", "2026-11-25")
+	h.book("2026-11-23", "2026-11-25")
+	h.run()
+	got := h.of(h.desk, "unassigned_arrival")
+	if len(got) != 2 || got[0].Action == nil || got[1].Action == nil || got[0].Action.Params["roomNumber"] == got[1].Action.Params["roomNumber"] {
+		t.Fatalf("two arrivals, two different rooms: %+v %+v", got[0].Action, got[len(got)-1].Action)
+	}
+}

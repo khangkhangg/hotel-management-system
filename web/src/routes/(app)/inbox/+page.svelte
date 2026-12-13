@@ -62,7 +62,7 @@
 	const options = $derived((['all', 'message', 'review', 'request', 'alert'] as const).map((id) => ({ id, label: t(`inbox.kind.${id}`, { n: counts[id] }) })));
 	const tones = { message: 'info', review: 'neutral', request: 'warning', alert: 'danger' } as const;
 
-	const wait = (at: string) => t('inbox.waiting', { wait: formatWait(Math.max(0, Math.floor((now - new Date(at).getTime()) / 60000))) });
+	const wait = (at: string) => t('inbox.waiting', { wait: formatWait(Math.max(1, Math.floor((now - new Date(at).getTime()) / 60000))) });
 	const firstName = (full: string) => full.split(' ')[0] || full;
 
 	async function load() {
@@ -381,6 +381,18 @@
 		font-weight: var(--font-weight-semibold);
 		border-color: var(--color-action);
 		background: var(--color-action-wash);
+	}
+	/* one row on a phone, scrolled sideways; the padding leaves room for the focus ring */
+	@media (width < 640px) {
+		.filter {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			padding: var(--space-1);
+		}
+		.filter button {
+			flex: none;
+			white-space: nowrap;
+		}
 	}
 	.filter button:focus-visible {
 		outline: var(--border-width-strong) solid var(--color-focus);

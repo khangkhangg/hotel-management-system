@@ -58,6 +58,7 @@ type scope struct {
 	hour              float64   // hours since midnight in the property's time zone
 	currency          string
 	th                map[string]float64
+	offered           *[]uuid.UUID // rooms already suggested in this run, so two guests never get the same one
 }
 
 type check struct {
@@ -141,7 +142,7 @@ func settings(ctx context.Context, tx pgx.Tx, propertyID uuid.UUID, c check) (en
 // nights, bills and the audit chain locked together and deadlocks with the front desk.
 func runProperty(ctx context.Context, pool *pgxpool.Pool, orgID, propertyID uuid.UUID, now time.Time) error {
 	inTx := func(fn func(pgx.Tx) error) error { return db.WithOrg(ctx, pool, orgID, fn) }
-	base := scope{orgID: orgID, propertyID: propertyID, now: now, loc: time.UTC}
+	base := scope{orgID: orgID, propertyID: propertyID, now: now, loc: time.UTC, offered: &[]uuid.UUID{}}
 	var typeIDs []uuid.UUID
 	if err := inTx(func(tx pgx.Tx) (err error) {
 		if base.today, base.currency, err = booking.HotelToday(ctx, tx, orgID, propertyID, now); err != nil {

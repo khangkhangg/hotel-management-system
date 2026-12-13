@@ -3732,6 +3732,7 @@
   "lost.photoOf": "{item} 的照片",
   "lost.photoBig": "照片超过 2 MB。请缩小后重新拍摄。",
   "lost.photoLost": "物品已登记，但照片未保存。{reason}",
+  "issues.allTitle": "全部问题",
   "issues.waitingTitle": "等您处理",
   "issues.waitingBody": "{who} 被询问，已等待 {n} 分钟。无人接手，所以交给了您。",
   "issues.takeIn": "由我处理",

@@ -3731,6 +3731,7 @@
   "lost.photoOf": "Ảnh của {item}",
   "lost.photoBig": "Ảnh lớn hơn 2 MB. Hãy chụp lại với kích thước nhỏ hơn.",
   "lost.photoLost": "Món đồ đã được ghi nhận, nhưng ảnh chưa được lưu. {reason}",
+  "issues.allTitle": "Tất cả sự cố",
   "issues.waitingTitle": "Đang chờ bạn",
   "issues.waitingBody": "{who} yêu cầu, đã chờ {n} phút. Không ai nhận nên chuyển cho bạn.",
   "issues.takeIn": "Tôi sẽ lo",
