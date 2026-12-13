@@ -35,12 +35,13 @@ func (h *hotel) source(t *testing.T, res, src string) {
 }
 
 type extraRow struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Price  int64  `json:"price"`
-	Cost   *int64 `json:"cost"`
-	Margin *int64 `json:"marginPct"`
-	Prices []struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Price   int64  `json:"price"`
+	Cost    *int64 `json:"cost"`
+	Margin  *int64 `json:"marginPct"`
+	CostSet bool   `json:"costSet"`
+	Prices  []struct {
 		ChannelID string `json:"channelId"`
 		Price     *int64 `json:"price"`
 		Sold      bool   `json:"sold"`
@@ -215,5 +216,24 @@ func TestRevenueBySourceAndWhoMaySeeIt(t *testing.T) {
 	})
 	if err != nil || len(rows) != 2 {
 		t.Fatalf("RevenueBySource %v %v", rows, err)
+	}
+}
+
+func TestACostOfZeroIsKeptApartFromNoCost(t *testing.T) {
+	h := newHotel(t)
+	x := id(t, h.owner.Do("POST", "/api/extras", &h.prop, `{"name":"Late checkout","kind":"service","unit":"each","price":100000,"cost":0,"costSet":true}`).Want(t, 201))
+	h.owner.Do("POST", "/api/extras", &h.prop, `{"name":"Towel","kind":"product","unit":"each","price":100000,"cost":0}`).Want(t, 201)
+	h.owner.Do("POST", "/api/extras", &h.prop, `{"name":"Bad","kind":"product","unit":"each","price":100000,"cost":-1,"costSet":true}`).Want(t, 400)
+	rows := h.list(t, h.owner, "")
+	if a, b := find(rows, "Late checkout"), find(rows, "Towel"); !a.CostSet || b.CostSet {
+		t.Fatalf("set %v, blank %v", a.CostSet, b.CostSet)
+	}
+	h.owner.Do("PATCH", "/api/extras/"+x, &h.prop, `{"active":false}`).Want(t, 200)
+	if a := find(h.list(t, h.owner, "?all=1"), "Late checkout"); !a.CostSet {
+		t.Fatal("switching off must keep the cost")
+	}
+	h.owner.Do("PATCH", "/api/extras/"+x, &h.prop, `{"cost":0,"costSet":false}`).Want(t, 200)
+	if a := find(h.list(t, h.owner, "?all=1"), "Late checkout"); a.CostSet {
+		t.Fatal("clearing the box must unset the cost")
 	}
 }
