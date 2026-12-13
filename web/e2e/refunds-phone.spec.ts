@@ -18,3 +18,17 @@ test('a waiting refund on a phone reads as one card: name and amount, then two e
 	expect(approve.width + reject.width).toBeGreaterThan(box.width * 0.8);
 	await page.screenshot({ path: 'test-results/refund-phone.png' });
 });
+
+test('every block of Today on a phone is one card, and a row button sits under its reason', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect((await page.request.get('/api/test/login?email=mai%40hotel.com')).status()).toBe(204);
+	await page.goto('/today');
+	const stuck = page.getByRole('region', { name: /^Stuck today/ });
+	await expect(stuck.getByRole('button', { name: 'Assign room' }).first()).toBeVisible();
+	for (const block of await page.locator('section.today-list').all()) expect(await block.evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('1px');
+	const row = stuck.getByRole('row').filter({ hasText: 'Assign room' }).first();
+	const button = (await row.getByRole('button', { name: 'Assign room' }).boundingBox())!;
+	const reason = (await row.getByRole('cell').filter({ hasText: 'No room yet' }).boundingBox())!;
+	expect(button.y).toBeGreaterThanOrEqual(reason.y + reason.height - 1);
+	expect(button.width).toBeGreaterThan((await row.boundingBox())!.width * 0.9);
+});

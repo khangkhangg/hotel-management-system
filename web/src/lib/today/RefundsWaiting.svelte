@@ -94,7 +94,6 @@
 		.refunds :global(tr:has(td[data-action]) td[data-priority='main']) { grid-column: 1; grid-row: 1; }
 		.refunds :global(tr:has(td[data-action]) td[data-priority='status']) { grid-column: 2; grid-row: 1; justify-self: end; font: var(--font-body-strong); }
 		.refunds :global(tr:has(td[data-action]) td[data-action][data-priority]) { grid-column: 1 / -1; grid-row: auto; }
-		.refunds :global(tbody tr:last-child) { border-block-end: 0; }
 		.row-actions { display: grid; grid-template-columns: 1fr 1fr; }
 	}
 </style>

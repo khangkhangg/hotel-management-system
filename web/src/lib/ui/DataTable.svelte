@@ -260,6 +260,11 @@
 			grid-row: 1;
 			padding-block-start: 0;
 		}
+		/* a row's worded buttons go under its text, full width; an icon button stays where it is */
+		tbody tr:has(td[data-action] :global(.button:not(.icon-only))) td[data-priority][data-action] { order: 1; grid-column: 1 / -1; grid-row: auto; justify-self: stretch; padding-block-start: var(--space-2); }
+		tbody tr:has(td[data-action] :global(.button:not(.icon-only))) td[data-priority='main'] { grid-column: 1; }
+		td[data-action] :global(.row-actions:has(.button:not(.icon-only))) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+		tbody tr:last-child { border-block-end: 0; }
 		/* a dash says nothing on a card with no column headers */
 		td :global(.no-value) {
 			display: none;
