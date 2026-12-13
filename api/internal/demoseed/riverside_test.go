@@ -223,18 +223,18 @@ func TestImportedStaysHaveGuestNames(t *testing.T) {
 }
 
 // Demo hotels seeded before the sample names keep the placeholder, so a migration names them.
+// It runs as the owner with no organization set, as goose runs it, so forced row security applies.
 func TestOldPlaceholderGuestsGetSampleNames(t *testing.T) {
 	w := testkit.New(t)
 	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
 	testkit.Must(t, err)
-	sql, err := migrations.FS.ReadFile("0990_placeholder_guest_names.sql")
+	sql, err := migrations.FS.ReadFile("0991_placeholder_guest_names_again.sql")
 	testkit.Must(t, err)
 	up, _, _ := strings.Cut(string(sql), "-- +goose Down")
 	testkit.Must(t, db.WithOrg(ctx, w.Pool, org, func(tx pgx.Tx) error {
 		for _, q := range []string{
 			`update guest set name = 'Imported guest' where id in (select guest_id from reservation where code like 'SRC-%')`,
 			`insert into guest (id, organization_id, name, created_at) values (gen_random_uuid(), current_setting('app.org_id')::uuid, 'Imported guest', now())`,
-			up,
 		} {
 			if _, err := tx.Exec(ctx, q); err != nil {
 				return err
@@ -242,6 +242,13 @@ func TestOldPlaceholderGuestsGetSampleNames(t *testing.T) {
 		}
 		return nil
 	}))
+	cfg := w.Pool.Config().ConnConfig.Copy()
+	cfg.User, cfg.Password = "migrator", "test-only-password"
+	owner, err := pgx.ConnectConfig(ctx, cfg)
+	testkit.Must(t, err)
+	defer owner.Close(ctx)
+	_, err = owner.Exec(ctx, up)
+	testkit.Must(t, err)
 	if n := count(t, w, org, `select count(*) from guest where name = 'Imported guest'`); n != 1 {
 		t.Errorf("%d guests are still called Imported guest, want only the one with no seeded stay", n)
 	}
