@@ -3,7 +3,8 @@ import { expect, test, vi } from 'vitest';
 import CookView from './CookView.svelte';
 import { clock, type KitchenMeal } from './kitchen.ts';
 
-vi.mock('#lib/session.svelte.ts', () => ({ session: { timeZone: 'Asia/Ho_Chi_Minh' } }));
+const session = vi.hoisted(() => ({ timeZone: 'Asia/Ho_Chi_Minh', effectiveRole: 'owner' }));
+vi.mock('#lib/session.svelte.ts', () => ({ session }));
 
 const meal = (guests: number) => ({
 	serving: [], closed: null, date: '2026-12-10', slot: 'breakfast', from: '06:30', to: '10:00', asOf: '2026-12-09T20:00:00Z',
@@ -27,4 +28,14 @@ test('an empty kitchen says where to look next: the meal orders', async () => {
 test('an empty buy list also points to the meal orders', async () => {
 	const src = (await import('node:fs')).readFileSync('src/routes/(app)/meals/buy/+page.svelte', 'utf8');
 	expect(src).toMatch(/meals\.buy\.empty[\s\S]{0,200}href="\/meals\/orders"/);
+});
+
+test('the meal orders button shows only to roles that can open the orders', () => {
+	session.effectiveRole = 'kitchen';
+	const kitchen = render(CookView, { meal: meal(0) });
+	expect(screen.queryByRole('link', { name: 'Meal orders' })).not.toBeInTheDocument();
+	kitchen.unmount();
+	session.effectiveRole = 'front_desk';
+	render(CookView, { meal: meal(0) });
+	expect(screen.getByRole('link', { name: 'Meal orders' })).toBeInTheDocument();
 });

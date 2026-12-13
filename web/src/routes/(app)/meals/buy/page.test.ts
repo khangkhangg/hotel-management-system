@@ -4,7 +4,8 @@ import Page from './+page.svelte';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(async () => {}) }));
 vi.mock('#lib/api.ts', () => ({ api, errorText: (e: unknown) => String(e) }));
-vi.mock('#lib/session.svelte.ts', () => ({ session: { currency: 'USD', today: '2026-11-30', timeZone: 'UTC' } }));
+const session = vi.hoisted(() => ({ currency: 'USD', today: '2026-11-30', timeZone: 'UTC', effectiveRole: 'owner' }));
+vi.mock('#lib/session.svelte.ts', () => ({ session }));
 
 const line = (key: string, name: string, more: object) => ({
 	key, name, food: true, grade: 'A', qualityNote: '', unit: 'kg', packSize: 1000, need: 1000, onShelf: 0, buy: 1000, unitCost: 100, cost: 100, uses: [], ...more
@@ -115,4 +116,16 @@ test('a rejected list says why and can be sent again, and a lapsed order is not 
 	expect(screen.getByText('24 Dinner set, Dec 4, room 308: lapsed. Do not cook.')).toBeInTheDocument();
 	expect(screen.getByText('22 Lunch set, Dec 5, room not assigned: rejected. Do not cook.')).toBeInTheDocument();
 	expect(screen.getByLabelText('Butter on shelf, g')).toBeInTheDocument();
+});
+
+test('an empty buy list offers the meal orders only to roles that can open them', async () => {
+	answer = { ...list, lines: [] };
+	session.effectiveRole = 'kitchen';
+	const kitchen = render(Page);
+	await screen.findByText(/Covers 50 of 50/);
+	expect(screen.queryByRole('link', { name: 'Meal orders' })).not.toBeInTheDocument();
+	kitchen.unmount();
+	session.effectiveRole = 'manager';
+	render(Page);
+	expect(await screen.findByRole('link', { name: 'Meal orders' })).toBeInTheDocument();
 });
