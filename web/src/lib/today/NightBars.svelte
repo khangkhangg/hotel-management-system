@@ -42,7 +42,7 @@
 	@media (width < 1024px) { .lastyear { display: none; } .scale { display: none; } .plot { grid-template-columns: minmax(0, 1fr); } }
 	.count, .day { font: var(--font-caption); color: var(--color-text-muted); text-align: center; hyphens: auto; /* a long word in another language breaks at a syllable, not anywhere */ }
 	@media (width < 640px) {
-		.day:not(.lastyear) > span { display: block; } /* "Thứ 2 14" is wider than a phone column, so every date takes a second line */
+		.day:not(.lastyear) { white-space: normal; } /* "Thứ 2 14" is wider than a phone column, so the date may wrap; "Wed 16" stays on one line */
 		.lastyear { position: absolute; inline-size: var(--border-width); block-size: var(--border-width); overflow: hidden; clip-path: inset(50%); }
 		.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: var(--space-3); }
 	}

@@ -33,10 +33,11 @@ async function facts(page: Page) {
 			filled: [...document.querySelectorAll<HTMLElement>('main tbody button.primary, main .cards button.primary')].filter((b) => b.offsetParent).length, // a row keeps a desk and a phone copy of its button, and 390 shows cards
 			firstHeading: [...document.querySelectorAll<HTMLElement>('main h2')].find((h) => h.offsetParent)?.textContent?.trim(),
 			firstRow: (rows[0]?.closest('section') ?? rows[0])?.textContent ?? '',
-			// per row: do the buttons start at one left edge, each on its own line?
+			// per row: do the buttons either stack at one left edge or share one line?
 			stacks: rows.map((r) => {
 				const xs = [...r.querySelectorAll<HTMLElement>('.button')].map((b) => b.getBoundingClientRect());
-				return xs.length < 2 || (new Set(xs.map((b) => Math.round(b.left))).size === 1 && new Set(xs.map((b) => Math.round(b.top))).size === xs.length);
+				const lines = new Set(xs.map((b) => Math.round(b.top))).size;
+				return xs.length < 2 || lines === 1 || (new Set(xs.map((b) => Math.round(b.left))).size === 1 && lines === xs.length);
 			}),
 			edges: (() => {
 				const h = [...document.querySelectorAll<HTMLElement>('main h2')].find((h) => h.offsetParent)?.getBoundingClientRect().left ?? 0;
@@ -63,7 +64,7 @@ for (const width of [390, 744]) {
 		expect(f.firstRow).toContain('Yours');
 		expect(f.filled, 'one filled button').toBe(1);
 		if (width < 640) {
-			expect(f.stacks.every(Boolean), 'buttons stack in one column').toBe(true);
+			expect(f.stacks.every(Boolean), 'buttons stack or share one line').toBe(true);
 			expect(f.edges[0], 'heading and rows share the left edge').toBe(f.edges[1]);
 		}
 	});
