@@ -289,3 +289,29 @@ func TestAnEarlyCheckOutShortensTheMonths(t *testing.T) {
 	h.mgr.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, `{"confirm":true,"reason":"Agreed with the guest"}`).Want(t, 204)
 	equal(t, h.long(res).lines(), []string{"room 23335 Studio, 2026-11-23 to 2026-11-27"})
 }
+
+// A month not sent yet read "Paid" with nothing paid for it, because what it owed was never worked out.
+func TestAMonthNotSentYetOwesUntilMoneyCoversIt(t *testing.T) {
+	f := newLongHotel(t)
+	res := f.stay("2026-12-01", "2027-03-01")
+	var v struct {
+		FolioID  string
+		LongStay struct {
+			Periods []struct{ Total, Owed int64 }
+		}
+	}
+	read := func() {
+		must(t, json.Unmarshal([]byte(f.desk.Do("GET", "/api/reservations/"+res+"/folio", &f.prop, "").Want(t, 200).Body), &v))
+	}
+	read()
+	months := v.LongStay.Periods
+	first, second := months[0].Total, months[1].Total
+	if months[1].Owed != first+second {
+		t.Fatalf("unpaid second month owes %d, want %d", months[1].Owed, first+second)
+	}
+	f.desk.Do("POST", "/api/folios/"+v.FolioID+"/payments", &f.prop, fmt.Sprintf(`{"method":"cash","amount":%d}`, first+1)).Want(t, 201)
+	read()
+	if got := v.LongStay.Periods; got[0].Owed > 0 || got[1].Owed != second-1 {
+		t.Fatalf("after paying the first month, owed %d and %d, want at most 0 and %d", got[0].Owed, got[1].Owed, second-1)
+	}
+}

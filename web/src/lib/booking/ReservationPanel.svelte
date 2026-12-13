@@ -548,7 +548,7 @@
 					<tbody>
 						{#each folio.longStay?.periods ?? [] as m (m.id)}
 							<tr>
-								<td><span class="mtitle">{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })}</span> <span class="mmeta"><StatusBadge tone="neutral">{t(m.owed === 0 && m.total > 0 ? 'panel.bill.paid' : `panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></span>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
+								<td><span class="mtitle">{t('panel.month', { seq: m.seq, from: formatDay(m.from), to: formatDay(m.to) })}</span> <span class="mmeta"><StatusBadge tone="neutral">{t(m.owed <= 0 && m.total > 0 ? 'panel.bill.paid' : `panel.bill.${m.status}`)}</StatusBadge> <small class="muted note">{monthNote(m.id, m.dueOn)}</small></span>{#if canDocs}<LateFeeWaiver month={m} currency={folio.currency} canWaive={!!folio.longStay?.canWaive} onchange={() => { void load(id!); onchange?.(); }} />{/if}</td>
 								<td class="num">{money(m.total)}</td>
 							</tr>
 						{/each}

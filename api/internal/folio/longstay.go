@@ -365,7 +365,7 @@ type periodOut struct {
 	Status     string     `json:"status"`
 	Total      int64      `json:"total"`    // its lines, tax included
 	Rent       int64      `json:"rent"`     // a month, from the night prices
-	Owed       int64      `json:"owed"`     // still to pay before a sent month can be invoiced
+	Owed       int64      `json:"owed"`     // still to pay on this month and those before it
 	LateFee    int64      `json:"lateFee"`  // zero once waived
 	WaiverID   *uuid.UUID `json:"waiverId"` // the request that waits
 	WaiverMine bool       `json:"waiverMine"`
@@ -423,9 +423,12 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID
 	}
 	for i, m := range out.Periods {
 		if m.Status == "open" || m.Status == "issued" {
-			if out.Periods[i].Owed, err = Owed(ctx, tx, folioID, &m.ID); err != nil {
-				return nil, err
-			}
+			out.Periods[i].Owed, err = Owed(ctx, tx, folioID, &m.ID)
+		} else {
+			out.Periods[i].Owed, err = owedAhead(ctx, tx, folioID, m.ID)
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
 	if err := tx.QueryRow(ctx, `select coalesce(sum(quantity * unit_price), 0)::bigint from folio_line where folio_id = $1 and billing_period_id is null`, folioID).Scan(&out.OtherTotal); err != nil {
@@ -438,4 +441,16 @@ func longView(ctx context.Context, tx pgx.Tx, propertyID, reservationID, folioID
 // Owed is what must still be paid before a month, or the other charges, can be invoiced.
 func Owed(ctx context.Context, tx pgx.Tx, folioID uuid.UUID, month *uuid.UUID) (int64, error) {
 	return longstay.Owed(ctx, tx, folioID, month)
+}
+
+// owedAhead is Owed for a month not sent yet: it reads paid only when money also covers it and every bill before it.
+func owedAhead(ctx context.Context, tx pgx.Tx, folioID, month uuid.UUID) (owed int64, err error) {
+	err = tx.QueryRow(ctx, `select
+		coalesce((select sum(l.quantity * l.unit_price) from folio_line l left join billing_period b on b.id = l.billing_period_id
+		          where l.folio_id = $1 and (l.billing_period_id is null or b.status in ('open', 'issued')
+		          or (b.status <> 'void' and (b.due_on, b.seq) <= (select due_on, seq from billing_period where id = $2)))), 0)
+		- coalesce((select sum(amount) from payment where folio_id = $1 and purpose = 'stay'), 0)
+		+ coalesce((select sum(r.amount) from refund r join payment p on p.id = r.payment_id where p.folio_id = $1 and p.purpose = 'stay' and r.status = 'done'), 0)`,
+		folioID, month).Scan(&owed)
+	return owed, err
 }

@@ -234,3 +234,21 @@ test('a sent month that is not due yet is not asked for', async () => {
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
 	expect(await screen.findByDisplayValue('4.00')).toBeTruthy();
 });
+
+test('a month paid ahead of its bill reads Paid, and so does a sent one paid over', async () => {
+	get.mockImplementation(async (path: string) => {
+		if (path === '/api/reservations/r1') return res;
+		if (path.endsWith('/folio')) {
+			const f = folio(false);
+			return { ...f, longStay: { ...f.longStay, periods: [{ ...f.longStay.periods[0], status: 'open', owed: -100 }, { ...f.longStay.periods[1], owed: 70000 }] } };
+		}
+		if (path.endsWith('/meals')) return { from: '2026-11-30', to: '2026-12-02', orders: [] };
+		if (path.endsWith('/cancel-risk')) return { level: 'low', reasons: [] };
+		if (path.endsWith('/thread')) return { pinned: [], items: [] };
+		return [];
+	});
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const rows = within(await screen.findByRole('table', { name: 'Monthly bills' })).getAllByRole('row');
+	expect(rows[0].textContent).toContain('Paid');
+	expect(rows[1].textContent).not.toContain('Paid');
+});
