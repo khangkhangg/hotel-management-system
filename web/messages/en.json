@@ -2236,7 +2236,7 @@
 	"inspect.status": "Needs inspection",
 	"inspect.open": "Inspect room",
 	"inspect.title": "Inspect room {room}",
-	"inspect.note": "Tick each point that is fine. If you fixed one yourself, tick Fixed it. The room passes when every point has a tick.",
+	"inspect.note": "Tick each point that passes. Also tick Fixed it myself on any you fixed. The room passes when every point is ticked.",
 	"inspect.tickAll": "Tick every point to pass the room.",
 	"meals.tomorrow.title": "Meals tomorrow",
 	"inspect.item.bed": "Bed made, linen fresh",

@@ -21,9 +21,11 @@ test('the inspection sheet passes only when every point is ticked, and sending b
 	await expect(pass).toBeDisabled();
 	await expect(back).toHaveClass(/secondary/);
 	await expect(sheet.getByText('Tick every point to pass the room.')).toBeVisible();
-	await expect(sheet.getByText(/If you fixed one yourself, tick Fixed it/)).toBeVisible();
+	await expect(sheet.getByText(/Also tick Fixed it myself/)).toBeVisible();
 	await shot(page, 'hk-inspect-untouched');
 	for (const box of await sheet.getByRole('checkbox', { name: /Fixed it myself/ }).all()) await box.check({ force: true });
+	await expect(pass).toBeDisabled();
+	for (const box of await sheet.locator('.point').all()) await box.getByRole('checkbox').first().check({ force: true });
 	await expect(pass).toBeEnabled();
 	await expect(back).toHaveCount(0);
 	await shot(page, 'hk-inspect-fixed');

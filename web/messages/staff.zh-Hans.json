@@ -2193,7 +2193,7 @@
   "inspect.status": "需要检查",
   "inspect.open": "检查房间",
   "inspect.title": "检查 {room} 房",
-  "inspect.note": "请勾选每个合格项。如果是您自己修好的，请勾选“我已修好”。每一项都勾选后，房间即通过。",
+  "inspect.note": "逐项勾选合格的项目。您亲自修好的项目请另外勾选“我已修好”。所有项目都勾选合格后，房间即通过。",
   "inspect.tickAll": "请勾选所有项目，房间才能通过。",
   "meals.tomorrow.title": "明天的餐食",
   "inspect.item.bed": "床铺整理好，床单干净",

@@ -30,7 +30,10 @@ test('inspection: fixed it myself keeps the problem and passes the room, send ba
 	await expect(sheet.getByText('adds 15 min')).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Send back (1 to fix)' })).toBeVisible();
 	await sheet.locator('input[type=file]').setInputFiles({ name: 'tiles.png', mimeType: 'image/png', buffer: png });
-	await sheet.getByLabel('Fixed it myself').check({ force: true });
+	await sheet.getByLabel('Fixed it myself: bathroom').check({ force: true });
+	// Saying it was fixed is not enough: the point still needs its pass tick.
+	await expect(sheet.getByRole('button', { name: 'Pass inspection' })).toBeDisabled();
+	await sheet.getByLabel('Bathroom clean, towels fresh').check({ force: true });
 	await expect(sheet.getByText('adds 15 min')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Pass inspection' }).click();
 	await expect(mai.page.getByText(`Room ${room.number} passed and is clean.`)).toBeVisible();

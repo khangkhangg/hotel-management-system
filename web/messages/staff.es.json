@@ -2193,7 +2193,7 @@
   "inspect.status": "Requiere inspección",
   "inspect.open": "Inspeccionar habitación",
   "inspect.title": "Inspeccionar habitación {room}",
-  "inspect.note": "Marca cada punto que esté bien. Si arreglaste uno tú, marca Lo arreglé. La habitación pasa cuando todos los puntos tienen marca.",
+  "inspect.note": "Marca cada punto que esté bien. Marca también Lo arreglé en los que arreglaste. La habitación pasa cuando todos los puntos están marcados.",
   "inspect.tickAll": "Marca todos los puntos para aprobar la habitación.",
   "meals.tomorrow.title": "Comidas de mañana",
   "inspect.item.bed": "Cama hecha, ropa de cama fresca",

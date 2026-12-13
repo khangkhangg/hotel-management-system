@@ -2188,7 +2188,7 @@
   "inspect.status": "Cần kiểm tra",
   "inspect.open": "Kiểm tra phòng",
   "inspect.title": "Kiểm tra phòng {room}",
-  "inspect.note": "Đánh dấu từng mục đạt. Mục nào bạn tự sửa thì đánh dấu Tự sửa. Khi mục nào cũng có dấu, phòng đạt.",
+  "inspect.note": "Đánh dấu từng mục đạt. Mục nào bạn tự sửa thì đánh dấu thêm Tự sửa. Khi mục nào cũng được đánh dấu đạt, phòng đạt.",
   "inspect.tickAll": "Đánh dấu mọi mục để phòng đạt.",
   "meals.tomorrow.title": "Bữa ăn ngày mai",
   "inspect.item.bed": "Giường gọn, ga gối mới",
