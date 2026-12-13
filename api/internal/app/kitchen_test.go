@@ -34,7 +34,7 @@ var kitchenMay = []string{
 	"GET /api/duty/me", "POST /api/duty/start", "POST /api/duty/break/start", "POST /api/duty/break/end",
 	"POST /api/duty/end", "POST /api/duty/undo", "POST /api/duty/wrong", "GET /api/duty/week",
 	"GET /api/duty/leave", "POST /api/duty/leave", "GET /api/duty/staff/me", "PUT /api/duty/staff/me",
-	"GET /api/duty/kiosk", "POST /api/duty/kiosk/clock", "POST /api/duty/kiosk/fix",
+	"GET /api/duty/kiosk", "POST /api/duty/kiosk/clock", "POST /api/duty/kiosk/fix", "POST /api/duty/kiosk/enter", "POST /api/duty/kiosk/leave",
 	// every member of staff, about their own shifts only
 	"GET /api/schedule/mine", "POST /api/schedule/leave", "POST /api/schedule/swaps", "POST /api/schedule/swaps/{id}/accept",
 	// meal counts by room and guest number

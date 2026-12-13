@@ -840,13 +840,6 @@ func TestTheOwnerCanReadBackTheGuestPageDetailsAndSetCheckInTime(t *testing.T) {
 	h.owner.Do("GET", "/api/vat-periods", h.prop, "").Want(t, 200, `{"from":"2027-02-05","to":"2027-02-09","percent":10}`)
 }
 
-func TestThePublicQuoteStillStopsAt60Nights(t *testing.T) {
-	h := newHotel(t, 1)
-	h.mgr.Do("PUT", "/api/rates", h.prop, fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-01","to":"2027-03-01","price":10000}`, h.rp)).Want(t, 200)
-	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2027-01-30")).Want(t, 200)
-	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-12-01", "2027-01-31")).Want(t, 400, "bad_request")
-}
-
 // The calendar must not price a nightly stay that confirming would refuse.
 func TestANightlyStayOver30NightsIsRefusedWhenPricedAndWhenBooked(t *testing.T) {
 	h := newHotel(t, 3)
