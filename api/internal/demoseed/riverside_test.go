@@ -290,3 +290,13 @@ func TestTodaysDeparturesAreTheGuestsWhoCheckedOutOfARoomToday(t *testing.T) {
 		}
 	}
 }
+
+// The guest list reads as fake when a few names fill it.
+func TestImportedGuestNamesDoNotRepeat(t *testing.T) {
+	w := testkit.New(t)
+	org, _, err := demoseed.Riverside(ctx, w.Pool, w.Now)
+	testkit.Must(t, err)
+	if n := count(t, w, org, `select count(*) - count(distinct g.name) from guest g join reservation r on r.guest_id = g.id where r.code like 'SRC-%'`); n != 0 {
+		t.Errorf("%d imported stays reuse another stay's guest name", n)
+	}
+}

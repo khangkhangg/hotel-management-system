@@ -3,7 +3,6 @@ package demoseed
 import (
 	"context"
 	"fmt"
-	"hash/crc32"
 	"time"
 
 	"github.com/google/uuid"
@@ -82,8 +81,12 @@ func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID u
 			at = latest
 		}
 	}
+	var n int // imported stays so far
+	if err := tx.QueryRow(ctx, `select count(*) from reservation where property_id = $1 and code like 'SRC-%'`, property).Scan(&n); err != nil {
+		return err
+	}
 	guest, res := uuid.New(), uuid.New()
-	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, $3, $4)`, guest, org, sourceGuests[crc32.ChecksumIEEE([]byte(code))%uint32(len(sourceGuests))], today); err != nil {
+	if _, err := tx.Exec(ctx, `insert into guest (id, organization_id, name, created_at) values ($1, $2, $3, $4)`, guest, org, sourceFirst[n%12]+" "+sourceLast[(n+n/12)%12], today); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `insert into reservation (id, organization_id, property_id, code, guest_id, source_channel, status, total, currency, created_at, utm_campaign)
@@ -101,7 +104,8 @@ func seedBooking(ctx context.Context, tx pgx.Tx, org, property, typeID, planID u
 	return err
 }
 
-var sourceGuests = []string{"Anna Schmidt", "Minh Tran", "Lucas Martin", "Yuki Sato", "Emma Wilson", "Hoa Nguyen", "David Cohen", "Mina Kim", "Carlos Ruiz", "Linh Pham", "Oliver Brown", "Chen Wei"}
+var sourceFirst = []string{"Anna", "Minh", "Lucas", "Yuki", "Emma", "Hoa", "David", "Mina", "Carlos", "Linh", "Oliver", "Chen"}
+var sourceLast = []string{"Schmidt", "Tran", "Martin", "Sato", "Wilson", "Nguyen", "Cohen", "Kim", "Ruiz", "Pham", "Brown", "Wei"}
 
 func b2i(b bool) int {
 	if b {
