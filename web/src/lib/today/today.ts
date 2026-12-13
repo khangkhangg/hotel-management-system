@@ -91,9 +91,13 @@ export function formatWait(minutes: number): string {
 	return t('wait.days', { n: Math.round(minutes / 1440) });
 }
 
+// Booked to leave today and still here, or checked out today.
+export const departsToday = (s: Stay, today: string) =>
+	!s.leftEarlier && (s.leftToday || (s.to === today && (s.status === 'checked_in' || s.status === 'checked_out')));
+
 /** Who leaves today: how many are gone and how many are still here (the desk board's Leaving line). */
 export const leavingToday = (data: CalendarData, today: string) => {
-	const l = data.stays.filter((s) => s.to === today && !s.leftEarlier && (s.status === 'checked_in' || s.status === 'checked_out'));
+	const l = data.stays.filter((s) => departsToday(s, today));
 	const gone = l.filter((s) => s.status === 'checked_out').length;
 	return { gone, total: l.length, stillHere: l.length - gone };
 };
@@ -101,7 +105,7 @@ export const leavingToday = (data: CalendarData, today: string) => {
 /** One row per guest leaving today: guests still in the house first, then those already gone. leaveAt is the property's check-out time. */
 export const leavingRows = (data: CalendarData, today: string, leaveAt: string) =>
 	data.stays
-		.filter((s) => s.to === today && !s.leftEarlier && (s.status === 'checked_in' || s.status === 'checked_out'))
+		.filter((s) => departsToday(s, today))
 		// key is the room stay, because one booking with two rooms gives two rows with the same reservation id.
 		.map((s) => ({ key: s.id, id: s.reservationId,guest: s.guestName, room: data.rooms.find((r) => r.id === s.roomId)?.number ?? '', leaveAt, gone: s.status === 'checked_out', owed: s.balance ?? 0 }))
 		.sort((x, y) => Number(x.gone) - Number(y.gone) || x.room.localeCompare(y.room));

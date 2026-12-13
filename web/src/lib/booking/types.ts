@@ -16,7 +16,7 @@ export type Stay = {
 	currency: string;
 	source: string;
 	/** What is still owed. Only on stays the desk settles today: arrivals and guests in the house. */
-	balance?: number; fullBalance?: number; leftEarlier?: boolean;
+	balance?: number; fullBalance?: number; leftEarlier?: boolean; leftToday?: boolean;
 	/** A foreign guest on a live stay with no stay registration yet. */
 	needsRegistration?: boolean;
 };

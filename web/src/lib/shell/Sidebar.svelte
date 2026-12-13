@@ -14,6 +14,8 @@
 	// The longest matching address is marked, so Money and Reports are not both marked
 	const active = $derived(currentHref(page.url.pathname, [...items, ...more.flatMap((g) => g.items)].map((i) => i.href)));
 
+	// A long list folds, so the owner's menu does not scroll.
+	const long = $derived(more.reduce((n, g) => n + g.items.length, 0) > 10);
 	// A screen far down the list is brought into view, so the marked one is never hidden.
 	$effect(() => {
 		page.url.pathname;
@@ -65,8 +67,12 @@
 	{#if more.length && expanded}
 		<nav class="more" aria-label={t('nav.more')}>
 			{#each more as group (group.id)}
-				{#if more.length > 1}<h2>{group.label}</h2>{/if}
-				<ul>
+				<details open={!long || group.items.some((i) => i.href === active)}>
+					<summary class:plain={more.length < 2}>
+						<h2>{group.label}</h2>
+						{#each group.items.filter((i) => counts[i.id]).slice(0, 1) as item (item.id)}<span class="count" class:danger={counts[item.id].danger}>{counts[item.id].text}</span>{/each}
+					</summary>
+					<ul>
 					{#each group.items as item (item.id)}
 						<li>
 							<a href={item.href} aria-current={item.href === active ? 'page' : undefined} onclick={() => overlay && expanded && ontoggle()}>
@@ -77,6 +83,7 @@
 						</li>
 					{/each}
 				</ul>
+				</details>
 			{/each}
 		</nav>
 	{/if}
@@ -254,6 +261,11 @@
 		background: linear-gradient(var(--color-surface) 30%, transparent) top / 100% var(--space-8) no-repeat local, linear-gradient(var(--color-border), transparent) top / 100% var(--space-3) no-repeat scroll, linear-gradient(to top, var(--color-surface) 30%, transparent) bottom / 100% var(--space-8) no-repeat local, linear-gradient(to top, var(--color-border), transparent) bottom / 100% var(--space-3) no-repeat scroll;
 	}
 	.more h2,
+	summary { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-related); min-block-size: var(--control-height); padding-inline-end: var(--space-3); cursor: pointer; }
+	summary.plain { display: none; }
+	summary h2::after { content: ' ▾'; }
+	details:not([open]) summary h2::after { content: ' ▸'; }
+	details[open] summary .count { display: none; }
 	.more li {
 		scroll-snap-align: start;
 	}

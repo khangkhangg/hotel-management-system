@@ -120,3 +120,9 @@ test('a guest who checked out before today is not one of today\'s departures', (
 	expect(leavingToday({ rooms, stays: [left] }, today)).toEqual({ gone: 0, total: 0, stillHere: 0 });
 	expect(leavingRows({ rooms, stays: [left] }, today, '12:00')).toEqual([]);
 });
+
+test('a guest who checks out today is a departure even when booked for longer', () => {
+	const gone = stay('Gus', { status: 'checked_out', from: today, to: '2026-11-28', leftToday: true });
+	expect(leavingToday({ rooms: [], stays: [gone] }, today).total).toBe(1);
+	expect(leavingRows({ rooms: [], stays: [gone] }, today, '12:00')).toHaveLength(1);
+});

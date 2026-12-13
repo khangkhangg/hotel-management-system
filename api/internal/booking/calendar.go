@@ -81,6 +81,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		Balance       *int64     `json:"balance,omitempty"`
 		FullBalance   *int64     `json:"fullBalance,omitempty"` // the whole stay, when a long stay owes only part of it today
 		LeftEarlier   bool       `json:"leftEarlier,omitempty"` // checked out on a day before today, so not one of today's departures
+		LeftToday     bool       `json:"leftToday,omitempty"`   // checked out today, so one of today's departures whatever end date was booked
 		// NeedsRegistration is true for a foreign guest with a live stay and no stay registration yet.
 		NeedsRegistration bool `json:"needsRegistration,omitempty"`
 	}
@@ -120,7 +121,8 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 			        rr.adults, rr.children, r.total, r.currency, r.source_channel,
 			        g.country <> '' and lower(g.country) not in ('vn', 'vietnam', 'viet nam') and coalesce((select h.country from hotel_rules h where h.property_id = r.property_id), 'VN') = 'VN' and r.status in ('pending', 'confirmed', 'checked_in')
 			          and not exists (select 1 from stay_registration sr where sr.reservation_id = r.id),
-				coalesce((r.checked_out_at at time zone (select time_zone from property p where p.id = r.property_id))::date < (($4::timestamptz) at time zone (select time_zone from property p where p.id = r.property_id))::date, false)
+				coalesce((r.checked_out_at at time zone (select time_zone from property p where p.id = r.property_id))::date < (($4::timestamptz) at time zone (select time_zone from property p where p.id = r.property_id))::date, false),
+				coalesce((r.checked_out_at at time zone (select time_zone from property p where p.id = r.property_id))::date = ($4::timestamptz at time zone (select time_zone from property p where p.id = r.property_id))::date, false)
 			 from reservation_room rr join reservation r on r.id = rr.reservation_id join guest g on g.id = r.guest_id join room_type t on t.id = rr.room_type_id
 			 where r.property_id = $1 and rr.active and rr.stay && daterange($2, $3, '[)') order by lower(rr.stay), r.code`, a.PropertyID, from, to, h.Clock())
 		if err != nil {
@@ -129,7 +131,7 @@ func (h *handler) calendar(w http.ResponseWriter, r *http.Request) {
 		defer st.Close()
 		for st.Next() {
 			var s stay
-			if err := st.Scan(&s.ID, &s.ReservationID, &s.Code, &s.Status, &s.GuestName, &s.RoomID, &s.RoomTypeID, &s.RoomTypeName, &s.From, &s.To, &s.Adults, &s.Children, &s.Total, &s.Currency, &s.Source, &s.NeedsRegistration, &s.LeftEarlier); err != nil {
+			if err := st.Scan(&s.ID, &s.ReservationID, &s.Code, &s.Status, &s.GuestName, &s.RoomID, &s.RoomTypeID, &s.RoomTypeName, &s.From, &s.To, &s.Adults, &s.Children, &s.Total, &s.Currency, &s.Source, &s.NeedsRegistration, &s.LeftEarlier, &s.LeftToday); err != nil {
 				return err
 			}
 			out.Stays = append(out.Stays, s)

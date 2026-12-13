@@ -71,3 +71,15 @@ func TestTheCalendarMarksAGuestWhoLeftBeforeToday(t *testing.T) {
 	h.w.Advance(24 * time.Hour)
 	h.wantRow(id, `"leftEarlier":true`)
 }
+
+// A guest who checks out today is one of today's departures, whatever end date was booked.
+func TestTheCalendarMarksAGuestWhoLeftToday(t *testing.T) {
+	h := newHotel(t, 2)
+	id := newID(t, h.book(h.desk, "2026-11-23", "2026-11-26", "").Want(t, 201)).ID
+	h.sql(`update reservation set status = 'checked_out', checked_out_at = $2 where id = $1`, id, h.w.Now)
+	h.wantRow(id, `"leftToday":true`)
+	h.w.Advance(24 * time.Hour)
+	if row := h.calendarRow(id); strings.Contains(row, "leftToday") {
+		t.Errorf("left yesterday: %s", row)
+	}
+}

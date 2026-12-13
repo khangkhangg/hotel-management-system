@@ -35,3 +35,11 @@ test('the sheet names the hotel above the operator line and has a close button y
 	await fireEvent.click(close);
 	expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
 });
+
+test('a long phone menu folds every group but the one holding the open screen', async () => {
+	const screenItem = (id: string) => ({ id, href: `/${id}`, label: id, icon: 'inbox' as const });
+	const more = [{ id: 'hotel', label: 'Hotel', items: [screenItem('today')] }, { id: 'admin', label: 'Admin', items: Array.from({ length: 11 }, (_, i) => screenItem(`s${i}`)) }];
+	render(BottomBar, { items: [], more, user: '', role: 'owner', onsignout: vi.fn() });
+	await fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect([...screen.getByRole('dialog').querySelectorAll('details')].map((d) => d.open)).toEqual([true, false]);
+});
