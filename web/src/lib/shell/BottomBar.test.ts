@@ -43,3 +43,11 @@ test('a long phone menu folds every group but the one holding the open screen', 
 	await fireEvent.click(screen.getByRole('button', { name: 'More' }));
 	expect([...screen.getByRole('dialog').querySelectorAll('details')].map((d) => d.open)).toEqual([true, false]);
 });
+
+test('the phone sheet starts with the group holding Money open', async () => {
+	const screenItem = (id: string) => ({ id, href: `/${id}`, label: id, icon: 'inbox' as const });
+	const more = [{ id: 'admin', label: 'Admin', items: [screenItem('money')] }, { id: 'hotel', label: 'Hotel', items: Array.from({ length: 11 }, (_, i) => screenItem(`s${i}`)) }];
+	render(BottomBar, { items: [], more, user: '', role: 'owner', onsignout: vi.fn() });
+	await fireEvent.click(screen.getByRole('button', { name: 'More' }));
+	expect([...screen.getByRole('dialog').querySelectorAll('details')].map((d) => d.open)).toEqual([true, false]);
+});

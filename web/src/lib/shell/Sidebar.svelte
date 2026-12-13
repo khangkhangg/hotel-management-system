@@ -14,7 +14,7 @@
 	// The longest matching address is marked, so Money and Reports are not both marked
 	const active = $derived(currentHref(page.url.pathname, [...items, ...more.flatMap((g) => g.items)].map((i) => i.href)));
 
-	// A long list folds, so the owner's menu does not scroll.
+	// A long list folds, so the owner's menu does not scroll. Money is a daily screen, so its group starts open.
 	const long = $derived(more.reduce((n, g) => n + g.items.length, 0) > 10);
 	// A screen far down the list is brought into view, so the marked one is never hidden.
 	$effect(() => {
@@ -67,7 +67,7 @@
 	{#if more.length && expanded}
 		<nav class="more" aria-label={t('nav.more')}>
 			{#each more as group (group.id)}
-				<details open={!long || group.items.some((i) => i.href === active)}>
+				<details open={!long || group.items.some((i) => i.href === active || i.id === 'money')}>
 					<summary class:plain={more.length < 2}>
 						<h2>{group.label}</h2>
 						{#each group.items.filter((i) => counts[i.id]).slice(0, 1) as item (item.id)}<span class="count" class:danger={counts[item.id].danger}>{counts[item.id].text}</span>{/each}

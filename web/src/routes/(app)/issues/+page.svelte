@@ -333,6 +333,10 @@
 			inline-size: 100%;
 			margin-block-start: var(--space-3);
 		}
+		/* narrow padding, so a long label takes two lines at most in a third of the row */
+		.row-actions :global(.button.button) {
+			padding-inline: var(--space-1);
+		}
 	}
 	.file {
 		display: flex;

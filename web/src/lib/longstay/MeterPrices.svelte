@@ -68,32 +68,34 @@
 <Section title={t('meters.prices')} note={t('meters.pricedOn')}>
 	<LoadState loaded={data !== null} {message} what={t('meters.prices')} onretry={load} />
 	{#if data}
-		<DataTable
-			label={t('meters.prices')}
-			rows={meters}
-			rowKey={(m) => m.kind}
-			columns={[
-				{ id: 'meter', label: t('meters.meter'), value: (m) => t(`meters.kind.${m.kind}`), priority: 'main' },
-				{ id: 'price', label: t('meters.price'), value: () => '' },
-				{ id: 'from', label: t('meters.from'), value: (m) => (now(m.kind) ? formatDay(now(m.kind)!.from) : '') },
-				{ id: 'actions', label: t('staff.col.actions'), value: () => '', align: 'end', hideLabel: true }
-			]}
-		>
-			{#snippet cell(m, column)}
-				{#if column.id === 'price'}
-					<span class="lines">
-						{#if now(m.kind)}<span>{t('meters.per', { price: price(now(m.kind)!), unit: m.unit })}</span>{:else}<span>{t('meters.noPrice')}</span>{/if}
-						{#each later(m.kind) as x (x.from)}<small>{t('meters.later', { day: formatDay(x.from), price: price(x) })}</small>{/each}
-						{#each earlier(m.kind).slice(0, unfolded[m.kind] ? undefined : 3) as x (x.from)}<small>{t('meters.until', { day: formatDay(until(m.kind, x)), price: price(x) })}</small>{/each}
-						{#if earlier(m.kind).length > 3 && !unfolded[m.kind]}<span><Button variant="quiet" onclick={() => (unfolded[m.kind] = true)}>{t('meters.more', { count: earlier(m.kind).length - 3 })}</Button></span>{/if}
-					</span>
-				{:else if column.id === 'actions'}
-					<Button variant="secondary" onclick={() => change(m)}>{t('meters.change')} <span class="visually-hidden">{t(`meters.kind.${m.kind}`)}</span></Button>
-				{:else}
-					{column.value(m)}
-				{/if}
-			{/snippet}
-		</DataTable>
+		<div class="meters">
+			<DataTable
+				label={t('meters.prices')}
+				rows={meters}
+				rowKey={(m) => m.kind}
+				columns={[
+					{ id: 'meter', label: t('meters.meter'), value: (m) => t(`meters.kind.${m.kind}`), priority: 'main' },
+					{ id: 'price', label: t('meters.price'), value: () => '' },
+					{ id: 'from', label: t('meters.from'), value: (m) => (now(m.kind) ? formatDay(now(m.kind)!.from) : '') },
+					{ id: 'actions', label: t('staff.col.actions'), value: () => '', align: 'end', hideLabel: true }
+				]}
+			>
+				{#snippet cell(m, column)}
+					{#if column.id === 'price'}
+						<span class="lines">
+							{#if now(m.kind)}<span>{t('meters.per', { price: price(now(m.kind)!), unit: m.unit })}</span>{:else}<span>{t('meters.noPrice')}</span>{/if}
+							{#each later(m.kind) as x (x.from)}<small>{t('meters.later', { day: formatDay(x.from), price: price(x) })}</small>{/each}
+							{#each earlier(m.kind).slice(0, unfolded[m.kind] ? undefined : 3) as x (x.from)}<small>{t('meters.until', { day: formatDay(until(m.kind, x)), price: price(x) })}</small>{/each}
+							{#if earlier(m.kind).length > 3 && !unfolded[m.kind]}<span><Button variant="quiet" onclick={() => (unfolded[m.kind] = true)}>{t('meters.more', { count: earlier(m.kind).length - 3 })}</Button></span>{/if}
+						</span>
+					{:else if column.id === 'actions'}
+						<Button variant="secondary" onclick={() => change(m)}>{t('meters.change')} <span class="visually-hidden">{t(`meters.kind.${m.kind}`)}</span></Button>
+					{:else}
+						{column.value(m)}
+					{/if}
+				{/snippet}
+			</DataTable>
+		</div>
 	{/if}
 </Section>
 
@@ -124,5 +126,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-group);
+	}
+	/* a meter has one short button, so it stays beside the name and the price goes under both */
+	@media (width < 640px) {
+		.meters :global(.wrap tbody tr:has(td[data-action] .button:not(.icon-only)) td[data-priority][data-action]) {
+			order: 0;
+			grid-column: 2;
+			grid-row: 1;
+			padding-block-start: 0;
+		}
 	}
 </style>

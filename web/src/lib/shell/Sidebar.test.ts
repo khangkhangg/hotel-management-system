@@ -17,3 +17,9 @@ test('a long More list folds every group but the one holding the open screen', (
 	expect([...container.querySelectorAll('details')].map((d) => d.open)).toEqual([true, false]);
 	expect(container.querySelectorAll('summary')[1].textContent).toContain('3');
 });
+
+test('the group holding Money starts open, because Money is a daily screen', () => {
+	const more = [{ id: 'admin', label: 'Admin', items: [screenItem('money')] }, { id: 'hotel', label: 'Hotel', items: Array.from({ length: 11 }, (_, i) => screenItem(`s${i}`)) }];
+	const { container } = render(Sidebar, { items: [], more, expanded: true, overlay: false, hotel: 'H', ontoggle: vi.fn() });
+	expect([...container.querySelectorAll('details')].map((d) => d.open)).toEqual([true, false]);
+});

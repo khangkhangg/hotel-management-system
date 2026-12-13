@@ -15,7 +15,7 @@
 	const views = $derived([{ id: '', label: t('viewAs.owner') }, ...roles.filter((r) => r !== 'owner').map((r) => ({ id: r, label: roleLabels[r] }))]);
 	const phoneCount = (id: string) => counts[id] && (Number(counts[id].text) > 9 ? '9+' : counts[id].text);
 	let button: HTMLButtonElement;
-	// A long list folds, so the owner's menu does not scroll.
+	// A long list folds, so the owner's menu does not scroll. Money is a daily screen, so its group starts open.
 	const long = $derived(more.reduce((n, g) => n + g.items.length, 0) > 10);
 	const inMore = $derived(more.some((g) => g.items.some((i) => current(i.href))));
 	$effect(() => {
@@ -60,7 +60,7 @@
 	<div class="sheet" role="dialog" aria-label={moreLabel || t('nav.more')}>
 			<div class="sheethead"><p class="hotel"><strong>{session.propertyName}</strong><span class="by">{t('shell.byOperator')}</span></p><button type="button" class="x" aria-label={t('nav.close')} onclick={() => (open = false)}><Icon name="close" /></button></div>
 		{#each more as group (group.id)}
-			<details open={!long || group.items.some((i) => i.href === active)}>
+			<details open={!long || group.items.some((i) => i.href === active || i.id === 'money')}>
 				<summary><h2>{group.label}</h2></summary>
 				<ul>
 				{#each group.items as item (item.id)}

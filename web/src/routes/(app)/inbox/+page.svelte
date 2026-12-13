@@ -382,7 +382,7 @@
 		border-color: var(--color-action);
 		background: var(--color-action-wash);
 	}
-	/* one row on a phone, scrolled sideways; the padding leaves room for the focus ring */
+	/* one row on a phone, words wrap inside a chip so none sits off screen; the padding leaves room for the focus ring */
 	@media (width < 640px) {
 		.filter {
 			flex-wrap: nowrap;
@@ -390,8 +390,8 @@
 			padding: var(--space-1);
 		}
 		.filter button {
-			flex: none;
-			white-space: nowrap;
+			flex: 1 1 auto;
+			padding-inline: var(--space-1);
 		}
 	}
 	.filter button:focus-visible {
