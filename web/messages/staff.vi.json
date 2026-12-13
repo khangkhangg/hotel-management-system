@@ -296,6 +296,7 @@
   "error.edit_window_closed": "Có thể sửa ghi chú trong 5 phút sau khi viết.",
   "error.wrong_type": "Phòng đó không thuộc loại phòng đã đặt.",
   "error.cannot_cancel": "Không thể hủy đặt phòng đã nhận phòng.",
+  "error.group_released": "Đoàn này đã được trả phòng. Các phòng giữ đã mở bán lại.",
   "error.already_cancelled": "Đặt phòng này đã bị hủy.",
   "panel.loading": "Đặt phòng",
   "panel.booking": "Đặt phòng",

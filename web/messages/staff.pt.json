@@ -296,6 +296,7 @@
   "error.edit_window_closed": "Uma nota pode ser editada por 5 minutos depois de escrita.",
   "error.wrong_type": "Esse quarto não é do tipo reservado.",
   "error.cannot_cancel": "Uma reserva com check-in feito não pode ser cancelada.",
+  "error.group_released": "Este grupo já foi liberado. Os quartos voltaram à venda.",
   "error.already_cancelled": "Essa reserva já está cancelada.",
   "panel.loading": "Reserva",
   "panel.booking": "Reserva",

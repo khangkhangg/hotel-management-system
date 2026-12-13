@@ -171,14 +171,15 @@
 	}
 	async function release() {
 		if (!detail) return;
+		actionError = '';
 		try {
 			await api.post(`/api/group-bookings/${detail.group.id}/release`, {});
-			releasing = false;
-			await show(detail.group.id);
-			await load();
 		} catch (e) {
-			message = errorText(e);
+			actionError = errorText(e); // the group may already have been released on its own, so it is read again either way
 		}
+		releasing = false;
+		await show(detail.group.id);
+		await load();
 	}
 
 	// The calendar's Held groups opens a group with ?open=<id>.

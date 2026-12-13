@@ -286,6 +286,7 @@
 	"error.edit_window_closed": "A note can be edited for 5 minutes after it is written.",
 	"error.wrong_type": "That room is not of the booked room type.",
 	"error.cannot_cancel": "A booking that has checked in cannot be cancelled.",
+	"error.group_released": "This group is released. Its rooms went back.",
 	"error.already_cancelled": "That booking is already cancelled.",
 	"panel.loading": "Booking",
 	"panel.booking": "Booking",

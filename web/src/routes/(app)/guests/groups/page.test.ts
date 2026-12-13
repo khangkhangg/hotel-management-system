@@ -76,3 +76,16 @@ test('the menu of an open group holds Release, not a second Edit group', async (
 	expect(screen.getByRole('menuitem', { name: /Release/ })).toBeInTheDocument();
 	expect(screen.queryByRole('menuitem', { name: 'Edit group' })).toBeNull();
 });
+
+test('a refused release closes its dialog, says why in the panel and reads the group again', async () => {
+	const panel = await openPanel();
+	await fireEvent.click(within(panel).getByRole('button', { name: 'More actions' }));
+	await fireEvent.click(await screen.findByRole('menuitem', { name: 'Release rooms' }));
+	const dialog = await screen.findByRole('dialog', { name: /Release/ });
+	api.post.mockRejectedValue('This group is released.');
+	api.get.mockClear();
+	await fireEvent.click(within(dialog).getByRole('button', { name: 'Release rooms' }));
+	await waitFor(() => expect(within(panel).getByRole('alert')).toHaveTextContent('This group is released.'));
+	expect(screen.queryByRole('dialog', { name: /Release/ })).toBeNull();
+	expect(api.get).toHaveBeenCalledWith('/api/group-bookings/g1');
+});
