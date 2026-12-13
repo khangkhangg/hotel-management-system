@@ -1688,8 +1688,6 @@
 	"today.rev.why": "Why",
 	"today.rev.whyTitle": "Why this price: {what}",
 	"today.rev.whyMove": "From {now} to {next}.",
-	"today.rev.whyComp": "Competitors charge {price} that night.",
-	"today.rev.whyNoComp": "No competitor price is known for that night.",
 	"today.rev.whyLimits": "Allowed range: {floor} to {ceiling}.",
 	"today.rev.applied": "{count} price changes applied.",
 	"today.rev.none": "No price change is waiting inside your limits.",

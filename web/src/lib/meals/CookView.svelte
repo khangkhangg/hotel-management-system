@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatDay } from '#lib/booking/dates.ts';
 	import { t } from '#lib/i18n.ts';
+	import { allowed } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -14,6 +15,7 @@
 	const slot = $derived(t(`meals.slot.${meal.slot}`));
 	const cooked = $derived(meal.dishes.filter((d) => d.included + d.ordered > 0));
 	const waiting = $derived(meal.dishes.filter((d) => d.waiting > 0));
+	const canOrders = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/meals/orders'));
 </script>
 
 {#if meal.changes.length}
@@ -79,7 +81,7 @@
 {:else}
 	<EmptyState title={t('meals.kitchen.nothing', { slot })}
 		text={meal.next ? t('meals.kitchen.next', { slot: t(`meals.slot.${meal.next.slot}`), date: formatDay(meal.next.date), n: meal.next.portions }) : undefined}>
-		{#snippet action()}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/snippet}
+		{#snippet action()}{#if canOrders}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/if}{/snippet}
 	</EmptyState>
 {/if}
 

@@ -5,6 +5,7 @@
 	import { formatMoney, liveQuantity, parseQuantity } from '#lib/booking/money.ts';
 	import { when } from '#lib/meals/approvals.ts';
 	import { t } from '#lib/i18n.ts';
+	import { allowed } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
@@ -133,6 +134,7 @@
 			if ((e as Error).name !== 'AbortError') toasts.show(t('meals.buy.shareFailed'));
 		}
 	}
+	const canOrders = $derived(!!session.effectiveRole && allowed(session.effectiveRole, '/meals/orders'));
 </script>
 
 <svelte:head><title>{t('meals.buy.title')} · {t('app.name')}</title></svelte:head>
@@ -219,7 +221,7 @@
 					</label>
 				{:else if column.id === 'need'}<span><span class="lbl">{t('meals.buy.need')}: </span>{column.value(l)}</span>{:else}{column.value(l)}{/if}
 			{/snippet}
-			{#snippet empty()}<EmptyState title={t('meals.buy.empty')} text={t('meals.buy.emptyText')}>{#snippet action()}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/snippet}</EmptyState>{/snippet}
+			{#snippet empty()}<EmptyState title={t('meals.buy.empty')} text={t('meals.buy.emptyText')}>{#snippet action()}{#if canOrders}<Button variant="secondary" href="/meals/orders">{t('meals.orders.title')}</Button>{/if}{/snippet}</EmptyState>{/snippet}
 		</DataTable>
 	{/snippet}
 	<div class="list">

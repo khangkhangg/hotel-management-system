@@ -1646,8 +1646,6 @@
   "today.rev.why": "Motivo",
   "today.rev.whyTitle": "Por que este preço: {what}",
   "today.rev.whyMove": "De {now} para {next}",
-  "today.rev.whyComp": "Os concorrentes cobram {price} naquela noite.",
-  "today.rev.whyNoComp": "Nenhum preço de concorrente é conhecido para aquela noite.",
   "today.rev.whyLimits": "Faixa permitida: {floor} a {ceiling}",
   "today.rev.applied": "{count} mudanças de preço aplicadas.",
   "today.rev.none": "Nenhuma mudança de preço aguarda dentro dos seus limites.",

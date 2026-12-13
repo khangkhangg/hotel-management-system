@@ -1646,8 +1646,6 @@
   "today.rev.why": "为什么是这个价格",
   "today.rev.whyTitle": "为什么是这个价格：{what}",
   "today.rev.whyMove": "由 {now} 改为 {next}。",
-  "today.rev.whyComp": "竞争对手那一晚收 {price}。",
-  "today.rev.whyNoComp": "没有该晚的竞争对手价格。",
   "today.rev.whyLimits": "允许范围：{floor} 至 {ceiling}。",
   "today.rev.applied": "已应用 {count} 项价格更改。",
   "today.rev.none": "没有在您的限值内等待的价格更改。",

@@ -1641,8 +1641,6 @@
   "today.rev.why": "Lý do",
   "today.rev.whyTitle": "Vì sao có giá này: {what}",
   "today.rev.whyMove": "Từ {now} thành {next}.",
-  "today.rev.whyComp": "Đối thủ tính {price} cho đêm đó.",
-  "today.rev.whyNoComp": "Chưa biết giá của đối thủ cho đêm đó.",
   "today.rev.whyLimits": "Khoảng cho phép: {floor} đến {ceiling}.",
   "today.rev.applied": "Đã áp dụng {count} thay đổi giá.",
   "today.rev.none": "Không có thay đổi giá nào đang chờ trong giới hạn của bạn.",
