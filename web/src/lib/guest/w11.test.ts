@@ -47,10 +47,10 @@ test('the confirmation has the status as its one h1 and the room before the extr
 	expect(screen.getByRole('button', { name: /Copy Booking code/ })).toBeTruthy();
 });
 
-test('a price that does not divide by the nights shows no rounded per-night line', () => {
+test('a price that does not divide by the nights says the price per night is about that', () => {
 	const b = booking({ ...full, quotes: { ...full.quotes, p1: { ...full.quotes.p1, total: 219937 } } });
 	const { container } = render(RateList, { b, card: b.cards[0] });
-	expect(container.textContent).not.toContain('per night');
+	expect(container.textContent).toContain('about $1,099.69 per night');
 	expect(container.textContent).toContain('2 nights');
 });
 

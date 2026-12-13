@@ -39,7 +39,7 @@
 		<div class="go" use:onScreen={(v) => onscreen?.(v)}><Button type="submit" block disabled={b.busy || b.nights < 1}>{b.t('guest.search')}</Button></div>
 	</div>
 	<details>
-		<summary>{b.t('guest.children')}{b.seller ? '' : `, ${b.t('guest.promo')}`}</summary>
+		<summary>{b.t('guest.children')}{b.seller ? '' : `${b.t('guest.comma')}${b.t('guest.promo')}`}</summary>
 		<div class="more">
 			<Stepper {b} label={b.t('guest.children')} min={0} max={8} bind:value={b.children} />
 			{#each b.ages as age, i (i)}<Field label={b.t('guest.childAge', { n: i + 1 })} inputmode="numeric" bind:value={() => age, (v) => b.setAge(i, v)} />{/each}

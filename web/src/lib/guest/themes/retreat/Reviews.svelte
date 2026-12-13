@@ -11,7 +11,7 @@
 </script>
 
 <section class="reviews" data-part="reviews">
-	<h2>{b.t('guest.reviews')}, {b.t('guest.reviewRating', { rating: reviews.average })} · {b.t('guest.reviewsCount', { count: reviews.count })}</h2>
+	<h2>{b.t('guest.reviews')}{b.t('guest.comma')}{b.t('guest.reviewRating', { rating: reviews.average })} · {b.t('guest.reviewsCount', { count: reviews.count })}</h2>
 	{#if review}
 		<figure aria-live="polite">
 			<blockquote dir="auto">{review.comment}</blockquote>

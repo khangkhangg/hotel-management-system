@@ -26,7 +26,7 @@
 	const stay = $derived([
 		['guest.arriving', day(b.from)],
 		['guest.leaving', day(b.to)],
-		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `, ${b.t('guest.children')} ${b.children}` : ''}, ${b.t('guest.rooms')} ${b.rooms}`]
+		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `${b.t('guest.comma')}${b.t('guest.children')} ${b.children}` : ''}${b.t('guest.comma')}${b.t('guest.rooms')} ${b.rooms}`]
 	]);
 	let sheet = $state(false);
 	// The search can already be on screen, so the button also takes the guest down to it.

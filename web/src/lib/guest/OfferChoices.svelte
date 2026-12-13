@@ -26,7 +26,7 @@
 	{#each meal.choices as choice, j (j)}
 		{#each { length: choice.count } as _, n (n)}
 			<fieldset>
-				<legend>{t(meal.perPerson ? 'guest.offer.guestDish' : 'guest.offer.dish', { n: n + 1 })}, {mealWhen(meal, locale, t)}</legend>
+				<legend>{t(meal.perPerson ? 'guest.offer.guestDish' : 'guest.offer.dish', { n: n + 1 })}{t('guest.comma')}{mealWhen(meal, locale, t)}</legend>
 				{#each choice.dishes as dish (dish.id)}
 					<label class="choice">
 						<input

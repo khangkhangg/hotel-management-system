@@ -16,7 +16,7 @@
 			[
 				['key', 'guest.facts.times', [times.checkIn && b.t('guest.checkin.time', { time: times.checkIn }), times.checkOut && b.t('guest.checkout.time', { time: times.checkOut })].filter(Boolean)],
 				['calendar', 'guest.cancelling', rules],
-				['card', 'guest.paying', b.info.payments.length ? [b.info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')] : []],
+				['card', 'guest.paying', b.info.payments.length ? [b.info.payments.map((k) => b.t(`guest.pay.${k}`)).join(b.t('guest.comma'))] : []],
 				['tag', 'guest.taxes', b.info.legal.vatPercent ? [b.t('guest.vatIncluded', { rate: b.info.legal.vatPercent })] : []]
 			] as [IconName, string, string[]][]
 		).filter(([, , lines]) => lines.length)

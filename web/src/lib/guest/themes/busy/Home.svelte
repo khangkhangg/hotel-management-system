@@ -36,7 +36,7 @@
 	const from = $derived(Math.min(...b.cards.flatMap((c) => (c.from === null ? [] : [c.from]))));
 	const priced = $derived(Number.isFinite(from) ? b.t('guest.roomsFrom', { amount: b.money(from) }) : '');
 	const rating = $derived(info.reviews.count > 0 ? b.t('guest.reviewRating', { rating: info.reviews.average }) : '');
-	const payments = $derived(info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', '));
+	const payments = $derived(info.payments.map((k) => b.t(`guest.pay.${k}`)).join(b.t('guest.comma')));
 	const rules = $derived(ruleLines(info.ratePlans.filter((p) => !p.monthly), b.t));
 	const policies = $derived(
 		[

@@ -20,7 +20,7 @@
 	let { token, data, locale, t, onchange }: Props = $props();
 
 	const money = (n: number) => fullMoney(n, data.currency, locale);
-	const list = (lines: Lines) => lines.map((d) => `${d.name} ${d.portions}`).join(', ');
+	const list = (lines: Lines) => lines.map((d) => `${d.name} ${d.portions}`).join(t('guest.comma'));
 	const meal = (slot: string) => t(`manage.meals.slot.${slot}`);
 
 	let packageId = $state('');
@@ -68,7 +68,7 @@
 {#if data.included.length}
 	<h3>{t('manage.meals.included')}</h3>
 	<ul>
-		{#each data.included as m (m.date + m.slot)}<li>{meal(m.slot)}, {day(m.date, locale)}: {list(m.dishes)}</li>{/each}
+		{#each data.included as m (m.date + m.slot)}<li>{meal(m.slot)}{t('guest.comma')}{day(m.date, locale)}: {list(m.dishes)}</li>{/each}
 	</ul>
 {/if}
 
@@ -78,7 +78,7 @@
 		{#each data.orders as o (o.id)}
 			<li class="row">
 				<span>
-					<strong>{o.name}, {meal(o.slot)}, {day(o.date, locale)}</strong><br />
+					<strong>{o.name}{t('guest.comma')}{meal(o.slot)}{t('guest.comma')}{day(o.date, locale)}</strong><br />
 					<span class="muted">{[list(o.dishes), o.amount ? money(o.amount) : '', t(`manage.meals.status.${o.status}`)].filter(Boolean).join(' · ')}</span>
 				</span>
 				{#if o.canCancel}<Button variant="secondary" disabled={busy} onclick={() => cancel(o.id)}>{t('manage.meals.cancel', { name: o.name, date: day(o.date, locale) })}</Button>{/if}

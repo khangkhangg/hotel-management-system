@@ -36,7 +36,7 @@
 			{#if price}
 				<p class="price">
 					<bdi class:long={price.length > 9}>{price}</bdi>
-					<span>{b.t('guest.nights', { count: b.nights })}, {b.t('guest.withTaxes')}</span>
+					<span>{b.t('guest.nights', { count: b.nights })}{b.t('guest.comma')}{b.t('guest.withTaxes')}</span>
 				</p>
 			{/if}
 		</div>

@@ -32,7 +32,7 @@
 	const dock = $derived([
 		['guest.arrive', day(b.from)],
 		['guest.leave', day(b.to)],
-		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `, ${b.t('guest.children')} ${b.children}` : ''}`]
+		['guest.guests', `${b.t('guest.adults')} ${b.adults}${b.nChildren ? `${b.t('guest.comma')}${b.t('guest.children')} ${b.children}` : ''}`]
 	]);
 	let sheet = $state(false);
 
@@ -84,7 +84,7 @@
 		{#if b.busy && !b.searched}<p aria-busy="true">{b.t('guest.loadingRooms')}</p>{/if}
 	</div>
 
-	<button type="button" class="chip" onclick={() => (sheet = true)}>{dock[2][1]}, {b.t('guest.change')}</button>
+	<button type="button" class="chip" onclick={() => (sheet = true)}>{dock[2][1]}{b.t('guest.comma')}{b.t('guest.change')}</button>
 	<ul id="rooms" class="rooms" data-part="rooms">
 		{#each b.cards as card (card.type.id)}
 			<Room {b} {card} />

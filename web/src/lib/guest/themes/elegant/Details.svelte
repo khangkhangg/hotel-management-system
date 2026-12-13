@@ -31,7 +31,7 @@
 			{:else}
 				<p>{b.t('guest.holdLine')}</p>
 			{/if}
-			<p class="muted">{b.t('guest.stepOf', { n: 2, total: 3 })}, {b.t('guest.step.details')}. {b.t('guest.next', { step: b.t('guest.step.done') })}</p>
+			<p class="muted">{b.t('guest.stepOf', { n: 2, total: 3 })}{b.t('guest.comma')}{b.t('guest.step.details')}. {b.t('guest.next', { step: b.t('guest.step.done') })}</p>
 			<h2>{b.t('guest.step.details')}</h2>
 		{/if}
 	</div>

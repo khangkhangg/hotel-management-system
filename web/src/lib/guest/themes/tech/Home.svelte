@@ -41,7 +41,7 @@
 			: b.t('guest.chooseDates')
 	);
 	const steps = $derived([
-		['guest.step.book', info.payments.map((k) => b.t(`guest.pay.${k}`)).join(', ')],
+		['guest.step.book', info.payments.map((k) => b.t(`guest.pay.${k}`)).join(b.t('guest.comma'))],
 		['guest.step.checkinOnline', ''],
 		['guest.arrive', info.checkIn ? b.t('guest.checkin.time', { time: info.checkIn }) : '']
 	]);
@@ -79,7 +79,7 @@
 
 <main id="main">
 	<form class="console" data-part="console" aria-label={b.t('guest.yourNights')} onsubmit={search} {@attach watch}>
-		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">, {b.t('guest.change')}</span></button>
+		<button type="button" class="dates" onclick={() => (open = true)}><bdi>{range}</bdi>{' · '}{b.adults} {b.t('guest.adults').toLowerCase()}<span class="visually-hidden">{b.t('guest.comma')}{b.t('guest.change')}</span></button>
 	</form>
 
 	<section id="rooms" class="band">
@@ -169,7 +169,7 @@
 {#if !consoleSeen}
 	<section class="capsule" data-part="book-bar" aria-label={b.t('guest.chooseDates')}>
 		<Button onclick={() => (open = true)}>
-			<bdi>{range}</bdi>{#if Number.isFinite(from)}, {b.t('guest.roomsFrom', { amount: b.money(from) })}{/if}<span class="visually-hidden">, {b.t('guest.change')}</span>
+			<bdi>{range}</bdi>{#if Number.isFinite(from)}{b.t('guest.comma')}{b.t('guest.roomsFrom', { amount: b.money(from) })}{/if}<span class="visually-hidden">{b.t('guest.comma')}{b.t('guest.change')}</span>
 		</Button>
 	</section>
 {/if}

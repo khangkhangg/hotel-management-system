@@ -21,7 +21,7 @@
 			['guest.sizeLabel', size],
 			['guest.bed', b.bedText(card.type.beds)],
 			['guest.guests', guests],
-			['guest.inRoom', card.type.amenities.map(b.amenity).join(', ')]
+			['guest.inRoom', card.type.amenities.map(b.amenity).join(b.t('guest.comma'))]
 		].filter(([, value]) => value)
 	);
 	const soldOut = $derived(card.plans.length > 0 && card.plans.every(({ quote }) => quote.soldOut));
