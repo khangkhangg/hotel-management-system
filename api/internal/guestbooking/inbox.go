@@ -18,6 +18,7 @@ import (
 	"hotelpms/api/internal/httpx"
 	"hotelpms/api/internal/ids"
 	"hotelpms/api/internal/mail"
+	"hotelpms/api/internal/messaging"
 	"hotelpms/api/internal/notify"
 	"hotelpms/api/internal/rooms"
 )
@@ -147,13 +148,13 @@ func (h *handler) decideDates(approve bool) http.HandlerFunc {
 			notFoundHere(w)
 			return
 		}
-		var email, code, hotel string
+		var email, code, hotel, locale string
 		err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 			var res uuid.UUID
 			var status, from, to string
-			if err := tx.QueryRow(r.Context(), `select c.reservation_id, c.status, to_char(c.new_from, 'YYYY-MM-DD'), to_char(c.new_to, 'YYYY-MM-DD'), g.email, r.code, p.name
+			if err := tx.QueryRow(r.Context(), `select c.reservation_id, c.status, to_char(c.new_from, 'YYYY-MM-DD'), to_char(c.new_to, 'YYYY-MM-DD'), g.email, r.code, p.name, coalesce(nullif(r.locale, ''), g.locale)
 				from date_change_request c join reservation r on r.id = c.reservation_id join guest g on g.id = r.guest_id join property p on p.id = c.property_id
-				where c.id = $1 and c.property_id = $2 for update of c`, id, a.PropertyID).Scan(&res, &status, &from, &to, &email, &code, &hotel); err != nil {
+				where c.id = $1 and c.property_id = $2 for update of c`, id, a.PropertyID).Scan(&res, &status, &from, &to, &email, &code, &hotel, &locale); err != nil {
 				return err
 			}
 			if status != "pending" {
@@ -188,12 +189,13 @@ func (h *handler) decideDates(approve bool) http.HandlerFunc {
 			httpx.InternalError(w, err)
 		default:
 			if email != "" && h.Mail != nil {
-				text := hotel + " answered your request for new dates on booking " + code + ": it was declined, and your booking stays as it was."
+				key := "dates_declined"
 				if approve {
-					text = hotel + " answered your request for new dates on booking " + code + ": it was approved."
+					key = "dates_approved"
 				}
+				subject, text := messaging.Note(locale, key, map[string]string{"hotel": hotel, "code": code})
 				h.Spawn(func() {
-					_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: "Your new dates, booking " + code, Text: text})
+					_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: subject, Text: text})
 				})
 			}
 			w.WriteHeader(http.StatusNoContent)
@@ -254,7 +256,7 @@ func (h *handler) reviewRequest(w http.ResponseWriter, r *http.Request) {
 		notFoundHere(w)
 		return
 	}
-	var email, text string
+	var email, subject, text string
 	err = db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
 		var status, name, hotel, slug string
 		if err := tx.QueryRow(r.Context(), `select r.status, g.email, g.name, p.name, p.slug from reservation r join guest g on g.id = r.guest_id join property p on p.id = r.property_id
@@ -269,11 +271,15 @@ func (h *handler) reviewRequest(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		base := h.BaseURL + "/book/" + slug + "/manage?token=" + a.OrgID.String() + "." + secret
-		text = "Thank you for staying at " + hotel + ", " + strings.Fields(name + " guest")[0] + ".\nHow was your stay? Tap a star:\n"
-		for s := 1; s <= 5; s++ {
-			text += "\n" + strings.Repeat("*", s) + "  " + base + "&stars=" + string(rune('0'+s))
+		locale, err := messaging.GuestLocale(r.Context(), tx, id)
+		if err != nil {
+			return err
 		}
-		text += "\n\nThe links work for 14 days."
+		var stars []string
+		for s := 1; s <= 5; s++ {
+			stars = append(stars, strings.Repeat("*", s)+"  "+base+"&stars="+string(rune('0'+s)))
+		}
+		subject, text = messaging.Note(locale, "stars", map[string]string{"hotel": hotel, "name": strings.Fields(name + " guest")[0], "stars": strings.Join(stars, "\n")})
 		return nil
 	})
 	switch {
@@ -286,7 +292,7 @@ func (h *handler) reviewRequest(w http.ResponseWriter, r *http.Request) {
 	default:
 		if email != "" && h.Mail != nil {
 			h.Spawn(func() {
-				_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: "How was your stay?", Text: text})
+				_ = h.Mail.Send(context.Background(), mail.Message{To: email, Subject: subject, Text: text})
 			})
 		}
 		w.WriteHeader(http.StatusNoContent)

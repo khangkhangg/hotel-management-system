@@ -93,3 +93,15 @@ func TestTheConfirmationMailIsWholeInEveryGuestLanguage(t *testing.T) {
 		}
 	}
 }
+
+func TestTheBookingLinkMailIsInTheGuestLanguage(t *testing.T) {
+	h := newHotel(t, 3)
+	h.confirmationIn(t, "vi")
+	code := h.row(t, `select code from reservation order by created_at desc limit 1`)
+	n := len(h.w.Mail.Sent())
+	h.w.Anon("POST", "/api/public/a1/manage-link", `{"code":"`+code+`","email":"mai-vi@hotel.com"}`).Want(t, 204)
+	sent := h.w.Mail.Sent()
+	if len(sent) != n+1 || sent[n].Subject != "Liên kết đặt phòng của bạn" || strings.Contains(sent[n].Text, "Open your booking") {
+		t.Fatalf("%+v", sent[n:])
+	}
+}

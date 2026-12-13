@@ -7,7 +7,7 @@
 	import DateSheet from './parts/DateSheet.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
-	import { dayBefore, guestDay, type Bill, type Bills } from './monthly.ts';
+	import { dayBefore, guestDay, plainDates, type Bill, type Bills } from './monthly.ts';
 	import { bankFields } from './stay.ts';
 
 	type Props = { token: string; locale: string; data: Bills; t: (key: string, params?: Record<string, string | number>) => string; onchange: () => void };
@@ -15,6 +15,11 @@
 
 	const money = (n: number) => fullMoney(n, data.currency, locale);
 	const day = (iso: string) => guestDay(iso, locale);
+	// the server writes bill lines in English: known names are translated, and dates read in the guest's way
+	const lineName = (text: string) => {
+		const key = `guest.extra.name.${text.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+		return t(key) === key ? plainDates(text.replace(/(\d{4}-\d{2}-\d{2}) to (?=\d{4}-)/, '$1 - '), locale) : t(key);
+	};
 	const unpaid = $derived(data.bills.filter((b) => b.status !== 'paid'));
 	const next = $derived(unpaid[0]);
 
@@ -100,7 +105,7 @@
 		<details class="box" open={i === 0 && b.status !== 'paid'}>
 			<summary>{day(b.from)} – {day(b.to)} · {money(b.total)} · {t(`bills.status.${b.status}`)}</summary>
 			<ul class="plain">
-				{#each b.lines as l, n (n)}<li><span>{l.description}</span><span>{money(l.amount)}</span></li>{/each}
+				{#each b.lines as l, n (n)}<li><span>{lineName(l.description)}</span><span>{money(l.amount)}</span></li>{/each}
 			</ul>
 			{#if b.metersMissing}<p class="muted">{t('bills.metersMissing')}</p>{/if}
 			{#if b.status !== 'paid' && b !== next}<Button variant="secondary" onclick={() => (paying = b)}>{t('bills.payOther', { date: day(b.dueOn) })}</Button>{/if}
