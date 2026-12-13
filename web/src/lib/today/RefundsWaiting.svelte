@@ -87,11 +87,14 @@
 {/if}
 
 <style>
-	/* Two buttons need the whole row on a phone, so the name and the amount keep their room. */
+	/* Phone: name with the amount at its end, the reason under them, two equal buttons. */
 	@media (width < 640px) {
-		.refunds :global(td[data-action]) {
-			grid-column: 1 / -1;
-			grid-row: auto;
-		}
+		.refunds :global(tbody tr) { grid-template-columns: 1fr auto; padding-inline: 0; }
+		.refunds :global(td) { padding-inline: 0; }
+		.refunds :global(tr:has(td[data-action]) td[data-priority='main']) { grid-column: 1; grid-row: 1; }
+		.refunds :global(tr:has(td[data-action]) td[data-priority='status']) { grid-column: 2; grid-row: 1; justify-self: end; font: var(--font-body-strong); }
+		.refunds :global(tr:has(td[data-action]) td[data-action][data-priority]) { grid-column: 1 / -1; grid-row: auto; }
+		.refunds :global(tbody tr:last-child) { border-block-end: 0; }
+		.row-actions { display: grid; grid-template-columns: 1fr 1fr; }
 	}
 </style>
