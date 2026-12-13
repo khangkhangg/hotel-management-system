@@ -44,9 +44,11 @@ export function describeEntry(e: Entry): string {
 		const to = e.after.viewAs;
 		return to ? t('activity.viewTo', { role: roleLabels[to as Role] ?? String(to) }) : t('activity.viewBack');
 	}
-	const key = has(`activity.did.${e.action}`) ? `activity.did.${e.action}` : 'activity.did.other';
+	// old payment rows were labelled with the method, which is not who the payment was for
+	const unnamed = e.action === 'payment.recorded' && /^(cash|card_terminal|bank_transfer|card_online|other)?$/.test(e.target.label);
+	const key = unnamed ? 'activity.did.payment.plain' : has(`activity.did.${e.action}`) ? `activity.did.${e.action}` : 'activity.did.other';
 	// Sign-ins and passwords are about the person already named.
-	const name = /^(signin\.|signout$|password\.|view_as\.)/.test(e.action) ? '' : subject(e.target);
+	const name = unnamed || /^(signin\.|signout$|password\.|view_as\.)/.test(e.action) ? '' : subject(e.target);
 	const said = t(key, { name });
 	// A sentence without a {name} slot gets the subject after it.
 	return !name || said.includes(name) ? said : `${said}: ${name}`;

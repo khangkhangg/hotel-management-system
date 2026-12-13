@@ -286,8 +286,8 @@ func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 	if !methods[method] || amount < 1 || utf8.RuneCountInString(note) > 500 {
 		return uuid.Nil, ErrBad
 	}
-	var one int
-	if err := tx.QueryRow(ctx, `select 1 from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&one); err != nil {
+	var code string // the activity line names the booking
+	if err := tx.QueryRow(ctx, `select coalesce((select code from reservation where id = folio.reservation_id), '') from folio where id = $1 and property_id = $2`, folioID, propertyID).Scan(&code); err != nil {
 		return uuid.Nil, ErrNotFound
 	}
 	if closed, err := dayClosed(ctx, tx, propertyID, now); err != nil {
@@ -309,7 +309,7 @@ func addPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID, folioID, by u
 	if credit > 0 {
 		after["credit"] = credit
 	}
-	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: method, After: after})
+	return id, audit.Record(ctx, tx, audit.Entry{Action: "payment.recorded", TargetType: "folio", TargetID: folioID, TargetLabel: code, After: after})
 }
 
 // RefundLimit is how much the role may refund without approval at the property.

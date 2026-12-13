@@ -49,13 +49,19 @@ func TestAcceptedCreditIsKeptAsAStayPaymentAndAuditedThenRefundable(t *testing.T
 	if v := h.folio(h.desk, res); v.Balance != -5000 {
 		t.Fatalf("balance %d, want -5000", v.Balance)
 	}
-	var purpose, credit string
+	var purpose, credit, label, code string
 	must(t, db.WithOrg(testkit.Ctx, h.w.Pool, h.w.OrgA, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(testkit.Ctx, `select purpose from payment where id = $1`, p).Scan(&purpose); err != nil {
 			return err
 		}
-		return tx.QueryRow(testkit.Ctx, `select after->>'credit' from audit_log where action = 'payment.recorded' and after->>'paymentId' = $1`, p).Scan(&credit)
+		if err := tx.QueryRow(testkit.Ctx, `select code from reservation where id = $1`, res).Scan(&code); err != nil {
+			return err
+		}
+		return tx.QueryRow(testkit.Ctx, `select after->>'credit', target_label from audit_log where action = 'payment.recorded' and after->>'paymentId' = $1`, p).Scan(&credit, &label)
 	}))
+	if label != code {
+		t.Fatalf("activity label %q, want the booking code %q", label, code)
+	}
 	if purpose != "stay" || credit != "5000" {
 		t.Fatalf("purpose %q credit %q", purpose, credit)
 	}

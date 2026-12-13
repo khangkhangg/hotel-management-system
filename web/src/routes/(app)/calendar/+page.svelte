@@ -268,6 +268,10 @@
 		color: var(--color-status-danger-fg);
 	}
 	.tray {
+		padding: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -288,4 +292,22 @@
 	}
 	/* A long guest name wraps inside its button, so the page never scrolls sideways. */
 	.tray li :global(.button) { white-space: normal; }
+	@media (width < 640px) {
+		.tray ul {
+			align-self: stretch;
+			flex-direction: column;
+			flex-wrap: nowrap;
+			gap: 0;
+		}
+		.tray li + li {
+			border-block-start: var(--border-width) solid var(--color-divider);
+		}
+		.tray li :global(.button) {
+			justify-content: flex-start;
+			inline-size: 100%;
+			padding-inline: 0;
+			border: 0;
+			text-align: start;
+		}
+	}
 </style>

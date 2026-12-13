@@ -64,6 +64,7 @@ test('stay, money and team actions read as plain sentences, never as the raw act
 	expect(say('refund.approved', 'Pia Novak')).toBe('approved the refund for Pia Novak');
 	expect(say('refund.rejected', 'Pia Novak')).toBe('rejected the refund for Pia Novak');
 	expect(say('payment.recorded', 'Pia Novak')).toBe('recorded a payment for Pia Novak');
+	for (const method of ['cash', 'card_terminal', 'card_online', '']) expect(say('payment.recorded', method)).toBe('recorded a payment');
 	expect(say('reservation.checked_in', 'Pia Novak')).toBe('checked in Pia Novak');
 	expect(say('reservation.cancelled', 'Pia Novak')).toBe('cancelled the booking of Pia Novak');
 });

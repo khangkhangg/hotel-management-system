@@ -175,17 +175,20 @@
 	{/if}
 	<LoadState loaded={!!meal} {message} what={t('meals.today.title')} onretry={load} />
 	{#if meal}
-		<div>
+		<div class="meal" class:quiet={!meal.total && !meal.waiting}>
+		<div class="head">
 			<h2>{t('meals.kitchen.heading', { slot: t(`meals.slot.${meal.slot}`), n: meal.total })}</h2>
 			<p>{t('meals.kitchen.hours', { from: meal.from, to: meal.to, included: meal.included, ordered: meal.ordered })}</p>
 		</div>
 		{#if meal.closed}<p>{t(`meals.close.done.${meal.closed.kind}`, { name: meal.closed.by, time: clock(meal.closed.at, session.timeZone) })}</p>{/if}
 		{#if view === 'serve'}<ServeView meal={shown!} {offline} onchange={load} />{:else}<CookView {meal} />{/if}
+		</div>
 		{#if offline && closes && !meal.closed}<p>{t('meals.offline.noClose')}</p>{/if}
+		{#if closes && !meal.closed && meal.date <= session.today && !meal.total}<p>{t('meals.close.none')}</p>{/if}
 		<div class="actions">
 			<Button variant="secondary" onclick={load}>{t('meals.kitchen.refresh')}</Button>
 			<Button variant="secondary" onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
-			{#if closes && !meal.closed && meal.date <= session.today}<Button variant={meal.total ? 'primary' : 'secondary'} disabled={offline} onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
+			{#if closes && !meal.closed && meal.date <= session.today}<Button variant={meal.total ? 'primary' : 'secondary'} disabled={offline || !meal.total} onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
 		</div>
 	{/if}
 {/if}
@@ -238,8 +241,31 @@
 		justify-content: space-between;
 		gap: var(--gap-group);
 	}
-	/* The meal and Cook/Serve switches share one phone row. */
-	@media (width < 640px) { .pick :global(.segmented button) { padding-inline: var(--space-1); } }
+	@media (width < 640px) {
+		.pick :global(.segmented) {
+			inline-size: 100%;
+			max-inline-size: none;
+		}
+		.actions > :global(*) {
+			flex: 1;
+		}
+	}
+	.meal {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap-group);
+	}
+	.meal.quiet,
+	.meal:not(.quiet) > .head {
+		padding: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+	}
+	.meal.quiet :global(.empty) {
+		padding: 0;
+		border: 0;
+	}
 	.rel { color: var(--color-text-muted); font: var(--font-caption); }
 	/* Both arrows stay on the date's line, and a long date wraps between them. */
 	.date {

@@ -4,7 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { describeEntry, type Entry } from '#lib/activity.ts';
-	import { buildToday, type Waiting } from '#lib/today/today.ts';
+	import { buildToday, departsToday, type Waiting } from '#lib/today/today.ts';
 	import AttentionPanel from '#lib/alerts/AttentionPanel.svelte';
 	import LateFeeRequests from '#lib/today/LateFeeRequests.svelte';
 	import { addDays, rangeDays } from '#lib/booking/dates.ts';
@@ -78,7 +78,7 @@
 	const stays = $derived(data?.stays ?? []);
 	const arriving = $derived(stays.filter((s) => s.from === today && (s.status === 'confirmed' || s.status === 'pending')));
 	const leaving = $derived(stays.filter((s) => s.to === today && s.status === 'checked_in'));
-	const leftToday = $derived(stays.filter((s) => s.to === today && s.status === 'checked_out' && !s.leftEarlier).length); // Today counts these as leaving too
+	const leftToday = $derived(stays.filter((s) => s.status === 'checked_out' && departsToday(s, today)).length); // Today counts these as leaving too
 	const inHouse = $derived(stays.filter((s) => s.status === 'checked_in' && s.from <= today && s.to > today).length);
 	const dirty = $derived(data?.rooms.filter((r) => r.status === 'dirty').length ?? 0);
 	// The cleans still to do, counted the way Housekeeping counts them. A role that cannot read the tasks falls back to the dirty rooms.
@@ -112,9 +112,8 @@
 	<LateFeeRequests />
 	<AttentionPanel elsewhere={deskNeeds} audience="decisions" title={t('overview.decisionTitle')} />
 
-	<div class="block">
-		<h2>{t('overview.monthTitle')}</h2>
-		<div class="tiles">
+	<Section title={t('overview.monthTitle')}>
+		<div class="tiles in-card">
 			{#if !moneyFailed}
 				<StatTile loading={!money} label={t('overview.takenMonth')} value={money ? formatMoney(sum(money.now), currency) : ''} note={change} />
 				<StatTile loading={!money} label={t('overview.refundsWaiting')} value={money ? String(money.now.pendingRefunds.length) : ''} note={money && money.now.pendingRefunds.length ? t('overview.decide') : t('overview.none')} />
@@ -122,7 +121,7 @@
 			<StatTile loading={!data} label={t('overview.pastOccupancy')} value={`${averageOccupancy(past)}%`} note={roomNights(past)} />
 			<StatTile loading={!data} label={t('overview.aheadOccupancy')} value={`${averageOccupancy(ahead)}%`} note={roomNights(ahead)} />
 		</div>
-	</div>
+	</Section>
 
 	<Section title={t('overview.nextNights')}>
 		{#if !data}
@@ -139,7 +138,7 @@
 		{:else if recent.length === 0}
 			<p class="muted">{t('overview.noRecent')}</p>
 		{:else}
-			<ul class="rows">
+			<ul class="rows changes">
 				{#each recent as entry (entry.id)}
 					<li><span><strong>{entry.actor.name || t('activity.system')}</strong> {describeEntry(entry)}</span><span class="muted">{formatWhen(entry.at)}</span></li>
 				{/each}
@@ -193,14 +192,22 @@
 		grid-template-columns: repeat(auto-fit, minmax(var(--field-min), 1fr));
 		gap: var(--gap-related);
 	}
-	.block {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
+	@media (width < 640px) {
+		.tiles {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
 	}
-	h2 {
-		margin: 0;
-		font: var(--font-heading);
+	/* tiles inside a card drop their own frame */
+	.tiles.in-card {
+		row-gap: var(--gap-group);
+	}
+	.in-card > :global(.tile) {
+		padding: 0;
+		border: 0;
+		background: transparent;
 	}
 	.today {
 		display: grid;
@@ -232,6 +239,15 @@
 		justify-content: space-between;
 		gap: var(--gap-related);
 		font: var(--font-body);
+	}
+	.changes {
+		gap: var(--space-3);
+	}
+	@media (width < 640px) {
+		.changes li:not(:has(a)) {
+			flex-direction: column;
+			row-gap: 0;
+		}
 	}
 	.who {
 		display: flex;

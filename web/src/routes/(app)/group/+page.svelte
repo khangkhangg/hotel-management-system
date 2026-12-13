@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n.ts';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Section from '#lib/ui/Section.svelte';
 	import StatTile from '#lib/ui/StatTile.svelte';
 
 	type Row = { id?: string; name?: string; currency: string; rooms: number; occupied: number; arriving: number; leaving: number; paid30: number };
@@ -29,20 +30,18 @@
 
 {#if data}
 	{#each data.totals as s (s.currency)}
-		<section>
-			<h2>{t('group.sum', { currency: s.currency })}</h2>
-			<div class="tiles">
+		<Section title={t('group.sum', { currency: s.currency })}>
+			<div class="tiles in-card">
 				<StatTile label={t('group.rooms')} value={String(s.rooms)} note={t('group.rooms.note')} />
 				<StatTile label={t('group.occupied')} value={String(s.occupied)} note={t('group.tonight')} />
 				<StatTile label={t('group.arriving')} value={String(s.arriving)} note={t('group.today')} />
 				<StatTile label={t('group.leaving')} value={String(s.leaving)} note={t('group.today')} />
 				<StatTile label={t('group.paid')} value={formatMoney(s.paid30, s.currency)} note={t('group.last30')} />
 			</div>
-		</section>
+		</Section>
 	{/each}
 
-	<section>
-		<h2>{t('group.compare')}</h2>
+	<Section title={t('group.compare')}>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -- a wide table scrolls inside its box, and keyboard users must be able to reach it -->
 		<div class="scroll" role="region" tabindex="0" aria-label={t('group.compare')}>
 			<table>
@@ -70,19 +69,10 @@
 				</tbody>
 			</table>
 		</div>
-	</section>
+	</Section>
 {/if}
 
 <style>
-	h2 {
-		margin: 0;
-		font: var(--font-heading);
-	}
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gap-related);
-	}
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(var(--field-min), 1fr));
@@ -90,9 +80,6 @@
 	}
 	.scroll {
 		overflow-x: auto;
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-card);
-		background: var(--color-surface);
 	}
 	table {
 		inline-size: 100%;
@@ -121,5 +108,27 @@
 	.num {
 		text-align: end;
 		font-variant-numeric: tabular-nums;
+	}
+	@media (width < 640px) {
+		.tiles {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.tiles > :global(:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
+	}
+	/* tiles inside a card drop their own frame */
+	.tiles.in-card {
+		row-gap: var(--gap-group);
+	}
+	.in-card > :global(.tile) {
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+	/* the card already gives the side padding */
+	th:first-child,
+	tbody th {
+		padding-inline-start: 0;
 	}
 </style>

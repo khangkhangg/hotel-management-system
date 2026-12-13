@@ -110,6 +110,10 @@
 
 <style>
 	.panel {
+		padding: var(--space-4);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
 		display: flex;
 		flex-direction: column;
 		gap: var(--gap-related);
@@ -135,10 +139,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--gap-related);
-		padding: var(--space-3) var(--space-4);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
+	}
+	.panel > ul > li + li {
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-width) solid var(--color-divider);
 	}
 	.text {
 		font: var(--font-body);
@@ -160,6 +164,12 @@
 	}
 	/* On a phone the action takes its own line, so Dismiss never drops alone below it. */
 	@media (width < 640px) {
+		.row {
+			flex-basis: 100%;
+		}
+		.row > :global(*) {
+			flex: 1 1 0;
+		}
 		.row > :global(:first-child:nth-last-child(3)) {
 			flex: 1 0 100%;
 		}
