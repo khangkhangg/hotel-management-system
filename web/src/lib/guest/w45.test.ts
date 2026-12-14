@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { createBooking } from './booking.svelte.ts';
+import { plainDates } from './monthly.ts';
 import Notices from './parts/Notices.svelte';
 import RateList from './parts/RateList.svelte';
 import StaySummary from './parts/StaySummary.svelte';
@@ -49,4 +50,9 @@ test.each(Object.keys(themes) as (keyof typeof themes)[])('the %s Arabic stay li
 	const text = render(themes[name]!.Home, { b }).container.textContent!;
 	expect(text).toContain('، ');
 	expect(text.match(/.{40}[\u0600-\u06FF], .{20}/)?.[0]).toBeUndefined();
+});
+
+test('an Arabic bill line puts the Arabic comma after the room name', () => {
+	expect(plainDates('Standard City View, night of 2026-12-02', 'ar')).toMatch(/^Standard City View، ليلة/);
+	expect(plainDates('Standard City View, night of 2026-12-02', 'en')).toMatch(/^Standard City View, night of /);
 });

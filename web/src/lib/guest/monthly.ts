@@ -68,6 +68,7 @@ export const hoursLeft = (iso: string, now = Date.now()): number => Math.max(0, 
 /** Machine dates inside a server line ("night of 2026-12-04") read like every other day on the page. */
 export const plainDates = (text: string, locale: string): string =>
 	text
+		.replace(/, (?=night of \d)/g, () => translate(locale, 'guest.comma'))
 		.replace(/night of (\d{4}-\d{2}-\d{2})/g, (_, d) => translate(locale, 'guest.nightOf', { date: guestDay(d, locale) }))
 		.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => guestDay(d, locale));
 
