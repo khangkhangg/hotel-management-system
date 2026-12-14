@@ -84,7 +84,7 @@
 	block-size: var(--space-2);
 	margin-inline-start: var(--space-3);
 	border: solid currentColor;
-	border-width: 0 1px 1px 0;
+	border-width: 0 var(--border-width) var(--border-width) 0;
 	rotate: 45deg;
 }
 [data-guest] [data-part='nights'][open] > summary::after {
