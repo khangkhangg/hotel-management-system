@@ -4,7 +4,7 @@
 	import { cancellationTerms } from '../cancellation.ts';
 	import type { RoomCard } from '../cards.ts';
 	import { allergenLine, mealWhen } from '../offers.ts';
-	import { plainDates } from '../monthly.ts';
+	import Lines from './Lines.svelte';
 	import { vatLine } from '../stay.ts';
 	import type { RatePlan } from '../types.ts';
 
@@ -30,9 +30,7 @@
 					{#if !m && q.lines.length > 1}
 						<details class="nights">
 							<summary>{b.t('guest.priceDetails')}</summary>
-							<ul class="plain" data-part="breakdown">
-								{#each q.lines as l, i (i)}<li><span>{plainDates(l.description, b.locale)}</span> <bdi>{b.money(l.amount)}</bdi></li>{/each}
-							</ul>
+							<div data-part="breakdown"><Lines {b} lines={q.lines} /></div>
 						</details>
 					{/if}
 				</div>
@@ -115,12 +113,7 @@
 		justify-content: space-between;
 		gap: var(--space-4);
 	}
-	.nights li {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-4);
-		font-size: var(--font-size-sm);
-	}
+	.nights { font-size: var(--font-size-sm); }
 	.what {
 		flex: 1 1 var(--field-min);
 	}

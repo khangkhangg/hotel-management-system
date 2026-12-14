@@ -65,3 +65,12 @@ test.each([['ar', '←', '→'], ['en', '→', '←']])('the %s date arrow point
 	expect(text).toContain(shown);
 	expect(text).not.toContain(never);
 });
+
+test('the price details on a room card fold a long stay like the summary', () => {
+	const b = booking('2026-12-02', '2026-12-11');
+	const nights = Array.from({ length: 9 }, (_, i) => ({ description: `Deluxe, night of 2026-12-${String(i + 2).padStart(2, '0')}`, amount: 100 }));
+	const card = b.cards[0]!;
+	b.quotes = Object.fromEntries(card.plans.map(({ plan }) => [plan.id, { ...full.quotes.p1, lines: nights }]));
+	const { container } = render(RateList, { b, card: b.cards[0] });
+	expect(container.querySelector('details.nights details[data-part="nights"] > summary')!.textContent).toMatch(/9 nights/);
+});
