@@ -540,11 +540,10 @@
 	}
 	/* a list or empty state inside a card draws no second box */
 	/* rows start on the same line as the card heading */
-	.flat :global(tbody tr),
-	.flat :global(th),
-	.flat :global(td) {
-		padding-inline: 0;
-	}
+	.flat :global(tbody tr) { padding-inline: 0; }
+	/* only the outer edges, so two columns never touch */
+	.flat :global(th:first-child), .flat :global(td:first-child) { padding-inline-start: 0; }
+	.flat :global(th:last-child), .flat :global(td:last-child) { padding-inline-end: 0; }
 	.flat :global(.empty .empty) {
 		padding: 0;
 		border: 0;

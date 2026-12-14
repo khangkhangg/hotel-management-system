@@ -141,6 +141,8 @@
 			min-inline-size: var(--control-height);
 		}
 	}
+	/* a hidden header name at the end of a row would otherwise hang 1px past the table */
+	th[data-align='end'] .visually-hidden { margin-inline-start: calc(-1 * var(--size-hidden)); }
 	/* numbers and short labels at the end of a row stay on one line, so "Not set" never breaks in two */
 	@media (width >= 640px) {
 		th[data-align='end'],
