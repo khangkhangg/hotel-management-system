@@ -58,7 +58,7 @@
 			{/if}
 			<div class="stack">
 				{@render words()}
-				<p class="muted"><bdi>{day(b.from, b.locale)}</bdi> → <bdi>{day(b.to, b.locale)}</bdi> · {b.t('guest.nights', { count: b.nights })}{card.left ? ` · ${b.t('guest.left', { count: card.left })}` : ''}</p>
+				<p class="muted"><bdi>{day(b.from, b.locale)}</bdi> {b.arrow} <bdi>{day(b.to, b.locale)}</bdi> · {b.t('guest.nights', { count: b.nights })}{card.left ? ` · ${b.t('guest.left', { count: card.left })}` : ''}</p>
 				<dl>
 					{#each facts as [label, value] (label)}
 						<div><dt>{b.t(label)}</dt><dd>{value}</dd></div>

@@ -56,3 +56,12 @@ test('an Arabic bill line puts the Arabic comma after the room name', () => {
 	expect(plainDates('Standard City View, night of 2026-12-02', 'ar')).toMatch(/^Standard City View، ليلة/);
 	expect(plainDates('Standard City View, night of 2026-12-02', 'en')).toMatch(/^Standard City View, night of /);
 });
+
+test.each([['ar', '←', '→'], ['en', '→', '←']])('the %s date arrow points from arrival to departure', (locale, shown, never) => {
+	const b = booking('2026-12-02', '2026-12-04');
+	b.locale = locale;
+	b.select('deluxe', 'p1');
+	const text = render(StaySummary, { b }).container.textContent!;
+	expect(text).toContain(shown);
+	expect(text).not.toContain(never);
+});

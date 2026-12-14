@@ -8,7 +8,7 @@ import { fullMoney } from '#lib/booking/money.ts';
 import { cancellationTerms } from './cancellation.ts';
 import { roomCards } from './cards.ts';
 import { errorText } from './errors.ts';
-import { direction, pickLocale, translate } from './locale.ts';
+import { arrow, direction, pickLocale, translate } from './locale.ts';
 import { picksOf, type Offer } from './offers.ts';
 import { policyItems } from './policies.ts';
 import { splitMap } from './visit.ts';
@@ -234,6 +234,7 @@ export class Booking {
 	};
 	money = (n: number) => fullMoney(n, this.info.currency, this.locale);
 	dir = $derived(direction(this.locale));
+	arrow = $derived(arrow(this.locale));
 	nights = $derived(this.from && this.to ? Math.round((Date.parse(this.to) - Date.parse(this.from)) / 86400000) : 0);
 	nRooms = $derived(Math.min(4, Math.max(1, Math.floor(+this.rooms) || 1)));
 	nChildren = $derived(Math.max(0, Math.min(8, Math.floor(+this.children) || 0)));

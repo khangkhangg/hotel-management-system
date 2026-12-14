@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { fullMoney } from '#lib/booking/money.ts';
-	import { pickLocale } from '#lib/guest/locale.ts';
+	import { arrow, pickLocale } from '#lib/guest/locale.ts';
 	import { createBooking } from '#lib/guest/booking.svelte.ts';
 	import ManageShell from '#lib/guest/parts/ManageShell.svelte';
 	import { guestDay, guestTime } from '#lib/guest/monthly.ts';
@@ -233,7 +233,7 @@
 			<dl class="facts">
 				<div><dt>{t('guest.done.code')}</dt><dd><strong>{view.code}</strong></dd></div>
 				<div><dt>{t('manage.status')}</dt><dd><strong>{t(`manage.state.${view.status}`)}</strong></dd></div>
-				<div><dt>{t('guest.stay.title')}</dt><dd><bdi>{guestDay(view.from, locale)}</bdi> → <bdi>{guestDay(view.to, locale)}</bdi> · {t('guest.nights', { count: Math.round((Date.parse(view.to) - Date.parse(view.from)) / 86400000) })}</dd></div>
+				<div><dt>{t('guest.stay.title')}</dt><dd><bdi>{guestDay(view.from, locale)}</bdi> {arrow(locale)} <bdi>{guestDay(view.to, locale)}</bdi> · {t('guest.nights', { count: Math.round((Date.parse(view.to) - Date.parse(view.from)) / 86400000) })}</dd></div>
 				{#if view.guest}<div><dt>{t('guest.guests')}</dt><dd>{view.guest} · {t('guest.stay.guests', { adults: view.adults || 1, children: view.children || 0 })}</dd></div>{/if}
 				{#if view.room}<div><dt>{t('manage.room')}</dt><dd>{view.room}</dd></div>{/if}
 				{#if view.arrivalTime}<div><dt>{t('guest.manage.arrival')}</dt><dd><bdi>{view.arrivalTime}</bdi></dd></div>{/if}

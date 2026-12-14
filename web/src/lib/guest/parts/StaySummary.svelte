@@ -20,7 +20,7 @@
 		{#if narrow.current && !q.monthly}
 			<!-- On a phone the form comes first: the stay shrinks to one line the guest can open. -->
 			<details data-part="fold">
-				<summary class="folded"><strong>{b.typeName}</strong> · <bdi>{guestDay(b.from, b.locale)} → {guestDay(b.to, b.locale)}</bdi> · <bdi>{b.money(q.total)}</bdi></summary>
+				<summary class="folded"><strong>{b.typeName}</strong> · <bdi>{guestDay(b.from, b.locale)} {b.arrow} {guestDay(b.to, b.locale)}</bdi> · <bdi>{b.money(q.total)}</bdi></summary>
 				{@render body()}
 			</details>
 		{:else}
@@ -33,7 +33,7 @@
 	{#if q}
 		<h2>{b.t('guest.yourStay')}</h2>
 		<p>{b.nRooms > 1 ? `${b.nRooms} × ` : ''}{b.typeName}</p>
-		<p><bdi>{guestDay(b.from, b.locale)}</bdi> → <bdi>{guestDay(b.to, b.locale)}</bdi> · {b.t('guest.nights', { count: b.nights })}</p>
+		<p><bdi>{guestDay(b.from, b.locale)}</bdi> {b.arrow} <bdi>{guestDay(b.to, b.locale)}</bdi> · {b.t('guest.nights', { count: b.nights })}</p>
 		<p>{b.t('guest.stay.guests', { adults: +b.adults || 1, children: +b.children || 0 })}</p>
 		{#if q.monthly}
 			<MonthlyLedger monthly={q.monthly} locale={b.locale} money={b.money} t={b.t} />

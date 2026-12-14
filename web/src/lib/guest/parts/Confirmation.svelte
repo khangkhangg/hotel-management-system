@@ -79,7 +79,7 @@
 			<div class="stack" role="group" aria-label={b.t('guest.stay.title')}>
 				<svelte:element this={sub}>{b.t('guest.stay.title')}</svelte:element>
 				<p><strong>{(made.rooms ?? 1) > 1 ? `${made.rooms} × ` : ''}{made.room || b.typeName}</strong></p>
-				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> → <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
+				<p><bdi>{guestDay(made.from || b.from, b.locale)}</bdi> {b.arrow} <bdi>{guestDay(made.to || b.to, b.locale)}</bdi></p>
 				{#if made.lines?.length}<Lines {b} {lines} />{#if made.lines.length === 1 && nights > 1 && made.total}<p class="muted money">{b.t('guest.done.perNight', { count: nights, amount: b.money(Math.round(made.lines[0].amount / nights)) })}</p>{/if}{/if}
 				{#if made.arrivalTime}<p class="muted">{b.t('guest.done.arrival', { time: made.arrivalTime })}</p>{/if}
 				{#if made.requests}<p class="muted" dir="auto">{b.t('guest.done.requests', { text: made.requests })}</p>{/if}

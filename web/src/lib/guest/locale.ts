@@ -33,6 +33,8 @@ const dictionaries: Record<string, Record<string, string>> = { en, vi, 'zh-Hans'
 export const offered = (): Locale[] => locales;
 
 export const direction = (code: string): 'ltr' | 'rtl' => locales.find((l) => l.code === code)?.dir ?? 'ltr';
+/** The arrow from arrival to departure, which follows the reading direction. */
+export const arrow = (code: string): string => (direction(code) === 'rtl' ? '←' : '→');
 
 const isOffered = (code: string | undefined): code is string => !!code && offered().some((l) => l.code === code);
 
