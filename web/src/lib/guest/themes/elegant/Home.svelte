@@ -122,7 +122,7 @@
 	{#if Number.isFinite(from)}
 		<a href="#rooms" onclick={(e) => { e.preventDefault(); void scrollToRooms(); }}><strong>{b.t('guest.reserveFrom', { amount: b.money(from) })}</strong><span><bdi>{short(b.from)}</bdi> – <bdi>{short(b.to)}</bdi></span></a>
 	{:else}
-		<button type="button" onclick={() => (sheet = true)}><strong>{b.t('guest.chooseDates')}</strong></button>
+		<button type="button" onclick={() => (sheet = true)}><strong>{b.t(b.tooLong ? 'manage.dates.open' : 'guest.chooseDates')}</strong></button>
 	{/if}
 </section>
 
@@ -501,6 +501,11 @@
 		}
 		.times-wrap {
 			padding-inline: 120px;
+		}
+		.notices {
+			max-inline-size: none;
+			margin-inline: 120px;
+			padding-inline: 0;
 		}
 		.lines {
 			display: grid;

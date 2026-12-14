@@ -22,7 +22,7 @@
 	{#if b.error}<StatusChip tone="error" text={b.error} />{/if}
 		{#if b.adultsCapped}<p class="muted" role="status">{b.t('guest.adultsCapped', { count: Math.max(...b.info.roomTypes.map((x) => x.maxGuests ?? 0)) })}</p>{/if}
 		{#if b.searched && b.tooLong}
-			<p role="status">{b.t('monthly.tooLong', { count: b.limits?.maxNights ?? 30 })} <bdi>{[b.info.legal.phone, b.info.legal.email].filter(Boolean).join(' · ')}</bdi></p>
+			<p role="status" data-refusal>{b.t('monthly.tooLong', { count: b.limits?.maxNights ?? 30 })} <bdi>{[b.info.legal.phone, b.info.legal.email].filter(Boolean).join(' · ')}</bdi></p>
 		{:else if b.searched && b.limits}
 			{#if b.nights < b.limits.minNights}<p class="muted">{b.t('monthly.short', { count: b.limits.minNights })}</p>
 			{:else if b.nRooms > 1}<p role="status">{b.t('monthly.oneRoom')}</p>

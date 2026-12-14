@@ -7,7 +7,7 @@ export async function scrollToRooms() {
 	let calm = 0;
 	while (performance.now() < until && calm < 3) {
 		await new Promise((done) => requestAnimationFrame(done));
-		const list = document.getElementById('rooms');
+		const list = document.querySelector('[data-refusal]') ?? document.getElementById('rooms'); // a refused search has no rooms to show
 		if (!list) return;
 		const bar = document.querySelector('header');
 		const sticky = bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
