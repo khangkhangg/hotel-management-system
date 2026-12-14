@@ -90,3 +90,12 @@ test('1280: the extras table has apart price headers and no sideways scroll', as
 	const over = await table.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
 	expect({ gap: gap >= 16, over }).toEqual({ gap: true, over: 0 });
 });
+
+test('390: a Suggestions price card shows both Now and Suggested', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await loginAs(page, 'rita@hotel.com');
+	const sug = { id: 'a', title: `Standard City View (Flexible), ${day(1)}`, level: 'safe', confidence: 'high', status: 'open', change: { from: 10000, to: 10500 }, risk: 'safe', reason: [], expectedEffect: 500, state: 'open' };
+	await page.route('**/api/suggestions', (route) => route.fulfill({ json: [sug] }));
+	await page.goto('/prices/suggestions');
+	for (const label of ['Now', 'Suggested']) await expect(page.locator(`td[data-label="${label}"]`)).toBeVisible();
+});

@@ -120,7 +120,7 @@
 	const col = (id: string, label: string, value: (s: Sug) => string, priority: 'main' | 'status' | 'detail' | 'extra', align?: 'end') => ({ id, label, value, priority, align });
 	const common = [
 		col('what', t('pe.colWhat'), (s) => localDates(s.title), 'main'),
-		col('now', t('pe.colNow'), (s) => { const { from } = fromTo(s.change); return from == null ? '' : shortMoney(from, currency); }, 'extra', 'end'),
+		col('now', t('pe.colNow'), (s) => { const { from } = fromTo(s.change); return from == null ? '' : shortMoney(from, currency); }, 'detail', 'end'),
 		col('to', t('pe.colSuggested'), (s) => { const { to } = fromTo(s.change); return to == null ? '' : shortMoney(to, currency); }, 'detail', 'end')
 	];
 	const tail = [
