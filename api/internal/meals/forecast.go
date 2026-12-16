@@ -30,6 +30,9 @@ type showUpRate struct{ meals, included, eaten int }
 
 const minCounted, maxCounted = 4, 8
 
+// minWeeks is how many same-weekday days a late-orders figure needs; below it no number is shown.
+const minWeeks = 2
+
 func newShowUp(ctx context.Context, tx pgx.Tx, property uuid.UUID, before time.Time, rules Rules) (showUp, error) {
 	out := showUp{rates: map[showUpKey]*showUpRate{}, closes: map[string]map[string]int{}, estimate: rules.ShowUpPercent, margin: rules.SpareMarginPercent, asked: rules.ForecastWalkIns}
 	if out.estimate == 0 {
@@ -97,7 +100,7 @@ func (s showUp) counted(b kitchenBooked) *showUpRate {
 	return nil
 }
 
-// usualWalkIns is the average walk-ins of that meal over the same weekday of the 8 weeks before the date, and how many weeks it rests on.
+// usualWalkIns is the average walk-ins of that meal over the same weekday of the 8 weeks before the date, and how many weeks it rests on. Under minWeeks weeks the figure is 0.
 // A week counts when any meal was closed that day, as 0 if this meal had no walk-ins, so weeks before the first closes and days with no close at all are skipped.
 func (s showUp) usualWalkIns(date, slot string) (usual, weeks int) {
 	day, err := time.Parse(time.DateOnly, date)
@@ -111,8 +114,8 @@ func (s showUp) usualWalkIns(date, slot string) (usual, weeks int) {
 			weeks++
 		}
 	}
-	if weeks == 0 {
-		return 0, 0
+	if weeks < minWeeks {
+		return 0, weeks
 	}
 	return int(math.Round(float64(sum) / float64(weeks))), weeks
 }

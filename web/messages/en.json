@@ -2458,6 +2458,7 @@
 	"meals.times.margin": "Spare margin, %",
 	"meals.times.walkIns": "Add the usual walk-ins to the booked list",
 	"meals.kitchen.walkIns": "Usually {n} walk-ins",
+	"meals.kitchen.walkInsFew": "Not enough days yet",
 	"meals.kitchen.walkInsBasis": "Based on the last {n} {day}s",
 	"meals.kitchen.walkInsBasisOne": "Based on last {day} only",
 	"meals.orders.title": "Meal orders",

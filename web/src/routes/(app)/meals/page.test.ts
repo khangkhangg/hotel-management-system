@@ -159,3 +159,12 @@ test('history opens from the page', async () => {
 	await fireEvent.click(screen.getByRole('button', { name: 'History' }));
 	expect(await screen.findByText('No meal was closed on these dates.')).toBeInTheDocument();
 });
+
+test('a walk-in figure resting on fewer than 2 days says there are not enough days yet', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { days: [{ date: '2026-12-02', slot: 'breakfast', dish: 'Pho bo', portions: 6, expected: 6 }], walkIns: [{ date: '2026-12-02', slot: 'breakfast', portions: 0, weeks: 1 }] };
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect(await screen.findByText('Not enough days yet')).toBeInTheDocument();
+	expect(screen.queryByText(/Usually 0 walk-ins/)).toBeNull();
+});

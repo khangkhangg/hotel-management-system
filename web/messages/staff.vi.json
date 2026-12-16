@@ -2405,6 +2405,7 @@
   "meals.times.margin": "Dự phòng thêm, %",
   "meals.times.walkIns": "Cộng khách vãng lai thường gặp vào danh sách",
   "meals.kitchen.walkIns": "Thường có {n} khách vãng lai",
+  "meals.kitchen.walkInsFew": "Chưa đủ ngày",
   "meals.kitchen.walkInsBasis": "Dựa trên {day} của {n} tuần gần nhất",
   "meals.kitchen.walkInsBasisOne": "Dựa trên {day} tuần trước",
   "meals.orders.title": "Đơn bữa ăn",

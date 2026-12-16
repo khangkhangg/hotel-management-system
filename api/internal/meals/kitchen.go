@@ -157,7 +157,7 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	}
 	walkIns := []kitchenNext{} // one line per meal that has booked portions, only when the hotel asks for them
 	for _, d := range days {
-		if n, weeks := showUp.usualWalkIns(d.Date, d.Slot); showUp.asked && n > 0 && !slices.ContainsFunc(walkIns, func(w kitchenNext) bool { return w.Date == d.Date && w.Slot == d.Slot }) {
+		if n, weeks := showUp.usualWalkIns(d.Date, d.Slot); showUp.asked && weeks > 0 && (n > 0 || weeks < minWeeks) && !slices.ContainsFunc(walkIns, func(w kitchenNext) bool { return w.Date == d.Date && w.Slot == d.Slot }) {
 			walkIns = append(walkIns, kitchenNext{Date: d.Date, Slot: d.Slot, Portions: n, Weeks: weeks})
 		}
 	}

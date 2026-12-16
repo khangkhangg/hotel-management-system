@@ -94,3 +94,12 @@ func TestAQuietOpenWeekCountsAsZeroButWeeksBeforeTheFirstOrdersDoNot(t *testing.
 	// (6+6+0)/3, and Nov 3 and older are skipped because nothing was closed yet.
 	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":4,"weeks":3}]`)
 }
+
+func TestLateOrdersNeedTwoSameWeekdayDaysBeforeTheyShowANumber(t *testing.T) {
+	h, cook, _ := newKitchen(t)
+	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"forecastWalkIns":true}`).Want(t, 204)
+	h.counted(t, cook.ID, 1, 5, 6) // one Tuesday is too little: the figure is held back
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":0,"weeks":1}]`)
+	h.counted(t, cook.ID, 2, 5, 6) // two Tuesdays are enough
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":6,"weeks":2}]`)
+}
