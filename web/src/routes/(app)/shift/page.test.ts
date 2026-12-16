@@ -38,5 +38,5 @@ test('the week list names the weekday, so a cleaner can see which day is which',
 	);
 	render(Page);
 	await fireEvent.click(await screen.findByText('Next 7 days'));
-	expect(await screen.findByText(/Mon/)).toBeTruthy();
+	expect(await screen.findByText(/\bMon\b/)).toBeTruthy();
 });

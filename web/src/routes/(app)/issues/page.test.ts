@@ -170,3 +170,11 @@ test('a day-long wait reads in hours, not 1440 minutes', async () => {
 	render(Page);
 	expect(await screen.findByText(/Asked by Linh, waiting 24 h\./)).toBeInTheDocument();
 });
+
+test('the out-of-sale dates are day, month and year selects, not a native mm/dd/yyyy box', async () => {
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'manager' }], viewAs: undefined } as never;
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /report a problem/i }))[0]);
+	expect(document.querySelector('input[type="date"]')).toBeNull();
+	expect(screen.getAllByRole('combobox', { name: 'Month' }).length).toBeGreaterThan(0);
+});

@@ -16,8 +16,8 @@
 	import { keepMeal, keptMeal, withQueued } from '#lib/meals/offline.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import DatePick from '#lib/ui/DatePick.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
-	import Field from '#lib/ui/Field.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -212,8 +212,8 @@
 </SidePanel>
 
 <SidePanel title={t('meals.kitchen.booked')} bind:open={ranging}>
-	<Field type="date" label={t('meals.times.from')} bind:value={from} />
-	<Field type="date" label={t('meals.times.to')} bind:value={to} />
+	<DatePick label={t('meals.times.from')} bind:value={from} />
+	<DatePick label={t('meals.times.to')} bind:value={to} />
 	<Button variant="secondary" onclick={loadRange}>{t('meals.kitchen.show')}</Button>
 	<LoadState loaded={!!days} message={rangeMessage} what={t('meals.kitchen.booked')} onretry={loadRange} />
 	{#each groups as [name, rows] (name)}

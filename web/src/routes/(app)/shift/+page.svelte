@@ -8,6 +8,7 @@
 	import { pending } from '#lib/duty/pending.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import DatePick from '#lib/ui/DatePick.svelte';
 	import Card from '#lib/ui/Card.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -291,7 +292,7 @@
 <SidePanel title={tt('duty.leaveTitle')} bind:open={panel} dirty={unsaved} onclose={() => (unsaved = false)}>
 	<form id="leave-form" class="stack" onsubmit={sendLeave} oninput={() => (unsaved = true)}>
 		<FormGrid>
-				<Field label={tt('duty.leaveDay')} type="date" bind:value={day} error={leaveError} />
+				<DatePick label={tt('duty.leaveDay')} bind:value={day} error={leaveError} />
 			</FormGrid>
 			<Segmented
 				options={[

@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { session } from '#lib/session.svelte.ts';
 import { afterEach, expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
@@ -34,4 +34,14 @@ test('a failed change with a failed reload shows the problem once', async () => 
 	const { findAllByText } = render(Page);
 	await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
 	expect((await findAllByText('No connection. Check your internet and try again.')).length).toBe(1);
+});
+
+test('the suggestion panel and the button names say the day as the list does, not as 2026-12-19', async () => {
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'owner' }], viewAs: undefined } as never;
+	get.mockResolvedValue([{ id: 's1', kind: 'price', title: 'Deluxe on 2026-12-19', target: 'Deluxe', change: { to: '12000', wanted: 12000 }, reason: [], expectedEffect: 0, risk: 'check', confidence: 'medium', state: 'open' }]);
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /Deluxe/ }))[0]);
+	const panel = await screen.findByRole('dialog');
+	expect(panel.textContent).not.toContain('2026-12-19');
+	expect(screen.queryAllByRole('button', { name: /2026-12-19/ })).toHaveLength(0);
 });

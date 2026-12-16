@@ -209,11 +209,11 @@
 					{#snippet cell(s, column)}
 						{#if column.id === 'action'}
 							{#if canApprove}
-								<Button variant="secondary" disabled={busy} onclick={() => apply(s)}>{t('pe.approve')}<span class="visually-hidden"> {s.title}</span></Button>
+								<Button variant="secondary" disabled={busy} onclick={() => apply(s)}>{t('pe.approve')}<span class="visually-hidden"> {localDates(s.title)}</span></Button>
 							{:else if noteAsked(s)}
 								<StatusBadge tone="info">{t('pe.askedBadge')}</StatusBadge>
 							{:else}
-								<Button variant="secondary" disabled={busy} onclick={() => askOwner(s)}>{t('pe.askOwner')}<span class="visually-hidden"> {s.title}</span></Button>
+								<Button variant="secondary" disabled={busy} onclick={() => askOwner(s)}>{t('pe.askOwner')}<span class="visually-hidden"> {localDates(s.title)}</span></Button>
 							{/if}
 						{:else if column.id === 'confidence'}
 							<StatusBadge tone={tone[s.confidence]}>{column.value(s)}</StatusBadge>
@@ -232,7 +232,7 @@
 	{/if}
 {/if}
 
-<SidePanel title={selected?.title ?? ''} bind:open onclose={() => (open = false)}>
+<SidePanel title={localDates(selected?.title ?? '')} bind:open onclose={() => (open = false)}>
 	{#snippet meta()}{#if selected}{t('pe.confidenceMeta', { level: t(`approvals.confidence.${selected.confidence}`) })}{/if}{/snippet}
 	{#if selected}
 		{@const s = selected}

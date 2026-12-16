@@ -6,6 +6,7 @@
 	import { t, status } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import DatePick from '#lib/ui/DatePick.svelte';
 	import DataTable from '#lib/ui/DataTable.svelte';
 	import SidePanel from '#lib/ui/SidePanel.svelte';
 	import { toasts } from '#lib/ui/toast.svelte.ts';
@@ -265,8 +266,8 @@
 			</div>
 		<p class="muted">{t('issues.blockHelp')}</p>
 		<div class="pair">
-			<Field label={t('issues.blockFrom')} type="date" bind:value={blocksFrom} />
-			<Field label={t('issues.blockTo')} type="date" bind:value={blocksTo} />
+			<DatePick label={t('issues.blockFrom')} bind:value={blocksFrom} />
+			<DatePick label={t('issues.blockTo')} bind:value={blocksTo} />
 		</div>
 	</form>
 	{#snippet actions()}
