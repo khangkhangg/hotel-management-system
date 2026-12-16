@@ -1,4 +1,5 @@
 import { formatTime } from '#lib/format.ts';
+import { weekdayLong } from '#lib/booking/dates.ts';
 import { t } from '#lib/i18n.ts';
 
 export type KitchenRoom = { room: string; included: number; ordered: number; waiting: number };
@@ -24,3 +25,6 @@ export const allergenList = (codes: string[]) => codes.map((c) => t(`meals.aller
 export const roomName = (room: string) => room || t('meals.kitchen.noRoom');
 export const unaskedCount = (m: KitchenMeal) => m.notAsked.reduce((n, r) => n + r.guests, 0);
 export const clock = (at: string, timeZone: string) => formatTime(new Date(at), timeZone);
+
+/** The plain-words basis under a usual walk-ins line, such as "Based on the last 8 Fridays". */
+export const walkInBasis = (date: string, weeks: number) => t(weeks === 1 ? 'meals.kitchen.walkInsBasisOne' : 'meals.kitchen.walkInsBasis', { n: weeks, day: weekdayLong(date) });

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import CookView from './CookView.svelte';
-import { clock, type KitchenMeal } from './kitchen.ts';
+import { clock, walkInBasis, type KitchenMeal } from './kitchen.ts';
 
 const session = vi.hoisted(() => ({ timeZone: 'Asia/Ho_Chi_Minh', effectiveRole: 'owner' }));
 vi.mock('#lib/session.svelte.ts', () => ({ session }));
@@ -38,4 +38,9 @@ test('the meal orders button shows only to roles that can open the orders', () =
 	session.effectiveRole = 'front_desk';
 	render(CookView, { meal: meal(0) });
 	expect(screen.getByRole('link', { name: 'Meal orders' })).toBeInTheDocument();
+});
+
+test('says which weekdays the usual walk-ins rest on', () => {
+	expect(walkInBasis('2026-12-04', 8)).toBe('Based on the last 8 Fridays');
+	expect(walkInBasis('2026-12-04', 1)).toBe('Based on last Friday only');
 });

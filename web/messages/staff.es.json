@@ -2409,6 +2409,8 @@
   "meals.times.margin": "Margen extra, %",
   "meals.times.walkIns": "Añadir a la lista las visitas sin reserva habituales",
   "meals.kitchen.walkIns": "Suelen venir {n} sin reserva",
+  "meals.kitchen.walkInsBasis": "Según el mismo día ({day}) de las últimas {n} semanas",
+  "meals.kitchen.walkInsBasisOne": "Según el {day} de la semana pasada",
   "meals.orders.title": "Pedidos de comidas",
   "meals.orders.empty": "Aún no hay pedidos",
   "meals.orders.emptyText": "Las comidas pedidas para huéspedes aparecerán aquí.",

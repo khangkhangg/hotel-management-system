@@ -51,7 +51,7 @@ func TestUsualWalkInsComeFromCountedMealsWhenTheHotelAsksForThem(t *testing.T) {
 		t.Fatalf("walk-ins are off until the hotel asks: %s", got)
 	}
 	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"forecastWalkIns":true}`).Want(t, 204)
-	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":6}]`)
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":6,"weeks":4}]`)
 }
 
 func TestForecastSettingsStayInsideTheirRange(t *testing.T) {
@@ -69,4 +69,28 @@ func TestAnExpectedFigureThatRestsOnLittleDataSaysSo(t *testing.T) {
 	if got := h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"); strings.Contains(got, "littleData") {
 		t.Fatalf("4 counted meals are enough data: %s", got)
 	}
+}
+
+// closeOn records a meal close with no dishes, so the hotel counts as open that day.
+func (h *mealHotel) closeOn(t *testing.T, cook uuid.UUID, date, slot string, walkIns int) {
+	t.Helper()
+	h.exec(t, `insert into meal_close (organization_id, property_id, date, slot, kind, walk_ins, closed_by, closed_at) values ($1, $2, $3, $4, 'counted', $5, $6, now())`, h.w.OrgA, h.w.A1, date, slot, walkIns, cook)
+}
+
+func TestLateOrdersAreTheAverageOfTheSameWeekdayOverTheLast8Weeks(t *testing.T) {
+	h, cook, _ := newKitchen(t)
+	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"forecastWalkIns":true}`).Want(t, 204)
+	h.counted(t, cook.ID, 9, 5, 6)
+	h.exec(t, `update meal_close set walk_ins = 60 where date = '2026-12-01'::date - 63`) // the 9th Tuesday back is too old
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":6,"weeks":8}]`)
+}
+
+func TestAQuietOpenWeekCountsAsZeroButWeeksBeforeTheFirstOrdersDoNot(t *testing.T) {
+	h, cook, _ := newKitchen(t)
+	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"forecastWalkIns":true}`).Want(t, 204)
+	// Nov 24 and Nov 17 have breakfast walk-ins, Nov 10 was open with lunch only.
+	h.counted(t, cook.ID, 2, 5, 6)
+	h.closeOn(t, cook.ID, "2026-11-10", "lunch", 9)
+	// (6+6+0)/3, and Nov 3 and older are skipped because nothing was closed yet.
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":4,"weeks":3}]`)
 }

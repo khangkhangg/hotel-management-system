@@ -66,6 +66,7 @@ type kitchenNext struct {
 	Date     string `json:"date"`
 	Slot     string `json:"slot"`
 	Portions int    `json:"portions"`
+	Weeks    int    `json:"weeks,omitempty"` // for usual walk-ins: the weeks they are averaged over
 }
 
 type kitchenMeal struct {
@@ -156,8 +157,8 @@ func booked(ctx context.Context, tx pgx.Tx, property uuid.UUID, fromText, toText
 	}
 	walkIns := []kitchenNext{} // one line per meal that has booked portions, only when the hotel asks for them
 	for _, d := range days {
-		if n := showUp.usualWalkIns(d.Date, d.Slot); showUp.asked && n > 0 && !slices.ContainsFunc(walkIns, func(w kitchenNext) bool { return w.Date == d.Date && w.Slot == d.Slot }) {
-			walkIns = append(walkIns, kitchenNext{Date: d.Date, Slot: d.Slot, Portions: n})
+		if n, weeks := showUp.usualWalkIns(d.Date, d.Slot); showUp.asked && n > 0 && !slices.ContainsFunc(walkIns, func(w kitchenNext) bool { return w.Date == d.Date && w.Slot == d.Slot }) {
+			walkIns = append(walkIns, kitchenNext{Date: d.Date, Slot: d.Slot, Portions: n, Weeks: weeks})
 		}
 	}
 	return map[string]any{"days": days, "walkIns": walkIns}, nil

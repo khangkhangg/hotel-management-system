@@ -235,7 +235,7 @@ func main() {
 			atoi := func(v string) int { n, _ := strconv.Atoi(v); return n }
 			for i := 1; i <= atoi(q.Get("n")); i++ {
 				if _, err := tx.Exec(r.Context(), `insert into meal_close (organization_id, property_id, date, slot, kind, walk_ins, closed_by, closed_at)
-					values ($1, $2, $3::date - $4::int, $5, 'counted', 0, $6, now()) on conflict do nothing`, org, property, q.Get("date"), 7*i, q.Get("slot"), u.ID); err != nil {
+					values ($1, $2, $3::date - $4::int, $5, 'counted', $7, $6, now()) on conflict do nothing`, org, property, q.Get("date"), 7*i, q.Get("slot"), u.ID, atoi(q.Get("walkIns"))); err != nil {
 					return err
 				}
 				if _, err := tx.Exec(r.Context(), `insert into meal_close_dish (organization_id, property_id, date, slot, dish_id, included, ordered, served)
