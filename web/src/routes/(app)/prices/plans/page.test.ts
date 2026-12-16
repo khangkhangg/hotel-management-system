@@ -5,7 +5,8 @@ import Page from './+page.svelte';
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
-vi.mock('#lib/api.ts', () => ({ api: { get, post }, errorText: (e: unknown) => String(e) }));
+const patch = vi.hoisted(() => vi.fn());
+vi.mock('#lib/api.ts', () => ({ api: { get, post, patch }, errorText: (e: unknown) => String(e) }));
 vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
 get.mockImplementation(async (path: string) =>
@@ -88,4 +89,31 @@ test('a nightly plan with free days says so, from the field the API sends', asyn
 	render(Page);
 	const row = (await screen.findByText('Flexible')).closest('tr')!;
 	expect(row).toHaveTextContent('Free until 2 days before arrival, then the first night');
+});
+
+test('a nightly plan shows its lowest price, and a plan without one says so', async () => {
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Studio' }] : [
+		{ id: 'n', roomTypeId: 't', name: 'Flexible', lateCancelPenalty: 'none', mealPlan: 'none', lowestPrice: 8000 },
+		{ id: 'o', roomTypeId: 't', name: 'Saver', lateCancelPenalty: 'none', mealPlan: 'none', lowestPrice: null }
+	]));
+	render(Page);
+	expect((await screen.findByText('Flexible')).closest('tr')!).toHaveTextContent('Studio$80.00');
+	expect((await screen.findByText('Saver')).closest('tr')!).toHaveTextContent('StudioNone');
+});
+
+test('the owner sets the lowest price of a plan, and clears it with an empty field', async () => {
+	get.mockImplementation(async (path: string) => (path === '/api/room-types' ? [{ id: 't', name: 'Studio' }] : [{ id: 'n', roomTypeId: 't', name: 'Flexible', lateCancelPenalty: 'none', mealPlan: 'none', lowestPrice: 8000 }]));
+	patch.mockResolvedValue({});
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Lowest price' }));
+	const field = screen.getByRole('textbox', { name: 'Lowest price' });
+	expect(field).toHaveValue('80.00');
+	await fireEvent.input(field, { target: { value: '95' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+	expect(patch).toHaveBeenCalledWith('/api/rate-plans/n', { lowestPrice: 9500 });
+	expect(toasts.items.map((x) => x.message)).toContain('Lowest price of Flexible saved.');
+	await fireEvent.click(await screen.findByRole('button', { name: 'Lowest price' }));
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Lowest price' }), { target: { value: '' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+	expect(patch).toHaveBeenLastCalledWith('/api/rate-plans/n', { lowestPrice: null });
 });

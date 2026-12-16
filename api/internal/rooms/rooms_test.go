@@ -263,3 +263,15 @@ func TestRatePlansListRoomTypesInTheSameOrderForEachPlan(t *testing.T) {
 		t.Fatalf("order %v, want %s", order, want)
 	}
 }
+
+func TestARatePlanLowestPriceIsSetClearedAndListed(t *testing.T) {
+	w, mgr, _ := setup(t)
+	p := plan(t, w, mgr, roomType(t, w, mgr, "Deluxe"))
+	mgr.Do("PATCH", "/api/rate-plans/"+p, &w.A1, `{"lowestPrice":9000}`).Want(t, 204)
+	mgr.Do("GET", "/api/rate-plans", &w.A1, "").Want(t, 200, `"lowestPrice":9000`)
+	mgr.Do("PATCH", "/api/rate-plans/"+p, &w.A1, `{"lowestPrice":0}`).Want(t, 400)
+	mgr.Do("PATCH", "/api/rate-plans/"+uuid.NewString(), &w.A1, `{"lowestPrice":9000}`).Want(t, 404)
+	w.Member(w.OrgA, &w.A1, "housekeeping").Do("PATCH", "/api/rate-plans/"+p, &w.A1, `{"lowestPrice":1}`).Want(t, 403)
+	mgr.Do("PATCH", "/api/rate-plans/"+p, &w.A1, `{"lowestPrice":null}`).Want(t, 204)
+	mgr.Do("GET", "/api/rate-plans", &w.A1, "").Want(t, 200, `"lowestPrice":null`)
+}

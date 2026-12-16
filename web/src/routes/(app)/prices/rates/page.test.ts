@@ -239,3 +239,13 @@ test('a price of zero says why, and letters stay in the field with a reason', as
 	expect(field).toHaveValue('abc');
 	expect(screen.getByText('Use digits only, such as 100.00.')).toBeInTheDocument();
 });
+
+test('a suggestion held at the lowest price of the plan says so', async () => {
+	vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+	asRole('owner');
+	const sug = { date: '2026-12-10', ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', current: 10000, price: 9000, occupancy: 0.1, competitor: null, reasons: [], held: 'lowest', confidence: 'low', sold: 0, total: 4, floor: null, ceiling: null };
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? grid() : path.startsWith('/api/price-suggestions') ? [sug] : []));
+	render(Page);
+	expect(await screen.findByText('Held at the lowest price')).toBeInTheDocument();
+	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+});

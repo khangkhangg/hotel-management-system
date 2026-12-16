@@ -35,6 +35,15 @@ func TestDecide(t *testing.T) {
 		{"the floor holds a cut", func(i *pricingengine.Input) {
 			i.DaysAhead, i.Taken, i.Current, i.Floor = 2, 3, 1200000, p(1190000)
 		}, 1190000, "check", "low", "Below floor", -70000},
+		{"the lowest price of the plan holds a cut", func(i *pricingengine.Input) {
+			i.DaysAhead, i.Taken, i.Current, i.Floor, i.Lowest = 2, 3, 1200000, p(1000000), p(1190000)
+		}, 1190000, "check", "low", "Held at the lowest price", -70000},
+		{"the higher of the floor and the lowest price wins", func(i *pricingengine.Input) {
+			i.DaysAhead, i.Taken, i.Current, i.Floor, i.Lowest = 2, 3, 1200000, p(1190000), p(1100000)
+		}, 1190000, "check", "low", "Below floor", -70000},
+		{"a season cannot take the price under the lowest price", func(i *pricingengine.Input) {
+			i.Season, i.SeasonName, i.Current, i.Lowest = p(-30), "Low season", 1850000, p(1600000)
+		}, 1600000, "check", "low", "Held at the lowest price", -750000},
 		{"no limits set needs a person", func(i *pricingengine.Input) { hot(i); i.Floor, i.Ceiling = nil, nil }, 1980000, "check", "high", "No floor or ceiling", 390000},
 		{"a sold out night is left alone", func(i *pricingengine.Input) { hot(i); i.Taken = 10 }, 0, "", "", "", 0},
 		{"more than 15 percent in one night needs a person", func(i *pricingengine.Input) {

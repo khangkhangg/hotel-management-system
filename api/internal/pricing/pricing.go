@@ -17,6 +17,7 @@ type Input struct {
 	Competitor *int64  // the median price competitors charge, if staff entered any
 	Floor      *int64
 	Ceiling    *int64
+	Lowest     *int64 // the plan's lowest price: no suggestion goes under it
 	Currency   string
 }
 
@@ -24,7 +25,7 @@ type Input struct {
 type Suggestion struct {
 	Price   int64
 	Reasons []string
-	Held    string // "max" or "min" when a limit set the price, else empty
+	Held    string // "max", "min" or "lowest" when a limit set the price, else empty
 }
 
 // step is the unit a suggested price is rounded to, so it looks like a price a person would set.
@@ -78,6 +79,11 @@ func Suggest(in Input) (Suggestion, bool) {
 		held = "min"
 		p = *in.Floor
 		reasons = append(reasons, fmt.Sprintf("The floor you set is %s, so the price stops there.", money.Short(*in.Floor, in.Currency)))
+	}
+	if in.Lowest != nil && p < *in.Lowest {
+		held = "lowest"
+		p = *in.Lowest
+		reasons = append(reasons, fmt.Sprintf("The lowest price of this plan is %s, so the price stops there.", money.Short(*in.Lowest, in.Currency)))
 	}
 	diff := p - in.Current
 	if diff < 0 {

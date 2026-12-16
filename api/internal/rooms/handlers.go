@@ -41,6 +41,7 @@ func Mount(mux *http.ServeMux, d httpx.Deps) {
 	mux.HandleFunc("/api/room-types/{id}", route(http.MethodPatch, h.patchRoomType, manage...))
 	mux.HandleFunc("/api/rooms", both(h.listRooms, h.createRoom, readers, manage))
 	mux.HandleFunc("/api/rate-plans", both(h.listRatePlans, h.createRatePlan, []access.Permission{access.ReservationsView, access.RatesEdit}, rates))
+	mux.HandleFunc("/api/rate-plans/{id}", route(http.MethodPatch, h.patchRatePlan, rates...))
 	mux.HandleFunc("/api/rates", httpx.Methods(map[string]http.HandlerFunc{
 		http.MethodGet: httpx.Wrap(access.RequireAny(d, access.ReservationsView, access.RatesEdit)(http.HandlerFunc(h.getRates))),
 		http.MethodPut: httpx.Wrap(access.RequireAny(d, access.RatesEdit)(http.HandlerFunc(h.putRates))),
@@ -383,6 +384,41 @@ func (h *handler) createRatePlan(w http.ResponseWriter, r *http.Request) {
 	finish(w, err, func() { httpx.JSON(w, http.StatusCreated, map[string]any{"id": id}) })
 }
 
+// patchRatePlan sets the lowest price of a rate plan. null clears it.
+func (h *handler) patchRatePlan(w http.ResponseWriter, r *http.Request) {
+	a, ok := scope(w, r)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		notFound(w)
+		return
+	}
+	var in struct {
+		LowestPrice *int64 `json:"lowestPrice"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if in.LowestPrice != nil && (*in.LowestPrice < 1 || *in.LowestPrice > 1e11) {
+		bad(w, "Give a lowest price above zero, or leave it empty.")
+		return
+	}
+	ctx := r.Context()
+	err = db.WithOrg(ctx, h.Pool, a.OrgID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `update rate_plan set lowest_price = $3 where id = $1 and property_id = $2`, id, a.PropertyID, in.LowestPrice)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errNotFound
+		}
+		return audit.Record(ctx, tx, audit.Entry{Action: "rate_plan.changed", TargetType: "rate_plan", TargetID: id, After: in})
+	})
+	finish(w, err, func() { w.WriteHeader(http.StatusNoContent) })
+}
+
 func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 	a, ok := scope(w, r)
 	if !ok {
@@ -395,6 +431,7 @@ func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 		FreeCancelUntilDays *int      `json:"freeCancelUntilDays"`
 		LateCancelPenalty   string    `json:"lateCancelPenalty"`
 		MealPlan            string    `json:"mealPlan"`
+		LowestPrice *int64 `json:"lowestPrice"`
 		// Only long stay plans have a monthly rent, and with it the hotel rules their row shows.
 		MonthlyRent    *int64 `json:"monthlyRent,omitempty"`
 		MinNights      int    `json:"minNights,omitempty"`
@@ -404,7 +441,7 @@ func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []row{}
 	err := db.WithOrg(r.Context(), h.Pool, a.OrgID, func(tx pgx.Tx) error {
-		rows, err := tx.Query(r.Context(), `select p.id, p.room_type_id, p.name, p.free_cancel_until_days, p.late_cancel_penalty, p.meal_plan, l.monthly_rent
+		rows, err := tx.Query(r.Context(), `select p.id, p.room_type_id, p.name, p.free_cancel_until_days, p.late_cancel_penalty, p.meal_plan, l.monthly_rent, p.lowest_price
 			from rate_plan p left join long_stay_plan l on l.rate_plan_id = p.id where p.property_id = $1 order by l.monthly_rent is not null, p.name, (select t.name from room_type t where t.id = p.room_type_id), p.id`, a.PropertyID)
 		if err != nil {
 			return err
@@ -412,7 +449,7 @@ func (h *handler) listRatePlans(w http.ResponseWriter, r *http.Request) {
 		defer rows.Close()
 		for rows.Next() {
 			var x row
-			if err := rows.Scan(&x.ID, &x.RoomTypeID, &x.Name, &x.FreeCancelUntilDays, &x.LateCancelPenalty, &x.MealPlan, &x.MonthlyRent); err != nil {
+			if err := rows.Scan(&x.ID, &x.RoomTypeID, &x.Name, &x.FreeCancelUntilDays, &x.LateCancelPenalty, &x.MealPlan, &x.MonthlyRent, &x.LowestPrice); err != nil {
 				return err
 			}
 			out = append(out, x)
@@ -482,6 +519,13 @@ func (h *handler) putRates(w http.ResponseWriter, r *http.Request) {
 		}
 		if from.Before(today) {
 			return errPastNight
+		}
+		var lowest *int64
+		if err := tx.QueryRow(ctx, `select lowest_price from rate_plan where id = $1`, in.RatePlanID).Scan(&lowest); err != nil {
+			return err
+		}
+		if lowest != nil && in.Price < *lowest {
+			return &limitError{http.StatusBadRequest, "below_lowest", "The price is below the lowest price of this plan, " + thousands(*lowest) + "."}
 		}
 		var edge string
 		var at int64

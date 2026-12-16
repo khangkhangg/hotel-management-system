@@ -109,6 +109,13 @@ func Apply(ctx context.Context, tx pgx.Tx, org, prop, reservation uuid.UUID, cod
 		return err
 	}
 	off := Discount(kind, value, total)
+	// The lowest price of a rate plan holds for a code too: it never takes a night under it.
+	var floor int64
+	if err := tx.QueryRow(ctx, `select coalesce(sum(coalesce(rp.lowest_price, 0) * (upper(rr.stay) - lower(rr.stay))), 0)::bigint
+		from reservation_room rr join rate_plan rp on rp.id = rr.rate_plan_id where rr.reservation_id = $1 and rr.active`, reservation).Scan(&floor); err != nil {
+		return err
+	}
+	off = min(off, max(total-floor, 0))
 	if off <= 0 {
 		return nil
 	}

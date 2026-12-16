@@ -5912,5 +5912,11 @@
   "log.why.stayRule": "la estancia incumple una regla de tarifa",
   "log.why.past": "la estancia empieza en el pasado",
   "log.why.tooFar": "la estancia termina demasiado lejos en el futuro",
-  "log.why.unexpected": "un problema inesperado"
+  "log.why.unexpected": "un problema inesperado",
+  "rate-plans.lowest": "Precio mínimo",
+  "rate-plans.lowestNone": "Ninguno",
+  "rate-plans.lowestBad": "Escribe un precio mayor que 0, o deja el campo vacío.",
+  "rate-plans.lowestNote": "Ninguna regla de precio, sugerencia o código promocional baja una noche de esta tarifa de este precio. Déjalo vacío para no tener precio mínimo.",
+  "rate-plans.lowestSaved": "Precio mínimo de {name} guardado.",
+  "ratesScr.heldLowest": "Se mantuvo en el precio mínimo"
 }

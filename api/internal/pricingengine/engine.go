@@ -30,6 +30,7 @@ type cand struct {
 	price              int64
 	total, taken       int
 	floor, ceiling     *int64
+	lowest             *int64
 }
 
 // Run writes open price suggestions for the next 30 nights of one property and returns how
@@ -48,7 +49,7 @@ func Run(ctx context.Context, tx pgx.Tx, org, property uuid.UUID, now time.Time)
 		return 0, err
 	}
 	rows, err := tx.Query(ctx, `
-select rp.id, rp.name, rt.id, rt.name, d::date, r.price, i.total, i.sold + i.blocked, l.floor_price, l.ceiling_price
+select rp.id, rp.name, rt.id, rt.name, d::date, r.price, i.total, i.sold + i.blocked, l.floor_price, l.ceiling_price, rp.lowest_price
 from rate_plan rp
 join room_type rt on rt.id = rp.room_type_id
 cross join generate_series($2::date, $2::date + $4::int, '1 day') d
@@ -67,7 +68,7 @@ order by d, rt.name, rp.name`, property, today, now, horizon-1)
 	plans := map[uuid.UUID]int{}
 	for rows.Next() {
 		var c cand
-		if err := rows.Scan(&c.plan, &c.planName, &c.roomType, &c.roomName, &c.date, &c.price, &c.total, &c.taken, &c.floor, &c.ceiling); err != nil {
+		if err := rows.Scan(&c.plan, &c.planName, &c.roomType, &c.roomName, &c.date, &c.price, &c.total, &c.taken, &c.floor, &c.ceiling, &c.lowest); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -174,7 +175,7 @@ where t.property_id = $1 and i.date >= $2::date - 28 and i.date < $2::date and i
 	for _, c := range cands {
 		ds := c.date.Format("2006-01-02")
 		in := Input{Current: c.price, Total: c.total, Taken: c.taken, DaysAhead: int(c.date.Sub(today).Hours() / 24),
-			Weekday: c.date.Weekday().String(), Floor: c.floor, Ceiling: c.ceiling, Currency: currency}
+			Weekday: c.date.Weekday().String(), Floor: c.floor, Ceiling: c.ceiling, Lowest: c.lowest, Currency: currency}
 		if v, ok := pick[nightKey{c.roomType, ds}]; ok {
 			in.Recent, in.Usual = v[0], v[1]
 		}

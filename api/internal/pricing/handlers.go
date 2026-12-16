@@ -75,6 +75,18 @@ func thousands(n int64) string {
 	return s
 }
 
+// belowLowest refuses a price under the lowest price of the rate plan. Nobody can override it.
+func belowLowest(tx pgx.Tx, r *http.Request, plan uuid.UUID, price int64) error {
+	var lowest *int64
+	if err := tx.QueryRow(r.Context(), `select lowest_price from rate_plan where id = $1`, plan).Scan(&lowest); err != nil {
+		return err
+	}
+	if lowest != nil && price < *lowest {
+		return &refusal{http.StatusBadRequest, "below_lowest", "That price is below the lowest price of this rate plan, " + thousands(*lowest) + ".", nil}
+	}
+	return nil
+}
+
 // limitDecision says whether a price may be saved. It returns the override reason when the price is outside the limits and the person may override.
 func limitDecision(price int64, l limit, ov *override, role access.Role) (*string, error) {
 	edge, at := "Floor", int64(0)
@@ -214,7 +226,7 @@ func (h *handler) suggest(w http.ResponseWriter, r *http.Request) {
 		if err := crows.Err(); err != nil {
 			return err
 		}
-		rows, err := tx.Query(r.Context(), `select rp.id, rp.name, rp.room_type_id, t.name, to_char(r.date, 'YYYY-MM-DD'), r.date, r.price, i.total, i.sold + i.blocked
+		rows, err := tx.Query(r.Context(), `select rp.id, rp.name, rp.room_type_id, t.name, to_char(r.date, 'YYYY-MM-DD'), r.date, r.price, i.total, i.sold + i.blocked, rp.lowest_price
 			from rate_plan rp join room_type t on t.id = rp.room_type_id
 			join rate r on r.rate_plan_id = rp.id and r.date >= $2::date and r.date < $2::date + $3::int and not r.closed
 			join inventory i on i.room_type_id = rp.room_type_id and i.date = r.date
@@ -226,14 +238,15 @@ func (h *handler) suggest(w http.ResponseWriter, r *http.Request) {
 		}
 		defer rows.Close()
 		for rows.Next() {
+			var lowest *int64
 			var s suggestionOut
 			var date time.Time
 			var total, taken int
-			if err := rows.Scan(&s.RatePlanID, &s.RatePlanName, &s.RoomTypeID, &s.RoomType, &s.Date, &date, &s.Current, &total, &taken); err != nil {
+			if err := rows.Scan(&s.RatePlanID, &s.RatePlanName, &s.RoomTypeID, &s.RoomType, &s.Date, &date, &s.Current, &total, &taken, &lowest); err != nil {
 				return err
 			}
 			s.Occupancy, s.Sold = float64(taken)/float64(total), taken
-			in := Input{Current: s.Current, Occupancy: s.Occupancy, DaysAhead: int(date.Sub(today).Hours() / 24), Currency: currency}
+			in := Input{Current: s.Current, Occupancy: s.Occupancy, DaysAhead: int(date.Sub(today).Hours() / 24), Currency: currency, Lowest: lowest}
 			if m, ok := Median(prices[s.Date]); ok {
 				in.Competitor, s.Competitor = &m, &m
 			}
@@ -300,6 +313,9 @@ func (h *handler) apply(w http.ResponseWriter, r *http.Request) {
 			}
 			var rt uuid.UUID
 			if err := tx.QueryRow(r.Context(), `select room_type_id from rate_plan where id = $1 and property_id = $2`, c.RatePlanID, a.PropertyID).Scan(&rt); err != nil {
+				return err
+			}
+			if err := belowLowest(tx, r, c.RatePlanID, c.Price); err != nil {
 				return err
 			}
 			if _, err := limitDecision(c.Price, limits[rt], nil, a.Role); err != nil {
