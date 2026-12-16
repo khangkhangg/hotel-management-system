@@ -15,7 +15,7 @@
 	type Waiting = { id: string; code: string; guestName: string; amount: number; reason: string; currency: string; askedBy?: string };
 
 	// The refunds that wait for a decision, decided in one click where the manager or owner already is.
-	let { onchange, loaded = $bindable(false), count = $bindable(0), failed = $bindable(false) }: { onchange?: () => void; loaded?: boolean; count?: number; failed?: boolean } = $props();
+	let { onchange, loaded = $bindable(false), count = $bindable(0), failed = $bindable(false), refresh = 0 }: { refresh?: number; onchange?: () => void; loaded?: boolean; count?: number; failed?: boolean } = $props();
 	let loadError = $state('');
 	let opened = $state<Waiting | null>(null);
 	let waiting = $state<Waiting[]>([]);
@@ -45,6 +45,8 @@
 			message = errorText(e);
 		}
 	}
+
+	$effect(() => { if (refresh) void load(); }); // the screen bumps this after a booking changes
 
 	onMount(() => {
 		load();

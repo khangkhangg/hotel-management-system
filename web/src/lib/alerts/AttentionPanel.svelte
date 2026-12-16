@@ -13,7 +13,7 @@
 	import StatusBadge from '#lib/ui/StatusBadge.svelte';
 
 	// settled: lets a screen hold its content back until the alerts have answered (or failed), so nothing jumps when they arrive.
-	let { onchange, audience = 'all', title, exclude = [], elsewhere = 0, onScreen = 0, settled = $bindable(false), hideWhenEmpty = false }: { onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; elsewhere?: number; onScreen?: number; settled?: boolean; hideWhenEmpty?: boolean } = $props();
+	let { onchange, audience = 'all', title, exclude = [], elsewhere = 0, onScreen = 0, settled = $bindable(false), hideWhenEmpty = false, refresh = 0 }: { refresh?: number; onchange?: () => void; audience?: 'all' | 'decisions'; title?: string; exclude?: string[]; elsewhere?: number; onScreen?: number; settled?: boolean; hideWhenEmpty?: boolean } = $props();
 	let loaded = $state(false);
 	let alerts = $state<Alert[]>([]);
 	// The owner's list holds only what needs a decision. The team's chores are one line.
@@ -40,6 +40,8 @@
 			settled = true;
 		}
 	}
+
+	$effect(() => { if (refresh) void load(); }); // the screen bumps this after a booking changes
 
 	onMount(() => {
 		load();

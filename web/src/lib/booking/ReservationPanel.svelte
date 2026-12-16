@@ -128,9 +128,11 @@
 		message = '';
 		loadFailed = false;
 		try {
-			res = await api.get<Reservation>(`/api/reservations/${reservation}`);
+			// Both arrive before either shows, so the header never pairs the new stay with the old balance.
+			const [fresh, freshFolio] = await Promise.all([api.get<Reservation>(`/api/reservations/${reservation}`), api.get<Folio>(`/api/reservations/${reservation}/folio`)]);
+			res = fresh;
+			folio = freshFolio;
 			edit = Object.fromEntries(res.rooms.map((r) => [r.id, { from: r.from, to: r.to, room: r.roomId ?? '' }]));
-			folio = await api.get<Folio>(`/api/reservations/${reservation}/folio`);
 			void api.get<{ pinned: ThreadItem[] }>(`/api/reservations/${reservation}/thread`).then((th) => (pinned = th.pinned), () => (pinned = []));
 			signed = !!folio.longStay?.agreementOn;
 			signedOn = folio.longStay?.agreementOn ?? session.today;

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import AttentionPanel from './AttentionPanel.svelte';
 
@@ -68,4 +68,13 @@ test('no alert button is filled, and marking a guest as no-show reads as destruc
 	const { container } = render(AttentionPanel, {});
 	expect(await screen.findByRole('button', { name: 'Mark as no-show' })).toHaveClass('danger');
 	expect(container.querySelector('.button.primary:not(dialog *)')).toBeNull();
+});
+
+test('a new refresh number asks the server for the alerts again', async () => {
+	get.mockImplementation(async (path: string) => (path.endsWith('/status') ? { lastRun: null } : []));
+	const { rerender } = render(AttentionPanel, { refresh: 0 });
+	await waitFor(() => expect(get).toHaveBeenCalledWith('/api/alerts'));
+	const before = get.mock.calls.filter((c) => c[0] === '/api/alerts').length;
+	await rerender({ refresh: 1 });
+	await waitFor(() => expect(get.mock.calls.filter((c) => c[0] === '/api/alerts').length).toBe(before + 1));
 });

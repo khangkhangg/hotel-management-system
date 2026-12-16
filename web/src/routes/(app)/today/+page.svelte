@@ -41,6 +41,8 @@
 	let data = $state<CalendarData>({ rooms: [], stays: [] });
 	let waiting = $state<Waiting[]>([]);
 	let loaded = $state(false);
+	let bump = $state(0);
+	function changed() { bump++; void load(); }
 	let message = $state('');
 	let newOpen = $state(false);
 	let refundsReady = $state(false);
@@ -164,10 +166,10 @@
 	<KioskVisits onopen={(id) => open(id)} />
 {#if decider}
 	<div class="block" data-block="needs">
-	<RefundsWaiting bind:loaded={refundsReady} />
+	<RefundsWaiting bind:loaded={refundsReady} refresh={bump} />
 			<LateFeeRequests />
 				<ApprovalsWaiting />
-	<AttentionPanel hideWhenEmpty bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
+	<AttentionPanel refresh={bump} hideWhenEmpty bind:settled={attentionReady} onchange={load} exclude={[...deskChores, 'refund_waiting']} title={t('today.decisionsTitle')} />
 	</div>
 {/if}
 
@@ -268,11 +270,11 @@
 {/if}
 
 <!-- The people come first; the alerts below are about other things than the guests above. -->
-{#if !decider}<AttentionPanel bind:settled={attentionReady} onchange={load} onScreen={view.needs.length} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
+{#if !decider}<AttentionPanel refresh={bump} bind:settled={attentionReady} onchange={load} onScreen={view.needs.length} exclude={['unassigned_arrival', 'unpaid_arrival', 'unpaid_departure', 'room_not_ready']} />{/if}
 </div>
 {/if}
 
-<ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={load} />
+<ReservationPanel id={panelId} startTab={panelTab} onclose={() => open(null)} onchange={changed} />
 {#if replyTo}<GuestReplyPanel reservationId={replyTo.id} guest={replyTo.guest} onclose={() => (replyTo = null)} onsent={load} />{/if}
 <BookingDialog bind:open={newOpen} from={today} onsaved={(id) => (load(), open(id))} />
 
