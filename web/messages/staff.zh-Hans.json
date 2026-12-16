@@ -636,6 +636,7 @@
   "site.offer": "向客人提供此项",
   "site.holdHours": "保留房间的小时数",
   "site.bankDetails": "向客人显示的银行信息",
+  "site.depositPercent": "现在需转的订金",
   "site.saved": "已保存",
   "site.panelSaved": "已保存。客人会看到此更改。",
   "site.guestsSee": "客人看到的内容",

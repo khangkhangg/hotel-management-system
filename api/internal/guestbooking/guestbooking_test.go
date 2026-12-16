@@ -88,6 +88,7 @@ type made struct {
 	CheckoutURL string `json:"checkoutUrl"`
 	BankDetails string `json:"bankDetails"`
 	HoldUntil   string `json:"holdUntil"`
+	DepositNow  int64  `json:"depositNow"`
 }
 
 func (h *hotel) book(t *testing.T, kind, from, to string) made {

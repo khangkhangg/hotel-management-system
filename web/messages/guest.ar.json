@@ -78,6 +78,8 @@
 	"guest.done.code": "رمز الحجز",
 	"guest.done.holdUntil": "نحتفظ بغرفتك حتى {time}.",
 	"guest.done.bank": "أرسل التحويل إلى:",
+	"guest.done.sendNow": "أرسل {amount} الآن للاحتفاظ بغرفتك.",
+	"guest.done.payRest": "يُدفع المبلغ المتبقي {amount} في الفندق.",
 	"guest.error.sold_out": "بيعت آخر غرفة للتو. اختر تواريخ أخرى أو غرفة أخرى.",
 	"guest.error.payment_type_off": "لم يعد الفندق يقدّم طريقة الدفع هذه. اختر طريقة أخرى.",
 	"guest.error.generic": "حدث خطأ ما. تحقق من بياناتك وحاول مرة أخرى.",

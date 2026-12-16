@@ -74,6 +74,8 @@
 	"guest.done.code": "বুকিং কোড",
 	"guest.done.holdUntil": "আমরা {time} পর্যন্ত আপনার কক্ষ ধরে রাখি।",
 	"guest.done.bank": "ট্রান্সফার এখানে পাঠান:",
+	"guest.done.sendNow": "আপনার রুম রাখতে এখনই {amount} পাঠান।",
+	"guest.done.payRest": "বাকি {amount} হোটেলে পরিশোধ করতে হবে।",
 	"guest.error.sold_out": "শেষ কক্ষটি এইমাত্র বিক্রি হয়ে গেছে। অন্য তারিখ বা অন্য কক্ষ বেছে নিন।",
 	"guest.error.payment_type_off": "হোটেল আর এভাবে পেমেন্ট নেয় না। অন্যটি বেছে নিন।",
 	"guest.error.generic": "কিছু একটা ভুল হয়েছে। আপনার তথ্য দেখে আবার চেষ্টা করুন।",

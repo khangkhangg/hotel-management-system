@@ -653,6 +653,7 @@
 	"site.offer": "Offer this to guests",
 	"site.holdHours": "Hours to hold the room",
 	"site.bankDetails": "Bank details shown to the guest",
+	"site.depositPercent": "Deposit to send now",
 	"site.saved": "Saved",
 	"site.panelSaved": "Saved. Guests see the change now.",
 	"site.guestsSee": "What guests see",

@@ -72,3 +72,15 @@ test('modern amenities are chips', () => {
 	const { container } = render(themes.modern!.Home, { b });
 	expect(container.querySelectorAll('.amenities li')).toHaveLength(2);
 });
+
+test('a bank transfer booking says how much to send now and how much is paid at the hotel', () => {
+	const b = booking();
+	b.step = 'done';
+	b.made = { code: 'MH-1', status: 'pending', currency: 'USD', total: 20000, depositNow: 6000, bankDetails: 'Vietcombank', rooms: 1, lines: [] };
+	const { container } = render(themes.elegant!.Done, { b });
+	expect(container.textContent).toContain('Send $60.00 now to keep your room.');
+	expect(container.textContent).toContain('The other $140.00 is paid at the hotel.');
+	b.made = { ...b.made, depositNow: undefined };
+	const whole = render(themes.elegant!.Done, { b });
+	expect(whole.container.textContent).not.toContain('paid at the hotel');
+});

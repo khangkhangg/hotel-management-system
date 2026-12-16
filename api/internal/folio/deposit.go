@@ -311,3 +311,6 @@ func (h *handler) refundDeposit(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusCreated, map[string]any{"status": status})
 	}
 }
+
+// DepositShare is the part of a total, in the currency's smallest unit, that a guest sends now at percent (1 to 100). 0 percent gives 0, meaning the whole bill.
+func DepositShare(total int64, percent int) int64 { return (total*int64(percent) + 50) / 100 }

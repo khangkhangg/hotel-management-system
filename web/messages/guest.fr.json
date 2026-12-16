@@ -74,6 +74,8 @@
 	"guest.done.code": "Code de réservation",
 	"guest.done.holdUntil": "Nous gardons votre chambre jusqu’à {time}.",
 	"guest.done.bank": "Envoyez le virement à :",
+	"guest.done.sendNow": "Envoyez {amount} maintenant pour garder votre chambre.",
+	"guest.done.payRest": "Les {amount} restants se paient à l’hôtel.",
 	"guest.error.sold_out": "La dernière chambre vient d’être vendue. Choisissez d’autres dates ou une autre chambre.",
 	"guest.error.payment_type_off": "L’hôtel ne propose plus ce mode de paiement. Choisissez-en un autre.",
 	"guest.error.generic": "Un problème est survenu. Vérifiez vos informations et réessayez.",
