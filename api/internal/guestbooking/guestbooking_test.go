@@ -847,3 +847,11 @@ func TestANightlyStayOver30NightsIsRefusedWhenPricedAndWhenBooked(t *testing.T) 
 	h.w.Anon("POST", "/api/public/a1/quote", h.booking("hotel", "2026-11-30", "2027-01-01")).Want(t, 400)
 	h.w.Anon("POST", "/api/public/a1/bookings", h.booking("hotel", "2026-11-30", "2027-01-01")).Want(t, 400)
 }
+
+func TestAPromoCodeNeverTakesANightUnderTheLowestPriceOfThePlan(t *testing.T) {
+	h := newHotel(t, 3)
+	h.mgr.Do("PATCH", fmt.Sprintf("/api/rate-plans/%s", h.rp), h.prop, `{"lowestPrice":9000}`).Want(t, 204)
+	h.mgr.Do("POST", "/api/promo-codes", h.prop, `{"code":"HALF","kind":"percent","value":50,"active":true}`).Want(t, 201)
+	// 2 nights at 10,000 with half off would be 10,000, but each night holds at 9,000
+	h.w.Anon("POST", "/api/public/a1/quote", withPromo(h.booking("hotel", "2026-12-10", "2026-12-12"), "HALF")).Want(t, 200, `"total":18000`, `"amount":-2000`)
+}

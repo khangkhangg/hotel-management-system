@@ -70,6 +70,7 @@ var matrix = []route{
 	{"GET", "/api/price-suggestions", []access.Permission{access.RatesEdit}},
 	{"POST", "/api/price-suggestions/apply", []access.Permission{access.RatesEdit}},
 	{"GET", "/api/price-limits", []access.Permission{access.RatesEdit}},
+	{"PATCH", "/api/rate-plans/" + nobody, []access.Permission{access.RatesEdit}},
 	{"GET", "/api/competitor-rates?from=2026-11-01&to=2026-11-30", []access.Permission{access.RatesEdit}},
 	{"GET", "/api/overbooking-hints", []access.Permission{access.RatesEdit}},
 	// meals

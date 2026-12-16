@@ -22,6 +22,7 @@ type Input struct {
 	Season         *int64 // owner's season percent for the night
 	SeasonName     string
 	Floor, Ceiling *int64
+	Lowest         *int64 // the plan's lowest price: nothing takes a night under it
 	Currency       string
 }
 
@@ -137,6 +138,8 @@ func Decide(in Input) (Result, bool) {
 		r.Price, r.Risk, r.Confidence, r.Limit = to, "check", "low", why
 	}
 	switch {
+	case in.Lowest != nil && r.Wanted < *in.Lowest && (in.Floor == nil || *in.Floor <= *in.Lowest):
+		held(*in.Lowest, "Held at the lowest price")
 	case in.Ceiling != nil && r.Wanted > *in.Ceiling:
 		held(*in.Ceiling, "Above ceiling "+m(*in.Ceiling))
 	case in.Season != nil:

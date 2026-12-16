@@ -260,3 +260,36 @@ func TestApprovingASuggestionForANightThatHasPassedSaysSo(t *testing.T) {
 	}))
 	owner.Do("POST", "/api/suggestions/"+sid+"/approve", &h.prop, "").Want(t, 409, "past_night")
 }
+
+// setLowest gives the plan a lowest price.
+func setLowest(t *testing.T, h hotel, price int64) {
+	t.Helper()
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.Pool, h.org, func(tx pgx.Tx) error {
+		_, err := tx.Exec(testkit.Ctx, `update rate_plan set lowest_price = $2 where id = $1`, h.plan, price)
+		return err
+	}))
+}
+
+func TestRunHoldsANightAtTheLowestPriceOfThePlan(t *testing.T) {
+	h, owner := world(t)
+	setLowest(t, h, 2000000)
+	owner.Do("POST", "/api/pricing/engine/run", &h.prop, "").Want(t, 200)
+	fri := h.open(t, owner)["Deluxe, "+dl(11)]
+	if fri.Risk != "check" || fri.Change["to"] != 2000000.0 {
+		t.Fatalf("the night was not held at the lowest price: %+v", fri)
+	}
+}
+
+func TestApplyRefusesAPriceUnderTheLowestPriceSince(t *testing.T) {
+	h, owner := world(t)
+	owner.Do("POST", "/api/pricing/engine/run", &h.prop, "").Want(t, 200)
+	var sid string
+	testkit.Must(t, db.WithOrg(testkit.Ctx, h.Pool, h.org, func(tx pgx.Tx) error {
+		return tx.QueryRow(testkit.Ctx, `select id::text from suggestion where title='Deluxe, `+dl(11)+`' and state='open'`).Scan(&sid)
+	}))
+	setLowest(t, h, 2000000)
+	owner.Do("POST", "/api/suggestions/"+sid+"/approve", &h.prop, "").Want(t, 409, "stale")
+	if p := h.price(t, iso(11)); p != 1850000 {
+		t.Fatalf("price moved to %d", p)
+	}
+}

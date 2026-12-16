@@ -29,6 +29,8 @@
 	const WINDOW = 30; // nights loaded; the grid shows the first 14 (7 on a tablet), the list all 30
 	const currency = $derived(session.currency);
 	const money = (n: number) => plainMoney(n, currency);
+	const heldBadge = (h: string) => (h === 'lowest' ? 'ratesScr.heldLowest' : h === 'min' ? 'ratesScr.belowFloor' : 'ratesScr.aboveCeiling');
+	const heldLine = (h: string) => (h === 'lowest' ? 'ratesScr.heldLowest' : h === 'min' ? 'ratesScr.heldFloor' : 'ratesScr.heldCeiling');
 	const dayLabel = (d: string) => `${weekday(d)} ${formatDay(d)}`;
 	const isWeekend = (d: string) => [5, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
 
@@ -384,7 +386,7 @@
 								<button type="button" class="card" onclick={() => review(n.date)}>
 									<span class="l"><strong>{dayLabel(n.date)}, {t('ratesScr.bookedOf', { sold: n.sold, total: n.total })}</strong>
 										<span class="muted">{n.price === null ? '-' : n.sug ? t('ratesScr.fromTo', { from: money(n.price), to: money(n.sug.price), delta: signedMoney(n.sug.price - n.sug.current, currency) }) : money(n.price)}</span></span>
-									{#if n.sug?.held}<StatusBadge tone="warning">{t(n.sug.held === 'min' ? 'ratesScr.belowFloor' : 'ratesScr.aboveCeiling')}</StatusBadge>{/if}
+									{#if n.sug?.held}<StatusBadge tone="warning">{t(heldBadge(n.sug.held))}</StatusBadge>{/if}
 								</button>
 							</li>
 						{/each}
@@ -395,7 +397,7 @@
 							{#if column.id === 'date'}
 								<strong>{dayLabel(n.date)}</strong>{#if n.date === session.today}<span class="muted"> {t('ratesScr.today')}</span>{/if}
 							{:else if column.id === 'limit'}
-								{#if n.sug?.held}<StatusBadge tone="warning">{t(n.sug.held === 'min' ? 'ratesScr.belowFloor' : 'ratesScr.aboveCeiling')}</StatusBadge>{/if}
+								{#if n.sug?.held}<StatusBadge tone="warning">{t(heldBadge(n.sug.held))}</StatusBadge>{/if}
 							{:else if column.id === 'action'}
 								{#if n.sug}<Button variant="quiet" onclick={() => review(n.date)}>{t('ratesScr.reviewNight')}</Button>{/if}
 							{:else}
@@ -535,7 +537,7 @@
 						{#if nRow.floor !== null}<dt>{t('ratesScr.floor')}</dt><dd>{money(nRow.floor)}</dd>{/if}
 						{#if nRow.ceiling !== null}<dt>{t('ratesScr.ceiling')}</dt><dd>{money(nRow.ceiling)}</dd>{/if}
 					</dl>
-					{#if nSug}<p class="muted">{nSug.held ? t(nSug.held === 'min' ? 'ratesScr.heldFloor' : 'ratesScr.heldCeiling') : t('ratesScr.insideLimits', { price: money(nSug.price) })}</p>{/if}
+					{#if nSug}<p class="muted">{nSug.held ? t(heldLine(nSug.held)) : t('ratesScr.insideLimits', { price: money(nSug.price) })}</p>{/if}
 				{:else}
 					<p class="muted">{t('ratesScr.noLimits')}</p>
 				{/if}

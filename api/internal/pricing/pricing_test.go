@@ -33,6 +33,8 @@ func TestTheSuggestionFollowsOccupancyCompetitorsAndTheLimits(t *testing.T) {
 		{"too small a change", pricing.Input{Current: 10000, Occupancy: 0.5, DaysAhead: 30, Competitor: ptr(10100)}, 0, ""},
 		{"held by the ceiling", pricing.Input{Current: 10000, Occupancy: 0.9, DaysAhead: 30, Ceiling: ptr(10800)}, 10800, "ceiling"},
 		{"held by the floor", pricing.Input{Current: 10000, Occupancy: 0.1, DaysAhead: 10, Floor: ptr(9800)}, 9800, "floor"},
+		{"held by the lowest price", pricing.Input{Current: 10000, Occupancy: 0.1, DaysAhead: 10, Lowest: ptr(9800)}, 9800, "lowest price"},
+		{"the higher of the floor and the lowest price wins", pricing.Input{Current: 10000, Occupancy: 0.1, DaysAhead: 10, Floor: ptr(9700), Lowest: ptr(9800)}, 9800, "lowest price"},
 		{"a currency with no cents", pricing.Input{Current: 1000000, Occupancy: 0.9, DaysAhead: 30, Currency: "VND"}, 1100000, "90 percent"},
 	}
 	for _, c := range cases {
@@ -194,4 +196,23 @@ func TestCompetitorPricesAreListedAndRemovedPerProperty(t *testing.T) {
 	owner := h.w.Member(h.w.OrgA, nil, "owner")
 	owner.Do("DELETE", "/api/competitor-rates/"+list[0].ID, &other, "").Want(t, 404)
 	h.mgr.Do("DELETE", "/api/competitor-rates/"+list[0].ID, &h.prop, "").Want(t, 204)
+}
+
+func TestTheLowestPriceOfAPlanHoldsSuggestionsAndApplyingBelowItIsRefused(t *testing.T) {
+	h := newHotel(t)
+	h.book(t, 3, "2026-12-10", "2026-12-11") // 3 of 4 rooms: the suggestion is 10,500
+	h.mgr.Do("PATCH", "/api/rate-plans/"+h.rp, &h.prop, `{"lowestPrice":10800}`).Want(t, 204)
+	for _, s := range h.suggestions(t) {
+		if s.Price < 10800 {
+			t.Errorf("a suggestion under the lowest price: %+v", s)
+		}
+		if s.Date == "2026-12-10" && (s.Held != "lowest" || !strings.Contains(strings.Join(s.Reasons, " "), "lowest price")) {
+			t.Errorf("the busy night was not held at the lowest price: %+v", s)
+		}
+	}
+	body := func(price int) string {
+		return fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-10","price":%d}]}`, h.rp, price)
+	}
+	h.mgr.Do("POST", "/api/price-suggestions/apply", &h.prop, body(10500)).Want(t, 400, "below_lowest")
+	h.mgr.Do("POST", "/api/price-suggestions/apply", &h.prop, body(10800)).Want(t, 204)
 }

@@ -5912,5 +5912,11 @@
   "log.why.stayRule": "该入住违反了价格规则",
   "log.why.past": "入住开始日期已过",
   "log.why.tooFar": "离店日期过于遥远",
-  "log.why.unexpected": "出现意外问题"
+  "log.why.unexpected": "出现意外问题",
+  "rate-plans.lowest": "最低价",
+  "rate-plans.lowestNone": "无",
+  "rate-plans.lowestBad": "请输入大于 0 的价格，或将此栏留空。",
+  "rate-plans.lowestNote": "任何价格规则、建议或优惠码都不会把此价格方案的单晚价格压到这个价格以下。留空表示不设最低价。",
+  "rate-plans.lowestSaved": "已保存 {name} 的最低价。",
+  "ratesScr.heldLowest": "已按最低价保持"
 }

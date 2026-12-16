@@ -181,6 +181,9 @@ func (h *handler) putGrid(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			l := limits[rt]
+			if err := belowLowest(tx, r, c.RatePlanID, c.Price); err != nil {
+				return err
+			}
 			reason, err := limitDecision(c.Price, l, in.Override, a.Role)
 			if err != nil {
 				return err

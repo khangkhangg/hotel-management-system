@@ -5912,5 +5912,11 @@
   "log.why.stayRule": "kỳ lưu trú vi phạm quy tắc giá",
   "log.why.past": "kỳ lưu trú bắt đầu trong quá khứ",
   "log.why.tooFar": "kỳ lưu trú kết thúc quá xa trong tương lai",
-  "log.why.unexpected": "một lỗi không mong đợi"
+  "log.why.unexpected": "một lỗi không mong đợi",
+  "rate-plans.lowest": "Giá thấp nhất",
+  "rate-plans.lowestNone": "Không có",
+  "rate-plans.lowestBad": "Nhập giá lớn hơn 0, hoặc để trống ô này.",
+  "rate-plans.lowestNote": "Không quy tắc giá, gợi ý hay mã khuyến mãi nào đưa giá một đêm của gói này xuống dưới mức này. Để trống nếu không đặt giá thấp nhất.",
+  "rate-plans.lowestSaved": "Đã lưu giá thấp nhất của {name}.",
+  "ratesScr.heldLowest": "Giữ ở giá thấp nhất"
 }

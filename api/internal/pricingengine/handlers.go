@@ -219,10 +219,10 @@ func set(ctx context.Context, tx pgx.Tx, c change, now time.Time, from, to int64
 		return suggest.ErrPast
 	}
 	var cur int64
-	var floor, ceiling *int64
-	err := tx.QueryRow(ctx, `select r.price, l.floor_price, l.ceiling_price from rate r join rate_plan rp on rp.id = r.rate_plan_id
-left join price_limit l on l.room_type_id = rp.room_type_id where r.rate_plan_id = $1 and r.date = $2::date`, c.RatePlanID, c.Date).Scan(&cur, &floor, &ceiling)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && (cur != from || floor != nil && to < *floor || ceiling != nil && to > *ceiling) {
+	var floor, ceiling, lowest *int64
+	err := tx.QueryRow(ctx, `select r.price, l.floor_price, l.ceiling_price, rp.lowest_price from rate r join rate_plan rp on rp.id = r.rate_plan_id
+left join price_limit l on l.room_type_id = rp.room_type_id where r.rate_plan_id = $1 and r.date = $2::date`, c.RatePlanID, c.Date).Scan(&cur, &floor, &ceiling, &lowest)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (cur != from || floor != nil && to < *floor || lowest != nil && to < *lowest || ceiling != nil && to > *ceiling) {
 		return suggest.ErrStale
 	}
 	if err != nil {

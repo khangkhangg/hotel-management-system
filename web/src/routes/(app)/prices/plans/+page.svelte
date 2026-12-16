@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { api, errorText } from '#lib/api.ts';
 	import type { RatePlan, RoomType } from '#lib/booking/types.ts';
-	import { formatMoney } from '#lib/booking/money.ts';
+	import { currencySymbol, formatMoney, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Segmented from '#lib/ui/Segmented.svelte';
@@ -27,6 +27,8 @@
 	let penalty = $state('first_night');
 	let meal = $state('');
 	let kind = $state('nightly');
+	let lowestFor = $state<RatePlan | null>(null);
+	let lowest = $state('');
 
 	const cancellation = (p: RatePlan) =>
 		p.monthlyRent
@@ -46,6 +48,7 @@
 	const columns = [
 		{ id: 'name', label: t('rate-plans.name'), value: (p: RatePlan) => p.name, priority: 'main' as const },
 		{ id: 'room', label: t('booking.roomType'), value: (p: RatePlan) => types.find((x) => x.id === p.roomTypeId)?.name ?? '', priority: 'detail' as const },
+		{ id: 'lowest', label: t('rate-plans.lowest'), value: (p: RatePlan) => (p.monthlyRent ? '' : p.lowestPrice == null ? t('rate-plans.lowestNone') : formatMoney(p.lowestPrice, session.currency)), priority: 'detail' as const },
 		{ id: 'cancel', label: t('rate-plans.cancellation'), value: cancellation, priority: 'detail' as const },
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
@@ -63,6 +66,21 @@
 	$effect(() => {
 		load();
 	});
+
+	async function saveLowest(event: SubmitEvent) {
+		event.preventDefault();
+		if (!lowestFor) return;
+		const price = lowest.trim() ? parseMoney(lowest, session.currency) : null;
+		if (lowest.trim() && !price) { message = t('rate-plans.lowestBad'); return; }
+		try {
+			await api.patch(`/api/rate-plans/${lowestFor.id}`, { lowestPrice: price });
+			toasts.show(t('rate-plans.lowestSaved', { name: lowestFor.name }));
+			lowestFor = null;
+			await load();
+		} catch (e) {
+			message = errorText(e);
+		}
+	}
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
@@ -100,6 +118,7 @@
 				{#if p.monthlyRent}
 					<Button variant="secondary" href={`/prices/plans/long-stay?plan=${p.id}`}>{t('rate-plans.edit')}</Button>
 				{:else}
+					<Button variant="quiet" onclick={() => { lowestFor = p; lowest = p.lowestPrice == null ? '' : groupedAmount(p.lowestPrice, session.currency); message = ''; }}>{t('rate-plans.lowest')}</Button>
 					<Button variant="secondary" href={`/prices/rates?plan=${p.id}`}>{t('rate-plans.setRates')}</Button>
 				{/if}
 			{:else}
@@ -135,6 +154,17 @@
 		{:else}
 			<Button disabled>{t('rate-plans.continue')}</Button>
 		{/if}
+	{/snippet}
+</SidePanel>
+
+<SidePanel title={t('rate-plans.lowest')} open={lowestFor !== null} onclose={() => (lowestFor = null)}>
+	<form id="lowest-form" class="stack" onsubmit={saveLowest}>
+		<Field label={t('rate-plans.lowest')} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={lowest} />
+		<p class="muted">{t('rate-plans.lowestNote')}</p>
+	</form>
+	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (lowestFor = null)}>{t('common.cancel')}</Button>
+		<Button type="submit" form="lowest-form">{t('common.save')}</Button>
 	{/snippet}
 </SidePanel>
 

@@ -5912,5 +5912,11 @@
 	"log.why.stayRule": "the stay breaks a rate rule",
 	"log.why.past": "the stay starts in the past",
 	"log.why.tooFar": "the stay ends too far ahead",
-	"log.why.unexpected": "an unexpected problem"
+	"log.why.unexpected": "an unexpected problem",
+	"rate-plans.lowest": "Lowest price",
+	"rate-plans.lowestNone": "None",
+	"rate-plans.lowestBad": "Enter a price above 0, or leave the field empty.",
+	"rate-plans.lowestNote": "No price rule, suggestion or promo code takes a night of this plan below this price. Leave it empty for no lowest price.",
+	"rate-plans.lowestSaved": "Lowest price of {name} saved.",
+	"ratesScr.heldLowest": "Held at the lowest price"
 }

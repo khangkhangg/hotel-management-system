@@ -227,3 +227,19 @@ func TestAPriceOutsideTheLimitsNeedsAnOwnerOrManagerAndAReason(t *testing.T) {
 		}
 	}
 }
+
+func TestThePlanLowestPriceCannotBeOverriddenByHand(t *testing.T) {
+	h := newHotel(t)
+	h.mgr.Do("PATCH", "/api/rate-plans/"+h.rp, &h.w.A1, `{"lowestPrice":8000}`).Want(t, 204)
+	ov := `,"override":{"reason":"Flood on the street"}`
+	grid := func(price int) string {
+		return fmt.Sprintf(`{"changes":[{"ratePlanId":%q,"date":"2026-12-01","price":%d}]%s}`, h.rp, price, ov)
+	}
+	rates := func(price int) string {
+		return fmt.Sprintf(`{"ratePlanId":%q,"from":"2026-12-01","to":"2026-12-04","price":%d%s}`, h.rp, price, ov)
+	}
+	h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, grid(7000)).Want(t, 400, "below_lowest")
+	h.mgr.Do("PUT", "/api/rates", &h.w.A1, rates(7000)).Want(t, 400, "below_lowest")
+	h.mgr.Do("PUT", "/api/price-grid", &h.w.A1, grid(8000)).Want(t, 204)
+	h.mgr.Do("PUT", "/api/rates", &h.w.A1, rates(8000)).Want(t, 200)
+}
