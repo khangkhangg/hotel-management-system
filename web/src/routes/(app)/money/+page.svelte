@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { tabsFor } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 
 	// A role lands on its first Money tab (revenue has only Reports).
 	onMount(() => {
@@ -10,3 +11,5 @@
 		goto(first?.href ?? '/money/payments', { replaceState: true });
 	});
 </script>
+
+<SkeletonRows />
