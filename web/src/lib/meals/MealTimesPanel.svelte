@@ -157,6 +157,7 @@
 					<Field label={t('meals.times.margin')} inputmode="numeric" bind:value={margin} />
 				</div>
 				<Checkbox label={t('meals.times.walkIns')} bind:checked={walkIns} />
+				<p class="muted">{t('meals.times.walkInsHint')}</p>
 			</fieldset>
 			<Field label={t('meals.times.charge')} inputmode="numeric" bind:value={charge} />
 			<Field label={t('meals.times.kitchenNames')} bind:value={names} />

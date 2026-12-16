@@ -2410,6 +2410,7 @@
   "meals.times.showUp": "Esperado comer, %",
   "meals.times.margin": "Margem extra, %",
   "meals.times.walkIns": "Somar à lista os clientes sem reserva habituais",
+  "meals.times.walkInsHint": "Aparece depois que a cozinha fechou pelo menos 2 do mesmo dia da semana.",
   "meals.kitchen.walkIns": "Costumam vir {n} sem reserva",
   "meals.kitchen.walkInsFew": "Ainda não há dias suficientes",
   "meals.kitchen.walkInsBasis": "Com base no mesmo dia ({day}) das últimas {n} semanas",

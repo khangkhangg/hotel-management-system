@@ -2410,6 +2410,7 @@
   "meals.times.showUp": "预计用餐比例，%",
   "meals.times.margin": "备用余量，%",
   "meals.times.walkIns": "在预订清单中加入通常的散客",
+  "meals.times.walkInsHint": "厨房至少关闭过 2 个相同的星期几之后才会显示。",
   "meals.kitchen.walkIns": "通常有 {n} 位散客",
   "meals.kitchen.walkInsFew": "天数还不够",
   "meals.kitchen.walkInsBasis": "依据最近 {n} 周的每个{day}",

@@ -219,7 +219,7 @@
 	{#each groups as [name, rows] (name)}
 		<section>
 			<h3>{name} {#if rows![0].date > addDays(session.today, 2)}<StatusBadge tone="neutral">{t('meals.kitchen.early')}</StatusBadge>{/if}</h3>
-			{#each walkIns.filter((w) => `${formatDay(w.date)}, ${t(`meals.slot.${w.slot}`)}` === name) as w (w.date + w.slot)}{#if (w.weeks ?? 2) < 2}<p class="row muted">{t('meals.kitchen.walkInsFew')}</p>{:else}<p class="row muted">{t('meals.kitchen.walkIns', { n: w.portions })}</p><p class="row muted">{walkInBasis(w.date, w.weeks)}</p>{/if}{/each}
+			{#each walkIns.filter((w) => `${formatDay(w.date)}, ${t(`meals.slot.${w.slot}`)}` === name) as w (w.date + w.slot)}{#if !w.portions}<p class="row muted">{t('meals.kitchen.walkInsFew')}</p>{:else}<p class="row muted">{t('meals.kitchen.walkIns', { n: w.portions })}</p><p class="row muted">{walkInBasis(w.date, w.weeks)}</p>{/if}{/each}
 			{#each rows ?? [] as d (d.dish)}<p class="row"><span>{d.dish}</span><b>{d.portions}</b>{#if d.expected !== d.portions} <span class="muted">{t(d.littleData ? 'meals.kitchen.expectedLittle' : 'meals.kitchen.expected', { n: d.expected })}</span>{/if}</p>{/each}
 		</section>
 	{/each}

@@ -183,3 +183,12 @@ test('closing a meal with a room still waiting asks first, and a meal with no po
 	await screen.findByText(/No portions to close/);
 	expect(screen.queryByRole('button', { name: 'Close meal' })).toBeNull();
 });
+
+test('a walk-in line with no weeks at all, before the first close, says there are not enough days yet', async () => {
+	render(Page);
+	await screen.findByText('Breakfast, 7 portions');
+	answer = { days: [{ date: '2026-12-02', slot: 'breakfast', dish: 'Pho bo', portions: 6, expected: 6 }], walkIns: [{ date: '2026-12-02', slot: 'breakfast', portions: 0 }] };
+	await fireEvent.click(screen.getByRole('button', { name: 'Booked portions' }));
+	expect(await screen.findByText('Not enough days yet')).toBeInTheDocument();
+	expect(screen.queryByText(/Usually 0 walk-ins/)).toBeNull();
+});

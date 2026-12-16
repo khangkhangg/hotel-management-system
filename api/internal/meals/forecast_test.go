@@ -103,3 +103,9 @@ func TestLateOrdersNeedTwoSameWeekdayDaysBeforeTheyShowANumber(t *testing.T) {
 	h.closeOn(t, cook.ID, "2026-11-17", "breakfast", 6) // two Tuesdays are enough
 	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":6,"weeks":2}]`)
 }
+
+func TestAskingForWalkInsBeforeAnyClosesStillSaysThereAreNotEnoughDays(t *testing.T) {
+	h, cook, _ := newKitchen(t)
+	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"forecastWalkIns":true}`).Want(t, 204)
+	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":0}]`)
+}

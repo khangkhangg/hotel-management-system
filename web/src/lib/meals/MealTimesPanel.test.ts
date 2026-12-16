@@ -109,3 +109,8 @@ test('the owner sets the show-up estimate, the spare margin and the walk-ins for
 	await fireEvent.click(screen.getByRole('button', { name: 'Save meal times' }));
 	await waitFor(() => expect(put).toHaveBeenCalledWith('/api/meals/settings', expect.objectContaining({ showUpPercent: 70, spareMarginPercent: 10, forecastWalkIns: true })));
 });
+
+test('the walk-in toggle says what it needs before the line shows', async () => {
+	render(MealTimesPanel, { open: true });
+	expect(await screen.findByText('Shows after the kitchen has closed at least 2 of the same weekday.')).toBeInTheDocument();
+});

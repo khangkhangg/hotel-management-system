@@ -2461,6 +2461,7 @@
 	"meals.times.showUp": "Expected to eat, %",
 	"meals.times.margin": "Spare margin, %",
 	"meals.times.walkIns": "Add the usual walk-ins to the booked list",
+	"meals.times.walkInsHint": "Shows after the kitchen has closed at least 2 of the same weekday.",
 	"meals.kitchen.walkIns": "Usually {n} walk-ins",
 	"meals.kitchen.walkInsFew": "Not enough days yet",
 	"meals.kitchen.walkInsBasis": "Based on the last {n} {day}s",
