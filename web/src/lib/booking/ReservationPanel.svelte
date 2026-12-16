@@ -340,6 +340,8 @@
 	}
 
 	let refundAsk = $state<string | null>(null);
+	// The confirm sits low in a scrolling panel, so it comes into view when it appears.
+	$effect(() => { if (refundAsk) document.getElementById('refund-ask')?.parentElement?.scrollIntoView?.({ block: 'nearest' }); });
 	async function refund(paymentId: string, cents: number) {
 		message = '';
 		try {
@@ -628,7 +630,7 @@
 						{@const left = res.status === 'cancelled' ? Math.min(unrefunded, Math.max(0, -folio.balance)) : unrefunded}
 						{#if left > 0}
 							{#if refundAsk === p.id}
-								<span>{t('panel.refundAsk', { amount: money(left), reason: reason.trim() })}</span>
+								<span id="refund-ask">{t('panel.refundAsk', { amount: money(left), reason: reason.trim() })}</span>
 								<Button variant="primary" onclick={() => { refundAsk = null; void refund(p.id, left); }}>{t('panel.refundConfirm')}</Button>
 								<Button variant="quiet" onclick={() => (refundAsk = null)}>{t('common.cancel')}</Button>
 							{:else}

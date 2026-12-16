@@ -212,6 +212,21 @@ test('a refund that waits for a manager leaves an Undo that withdraws it, and a 
 	}
 });
 
+test('asking to confirm a refund scrolls the confirm button into view', async () => {
+	const scroll = vi.fn();
+	Element.prototype.scrollIntoView = scroll;
+	serve(stay('b', '102', day(0), day(2)), 0);
+	const withPayment = { ...folio(0), payments: [{ id: 'pay1', method: 'cash', amount: 24000, note: '', status: 'paid', createdAt: '2026-11-25T00:00:00Z', refunds: [] }] };
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? withPayment : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	await fireEvent.click(await screen.findByRole('button', { name: /^Money/ }));
+	await fireEvent.input(await screen.findByLabelText('Reason for the refund'), { target: { value: 'again' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Refund the rest of $240.00' }));
+	await screen.findByRole('button', { name: 'Confirm refund' });
+	await waitFor(() => expect(scroll).toHaveBeenCalled());
+});
+
 test('a withdrawn refund request does not use up the payment, and the list says withdrawn', async () => {
 	toasts.clear();
 	post.mockReset();
