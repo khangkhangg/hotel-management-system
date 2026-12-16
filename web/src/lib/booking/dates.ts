@@ -11,8 +11,10 @@ export const rangeDays = (from: string, n: number) => Array.from({ length: n }, 
 const fmt = (opts: Intl.DateTimeFormatOptions) => dateFormat({ ...opts, timeZone: 'UTC' });
 const dayFormat = fmt({ month: 'short', day: 'numeric' });
 const weekdayFormat = fmt({ weekday: 'short' });
+const weekdayLongFormat = fmt({ weekday: 'long' });
 export const formatDay = (date: string) => dayFormat.format(at(date));
 export const weekday = (date: string) => weekdayFormat.format(at(date));
+export const weekdayLong = (date: string) => weekdayLongFormat.format(at(date));
 /** Server text such as a suggestion title carries ISO dates; show them in the staff language. */
 export const localDates = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}/g, (d) => `${weekday(d)} ${formatDay(d)}`);
 

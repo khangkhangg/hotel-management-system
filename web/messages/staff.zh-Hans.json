@@ -2409,6 +2409,8 @@
   "meals.times.margin": "备用余量，%",
   "meals.times.walkIns": "在预订清单中加入通常的散客",
   "meals.kitchen.walkIns": "通常有 {n} 位散客",
+  "meals.kitchen.walkInsBasis": "依据最近 {n} 周的每个{day}",
+  "meals.kitchen.walkInsBasisOne": "仅依据上{day}",
   "meals.orders.title": "餐食订单",
   "meals.orders.empty": "还没有订单",
   "meals.orders.emptyText": "为客人订的餐会显示在这里。",
