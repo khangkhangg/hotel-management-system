@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { engineText } from '#lib/prices/engineText.ts';
 	import { onMount } from 'svelte';
-	import { api, errorText } from '#lib/api.ts';
+	import { api, ApiError, errorText } from '#lib/api.ts';
 	import { addDays, formatDay, rangeDays, weekday, daysBetween } from '#lib/booking/dates.ts';
 	import { currencySymbol, groupedAmount, liveAmount, parseMoney } from '#lib/booking/money.ts';
 	import { t } from '#lib/i18n.ts';
@@ -42,7 +42,8 @@
 	const liveSugs = $derived(sugs.filter((s) => s.price !== s.current && !own.has(cellKey(s.ratePlanId, s.date)))); // a night that would not change is not a suggestion
 	let from = $state(session.today);
 	let loaded = $state(false);
-	let message = $state('');
+	let message = $state(''); // a refused save, shown in its panel
+	let loadError = $state('');
 	let busy = $state(false);
 	let overrideReason = $state('');
 	const canOverride = $derived(session.effectiveRole === 'owner' || session.effectiveRole === 'manager'); // the server holds the same rule
@@ -86,7 +87,7 @@
 
 	async function load() {
 		try {
-			message = '';
+			message = ''; loadError = '';
 			const span = daysBetween(session.today, from) + WINDOW;
 			const [r, s, q] = await Promise.all([
 				api.get<Row[]>(`/api/price-grid?from=${from}&to=${addDays(from, WINDOW)}`),
@@ -101,7 +102,7 @@
 			typePrice = Object.fromEntries(roomTypes.map((x) => [x, '']));
 			loaded = true;
 		} catch (e) {
-			message = errorText(e);
+			loadError = errorText(e);
 		}
 	}
 
@@ -201,16 +202,21 @@
 	};
 	const limitLines = $derived(selTypes.flatMap((x) => {
 		const r = selRows.find((y) => y.roomType === x);
-		return r && (r.floor !== null || r.ceiling !== null)
-			? [t('ratesScr.limitLine', { type: x, floor: r.floor === null ? '-' : money(r.floor), ceiling: r.ceiling === null ? '-' : money(r.ceiling) })]
-			: [];
+		return [
+			...(r && (r.floor !== null || r.ceiling !== null)
+				? [t('ratesScr.limitLine', { type: x, floor: r.floor === null ? '-' : money(r.floor), ceiling: r.ceiling === null ? '-' : money(r.ceiling) })]
+				: []),
+			...(r && r.lowest != null ? [t('ratesScr.lowestLine', { plan: r.ratePlanName, price: money(r.lowest) })] : [])
+		];
 	}));
 
 	// the night as this screen shows it, so the server can refuse a save over somebody else's
 	const seen = (d: Row['days'][number]) => ({ price: d.price, closed: d.closed, minStay: d.minStay });
-	async function refused(e: unknown) {
+	async function refused(e: unknown, sent: { ratePlanId: string; price: number }[]) {
 		const lost = changedText(e, true);
-		if (!lost) return void (message = errorText(e));
+		// the server names the lowest price as a bare number, so the screen says it with the currency
+		const low = e instanceof ApiError && e.code === 'below_lowest' ? sent.map((c) => rows.find((r) => r.ratePlanId === c.ratePlanId)).find((r, i) => r?.lowest != null && sent[i].price < r.lowest)?.lowest : null;
+		if (!lost) return void (message = low != null ? t('ratesScr.belowLowest', { price: money(low) }) : errorText(e));
 		const typed = typePrice;
 		await load();
 		typePrice = typed;
@@ -222,6 +228,7 @@
 		if (busy || badPrice || tooBigPrice || badMin || badRange || (outside && (!canOverride || reasonBad)) || !anySet) return;
 		busy = true;
 		message = '';
+		let sent: { ratePlanId: string; price: number }[] = [];
 		try {
 			const min = minOf(setMin);
 			// a night keeps its own price unless a new one is typed for its room type
@@ -234,6 +241,7 @@
 				const price = typeCents[row.roomType] ?? day?.price ?? null;
 				return price === null ? [] : [{ ...c, price, ...(setClosed ? { closed: true } : {}), ...(min !== null ? { minStay: min } : {}), ...(day ? { expected: seen(day) } : {}) }];
 			});
+			sent = list;
 			for (let i = 0; i < list.length; i += 400) await api.put('/api/price-grid', { changes: list.slice(i, i + 400), ...(outside && canOverride ? { override: { reason: overrideReason.trim() } } : {}) });
 			own = new Set([...own, ...list.map((c) => cellKey(c.ratePlanId, c.date))]);
 			const n = rangeNights || selDates.length;
@@ -242,7 +250,7 @@
 			selected = new Set();
 			await load();
 		} catch (e) {
-			await refused(e);
+			await refused(e, sent);
 		} finally {
 			busy = false;
 		}
@@ -293,7 +301,7 @@
 			nightOpen = false;
 			await load();
 		} catch (e) {
-			await refused(e);
+			await refused(e, [{ ratePlanId: nRow?.ratePlanId ?? '', price: nCents ?? 0 }]);
 		} finally {
 			busy = false;
 		}
@@ -346,14 +354,14 @@
 </PageHeader>
 
 <div class="stack">
-	{#if !loaded || message}<LoadState {loaded} {message} what={t('ratesScr.title')} onretry={load} rows={5} shape="table" />{/if}
+	{#if !loaded || loadError}<LoadState {loaded} message={loadError} what={t('ratesScr.title')} onretry={load} rows={5} shape="table" />{/if}
 	<ChannelRow problemsOnly />
 
-	{#if loaded && !message && rows.length === 0}
+	{#if loaded && !loadError && rows.length === 0}
 		<EmptyState title={t('ratesScr.emptyTitle')} text={t('ratesScr.empty')}>
 			{#snippet action()}<Button variant="secondary" href="/prices/plans">{t('ratesScr.emptyAction')}</Button>{/snippet}
 		</EmptyState>
-	{:else if loaded && !message}
+	{:else if loaded && !loadError}
 		<div class="controls">
 			{#if !phone}
 				<div class="control">
@@ -441,7 +449,7 @@
 										{@const s = sugByKey.get(cellKey(row.ratePlanId, day.date))}
 										<td class:weekend={isWeekend(day.date)} class:on={selected.has(cellKey(row.ratePlanId, day.date))} class:open={nightOpen && night?.row === r && night?.col === c}>
 											<button type="button" class="cell" onpointerdown={(e) => down(e, r, c)} onpointerenter={() => over(r, c)} onclick={(e) => click(e, r, c)}>
-												<span class="visually-hidden">{t('priceGrid.cell', { room: row.roomType, date: formatDay(day.date), price: day.price === null ? t('priceGrid.noPrice') : money(day.price), sold: day.sold, total: day.total })}{day.closed ? `, ${t('rates.closedLabel')}` : ''}{s ? `, ${t(s.held ? 'ratesScr.suggestionHeld' : 'ratesScr.suggestionNew')}` : ''}</span>
+												<span class="visually-hidden">{t('priceGrid.cell', { room: row.ratePlanName === row.roomType ? row.roomType : `${row.roomType}, ${row.ratePlanName}`, date: formatDay(day.date), price: day.price === null ? t('priceGrid.noPrice') : money(day.price), sold: day.sold, total: day.total })}{day.closed ? `, ${t('rates.closedLabel')}` : ''}{s ? `, ${t(s.held ? 'ratesScr.suggestionHeld' : 'ratesScr.suggestionNew')}` : ''}</span>
 												<span class="p" aria-hidden="true">{day.price === null ? t('priceGrid.noPrice') : money(day.price)}</span>
 												<span class="s" aria-hidden="true">{day.closed ? t('priceGrid.closed') : t('ratesScr.bookedOf', { sold: day.sold, total: day.total })}</span>
 												{#if s}<span class="n" aria-hidden="true"><i></i>{t(s.held ? 'ratesScr.held' : 'ratesScr.new')}</span>{/if}
@@ -532,10 +540,11 @@
 				{/if}
 			</PanelSection>
 			<PanelSection title={t('ratesScr.sectionLimits')}>
-				{#if nRow.floor !== null || nRow.ceiling !== null}
+				{#if nRow.floor !== null || nRow.ceiling !== null || nRow.lowest != null}
 					<dl class="facts">
 						{#if nRow.floor !== null}<dt>{t('ratesScr.floor')}</dt><dd>{money(nRow.floor)}</dd>{/if}
 						{#if nRow.ceiling !== null}<dt>{t('ratesScr.ceiling')}</dt><dd>{money(nRow.ceiling)}</dd>{/if}
+						{#if nRow.lowest != null}<dt>{t('ratesScr.lowest')}</dt><dd>{money(nRow.lowest)}</dd>{/if}
 					</dl>
 					{#if nSug}<p class="muted">{nSug.held ? t(heldLine(nSug.held)) : t('ratesScr.insideLimits', { price: money(nSug.price) })}</p>{/if}
 				{:else}

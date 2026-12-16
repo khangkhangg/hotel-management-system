@@ -5,7 +5,7 @@ import { formatMoney } from '#lib/booking/money.ts';
 export const MAX_NIGHT_PRICE = 1e9;
 
 export type Day = { date: string; price: number | null; sold: number; total: number; closed: boolean; minStay: number };
-export type Row = { ratePlanId: string; ratePlanName: string; roomTypeId: string; roomType: string; floor: number | null; ceiling: number | null; days: Day[] };
+export type Row = { ratePlanId: string; ratePlanName: string; roomTypeId: string; roomType: string; floor: number | null; ceiling: number | null;  lowest: number | null; days: Day[] };
 export type Cell = { row: number; col: number };
 export type Suggestion = {
 	date: string; ratePlanId: string; ratePlanName: string; roomType: string; current: number; price: number; occupancy: number;

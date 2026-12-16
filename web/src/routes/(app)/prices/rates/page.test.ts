@@ -1,5 +1,6 @@
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { session } from '#lib/session.svelte.ts';
+import { plainMoney } from '#lib/prices/grid.ts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ApiError } from '#lib/api.ts';
 import Page from './+page.svelte';
@@ -248,4 +249,28 @@ test('a suggestion held at the lowest price of the plan says so', async () => {
 	render(Page);
 	expect(await screen.findByText('Held at the lowest price')).toBeInTheDocument();
 	vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+});
+
+const lowestGrid = (lowest: number | null) => [{ ratePlanId: 'p', ratePlanName: 'Flexible', roomTypeId: 't', roomType: 'Deluxe', floor: null, ceiling: null, lowest, days: [{ date: '2026-12-10', price: 10000, sold: 0, total: 4, closed: false, minStay: 1 }] }];
+
+test('a save refused below the lowest price keeps the grid, says the price with its currency, once', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? lowestGrid(9999999900) : []));
+	put.mockReset();
+	put.mockRejectedValueOnce(new ApiError(400, 'below_lowest', 'That price is below the lowest price of this rate plan, 99,999,999.'));
+	render(Page);
+	await screen.findByRole('button', { name: /Deluxe/ });
+	await fireEvent.click(screen.getByRole('button', { name: 'Set rates' }));
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Deluxe' }), { target: { value: '120' } });
+	await fireEvent.submit(document.getElementById('set-form')!);
+	await waitFor(() => expect(document.querySelectorAll('.notice.danger')).toHaveLength(1));
+	expect(document.querySelector('.notice.danger')!.textContent).toContain(plainMoney(9999999900, session.currency));
+	expect(screen.getAllByRole('button', { name: /Deluxe/ }).length).toBeGreaterThan(0);
+});
+
+test('a night cell is named with its rate plan, and the night panel shows the plan lowest price', async () => {
+	get.mockImplementation(async (path: string) => (path.startsWith('/api/price-grid') ? lowestGrid(8000) : []));
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: /Deluxe, Flexible/ }));
+	await waitFor(() => expect(screen.getAllByText(plainMoney(8000, session.currency)).length).toBeGreaterThan(0));
+	expect(screen.queryByText('No floor or ceiling set.')).toBeNull();
 });

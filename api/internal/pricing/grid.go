@@ -32,6 +32,7 @@ type gridRow struct {
 	RoomType     string    `json:"roomType"`
 	Floor        *int64    `json:"floor"`
 	Ceiling      *int64    `json:"ceiling"`
+	Lowest       *int64    `json:"lowest"` // the lowest price of the rate plan
 	Days         []gridDay `json:"days"`
 }
 
@@ -53,7 +54,7 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(r.Context(), `select rp.id, rp.name, rp.room_type_id, t.name, to_char(d, 'YYYY-MM-DD'), r.price,
+		rows, err := tx.Query(r.Context(), `select rp.id, rp.name, rp.room_type_id, t.name, rp.lowest_price, to_char(d, 'YYYY-MM-DD'), r.price,
 			coalesce(i.sold + i.blocked, 0), coalesce(i.total, 0), coalesce(r.closed, false), coalesce(r.min_nights, 1)
 			from rate_plan rp join room_type t on t.id = rp.room_type_id
 			cross join generate_series($2::date, $3::date - 1, interval '1 day') d
@@ -67,7 +68,7 @@ func (h *handler) grid(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var g gridRow
 			var d gridDay
-			if err := rows.Scan(&g.RatePlanID, &g.RatePlanName, &g.RoomTypeID, &g.RoomType, &d.Date, &d.Price, &d.Sold, &d.Total, &d.Closed, &d.MinStay); err != nil {
+			if err := rows.Scan(&g.RatePlanID, &g.RatePlanName, &g.RoomTypeID, &g.RoomType, &g.Lowest, &d.Date, &d.Price, &d.Sold, &d.Total, &d.Closed, &d.MinStay); err != nil {
 				return err
 			}
 			if n := len(out); n == 0 || out[n-1].RatePlanID != g.RatePlanID {
