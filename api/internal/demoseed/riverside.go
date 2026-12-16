@@ -132,8 +132,8 @@ func structure(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UUID,
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `insert into payment_type (property_id, kind, organization_id, enabled, bank_details)
-			select $1, k, $2, true, case k when 'bank_transfer' then 'Vietcombank 0071 0012 3456, Hotel Riverside Da Nang Co., Ltd' else '' end from unnest(array['hotel', 'bank_transfer', 'card']) k on conflict do nothing`, property, org)
+		_, err := tx.Exec(ctx, `insert into payment_type (property_id, kind, organization_id, enabled, bank_details, deposit_percent)
+			select $1, k, $2, true, case k when 'bank_transfer' then 'Vietcombank 0071 0012 3456, Hotel Riverside Da Nang Co., Ltd' else '' end, case k when 'bank_transfer' then 50 else 0 end from unnest(array['hotel', 'bank_transfer', 'card']) k on conflict do nothing`, property, org)
 		return err
 	})
 }
@@ -268,7 +268,7 @@ func presentation(ctx context.Context, pool *pgxpool.Pool, org, property uuid.UU
 			"pets":           "Small pets are welcome in Standard rooms for 200,000 VND a night.",
 			"smoking":        "All rooms are non-smoking. There is a smoking area on the terrace.",
 			"houseRules":     "Quiet hours are from 10 pm to 7 am. Visitors are asked to leave by 10 pm.",
-			"paymentDeposit": "We ask for 30 percent as a deposit by bank transfer. The rest is paid at check-out.",
+			"paymentDeposit": "We ask for 50 percent as a deposit by bank transfer. The rest is paid at check-out.",
 		} {
 			if err := exec(`insert into property_text (organization_id, property_id, locale, field, body) values ($1, $2, 'en', $3, $4)`, org, property, f, body); err != nil {
 				return err
