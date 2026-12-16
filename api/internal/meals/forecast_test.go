@@ -80,8 +80,8 @@ func (h *mealHotel) closeOn(t *testing.T, cook uuid.UUID, date, slot string, wal
 func TestLateOrdersAreTheAverageOfTheSameWeekdayOverTheLast8Weeks(t *testing.T) {
 	h, cook, _ := newKitchen(t)
 	h.owner.Do("PUT", "/api/meals/settings", &h.w.A1, `{"forecastWalkIns":true}`).Want(t, 204)
-	h.counted(t, cook.ID, 9, 5, 6)
-	h.exec(t, `update meal_close set walk_ins = 60 where date = '2026-12-01'::date - 63`) // the 9th Tuesday back is too old
+	h.counted(t, cook.ID, 8, 5, 6)
+	h.closeOn(t, cook.ID, "2026-09-29", "breakfast", 60) // 2026-12-01 minus 63 days: the 9th Tuesday back is too old
 	wantAll(t, h.kitchen(t, cook, "from=2026-12-01&to=2026-12-01"), `"walkIns":[{"date":"2026-12-01","slot":"breakfast","portions":6,"weeks":8}]`)
 }
 
