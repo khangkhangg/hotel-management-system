@@ -143,7 +143,7 @@ test('a problem can be reported and marked fixed', async ({ page }) => {
 	await page.goto('/issues');
 	await page.getByRole('button', { name: 'Report a problem' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Report a problem' });
-	await dialog.getByLabel('Problem').fill('Tap drips in the bathroom');
+	await dialog.getByRole('textbox', { name: 'Problem' }).fill('Tap drips in the bathroom');
 	await dialog.getByRole('button', { name: 'Report problem' }).click();
 	await expect(page.getByText('Problem reported.')).toBeVisible();
 	const row = page.getByRole('row', { name: /Tap drips/ });
