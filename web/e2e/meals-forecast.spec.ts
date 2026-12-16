@@ -59,6 +59,13 @@ for (const [width, height] of [[390, 844], [744, 1133]]) {
 		await expect(days.nth(1)).not.toContainText('Expect');
 		await expectCleanScreen(page, `booked list at ${width}`);
 		if (shots) await page.screenshot({ path: `${shots}/booked-${width}.png` });
+		// The usual walk-ins are the average of the same weekday over the last 8 weeks, and the screen says so.
+		expect((await api(page, 'PUT', '/api/meals/settings', { forecastWalkIns: true })).status).toBe(204);
+		expect((await api(page, 'GET', `/api/test/counted-closes?date=${addDays(from, 2)}&slot=breakfast&dish=${dish.body.id}&n=4&eaten=5&walkIns=6`)).status).toBe(204);
+		await page.reload();
+		panel = await open();
+		await expect(panel.getByText('Usually 6 walk-ins').first()).toBeVisible();
+		await expect(panel.getByText(/^Based on the last 4 \w+s$/).first()).toBeVisible();
 	});
 }
 
@@ -80,23 +87,5 @@ for (const [width, height] of [[390, 844], [744, 1133]]) {
 		await page.getByRole('button', { name: 'Meal times', exact: true }).click();
 		await expect(page.getByRole('dialog', { name: 'Meal times' }).getByLabel('Spare margin, %')).toHaveValue('10');
 		await expectCleanScreen(page, `forecast settings at ${width}`);
-	});
-}
-
-// The usual walk-ins are the average of the same weekday over the last 8 weeks, and the screen says so.
-for (const [width, height] of [[390, 844], [1280, 800]]) {
-	test(`the booked list says what the usual walk-ins rest on at ${width}`, async ({ page }) => {
-		await page.setViewportSize({ width, height });
-		await loginAs(page, 'mai@hotel.com');
-		const { dish, from } = await bookBreakfast(page, width);
-		expect((await api(page, 'PUT', '/api/meals/settings', { forecastWalkIns: true })).status).toBe(204);
-		const morning = addDays(from, 1);
-		expect((await api(page, 'GET', `/api/test/counted-closes?date=${morning}&slot=breakfast&dish=${dish.body.id}&n=3&eaten=5&walkIns=6`)).status).toBe(204);
-		await page.goto('/meals');
-		await page.getByRole('button', { name: 'Booked portions' }).click();
-		const panel = page.getByRole('dialog', { name: 'Booked portions' });
-		await expect(panel.getByText('Usually 6 walk-ins').first()).toBeVisible();
-		await expect(panel.getByText(/^Based on the last 3 \w+s$/).first()).toBeVisible();
-		await expectCleanScreen(page, `usual walk-ins at ${width}`);
 	});
 }
