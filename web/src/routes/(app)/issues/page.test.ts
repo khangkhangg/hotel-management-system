@@ -28,8 +28,10 @@ test('a problem that clashes with a booking names the guest and offers to move t
 	render(Page);
 	await fireEvent.click((await screen.findAllByRole('button', { name: /report a problem/i }))[0]);
 	await fireEvent.input(screen.getByLabelText('Problem'), { target: { value: 'Not cooling' } });
+	expect(screen.queryByText(/The problem is reported/)).toBeNull();
 	await fireEvent.submit(document.getElementById('ticket-form')!);
 	expect(await screen.findByText('Kim Tran, Nov 30 to Dec 2')).toBeInTheDocument();
+	expect(screen.getByText(/The problem is reported and 208 is out of sale/)).toBeInTheDocument();
 	expect(screen.getByRole('link', { name: 'Move Kim first' })).toHaveAttribute('href', '/calendar?reservation=res1');
 });
 

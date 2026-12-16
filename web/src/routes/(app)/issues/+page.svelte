@@ -276,7 +276,7 @@
 </SidePanel>
 
 <SidePanel title={t('issues.clashTitle', { room: clashRoom })} bind:open={clashOpen}>
-	<p class="notice danger" role="alert">{t('issues.clashNote', { room: clashRoom })}</p>
+	{#if clashRoom}<p class="notice danger" role="alert">{t('issues.clashNote', { room: clashRoom })}</p>{/if}
 	<ul class="clashes">
 		{#each clashes as c (c.id)}
 			<li>
