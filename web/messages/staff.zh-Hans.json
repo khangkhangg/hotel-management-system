@@ -326,6 +326,7 @@
   "panel.loadFailedBody": "日历没有问题。请重试，或关闭面板后再次点击该预订。",
   "panel.stepAssign": "下一步：分配房间。",
   "panel.stepTake": "房间已分配。尚未收款。下一步：收款。",
+  "panel.stepTakeRest": "已分配房间。下一步：收取余款。",
   "panel.stepCheckIn": "下一步：办理入住。",
   "panel.chainBoth": "分配 {rooms}、收取 {amount} 并办理入住",
   "panel.checkedIn": "已办理入住。",

@@ -326,6 +326,7 @@
   "panel.loadFailedBody": "Lịch vẫn ổn. Hãy thử lại, hoặc đóng bảng và bấm lại vào đặt phòng.",
   "panel.stepAssign": "Bước tiếp theo: gán phòng.",
   "panel.stepTake": "Đã gán phòng. Chưa thu tiền. Bước tiếp theo: thu tiền.",
+  "panel.stepTakeRest": "Đã gán phòng. Bước tiếp theo: thu phần còn lại.",
   "panel.stepCheckIn": "Bước tiếp theo: nhận phòng.",
   "panel.chainBoth": "Gán {rooms}, thu {amount} và nhận phòng",
   "panel.checkedIn": "Đã nhận phòng.",

@@ -326,6 +326,7 @@
   "panel.loadFailedBody": "O calendário está bem. Tente de novo ou feche o painel e clique na reserva outra vez.",
   "panel.stepAssign": "Próximo passo: dar um quarto.",
   "panel.stepTake": "Quarto atribuído. Dinheiro não recebido. Próximo passo: receber o pagamento.",
+  "panel.stepTakeRest": "Quarto atribuído. Próximo passo: receber o resto do pagamento.",
   "panel.stepCheckIn": "Próximo passo: fazer check-in.",
   "panel.chainBoth": "Atribuir {rooms}, receber {amount} e fazer check-in",
   "panel.checkedIn": "Check-in feito.",

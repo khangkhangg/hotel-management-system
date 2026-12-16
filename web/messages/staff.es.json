@@ -326,6 +326,7 @@
   "panel.loadFailedBody": "El calendario está bien. Inténtalo de nuevo o cierra el panel y vuelve a hacer clic en la reserva.",
   "panel.stepAssign": "Siguiente paso: dar una habitación.",
   "panel.stepTake": "Habitación asignada. Pago sin cobrar. Siguiente paso: cobrar.",
+  "panel.stepTakeRest": "Habitación asignada. Siguiente paso: cobrar el resto.",
   "panel.stepCheckIn": "Siguiente paso: hacer el check-in.",
   "panel.chainBoth": "Asignar {rooms}, cobrar {amount} y hacer check-in",
   "panel.checkedIn": "Check-in hecho.",

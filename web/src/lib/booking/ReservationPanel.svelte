@@ -219,7 +219,7 @@
 		!res || (res.status !== 'confirmed' && res.status !== 'pending') ? '' : res.rooms.some((r) => !r.roomNumber) ? 'assign' : folio && folio.balance > 0 ? 'take_payment' : 'check_in'
 	);
 	const stepText = $derived(
-		stepKey === 'assign' ? t('panel.stepAssign') : stepKey === 'take_payment' ? t('panel.stepTake') : stepKey === 'check_in' ? (res?.status === 'confirmed' && arrival > session.today ? t('panel.stepCheckInOpens', { day: formatDay(arrival) }) : t('panel.stepCheckIn')) : ''
+		stepKey === 'assign' ? t('panel.stepAssign') : stepKey === 'take_payment' ? t(folio?.payments.some((p) => p.status === 'done' && p.amount > 0) ? 'panel.stepTakeRest' : 'panel.stepTake') : stepKey === 'check_in' ? (res?.status === 'confirmed' && arrival > session.today ? t('panel.stepCheckInOpens', { day: formatDay(arrival) }) : t('panel.stepCheckIn')) : ''
 	);
 	const moreItems = $derived(
 		res?.status === 'confirmed'

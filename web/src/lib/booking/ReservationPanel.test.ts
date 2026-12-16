@@ -452,6 +452,14 @@ test('a stay with no room asks to choose a room first, and a later stay says whe
 	expect(screen.getByRole('combobox', { name: 'Room' })).toHaveValue('');
 });
 
+test('a deposit already paid never reads as money not taken', async () => {
+	serve(stay('101', 'a', day(0), day(2)), 12000);
+	const base = get.getMockImplementation()!;
+	get.mockImplementation(async (path: string) => path.endsWith('/folio') ? { ...folio(12000), payments: [{ method: 'deposit', amount: 12000, status: 'done' }] } : base(path));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });
+	expect(await screen.findByText('Room assigned. Next step: take the rest of the payment.')).toBeInTheDocument();
+});
+
 test('checking out with money still owed asks first and names the amount', async () => {
 	serve({ ...stay('101', 'a', day(-1), day(1)), status: 'checked_in' }, 24000);
 	render(ReservationPanel, { id: 'r1', onclose: vi.fn() });

@@ -317,6 +317,7 @@
 	"panel.loadFailedBody": "The calendar is fine. Try again, or close the panel and click the booking again.",
 	"panel.stepAssign": "Next step: choose a room.",
 	"panel.stepTake": "Room assigned. Money not taken. Next step: take payment.",
+	"panel.stepTakeRest": "Room assigned. Next step: take the rest of the payment.",
 	"panel.stepCheckIn": "Next step: check in.",
 	"panel.chainBoth": "Assign {rooms}, take {amount} and check in",
 	"panel.checkedIn": "Checked in.",
