@@ -87,15 +87,12 @@ test('meals: heading in a card, switches on one row, full-width buttons, and no 
 	});
 	await open(page, 'mai@hotel.com', '/meals');
 	await carded(page, /0 portions/);
-	const close = page.getByRole('button', { name: 'Close meal' });
-	await expect(close).toBeDisabled();
 	await expect(page.getByText('No portions to close.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Close meal' })).toHaveCount(0);
 	const card = await box(page.locator('.meal'));
 	const cook = await box(page.locator('.segmented', { hasText: 'Cook' }));
 	expect(Math.abs(cook.y - (await box(page.locator('.segmented', { hasText: 'Lunch' }))).y)).toBeLessThan(2);
 	const refresh = await box(page.getByRole('button', { name: 'Refresh' }));
-	const last = await box(close);
 	expect(Math.abs(refresh.x - card.x)).toBeLessThan(2);
-	expect(Math.abs(last.x + last.width - (card.x + card.width))).toBeLessThan(2);
 	await page.screenshot({ path: 'test-results/phone-meals.png', fullPage: true });
 });
