@@ -168,3 +168,18 @@ test('a walk-in figure resting on fewer than 2 days says there are not enough da
 	expect(await screen.findByText('Not enough days yet')).toBeInTheDocument();
 	expect(screen.queryByText(/Usually 0 walk-ins/)).toBeNull();
 });
+
+test('closing a meal with a room still waiting asks first, and a meal with no portions has no close button', async () => {
+	answer = { ...meal, serving: [{ stay: 's1', room: '201', status: 'waiting', by: '', notAsked: 0, dishes: [{ id: 'd', name: 'Pho bo', portions: 2, served: 0 }], allergies: [] }] };
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Close meal' }));
+	expect(screen.getByText(/Still waiting: 201/)).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Save counted' })).toBeNull();
+	await fireEvent.click(screen.getByRole('button', { name: 'Close anyway' }));
+	expect(await screen.findByRole('button', { name: 'Save counted' })).toBeInTheDocument();
+	cleanup();
+	answer = { ...meal, total: 0 };
+	render(Page);
+	await screen.findByText(/No portions to close/);
+	expect(screen.queryByRole('button', { name: 'Close meal' })).toBeNull();
+});

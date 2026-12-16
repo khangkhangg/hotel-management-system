@@ -7,7 +7,7 @@
 	import History from '#lib/meals/History.svelte';
 	import ServeView from '#lib/meals/ServeView.svelte';
 	import CookView from '#lib/meals/CookView.svelte';
-	import { clock, walkInBasis, type KitchenMeal } from '#lib/meals/kitchen.ts';
+	import { clock, roomName, walkInBasis, type KitchenMeal } from '#lib/meals/kitchen.ts';
 	import MealTimesPanel from '#lib/meals/MealTimesPanel.svelte';
 	import PrintSheet from '#lib/meals/PrintSheet.svelte';
 	import { session } from '#lib/session.svelte.ts';
@@ -16,6 +16,7 @@
 	import { keepMeal, keptMeal, withQueued } from '#lib/meals/offline.ts';
 	import { connection } from '#lib/shell/connection.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadState from '#lib/ui/LoadState.svelte';
@@ -31,6 +32,8 @@
 	const closes = $derived(setup || session.effectiveRole === 'kitchen');
 	let view = $state('cook');
 	let closing = $state(false);
+	let askClose = $state(false);
+	const waitingRooms = $derived((shown?.serving ?? []).filter((r) => r.status === 'waiting').map((r) => roomName(r.room)));
 	let past = $state(false);
 
 	let meal = $state<KitchenMeal | null>(null);
@@ -189,10 +192,18 @@
 		<div class="actions">
 			<Button variant="secondary" onclick={load}>{t('meals.kitchen.refresh')}</Button>
 			<Button variant="secondary" onclick={() => (printing = true)}>{t('meals.kitchen.print')}</Button>
-			{#if closes && !meal.closed && meal.date <= session.today}<Button variant={meal.total ? 'primary' : 'secondary'} disabled={offline || !meal.total} onclick={() => (closing = true)}>{t('meals.close.open')}</Button>{/if}
+			{#if closes && !meal.closed && meal.total && meal.date <= session.today}<Button variant="primary" disabled={offline} onclick={() => (waitingRooms.length ? (askClose = true) : (closing = true))}>{t('meals.close.open')}</Button>{/if}
 		</div>
 	{/if}
 {/if}
+
+<Dialog title={t('meals.close.waitingTitle')} bind:open={askClose}>
+	<p>{t('meals.close.waitingText', { rooms: waitingRooms.join(', ') })}</p>
+	{#snippet actions()}
+		<Button variant="secondary" onclick={() => (askClose = false)}>{t('meals.close.waitingNo')}</Button>
+		<Button onclick={() => ((askClose = false), (closing = true))}>{t('meals.close.waitingYes')}</Button>
+	{/snippet}
+</Dialog>
 
 {#if shown}<CloseMealPanel meal={shown} bind:open={closing} onclosed={load} />{/if}
 
