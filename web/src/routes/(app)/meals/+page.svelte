@@ -33,7 +33,6 @@
 	let view = $state('cook');
 	let closing = $state(false);
 	let askClose = $state(false);
-	const waitingRooms = $derived((shown?.serving ?? []).filter((r) => r.status === 'waiting').map((r) => roomName(r.room)));
 	let past = $state(false);
 
 	let meal = $state<KitchenMeal | null>(null);
@@ -50,6 +49,7 @@
 	let refused = $state(0);
 	const offline = $derived(stale || !connection.online);
 	const shown = $derived(meal && withQueued(meal, connection.kept));
+	const waitingRooms = $derived((shown?.serving ?? []).filter((r) => r.status === 'waiting').map((r) => roomName(r.room)));
 	const user = () => session.current?.user.id ?? '';
 	const kept = (day: string, at: string) => keptMeal(user(), session.activeProperty ?? '', day, at);
 	const keptDay = (at: string) => formatDay(new Intl.DateTimeFormat('en-CA', { timeZone: session.timeZone || undefined }).format(new Date(at)));

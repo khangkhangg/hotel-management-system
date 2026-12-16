@@ -597,7 +597,7 @@ test('an unreadable amount shows an error and blocks Take payment, and a grouped
 });
 
 test('the success toast waits for the panel to reload, so it never sits over the old balance', async () => {
-	serve(stay('b', '102', 24000), 24000);
+	serve(stay('b', '102'), 24000);
 	toasts.clear();
 	let reload = () => {};
 	const base = get.getMockImplementation()!;
