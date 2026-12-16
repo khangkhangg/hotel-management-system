@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render } from '@testing-library/svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createBooking } from '../booking.svelte.ts';
@@ -27,4 +28,10 @@ test('on a phone the stay summary folds to one line with the room, the dates and
 
 test('on a wide screen the summary stays open with no fold', () => {
 	expect(summary().querySelector('details[data-part="fold"]')).toBeNull();
+});
+
+test("the room card's Price details fold draws the same arrow as the nights fold, open and shut", () => {
+	const css = readFileSync('src/lib/guest/parts/parts.css', 'utf8');
+	expect(css).toMatch(/details\.nights > summary::after/);
+	expect(css).toMatch(/details\.nights\[open\] > summary::after/);
 });
