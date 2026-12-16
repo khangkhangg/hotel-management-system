@@ -843,11 +843,6 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if out.Monthly == nil {
-				pct, err := depositPercent(ctx, tx, "r.id = $1", res.ID)
-				if err != nil {
-					return err
-				}
-				out.DepositNow = folio.DepositShare(out.Total, pct)
 			}
 			t := now.Add(time.Duration(hours) * time.Hour)
 			hold, out.Status = &t, "pending"
@@ -868,7 +863,17 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			out.HoldUntil = *hold
 		}
 		_, err = tx.Exec(ctx, `update reservation set status = $2, payment_kind = $3, hold_until = $4, guest_requests = $5, arrival_time = $6, policy_version = $7 where id = $1`, res.ID, out.Status, in.PaymentKind, hold, strings.TrimSpace(in.Guest.Requests), in.Guest.ArrivalTime, ackVersion)
-		return err
+		if err != nil {
+			return err
+		}
+		if in.PaymentKind == "bank_transfer" && out.Monthly == nil {
+			pct, err := depositPercent(ctx, tx, "r.id = $1", res.ID)
+			if err != nil {
+				return err
+			}
+			out.DepositNow = folio.DepositShare(out.Total, pct)
+		}
+		return nil
 	})
 	if bookingError(w, err) {
 		return
