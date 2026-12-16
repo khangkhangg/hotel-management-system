@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { session } from '#lib/session.svelte.ts';
 import { afterEach, expect, test, vi } from 'vitest';
 import Page from './+page.svelte';
+import { toasts } from '#lib/ui/toast.svelte.ts';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('#lib/api.ts', async (original) => ({ ...(await original<object>()), api: { get, post } }));
@@ -44,4 +45,14 @@ test('the suggestion panel and the button names say the day as the list does, no
 	const panel = await screen.findByRole('dialog');
 	expect(panel.textContent).not.toContain('2026-12-19');
 	expect(screen.queryAllByRole('button', { name: /2026-12-19/ })).toHaveLength(0);
+});
+
+test('asking the owner shows a message, because the row leaves the list', async () => {
+	session.current = { user: { id: 'u', name: 'Lan', email: 'l@x' }, organization: { id: 'o', name: 'S' }, memberships: [{ propertyId: '', propertyName: '', role: 'front_desk' }], viewAs: undefined } as never;
+	get.mockResolvedValue([{ id: 's1', kind: 'price', title: 'Deluxe on 2026-12-19', target: 'Deluxe', change: { to: '12000', wanted: 12000 }, reason: [], expectedEffect: 0, risk: 'check', confidence: 'medium', state: 'open' }]);
+	post.mockResolvedValue({});
+	toasts.clear();
+	render(Page);
+	await fireEvent.click((await screen.findAllByRole('button', { name: /Ask owner/ }))[0]);
+	await waitFor(() => expect(toasts.items.map((t) => t.message).join(' ')).toContain('Asked the owner'));
 });

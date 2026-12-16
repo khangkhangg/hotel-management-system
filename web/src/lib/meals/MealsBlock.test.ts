@@ -172,3 +172,16 @@ test('a closed meal shows the reason field as soon as it is chosen, and Add wait
 	await fireEvent.input(screen.getByLabelText('Reason for the late order'), { target: { value: 'Arrived early' } });
 	expect(add).toBeEnabled();
 });
+
+test('the add-meal form is scrolled into view when it opens', async () => {
+	const scroll = vi.fn();
+	Element.prototype.scrollIntoView = scroll;
+	try {
+		open();
+		await fireEvent.click(await screen.findByRole('button', { name: 'Add meal' }));
+		await waitFor(() => expect(scroll).toHaveBeenCalled());
+	} finally {
+		// @ts-expect-error jsdom has no scrollIntoView, so the stub is removed again
+		delete Element.prototype.scrollIntoView;
+	}
+});

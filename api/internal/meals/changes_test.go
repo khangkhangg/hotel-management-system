@@ -211,7 +211,7 @@ func TestAnIssuedBillIsCorrectedOnALaterLine(t *testing.T) {
 	inv := decode[made](t, h.owner.Do("POST", "/api/folios/"+f.FolioID+"/invoice", &h.w.A1, `{"buyerName":"Grace Wu","externalNumber":"1"}`).Want(t, 201))
 	h.desk.Do("POST", "/api/meals/orders/"+ids[0].String()+"/cancel", &h.w.A1, `{}`).Want(t, 204)
 	h.owner.Do("GET", "/api/invoices/"+inv.ID, &h.w.A1, "").Want(t, 200, `"total":25600`)
-	h.desk.Do("GET", "/api/reservations/"+h.stay+"/folio", &h.w.A1, "").Want(t, 200, `"balance":-800`, "Reversal: Hotel breakfast, Nov 24")
+	h.desk.Do("GET", "/api/reservations/"+h.stay+"/folio", &h.w.A1, "").Want(t, 200, `"balance":-800`, "Meal charge reversed: Hotel breakfast, Nov 24")
 }
 
 func TestAReversalLowersExtraRevenue(t *testing.T) {

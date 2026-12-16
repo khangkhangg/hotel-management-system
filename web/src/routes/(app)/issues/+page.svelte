@@ -282,7 +282,7 @@
 		{#each clashes as c (c.id)}
 			<li>
 				<span>{c.guest.name}, {t('common.dayRange', { from: formatDay(c.rooms[0].from), to: formatDay(c.rooms[0].to) })}</span>
-				<Button variant="secondary" href={`/calendar?reservation=${c.id}`}>{t('issues.moveFirst', { name: c.guest.name.split(' ')[0] })}</Button>
+				<Button variant="secondary" href={`/calendar?reservation=${c.id}`}>{t('issues.moveFirst', { name: c.guest.name })}</Button>
 			</li>
 		{/each}
 	</ul>

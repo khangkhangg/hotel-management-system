@@ -21,7 +21,7 @@ func Reverse(ctx context.Context, tx pgx.Tx, line uuid.UUID, order *uuid.UUID, a
 	var org, property, reservation, folioID uuid.UUID
 	if err := tx.QueryRow(ctx, `with added as (
 			insert into folio_line (id, organization_id, folio_id, kind, description, quantity, unit_price, posted_by, created_at, vat_percent, reverses, meal_order_id, by_stay)
-			select $2, l.organization_id, l.folio_id, 'extra', case when $3::bigint > 0 then 'Reversal: ' else 'Charged again: ' end || l.description,
+			select $2, l.organization_id, l.folio_id, 'extra', case when $3::bigint > 0 then case when $6::uuid is not null then 'Meal charge reversed: ' else 'Reversal: ' end else 'Charged again: ' end || l.description,
 				1, -$3::bigint, $4, $5, l.vat_percent, l.id, $6, $7 from folio_line l where l.id = $1
 			returning folio_id)
 		select f.organization_id, f.property_id, f.reservation_id, f.id from folio f join added a on a.folio_id = f.id`,

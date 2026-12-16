@@ -611,3 +611,30 @@ test('the success toast waits for the panel to reload, so it never sits over the
 	reload();
 	await waitFor(() => expect(toasts.items.at(-1)?.message).toBe('Payment recorded.'));
 });
+
+async function addExtraWhenBalanceIs(first: number, next: number, typed?: string) {
+	serve(stay(null, null), first);
+	const base = get.getMockImplementation()!;
+	let bal = first;
+	get.mockImplementation(async (path: string) => (path.endsWith('/folio') ? folio(bal) : path.startsWith('/api/extras') ? [{ id: 'x1', name: 'Spa', unit: 'each', price: 1000 }] : base(path)));
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	const amount = (await screen.findByLabelText('Amount')) as HTMLInputElement;
+	if (typed) await fireEvent.input(amount, { target: { value: typed } });
+	const before = amount.value;
+	bal = next;
+	await fireEvent.click(await screen.findByRole('button', { name: 'Add to the stay' }));
+	await waitFor(() => expect(calls().filter((c) => c.endsWith('/extras'))).toHaveLength(1));
+	return { amount, before };
+}
+
+test('the payment amount follows the balance when an extra is added', async () => {
+	const { amount, before } = await addExtraWhenBalanceIs(115000, 155000);
+	await waitFor(() => expect(amount.value).not.toBe(before));
+	expect(amount.value).toContain('1,550');
+});
+
+test('an amount the person typed is kept when an extra is added', async () => {
+	const { amount, before } = await addExtraWhenBalanceIs(115000, 155000, '300');
+	await new Promise((r) => setTimeout(r, 50));
+	expect(amount.value).toBe(before);
+});

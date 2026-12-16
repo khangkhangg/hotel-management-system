@@ -304,6 +304,7 @@
 		<Field label={tt('duty.leaveReason')} bind:value={reason} />
 	</form>
 	{#snippet actions()}
+		<Button variant="quiet" onclick={() => (panel = false)}>{tt('common.cancel')}</Button>
 		<Button type="submit" form="leave-form" disabled={busy}>{tt('duty.leaveSend')}</Button>
 	{/snippet}
 </SidePanel>

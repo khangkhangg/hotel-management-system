@@ -45,6 +45,9 @@
 	const slotName = (slot: string) => t(`meals.slot.${slot}`);
 
 	let adding = $state(false);
+	let addForm = $state<HTMLFormElement>();
+	// The form opens below the fold of a long booking panel, so it is brought into view.
+	$effect(() => { if (adding) addForm?.scrollIntoView?.({ block: 'nearest' }); });
 	let packages = $state<Package[]>([]);
 	let dishes = $state<Dish[]>([]);
 	let date = $state('');
@@ -278,7 +281,7 @@
 			{/if}
 		{/if}
 		{#if adding}
-			<form onsubmit={save}>
+			<form bind:this={addForm} onsubmit={save}>
 				<Select label={t('meals.order.date')} options={dates.map((d) => ({ id: d, label: formatDay(d) }))} bind:value={date} />
 				<Segmented options={['breakfast', 'lunch', 'dinner'].map((s) => ({ id: s, label: slotName(s) }))} bind:value={slot} onchange={() => (packageId = '')} />
 				<Select label={t('meals.order.package')} options={[{ id: '', label: t('meals.offer.choosePackage') }, ...offered.map((p) => ({ id: p.id, label: `${p.name}, ${t(`meals.priceLine.${p.priceModel}`, { price: money(p.price) })}` }))]} bind:value={packageId} onchange={choose} />

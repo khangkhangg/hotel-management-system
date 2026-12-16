@@ -32,7 +32,7 @@ test('a problem that clashes with a booking names the guest and offers to move t
 	await fireEvent.submit(document.getElementById('ticket-form')!);
 	expect(await screen.findByText('Kim Tran, Nov 30 to Dec 2')).toBeInTheDocument();
 	expect(screen.getByText(/The problem is reported and 208 is out of sale/)).toBeInTheDocument();
-	expect(screen.getByRole('link', { name: 'Move Kim first' })).toHaveAttribute('href', '/calendar?reservation=res1');
+	expect(screen.getByRole('link', { name: 'Move Kim Tran first' })).toHaveAttribute('href', '/calendar?reservation=res1');
 });
 
 test('an escalated ticket row actions cell starts with its first button, with no stray letter', async () => {

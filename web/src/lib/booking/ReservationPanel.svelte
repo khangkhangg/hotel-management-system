@@ -109,6 +109,7 @@
 	let pick = $state<Record<string, string>>({});
 	let method = $state('cash');
 	let amount = $state('');
+	let autoAmount = '';
 	const typedCents = $derived(parseMoney(amount, res?.currency ?? session.currency));
 	const badAmount = $derived(t('panel.badAmount', { example: amountExample(res?.currency ?? session.currency) }));
 	let note = $state('');
@@ -137,7 +138,8 @@
 			signed = !!folio.longStay?.agreementOn;
 			signedOn = folio.longStay?.agreementOn ?? session.today;
 			// The usual payment is what is still owed, so it starts filled in.
-			if (amount === '' && dueNow > 0) amount = groupedAmount(dueNow, res.currency);
+			// Follows the balance until the person types their own amount.
+			if (dueNow > 0 && (amount === '' || amount === autoAmount)) amount = autoAmount = groupedAmount(dueNow, res.currency);
 			rooms = await api.get<Room[]>('/api/rooms');
 		await suggestRooms(res);
 			await offerMoves(res);

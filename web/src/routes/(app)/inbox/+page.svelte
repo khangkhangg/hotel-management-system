@@ -391,6 +391,7 @@
 			padding: var(--space-1);
 		}
 		.filter button {
+			min-inline-size: 0;
 			flex: 1 1 auto;
 			padding-inline: var(--space-1);
 		}

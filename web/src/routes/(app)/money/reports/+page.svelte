@@ -442,7 +442,7 @@
 	}
 	.answers {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(var(--hovercard-width), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(var(--hovercard-width), 100%), 1fr));
 		gap: var(--gap-group);
 		padding: var(--pad-card);
 		border: var(--border-width) solid var(--color-status-info-border);

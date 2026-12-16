@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
@@ -39,4 +39,17 @@ test('the week list names the weekday, so a cleaner can see which day is which',
 	render(Page);
 	await fireEvent.click(await screen.findByText('Next 7 days'));
 	expect(await screen.findByText(/\bMon\b/)).toBeTruthy();
+});
+
+test('the leave panel has a Cancel button that closes it', async () => {
+	session.current = { user: { id: 'u', name: 'U', email: 'u@x' }, organization: { id: 'o', name: 'O' }, memberships: [{ propertyId: 'p', propertyName: 'P', role: 'housekeeping' }], viewAs: null } as never;
+	session.activeProperty = 'p';
+	get.mockImplementation(async (path: string) =>
+		path === '/api/duty/me' ? { timeZone: 'UTC', today: '2026-12-05', shift: null, autoClosed: null } : path === '/api/duty/staff/me' ? { phone: '', languages: [], skills: [] } : path === '/api/duty/week' ? { published: true, nextPublished: true, days: [] } : []
+	);
+	render(Page);
+	await fireEvent.click(await screen.findByText('Next 7 days'));
+	await fireEvent.click(await screen.findByRole('button', { name: 'Ask for leave' }));
+	await fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+	await waitFor(() => expect(document.querySelector('dialog')?.hasAttribute('open')).toBeFalsy());
 });
