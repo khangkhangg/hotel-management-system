@@ -10,7 +10,7 @@
 	import { toasts } from '#lib/ui/toast.svelte.ts';
 	import { locales } from '#lib/guest/locale.ts';
 
-	type Kind = { kind: string; enabled: boolean; holdHours: string; bankDetails: string; available: boolean };
+	type Kind = { kind: string; enabled: boolean; holdHours: string; bankDetails: string; depositPercent: string; available: boolean };
 
 	let kinds = $state<Kind[]>([]);
 	let message = $state('');
@@ -71,7 +71,7 @@
 	async function load() {
 		try {
 			message = '';
-			kinds = (await api.get<(Omit<Kind, 'holdHours'> & { holdHours: number })[]>('/api/payment-types')).map((k) => ({ ...k, holdHours: String(k.holdHours) }));
+			kinds = (await api.get<(Omit<Kind, 'holdHours' | 'depositPercent'> & { holdHours: number; depositPercent: number })[]>('/api/payment-types')).map((k) => ({ ...k, holdHours: String(k.holdHours), depositPercent: String(k.depositPercent ?? 0) }));
 			site = await api.get<Site>('/api/site');
 			slug = site.slug;
 			legal = (await api.get<{ legal: Legal }>(`/api/public/${slug}`)).legal;
@@ -88,7 +88,7 @@
 		message = '';
 		saved = '';
 		try {
-			await api.put(`/api/payment-types/${k.kind}`, { enabled: k.enabled, holdHours: +k.holdHours || 0, bankDetails: k.bankDetails });
+			await api.put(`/api/payment-types/${k.kind}`, { enabled: k.enabled, holdHours: +k.holdHours || 0, bankDetails: k.bankDetails, depositPercent: +k.depositPercent || 0 });
 			saved = k.kind;
 		} catch (e) {
 			message = errorText(e);
@@ -141,6 +141,7 @@
 			{#if k.kind === 'bank_transfer'}
 				<Field label={t('site.holdHours')} inputmode="numeric" unit={t('unit.hours')} bind:value={k.holdHours} />
 				<Field label={t('site.bankDetails')} bind:value={k.bankDetails} rows={4} maxlength={1000} />
+				<Field label={t('site.depositPercent')} inputmode="numeric" unit={t('unit.percent')} bind:value={k.depositPercent} />
 			{/if}
 			<div class="row">
 				<Button onclick={() => save(k)}>{t('common.save')}</Button>

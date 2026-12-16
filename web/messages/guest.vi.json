@@ -74,6 +74,8 @@
 	"guest.done.code": "Mã đặt phòng",
 	"guest.done.holdUntil": "Chúng tôi giữ phòng cho bạn đến {time}.",
 	"guest.done.bank": "Chuyển khoản đến:",
+	"guest.done.sendNow": "Hãy chuyển {amount} ngay để giữ phòng.",
+	"guest.done.payRest": "{amount} còn lại thanh toán tại khách sạn.",
 	"guest.error.sold_out": "Phòng cuối cùng vừa được đặt. Hãy chọn ngày khác hoặc phòng khác.",
 	"guest.error.payment_type_off": "Khách sạn không còn nhận cách thanh toán này. Hãy chọn cách khác.",
 	"guest.error.generic": "Đã xảy ra lỗi. Hãy kiểm tra thông tin và thử lại.",

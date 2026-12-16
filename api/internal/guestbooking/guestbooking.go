@@ -136,6 +136,7 @@ type typeOut struct {
 	Enabled     bool   `json:"enabled"`
 	HoldHours   int    `json:"holdHours"`
 	BankDetails string `json:"bankDetails"`
+	DepositPercent int `json:"depositPercent"`
 	// Available is false for card online until the server has the provider keys for this hotel.
 	Available bool `json:"available"`
 }
@@ -158,14 +159,14 @@ func (h *handler) listTypes(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		have := map[string]typeOut{}
-		rows, err := tx.Query(r.Context(), `select kind, enabled, hold_hours, bank_details from payment_type where property_id = $1`, a.PropertyID)
+		rows, err := tx.Query(r.Context(), `select kind, enabled, hold_hours, bank_details, deposit_percent from payment_type where property_id = $1`, a.PropertyID)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var t typeOut
-			if err := rows.Scan(&t.Kind, &t.Enabled, &t.HoldHours, &t.BankDetails); err != nil {
+			if err := rows.Scan(&t.Kind, &t.Enabled, &t.HoldHours, &t.BankDetails, &t.DepositPercent); err != nil {
 				return err
 			}
 			have[t.Kind] = t
@@ -197,8 +198,9 @@ func (h *handler) putType(w http.ResponseWriter, r *http.Request) {
 		Enabled     bool   `json:"enabled"`
 		HoldHours   int    `json:"holdHours"`
 		BankDetails string `json:"bankDetails"`
+	DepositPercent *int `json:"depositPercent"`
 	}
-	if !slices.Contains(kinds, kind) || !readJSON(w, r, &in) || in.HoldHours < 1 || in.HoldHours > 336 || utf8.RuneCountInString(in.BankDetails) > 1000 {
+	if !slices.Contains(kinds, kind) || !readJSON(w, r, &in) || in.HoldHours < 1 || in.HoldHours > 336 || utf8.RuneCountInString(in.BankDetails) > 1000 || in.DepositPercent != nil && (*in.DepositPercent < 0 || *in.DepositPercent > 100) {
 		httpx.Error(w, http.StatusBadRequest, "bad_request", "Check the payment type and its hours.")
 		return
 	}
@@ -213,9 +215,9 @@ func (h *handler) putType(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if _, err := tx.Exec(r.Context(),
-			`insert into payment_type (property_id, kind, organization_id, enabled, hold_hours, bank_details) values ($1, $2, $3, $4, $5, $6)
-			 on conflict (property_id, kind) do update set enabled = $4, hold_hours = $5, bank_details = $6`,
-			a.PropertyID, kind, a.OrgID, in.Enabled, in.HoldHours, strings.TrimSpace(in.BankDetails)); err != nil {
+			`insert into payment_type (property_id, kind, organization_id, enabled, hold_hours, bank_details, deposit_percent) values ($1, $2, $3, $4, $5, $6, coalesce($7, 0))
+			 on conflict (property_id, kind) do update set enabled = $4, hold_hours = $5, bank_details = $6, deposit_percent = coalesce($7, payment_type.deposit_percent)`,
+			a.PropertyID, kind, a.OrgID, in.Enabled, in.HoldHours, strings.TrimSpace(in.BankDetails), in.DepositPercent); err != nil {
 			return err
 		}
 		var on int
@@ -737,6 +739,7 @@ type madeOut struct {
 	Status      string    `json:"status"`
 	CheckoutURL string    `json:"checkoutUrl,omitempty"`
 	BankDetails string    `json:"bankDetails,omitempty"`
+DepositNow  int64     `json:"depositNow,omitempty"` // what to send now when the hotel asks only for a share
 	HoldUntil   time.Time `json:"holdUntil,omitzero"`
 	Monthly     *monthly  `json:"monthly,omitempty"`
 }
@@ -839,6 +842,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			if err := tx.QueryRow(ctx, `select hold_hours, bank_details from payment_type where property_id = $1 and kind = 'bank_transfer'`, prop).Scan(&hours, &out.BankDetails); err != nil {
 				return err
 			}
+			if out.Monthly == nil {
+			}
 			t := now.Add(time.Duration(hours) * time.Hour)
 			hold, out.Status = &t, "pending"
 			if m := out.Monthly; m != nil {
@@ -858,7 +863,17 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 			out.HoldUntil = *hold
 		}
 		_, err = tx.Exec(ctx, `update reservation set status = $2, payment_kind = $3, hold_until = $4, guest_requests = $5, arrival_time = $6, policy_version = $7 where id = $1`, res.ID, out.Status, in.PaymentKind, hold, strings.TrimSpace(in.Guest.Requests), in.Guest.ArrivalTime, ackVersion)
-		return err
+		if err != nil {
+			return err
+		}
+		if in.PaymentKind == "bank_transfer" && out.Monthly == nil {
+			pct, err := depositPercent(ctx, tx, "r.id = $1", res.ID)
+			if err != nil {
+				return err
+			}
+			out.DepositNow = folio.DepositShare(out.Total, pct)
+		}
+		return nil
 	})
 	if bookingError(w, err) {
 		return
@@ -1036,6 +1051,7 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		Card        string    `json:"card"`
 		Total       int64     `json:"total"`
 		BankDetails string    `json:"bankDetails,omitempty"`
+DepositNow  int64     `json:"depositNow,omitempty"` // what to send now when the hotel asks only for a share
 		Hotel       string    `json:"hotel"`
 		Address     string    `json:"address"`
 		Room        string    `json:"room"`
@@ -1064,6 +1080,13 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := tx.QueryRow(r.Context(), `select count(*) from reservation_room rr join reservation r on r.id = rr.reservation_id where r.code = $1 and rr.active`, out.Code).Scan(&out.Rooms); err != nil {
 			return err
+		}
+		if out.Status == "pending" {
+			pct, err := depositPercent(r.Context(), tx, "r.code = $1 and p.slug = $2", r.PathValue("code"), r.PathValue("slug"))
+			if err != nil {
+				return err
+			}
+			out.DepositNow = folio.DepositShare(out.Total, pct)
 		}
 		// The charges the total is made of, so the confirmation can list rooms and extras.
 		rows, err := tx.Query(r.Context(), `select l.description, l.quantity * l.unit_price from folio_line l join folio f on f.id = l.folio_id join reservation r on r.id = f.reservation_id where r.code = $1 order by l.created_at, l.id`, out.Code)
@@ -1180,6 +1203,15 @@ func (h *handler) confirmPayment(w http.ResponseWriter, r *http.Request) {
 		var deposit int64
 		if due, deposit, err = firstTransfer(ctx, tx, folioID, id, due); err != nil {
 			return err
+		}
+		if deposit == 0 { // a nightly booking: the guest sent only the share the hotel asked for
+			pct, err := depositPercent(ctx, tx, "r.id = $1", id)
+			if err != nil {
+				return err
+			}
+			if pct > 0 {
+				due = folio.DepositShare(due, pct)
+			}
 		}
 		if deposit > 0 {
 			if _, err := folio.TakeDeposit(ctx, tx, a.OrgID, a.PropertyID, id, a.UserID, "bank_transfer", deposit, "", now); err != nil {
@@ -1422,4 +1454,15 @@ func childAges(in *bookIn) bool {
 		r.ChildAges = nil
 	}
 	return true
+}
+
+// depositPercent is the share of the bill a guest sends now: what the hotel set for bank transfer, for a nightly booking only.
+func depositPercent(ctx context.Context, tx pgx.Tx, where string, args ...any) (pct int, err error) {
+	err = tx.QueryRow(ctx, `select coalesce((select t.deposit_percent from payment_type t where t.property_id = r.property_id and t.kind = 'bank_transfer'), 0)
+		from reservation r join property p on p.id = r.property_id
+		where r.payment_kind = 'bank_transfer' and not exists (select 1 from long_stay l where l.reservation_id = r.id) and `+where, args...).Scan(&pct)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	return pct, err
 }

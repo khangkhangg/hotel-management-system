@@ -74,6 +74,8 @@
 	"guest.done.code": "Booking code",
 	"guest.done.holdUntil": "We hold your room until {time}.",
 	"guest.done.bank": "Send the transfer to:",
+	"guest.done.sendNow": "Send {amount} now to keep your room.",
+	"guest.done.payRest": "The other {amount} is paid at the hotel.",
 	"guest.error.sold_out": "The last room was just taken. Choose other dates or another room.",
 	"guest.error.payment_type_off": "The hotel no longer offers that way to pay. Choose another.",
 	"guest.error.generic": "Something went wrong. Check your details and try again.",

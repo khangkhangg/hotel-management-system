@@ -74,6 +74,8 @@
 	"guest.done.code": "Código de reserva",
 	"guest.done.holdUntil": "Guardamos tu habitación hasta las {time}.",
 	"guest.done.bank": "Envía la transferencia a:",
+	"guest.done.sendNow": "Envía {amount} ahora para conservar tu habitación.",
+	"guest.done.payRest": "Los otros {amount} se pagan en el hotel.",
 	"guest.error.sold_out": "La última habitación se acaba de vender. Elige otras fechas u otra habitación.",
 	"guest.error.payment_type_off": "El hotel ya no ofrece esa forma de pago. Elige otra.",
 	"guest.error.generic": "Algo salió mal. Revisa tus datos e inténtalo de nuevo.",

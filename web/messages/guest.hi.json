@@ -74,6 +74,8 @@
 	"guest.done.code": "बुकिंग कोड",
 	"guest.done.holdUntil": "हम आपका कमरा {time} तक रोककर रखते हैं।",
 	"guest.done.bank": "ट्रांसफ़र यहाँ भेजें:",
+	"guest.done.sendNow": "अपना कमरा रखने के लिए अभी {amount} भेजें।",
+	"guest.done.payRest": "बाकी {amount} होटल में चुकाए जाते हैं।",
 	"guest.error.sold_out": "आख़िरी कमरा अभी-अभी बिक गया। दूसरी तारीखें या दूसरा कमरा चुनें।",
 	"guest.error.payment_type_off": "होटल अब भुगतान का यह तरीका नहीं देता। कोई दूसरा चुनें।",
 	"guest.error.generic": "कुछ गड़बड़ हो गई। अपनी जानकारी जाँचकर फिर कोशिश करें।",

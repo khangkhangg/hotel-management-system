@@ -63,6 +63,7 @@
 			<p class="muted">{b.t('guest.done.holdUntil', { time: guestTime(made.holdUntil, b.locale, b.info.timeZone ?? '') })}{#if left > 0}{' '}{b.t('guest.done.holdLeft', { count: left })}{/if}</p>
 		{/if}
 		{#if made.bankDetails}
+			{#if made.depositNow}<p><strong>{b.t('guest.done.sendNow', { amount: b.money(made.depositNow) })}</strong></p><p class="muted">{b.t('guest.done.payRest', { amount: b.money(made.total! - made.depositNow) })}</p>{/if}
 			<p>{b.t('guest.done.bank')}</p>
 			<ul class="plain" data-part="bank">
 				{#each [...bankFields(made.bankDetails, b.t('guest.done.bankName')), { label: b.t('guest.done.reference'), value: made.monthly?.reference ?? made.code }] as f (f.label + f.value)}

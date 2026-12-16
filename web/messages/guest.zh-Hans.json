@@ -74,6 +74,8 @@
 	"guest.done.code": "预订编号",
 	"guest.done.holdUntil": "我们为您保留房间至 {time}。",
 	"guest.done.bank": "请将款项转至：",
+	"guest.done.sendNow": "请现在转账 {amount} 以保留您的房间。",
+	"guest.done.payRest": "其余 {amount} 在酒店支付。",
 	"guest.error.sold_out": "最后一间房刚刚售出。请选择其他日期或其他房间。",
 	"guest.error.payment_type_off": "酒店已不再提供该付款方式。请选择其他方式。",
 	"guest.error.generic": "出了点问题。请检查您的信息后重试。",
