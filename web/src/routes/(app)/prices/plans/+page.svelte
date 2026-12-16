@@ -29,6 +29,7 @@
 	let kind = $state('nightly');
 	let lowestFor = $state<RatePlan | null>(null);
 	let lowest = $state('');
+	let newLowest = $state('');
 
 	const cancellation = (p: RatePlan) =>
 		p.monthlyRent
@@ -85,11 +86,15 @@
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		message = '';
+		const price = newLowest.trim() ? parseMoney(newLowest, session.currency) : null;
+		if (newLowest.trim() && !price) { message = t('rate-plans.lowestBad'); return; }
 		try {
-			await api.post('/api/rate-plans', { roomTypeId: roomType, name, freeCancelUntilDays: freeDays === '' ? null : +freeDays, lateCancelPenalty: penalty, mealPlan: meal.trim() });
+			const { id } = await api.post<{ id: string }>('/api/rate-plans', { roomTypeId: roomType, name, freeCancelUntilDays: freeDays === '' ? null : +freeDays, lateCancelPenalty: penalty, mealPlan: meal.trim() });
+			if (price) await api.patch(`/api/rate-plans/${id}`, { lowestPrice: price }); // the create call does not take it
 			open = false;
 			const made = name.trim();
 			name = '';
+			newLowest = '';
 			await load();
 			toasts.show(t('rate-plans.created', { name: made }));
 		} catch (e) {
@@ -143,6 +148,7 @@
 			<Field label={t('rate-plans.freeDays')} inputmode="numeric" bind:value={freeDays} />
 			<Select label={t('rate-plans.latePenalty')} options={penalties} bind:value={penalty} />
 			<Field label={t('rate-plans.mealPlan')} bind:value={meal} maxlength={60} />
+			<Field label={t('rate-plans.lowest')} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={newLowest} />
 		{/if}
 	</form>
 	{#snippet actions()}

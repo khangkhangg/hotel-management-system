@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { toasts } from '#lib/ui/toast.svelte.ts';
 import Page from './+page.svelte';
@@ -117,3 +117,25 @@ test('the owner sets the lowest price of a plan, and clears it with an empty fie
 	await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 	expect(patch).toHaveBeenLastCalledWith('/api/rate-plans/n', { lowestPrice: null });
 });
+
+test('a new nightly plan with a lowest price saves it with a patch right after the create', async () => {
+	post.mockResolvedValue({ id: 'n' });
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'New rate plan' }));
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Half board' } });
+	await fireEvent.input(within(screen.getByRole('dialog', { name: 'New rate plan' })).getByLabelText('Lowest price'), { target: { value: '95' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Create plan' }));
+	await waitFor(() => expect(patch).toHaveBeenCalledWith('/api/rate-plans/n', { lowestPrice: 9500 }));
+});
+
+test('a new plan with no lowest price makes no patch', async () => {
+	patch.mockClear();
+	post.mockResolvedValue({ id: 'n' });
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'New rate plan' }));
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Half board' } });
+	await fireEvent.click(screen.getByRole('button', { name: 'Create plan' }));
+	await waitFor(() => expect(post).toHaveBeenCalled());
+	expect(patch).not.toHaveBeenCalled();
+});
+
