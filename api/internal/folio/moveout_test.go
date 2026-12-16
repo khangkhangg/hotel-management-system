@@ -64,6 +64,15 @@ func movedIn(t *testing.T) (*hotel, string) {
 	return h, res
 }
 
+// A dinner on the bill counts in both totals, so they agree with the balance the dialog shows.
+func TestTheCheckOutPreviewTotalsCountEveryLineOnTheBill(t *testing.T) {
+	h, res := movedIn(t)
+	f := h.folio(h.desk, res).FolioID
+	h.desk.Do("POST", "/api/folios/"+f+"/lines", &h.prop, `{"kind":"extra","description":"Dinner","quantity":1,"unitPrice":40000}`).Want(t, 201)
+	h.desk.Do("POST", "/api/reservations/"+res+"/check-out", &h.prop, `{"preview":true}`).Want(t, 200,
+		`"total":208000`, `"previousTotal":320000`, `"balance":208000`)
+}
+
 func TestAnEarlyCheckOutKeepsRentToTheEndOfTheNotice(t *testing.T) {
 	h, res := movedIn(t)
 	url := "/api/reservations/" + res + "/check-out"

@@ -125,6 +125,14 @@ func (h *handler) checkOut(w http.ResponseWriter, r *http.Request) {
 		if out.Balance, out.Currency, err = folio.Balance(ctx, tx, a.OrgID, a.PropertyID, id, now); err != nil {
 			return err
 		}
+		// The reservation total is the rooms only. Meals and extras on the bill count in both totals, so they match the balance.
+		var billed int64
+		if err := tx.QueryRow(ctx, `select coalesce(sum(l.quantity * l.unit_price), 0) from folio_line l join folio f on f.id = l.folio_id where f.reservation_id = $1`, id).Scan(&billed); err != nil {
+			return err
+		}
+		if billed > out.Total {
+			out.Total, out.PreviousTotal = billed, out.PreviousTotal+billed-out.Total
+		}
 		return errPreview
 	})
 	var runs rentRuns
