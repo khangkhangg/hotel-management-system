@@ -10,6 +10,8 @@
 	const narrow = below(1024); // below this width ConfirmBar carries the button
 	const monthly = $derived(b.current?.monthly);
 	// A field says what is wrong once the guest has left it, not while they are still typing.
+	// Only a share of a nightly stay is sent now; the same rounding as the server's deposit.
+	const depositNow = $derived(!monthly && b.info.bankDeposit && b.current ? Math.floor((b.current.total * b.info.bankDeposit + 50) / 100) : 0);
 	let left = $state({ name: false, email: false, phone: false });
 	const emailBad = $derived(b.email.trim() !== '' && !/^\S+@\S+\.\S+$/.test(b.email.trim()));
 	const nameError = $derived((left.name || b.tried) && !b.name.trim() ? b.t('guest.missing.name') : undefined);
@@ -57,7 +59,7 @@
 			{#each b.info.payments as k (k)}
 				<label class="choice">
 					<input type="radio" name="kind" value={k} bind:group={b.kind} />
-					<span><strong>{b.t(`guest.pay.${k}`)}</strong><br /><span class="muted">{b.t(`guest.pay.${k}Note`)}</span></span>
+					<span><strong>{b.t(`guest.pay.${k}`)}</strong><br /><span class="muted">{b.t(`guest.pay.${k}Note`)}</span>{#if k === 'bank_transfer' && b.kind === k && depositNow}<br /><strong>{b.t('guest.done.sendNow', { amount: b.money(depositNow) })}</strong>{/if}</span>
 				</label>
 			{/each}
 		</fieldset>

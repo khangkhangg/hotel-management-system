@@ -313,6 +313,7 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 		DefaultLocale string             `json:"defaultLocale"`
 		Address       string             `json:"address"`
 		Payments      []string           `json:"payments"`
+		BankDeposit   int                `json:"bankDeposit,omitempty"` // percent sent now by bank transfer, so the form can show the amount before booking
 		RoomTypes     []roomType         `json:"roomTypes"`
 		RatePlans     []ratePlan         `json:"ratePlans"`
 		Extras        []extraOut         `json:"extras"`
@@ -367,6 +368,9 @@ func (h *handler) info(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if out.Payments, err = h.offered(ctx, tx, org, prop); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `select coalesce(deposit_percent, 0) from payment_type where property_id = $1 and kind = 'bank_transfer' and enabled`, prop).Scan(&out.BankDeposit); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		content, err := siteprofile.LoadRooms(ctx, tx, prop)

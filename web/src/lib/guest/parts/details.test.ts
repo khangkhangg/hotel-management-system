@@ -34,3 +34,13 @@ test('confirming an empty form names each missing field and puts focus on the fi
 	expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter your email');
 	expect(screen.getByLabelText('Full name')).toHaveFocus();
 });
+
+test('choosing bank transfer shows the deposit the guest will send now', async () => {
+	const b = createBooking(() => ({ ...full.info, bankDeposit: 50 }), 'a1', { preview: false });
+	b.quotes = full.quotes;
+	b.chosen = { typeId: 'deluxe', planId: 'p1' };
+	render(DetailsForm, { b });
+	expect(screen.queryByText(/Send .* now to keep your room/)).toBeNull();
+	await userEvent.setup().click(screen.getByLabelText(/Bank transfer/));
+	expect(screen.getByText('Send $60.00 now to keep your room.')).toBeInTheDocument();
+});

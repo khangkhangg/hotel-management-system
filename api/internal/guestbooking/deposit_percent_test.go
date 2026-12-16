@@ -56,3 +56,9 @@ func TestWithoutADepositPercentTheGuestSendsTheWholeBill(t *testing.T) {
 		t.Fatalf("%d, %s", b.DepositNow, r.Body)
 	}
 }
+
+func TestThePublicPageGivesTheBankDepositPercentForTheForm(t *testing.T) {
+	h := newHotel(t, 1)
+	h.owner.Do("PUT", "/api/payment-types/bank_transfer", h.prop, `{"enabled":true,"holdHours":24,"bankDetails":"IBAN 123","depositPercent":50}`).Want(t, 204)
+	h.w.Anon("GET", "/api/public/a1", "").Want(t, 200, `"bankDeposit":50`)
+}
