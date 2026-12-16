@@ -617,3 +617,14 @@ func TestAlertRowCarriesTheSentenceWithGuestAndRoom(t *testing.T) {
 	}
 	t.Fatal("no alert row")
 }
+
+// The refund row already holds the decision, so its "refund waits" alert must not list the same money again.
+func TestARefundWaitingShowsOnceUnderTheManager(t *testing.T) {
+	h := newHotel(t)
+	r := h.refund(h.reservation("Big Spender", "en", 900), 9000, time.Minute)
+	h.exec(`insert into alert (id, organization_id, property_id, check_kind, subject_type, subject_id, severity, reason, target_role, opened_at)
+		values ($1, $2, $3, 'refund_waiting', 'refund', $4, 'warning', '{"amount":9000}', 'manager', $5)`, ids.New(), h.w.OrgA, h.prop, r, h.w.Now)
+	if mg := get(t, h.mgr, h.prop).group("manager"); len(mg) != 1 || mg[0].Kind != "refund" {
+		t.Fatalf("manager group %+v", mg)
+	}
+}

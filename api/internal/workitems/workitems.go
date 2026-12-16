@@ -185,7 +185,7 @@ func load(ctx context.Context, tx pgx.Tx, property uuid.UUID, now time.Time) (*l
 			join reservation r on r.id = m.reservation_id join guest g on g.id = r.guest_id where m.sender = 'guest'`},
 		{"review_reply", `select id, name, '', 0::bigint, created_at, 'manager', '' from review where property_id = $1 and status = 'published' and reply = ''`},
 		{"alert", `select id, check_kind, '', 0::bigint, opened_at, case when target_role in ('owner', 'manager') then 'manager' else target_role end, target_role
-			from alert where property_id = $1 and status = 'open'`},
+			from alert where property_id = $1 and status = 'open' and check_kind <> 'refund_waiting'`},
 		{"date_change", `select d.id, g.name, '', 0::bigint, d.created_at, 'front_desk', '' from date_change_request d
 			join reservation r on r.id = d.reservation_id join guest g on g.id = r.guest_id where d.property_id = $1 and d.status = 'pending'`},
 		{"refund", `select f2.id, g.name, '', f2.amount, f2.created_at, 'manager', f2.reason from refund f2
