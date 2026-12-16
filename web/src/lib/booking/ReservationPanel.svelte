@@ -248,6 +248,7 @@
 	// reloads either way so the button shows the step that is left.
 	async function checkInChain() {
 		let failed = '';
+		let done = '';
 		try {
 			if (later) {
 				for (const r of toAssign) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
@@ -259,11 +260,12 @@
 				for (const r of toAssign.slice(1)) await api.post(`/api/reservations/${id}/assign`, { roomId: pick[r.id], reservationRoomId: r.id });
 				await api.post(`/api/reservations/${id}/take-payment-and-check-in`, { roomId: toAssign[0] ? pick[toAssign[0].id] : '', reservationRoom: toAssign[0]?.id, method: chainMethod, amount: owes });
 			}
-			toasts.show(later ? t('panel.readyForArrival') : t('panel.checkedIn'));
+			done = later ? t('panel.readyForArrival') : t('panel.checkedIn');
 		} catch (e) {
 			failed = errorText(e);
 		}
 		await load(id!);
+		if (done) toasts.show(done); // after the reload, so the panel never shows the old state under the success message
 		message = failed;
 		onchange?.();
 	}
@@ -285,8 +287,8 @@
 		try {
 			const stay = id!;
 			await api.post(`/api/reservations/${stay}/${path}`, body);
-			toasts.show(done, undoable ? { undo: { label: t('common.undo'), run: () => void undoLast(stay) } } : {});
 			await load(id!);
+			toasts.show(done, undoable ? { undo: { label: t('common.undo'), run: () => void undoLast(stay) } } : {});
 			onchange?.();
 		} catch (e) {
 			message = errorText(e);
@@ -328,8 +330,8 @@
 			await api.post(`/api/folios/${folio!.folioId}/payments`, { method, amount: cents, note, ...(acceptCredit ? { acceptCredit } : {}) }, crypto.randomUUID());
 			overPay = null;
 			amount = note = '';
-			toasts.show(t('panel.paymentTaken'));
 			await load(id!);
+			toasts.show(t('panel.paymentTaken'));
 			onchange?.();
 		} catch (e) {
 			if (e instanceof ApiError && e.code === 'over_balance') overPay = { balance: Number(e.detail.balance), amount: cents };

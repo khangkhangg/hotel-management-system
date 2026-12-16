@@ -595,3 +595,19 @@ test('an unreadable amount shows an error and blocks Take payment, and a grouped
 	await fireEvent.click(take());
 	await waitFor(() => expect(post.mock.calls.find((c) => String(c[0]).endsWith('/payments'))?.[1]).toMatchObject({ amount: 120000 }));
 });
+
+test('the success toast waits for the panel to reload, so it never sits over the old balance', async () => {
+	serve(stay('b', '102', 24000), 24000);
+	toasts.clear();
+	let reload = () => {};
+	const base = get.getMockImplementation()!;
+	render(ReservationPanel, { id: 'r1', onclose: vi.fn(), startTab: 'money' });
+	await fireEvent.input(await screen.findByLabelText('Amount'), { target: { value: '10' } });
+	get.mockImplementation((path: string) => (path.endsWith('/folio') ? new Promise((r) => (reload = () => r(folio(23000)))) : base(path)));
+	await fireEvent.click(screen.getByRole('button', { name: 'Take payment' }));
+	await waitFor(() => expect(calls().some((c) => c.endsWith('/payments'))).toBe(true));
+	await new Promise((r) => setTimeout(r, 20));
+	expect(toasts.items).toHaveLength(0);
+	reload();
+	await waitFor(() => expect(toasts.items.at(-1)?.message).toBe('Payment recorded.'));
+});
