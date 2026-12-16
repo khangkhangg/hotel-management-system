@@ -5920,6 +5920,7 @@
   "rate-plans.lowestNone": "Nenhum",
   "rate-plans.lowestBad": "Digite um preço maior que 0, ou deixe o campo vazio.",
   "rate-plans.lowestNote": "Nenhuma regra de preço, sugestão ou código promocional leva uma noite desta tarifa abaixo deste preço. Deixe vazio para não ter preço mínimo.",
+  "rate-plans.lowestAboveCeiling": "O preço mais alto definido para {type} é {ceiling}, abaixo deste preço mínimo. Aumente o preço mais alto ou reduza este.",
   "rate-plans.lowestSaved": "Preço mínimo de {name} salvo.",
   "ratesScr.heldLowest": "Mantido no preço mínimo"
 }

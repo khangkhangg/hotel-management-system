@@ -18,6 +18,7 @@
 
 	let types = $state<RoomType[]>([]);
 	let plans = $state<RatePlan[]>([]);
+	let limits = $state<{ roomTypeId: string; ceiling: number | null }[]>([]);
 	let loaded = $state(false);
 	let message = $state('');
 	let open = $state(false);
@@ -54,10 +55,17 @@
 		{ id: 'actions', label: t('staff.col.actions'), value: () => '', priority: 'detail' as const, align: 'end' as const, hideLabel: true }
 	];
 
+	// a lowest price above the room type's ceiling is allowed, but no night can then be sold at a price inside both
+	function clash(typeId: string, text: string) {
+		const price = text.trim() ? parseMoney(text, session.currency) : null;
+		const top = limits.find((x) => x.roomTypeId === typeId)?.ceiling;
+		return price && typeof top === 'number' && top < price ? t('rate-plans.lowestAboveCeiling', { type: types.find((x) => x.id === typeId)?.name ?? '', ceiling: formatMoney(top, session.currency) }) : '';
+	}
+
 	async function load() {
 		try {
 			message = '';
-			[types, plans] = await Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans')]);
+			[types, plans, limits] = await Promise.all([api.get<RoomType[]>('/api/room-types'), api.get<RatePlan[]>('/api/rate-plans'), api.get<typeof limits>('/api/price-limits').catch(() => [])]);
 			roomType = roomType || types[0]?.id || '';
 			loaded = true;
 		} catch (e) {
@@ -149,6 +157,7 @@
 			<Select label={t('rate-plans.latePenalty')} options={penalties} bind:value={penalty} />
 			<Field label={t('rate-plans.mealPlan')} bind:value={meal} maxlength={60} />
 			<Field label={t('rate-plans.lowest')} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={newLowest} />
+			{#if clash(roomType, newLowest)}<p class="muted" role="status">{clash(roomType, newLowest)}</p>{/if}
 		{/if}
 	</form>
 	{#snippet actions()}
@@ -167,6 +176,7 @@
 	<form id="lowest-form" class="stack" onsubmit={saveLowest}>
 		<Field label={t('rate-plans.lowest')} inputmode="decimal" unit={currencySymbol(session.currency)} format={(v) => liveAmount(v, session.currency)} bind:value={lowest} />
 		<p class="muted">{t('rate-plans.lowestNote')}</p>
+		{#if lowestFor && clash(lowestFor.roomTypeId, lowest)}<p class="muted" role="status">{clash(lowestFor.roomTypeId, lowest)}</p>{/if}
 	</form>
 	{#snippet actions()}
 		<Button variant="quiet" onclick={() => (lowestFor = null)}>{t('common.cancel')}</Button>

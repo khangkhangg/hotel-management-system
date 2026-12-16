@@ -5920,6 +5920,7 @@
   "rate-plans.lowestNone": "无",
   "rate-plans.lowestBad": "请输入大于 0 的价格，或将此栏留空。",
   "rate-plans.lowestNote": "任何价格规则、建议或优惠码都不会把此价格方案的单晚价格压到这个价格以下。留空表示不设最低价。",
+  "rate-plans.lowestAboveCeiling": "{type} 设定的最高价为 {ceiling}，低于此最低价。请提高最高价或降低此价格。",
   "rate-plans.lowestSaved": "已保存 {name} 的最低价。",
   "ratesScr.heldLowest": "已按最低价保持"
 }

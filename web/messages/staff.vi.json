@@ -5920,6 +5920,7 @@
   "rate-plans.lowestNone": "Không có",
   "rate-plans.lowestBad": "Nhập giá lớn hơn 0, hoặc để trống ô này.",
   "rate-plans.lowestNote": "Không quy tắc giá, gợi ý hay mã khuyến mãi nào đưa giá một đêm của gói này xuống dưới mức này. Để trống nếu không đặt giá thấp nhất.",
+  "rate-plans.lowestAboveCeiling": "Giá cao nhất đã đặt cho {type} là {ceiling}, thấp hơn giá thấp nhất này. Hãy tăng giá cao nhất hoặc giảm giá này.",
   "rate-plans.lowestSaved": "Đã lưu giá thấp nhất của {name}.",
   "ratesScr.heldLowest": "Giữ ở giá thấp nhất"
 }

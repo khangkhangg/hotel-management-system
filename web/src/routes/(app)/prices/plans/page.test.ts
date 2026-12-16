@@ -139,3 +139,16 @@ test('a new plan with no lowest price makes no patch', async () => {
 	expect(patch).not.toHaveBeenCalled();
 });
 
+test('the lowest price panel warns when the room type ceiling is below it', async () => {
+	get.mockImplementation(async (path: string) =>
+		path === '/api/room-types' ? [{ id: 't', name: 'Studio' }] : path === '/api/price-limits' ? [{ roomTypeId: 't', floor: null, ceiling: 9000 }] : [{ id: 'n', roomTypeId: 't', name: 'Flexible', lateCancelPenalty: 'none', mealPlan: 'none', lowestPrice: 8000 }]
+	);
+	render(Page);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Lowest price' }));
+	const field = within(screen.getByRole('dialog', { name: 'Lowest price' })).getByLabelText('Lowest price');
+	await fireEvent.input(field, { target: { value: '95' } });
+	expect(await screen.findByText(/highest price set for Studio is \$90\.00/)).toBeInTheDocument();
+	await fireEvent.input(field, { target: { value: '85' } });
+	expect(screen.queryByText(/highest price set for Studio/)).toBeNull();
+});
+

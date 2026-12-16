@@ -5920,6 +5920,7 @@
 	"rate-plans.lowestNone": "None",
 	"rate-plans.lowestBad": "Enter a price above 0, or leave the field empty.",
 	"rate-plans.lowestNote": "No price rule, suggestion or promo code takes a night of this plan below this price. Leave it empty for no lowest price.",
+	"rate-plans.lowestAboveCeiling": "The highest price set for {type} is {ceiling}, below this lowest price. Raise the highest price or lower this one.",
 	"rate-plans.lowestSaved": "Lowest price of {name} saved.",
 	"ratesScr.heldLowest": "Held at the lowest price"
 }
