@@ -5083,7 +5083,6 @@
   "status.cancelled": "已取消",
   "status.no_show": "未到店",
   "status.open": "未结",
-  "nav.meals-today": "今日餐食",
   "shell.machineDraft": "机器翻译草稿，未经审核",
   "rate-plans.created": "已创建价格方案 {name}。",
   "rate-plans.needType": "请先添加一个房型",

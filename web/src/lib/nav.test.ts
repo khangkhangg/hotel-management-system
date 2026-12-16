@@ -25,7 +25,7 @@ describe('menus', () => {
 		expect(labels('front_desk')).toEqual(['Today', 'Inbox', 'Calendar', 'Guests']);
 		expect(labels('revenue')).toEqual(['Prices', 'Channels', 'Reports']);
 		expect(labels('housekeeping')).toEqual(['Today', 'Rooms', 'Issues', 'Lost and found']);
-		expect(labels('kitchen')).toEqual(['Meals today', 'Dishes', 'Buy']);
+		expect(labels('kitchen')).toEqual(['Meals', 'Dishes', 'Buy']);
 	});
 
 	test('a menu fits the phone bottom bar', () => {
@@ -81,7 +81,7 @@ describe('more', () => {
 describe('meals', () => {
 	test('kitchen lands on Meals Today and sees no Orders tab', () => {
 		expect(homeFor('kitchen')).toBe('/meals');
-		expect(homeName('kitchen')).toBe('Meals today');
+		expect(homeName('kitchen')).toBe('Meals');
 		// its menu already is these screens, so there is no second row of tabs
 		expect(tabsFor('kitchen', '/meals')).toEqual([]);
 		for (const open of ['/meals', '/meals/dishes', '/meals/buy', '/shift']) expect(allowed('kitchen', open), open).toBe(true);

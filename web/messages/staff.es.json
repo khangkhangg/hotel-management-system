@@ -5083,7 +5083,6 @@
   "status.cancelled": "Cancelado",
   "status.no_show": "No se presentó",
   "status.open": "Abierto",
-  "nav.meals-today": "Comidas de hoy",
   "shell.machineDraft": "Borrador automático, sin revisar",
   "rate-plans.created": "Tarifa {name} creada.",
   "rate-plans.needType": "Añada primero un tipo de habitación",

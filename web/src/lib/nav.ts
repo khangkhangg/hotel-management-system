@@ -42,7 +42,7 @@ const all = {
 	reviewQueue: item('risk', 'flag', '/risk'),
 	shift: item('shift', 'clock', '/shift'),
 	kiosk: item('kiosk', 'tablet', '/kiosk'),
-	mealsToday: { ...item('meals', 'coffee', '/meals'), label: t('nav.meals-today') }, meals: item('meals', 'utensils', '/meals'),
+	mealsToday: item('meals', 'coffee', '/meals'), meals: item('meals', 'utensils', '/meals'),
 	dishes: item('dishes', 'chef', '/meals/dishes'), buy: item('buy', 'basket', '/meals/buy')
 };
 
