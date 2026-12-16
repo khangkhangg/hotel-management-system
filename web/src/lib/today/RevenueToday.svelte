@@ -23,6 +23,7 @@
 	let loaded = $state(false);
 	let message = $state('');
 	let busy = $state(false);
+	let failed = $state<Sug[] | null>(null); // the list that did not apply, for the retry
 	let why = $state<Sug | null>(null); // the row whose reasons are open
 	let channel = $state<ChannelStatus | null>(null);
 
@@ -45,12 +46,15 @@
 
 	async function apply(list: Sug[]) {
 		busy = true;
+		failed = null;
+		message = '';
 		try {
 			const r = await api.post<{ approved: string[]; left: string[] }>('/api/suggestions/approve-safe', { ids: list.map((s) => s.id) });
 			toasts.show(r.left.length ? t('pe.appliedSomeLeft', { n: r.approved.length, left: r.left.length }) : t('today.rev.applied', { count: r.approved.length }));
 			await load();
 		} catch (e) {
 			message = errorText(e);
+			failed = list;
 		} finally {
 			busy = false;
 		}
@@ -69,6 +73,9 @@
 	<div data-block="loading"><LoadState {loaded} {message} what={t('today.title')} onretry={load} /></div>
 {:else}
 	<div data-block="prices">
+		{#if failed}
+			<p class="muted" role="alert">{message} <Button variant="secondary" disabled={busy} onclick={() => apply(failed!)}>{t('common.retry')}</Button></p>
+		{/if}
 		<Section title={t('today.rev.title', { count: safe.length })} note={t('today.rev.note', { total: rows.length, from: formatDay(today), to: formatDay(addDays(today, 29)) })}>
 			{#snippet actions()}
 				{#if safe.length}<Button disabled={busy} onclick={() => apply(safe)}>{t('today.rev.applyAll', { count: safe.length })}</Button>{/if}

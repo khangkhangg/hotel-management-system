@@ -50,3 +50,15 @@ test('two plans of one room type are told apart, and both prices are named for t
 	expect(screen.getByText('Standard City View (Saver), Mon Dec 14')).toBeInTheDocument();
 	expect([...container.querySelectorAll('tbody tr:first-child td[data-label]')].map((td) => td.getAttribute('data-label'))).toEqual(['Now', 'Suggested', 'Confidence']);
 });
+
+test('a failed apply shows the error, keeps the rows and offers a retry', async () => {
+	api.post.mockRejectedValueOnce(new Error('boom'));
+	render(RevenueToday, { today: '2026-12-14' });
+	await fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+	expect((await screen.findByRole('alert')).textContent).toContain('boom');
+	expect(screen.getByText(/Standard City View \(Flexible/)).toBeInTheDocument();
+	await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+	await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+	await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+});
+
