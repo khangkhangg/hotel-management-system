@@ -92,10 +92,10 @@
 		min-inline-size: 0;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		overflow: hidden;
-		overflow-wrap: anywhere;
+		overflow-wrap: normal;
 		text-wrap: balance; /* two lines of the same length, never a lone last word */
 		font: var(--font-heading);
 		color: var(--color-text);
